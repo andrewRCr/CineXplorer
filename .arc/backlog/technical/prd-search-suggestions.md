@@ -132,9 +132,9 @@ against, or that it isn't counted, and names its keys.
   when Redis fails, with only the error's type logged.
 - **A count that starts at one sets its key's expiry again.** Django's `RedisCacheClient.incr` checks that a key exists
   and then increments it, two commands; a key that expires between them is made again with no expiry, and the policy
-  says counts end. This covers saves too. If Redis or the worker then fails before the expiry is set, the key stays
-  until it is evicted or Redis restarts. Nothing reads it again, since later windows use other keys, and that is
-  accepted.
+  says counts end. This covers saves too. If Redis or the worker fails, or Redis stops answering, before the expiry is
+  set, the key stays until it is evicted or Redis restarts. Nothing reads it after its window, since later windows use
+  other keys, and that is accepted.
 
 ### D5. The limit
 
@@ -166,8 +166,8 @@ two-character minimum, the pause, the key, the request and the comparison below.
 - **What it returns:** `items` (`MoviePickerItem[]`, the year as text), `isSearching`, `isError` for any failed read,
   and `isLimited` when the failure was 429.
 - **Kept films.** Until the current text's own films arrive, the pause included, `items` holds the films of the last
-  text that had any read, but only if one of the two texts begins with the other. Otherwise it is empty. Today they
-  are kept whatever the text, so films of an unrelated earlier search come back.
+  text the field had an answer for, but only if one of the two texts begins with the other. Otherwise it is empty. Today
+  they are kept whatever the text, so films of an unrelated earlier search come back.
 - **A text whose read failed has none,** even if an older answer for it is held. Under two characters there are none.
 - **No retry.** The next letter asks again; `queryClient`'s two retries would count against the limit.
 - **No "Server error" toast.** Reads pass `shouldReportServerError`, as Home's do, so the picker shows its own message
@@ -347,8 +347,10 @@ when counts end. Home's signed-out disclosure (`HomeBand`) is checked against th
   account inside the counter, which would repeat that function's rules where an error can't be answered. _ADR:_
   ADR-053, extending ADR-043's counter.
 - **D6: one hook for both fields.** **Kept films only for related texts,** over clearing the list at each pause, which
-  makes it blink, and over keeping them always. **Renewal as for any read,** over skipping it, which would leave a
-  signed-in visitor without suggestions once the five-minute token expires. _ADR:_ ADR-053; names are `none`.
+  makes it blink, and over keeping them always. **Those of the last text the field had an answer for,** as TanStack
+  Query keeps them, over none after a failed read until the next films arrive, which would be a rule of our own.
+  **Renewal as for any read,** over skipping it, which would leave a signed-in visitor without suggestions once the
+  five-minute token expires. _ADR:_ ADR-053; names are `none`.
 - **D7: the picker keeps its combobox and calls the hook itself,** over one component for every picker: a picker whose
   rows hold more than one action can't be a combobox, and can still use the hook. _ADR:_ ADR-053; the message's wording
   is `none`.
@@ -391,9 +393,10 @@ when counts end. Home's signed-out disclosure (`HomeBand`) is checked against th
   again with their earlier attempts forgotten; verification-resend tokens (10 minutes; signing in again issues another);
   the blacklist's copy; and the record of films a catalog list has shown, so one can show twice. Sign-in sessions are in
   the database.
-- **A Redis that hangs holds the request.** The client has no timeouts, so a Redis that takes a command and doesn't
-  answer holds suggestions, as it already holds every request that reads the cache. That is accepted here; a timeout is
-  a setting for the whole site.
+- **A Redis that hangs slows a suggestion.** The cache client waits a second for each call, then the call fails as any
+  Redis error does (D3, D5). A text not in the cache makes five calls: one for the limit, one to read its films, two for
+  the blacklist and one to keep them. So it waits about five seconds besides TMDB, as search does, and a text under two
+  characters waits one. That is accepted here; the timeout is a setting for the whole site.
 - **Typing adds request-log lines,** several for each search. Each service keeps its latest 30 MB, so older entries go
   sooner.
 - **Partial titles work.** TMDB matches half-typed words ("incep", "spirited aw", "lord of the r"). Two letters rarely
@@ -502,3 +505,17 @@ with its evidence recorded before the work is archived.
 ## 8. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-11-25,** during task generation, on the Owner's approval: D6 keeps the films of the last text the field had an
+  answer for, in place of "the last text that had any read", which left open what a related text shows after a failed
+  read. It is TanStack Query's rule while the next text is read, applied to the pause too. A text never answered is
+  passed over. One whose refetch failed shows none itself, but its older films can show for a related text. While reads
+  fail one after another, the bar's list can open with kept films at each letter and close when that read fails. No
+  success criterion changes: criterion 8's "none after a failed read" is the text whose read failed, as D6 says. _ADR:_
+  ADR-053.
+- **2026-11-25,** during task generation, on the Owner's approval: § 6's Redis that hangs waits a second for each cache
+  call, in place of holding the request, since `main` gave the cache client one-second timeouts (pull request #267). D4
+  accepts a key left without an expiry when Redis stops answering, as when it fails. Wording only; no mechanism, test or
+  criterion changes. _ADR:_ ADR-053.

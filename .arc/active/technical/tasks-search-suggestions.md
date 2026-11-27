@@ -86,10 +86,11 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
     - [x] **1.3.a Write API tests in `apps/movie/tests/integration/api/test_movie_suggestions.py`**
         - TMDB is replaced at `TMDBApiClient.search_movies` by a fake that records each request; the timeout, stall
           and log tests use the real client with `HTTPAdapter.send` faked
-        - Ten tests cover the first eight in TMDB's order and their fields; one page only, with each filter's film left
-          out and a film with no votes kept; no session row or cookie; the normalized text and search's parameters;
-          short texts without a TMDB request; the 422 naming `query`; TMDB's failures as 400, 503, 504 or 502 with no
-          TMDB text; the three-second timeout; and no typed text in the failure log
+        - Eleven tests cover the first eight in TMDB's order and their fields, with repeats removed before the cap; one
+          page only, with each filter's film left out and a film with no votes kept; no session row or cookie; an
+          existing catalog session neither read nor changed; the normalized text and search's parameters; short texts
+          without a TMDB request; the 422 naming `query`; TMDB's failures as 400, 503, 504 or 502 with no TMDB text;
+          the three-second timeout; and no typed text in the failure log
         - The shape, order and filters were written together on one page. Each behavior failed on its own assertion
           against an empty route; the tests that something doesn't happen also failed against a narrow break
 
@@ -110,11 +111,13 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
     **Goal:** Typing a text already typed costs no TMDB request, and a bad or missing cache never costs a suggestion.
 
     - [x] **1.4.a Write cache tests beside the API tests**
-        - Twelve tests in `test_movie_suggestions.py` cover each behavior listed for the cache: one answer across case
-          and spacing, a kept empty list, a misfit value replaced, a newly blacklisted film left out without TMDB, short
-          texts never reading Redis, the hour's expiry unlengthened by a hit, hashed keys only, plain dictionaries
-          stored, failures and refused answers stored nowhere, a page without `results` as no films, and Redis
-          unreachable or refusing only the write
+        - Thirteen tests in `test_movie_suggestions.py` cover each behavior listed for the cache: one answer across
+          case and spacing, separate answers for texts sharing a first word, a kept empty list, a misfit value (a
+          string ID or a schema object) replaced, a newly blacklisted film left out without TMDB, short texts never
+          reading Redis, the hour's expiry neither lengthened nor shortened by a hit, hashed keys only, plain
+          dictionaries stored, failures and refused answers stored nowhere, a page without `results` as no films, and
+          Redis unreachable or refusing only the write, with neither the typed text nor Redis's address in any log
+          production writes
         - The write-only failure patches redis-py's `Redis.set`. Each behavior failed against the uncached service, or
           for those that already held, against a narrow break restored after
 
@@ -137,8 +140,8 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
           listed: the 61st request refused with `Retry-After` and no TMDB request until the next window; accounts and a
           visitor at one address apart; visitors behind the proxy apart (`ninja.conf.settings.NUM_PROXIES` set); bearer,
           session and invalid bearer with session sharing one count; cached, short and refused requests counted; saves
-          still allowed; Redis unreachable letting requests through; and an invalid token with no session answering
-          401 uncounted
+          still allowed; Redis unreachable letting requests through, logged with the limit's class and not Redis's
+          address; and an invalid token with no session answering 401 uncounted
         - Written together, since all run through auth before the limit. Eight failed on their assertions first; the
           Redis case, which already held, failed against a limit made to refuse, and each separation and count case
           against a narrow break, restored after

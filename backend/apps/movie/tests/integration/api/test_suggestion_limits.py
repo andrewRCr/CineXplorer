@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from copy import deepcopy
 from datetime import timedelta
@@ -173,7 +174,9 @@ def test_account_can_still_save_after_spending_its_suggestions() -> None:
 
 
 def test_unreachable_redis_still_allows_suggestions(
-    tmdb_searches: list[str], caplog: pytest.LogCaptureFixture
+    tmdb_searches: list[str],
+    caplog: pytest.LogCaptureFixture,
+    production_formatter: logging.Formatter,
 ) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
     config = deepcopy(settings.CACHES)
@@ -181,7 +184,11 @@ def test_unreachable_redis_still_allows_suggestions(
     config["default"]["LOCATION"] = f"redis://{address}/0"
     config["default"]["OPTIONS"] = {"socket_connect_timeout": 0.05, "socket_timeout": 0.05}
 
-    with override_settings(CACHES=config):
+    with (
+        override_settings(CACHES=config),
+        caplog.at_level(logging.INFO),
+        caplog.at_level(logging.INFO, "cinexplorer.tmdb"),
+    ):
         response = client.get(URL, {"query": "The Iron"})
 
     assert response.status_code == 200
@@ -190,8 +197,9 @@ def test_unreachable_redis_still_allows_suggestions(
     [record] = [record for record in caplog.records if record.name == "apps.core.throttles"]
     assert "MovieSuggestionThrottle" in record.getMessage()
     assert "ConnectionError" in record.getMessage()
-    assert address not in record.getMessage()
     assert record.exc_info is None
+    for record in caplog.records:
+        assert address not in production_formatter.format(record)
 
 
 def test_invalid_bearer_without_session_is_refused_without_counting() -> None:

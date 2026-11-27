@@ -6,7 +6,6 @@ import hashlib
 import logging
 from collections.abc import Callable, Iterator
 from copy import deepcopy
-from logging.config import DictConfigurator
 from typing import cast
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -35,7 +34,6 @@ from apps.movie.tests.tmdb_test_builders import (
     create_paginated_tmdb_response,
     create_tmdb_movie,
 )
-from config.logging import get_logging_config
 
 pytestmark = pytest.mark.django_db
 
@@ -104,7 +102,12 @@ def test_signed_out_receives_first_eight_films_in_tmdb_order(
         create_tmdb_movie(tmdb_id, f"Film {tmdb_id}", f"{year}-08-02", rating, vote_count=50)
         for tmdb_id, year, rating in catalog
     ]
-    tmdb.add(films[0], film(99000, "Original Soundtrack for a Film"), *films[1:])
+    tmdb.add(
+        films[0],
+        film(99000, "Original Soundtrack for a Film"),
+        films[0].model_copy(update={"title": "An alternate title"}),
+        *films[1:],
+    )
 
     response = api_client.get(URL, {"query": "film"})
 
@@ -135,6 +138,8 @@ def test_short_first_page_is_filtered_without_fetching_another(
         film(99005).model_copy(update={"release_date": ""}),
         film(99001, "A duplicate title"),
         film(99006, "Another film"),
+        film(99006, "Another title"),
+        *(film(tmdb_id) for tmdb_id in range(99008, 99013)),
         total_pages=2,
     )
     tmdb.add(film(99007), page=2, total_pages=2)
@@ -145,6 +150,7 @@ def test_short_first_page_is_filtered_without_fetching_another(
     assert [(item["tmdb_id"], item["title"]) for item in response.json()] == [
         (99001, "A film with no votes"),
         (99006, "Another film"),
+        *((tmdb_id, "A film") for tmdb_id in range(99008, 99013)),
     ]
     assert [page for _, page, _ in tmdb.requests] == [1]
 
@@ -180,10 +186,10 @@ def test_suggestions_leave_existing_catalog_session_alone(
     assert settings.SESSION_COOKIE_NAME in api_client.cookies
 
     # TMDB's first page can change between the search and the suggestions request.
-    tmdb.add(later_film, total_pages=2)
+    tmdb.add(first_page[0], later_film, total_pages=2)
     suggestions = api_client.get(URL, {"query": "film"}, headers=headers)
     assert suggestions.status_code == 200
-    assert [item["tmdb_id"] for item in suggestions.json()] == [99200]
+    assert [item["tmdb_id"] for item in suggestions.json()] == [99100, 99200]
 
     second = api_client.get(
         search_url,
@@ -315,13 +321,6 @@ def test_tmdb_request_has_three_second_timeout(
     assert timeouts == [3]
 
 
-@pytest.fixture
-def production_formatter() -> logging.Formatter:
-    config = get_logging_config(environment="production")
-    formatters = cast("dict[str, dict[str, object]]", config["formatters"])
-    return DictConfigurator(config).configure_formatter(formatters["production"].copy())
-
-
 def test_tmdb_failure_log_omits_typed_text(
     api_client: Client,
     broken_transport: Callable[[str], list[object]],
@@ -354,11 +353,12 @@ def redis_client() -> Iterator[Redis]:
 
 
 @pytest.fixture
-def unreachable_redis() -> Iterator[None]:
+def unreachable_redis() -> Iterator[str]:
     config = deepcopy(settings.CACHES)
-    config["default"]["LOCATION"] = f"redis://127.0.0.1:{closed_local_port()}/0"
+    address = f"127.0.0.1:{closed_local_port()}"
+    config["default"]["LOCATION"] = f"redis://{address}/0"
     with override_settings(CACHES=config):
-        yield
+        yield address
 
 
 def suggestion_cache_errors(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
@@ -457,19 +457,29 @@ def test_cached_films_are_filtered_against_the_current_blacklist(
     assert len(tmdb.requests) == 1
 
 
-@pytest.mark.usefixtures("unreachable_redis")
 def test_short_query_skips_cache_but_longer_query_logs_failed_read(
-    api_client: Client, tmdb: SearchPages, caplog: pytest.LogCaptureFixture
+    api_client: Client,
+    tmdb: SearchPages,
+    caplog: pytest.LogCaptureFixture,
+    production_formatter: logging.Formatter,
+    unreachable_redis: str,
 ) -> None:
-    short = api_client.get(URL, {"query": "  A  "})
-    assert short.status_code == 200
-    assert short.json() == []
-    assert suggestion_cache_errors(caplog) == []
+    with caplog.at_level(logging.INFO), caplog.at_level(logging.INFO, "cinexplorer.tmdb"):
+        short = api_client.get(URL, {"query": "  A  "})
+        assert short.status_code == 200
+        assert short.json() == []
+        assert suggestion_cache_errors(caplog) == []
 
-    longer = api_client.get(URL, {"query": "film"})
+        longer = api_client.get(URL, {"query": TYPED_TEXT})
 
     assert longer.status_code == 200
-    assert any("read" in record.getMessage() for record in suggestion_cache_errors(caplog))
+    records = suggestion_cache_errors(caplog)
+    assert any("read" in record.getMessage() for record in records)
+    assert all(record.exc_info is None for record in records)
+    for record in caplog.records:
+        rendered = production_formatter.format(record)
+        assert TYPED_TEXT not in rendered
+        assert unreachable_redis not in rendered
 
 
 def test_cache_expires_in_an_hour_from_the_initial_write(
@@ -565,13 +575,13 @@ def test_valid_page_without_results_is_an_empty_list(
     assert response.json() == []
 
 
-@pytest.mark.usefixtures("unreachable_redis")
 def test_unreachable_cache_returns_tmdb_films_and_logs_error_types(
     api_client: Client,
     tmdb: SearchPages,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
     production_formatter: logging.Formatter,
+    unreachable_redis: str,
 ) -> None:
     tmdb.add(film(99001))
     redis_key = cache.make_key(suggestion_key(TYPED_TEXT))
@@ -584,7 +594,7 @@ def test_unreachable_cache_returns_tmdb_films_and_logs_error_types(
 
     monkeypatch.setattr(Redis, "get", refuse_suggestion_read)
 
-    with caplog.at_level(logging.INFO, logger="cinexplorer.tmdb"):
+    with caplog.at_level(logging.INFO), caplog.at_level(logging.INFO, "cinexplorer.tmdb"):
         response = api_client.get(URL, {"query": TYPED_TEXT})
 
     assert response.status_code == 200
@@ -600,6 +610,7 @@ def test_unreachable_cache_returns_tmdb_films_and_logs_error_types(
         rendered = production_formatter.format(record)
         assert TYPED_TEXT not in rendered
         assert REDIS_READ_MESSAGE not in rendered
+        assert unreachable_redis not in rendered
 
 
 def test_cache_write_failure_returns_films_without_another_tmdb_request(
@@ -607,6 +618,7 @@ def test_cache_write_failure_returns_films_without_another_tmdb_request(
     tmdb: SearchPages,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    production_formatter: logging.Formatter,
 ) -> None:
     tmdb.add(film(99001))
     redis_key = cache.make_key(suggestion_key(TYPED_TEXT))
@@ -621,7 +633,8 @@ def test_cache_write_failure_returns_films_without_another_tmdb_request(
 
     monkeypatch.setattr(Redis, "set", refuse_suggestion_write)
 
-    response = api_client.get(URL, {"query": TYPED_TEXT})
+    with caplog.at_level(logging.INFO), caplog.at_level(logging.INFO, "cinexplorer.tmdb"):
+        response = api_client.get(URL, {"query": TYPED_TEXT})
 
     assert response.status_code == 200
     assert [movie["tmdb_id"] for movie in response.json()] == [99001]
@@ -629,5 +642,6 @@ def test_cache_write_failure_returns_films_without_another_tmdb_request(
     records = suggestion_cache_errors(caplog)
     assert [getattr(record, "error_type", None) for record in records] == ["ConnectionError"]
     assert "write" in records[0].getMessage()
-    assert TYPED_TEXT not in repr(vars(records[0]))
     assert records[0].exc_info is None
+    for record in caplog.records:
+        assert TYPED_TEXT not in production_formatter.format(record)

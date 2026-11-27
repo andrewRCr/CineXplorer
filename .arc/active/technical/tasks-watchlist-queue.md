@@ -334,16 +334,19 @@ and types match.
           save and delete ones; the frontend suite (3,665, the save fixture gaining `reversed`). Types regenerated and
           reproduce; the type-check, ruff, pyright and `makemigrations --check` clean
 
-- [ ] **2.8 ADR-054 and ADR-055 record the lists and the reversal — R49**
+- [x] **2.8 ADR-054 and ADR-055 record the lists and the reversal — R49**
 
     **Goal:** A later reader can find why the lists are stored, joined, moved and read as they are, and why the server
     reverses a mark.
 
-    - [ ] **2.8.a Write ADR-054, reading `Proposed`**
-        - D1 to D9, and D12's clause on which list changes show a toast; it extends ADR-047, ADR-048 and ADR-051
+    - [x] **2.8.a Write ADR-054, reading `Proposed`**
+        - `adr-054-order-next-up-and-favorites-on-the-film-record.md`: D1 to D9 and D12's clause on which list changes
+          show a toast, written against the server as built (storage, joins and leaves, moves, locks, reads); extends
+          ADR-047, ADR-048 and ADR-051
 
-    - [ ] **2.8.b Write ADR-055, reading `Proposed`**
-        - D10 to D13; it supersedes ADR-048 and ADR-051 in part, as § 8 says. The superseded Status lines are 5.6's
+    - [x] **2.8.b Write ADR-055, reading `Proposed`**
+        - `adr-055-reverse-a-films-last-mark-on-the-server.md`: D10 to D13; supersedes ADR-048 and ADR-051 in part, as
+          § 8 says. The superseded Status lines are left to 5.6
 
 - [ ] **2.9 An independent review reads the server's part — R1 to R18**
 

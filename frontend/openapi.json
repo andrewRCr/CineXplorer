@@ -3141,6 +3141,38 @@
           },
           {
             "in": "query",
+            "name": "next_up",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Next Up"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "favorite",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Favorite"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "sort",
             "schema": {
               "default": "added",
@@ -3149,7 +3181,9 @@
                 "watched",
                 "rating",
                 "title",
-                "release"
+                "release",
+                "place",
+                "queue"
               ],
               "title": "Sort",
               "type": "string"
@@ -6470,6 +6504,28 @@
             "title": "Rated",
             "type": "boolean"
           },
+          "next_up": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Up"
+          },
+          "favorite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favorite"
+          },
           "sort": {
             "default": "added",
             "enum": [
@@ -6477,7 +6533,9 @@
               "watched",
               "rating",
               "title",
-              "release"
+              "release",
+              "place",
+              "queue"
             ],
             "title": "Sort",
             "type": "string"

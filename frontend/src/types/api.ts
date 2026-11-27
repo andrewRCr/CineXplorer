@@ -1867,12 +1867,16 @@ export interface components {
              * @default false
              */
             rated: boolean;
+            /** Next Up */
+            next_up?: boolean | null;
+            /** Favorite */
+            favorite?: boolean | null;
             /**
              * Sort
              * @default added
              * @enum {string}
              */
-            sort: "added" | "watched" | "rating" | "title" | "release";
+            sort: "added" | "watched" | "rating" | "title" | "release" | "place" | "queue";
             /**
              * Direction
              * @default desc
@@ -3177,7 +3181,9 @@ export interface operations {
                 watched?: boolean;
                 liked?: boolean;
                 rated?: boolean;
-                sort?: "added" | "watched" | "rating" | "title" | "release";
+                next_up?: boolean | null;
+                favorite?: boolean | null;
+                sort?: "added" | "watched" | "rating" | "title" | "release" | "place" | "queue";
                 direction?: "asc" | "desc";
                 page?: number;
                 page_size?: number;

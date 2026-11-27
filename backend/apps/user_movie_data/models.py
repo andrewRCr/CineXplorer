@@ -72,8 +72,16 @@ class UserMovieDataQuerySet(models.QuerySet["UserMovieData"]):
         )
 
     def ordered_for_library(
-        self, sort: str, direction: str, added_field: str = "created_at"
+        self, sort: str, direction: str, added_field: str = "created_at", *, next_up: bool = False
     ) -> Self:
+        if sort == "place":
+            return self.order_by("next_up_rank" if next_up else "favorite_rank", "movie_id")
+        if sort == "queue":
+            active_rank = models.Case(models.When(user_next_up=True, then="next_up_rank"))
+            pool_added = models.Case(models.When(user_next_up=False, then="watchlist_added_at"))
+            return self.order_by(
+                active_rank.asc(nulls_last=True), pool_added.desc(nulls_last=True), "movie_id"
+            )
         field = {
             "added": added_field,
             "watched": "last_logged_on",

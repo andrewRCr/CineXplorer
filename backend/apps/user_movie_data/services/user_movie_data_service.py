@@ -167,8 +167,21 @@ class UserMovieDataService:
             records = records.liked()
         if query.rated:
             records = records.rated()
-        if not any((query.watchlist, query.watched, query.liked, query.rated)):
+        if not any(
+            (
+                query.watchlist,
+                query.watched,
+                query.liked,
+                query.rated,
+                query.next_up,
+                query.favorite,
+            )
+        ):
             records = records.with_state()
+        if query.next_up is not None:
+            records = records.filter(user_next_up=query.next_up)
+        if query.favorite is not None:
+            records = records.filter(user_favorite=query.favorite)
         joined_lists = [
             field
             for active, field in [
@@ -179,7 +192,9 @@ class UserMovieDataService:
             if active
         ]
         added_field = joined_lists[0] if joined_lists else "created_at"
-        records = records.ordered_for_library(query.sort, query.direction, added_field)
+        records = records.ordered_for_library(
+            query.sort, query.direction, added_field, next_up=query.next_up is True
+        )
         rows, metadata = paginate_queryset(records, query.page, query.page_size)
         movies: list[MovieListItemSchema] = []
         for record in rows:

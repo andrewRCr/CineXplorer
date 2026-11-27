@@ -268,26 +268,29 @@ and types match.
           the save and delete ones: 98 passed. Types regenerated and reproduce; the type-check, ruff, pyright and
           `makemigrations --check` clean
 
-- [ ] **2.6 The Library endpoint reads a list, the pool and the queue — R13**
+- [x] **2.6 The Library endpoint reads a list, the pool and the queue — R13**
 
     **Goal:** Each page's read is one request whose order is the same whatever else it asks for.
 
-    - [ ] **2.6.a Write API tests in `test_watchlist_endpoint.py`**
-        - Test: Next Up, Favorites, the pool, and the watched films not in Favorites; a false filter alone narrows the
-          tracked films; absent leaves them all
-        - Test: `place` in order whatever the direction, and 422 with neither list or both true
-        - Test: `queue` is Next Up by place, then the pool newest first, whatever the direction; a pool film that keeps
-          a number isn't moved by it; 422 without `watchlist` true
-        - Test: the other sorts, and "date added" under combined filters, are unchanged
-        - Test: `test_library_of_two_hundred_movies_uses_two_queries` runs only the default sort; beside it, `place`
-          and `queue` over ranked and pool films keep the same number of queries
-        - Expect tests to FAIL initially
+    - [x] **2.6.a Write API tests in `test_watchlist_endpoint.py`**
+        - Next Up, Favorites, the pool and the watched films not in Favorites; a false filter alone narrows the tracked
+          films; absent leaves them all
+        - `place` by rank then film ID whatever the direction, and 422 with neither list or both true; `queue` is Next Up
+          by place then the pool newest first, across pages, whatever the direction, a pool film's kept rank not moving
+          it, and 422 without `watchlist`; "date added" under combined filters unchanged
+        - `test_library_service.py`: `place` and `queue` over 200 ranked and pool films keep two queries, beside the
+          default sort's test
+        - Seen failing before the code (22 cases); each ordering test failed against a narrow break, restored after
 
-    - [ ] **2.6.b Implement the filters and sorts**
-        - `next_up` and `favorite` are `bool | None`; the two refusals are validators on `LibraryQuerySchema`, which
-          Ninja answers with 422. Only a true flag counts as a filter in place of `with_state()`
+    - [x] **2.6.b Implement the filters and sorts**
+        - `LibraryQuerySchema` gains `next_up` and `favorite` (`bool | None`) and the `place` and `queue` sorts, with a
+          model validator for the two refusals (422). Only a true flag replaces `with_state()`; a false one narrows
+        - `ordered_for_library`: `place` orders by the list's rank, then film ID; `queue` by Next Up's rank for current
+          members only, then the pool's `watchlist_added_at` descending, then film ID
 
-    - [ ] **2.6.c Regenerate the API types, and run the tests - should now PASS**
+    - [x] **2.6.c Regenerate the API types, and run the tests - should now PASS**
+        - `apps/user_movie_data/` and `apps/movie/`: 1,233 passed. Types regenerated and reproduce; the type-check, ruff,
+          pyright and `makemigrations --check` clean
 
 - [ ] **2.7 A press puts back the film's last mark — R14, R15, R16, R17, R18**
 

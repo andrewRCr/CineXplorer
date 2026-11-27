@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from datetime import date
 from errno import ENAMETOOLONG
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ninja import Schema
-from pydantic import MISSING, AfterValidator, Field, field_validator
+from pydantic import MISSING, AfterValidator, Field, field_validator, model_validator
 
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
 
@@ -113,10 +113,20 @@ class LibraryQuerySchema(Schema):
     watched: bool = False
     liked: bool = False
     rated: bool = False
-    sort: Literal["added", "watched", "rating", "title", "release"] = "added"
+    next_up: bool | None = None
+    favorite: bool | None = None
+    sort: Literal["added", "watched", "rating", "title", "release", "place", "queue"] = "added"
     direction: Literal["asc", "desc"] = "desc"
     page: int = Field(default=1, ge=1, le=1000000)
     page_size: int = Field(default=20, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def validate_sort_filters(self) -> Self:
+        if self.sort == "place" and (self.next_up is True) == (self.favorite is True):
+            raise ValueError("place requires exactly one of next_up or favorite to be true")
+        if self.sort == "queue" and not self.watchlist:
+            raise ValueError("queue requires watchlist=true")
+        return self
 
 
 class UserMovieEntryWriteSchema(Schema):

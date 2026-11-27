@@ -462,7 +462,8 @@ row and counts its number in the same transaction. A stale tab moves one film an
 cover two joins for one remaining place, a move against a leave, a move against `delete_records`, and a join in each
 list at once, without a deadlock.
 
-**Accepted limits.** Each is rare, nothing stored is wrong, and the next read shows what is saved:
+**Accepted limits.** Each is rare, nothing stored in the visitor's data is wrong, and the next read shows what is
+saved:
 
 - Two films moved within a moment of each other may be saved in either order.
 - A card shows this tab's own last save over a newer read, as now (`useUserMovieState`), so a refused move can leave
@@ -478,12 +479,12 @@ list at once, without a deadlock.
 - The empty page's message can show until the next read when another tab moves the only film between the page's two
   reads, or this one does while a list is first read.
 - A save made after a log can still be undone with it, which ADR-051 accepts of an older Undo.
-- A film leaving both lists counts its number in each with its own query, so a deletion of the account's earlier film
-  between the two can leave it numbers from either side of that deletion.
 - A reversal that fails in the database after reading its memory has used it up: pressing again is an ordinary save,
   as when the cache loses the memory.
 - An account deleted from the admin while its owner joins, moves or presses can deadlock with that write; PostgreSQL
-  ends one of the two, which shows its failure.
+  ends one of the two, which shows its failure. A single deletion that loses leaves nothing behind. A bulk deletion
+  from the admin's list has by then written the admin's log of it, as Django does before every bulk deletion, so the
+  log names accounts that still exist.
 - The picker's search asks for two characters and offers the first few matches, so a film whose title is one
   character, or is far down its matches, can't be picked by its title.
 
@@ -695,7 +696,10 @@ None.
 - **2026-11-25, touch in WebKit (R37):** the WebKit run of R51's test drags Arrange's handle by mouse, since only
   Chromium lets a test drag by touch, and the iPhone check covers touch in WebKit. The task list's review found the test
   and R37 disagreeing. _ADR:_ `none`, it settles no design.
-- **2026-11-27, three accepted limits (§ 6):** the independent review of the server's part found three rare cases at
-  the edges of its locks and the mark's memory: a film leaving both lists while an earlier film is deleted, a reversal
-  failing in the database, and an account deleted from the admin during a list write. Each ends in one failed request
-  or one place apart, with nothing stored wrong, so § 6 accepts them (Owner). _ADR:_ `none`, it settles no design.
+- **2026-11-27, two accepted limits (§ 6):** the independent review of the server's part found two rare cases at the
+  edges of its locks and the mark's memory: a reversal failing in the database after reading its memory, which leaves
+  the next press an ordinary save, and an account deleted from the admin during a list write, which can deadlock with
+  it. § 6 accepts both, and its preamble now says the visitor's data, since a bulk admin deletion that loses leaves the
+  admin's log naming accounts that still exist (Owner). A third case, a film leaving both lists while another of the
+  account's films changes between its two counts, was fixed instead: both counts are one statement. _ADR:_ `none`, it
+  settles no design.

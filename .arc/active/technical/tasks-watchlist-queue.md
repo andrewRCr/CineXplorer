@@ -374,13 +374,21 @@ and types match.
         - Its fix check found ADR-055's fallback naming a lost or failing cache only: its Negatives now add a reversal
           that fails in the database after reading its entry
 
-- [ ] **2.9 An independent review reads the server's part — R1 to R18**
+- [x] **2.9 An independent review reads the server's part — R1 to R18**
 
     **Goal:** Defects in the stored form, locks and API are found before the browser's part is built on them.
 
-    - A fresh-context reviewer reads this phase's change under `AGENTS.md`'s review guidelines, with the PRD and without
-      the author's conclusions. The complete disposition set goes to the Owner before any fix
-    - A fix is a revision task on the task it corrects, with its own tests; the review is recorded in the review log
+    - A fresh-context reviewer (Astra, xhigh, on a clone) read `5ce2aaf6..6e238959` less the task list under
+      `AGENTS.md`'s review guidelines, with the PRD and the plan as it stood before the phase; two fix checks followed.
+      The review log records each round, and the Owner approved each disposition set before any fix
+    - The review: six findings, all minor once verified. Fixed: two save fixtures (2.4.R) and ADR-054's row bound
+      (2.8.R). Accepted as limits in PRD § 6 (amendment, 2026-11-27): a reversal that fails in the database, and an
+      account deleted from the admin during a list write. Declined: the generated PATCH type's required fields, as
+      before this change
+    - Fix check round 1: six findings. The two-list departure, first accepted, was fixed at its cause instead (2.3.R);
+      ADR-055's fallback (2.8.R) and History's fixtures (2.4.R) fixed; the admin limit restated truly; two declined.
+      Round 2: four findings; the departure test tightened (2.3.R) and the admin line scoped; two declined. The Owner
+      closed the review there
 
 ### **Phase 3:** A row orders Next Up, measured at a hundred films
 

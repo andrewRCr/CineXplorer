@@ -363,8 +363,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           watched on the document while the list is open
 
     - [ ] **3.2.d Run the bar's unit tests and the three browser specs - should now PASS**
-        - From `frontend/`, with `E2E_BASE_URL` set to the browsable stack:
-          `arc-offload npm run test:e2e -- e2e/sign-in.spec.ts e2e/legal-pages.spec.ts e2e/phone-width.spec.ts`
+        - From the checkout's root:
+          `arc-offload node scripts/stack-check.mjs e2e e2e/sign-in.spec.ts e2e/legal-pages.spec.ts e2e/phone-width.spec.ts`
 
 - [ ] **3.3 Keys, mouse and touch highlight a row, and choose it — D9**
 
@@ -460,7 +460,7 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - Each check is seen to fail against a narrow break of the behavior it covers, restored after
 
     - [ ] **3.6.b Run the spec in Chromium - should PASS**
-        - `arc-offload npm run test:e2e -- e2e/search-suggestions.spec.ts` against the browsable stack
+        - From the checkout's root: `arc-offload node scripts/stack-check.mjs e2e e2e/search-suggestions.spec.ts`
 
 - [ ] **3.7 The privacy policy says what happens to typed text — D12**
 
@@ -481,8 +481,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
 
 - [ ] **3.8 ADR-053 records the decisions, and the other documents follow — D13**
 
-    **Goal:** A later reader can find why the endpoint, cache, counter and list are as they are, and the counts and
-    lists of browser specs this updates are right.
+    **Goal:** A later reader can find why the endpoint, cache, counter and list are as they are, and the lists of
+    browser specs this updates are right.
 
     - [ ] **3.8.a Write ADR-053, "Suggest films from one cached, limited endpoint", reading `Proposed`**
         - It takes the number 053, reserved for this work, and records D1 to D10: the endpoint and service, the cache,
@@ -499,9 +499,9 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
     - [ ] **3.8.c Update the remaining documents**
         - The component-styling strategy's rule for the highlighted item names the bar's list
         - QUICK-REFERENCE, TECHNICAL-OVERVIEW and the testing and quality-gates strategies: the lists of browser specs
-          gain `search-suggestions.spec.ts`, and the counts that say twelve say fourteen. The testing strategy's file
-          tree also gains the three specs it lacks (`tracking-journey`, `rating-selection` and `card-layout`), and
-          TECHNICAL-OVERVIEW's coverage list gains `axe-motion`
+          gain `search-suggestions.spec.ts`. The testing strategy's file tree also gains the four specs it lacks
+          (`tracking-journey`, `rating-selection`, `card-layout` and `page-width`), and TECHNICAL-OVERVIEW's coverage
+          list gains `axe-motion` and `page-width`
 
 - [ ] **3.9 Check the bar's journeys on the local target — D8 to D11**
 

@@ -174,8 +174,8 @@ two-character minimum, the pause, the key, the request and the comparison below.
   alone and the bar shows nothing.
 - **An expired sign-in is renewed as for any read.** If renewal fails for a password sign-in that is still current, and
   the read wasn't cancelled, the API client signs the visitor out as it does now (`refreshRequestToken`), from typing as
-  from Enter. A Redis error fails it, as for any read today, since the limit on `/auth/refresh`
-  (`TestAwareUserThrottle`) reads Redis unguarded.
+  from Enter. A Redis error doesn't stop the renewal: the limit on `/auth/refresh` (`RefreshThrottle`) lets a refresh
+  through, uncounted, while Redis is unavailable.
 - `getMoviePickerPaginationContextId` is removed.
 
 ### D7. The picker
@@ -317,7 +317,7 @@ when counts end. Home's signed-out disclosure (`HomeBand`) is checked against th
   the exception.
 - **The component-styling strategy:** its rule for the highlighted item names the bar's list.
 - **The lists of browser specs** in QUICK-REFERENCE, TECHNICAL-OVERVIEW, and the testing and quality-gates strategies
-  gain the new spec. Where they count the specs they say twelve; there are thirteen today, and fourteen with it.
+  gain the new spec.
 - **`MovieListResponseSchema`'s description,** which says it is used for all endpoints returning multiple movies, says
   paginated film collections.
 - `frontend/openapi.json` and `frontend/src/types/api.ts` are regenerated.
@@ -519,3 +519,9 @@ None.
   call, in place of holding the request, since `main` gave the cache client one-second timeouts (pull request #267). D4
   accepts a key left without an expiry when Redis stops answering, as when it fails. Wording only; no mechanism, test or
   criterion changes. _ADR:_ ADR-053.
+- **2026-11-27,** before the build, on the Owner's approval: D6's renewal is no longer failed by a Redis error, since
+  the limit on `/auth/refresh` lets refreshes through while Redis is unavailable (pull request #268). The documents
+  D13 names no longer count the browser specs (pull request #269), so no count changes; the testing strategy's file
+  tree and TECHNICAL-OVERVIEW's coverage list also gain `page-width.spec.ts` (pull request #270), which none of them
+  lists.
+  Wording only; no mechanism, test or criterion changes. _ADR:_ ADR-053 for D6; `none` for D13.

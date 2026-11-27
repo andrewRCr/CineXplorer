@@ -76,50 +76,32 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
     - [x] **1.2.c Run the `core` and `user_movie_data` tests - should now PASS**
         - Passed (797 tests), `test_save_limits.py` unedited; ruff and pyright clean
 
-- [ ] **1.3 A half-typed title answers up to eight films from one TMDB page — D1, D2**
+- [x] **1.3 A half-typed title answers up to eight films from one TMDB page — D1, D2**
 
     **Goal:** A signed-out visitor gets up to eight films for one TMDB request and no session, and each way TMDB can
     fail answers its own status.
 
-    - [ ] **1.3.a Write API tests in `apps/movie/tests/integration/api/test_movie_suggestions.py`**
-        - Replace TMDB at its client with a fake that answers search pages and records each request; don't touch the
-          project's own services. Its films need a poster, title, genres and overview, or search's completeness filter
-          drops them
-        - Test: with more than eight films that pass the filters, a signed-out request answers 200 with exactly the
-          first eight in TMDB's order, each with `tmdb_id`, `title`, `year` as an integer and `poster_path`
-        - Test: with a page that says more pages follow, and fewer than eight films left by the filters, the answer is
-          exactly those left, from one TMDB request, for page 1; no session row is created and no session cookie set
-        - Test: TMDB is sent the normalized text with search's own parameters, `include_adult=False` among them, and the
-          route is reached before `/{tmdb_id}`
-        - Test: a recording, a blacklisted film, a film with no poster or no release date, and a repeat are each left
-          out; a film with no votes is kept
-        - Test: under two characters once normalized answers an empty list with no TMDB request; a missing `query`
-          answers 422 naming `query` (today's 422 names `tmdb_id`)
-        - Test: TMDB rejecting the text answers 400, its rate limit 503, its timeout or its own 504 answers 504, and
-          any other failure 502, including an answer that stalls part-way; the body carries no TMDB text
-        - Test, with the real client and only the HTTP transport faked: the request is given a three-second timeout, and
-          one that fails logs an error record with the typed text in none of its fields
-        - Expect tests to FAIL initially (today `/movies/suggestions` is read as a film's ID and answers 422)
+    - [x] **1.3.a Write API tests in `apps/movie/tests/integration/api/test_movie_suggestions.py`**
+        - TMDB is replaced at `TMDBApiClient.search_movies` by a fake that records each request; the timeout, stall
+          and log tests use the real client with `HTTPAdapter.send` faked
+        - Ten tests cover the first eight in TMDB's order and their fields; one page only, with each filter's film left
+          out and a film with no votes kept; no session row or cookie; the normalized text and search's parameters;
+          short texts without a TMDB request; the 422 naming `query`; TMDB's failures as 400, 503, 504 or 502 with no
+          TMDB text; the three-second timeout; and no typed text in the failure log
+        - The shape, order and filters were written together on one page. Each behavior failed on its own assertion
+          against an empty route; the tests that something doesn't happen also failed against a narrow break
 
-    - [ ] **1.3.b Build the service, factory, schema and route**
-        - `MovieSuggestionService` in `services/movie_suggestion_service.py`, extending `BaseTMDBService`;
-          `get_movie_suggestion_service` gives it `TMDBApiClient(timeout=3)`, and the route holds one instance from
-          that factory, as the others do
-        - Normalize the text as D3 says: trimmed, each run of spaces one space, lowercased. TMDB is sent that text, and
-          1.4's key uses it
-        - Order: search's parameters (`include_adult=False`, `language="en-US"`, no region), search's validator
-          (`validate_tmdb_paginated_response`), the recording filter, `apply_data_quality_filters` with
-          `min_vote_count=None`, the first of any repeat, then the first eight. No second page and no typed text as
-          log context
-        - `MovieSuggestionSchema`: `tmdb_id` and `year` integers, `title` and `poster_path` text, none nullable. The
-          filters already drop a film with no poster or release date, so pyright needs the narrowing written down
-        - Declare the route before `/{tmdb_id}`, with `auth=None` as search has, since the API's default needs sign-in;
-          1.5 replaces it. It starts no session and reads no pagination context
+    - [x] **1.3.b Build the service, factory, schema and route**
+        - `MovieSuggestionService.suggest_movies` normalizes the text (`" ".join(query.split()).lower()`), answers
+          under two characters with none, and runs search's parameters, validator, recording filter,
+          `apply_data_quality_filters(min_vote_count=None)` and `deduplicate_movies`, keeping the first eight
+        - `get_movie_suggestion_service` gives it `TMDBApiClient(timeout=3)`; `MovieSuggestionSchema` has four
+          non-nullable fields; the route is declared before `/{tmdb_id}` with `auth=None`
 
-    - [ ] **1.3.c Regenerate the API types and run the tests - should now PASS**
-        - Set `MovieListResponseSchema`'s description to say paginated film collections
-        - `npm run generate-types --prefix frontend` with this checkout's backend running; commit
-          `frontend/openapi.json` and `frontend/src/types/api.ts`
+    - [x] **1.3.c Regenerate the API types and run the tests - should now PASS**
+        - `MovieListResponseSchema`'s description says paginated film collections; types regenerated, with no
+          `security` on the route; frontend type-check passed
+        - `apps/movie/` passed (653 tests); ruff and pyright clean
 
 - [ ] **1.4 Each text's films are kept for an hour — D3**
 

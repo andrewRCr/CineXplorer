@@ -29,6 +29,7 @@ from .schemas import (
     MovieDiscoverFilterSchema,
     MovieListResponseSchema,
     MovieSearchParamsSchema,
+    MovieSuggestionSchema,
     PaginationParamsSchema,
     PersonListResponseSchema,
 )
@@ -41,11 +42,13 @@ from .services.deduplication_tracker import DeduplicationTracker
 from .services.service_factory import (
     get_keyword_service,
     get_movie_service,
+    get_movie_suggestion_service,
     get_people_service,
 )
 
 # Module-level service instances (singleton pattern for request handling)
 _movie_service = get_movie_service()
+_movie_suggestion_service = get_movie_suggestion_service()
 _keyword_service = get_keyword_service()
 _people_service = get_people_service()
 
@@ -318,6 +321,12 @@ def browse_movies(
 def get_featured_movie(request: HttpRequest, film: int | None = None) -> FeaturedMovieSchema:
     """Serve one classic film for the homepage."""
     return _movie_service.get_featured_movie(film)
+
+
+@movies_router.get("/suggestions", response=list[MovieSuggestionSchema], auth=None)
+def get_movie_suggestions(request: HttpRequest, query: str) -> list[MovieSuggestionSchema]:
+    """Suggest films for a partial title."""
+    return _movie_suggestion_service.suggest_movies(query)
 
 
 @movies_router.get("/{tmdb_id}", response=MovieDetailSchema, auth=None)

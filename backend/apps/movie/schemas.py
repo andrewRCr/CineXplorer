@@ -212,11 +212,19 @@ class MovieDetailSchema(MovieListItemSchema):
     )
 
 
-class MovieListResponseSchema(Schema):
-    """Response envelope for movie collection endpoints.
+class MovieSuggestionSchema(Schema):
+    """A film returned by title autocomplete."""
 
-    Used for all endpoints returning multiple movies: browse, search, discover,
-    user collections, etc. Supports optional pagination via page/total_pages fields.
+    tmdb_id: int
+    title: str
+    year: int
+    poster_path: str
+
+
+class MovieListResponseSchema(Schema):
+    """Response envelope for paginated film collections.
+
+    Used by browse, search, discover, and paginated user collections.
 
     The next_tmdb_page_start field enables cursor-based pagination for TMDB-backed
     endpoints with the smart buffer mechanism; null signals their exhaustion.

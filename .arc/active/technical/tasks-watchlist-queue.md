@@ -245,6 +245,9 @@ and types match.
         - The independent review (2.9) found `MovieCardControls.test.tsx`'s Like and `LibraryHistory.test.tsx`'s save
           answering a liked, unwatched film. Both now answer it watched, the History save with its watched `before`;
           the two files: 33 passed
+        - Its fix check found the History file's other save answering an unwatched `before`, and both saves without
+          the film's viewing in the History they read. Both now answer the probe's watched `before`, `has_entries` and
+          the viewing's day; the file: 12 passed
 
 - [x] **2.5 A move puts a film at a number — R11, R12**
 

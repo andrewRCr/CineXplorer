@@ -28,6 +28,29 @@ def validate_time_zone(name: str) -> str:
 
 TimeZoneName = Annotated[str, AfterValidator(validate_time_zone)]
 ListPosition = Annotated[int, Field(strict=True, ge=1)]
+OrderedMovieListName = Literal["next_up", "favorites"]
+
+
+class UserMovieStateSchema(Schema):
+    """Film state that can be restored by a record save."""
+
+    user_watched: bool
+    user_on_watchlist: bool
+    user_liked: bool
+    user_next_up: bool
+    user_favorite: bool
+    user_rating: int | None = Field(..., ge=1, le=10)
+
+    @classmethod
+    def from_record(cls, record: UserMovieData) -> UserMovieStateSchema:
+        return cls(
+            user_watched=record.user_watched,
+            user_on_watchlist=record.user_on_watchlist,
+            user_liked=record.user_liked,
+            user_next_up=record.user_next_up,
+            user_favorite=record.user_favorite,
+            user_rating=record.user_rating,
+        )
 
 
 class UserMovieDataSchema(Schema):
@@ -71,6 +94,11 @@ class UserMovieDataPatchSchema(Schema):
     user_rating: int | None = Field(default=None, ge=1, le=10)
     undo: bool = False
     time_zone: TimeZoneName | None = None
+
+
+class UserMovieDataSaveResponseSchema(UserMovieDataSchema):
+    before: UserMovieStateSchema
+    full_lists: list[OrderedMovieListName]
 
 
 class LibraryQuerySchema(Schema):
@@ -129,6 +157,10 @@ class UserMovieEntrySchema(Schema):
 class UserMovieEntryWriteResponseSchema(Schema):
     entry: UserMovieEntrySchema
     record: UserMovieDataSchema
+
+
+class UserMovieEntryCreateResponseSchema(UserMovieEntryWriteResponseSchema):
+    before: UserMovieStateSchema
 
 
 class MovieEntriesSchema(Schema):

@@ -17,6 +17,7 @@ import {
   profile,
 } from "@tests/helpers/auth";
 import {
+  mockMovieSave,
   createMockMovieDetail,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -139,12 +140,13 @@ beforeEach(() => {
         !(body.user_rating === null || typeof body.user_rating === "number")
       )
         return HttpResponse.json({ detail: "Invalid rating" }, { status: 422 });
+      const previous = record;
       record = {
         ...record,
         user_rating: body.user_rating,
         user_watched: record.user_watched || body.user_rating !== null,
       };
-      return HttpResponse.json(record);
+      return HttpResponse.json(mockMovieSave(record, previous));
     }),
   );
 });

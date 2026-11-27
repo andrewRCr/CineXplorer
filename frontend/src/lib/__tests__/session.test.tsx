@@ -14,7 +14,7 @@ import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import apiClient from "@/services/apiClient";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
@@ -87,7 +87,9 @@ it.each([200, 429])(
         await release.wait;
         return status === 200
           ? HttpResponse.json(
-              createMockUserMovieData({ user_on_watchlist: true }),
+              mockMovieSave(
+                createMockUserMovieData({ user_on_watchlist: true }),
+              ),
             )
           : HttpResponse.json({ detail: "Save limit reached" }, { status });
       }),
@@ -145,7 +147,9 @@ it.each([200, 429])(
 it("dismisses save toasts and preserves the server-error toast and session", async () => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
-      HttpResponse.json(createMockUserMovieData({ user_on_watchlist: true })),
+      HttpResponse.json(
+        mockMovieSave(createMockUserMovieData({ user_on_watchlist: true })),
+      ),
     ),
   );
   reads();
@@ -195,7 +199,9 @@ function ManySaveToasts() {
 it("removes queued save confirmations and Undo while retaining unrelated errors", async () => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
-      HttpResponse.json(createMockUserMovieData({ user_on_watchlist: true })),
+      HttpResponse.json(
+        mockMovieSave(createMockUserMovieData({ user_on_watchlist: true })),
+      ),
     ),
   );
   const user = userEvent.setup();

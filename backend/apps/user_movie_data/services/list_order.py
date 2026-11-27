@@ -12,6 +12,7 @@ from django.db.models import Case, Q, When
 from apps.core.exceptions import ConflictError, InvalidInputError
 from apps.core.models import Movie
 from apps.user_movie_data.models import UserMovieData
+from apps.user_movie_data.schemas import OrderedMovieListName
 from apps.users.models import User
 
 LIST_CAPACITY = 100
@@ -20,6 +21,7 @@ LIST_CAPACITY = 100
 @dataclass(frozen=True)
 class _MovieList:
     name: str
+    key: OrderedMovieListName
     flag: str
     position: str
     rank: str
@@ -30,6 +32,7 @@ class _MovieList:
 _LISTS = (
     _MovieList(
         "Next Up",
+        "next_up",
         "user_next_up",
         "next_up_position",
         "next_up_rank",
@@ -38,6 +41,7 @@ _LISTS = (
     ),
     _MovieList(
         "Favorites",
+        "favorites",
         "user_favorite",
         "favorite_position",
         "favorite_rank",
@@ -99,14 +103,16 @@ def lock_join_records(
 
 def apply_list_joins(
     record: UserMovieData,
-    previous: dict[str, object],
     joins: list[ListJoin],
     locked: list[UserMovieData],
-) -> None:
-    """Insert new memberships in the locked order and write only ranks on other films."""
+    *,
+    undo: bool,
+) -> list[OrderedMovieListName]:
+    """Insert memberships in locked order, returning lists an Undo couldn't rejoin."""
+    full_lists: list[OrderedMovieListName] = []
     for join in joins:
         movie_list = join.movie_list
-        if previous[movie_list.flag]:
+        if getattr(record, movie_list.flag):
             continue
 
         members = sorted(
@@ -114,9 +120,15 @@ def apply_list_joins(
             key=attrgetter(movie_list.rank, "movie_id"),
         )
         if len(members) >= LIST_CAPACITY:
+            if undo:
+                full_lists.append(movie_list.key)
+                continue
             raise ConflictError(f"{movie_list.name} holds up to {LIST_CAPACITY} films.")
 
-        index = len(members) if join.position is None else min(join.position - 1, len(members))
+        position = join.position
+        if position is None and undo:
+            position = getattr(record, movie_list.rank)
+        index = len(members) if position is None else min(position - 1, len(members))
         members.insert(index, record)
         updates = {
             member.pk: rank
@@ -133,6 +145,7 @@ def apply_list_joins(
             )
         setattr(record, movie_list.flag, True)
         setattr(record, movie_list.rank, index + 1)
+    return full_lists
 
 
 def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) -> None:

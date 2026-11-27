@@ -16,6 +16,7 @@ import {
 import { historyEntry, historyPage } from "@tests/helpers/history";
 import { gate } from "@tests/helpers/web-locks";
 import {
+  mockEntryCreate,
   createMockMovieListItem,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -113,7 +114,10 @@ for (const page of ["Library", "History"]) {
               liked: false,
             });
             saved = true;
-            return HttpResponse.json({ record, entry });
+            return HttpResponse.json(
+              mockEntryCreate({ record, entry }, initial),
+              { status: 201 },
+            );
           },
         ),
       );

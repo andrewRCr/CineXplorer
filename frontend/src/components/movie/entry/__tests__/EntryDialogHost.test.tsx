@@ -11,6 +11,8 @@ import { beginUserChange } from "@/lib/session";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
+  mockEntryCreate,
+  mockMovieSave,
   createMockMovieListItem,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -236,7 +238,10 @@ it.each(["dated", "review", "save", "edit"] as const)(
         `${apiBaseUrl}/user-movie-data/1/entries`,
         async ({ request }) => {
           events.push({ method: "create", body: await request.json() });
-          return HttpResponse.json({ entry: createdEntry, record: returned });
+          return HttpResponse.json(
+            mockEntryCreate({ entry: createdEntry, record: returned }, shown),
+            { status: 201 },
+          );
         },
       ),
       http.put(
@@ -256,7 +261,10 @@ it.each(["dated", "review", "save", "edit"] as const)(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
         events.push({ method: "save", body: await request.json() });
         return HttpResponse.json(
-          kind === "save" && events.length === 1 ? returned : shown,
+          mockMovieSave(
+            kind === "save" && events.length === 1 ? returned : shown,
+            events.length === 1 ? shown : returned,
+          ),
         );
       }),
     );
@@ -357,10 +365,16 @@ it.each([true, false])(
       ),
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         events.push("create");
-        return HttpResponse.json({
-          entry: freshEntry(),
-          record: { ...shown, has_entries: true },
-        });
+        return HttpResponse.json(
+          mockEntryCreate(
+            {
+              entry: freshEntry(),
+              record: { ...shown, has_entries: true },
+            },
+            shown,
+          ),
+          { status: 201 },
+        );
       }),
       http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () => {
         events.push("delete");
@@ -370,7 +384,7 @@ it.each([true, false])(
       }),
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
         events.push("save");
-        return HttpResponse.json(shown);
+        return HttpResponse.json(mockMovieSave(shown, shown));
       }),
     );
     const user = userEvent.setup();
@@ -401,22 +415,28 @@ it("a failed deletion stops Undo before a differing record could be restored", a
       HttpResponse.json({ record: shown, entries: [] }),
     ),
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json({
-        entry: freshEntry(),
-        record: {
-          ...shown,
-          user_watched: true,
-          user_on_watchlist: false,
-          has_entries: true,
-        },
-      }),
+      HttpResponse.json(
+        mockEntryCreate(
+          {
+            entry: freshEntry(),
+            record: {
+              ...shown,
+              user_watched: true,
+              user_on_watchlist: false,
+              has_entries: true,
+            },
+          },
+          shown,
+        ),
+        { status: 201 },
+      ),
     ),
     http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () =>
       HttpResponse.json({ detail: "Refused" }, { status: 429 }),
     ),
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       patches++;
-      return HttpResponse.json(shown);
+      return HttpResponse.json(mockMovieSave(shown, shown));
     }),
   );
   const user = userEvent.setup();
@@ -482,13 +502,16 @@ it.each(["keyboard", "pointer"])(
       ),
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         written = true;
-        return HttpResponse.json({
-          entry: freshEntry(),
-          record: createMockUserMovieData({
-            user_watched: true,
-            has_entries: true,
+        return HttpResponse.json(
+          mockEntryCreate({
+            entry: freshEntry(),
+            record: createMockUserMovieData({
+              user_watched: true,
+              has_entries: true,
+            }),
           }),
-        });
+          { status: 201 },
+        );
       }),
     );
     const user = userEvent.setup();
@@ -606,13 +629,16 @@ it("a change of user removes an entry Undo before it can send anything", async (
   let deletions = 0;
   server.use(
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json({
-        entry: freshEntry(),
-        record: createMockUserMovieData({
-          user_watched: true,
-          has_entries: true,
+      HttpResponse.json(
+        mockEntryCreate({
+          entry: freshEntry(),
+          record: createMockUserMovieData({
+            user_watched: true,
+            has_entries: true,
+          }),
         }),
-      }),
+        { status: 201 },
+      ),
     ),
     http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () => {
       deletions++;
@@ -737,13 +763,16 @@ it("shows save progress and leaves a newly opened draft intact when an earlier s
   server.use(
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, async () => {
       await held.wait;
-      return HttpResponse.json({
-        entry: freshEntry(),
-        record: createMockUserMovieData({
-          user_watched: true,
-          has_entries: true,
+      return HttpResponse.json(
+        mockEntryCreate({
+          entry: freshEntry(),
+          record: createMockUserMovieData({
+            user_watched: true,
+            has_entries: true,
+          }),
         }),
-      });
+        { status: 201 },
+      );
     }),
   );
   const user = userEvent.setup();
@@ -789,13 +818,16 @@ it("shows save progress and leaves a newly opened draft intact when an earlier s
 it("reopening after saving a changed review has no discard prompt", async () => {
   server.use(
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json({
-        entry: { ...freshEntry(), review: "Saved review" },
-        record: createMockUserMovieData({
-          user_watched: true,
-          has_entries: true,
+      HttpResponse.json(
+        mockEntryCreate({
+          entry: { ...freshEntry(), review: "Saved review" },
+          record: createMockUserMovieData({
+            user_watched: true,
+            has_entries: true,
+          }),
         }),
-      }),
+        { status: 201 },
+      ),
     ),
   );
   const user = userEvent.setup();

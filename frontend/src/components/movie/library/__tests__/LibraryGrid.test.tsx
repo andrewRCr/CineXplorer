@@ -2,6 +2,7 @@ import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeo
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw/http";
+import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
@@ -206,10 +207,13 @@ it("refetches loaded pages in order after a save without reading ahead during th
     }),
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       changed = true;
-      return HttpResponse.json({
-        ...storedFilm(1).user_movie_data,
-        user_on_watchlist: false,
-      });
+      const previous = storedFilm(1).user_movie_data;
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({ ...previous, user_on_watchlist: false }),
+          previous,
+        ),
+      );
     }),
   );
   grid();
@@ -255,10 +259,13 @@ it("retries a save refetch on a complete list instead of reading a next page", a
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       changed = true;
       fail = true;
-      return HttpResponse.json({
-        ...storedFilm(1).user_movie_data,
-        user_on_watchlist: false,
-      });
+      const previous = storedFilm(1).user_movie_data;
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({ ...previous, user_on_watchlist: false }),
+          previous,
+        ),
+      );
     }),
   );
   grid();

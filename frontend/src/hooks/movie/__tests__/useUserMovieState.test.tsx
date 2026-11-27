@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useQuery } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -88,10 +88,13 @@ describe("shared movie saves", () => {
           requests.push(changes);
           if (requests.length === 2) await undo.wait;
           return HttpResponse.json(
-            createMockUserMovieData({
-              user_on_watchlist: requests.length === 1,
-              user_watched: true,
-            }),
+            mockMovieSave(
+              createMockUserMovieData({
+                user_on_watchlist: requests.length === 1,
+                user_watched: true,
+              }),
+              { user_on_watchlist: requests.length > 1, user_watched: true },
+            ),
           );
         }),
       );
@@ -133,10 +136,13 @@ describe("shared movie saves", () => {
       server.use(
         http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
           HttpResponse.json(
-            createMockUserMovieData({
-              user_on_watchlist: onWatchlist,
-              user_watched: true,
-            }),
+            mockMovieSave(
+              createMockUserMovieData({
+                user_on_watchlist: onWatchlist,
+                user_watched: true,
+              }),
+              payload,
+            ),
           ),
         ),
       );
@@ -169,12 +175,15 @@ describe("shared movie saves", () => {
   });
   it("shows a pending save and replaces the whole record on success", async () => {
     const release = gate();
-    const accepted = createMockUserMovieData({
-      has_entries: true,
-      last_logged_on: "2026-11-01",
-      user_watched: true,
-      user_liked: true,
-    });
+    const accepted = mockMovieSave(
+      createMockUserMovieData({
+        has_entries: true,
+        last_logged_on: "2026-11-01",
+        user_watched: true,
+        user_liked: true,
+      }),
+      payload,
+    );
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, async () => {
         await release.wait;
@@ -201,7 +210,10 @@ describe("shared movie saves", () => {
       const first = gate();
       const second = gate();
       const requests: unknown[] = [];
-      const accepted = createMockUserMovieData({ user_on_watchlist: true });
+      const accepted = mockMovieSave(
+        createMockUserMovieData({ user_on_watchlist: true }),
+        payload,
+      );
       server.use(
         http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
           requests.push(await request.json());
@@ -284,10 +296,17 @@ describe("shared movie saves", () => {
         ),
         http.patch(`${apiBaseUrl}/user-movie-data/1`, async () => {
           await release.wait;
-          return HttpResponse.json(
-            createMockUserMovieData({ user_on_watchlist: true }),
-            { status: success ? 200 : 429 },
-          );
+          return success
+            ? HttpResponse.json(
+                mockMovieSave(
+                  createMockUserMovieData({ user_on_watchlist: true }),
+                  payload,
+                ),
+              )
+            : HttpResponse.json(
+                { detail: "Save limit reached" },
+                { status: 429 },
+              );
         }),
       );
       const user = userEvent.setup();
@@ -333,7 +352,12 @@ describe("shared movie saves", () => {
   it("keeps settled saves after five minutes without an observer", async () => {
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
-        HttpResponse.json(createMockUserMovieData({ user_on_watchlist: true })),
+        HttpResponse.json(
+          mockMovieSave(
+            createMockUserMovieData({ user_on_watchlist: true }),
+            payload,
+          ),
+        ),
       ),
     );
     const user = userEvent.setup();

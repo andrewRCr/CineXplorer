@@ -22,7 +22,9 @@ from apps.user_movie_data.schemas import (
     LibraryQuerySchema,
     MovieEntriesSchema,
     UserMovieDataPatchSchema,
+    UserMovieDataSaveResponseSchema,
     UserMovieDataSchema,
+    UserMovieEntryCreateResponseSchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
 )
@@ -116,8 +118,8 @@ def get_user_movie_data(request: HttpRequest, tmdb_id: PositiveTMDBId) -> UserMo
         SaveThrottle(limit=1000, window_seconds=86400),
     ],
     response={
-        200: UserMovieDataSchema,
-        201: UserMovieDataSchema,
+        200: UserMovieDataSaveResponseSchema,
+        201: UserMovieDataSaveResponseSchema,
         400: ErrorResponseSchema,
         401: ErrorResponseSchema,
         403: ErrorResponseSchema,
@@ -132,11 +134,16 @@ def get_user_movie_data(request: HttpRequest, tmdb_id: PositiveTMDBId) -> UserMo
 )
 def save_user_movie_data(
     request: HttpRequest, tmdb_id: PositiveTMDBId, payload: UserMovieDataPatchSchema
-) -> Status[UserMovieDataSchema]:
-    record, created = _service.save(
+) -> Status[UserMovieDataSaveResponseSchema]:
+    result = _service.save(
         get_current_user(request), tmdb_id, payload.model_dump(exclude_unset=True)
     )
-    return Status(201 if created else 200, UserMovieDataSchema.from_record(record))
+    response = UserMovieDataSaveResponseSchema(
+        **UserMovieDataSchema.from_record(result.record).model_dump(),
+        before=result.before,
+        full_lists=result.full_lists,
+    )
+    return Status(201 if result.created else 200, response)
 
 
 @user_movie_data_router.delete(
@@ -161,7 +168,7 @@ def delete_user_movie_data(request: HttpRequest, tmdb_id: PositiveTMDBId) -> Sta
         SaveThrottle(limit=1000, window_seconds=86400),
     ],
     response={
-        201: UserMovieEntryWriteResponseSchema,
+        201: UserMovieEntryCreateResponseSchema,
         400: ErrorResponseSchema,
         401: ErrorResponseSchema,
         403: ErrorResponseSchema,
@@ -175,7 +182,7 @@ def delete_user_movie_data(request: HttpRequest, tmdb_id: PositiveTMDBId) -> Sta
 )
 def create_movie_entry(
     request: HttpRequest, tmdb_id: PositiveTMDBId, payload: UserMovieEntryWriteSchema
-) -> Status[UserMovieEntryWriteResponseSchema]:
+) -> Status[UserMovieEntryCreateResponseSchema]:
     return Status(201, _entry_service.create(get_current_user(request), tmdb_id, payload))
 
 

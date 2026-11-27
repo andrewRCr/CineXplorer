@@ -209,32 +209,37 @@ and types match.
         - `apps/user_movie_data/` and `apps/movie/`: 1,144 passed; the concurrency tests five times with the save and
           delete ones: 23 passed (builder's run). `makemigrations --check`, ruff and pyright clean; no schema change
 
-- [ ] **2.4 An Undo returns a film to its number, and the answer says what changed — R7, R10, R17**
+- [x] **2.4 An Undo returns a film to its number, and the answer says what changed — R7, R10, R17**
 
     **Goal:** An Undo puts a film back where it was if its list has room, and a save's answer tells the browser the
     state before it without a second read.
 
-    - [ ] **2.4.a Write tests for Undo and for the answer**
-        - Test: an Undo rejoins at the kept number after a renumbering, last when the list is now shorter, and last with
-          no number kept; a join that isn't an Undo is last, whatever was kept
-        - Test: an Undo into a full list restores the rest and names the list; one that names only the watchlist leaves
-          the film in the pool; one after the record was deleted joins last with a new join time. An Undo joining both
-          lists, with room in Next Up and Favorites full, joins Next Up and names `favorites`
-        - Test: the answer keeps `UserMovieDataSchema`'s fields at its top level and adds `before`, the six values (a
-          new record's defaults), and `full_lists`. A new entry's answer gains `before`; an edit's and a deletion's
-          don't. In `test_user_movie_data_api.py`, a save's answer is then a read's fields with `before` and
-          `full_lists`
-        - Expect tests to FAIL initially
+    - [x] **2.4.a Write tests for Undo and for the answer**
+        - `test_list_saves.py`: an Undo rejoins at the kept number after a renumbering, last when the list is shorter
+          and last with none kept, and a position it sends still wins; a join that isn't an Undo is last whatever was
+          kept. An Undo into a full list restores the rest and names it; one naming only the watchlist leaves the film
+          in the pool; one after the record's deletion joins both lists last with new join times; one joining both lists
+          with Favorites full joins Next Up and names `favorites`. A non-Undo join into a full list is still 409
+        - `test_user_movie_data_api.py`: a save's answer is a read's fields plus `before` and `full_lists`;
+          `test_entries_api.py`: a new entry's answer gains `before`, an edit's and a deletion's exactly don't
+        - Seen failing before the code (18 cases); placement, pool, capacity and schema tests failed against narrow
+          breaks, restored after
 
-    - [ ] **2.4.b Implement the returns and the two answers**
-        - The save's own schema extends `UserMovieDataSchema`; a created entry's extends
-          `UserMovieEntryWriteResponseSchema`. No added field is named `record`
-        - `save()` returns one result object: the record, whether it was created, `before` and `full_lists`. Tests that
-          unpack today's pair change with it. 2.7 adds `reversed` to the object and the answer
+    - [x] **2.4.b Implement the returns and the two answers**
+        - `UserMovieDataSaveResponseSchema` extends `UserMovieDataSchema` with `before` (`UserMovieStateSchema`, the six
+          values) and `full_lists` (`next_up`, `favorites`); `UserMovieEntryCreateResponseSchema` extends the entry write
+          answer with `before`. No field is named `record` beyond the entry answer's own
+        - `save()` returns `UserMovieDataSaveResult` (record, created, before, full_lists). `apply_list_joins` takes an
+          Undo's kept rank as its position, and on a full list skips that list for an Undo, naming it, while the
+          companion still applies; it refuses as before otherwise. Tests that unpacked the pair read the result
 
-    - [ ] **2.4.c Regenerate the API types, and run the tests and the type-check - should now PASS**
-        - `saveUserMovieData` and `createMovieEntry` return the save's and the created entry's own response types, and
-          `saveMutationOptions`, `entryMutationOptions` and `writeEntry` carry them; edit and delete keep theirs
+    - [x] **2.4.c Regenerate the API types, and run the tests and the type-check - should now PASS**
+        - Types regenerated; `saveUserMovieData` and `createMovieEntry` return the new answers, carried by
+          `movieWriteOptions`, `saveMutationOptions`, `entryMutationOptions` and `writeEntry`; edit and delete keep
+          theirs. Every MSW handler and fixture faking a save or a new entry answers as the server does
+        - `apps/user_movie_data/` and `apps/movie/`: 1,161 passed; the concurrency tests five times: 23 passed
+          (builder's run). The whole frontend suite, since 33 test files changed: 3,665 passed. ESLint, Prettier, the
+          type-check, ruff, pyright and `makemigrations --check` clean; the schema regenerates unchanged
 
 - [ ] **2.5 A move puts a film at a number — R11, R12**
 

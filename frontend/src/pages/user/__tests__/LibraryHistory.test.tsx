@@ -18,7 +18,11 @@ import {
   scrollLibrary,
 } from "@tests/helpers/library";
 import { historyEntry, historyPage } from "@tests/helpers/history";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import {
+  mockMovieSave,
+  mockEntryCreate,
+  createMockUserMovieData,
+} from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import LibraryHistory from "@/pages/user/LibraryHistory";
@@ -226,17 +230,19 @@ it.each(["record", "entry"])(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
         changed = true;
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 1,
-            user_watched: true,
-            user_liked: true,
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 1,
+              user_watched: true,
+              user_liked: true,
+            }),
+          ),
         );
       }),
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         changed = true;
         return HttpResponse.json(
-          {
+          mockEntryCreate({
             entry: {
               id: 1,
               tmdb_id: 1,
@@ -251,7 +257,7 @@ it.each(["record", "entry"])(
               has_entries: true,
               last_logged_on: "2026-11-14",
             }),
-          },
+          }),
           { status: 201 },
         );
       }),
@@ -300,7 +306,9 @@ it("does not read a further page while loaded History pages are refetching", asy
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       changed = true;
       return HttpResponse.json(
-        createMockUserMovieData({ tmdb_id: 1, user_liked: true }),
+        mockMovieSave(
+          createMockUserMovieData({ tmdb_id: 1, user_liked: true }),
+        ),
       );
     }),
   );
@@ -432,7 +440,7 @@ describe("measured History returns", () => {
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         changed = true;
         return HttpResponse.json(
-          {
+          mockEntryCreate({
             entry: {
               id: 1001,
               tmdb_id: 1,
@@ -447,7 +455,7 @@ describe("measured History returns", () => {
               has_entries: true,
               last_logged_on: "2026-11-14",
             }),
-          },
+          }),
           { status: 201 },
         );
       }),

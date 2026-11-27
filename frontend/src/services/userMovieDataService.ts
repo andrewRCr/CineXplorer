@@ -5,6 +5,8 @@ import type { AxiosRequestConfig } from "axios";
 import type { components } from "@/types/api";
 
 export type UserMovieDataSchema = components["schemas"]["UserMovieDataSchema"];
+export type UserMovieDataSaveResponse =
+    components["schemas"]["UserMovieDataSaveResponseSchema"];
 // The generator treats fields with defaults as required; PATCH accepts their omission.
 export type UserMovieDataPatchSchema = Partial<
     components["schemas"]["UserMovieDataPatchSchema"]
@@ -18,11 +20,10 @@ export const saveUserMovieData = (
     data: UserMovieDataPatchSchema,
     config?: AxiosRequestConfig,
 ) =>
-    userMovieDataService.update<UserMovieDataPatchSchema, UserMovieDataSchema>(
-        tmdbId,
-        data,
-        config,
-    );
+    userMovieDataService.update<
+        UserMovieDataPatchSchema,
+        UserMovieDataSaveResponse
+    >(tmdbId, data, config);
 
 export type MovieEntries = components["schemas"]["MovieEntriesSchema"];
 export type ActivityPage =
@@ -55,6 +56,8 @@ export const getHistory = (params: HistoryParams) =>
 
 export type EntryWriteResponse =
     components["schemas"]["UserMovieEntryWriteResponseSchema"];
+export type EntryCreateResponse =
+    components["schemas"]["UserMovieEntryCreateResponseSchema"];
 export type EntryWriteInput = Pick<
     components["schemas"]["UserMovieEntryWriteSchema"],
     "liked" | "time_zone"
@@ -72,7 +75,7 @@ export const createMovieEntry = (
     data: EntryWriteInput,
     config?: AxiosRequestConfig,
 ) =>
-    apiClient.post<EntryWriteResponse>(
+    apiClient.post<EntryCreateResponse>(
         `/user-movie-data/${tmdbId}/entries`,
         data,
         config,

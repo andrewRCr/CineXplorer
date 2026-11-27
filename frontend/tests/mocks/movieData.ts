@@ -97,7 +97,7 @@ export const mockGenres = [
     { id: 18, name: "Drama" },
 ];
 
-/** Complete user state returned by a movie save or read. */
+/** Complete user state embedded on a film or returned by a read. */
 export const createMockUserMovieData = (
     overrides: Partial<components["schemas"]["UserMovieDataSchema"]> = {},
 ): components["schemas"]["UserMovieDataSchema"] => ({
@@ -112,6 +112,41 @@ export const createMockUserMovieData = (
     last_logged_on: null,
     ...overrides,
 });
+
+type MovieState = components["schemas"]["UserMovieStateSchema"];
+
+function beforeMovieWrite(previous?: Partial<MovieState> | null): MovieState {
+    const {
+        user_watched,
+        user_on_watchlist,
+        user_liked,
+        user_next_up,
+        user_favorite,
+        user_rating,
+    } = createMockUserMovieData(previous ?? undefined);
+    return {
+        user_watched,
+        user_on_watchlist,
+        user_liked,
+        user_next_up,
+        user_favorite,
+        user_rating,
+    };
+}
+
+export function mockMovieSave(
+    record: components["schemas"]["UserMovieDataSchema"],
+    previous?: Partial<MovieState> | null,
+): components["schemas"]["UserMovieDataSaveResponseSchema"] {
+    return { ...record, before: beforeMovieWrite(previous), full_lists: [] };
+}
+
+export function mockEntryCreate(
+    response: components["schemas"]["UserMovieEntryWriteResponseSchema"],
+    previous?: Partial<MovieState> | null,
+): components["schemas"]["UserMovieEntryCreateResponseSchema"] {
+    return { ...response, before: beforeMovieWrite(previous) };
+}
 
 /** One complete list page, as the movie and Library endpoints return it. */
 export function createMockMoviePage(

@@ -7,6 +7,7 @@ import { screen, within, waitFor } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
 import {
+  mockMovieSave,
   createMockMovieDetail,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -67,12 +68,19 @@ it.each([
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
         requests.push(await request.json());
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 550,
-            [field]: !initial,
-            user_watched:
-              field === "user_liked" || (field === "user_watched" && !initial),
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              [field]: !initial,
+              user_watched:
+                field === "user_liked" ||
+                (field === "user_watched" && !initial),
+            }),
+            {
+              [field]: initial,
+              user_watched: field !== "user_on_watchlist" && initial,
+            },
+          ),
         );
       }),
     );
@@ -125,7 +133,7 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
         writes++;
-        return HttpResponse.json(createMockUserMovieData());
+        return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
       }),
     );
     show(
@@ -164,7 +172,7 @@ it.each(["anonymous", "resolving"])(
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
         writes++;
-        return HttpResponse.json(createMockUserMovieData());
+        return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
       }),
     );
     if (status === "resolving")

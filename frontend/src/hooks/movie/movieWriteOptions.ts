@@ -1,8 +1,10 @@
 import type {
+    EntryCreateResponse,
     EntryWriteInput,
-    UserMovieDataPatchSchema,
-    UserMovieDataSchema,
     EntryWriteResponse,
+    UserMovieDataPatchSchema,
+    UserMovieDataSaveResponse,
+    UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 
 export type SaveVariables = {
@@ -19,7 +21,9 @@ export type EntryVariables = { kind: "entry"; change: number } & (
     | { operation: "delete"; entryId: number }
 );
 export type MovieWriteVariables = SaveVariables | EntryVariables;
-export type MovieWriteResponse = UserMovieDataSchema | EntryWriteResponse;
+export type EntryMutationResponse = EntryCreateResponse | EntryWriteResponse;
+export type MovieWriteResponse =
+    UserMovieDataSaveResponse | EntryMutationResponse;
 
 export const movieWriteKey = (tmdbId: number | undefined) =>
     ["movie-save", tmdbId] as const;

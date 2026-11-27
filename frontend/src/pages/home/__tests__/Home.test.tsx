@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { waitFor } from "@tests/helpers/test-renderer";
 import { profile } from "@tests/helpers/auth";
 import {
+  mockMovieSave,
   createMockMoviePage,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -319,7 +320,7 @@ it("holds the nothing-saved set after a first save and shows the watchlist on th
     }),
     http.patch(`${apiBaseUrl}/user-movie-data/${homeFilm.tmdb_id}`, () => {
       saved = true;
-      return HttpResponse.json(savedFilm.user_movie_data);
+      return HttpResponse.json(mockMovieSave(savedFilm.user_movie_data));
     }),
   );
   homeWithNavigation();

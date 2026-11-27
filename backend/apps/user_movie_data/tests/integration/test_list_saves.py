@@ -1,6 +1,7 @@
 """Saving a film can change ordered-list membership along with its other state."""
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pytest
@@ -409,6 +410,162 @@ def test_unchanged_flag_preserves_order_and_other_save_fields_apply(
 def _fill_list(user: User, list_name: str) -> None:
     for rank in range(1, 101):
         _member(user, 600 + rank, list_name, rank)
+
+
+def test_undo_rejoins_at_its_kept_number_after_renumbering(
+    signed_in: tuple[Client, User], list_name: str
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, list_name, 8)
+    _member(user, 601, list_name, 4)
+    _member(user, 602, list_name, 12)
+    create_movie(603)
+    assert json_patch(client, URL, {f"user_{list_name}": False}).status_code == 200
+    assert (
+        json_patch(
+            client,
+            "/api/user-movie-data/603",
+            {f"user_{list_name}": True, f"{list_name}_position": 1},
+        ).status_code
+        == 201
+    )
+    assert _order(user, list_name) == [603, 601, 602]
+
+    response = json_patch(client, URL, {f"user_{list_name}": True, "undo": True})
+
+    assert response.status_code == 200
+    assert _order(user, list_name) == [603, 550, 601, 602]
+    target.refresh_from_db()
+    assert getattr(target, f"{list_name}_rank") == 2
+    assert response.json()["before"][f"user_{list_name}"] is False
+    assert response.json()["full_lists"] == []
+
+
+@pytest.mark.parametrize(
+    ("kept_rank", "undo", "position", "expected"),
+    [
+        (8, True, None, [601, 602, 550]),
+        (None, True, None, [601, 602, 550]),
+        (1, False, None, [601, 602, 550]),
+        (1, False, 2, [601, 550, 602]),
+        (1, True, 2, [601, 550, 602]),
+    ],
+    ids=["shorter-list", "no-kept-number", "ordinary", "ordinary-position", "undo-position"],
+)
+def test_join_uses_the_end_or_supplied_position(
+    signed_in: tuple[Client, User],
+    list_name: str,
+    kept_rank: int | None,
+    undo: bool,
+    position: int | None,
+    expected: list[int],
+) -> None:
+    client, user = signed_in
+    create_user_movie_data(user, movie=None, **{f"{list_name}_rank": kept_rank})
+    _member(user, 601, list_name, 4)
+    _member(user, 602, list_name, 8)
+    payload: dict[str, object] = {f"user_{list_name}": True, "undo": undo}
+    if position is not None:
+        payload[f"{list_name}_position"] = position
+
+    response = json_patch(client, URL, payload)
+
+    assert response.status_code == 200
+    assert _order(user, list_name) == expected
+
+
+def test_undo_into_full_list_restores_other_fields(
+    signed_in: tuple[Client, User], list_name: str
+) -> None:
+    client, user = signed_in
+    target = create_user_movie_data(user, movie=None, **{f"{list_name}_rank": 3})
+    _fill_list(user, list_name)
+    original_order = _order(user, list_name)
+    companion, full_name = (
+        ("user_on_watchlist", "next_up") if list_name == "next_up" else ("user_liked", "favorites")
+    )
+
+    response = json_patch(
+        client, URL, {f"user_{list_name}": True, companion: True, "user_rating": 7, "undo": True}
+    )
+
+    assert response.status_code == 200
+    state = response.json()
+    assert state["full_lists"] == [full_name]
+    assert state[companion] is True
+    assert state["user_rating"] == 7
+    assert state[f"user_{list_name}"] is False
+    assert _order(user, list_name) == original_order
+    target.refresh_from_db()
+    assert getattr(target, f"{list_name}_rank") == 3
+
+
+def test_undo_naming_only_the_watchlist_restores_a_ranked_film_to_the_pool(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, "next_up", 1)
+    assert json_patch(client, URL, {"user_on_watchlist": False}).status_code == 200
+
+    response = json_patch(client, URL, {"user_on_watchlist": True, "undo": True})
+
+    assert response.status_code == 200
+    assert response.json()["user_on_watchlist"] is True
+    assert response.json()["user_next_up"] is False
+    assert _order(user, "next_up") == []
+    target.refresh_from_db()
+    assert target.next_up_rank == 1
+
+
+def test_undo_after_record_deletion_rejoins_both_lists_as_new(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, user = signed_in
+    with freeze_time("2020-01-01"):
+        deleted = create_user_movie_data(user, user_next_up=True, user_favorite=True)
+    _member(user, 601, "next_up", 1)
+    _member(user, 602, "favorite", 1)
+    assert client.delete(URL).status_code == 204
+
+    restored_at = datetime.now(UTC)
+    with freeze_time(restored_at):
+        response = json_patch(
+            client, URL, {"user_next_up": True, "user_favorite": True, "undo": True}
+        )
+
+    assert response.status_code == 201
+    assert _order(user, "next_up") == [601, 550]
+    assert _order(user, "favorite") == [602, 550]
+    record = UserMovieData.objects.get(user=user, movie_id=550)
+    assert record.pk != deleted.pk
+    assert (
+        record.watchlist_added_at
+        == record.liked_added_at
+        == record.watched_added_at
+        == restored_at
+    )
+
+
+def test_undo_rejoins_next_up_when_favorites_is_full(signed_in: tuple[Client, User]) -> None:
+    client, user = signed_in
+    target = create_user_movie_data(user, next_up_rank=1, favorite_rank=1)
+    _member(user, 801, "next_up", 1)
+    _fill_list(user, "favorite")
+
+    response = json_patch(
+        client,
+        URL,
+        {"user_next_up": True, "user_favorite": True, "user_liked": True, "undo": True},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["full_lists"] == ["favorites"]
+    assert response.json()["user_next_up"] is True
+    assert response.json()["user_favorite"] is False
+    assert response.json()["user_liked"] is True
+    assert _order(user, "next_up") == [550, 801]
+    target.refresh_from_db()
+    assert target.favorite_rank == 1
 
 
 @pytest.mark.parametrize("stored", ["record", "card", "neither"])

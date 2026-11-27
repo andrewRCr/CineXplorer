@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import AbstractBaseUser
@@ -14,7 +15,12 @@ from apps.core.pagination import paginate_queryset
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie.schemas import MovieListItemSchema, MovieListResponseSchema
 from apps.user_movie_data.models import UserMovieData
-from apps.user_movie_data.schemas import LibraryQuerySchema, UserMovieDataSchema
+from apps.user_movie_data.schemas import (
+    LibraryQuerySchema,
+    OrderedMovieListName,
+    UserMovieDataSchema,
+    UserMovieStateSchema,
+)
 from apps.user_movie_data.services.list_order import (
     apply_list_joins,
     apply_list_leaves,
@@ -23,11 +29,18 @@ from apps.user_movie_data.services.list_order import (
 )
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
 from apps.user_movie_data.services.movie_state_rules import (
-    CHANGE_FIELDS,
     apply_record_save,
     record_changes,
     stamp_list_joins,
 )
+
+
+@dataclass(frozen=True)
+class UserMovieDataSaveResult:
+    record: UserMovieData
+    created: bool
+    before: UserMovieStateSchema
+    full_lists: list[OrderedMovieListName]
 
 
 class UserMovieDataService:
@@ -38,7 +51,7 @@ class UserMovieDataService:
 
     def save(
         self, user: AbstractBaseUser, tmdb_id: int, fields: dict[str, object]
-    ) -> tuple[UserMovieData, bool]:
+    ) -> UserMovieDataSaveResult:
         """Apply supplied fields and derived rules under the user's movie lock."""
         allowed = {
             "user_watched",
@@ -61,6 +74,7 @@ class UserMovieDataService:
             raise InvalidInputError("A like requires a watched movie")
 
         movie = get_or_fetch_card(self._tmdb_client, tmdb_id)
+        undo = fields.get("undo") is True
 
         with transaction.atomic():
             if joins:
@@ -71,12 +85,12 @@ class UserMovieDataService:
                 )
                 locked = []
             now = timezone.now()
-            previous = {attribute: getattr(record, attribute) for _, attribute in CHANGE_FIELDS}
-            previous.update(user_next_up=record.user_next_up, user_favorite=record.user_favorite)
-            apply_list_joins(record, previous, joins, locked)
+            before = UserMovieStateSchema.from_record(record)
+            previous: dict[str, object] = before.model_dump()
+            full_lists = apply_list_joins(record, joins, locked, undo=undo)
             apply_record_save(record, changes)
             apply_list_leaves(record, leaves)
-            stamp_list_joins(record, previous, now, undo=fields.get("undo") is True)
+            stamp_list_joins(record, previous, now, undo=undo)
             record.save()
             zone_name = fields.get("time_zone")
             zone = ZoneInfo(zone_name) if isinstance(zone_name, str) else ZoneInfo("UTC")
@@ -86,9 +100,14 @@ class UserMovieDataService:
                 set(changes),
                 now,
                 now.astimezone(zone).date(),
-                undo=fields.get("undo") is True,
+                undo=undo,
             )
-            return self.get_by_tmdb_id(user, tmdb_id), created
+            return UserMovieDataSaveResult(
+                record=self.get_by_tmdb_id(user, tmdb_id),
+                created=created,
+                before=before,
+                full_lists=full_lists,
+            )
 
     def delete(self, user: AbstractBaseUser, tmdb_id: int) -> None:
         """Delete the requesting user's state while keeping its movie card."""

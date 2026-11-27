@@ -2102,6 +2102,48 @@ export interface components {
              */
             results: components["schemas"]["HistoryChangeFilmSchema"][];
         };
+        /** UserMovieDataSaveResponseSchema */
+        UserMovieDataSaveResponseSchema: {
+            /** Tmdb Id */
+            tmdb_id: number;
+            /** User Watched */
+            user_watched: boolean;
+            /** User On Watchlist */
+            user_on_watchlist: boolean;
+            /** User Liked */
+            user_liked: boolean;
+            /** User Next Up */
+            user_next_up: boolean;
+            /** User Favorite */
+            user_favorite: boolean;
+            /** User Rating */
+            user_rating: number | null;
+            /** Has Entries */
+            has_entries: boolean;
+            /** Last Logged On */
+            last_logged_on: string | null;
+            before: components["schemas"]["UserMovieStateSchema"];
+            /** Full Lists */
+            full_lists: ("next_up" | "favorites")[];
+        };
+        /**
+         * UserMovieStateSchema
+         * @description Film state that can be restored by a record save.
+         */
+        UserMovieStateSchema: {
+            /** User Watched */
+            user_watched: boolean;
+            /** User On Watchlist */
+            user_on_watchlist: boolean;
+            /** User Liked */
+            user_liked: boolean;
+            /** User Next Up */
+            user_next_up: boolean;
+            /** User Favorite */
+            user_favorite: boolean;
+            /** User Rating */
+            user_rating: number | null;
+        };
         /**
          * UserMovieDataPatchSchema
          * @description An absent field stays unchanged except where data rules change it; null clears it.
@@ -2146,6 +2188,12 @@ export interface components {
             /** Time Zone */
             time_zone?: string | null;
         };
+        /** UserMovieEntryCreateResponseSchema */
+        UserMovieEntryCreateResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
+            before: components["schemas"]["UserMovieStateSchema"];
+        };
         /**
          * UserMovieEntrySchema
          * @description A private viewing or review, without its internal ordering timestamps.
@@ -2163,11 +2211,6 @@ export interface components {
             review: string | null;
             /** Rewatch */
             rewatch: boolean;
-        };
-        /** UserMovieEntryWriteResponseSchema */
-        UserMovieEntryWriteResponseSchema: {
-            entry: components["schemas"]["UserMovieEntrySchema"];
-            record: components["schemas"]["UserMovieDataSchema"];
         };
         /**
          * UserMovieEntryWriteSchema
@@ -2195,6 +2238,11 @@ export interface components {
             record: components["schemas"]["UserMovieDataSchema"];
             /** Entries */
             entries: components["schemas"]["UserMovieEntrySchema"][];
+        };
+        /** UserMovieEntryWriteResponseSchema */
+        UserMovieEntryWriteResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
         };
     };
     responses: never;
@@ -3393,7 +3441,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieDataSchema"];
+                    "application/json": components["schemas"]["UserMovieDataSaveResponseSchema"];
                 };
             };
             /** @description Created */
@@ -3402,7 +3450,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieDataSchema"];
+                    "application/json": components["schemas"]["UserMovieDataSaveResponseSchema"];
                 };
             };
             /** @description Bad Request */
@@ -3558,7 +3606,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieEntryWriteResponseSchema"];
+                    "application/json": components["schemas"]["UserMovieEntryCreateResponseSchema"];
                 };
             };
             /** @description Bad Request */

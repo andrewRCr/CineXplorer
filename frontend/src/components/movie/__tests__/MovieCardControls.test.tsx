@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw/http";
 import { render, screen, within, waitFor } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import {
+  mockMovieSave,
   createMockMovieListItem,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -102,7 +103,7 @@ it.each([
       const changes = await request.json();
       requests.push(changes);
       return HttpResponse.json(
-        createMockUserMovieData({ tmdb_id: 550, [field]: true }),
+        mockMovieSave(createMockUserMovieData({ tmdb_id: 550, [field]: true })),
       );
     }),
   );
@@ -154,7 +155,7 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
         writes++;
-        return HttpResponse.json(createMockUserMovieData());
+        return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
       }),
     );
     render(
@@ -197,11 +198,13 @@ it.each([
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
         requests.push(await request.json());
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 550,
-            [field]: true,
-            user_watched: field !== "user_on_watchlist",
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              [field]: true,
+              user_watched: field !== "user_on_watchlist",
+            }),
+          ),
         );
       }),
     );
@@ -253,7 +256,7 @@ it("reaches locked Watched by arrow key and keeps its menu open when chosen", as
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
       writes++;
-      return HttpResponse.json(createMockUserMovieData());
+      return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
     }),
   );
   render(

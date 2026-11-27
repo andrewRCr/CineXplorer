@@ -15,6 +15,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
+  mockMovieSave,
   createMockMovieListItem,
   createMockMoviePage,
   createMockUserMovieData,
@@ -117,6 +118,7 @@ it("updates the leading film and removes saved films through real card saves", a
       async ({ params, request }) => {
         const body = await request.json();
         const id = Number(params.id);
+        const wasOnWatchlist = ids.includes(id);
         const saved =
           typeof body === "object" &&
           body !== null &&
@@ -126,7 +128,10 @@ it("updates the leading film and removes saved films through real card saves", a
           ? [id, ...ids.filter((value) => value !== id)]
           : ids.filter((value) => value !== id);
         return HttpResponse.json(
-          createMockUserMovieData({ tmdb_id: id, user_on_watchlist: saved }),
+          mockMovieSave(
+            createMockUserMovieData({ tmdb_id: id, user_on_watchlist: saved }),
+            { user_on_watchlist: wasOnWatchlist },
+          ),
         );
       },
     ),

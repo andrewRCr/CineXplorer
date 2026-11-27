@@ -47,8 +47,9 @@ def user() -> User:
 def test_first_save_stores_card_and_default_user_state(
     service: UserMovieDataService, user: User, tmdb: TMDBStub
 ) -> None:
-    record, created = service.save(user, 550, {"user_on_watchlist": True})
-    assert created is True
+    result = service.save(user, 550, {"user_on_watchlist": True})
+    assert result.created is True
+    record = result.record
     record.refresh_from_db()
     assert record.user_on_watchlist is True
     assert (
@@ -73,8 +74,9 @@ def test_save_stored_movie_makes_no_request(
     service: UserMovieDataService, user: User, tmdb: TMDBStub
 ) -> None:
     create_movie()
-    record, created = service.save(user, 550, {"user_liked": True})
-    assert created is True
+    result = service.save(user, 550, {"user_liked": True})
+    assert result.created is True
+    record = result.record
     assert record.user_liked is True
     assert tmdb.requested_ids == []
 
@@ -192,7 +194,7 @@ def test_concurrent_first_saves_merge_fields() -> None:
     def save(fields: dict[str, object]) -> bool:
         close_old_connections()
         try:
-            return service.save(user, 550, fields)[1]
+            return service.save(user, 550, fields).created
         finally:
             connection.close()
 
@@ -312,7 +314,7 @@ def test_rating_rule_stamps_watched_join(service: UserMovieDataService, user: Us
 
     create_movie()
     with freeze_time("2020-01-01 10:00:00"):
-        record, _ = service.save(user, 550, {"user_rating": 7})
+        record = service.save(user, 550, {"user_rating": 7}).record
         assert record.watched_added_at == timezone.now()
     service.save(user, 550, {"user_rating": None})
     record.refresh_from_db()
@@ -417,10 +419,10 @@ def test_like_marks_watched_and_stamps_join(
 
 
 def test_first_like_creates_watched_record(service: UserMovieDataService, user: User) -> None:
-    record, created = service.save(user, 550, {"user_liked": True})
-    assert created
-    assert record.user_watched
-    assert record.user_liked
+    result = service.save(user, 550, {"user_liked": True})
+    assert result.created
+    assert result.record.user_watched
+    assert result.record.user_liked
 
 
 def test_unwatch_clears_like(service: UserMovieDataService, user: User) -> None:

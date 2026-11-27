@@ -17,9 +17,11 @@ from apps.user_movie_data.schemas import (
     ActivityQuerySchema,
     MovieEntriesSchema,
     UserMovieDataSchema,
+    UserMovieEntryCreateResponseSchema,
     UserMovieEntrySchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
+    UserMovieStateSchema,
 )
 from apps.user_movie_data.services.list_order import apply_list_leaves
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
@@ -61,7 +63,7 @@ class UserMovieEntryService:
 
     def create(
         self, user: AbstractBaseUser, tmdb_id: int, payload: UserMovieEntryWriteSchema
-    ) -> UserMovieEntryWriteResponseSchema:
+    ) -> UserMovieEntryCreateResponseSchema:
         zone, _ = self._validate(payload)
         movie = get_or_fetch_card(self._tmdb_client, tmdb_id)
         with transaction.atomic():
@@ -69,7 +71,8 @@ class UserMovieEntryService:
                 user=user, movie=movie
             )
             now = timezone.now()
-            previous = {attribute: getattr(record, attribute) for _, attribute in CHANGE_FIELDS}
+            before = UserMovieStateSchema.from_record(record)
+            previous: dict[str, object] = before.model_dump()
             entry = UserMovieEntry.objects.create(
                 record=record,
                 watched_on=payload.watched_on,
@@ -99,7 +102,10 @@ class UserMovieEntryService:
                 now.astimezone(zone).date(),
                 from_entry=True,
             )
-            return self._response(user, tmdb_id, entry)
+            written = self._response(user, tmdb_id, entry)
+            return UserMovieEntryCreateResponseSchema(
+                entry=written.entry, record=written.record, before=before
+            )
 
     @staticmethod
     def _locked_entry(

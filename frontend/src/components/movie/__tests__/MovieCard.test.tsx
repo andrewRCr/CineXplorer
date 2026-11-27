@@ -17,7 +17,7 @@ import {
   waitFor,
 } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
-import { createMockMovieListItem } from "@tests/mocks/movieData";
+import { mockMovieSave, createMockMovieListItem } from "@tests/mocks/movieData";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
@@ -644,10 +644,13 @@ describe("MovieCard watchlist saves", () => {
         const index = requests.length;
         if (index === 1) await first.wait;
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 550,
-            user_on_watchlist: index === 1,
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              user_on_watchlist: index === 1,
+            }),
+            { user_on_watchlist: index > 1 },
+          ),
         );
       }),
     );
@@ -694,7 +697,12 @@ describe("MovieCard watchlist saves", () => {
         http.patch(`${apiBaseUrl}/user-movie-data/550`, async () => {
           await release.wait;
           return HttpResponse.json(
-            createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+            mockMovieSave(
+              createMockUserMovieData({
+                tmdb_id: 550,
+                user_on_watchlist: true,
+              }),
+            ),
           );
         }),
       );
@@ -828,7 +836,9 @@ describe("MovieCard shared-save composition", () => {
       }),
       http.patch(`${apiBaseUrl}/user-movie-data/550`, () =>
         HttpResponse.json(
-          createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+          mockMovieSave(
+            createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+          ),
         ),
       ),
     );
@@ -875,7 +885,9 @@ describe("MovieCard shared-save composition", () => {
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async () => {
         await release.wait;
         return HttpResponse.json(
-          createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+          mockMovieSave(
+            createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+          ),
         );
       }),
     );
@@ -917,10 +929,13 @@ describe("MovieCard shared-save composition", () => {
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
         requests.push(await request.json());
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 550,
-            user_on_watchlist: requests.length === 1,
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              user_on_watchlist: requests.length === 1,
+            }),
+            { user_on_watchlist: requests.length > 1 },
+          ),
         );
       }),
     );

@@ -11,7 +11,7 @@ import type {
   UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 import { clearBrowserAuth } from "@tests/helpers/auth";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { saveMutationOptions, useUserMovieState } from "../useUserMovieState";
 
@@ -124,7 +124,12 @@ it.each(cases)("$name", async (testCase) => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
       requests.push(await request.json());
-      return HttpResponse.json(requests.length === 1 ? accepted : initial);
+      return HttpResponse.json(
+        mockMovieSave(
+          requests.length === 1 ? accepted : initial,
+          requests.length === 1 ? initial : accepted,
+        ),
+      );
     }),
   );
   const user = userEvent.setup();
@@ -151,7 +156,7 @@ it.each(cases)("$name", async (testCase) => {
   await waitFor(() =>
     expect(
       screen.getByRole("status", { name: "Film state" }),
-    ).toHaveTextContent(JSON.stringify(initial)),
+    ).toHaveTextContent(JSON.stringify(mockMovieSave(initial, accepted))),
   );
   if (accepted.user_on_watchlist !== initial.user_on_watchlist)
     await waitFor(() =>
@@ -170,7 +175,12 @@ it("an old user's Undo cannot send a request", async () => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       requests++;
-      return HttpResponse.json(createMockUserMovieData({ user_watched: true }));
+      return HttpResponse.json(
+        mockMovieSave(createMockUserMovieData({ user_watched: true }), {
+          user_watched: true,
+          user_rating: 3,
+        }),
+      );
     }),
   );
   const user = userEvent.setup();
@@ -225,7 +235,7 @@ it.each([
   const accepted = createMockUserMovieData(returned);
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
-      HttpResponse.json(accepted),
+      HttpResponse.json(mockMovieSave(accepted, shown)),
     ),
   );
   const user = userEvent.setup();
@@ -239,7 +249,7 @@ it.each([
   await waitFor(() =>
     expect(
       screen.getByRole("status", { name: "Film state" }),
-    ).toHaveTextContent(JSON.stringify(accepted)),
+    ).toHaveTextContent(JSON.stringify(mockMovieSave(accepted, shown))),
   );
   expect(
     screen.queryByRole("button", { name: "Undo" }),
@@ -255,7 +265,9 @@ it.each([true, false])(
     const accepted = createMockUserMovieData({ user_watched: true });
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
-        HttpResponse.json(accepted),
+        HttpResponse.json(
+          mockMovieSave(accepted, { ...accepted, user_on_watchlist: changed }),
+        ),
       ),
     );
     const user = userEvent.setup();
@@ -311,7 +323,9 @@ it.each([true, false])(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
         HttpResponse.json(
           success
-            ? createMockUserMovieData({ user_on_watchlist: true })
+            ? mockMovieSave(
+                createMockUserMovieData({ user_on_watchlist: true }),
+              )
             : { detail: "Try again" },
           { status: success ? 200 : 429 },
         ),

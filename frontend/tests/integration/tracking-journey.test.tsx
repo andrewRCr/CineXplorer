@@ -13,6 +13,8 @@ import { TestProviders } from "@tests/helpers/test-providers";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { waitForFocusWithin } from "@tests/helpers/focus";
 import {
+  mockMovieSave,
+  mockEntryCreate,
   createMockMovieDetail,
   createMockMovieListItem,
   createMockUserMovieData,
@@ -207,18 +209,22 @@ beforeEach(() => {
     }),
     http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
       patches.push(await request.json());
+      const previous = record;
       record = patches.length === 1 ? queued : requeued;
-      return HttpResponse.json(record);
+      return HttpResponse.json(mockMovieSave(record, previous));
     }),
     http.post(
       `${apiBaseUrl}/user-movie-data/550/entries`,
       async ({ request }) => {
         creates.push(await request.json());
         const entry = creates.length === 1 ? firstEntry : secondEntry;
+        const previous = record;
         record = creates.length === 1 ? firstLog : secondLog;
         entries =
           creates.length === 1 ? [firstEntry] : [secondEntry, firstEntry];
-        return HttpResponse.json({ entry, record });
+        return HttpResponse.json(mockEntryCreate({ entry, record }, previous), {
+          status: 201,
+        });
       },
     ),
     http.post(`${apiBaseUrl}/logs/`, () =>

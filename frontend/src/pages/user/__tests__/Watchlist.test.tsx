@@ -10,6 +10,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { filmPage, prepareLibrary, storedFilm } from "@tests/helpers/library";
+import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import Watchlist from "../Watchlist";
 
@@ -163,10 +164,13 @@ it("removes a card after its watchlist save refetches the list", async () => {
     ),
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       present = false;
-      return HttpResponse.json({
-        ...storedFilm(1).user_movie_data,
-        user_on_watchlist: false,
-      });
+      const previous = storedFilm(1).user_movie_data;
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({ ...previous, user_on_watchlist: false }),
+          previous,
+        ),
+      );
     }),
   );
   page();

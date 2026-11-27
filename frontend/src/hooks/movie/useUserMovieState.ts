@@ -9,6 +9,7 @@ import {
 import {
     saveUserMovieData,
     type UserMovieDataPatchSchema,
+    type UserMovieDataSaveResponse,
     type UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 import {
@@ -31,7 +32,12 @@ import {
 
 export const saveMutationOptions = (
     tmdbId: number,
-): UseMutationOptions<UserMovieDataSchema, Error, SaveVariables, number> =>
+): UseMutationOptions<
+    UserMovieDataSaveResponse,
+    Error,
+    SaveVariables,
+    number
+> =>
     mutationOptions({
         ...movieWriteOptions(tmdbId),
         mutationFn: ({ changes, change, undo }: SaveVariables) => {

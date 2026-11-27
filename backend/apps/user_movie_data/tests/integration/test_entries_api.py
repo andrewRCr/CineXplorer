@@ -54,6 +54,15 @@ def test_entry_create_returns_history_and_record(
     response = client.post(URL, BODY, content_type="application/json")
     assert response.status_code == 201
     payload = response.json()
+    assert set(payload) == {"entry", "record", "before"}
+    assert payload["before"] == {
+        "user_watched": False,
+        "user_on_watchlist": False,
+        "user_liked": False,
+        "user_rating": None,
+        "user_next_up": False,
+        "user_favorite": False,
+    }
     assert payload["entry"] == {
         "id": UserMovieEntry.objects.get().pk,
         "tmdb_id": 550,
@@ -102,6 +111,14 @@ def test_creating_an_entry_leaves_next_up_when_it_removes_the_watchlist_flag(
     )
 
     assert response.status_code == 201
+    assert response.json()["before"] == {
+        "user_watched": already_watched,
+        "user_on_watchlist": True,
+        "user_liked": False,
+        "user_rating": None,
+        "user_next_up": True,
+        "user_favorite": False,
+    }
     state = response.json()["record"]
     assert state["user_watched"] is True
     assert state["user_on_watchlist"] is False
@@ -270,8 +287,13 @@ def test_edit_and_delete_return_entry_and_updated_record(signed_in: tuple[Client
     assert edited["record"]["has_entries"]
     deleted = client.delete(f"{URL}/{entry_id}")
     assert deleted.status_code == 200
-    assert deleted.json()["entry"] == edited["entry"]
-    assert deleted.json()["record"] == {**edited["record"], "has_entries": False}
+    assert (edited, deleted.json()) == (
+        {"entry": edited["entry"], "record": edited["record"]},
+        {
+            "entry": edited["entry"],
+            "record": {**edited["record"], "has_entries": False},
+        },
+    )
     assert client.delete(f"{URL}/{entry_id}").status_code == 404
     assert not UserMovieEntry.objects.exists()
 

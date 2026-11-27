@@ -81,7 +81,8 @@ combinations of marks.
 ### Negative
 
 - Every press writes a cache entry, and a reversal reads and deletes one.
-- A lost or failed cache entry turns a reversal into an ordinary save, which records the press as a new action.
+- A lost or failed cache entry turns a reversal into an ordinary save, which records the press as a new action. So
+  does a reversal that fails in the database after reading its entry, for the press that follows it.
 - The two-minute window and "no other save in between" are rules a visitor can't see; a press just outside them
   behaves differently from one just inside.
 - "Don't restore" can leave a film in a state no single control produces, such as watched, unliked and off the

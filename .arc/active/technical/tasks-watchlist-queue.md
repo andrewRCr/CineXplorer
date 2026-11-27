@@ -359,6 +359,8 @@ and types match.
     - [x] **2.8.R ADR-054 states the rows a two-list save or a press locks**
         - The independent review (2.9) found its bound of 100 rows short: a save joining both lists renumbers up to
           198, and every press locks both lists' members, up to 200
+        - Its fix check found ADR-055's fallback naming a lost or failing cache only: its Negatives now add a reversal
+          that fails in the database after reading its entry
 
 - [ ] **2.9 An independent review reads the server's part — R1 to R18**
 

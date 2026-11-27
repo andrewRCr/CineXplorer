@@ -151,13 +151,15 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
         - `apps/movie/`, `apps/core/`, `apps/authentication/` and `apps/user_movie_data/` passed (1,816 tests); ruff
           and pyright clean. The schema export is unchanged: the route has no `security`
 
-- [ ] **1.6 The documents describe the endpoint, the cache and the optional sign-in — D13**
+- [x] **1.6 The documents describe the endpoint, the cache and the optional sign-in — D13**
 
     **Goal:** A reader of these documents finds what the cache database holds and which routes allow optional sign-in.
 
-    - [ ] 1.6.a TECHNICAL-OVERVIEW: both passages on what Redis is for describe what the cache database holds
-    - [ ] 1.6.b The service-layer strategy's inventory gains `MovieSuggestionService`
-    - [ ] 1.6.c The authentication strategy names this route's optional sign-in as the exception to `auth=None`
+    - [x] 1.6.a TECHNICAL-OVERVIEW: the overview's Redis line and DB 0 name the limits' counts and the small caches,
+      suggestions among them; the genre and trending caches ADR-026 named are gone (ADR-046), so neither is listed
+    - [x] 1.6.b The service-layer strategy's inventory gains `MovieSuggestionService`
+    - [x] 1.6.c The authentication strategy names this route's optional sign-in (`optional_session_auth`) as the
+      exception to `auth=None`
 
 ### **Phase 2:** The log dialog's picker finds films through the endpoint
 

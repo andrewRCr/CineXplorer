@@ -11,7 +11,7 @@ import { beginUserChange } from "@/lib/session";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
-  createMockMovieListItem,
+  createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
@@ -472,13 +472,8 @@ it.each(["keyboard", "pointer"])(
   async (input) => {
     let written = false;
     server.use(
-      http.get(`${apiBaseUrl}/movies/search`, () =>
-        HttpResponse.json({
-          page: 1,
-          total_pages: 1,
-          total_results: 1,
-          results: [createMockMovieListItem({ title: "Test film" })],
-        }),
+      http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+        HttpResponse.json([createMockMovieSuggestion({ title: "Test film" })]),
       ),
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         written = true;

@@ -24,6 +24,18 @@ export const createMockMovieListItem = (
     ...overrides,
 });
 
+type MovieSuggestion = components["schemas"]["MovieSuggestionSchema"];
+
+export const createMockMovieSuggestion = (
+    overrides: Partial<MovieSuggestion> = {},
+): MovieSuggestion => ({
+    tmdb_id: 1,
+    title: "Test Movie",
+    year: 2024,
+    poster_path: "/test-poster.jpg",
+    ...overrides,
+});
+
 /**
  * Factory for creating mock movie detail (for detail pages).
  * Uses MovieDetail shape with full genre objects.

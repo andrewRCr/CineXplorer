@@ -150,16 +150,6 @@ export const browseMovies = (params?: MovieQueryParams) => {
     return fetchPaginatedMovies(fetchBrowseMoviesService, params);
 };
 
-/**
- * Search movies by query
- */
-export const searchMovies = (
-    params?: MovieQueryParams,
-    options?: ReadOptions,
-) => {
-    return fetchPaginatedMovies(fetchSearchMoviesService, params, options);
-};
-
 export const getMovieSuggestions = async (
     text: string,
     signal: AbortSignal,

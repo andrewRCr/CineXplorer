@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import type { MoviePickerItem } from "@/types/movie";
 import { clearBrowserAuth } from "@tests/helpers/auth";
-import { createMockMovieListItem } from "@tests/mocks/movieData";
+import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { MoviePicker } from "../MoviePicker";
@@ -20,45 +20,50 @@ function Probe() {
     </>
   );
 }
+
+const endpoint = `${apiBaseUrl}/movies/suggestions`;
 const movies = [
-  createMockMovieListItem({ title: "Alpha" }),
-  createMockMovieListItem({
-    tmdb_id: 2,
-    title: "Alpine",
-    poster_path: null,
-    release_date: null,
-  }),
-];
+  "Alpha",
+  "Alpine",
+  "Albatross",
+  "Alibi",
+  "Alley",
+  "Albatross Island",
+  "Alchemy",
+  "Almanac",
+].map((title, index) =>
+  createMockMovieSuggestion({ tmdb_id: index + 1, title, year: 2024 - index }),
+);
+const searching = "Searching…";
+const limited = "Too many searches. Wait a moment, then keep typing.";
+const failed = "Search failed. Keep typing to try again.";
+const empty = 'No films match "al".';
+
 beforeEach(clearBrowserAuth);
 
 it.each(["keyboard", "pointer"])(
-  "finds films and chooses one by %s",
+  "shows all eight suggestions and chooses a film by %s",
   async (input) => {
     server.use(
-      http.get(`${apiBaseUrl}/movies/search`, () =>
-        HttpResponse.json({
-          page: 1,
-          total_pages: 1,
-          total_results: 2,
-          results: movies,
-          next_tmdb_page_start: null,
-        }),
+      http.get(endpoint, ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get("query") === "al" ? movies : [],
+        ),
       ),
     );
     const user = userEvent.setup();
     render(<Probe />);
     const field = screen.getByRole("combobox", { name: "Film" });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    await user.type(field, "a");
+    await user.type(field, "A");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    await user.type(field, "l");
+    await user.type(field, "L");
     const first = await screen.findByRole("option", { name: "Alpha 2024" });
-    expect(
-      screen.getByRole("option", { name: "Alpine Year unknown" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("img", { name: "Poster unavailable" }),
-    ).toBeVisible();
+    const list = within(screen.getByRole("listbox"));
+    expect(list.getAllByRole("option")).toHaveLength(8);
+    expect(list.getByRole("option", { name: "Alpine 2023" })).toBeVisible();
+    expect(list.getByRole("option", { name: "Almanac 2017" })).toBeVisible();
+    expect(within(first).getByText("2024")).toBeVisible();
     if (input === "keyboard") await user.keyboard("{ArrowDown}{Enter}");
     else await user.click(first);
     await waitFor(() =>
@@ -83,65 +88,90 @@ it.each(["keyboard", "pointer"])(
   },
 );
 
+it("keeps the list closed below the normalized minimum", async () => {
+  server.use(http.get(endpoint, () => HttpResponse.json(movies)));
+  const user = userEvent.setup();
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  await user.click(field);
+  await user.paste("\u0085A\u0085");
+  expect(field).toHaveValue("\u0085A\u0085");
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  await user.clear(field);
+  await user.type(field, "AL");
+  expect(
+    await screen.findByRole("option", { name: "Alpha 2024" }),
+  ).toBeVisible();
+});
+
 it("shows searching until a response arrives", async () => {
   const held = gate();
+  const requests: string[] = [];
   server.use(
-    http.get(`${apiBaseUrl}/movies/search`, async () => {
+    http.get(endpoint, async ({ request }) => {
+      requests.push(new URL(request.url).searchParams.get("query") ?? "");
       await held.wait;
-      return HttpResponse.json({
-        page: 1,
-        total_pages: 1,
-        total_results: 2,
-        results: movies,
-        next_tmdb_page_start: null,
-      });
+      return HttpResponse.json(movies);
     }),
   );
   const user = userEvent.setup();
   const view = render(<Probe />);
   try {
     await user.type(screen.getByRole("combobox", { name: "Film" }), "al");
-    expect(await screen.findByText("Searching…")).toBeVisible();
+    await waitFor(() => expect(requests).toEqual(["al"]));
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
     held.release();
     expect(
       await screen.findByRole("option", { name: "Alpha 2024" }),
     ).toBeVisible();
-    expect(screen.queryByText("Searching…")).not.toBeInTheDocument();
+    expect(screen.queryByText(searching)).not.toBeInTheDocument();
   } finally {
     held.release();
     view.unmount();
   }
 });
 
-it.each(["empty", "error"])(
-  "shows the %s result and recovers on another search",
-  async (kind) => {
+it.each([
+  { kind: "empty", status: 200, message: empty },
+  { kind: "failed", status: 503, message: failed },
+  { kind: "limited", status: 429, message: limited },
+])(
+  "shows the $kind result in message order and recovers on another search",
+  async ({ status, message }) => {
+    let attempts = 0;
     server.use(
-      http.get(`${apiBaseUrl}/movies/search`, ({ request }) => {
+      http.get(endpoint, ({ request }) => {
         const query = new URL(request.url).searchParams.get("query");
-        if (query === "al" && kind === "error")
-          return HttpResponse.json({ detail: "Unavailable" }, { status: 429 });
-        return HttpResponse.json({
-          page: 1,
-          total_pages: 1,
-          total_results: query === "al" ? 0 : 2,
-          results: query === "al" ? [] : movies,
-          next_tmdb_page_start: null,
-        });
+        if (query === "al" && ++attempts === 1) {
+          return status === 200
+            ? HttpResponse.json([])
+            : HttpResponse.json({ detail: "Unavailable" }, { status });
+        }
+        return HttpResponse.json(movies);
       }),
     );
     const user = userEvent.setup();
     render(<Probe />);
     const field = screen.getByRole("combobox", { name: "Film" });
     await user.type(field, "al");
-    expect(
-      await screen.findByText(
-        kind === "empty"
-          ? 'No films match "al".'
-          : "Search failed. Keep typing to try again.",
-      ),
-    ).toBeVisible();
-    await user.type(field, "p");
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(await screen.findByText(message)).toBeVisible();
+    for (const other of [searching, limited, failed, empty].filter(
+      (text) => text !== message,
+    )) {
+      expect(screen.queryByText(other)).not.toBeInTheDocument();
+    }
+
+    if (status === 200) {
+      await user.type(field, "p");
+    } else {
+      // Re-enter the failed text during its new pause while its error is still held.
+      await user.clear(field);
+      await user.type(field, "AL");
+    }
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
     expect(
       await screen.findByRole("option", { name: "Alpha 2024" }),
     ).toBeVisible();

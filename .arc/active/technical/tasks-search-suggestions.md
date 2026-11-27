@@ -204,27 +204,30 @@ from `GET /movies/suggestions`.
     - [x] **2.1.c Run the hook's tests - should now PASS**
         - 17 passed; the related tests (801), lint and type-check passed
 
-- [ ] **2.2 The picker's films, messages and tests come from the endpoint — D6, D7, D11**
+- [x] **2.2 The picker's films, messages and tests come from the endpoint — D6, D7, D11**
 
     **Goal:** The log dialog finds films as it did, says so when the limit is reached, and nothing calls
     `GET /movies/search` for suggestions.
 
-    - [ ] **2.2.a Change the tests that pick a film in the log dialog**
-        - `MoviePicker`, `EntryForm`, `EntryDialogHost` and `LibraryLogging` tests answer `/movies/suggestions` with
-          their assertions kept, but where D1, D6 or D7 changes what they check: a suggestion always has a year and a
-          poster, so the cases for a missing poster and an unknown year go
-        - Test: eight films at most; "Searching…", the limit's message, "Search failed. …" and "No films match …"
-          each in its state, in D7's order
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Change the tests that pick a film in the log dialog**
+        - `MoviePicker`, `EntryForm`, `EntryDialogHost` and `LibraryLogging` tests answer `/movies/suggestions` from
+          a shared `createMockMovieSuggestion` fixture, with their assertions kept; the missing-poster and
+          unknown-year cases are gone
+        - The picker's tests cover eight films with the year as text and the poster, the normalized minimum,
+          "Searching…" while an answer is held, and the limit's, failure and empty messages, each in its state and
+          recovering. They failed against the old picker, and against messages in another order, a trim-only
+          minimum, seven films and a numeric year, restored after
 
-    - [ ] **2.2.b Move `MoviePicker` to the hook**
-        - It keeps its combobox, its look and its place in `EntryForm`
-        - Remove `useMoviePickerItems` and its test, `moviePickerQuery`, `getMoviePickerPaginationContextId`, and
-          `searchMovies` in `movieService.ts`, which only `moviePickerQuery` calls. `fetchSearchMoviesService` stays:
-          the results page reads it (`routeConfigResolver.ts`)
-        - Search the source for the removed names and for a suggestions call to `/movies/search`: none left
+    - [x] **2.2.b Move `MoviePicker` to the hook**
+        - It calls `useMovieSuggestions`, shows the limit's message after "Searching…" and before the failure, and
+          opens from two normalized characters; its combobox, look and place in `EntryForm` are unchanged
+        - Removed `useMoviePickerItems` and its test, `moviePickerQuery`, `getMoviePickerPaginationContextId` and
+          `searchMovies`. No source names them; `/movies/search` is read only through `fetchSearchMoviesService`, by
+          the results page
 
-    - [ ] **2.2.c Run the related tests - should now PASS**
+    - [x] **2.2.c Run the related tests - should now PASS**
+        - The four files passed (58); the related run reached all 143 files (3,677 passed); lint and type-check
+          passed
 
 - [ ] **2.3 The strategies drop the picker's pagination context — D13**
 

@@ -4,7 +4,7 @@ import { isAxiosError } from "axios";
 import { movieSuggestionsQuery } from "@/lib/queries";
 import type { MoviePickerItem } from "@/types/movie";
 
-function normalize(text: string) {
+export function normalizeMovieSuggestionText(text: string) {
     // Python's split also treats these four control characters as whitespace.
     return (
         text
@@ -19,7 +19,7 @@ function normalize(text: string) {
 const noItems: MoviePickerItem[] = [];
 
 export function useMovieSuggestions(text: string) {
-    const normalized = normalize(text);
+    const normalized = normalizeMovieSuggestionText(text);
     const [search, setSearch] = useState({
         pending: normalized,
         active: "",

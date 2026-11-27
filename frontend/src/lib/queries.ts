@@ -15,14 +15,12 @@ import {
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
     fetchMovieDetail,
-    searchMovies,
     getFeaturedMovie,
     getMovieSuggestions,
     getNowPlayingMovies,
     getUpcomingMovies,
 } from "@/services/movieService";
 import { homeReadOptions, homeSectionOptions } from "@/services/homeRequests";
-import { getMoviePickerPaginationContextId } from "@/services/paginationContext";
 import type { MovieDetail, MoviePickerItem } from "@/types/movie";
 import type { BrowseParams } from "@/types/browseTypes";
 
@@ -186,31 +184,6 @@ export const movieSuggestionsQuery = (text: string) =>
                 title: film.title,
                 year: String(film.year),
                 posterPath: film.poster_path,
-            }));
-        },
-    });
-
-export const moviePickerQuery = (text: string) =>
-    queryOptions({
-        queryKey: ["movies", "picker", text] as const,
-        queryFn: async ({ signal }): Promise<MoviePickerItem[]> => {
-            const page = await readWithSignal(
-                signal,
-                searchMovies(
-                    { query: text, page: 1 },
-                    {
-                        headers: {
-                            "X-Pagination-Context":
-                                getMoviePickerPaginationContextId(),
-                        },
-                    },
-                ),
-            );
-            return (page.results ?? []).slice(0, 10).map((film) => ({
-                tmdbId: film.tmdb_id,
-                title: film.title,
-                year: film.release_date?.slice(0, 4) || null,
-                posterPath: film.poster_path ?? null,
             }));
         },
     });

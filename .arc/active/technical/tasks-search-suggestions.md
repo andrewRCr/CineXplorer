@@ -171,51 +171,38 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
 _Exit criterion:_ on the browsable stack, with no catalogue fixture, typing in the log dialog's picker lists films
 from `GET /movies/suggestions`.
 
-- [ ] **2.1 `useMovieSuggestions` reads a text's films once, after a pause — D6**
+- [x] **2.1 `useMovieSuggestions` reads a text's films once, after a pause — D6**
 
     **Goal:** Any field can ask for a text's films and is told, for that text alone, what it has, whether it is
     searching, and why it failed.
 
-    - [ ] **2.1.a Write the hook's tests in `hooks/movie/__tests__/useMovieSuggestions.test.tsx`**
-        - MSW at the endpoint, fake timers for the pause, as `useMoviePickerItems.test.tsx` does
-        - Test: no request under two characters or within the 300 ms pause, and one request for texts that normalize
-          alike
-        - Test: the pause runs from the last change to the normalized text: with " ab" typed and a space added 200 ms
-          later, there is no request 299 ms after the first edit and one at 300. The old hook restarts its timer at any
-          edit, and its test expects that, so neither is copied here
-        - Test: films are kept, the pause included, for a text that extends or shortens the last; none for an
-          unrelated one; none under two characters
-        - Test: a failed read leaves the text with none, whether its first or a refetch of one that already has an
-          answer
-        - Test: after a failed first read, a related text has the films of the last text the field had an answer for,
-          the pause included, until its own arrive
-        - Test: with one text read and then another, a failed refetch of the first leaves it with none; a text related
-          to it then has its older films, and one related only to the other has none, until their own arrive
-        - Test: after a failed read, clearing the field and typing another text within the pause never asks for the
-          failed text again, and the new text waits its whole 300 ms (the second test of `useMoviePickerItems.test.tsx`)
-        - Test: under the app's own retry defaults, one request for a 5xx and no toast. `TestProviders` sets
-          `retry: false`, so this test builds its client from `queryClient`'s default options; with `TestProviders` it
-          would pass with the hook's `retry: false` missing
-        - Test: the older request is aborted when the new one begins, checked at the network boundary
-        - Test: when two fields wait for one text and one moves on, the other still gets its films
-        - Test: `isLimited` on 429 alone, with `isError` for any failed read
-        - Test: a 401 to a signed-in visitor renews the sign-in, and the repeated request's films are returned. The
-          endpoint answers films only to the renewed token, since a signed-out visitor gets the same ones
-        - Expect tests to FAIL initially
+    - [x] **2.1.a Write the hook's tests in `hooks/movie/__tests__/useMovieSuggestions.test.tsx`**
+        - Seventeen cases, with MSW at the endpoint and fake timers for the date and timeouts only (so the transport
+          still runs), cover each behavior listed: the normalized minimum, request and key; the pause from the last
+          change to the normalized text, for edge spacing, inner spacing and case; films kept for a text that extends
+          or shortens the last, none for an unrelated one or under two characters; none for a failed first read or
+          refetch, with the last related answer kept in the pause; no repeat of a failed text after clearing; one
+          request and no toast for a 5xx under the app's defaults; the older request aborted when the next begins and
+          kept for a second field, seen through the handler's `request.signal`; `isLimited` on 429 alone; and a 401
+          renewed, with the repeated read's films returned
+        - Each failed on its own assertion against an empty hook, and against each wrong implementation named for it,
+          restored after: raw or trimmed text, a restarted pause, a request at 299 ms, films kept for any text or for
+          extensions only, a failed text's held answer, no retry or toast opt-out, no abort or one at the letter, a
+          shared request cancelled, any failure as limited, and no renewal
 
-    - [ ] **2.1.b Build the hook and its query**
-        - `movieSuggestionsQuery` in `lib/queries.ts`, keyed by the normalized text, with `retry: false` and
-          `shouldReportServerError: () => false`; a service function over `GET /movies/suggestions` through
-          `apiClient`, with its renewal of an expired sign-in left on
-        - Normalize in the hook as the server does, and use that form for the minimum, the pause, the key, the request
-          and the comparison of one text with another
-        - TanStack Query's previous data gives the kept films while the next text is read, but not in the pause after a
-          failed first read, when a query keyed by the paused text has none. A query keyed by the text as typed has
-          them, but aborts the older request at the letter, before the new one begins
-        - Maps to `MoviePickerItem[]`, the year as text
-        - The new hook stands beside `useMoviePickerItems` until 2.2 moves the picker
+    - [x] **2.1.b Build the hook and its query**
+        - `useMovieSuggestions` normalizes as the server does (Python's whitespace, its four control separators
+          included) and uses that form throughout. The pause sets the active text; until then the query stays on the
+          previous one, so TanStack Query cancels the older request when the new key begins unless another field
+          still observes it
+        - It keeps the last answer with its text, and returns those films for a related text unless the current
+          text's read failed
+        - `movieSuggestionsQuery` is keyed `["movies", "suggestions", text]`, with `retry: false` and the toast
+          opt-out; `getMovieSuggestions` in `movieService.ts` reads through `apiClient`, renewal on; the year maps to
+          text
 
-    - [ ] **2.1.c Run the hook's tests - should now PASS**
+    - [x] **2.1.c Run the hook's tests - should now PASS**
+        - 17 passed; the related tests (801), lint and type-check passed
 
 - [ ] **2.2 The picker's films, messages and tests come from the endpoint — D6, D7, D11**
 

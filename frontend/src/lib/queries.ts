@@ -17,6 +17,7 @@ import {
     fetchMovieDetail,
     searchMovies,
     getFeaturedMovie,
+    getMovieSuggestions,
     getNowPlayingMovies,
     getUpcomingMovies,
 } from "@/services/movieService";
@@ -171,6 +172,23 @@ export const historyChangesQuery = (group: HistoryGroupKey) =>
 
 export const homeActivityQuery = () =>
     activityQuery({ page: 1, page_size: 5 }, homeReadOptions);
+
+export const movieSuggestionsQuery = (text: string) =>
+    queryOptions({
+        queryKey: ["movies", "suggestions", text] as const,
+        retry: false,
+        queryFn: async ({ signal }): Promise<MoviePickerItem[]> => {
+            const films = await getMovieSuggestions(text, signal, {
+                shouldReportServerError: () => false,
+            });
+            return films.map((film) => ({
+                tmdbId: film.tmdb_id,
+                title: film.title,
+                year: String(film.year),
+                posterPath: film.poster_path,
+            }));
+        },
+    });
 
 export const moviePickerQuery = (text: string) =>
     queryOptions({

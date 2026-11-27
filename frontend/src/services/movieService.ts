@@ -160,6 +160,17 @@ export const searchMovies = (
     return fetchPaginatedMovies(fetchSearchMoviesService, params, options);
 };
 
+export const getMovieSuggestions = async (
+    text: string,
+    signal: AbortSignal,
+    options: ReadOptions,
+) => {
+    const { data } = await apiClient.get<
+        components["schemas"]["MovieSuggestionSchema"][]
+    >("/movies/suggestions", { ...options, params: { query: text }, signal });
+    return data;
+};
+
 /**
  * Get all available movie genres
  */

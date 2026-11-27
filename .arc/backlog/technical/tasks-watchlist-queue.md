@@ -1,0 +1,967 @@
+# Task List: Watchlist Queue and Favorites
+
+**PRD:** `prd-watchlist-queue.md`
+**Created:** 2026-11-25
+**Branch:** `technical/watchlist-queue`
+**Base Branch:** `main`
+**Status:** Pending
+
+## Overview
+
+**Purpose:** Let a signed-in visitor order the films they care about most, as Next Up on the Watchlist and Favorites on
+the Library, add any film from either page, and put back a mistaken mark without losing a film's place.
+
+## Scope
+
+### Will Do
+
+- Give History its own page at `/history`, leaving the Library its films alone
+- Store two ordered lists on `UserMovieData`, with joining and leaving as record saves, a move endpoint, and reads
+- Put back a film's last mark when its control is pressed again within two minutes, and answer each save with the state
+  before it
+- Build one sideways row, a number field, dragging and Arrange, measured at 100 films, for both pages
+- Build one picker that adds any film search offers, on both pages
+- Update the privacy policy, write ADR-054, ADR-055 and ADR-056, and correct the living documents R50 names
+
+### Won't Do
+
+- Order the pool by hand, drag from the grid, or put list controls on other pages' cards
+- Change `MoviePicker.tsx`, `useMoviePickerItems.ts` or `SearchField.tsx` before search suggestions merges, which
+  changes all three
+- Redirect `/library/history`
+- See the PRD's Non-Goals for the full list
+
+---
+
+## Tasks
+
+### **Phase 1:** History has its own page
+
+_Mode:_ `slice` — closes on History at `/history`, reached from a bar with four links.
+
+_Exit criterion:_ `library.spec.ts`, `sign-in.spec.ts` and `phone-width.spec.ts` pass with History at its new address
+and the fourth link.
+
+- [ ] **1.1 `/history` shows History, and the Library is its films alone — R42, R45, R46**
+
+    **Goal:** A signed-in visitor reaches History at one address, returns to it from its films, and keeps focus on the
+    page after logging from an empty one.
+
+    - [ ] **1.1.a Change the tests**
+        - Test (`App.test.tsx`): `/history` shows one `h1` "History" to a signed-in visitor; a signed-out one goes to
+          sign in and comes back to it; `/library/history` shows Not Found, as `/library/anything` does; `/library` has
+          its `h1` and no "Library" navigation
+        - Test: "Back to History" (`BackToCollectionLink.test.tsx`) and Home's "Recently watched"
+          (`RecentlyWatched.test.tsx`) lead to `/history`
+        - Test (`LibraryLogging.test.tsx`): after logging from an empty Library and an empty History, focus is on the
+          page's `h1`, before and after the refresh arrives. Today's test expects the Library's current link
+        - Test (`NavBar.test.tsx`): `/library/history` and its encoded form no longer mark Library current
+        - The History tests keep their assertions and render at the new address; their timeline, empty view, reads and
+          scroll return are unchanged
+        - `library.spec.ts` opens History by its address, in both places, until 1.2's link
+        - Expect tests to FAIL initially
+
+    - [ ] **1.1.b Move the page**
+        - `ROUTES.HISTORY` replaces `ROUTES.LIBRARY_HISTORY`, under `ProtectedRoute` beside the Library. `Library` keeps
+          its `h1` above the films; its links and `Outlet` go, and History gets its own `h1`
+        - `LibraryLogButton` reads the Library's outlet context, which goes: each page gives it its heading, which takes
+          focus by `tabIndex={-1}`, through `returnFocus` with `preferReturnFocus`
+        - `MainNavLinks` drops its History match, which marks Library current there
+        - `RecentlyWatched` writes the address out, and `axe-baseline.ts` types it: search for `library/history` and
+          `LIBRARY_HISTORY`. Module paths such as `library/historyTimeline` stay
+
+    - [ ] **1.1.c Run the related tests - should now PASS**
+
+- [ ] **1.2 The bar and the phone's menu read Explore, Watchlist, Library, History — R45**
+
+    **Goal:** Watchlist, Library and History are each the current link on their own address alone, Explore keeps its
+    catalog windows, and the bar fits at 1024px.
+
+    - [ ] **1.2.a Change the tests**
+        - Test: `NavBar.test.tsx` (its list of links, its current places and its encoded addresses) and
+          `NavDrawer.test.tsx` expect the fourth link, and `/history` and its encoded form mark History
+        - `sign-in.spec.ts` and `phone-width.spec.ts` (the wide bar at 1024px and the drawer) list it too, and
+          `library.spec.ts` opens History through the bar's link, in both places
+        - Expect tests to FAIL initially
+
+    - [ ] **1.2.b Add the link in `MainNavLinks`, and run the bar's tests - should now PASS**
+        - If the bar doesn't fit, spacing in `WideNavBar` gives way; `SearchField.tsx` isn't changed here
+
+- [ ] **1.3 Check History's journey in the browser — R45, R51**
+
+    **Goal:** The segment's exit criterion is shown to hold in a real browser, with what ran recorded.
+
+    - Run the three specs from the checkout root, in a stack of their own:
+      `arc-offload node scripts/stack-check.mjs e2e e2e/library.spec.ts e2e/sign-in.spec.ts e2e/phone-width.spec.ts`
+    - A failure stops the work under the Quality Gate Failure Protocol; the fix is a revision task, never made here
+
+### **Phase 2:** The server keeps two ordered lists and puts a mark back
+
+_Mode:_ `layer` — closes on the stored form, saves, moves, reads and reversals, with their API and types settled.
+
+_Exit criterion:_ the API, migration and concurrency tests for criteria 2 to 7 pass, and the committed OpenAPI schema
+and types match.
+
+- [ ] **2.1 A record stores its lists and places, and the flags reach the browser — R1, R2, R4, R5**
+
+    **Goal:** The database refuses a record that breaks a list's rules, existing records are in no list, and every
+    answer that carries a film's state says whether it is in each.
+
+    - [ ] **2.1.a Write model and migration tests** (`test_models.py`, `test_migrations.py`)
+        - Test: the database refuses a ranked film off the watchlist, an unliked favorite, a film in either list
+          without its rank, and a rank of 0 for a listed film and a departed one; it accepts a film out of a list that
+          keeps a rank
+        - Test: after the migration existing records are in no list; after its reversal the four fields are gone and
+          the rest is as it was
+        - Test: an insert that names only the columns from before the migration succeeds, with both flags false
+        - Expect tests to FAIL initially
+
+    - [ ] **2.1.b Add the fields, constraints and migration**
+        - `user_next_up` and `user_favorite` take `default=False` and `db_default=False`; the ranks are nullable
+          `PositiveIntegerField`s, each at least 1 when set by a check constraint, since the field alone allows 0.
+          `UserMovieDataQuerySet` gains each list, ordered by rank and then film ID
+        - `create_user_movie_data` (`tests/test_helpers.py`) supplies what a listed film needs, as it does join times
+
+    - [ ] **2.1.c Serve the flags everywhere `UserMovieDataSchema` is served**
+        - Test: both flags on record reads, the Library, film lists and details, entry reads and writes, and the
+          defaults for a film with no record. `get_for_movie` builds those defaults by hand, and `unit/test_schemas.py`
+          lists the exact fields. `test_user_movie_data_api.py`'s exact checks of a save's answer, a first save's whole
+          answer and its `STATE_FIELDS`, gain both flags, and a save still answers as a read does
+        - Regenerate the API types (`npm run generate-types --prefix frontend`). `useUserMovieState`'s defaults and
+          `createMockUserMovieData` gain both flags; type-check finds every other fixture
+
+    - [ ] **2.1.d Run the tests of both apps and the type-check - should now PASS**
+
+- [ ] **2.2 A save joins a list at a place, and a full list refuses — R3, R6, R7, R11**
+
+    **Goal:** One save puts any film in a list at the number asked for, with what the list requires, or changes nothing
+    and says why.
+
+    - [ ] **2.2.a Write API tests in `tests/integration/test_list_saves.py`, each for both lists**
+        - Test: each flag supplies its companion; the change record gains the addition or the like once, and nothing
+          when the film already had it. Favoriting an unwatched film on the watchlist marks it watched and takes it off
+        - Test: a position at the start, in the middle and past the end, and last with none; 0, a negative, a fraction,
+          `true`, null and any text, "1" included, answer 422
+        - Test: each contradiction R6 names answers 400 with no TMDB request, a position without its flag included
+        - Test: a flag at its present value changes nothing in that list, with a position or without, and the save's
+          other fields still apply
+        - Test: the 101st is refused with 409 and R3's message, for a film already stored and one that isn't, with the
+          save's other fields unapplied and no record left behind; only the film's card may be stored. A save joining
+          both lists, with room in Next Up and Favorites full, is refused too, and neither list changes
+        - Test: another user's lists are untouched, and no other film's `updated_at` changes
+        - Test, in `tests/integration/test_list_concurrency.py`: two joins for one remaining place, one refused; a join
+          in each list at once, with films in both, and no deadlock; a join paused after it finds the film's record,
+          while a deletion of that record completes, then resumed: it creates the record again, its answer says so, and
+          the film holds its place in the list, with the whole order checked. Schedule real queries as
+          `test_save_concurrency.py` does, with `_wait_for_competitor` and `execute_wrapper`, on `transaction=True`
+        - Expect tests to FAIL initially
+
+    - [ ] **2.2.b Implement joining in a new `services/list_order.py`**
+        - `UserMovieDataPatchSchema` gains the four fields, positions as strict integers; `save()`'s `allowed` set drops
+          what it doesn't name. The service supplies companions and refuses contradictions before
+          `get_or_fetch_card`, and they count as supplied in `record_changes`
+        - Locks as R11: the user's row (`select_for_update(no_key=True)`), then the rows to renumber and the film's own
+          in primary-key order, as `delete_records` does. Renumber with `QuerySet.update`, only rows still listed once
+          locked. A new record is created before its list is locked, with an unlocked `get_or_create`, and one deleted
+          before its row is locked is created again
+        - `previous` gains the flags without `CHANGE_FIELDS` gaining them: a list has no History row
+
+    - [ ] **2.2.c Run the app's tests, and the concurrency tests repeatedly - should now PASS**
+
+- [ ] **2.3 Leaving by any path closes the list up and keeps the number — R1, R2, R8, R9**
+
+    **Goal:** A film that leaves a list, however it leaves, remembers the number it had then, and changes no other row.
+
+    - [ ] **2.3.a Write tests for each path, beside 2.2's**
+        - Test Next Up: its own flag, the watchlist's, a save that marks watched by rule, and a new entry that takes the
+          film off the watchlist. A watched film on the watchlist stays in Next Up
+        - Test Favorites: its own flag, which keeps the like; un-liking; un-marking Watched; and a new or edited entry's
+          `liked`
+        - Test: the kept number is the film's index as it left, with gaps before it; a renumbering afterwards doesn't
+          move it; the other films' numbers close up with no other row's rank changed; one save can leave both lists
+        - Expect tests to FAIL initially
+
+    - [ ] **2.3.b Implement leaving in the shared rules**
+        - One rule after the record's own rules and before it is saved, in `save()`, entry `create()` and `edit()`: a
+          film off the watchlist leaves Next Up, an unliked one leaves Favorites, and the number is counted in the same
+          transaction. A leave locks only its own row
+        - It never touches a join, so a save that leaves one list and joins the other does both
+
+    - [ ] **2.3.c Run the app's tests - should now PASS**
+
+- [ ] **2.4 An Undo returns a film to its number, and the answer says what changed — R7, R10, R17**
+
+    **Goal:** An Undo puts a film back where it was if its list has room, and a save's answer tells the browser the
+    state before it without a second read.
+
+    - [ ] **2.4.a Write tests for Undo and for the answer**
+        - Test: an Undo rejoins at the kept number after a renumbering, last when the list is now shorter, and last with
+          no number kept; a join that isn't an Undo is last, whatever was kept
+        - Test: an Undo into a full list restores the rest and names the list; one that names only the watchlist leaves
+          the film in the pool; one after the record was deleted joins last with a new join time. An Undo joining both
+          lists, with room in Next Up and Favorites full, joins Next Up and names `favorites`
+        - Test: the answer keeps `UserMovieDataSchema`'s fields at its top level and adds `before`, the six values (a
+          new record's defaults), and `full_lists`. A new entry's answer gains `before`; an edit's and a deletion's
+          don't. In `test_user_movie_data_api.py`, a save's answer is then a read's fields with `before` and
+          `full_lists`
+        - Expect tests to FAIL initially
+
+    - [ ] **2.4.b Implement the returns and the two answers**
+        - The save's own schema extends `UserMovieDataSchema`; a created entry's extends
+          `UserMovieEntryWriteResponseSchema`. No added field is named `record`
+        - `save()` returns one result object: the record, whether it was created, `before` and `full_lists`. Tests that
+          unpack today's pair change with it. 2.7 adds `reversed` to the object and the answer
+
+    - [ ] **2.4.c Regenerate the API types, and run the tests and the type-check - should now PASS**
+        - `saveUserMovieData` and `createMovieEntry` return the save's and the created entry's own response types, and
+          `saveMutationOptions`, `entryMutationOptions` and `writeEntry` carry them; edit and delete keep theirs
+
+- [ ] **2.5 A move puts a film at a number — R11, R12**
+
+    **Goal:** One request reorders a list and changes nothing else, within a limit of its own.
+
+    - [ ] **2.5.a Write API tests in `tests/integration/test_list_moves.py`, each for both lists**
+        - Test: to the start, the middle, the end and past it, the other numbers closing up and the answer being the
+          film's record; no change to any flag, join time, `updated_at` or History, and no TMDB request
+        - Test: 409 for a film not in that list, one with no record, and another user's; 422 for another list, 0, a
+          fraction and any text; 401 with no user
+        - Test: with films in both lists in different orders, a move in either leaves the other as it was
+        - Test, scheduled as 2.2's are: a move against a leave, the kept number intact; a move against
+          `delete_records`
+        - Test, in `test_save_limits.py`, whose own fixture isolates the counters: the 121st move in a minute answers
+          429 while saves pass, 120 moves leave the saves' count alone, accounts count apart, and an unreachable cache
+          lets the move through
+        - Expect tests to FAIL initially
+
+    - [ ] **2.5.b Implement `PUT /user-movie-data/{tmdb_id}/place`**
+        - Under 2.2's locks, in one transaction. The route only reads the request and calls the service
+        - The counter takes its own key. If `main` has search suggestions' base class in `apps/core/throttles.py`, bring
+          `main` in and extend that; otherwise let a subclass of `SaveThrottle` name its key, and leave the rest as it
+          is
+
+    - [ ] **2.5.c Regenerate the API types, and run the tests, the concurrency tests repeatedly - should now PASS**
+
+- [ ] **2.6 The Library endpoint reads a list, the pool and the queue — R13**
+
+    **Goal:** Each page's read is one request whose order is the same whatever else it asks for.
+
+    - [ ] **2.6.a Write API tests in `test_watchlist_endpoint.py`**
+        - Test: Next Up, Favorites, the pool, and the watched films not in Favorites; a false filter alone narrows the
+          tracked films; absent leaves them all
+        - Test: `place` in order whatever the direction, and 422 with neither list or both true
+        - Test: `queue` is Next Up by place, then the pool newest first, whatever the direction; a pool film that keeps
+          a number isn't moved by it; 422 without `watchlist` true
+        - Test: the other sorts, and "date added" under combined filters, are unchanged
+        - Test: `test_library_of_two_hundred_movies_uses_two_queries` runs only the default sort; beside it, `place`
+          and `queue` over ranked and pool films keep the same number of queries
+        - Expect tests to FAIL initially
+
+    - [ ] **2.6.b Implement the filters and sorts**
+        - `next_up` and `favorite` are `bool | None`; the two refusals are validators on `LibraryQuerySchema`, which
+          Ninja answers with 422. Only a true flag counts as a filter in place of `with_state()`
+
+    - [ ] **2.6.c Regenerate the API types, and run the tests - should now PASS**
+
+- [ ] **2.7 A press puts back the film's last mark — R14, R15, R16, R17, R18**
+
+    **Goal:** Pressing a control again within two minutes leaves the film as it was before the mark, and nothing else is
+    ever put back.
+
+    - [ ] **2.7.a Write tests for what a press is, in `tests/integration/test_mark_reversal.py`**
+        - Test: two fields, a field that can't be pressed, and `undo: true` each answer 400; `time_zone` is allowed
+        - Test: with no mark to reverse, a press is an ordinary save with `reversed` false. Favoriting into a full list,
+          and favoriting again after a reversal into one, answer 409
+        - Expect tests to FAIL initially
+
+    - [ ] **2.7.b Write tests for what it puts back**
+        - Test, for Like, Watched, the rating, the watchlist and Favorites: every field the mark changed, its join times
+          and the ranks of the lists it joined or left return, with a join time and a rank from before an earlier
+          removal back as they were; the mark's History rows are gone and none is written; `reversed` is true and
+          `before` is the state before the press
+        - Test: a film the mark took out of a list rejoins at its kept number; one it put in leaves with the rank it
+          held before; a full list is named and the rest restored
+        - Test: a reversal into a list whose other films were reordered while the film was out rejoins at its kept
+          number, and last when the list is now shorter, with the whole order checked
+        - Test: a list whose membership the mark didn't change keeps its order: like a watched film in Next Up, move
+          it, reverse the like, and the whole order is as the move left it
+        - Expect tests to FAIL initially
+
+    - [ ] **2.7.c Write tests for when it doesn't**
+        - Test: after two minutes, another save, an entry's create or edit, or a reversal; for another field or value,
+          and without `press`; after the record was deleted. A reversal still works after an entry's deletion and after
+          a move, which save no record
+        - Test: a lost memory and a failing cache make the press an ordinary save, with only the error's type logged
+        - Test: marks on two films of one user, and on one film of two users, made at the same time: reversing one
+          leaves the other's History and its reversal
+        - `updated_at` is `auto_now`, so under frozen time move the clock between saves, or a second save looks like the
+          first. Redis keeps real time: the two-minute test relies on the mark's time, not on the key's expiry
+        - Expect tests to FAIL initially
+
+    - [ ] **2.7.d Implement presses in a new `services/mark_memory.py`, and `press` in the schemas**
+        - A press locks as 2.2's joins do, since it may rejoin. The memory is written under the record's lock, after the
+          record is saved, with what R16 names; it is read with the mark's time and `updated_at` checked
+        - The memory is keyed by record. A reversal sets the remembered values itself, not through `apply_record_save`,
+          and deletes that record's changes whose `created_at` is the mark's. A rank returns only for a list the mark
+          joined or left; in any other list the film keeps its place now, since a move doesn't change `updated_at`.
+          Every cache call catches its own error
+
+    - [ ] **2.7.e Regenerate the API types, and run the app's tests - should now PASS**
+
+- [ ] **2.8 ADR-054 and ADR-055 record the lists and the reversal — R49**
+
+    **Goal:** A later reader can find why the lists are stored, joined, moved and read as they are, and why the server
+    reverses a mark.
+
+    - [ ] **2.8.a Write ADR-054, reading `Proposed`**
+        - D1 to D9, and D12's clause on which list changes show a toast; it extends ADR-047, ADR-048 and ADR-051
+
+    - [ ] **2.8.b Write ADR-055, reading `Proposed`**
+        - D10 to D13; it supersedes ADR-048 and ADR-051 in part, as § 8 says. The superseded Status lines are 5.6's
+
+- [ ] **2.9 An independent review reads the server's part — R1 to R18**
+
+    **Goal:** Defects in the stored form, locks and API are found before the browser's part is built on them.
+
+    - A fresh-context reviewer reads this phase's change under `AGENTS.md`'s review guidelines, with the PRD and without
+      the author's conclusions. The complete disposition set goes to the Owner before any fix
+    - A fix is a revision task on the task it corrects, with its own tests; the review is recorded in the review log
+
+### **Phase 3:** A row orders Next Up, measured at a hundred films
+
+_Mode:_ `slice` — closes on a film put at any number, by typing and by dragging, in a row and an Arrange that stay
+fast at 100 films.
+
+_Exit criterion:_ every figure of R38's measurement is within its limit, and `list-order.spec.ts`'s ordering steps pass
+in Chromium and in WebKit.
+
+- [ ] **3.1 The browser reads Next Up as one list, and a move is one of the film's writes — R23, R24, R25**
+
+    **Goal:** The order in view is the visitor's latest until the server's is read, and no read that a move overtakes is
+    ever shown over it.
+
+    - [ ] **3.1.a Write the tests in `hooks/movie/__tests__/useListMove.test.tsx`, with MSW**
+        - Test: a move shows before its answer, queued behind another write of the film included; the same for a move
+          behind the film's own add, with the film in the list's copy, as when its removal and that removal's Undo
+          are still on their way. A film not in the copy is left as it is
+        - Test: a read under way is dropped; nothing reads the list while moves are on their way, a save's refresh of
+          the Library and Arrange opening included; after the last of several settles there is one read, whether it
+          succeeded or failed. It is read under the app's five-minute `staleTime`, which `TestProviders` doesn't set
+        - Test: Retry pressed while a move is on its way reads nothing until the last move settles, and then once; nor
+          does a refresh of the Library in the same tick as the move
+        - Test: Home's watchlist is read again after a Next Up move and not after a Favorites one; the grid isn't
+        - Test: a failed move says it couldn't be confirmed; one refused with 409 says the film has left the list and
+          refreshes `libraryKey`; the next read's order shows, whether or not it holds the move; a failed read leaves
+          the order in view with an error for R30
+        - Test: a move refused after the page has gone, with the page shown again within five minutes, shows the
+          server's order; a move answered at once, before the page renders again, is still followed by one read
+        - Test: "{title}, 3 of 9 in Next Up" is announced, and "in Favorites" for that list
+        - Test: after the account changes, a late answer or failure changes nothing and shows nothing, and starts no
+          read of the new account's list
+        - Expect tests to FAIL initially
+
+    - [ ] **3.1.b Build the list's query, the move's service and its mutation**
+        - The query lives in `lib/queries.ts` under `libraryKey`, with `sort=place` and 100 films. One hook per list
+          serves every place that shows it, and is disabled while a move of that list is pending: `enabled` is a
+          function that asks the mutation cache when a read would start, since a flag set on render leaves a gap after a
+          move begins
+        - The read after the last move comes from one mutation-cache subscription per query client, which the move's
+          `onMutate` makes the first time, so it outlives the page and serves each test's client. When a move leaves
+          pending and none of its list's moves is still pending, it invalidates the list, unless the move was made
+          before the account last changed (`getChangeCount()`, as saves check): a page showing it reads it, and one
+          shown later finds it stale. `onSettled` runs while the move still counts as pending, and a hook would miss a
+          move that settles while no page shows the list, or before React renders
+        - The hook gives the list's Retry, which invalidates the list: `refetch()` reads even a disabled query. The
+          row, Arrange and the picker retry through it
+        - The move spreads `movieWriteOptions` with its own `kind`, which names its list. `onMutate` cancels the list's
+          read and reorders its copy; it runs at once even when the film's queue holds the request
+        - `useUserMovieState` takes a move's answer as a save's, and overlays pending fields for `kind: "save"` alone
+
+    - [ ] **3.1.c Run the tests - should now PASS**
+
+- [ ] **3.2 A row scrolls sideways at every width — R26, R27, R28**
+
+    **Goal:** Every film in the list is reachable in one row at any width, with cards no narrower than 138px.
+
+    - [ ] **3.2.a Write the layout and row tests**
+        - Test the column rule as a function: one fewer than `libraryColumnCount` at `md` and up, at least one, and six
+          at the page's full width; below `md`, that count and part of the next; no card under 138px at 320, 360, 390,
+          768, 1024 and 1280px
+        - Test: an arrow shows on each edge with more films, at `md` and up only, named "Previous films" and "Next
+          films"; posters past the edge load lazily; films keep the list's order
+        - Test (`Watchlist.test.tsx`): a ranked film is in the row and not the grid, whose read is the pool's; with no
+          film ranked, no row, until 4.8's strip takes its place
+        - `tests/mocks/handlers/user-movies.ts` and `tests/integration/tracking-journey.test.tsx` answer the list's
+          read and the pool's apart; the journey passes with them. So do `Watchlist.test.tsx`'s own handlers: its Retry
+          test fails the pool's read alone. `LibraryScrollReturn.test.tsx`, which mounts both pages, answers by the
+          request's filters too, keeping its deep grid and giving a list only the films it would hold
+        - Expect tests to FAIL initially
+
+    - [ ] **3.2.b Build the row in `components/movie/library/`**
+        - It stands under its `h2`, above the Watchlist's grid with a line between; 3.7 makes the two load and measure
+          together, and 4.7 finishes the header
+        - `usePosterScroll` takes the column rule, with `posterRowLayout` as its default. `PosterScroller` stays as it
+          is, and its tests pass unedited
+        - `MovieCard` gains what the row needs as props (lazy posters, links and images that don't drag), and its memo
+          comparison gains them. Home's and the grid's cards don't change
+
+    - [ ] **3.2.c Run the tests - should now PASS**
+
+- [ ] **3.3 A number moves a film — R31**
+
+    **Goal:** Typing a place moves the film there, and a slip is put back without a save.
+
+    - [ ] **3.3.a Write the number field's tests**
+        - Test: Enter and leaving the field each move; past the end is last; Escape restores; empty, zero, a negative, a
+          fraction and a word restore with no request; the number in view unchanged sends none
+        - Test: Enter scrolls the row, not the page, to the film; leaving the field scrolls neither
+        - Test: it is named "Place of {title} in Next Up", and shows the film's number again after a read
+        - Expect tests to FAIL initially
+
+    - [ ] **3.3.b Build the field and put it on the row's cards, then run the tests - should now PASS**
+        - One component for the row, Arrange, the grid and the picker. After Enter moves a film, leaving the field
+          isn't a second move
+
+- [ ] **3.4 A drag moves a film — R36**
+
+    **Goal:** A film can be dragged to any place by mouse or touch, and a drag that is dropped, cancelled or overtaken
+    never moves the wrong film.
+
+    - [ ] **3.4.a Write the hook's tests with pointer events, for both axes**
+        - Test: a drop moves the film to the place it was over, and nowhere sends nothing; a press that doesn't move is
+          a click, and the click after a drop opens nothing
+        - Test: Escape ends it with the order as it was, and an open Arrange stays open; a cancelled pointer, the films
+          listed changing and their order changing each cancel it, and no move is sent
+        - Test: at `md` and up a mouse anywhere on the row's card but its controls starts it; below `md` a mouse on the
+          row doesn't, and touch on the row never does. In Arrange only the handle does, by mouse or touch, at any
+          width. A second pointer is ignored
+        - Expect tests to FAIL initially
+
+    - [ ] **3.4.b Build `useDragOrder`, then run the tests - should now PASS**
+        - One size of item along one axis: the place comes from the distance moved and the list's scroll. Near an edge
+          it scrolls the list each frame; scroll snap is off while it lasts, and a few pixels of movement start it
+        - The row allows a drag only at `md` and up. Pointer capture keeps the drag; the handle takes
+          `touch-action: none` and stays out of the tab order. A drop settles at once under reduced motion
+        - jsdom has no layout or pointer capture, so tests supply both; 3.8 checks the real thing
+
+- [ ] **3.5 Arrange opens the whole list — R33, R35**
+
+    **Goal:** Every film can be seen, numbered, dragged and taken out in one place, at any width.
+
+    - [ ] **3.5.a Write Arrange's tests**
+        - Test: it is offered with two films or more; open, it stays with one and closes with none; each film has its
+          number, handle and remove button, named for the film
+        - Test: numbers and drags move with the list's name; a removal sends the list's flag false (in Favorites, a
+          press: 4.6); the list changing under it shows; a failed later read shows R30's message and Retry inside it
+        - Test: closing it returns focus to "Arrange" while that is offered. The add button's case is 5.3's
+        - Expect tests to FAIL initially
+
+    - [ ] **3.5.b Build it as a dialog, full screen below `md`, then run the tests - should now PASS**
+        - The dialog recipe and `EntryDialogHost`'s split. The handle is hidden from assistive technology; targets are
+          at least 24px, and 32px on touch
+
+- [ ] **3.6 A hundred cards are measured, and corrected if they are slow — R38**
+
+    **Goal:** The row and Arrange are known to stay within R38's limits before anything else is built on them.
+
+    - [ ] **3.6.a Measure a production build**
+        - A one-off Playwright script, not committed, against `npm run build`'s output, which it serves itself with
+          `vite preview` where its browser runs. It answers the API itself, with 100 films in the list, and in Chromium
+          slows the CPU 4 times over CDP
+        - Record in this task, with the machine and the build's commit: the row's first draw, from the list's response
+          being released, with the page's code loaded and the visitor signed in, to the second animation frame after
+          its last card is in the page; Arrange's, from the click on "Arrange" to the second frame after its 100th
+          item; a move in each, from Enter in a number field to the first frame showing the new order; and the 95th
+          percentile of frame intervals over a two-second drag in each that edge-scrolls
+        - The script also drags a film past the row's edge, and Arrange's, to a place first out of view, and checks the
+          position its move sends. That check needs no slowdown, so it runs in WebKit too (3.8.b)
+        - Within 200 ms, 200 ms and 50 ms, 3.6.b is marked `[~]` with the figures
+        - The script is kept, outside the repository, until verification, which may run it again (6.1) with these same
+          boundaries
+
+    - [ ] **3.6.b If a figure is over, show only posters out of view, and measure again**
+        - Cards out of view keep their size and their place in the tab order, and a drag passes over them; with a test
+          that a card in view has its controls and one out of view doesn't until it comes into view or takes focus
+        - If a figure is still over, stop: D17 settles nothing further, so it goes back to the PRD
+
+- [ ] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**
+
+    **Goal:** Next Up and the pool appear together, the grid's rows stay where they belong, and a failed read never
+    hides the films that did load.
+
+    - [ ] **3.7.a Write the tests in `Watchlist.test.tsx`, `LibraryGrid.test.tsx` and `LibraryScrollReturn.test.tsx`**
+        - Test: on a first load the grid doesn't show before the list's read settles. With the list answered first,
+          the row shows above the grid's loading view; with the grid answered first, it waits. A row that arrives,
+          grows or goes is measured by the grid, and a saved scroll position is restored with a row above
+        - Test: a first read of the list that fails shows "Couldn't load Next Up." and Retry in the row's place, with
+          the grid as it is; a later one keeps the films with the two. A grid that fails shows its own message, with
+          the row as it is
+        - Expect tests to FAIL initially
+
+    - [ ] **3.7.b Join the two, then run the tests - should now PASS**
+        - `LibraryGrid` observes the section above it as well as itself. Its first load waits on a prop, so a later
+          refetch of the list never blanks it. Retry is 3.1's
+        - Check with `stack-check`: `library.spec.ts` and `tracking-journey.spec.ts`
+
+- [ ] **3.8 Check ordering in Chromium and in WebKit — R36, R37, R51**
+
+    **Goal:** The segment's exit criterion is shown to hold, while replacing the drag hook is still cheap.
+
+    - [ ] **3.8.a Write `frontend/e2e/list-order.spec.ts` with the ordering steps**
+        - Signed in as an account of its own on the seeded films, skipped on staging. It makes the account and removes
+          it afterwards as `tracking-fixture.ts` makes its fixtures, through `docker compose exec`, so its lists start
+          empty and it shares only the films' cards. For the WebKit run, whose container has no Docker, the account is
+          made from the host first and named through `E2E_USERNAME` and `E2E_PASSWORD`, which `target.ts` reads. It
+          then ranks the two films by record saves
+        - Steps: number the second 1; drag it back in the row at 1280px; drag by touch in Arrange at 390px; find each
+          order after a reload; scan the Watchlist and Arrange
+        - A touch drag is dispatched over CDP, which only Chromium has (Playwright's WebKit can only tap): in WebKit the
+          same step drags the handle by mouse, as R37 says, and touch there is 5.7's iPhone check. Each step is seen to
+          fail against a narrow break, restored after
+
+    - [ ] **3.8.b Run it in Chromium with `stack-check`, then once in WebKit in Playwright's container against the
+      browsable stack, with 3.6's drag past the edge, and record both**
+        - For 3.6's drag, the container also mounts the script's folder read-only and runs it against the worktree's
+          build, served inside the container, so no further port is mapped; without the slowdown, which only Chromium
+          has
+        - A drag that fails in WebKit stops the work: `@dnd-kit/core` with `sortable` is R37's fallback, and the Owner
+          decides. Any other failure is corrected where it is, as a revision task
+
+### **Phase 4:** Both lists and every mark work on their pages
+
+_Mode:_ `slice` — closes, with Phase 5, on the whole journey: films added, ordered, taken out and put back on both
+pages and Home.
+
+- [ ] **4.1 A save's toast says what the server changed, and its Undo restores that — R19**
+
+    **Goal:** Every toast and Undo describes what that save did, whatever else was on its way when it was pressed.
+
+    - [ ] **4.1.a Write the tests in `useUserMovieState.feedback.test.tsx`**
+        - Test: each title, description and length R19 gives, for both lists and for rules that take a film out of one;
+          "Like removed"; 8 seconds when more than one of the six fields changed
+        - Test: Watched's answer held, Like queued behind it, then both answered: the Watched toast's Undo is the only
+          one that sends `user_on_watchlist: true`, and pressing it puts the film back on the watchlist
+        - Test: an Undo offers no further Undo, and shows a toast for the watchlist, a list or a full list, the list
+          named first; a save refused as full shows the server's message and leaves the state as it was
+        - Today's cases keep their titles and Undos, with `before` in their answers. Every test handler that answers a
+          record save or an entry's create follows the new answers (search the tests for `user-movie-data/`): a save's
+          answer whole, with `before`, `reversed` and `full_lists`, and a create's with its `before`, while edit, delete
+          and read handlers keep their shapes. `tracking-journey.test.tsx` and `MovieCard.test.tsx` are among them
+        - Expect tests to FAIL initially
+
+    - [ ] **4.1.b Give `saveFeedback` the answer's `before`, then run the tests - should now PASS**
+        - The six fields compared and restored include the flags. `saveFeedback`'s titles end in a fallback that reads
+          "Marked as not watched", so each new field needs its own
+        - `SaveVariables.shown` goes, with what `useUserMovieState`, `EntryForm` and `entryDialogFeedback.ts` pass for
+          it. `saveFeedback`'s first argument becomes the six fields it compares: a save passes its answer's `before`,
+          and the dialog goes on passing `EntrySavedResult.shown` until 4.3
+
+- [ ] **4.2 Pressing a control again soon after puts its mark back — R14, R20**
+
+    **Goal:** A visitor who marked the wrong film undoes it with the same control, and is told what else came back.
+
+    - [ ] **4.2.a Write the tests**
+        - Test: Like, Watched and the watchlist send `press` from a card, its menu and the film page's panel, and the
+          rating from the panel, "Clear rating" included; the log and review dialogs, and Undos, never do. Arrange's
+          Favorites removal is 4.6's
+        - Test: a reversal's toast offers no Undo. When only the pressed field changed and no list was full, a toast
+          shows only as now; otherwise it says what else was restored and names a full list, which shows even when
+          nothing else was
+        - Test: "Don't restore" shows exactly when another field changed, and sends R20's save for a like, a rating, a
+          favorite and an un-mark of Watched; it isn't a press and offers no Undo
+        - `tracking-journey.test.tsx` and `FilmPanel.test.tsx` expect `press` in the card's and the panel's saves
+        - Expect tests to FAIL initially
+
+    - [ ] **4.2.b Send the press and show the reversal, then run the tests - should now PASS**
+        - `useUserMovieState` gains a press beside `save`, which `MovieCard` hands to `MovieCardActions`, and
+          `FilmPanel` uses for its controls and its rating; `press` is sent beside the changes and never shown as one
+
+- [ ] **4.3 A log's Undo leaves earlier marks alone, and a failed Undo can be tried again — R21, R22**
+
+    **Goal:** Undoing a log restores only what the log changed, and a restore that fails isn't lost with its toast.
+
+    - [ ] **4.3.a Write the tests (`EntryDialogHost.test.tsx`, `EntryForm.test.tsx` and the feedback tests)**
+        - Test: a press made while the dialog was open survives a log's Undo; a dialog's save of the record alone uses
+          its own answer's `before`; an edit's toast stays as it is
+        - Test: a restore that fails, a log's and a save's, offers "Try again", which sends only the restore and stays
+          until dismissed or the account changes. A deletion that fails or whose answer is lost stops there
+        - `EntryDialogHost.test.tsx`'s create answers carry `before`, as 4.1's search found; its edit and delete
+          answers keep their shape
+        - Expect tests to FAIL initially
+
+    - [ ] **4.3.b Take both from the answer, then run the tests - should now PASS**
+        - A created entry's and a lone save's `EntrySavedResult` carry `before` in place of `shown`; an edit's keeps
+          `shown`, since its answer has no `before`. The toast with "Try again" keeps `createSaveToastId`, which removes
+          it when the account changes, and needs `closable` and a duration of its own
+
+- [ ] **4.4 A pool film is ranked from the grid, and a listed film leaves from its card — R5, R32, R33**
+
+    **Goal:** Joining and leaving Next Up take one action from the film's own card, with a pointer or without.
+
+    - [ ] **4.4.a Write the tests**
+        - Test: where the pointer hovers, a pool card has an empty number field and an add button, on hover and on
+          focus; a number joins there, the button joins last, and a value that isn't a place adds nothing. Elsewhere its
+          menu has "Add to Next Up". No other page's cards have either
+        - Test: a row card's button, or its menu item, says "Move out of Next Up" and leaves the film on the watchlist
+        - Test: a card shown again after either flag changes shows the change (`MovieCard`'s memo comparison)
+        - Expect tests to FAIL initially
+
+    - [ ] **4.4.b Build the controls, then run the tests - should now PASS**
+        - `MovieCardActions` takes the list's controls from the page, in a row of their own above its marks, which
+          already fill a 138px card. They are ordinary saves, never presses
+        - `card-layout.spec.ts` checks a pool card and a row card at 138px, hovered and focused: each target inside the
+          card and clear of the others. Run it with `stack-check`
+
+- [ ] **4.5 Focus stays with the film or its place — R34**
+
+    **Goal:** A keyboard visitor is never dropped at the top of the page by moving or removing a film.
+
+    - [ ] **4.5.a Write the tests for the row, the grid and Arrange**
+        - Test: Enter keeps focus on that film's number; leaving a field leaves focus where it went
+        - Test: when a card leaves, focus goes to the same control on the card that follows, else the one before; where
+          the controls are in a menu, to that card's menu button. The last card's case is 5.3's
+        - Test: a link before the row, shown on focus, goes to the grid
+        - Expect tests to FAIL initially
+
+    - [ ] **4.5.b Implement it, then run the tests - should now PASS**
+        - A removed card unmounts when the list's read returns, not when its control is pressed. In the grid the next
+          card may not be drawn yet
+
+- [ ] **4.6 Favorites orders liked films on the Library — R2, R26, R30, R31, R33, R35**
+
+    **Goal:** The Library has the same row and Arrange, in its own order, with its films still in the grid.
+
+    - [ ] **4.6.a Write the tests in the Library's page tests**
+        - Test: Favorites shows above the grid, whose films include them, with no numbers in the row and numbers in
+          Arrange; the Liked and Rated filters leave it alone
+        - Test: "Remove from Favorites" in the row and in Arrange sends `press`: an established favorite keeps its like,
+          and one favorited from the picker a moment before goes back to its earlier state, unliked
+        - Test: with films in both lists, a move in Favorites' Arrange names `favorites` and leaves Next Up as it was,
+          and one in Next Up's names `next_up`
+        - Test: "Couldn't load Favorites." and Retry, on a first read and a later one
+        - The Library's tests' own handlers answer Favorites' read and the grid's apart: `LibraryFilms.test.tsx` counts
+          the grid's reads, and `LibraryLogging.test.tsx` returns its logged film only to a read it satisfies
+        - Expect tests to FAIL initially
+
+    - [ ] **4.6.b Place the row on the Library, then run the tests - should now PASS**
+
+- [ ] **4.7 The two pages' headers line up — R42**
+
+    **Goal:** Going between the Watchlist and the Library moves neither the header, the row nor the grid.
+
+    - [ ] **4.7.a Write the tests for the three pages at `lg` and below**
+        - Test: one `h1` each, for screen readers only at `lg` and up; the list's `h2` with "Arrange"; the grid's `h2`
+          ("Later", "Watched") on its sort line with its read's number of films, filters on and off
+        - Expect tests to FAIL initially
+
+    - [ ] **4.7.b Build the headers, then run the tests and `library.spec.ts` - should now PASS**
+        - `total_results` is the count. Headings keep their order, and 5.3 adds the add button's place
+
+- [ ] **4.8 An empty list, an empty page and a fully ranked watchlist each say so — R29, R43, R44**
+
+    **Goal:** A visitor with nothing yet sees what the page is for, and never a message that the next read contradicts.
+
+    - [ ] **4.8.a Write the tests**
+        - Test: a short strip for an empty list, so the grid waits for that too; the grid's message when every watchlist
+          film is ranked; "No films match" and Clear filters with Favorites kept
+        - Test: the empty page's message and links on each page, only once both reads have settled empty; not when the
+          only film is ranked, nor over a failed read, whose sections come back with Retry
+        - Test: when the message and the sections swap, focus in what goes, Arrange included, moves to the `h1`, as
+          after removing the watchlist's last film
+        - Test: with the empty page's message shown and focus on one of its links, a refresh held on its way keeps
+          both; resolved empty, the message stays; with a film, the sections return; failed, they return with Retry
+        - Expect tests to FAIL initially
+
+    - [ ] **4.8.b Build the strips and the message, then run the tests - should now PASS**
+        - Each page reads both its queries' states, and decides. `LibraryGrid`'s `empty` is then for filters and the
+          ranked watchlist
+
+- [ ] **4.9 Home follows Next Up — R47**
+
+    **Goal:** Home's first film and its row are the visitor's own next films.
+
+    - [ ] 4.9.a Test in `WatchlistSection.test.tsx`: the request has `sort=queue`, and the films show in its answer's
+      order. Expect it to FAIL initially
+    - [ ] 4.9.b Change `homeWatchlistQuery`, then run Home's tests - should now PASS
+
+### **Phase 5:** Any film is added from the picker, and the journey holds
+
+_Exit criterion:_ `list-order.spec.ts` passes on the `local` target in Chromium and in WebKit, and Arrange works on an
+iPhone.
+
+- [ ] **5.1 The picker reads the visitor's own films, and search's with their marks — R39, R41**
+
+    **Goal:** Whatever is typed, each film comes with the visitor's own state, and nothing the picker reads disturbs the
+    catalog or the log dialog.
+
+    - [ ] **5.1.a Choose the source, and write its tests**
+        - If `main` has `GET /movies/suggestions`, bring `main` in and take the first arm; otherwise the second. Record
+          which
+        - Test, either way: under two characters, the pool's ten newest on the Watchlist and, on the Library, the ten
+          highest rated watched films not in Favorites; from two, after 300 ms, the source's first films in its order,
+          with the visitor's state; a read that fails says so
+        - Suggestions arm. Test: each film has `user_movie_data`, null signed out, read after the cache and never in it;
+          one account's answer is never another's, from one cached text. `GET /movies/suggestions` gains the field as
+          `search_movies` does, and its hook passes it through; regenerate the API types. `MoviePicker` goes on calling
+          the hook itself
+        - Search arm. Test: ten films, with the visitor's marks; the request carries a pagination context of its own,
+          neither the catalog's nor the log picker's. It has its own query, reading through `fetchSearchMoviesService`,
+          which search suggestions keeps: `moviePickerQuery` drops the marks and uses the log picker's context, and
+          `searchMovies`, which only that query calls, leaves with it
+        - Expect tests to FAIL initially
+
+    - [ ] **5.1.b Build the picker's reads, then run the tests - should now PASS**
+        - The own films are ordinary Library reads (`libraryQuery`), so saves refresh them
+
+- [ ] **5.2 One picker adds any film to either list — R39, R40**
+
+    **Goal:** A film just heard of joins a list, at any number, without leaving the page.
+
+    - [ ] **5.2.a Write the tests for what it offers**
+        - Test: each of R39's actions for a film not on the watchlist, in the pool, in Next Up, not a favorite and a
+          favorite; the note on an unwatched film on the Library; its messages, with Retry
+        - Test: a dropdown under its button at `md` and up, full screen below; the search field is named, and the list
+          is plain, with no combobox
+        - Expect tests to FAIL initially
+
+    - [ ] **5.2.b Write the tests for what follows an add**
+        - Test: it stays open, and the film's row keeps its place until the text changes or it closes. A join to Next
+          Up says it was added, then shows an editable number once the add is saved and the list read, or the add
+          again if the list lacks the film; a watchlist-only add leaves the film offering "Add to Next Up"; a favorite
+          says it is one. A list that can't be read shows R30's message and Retry in the number's place
+        - Test: "Add to Favorites" is a press; both of the Watchlist's actions are ordinary saves, whose toast's Undo
+          takes the whole add back; a full list shows the server's message and the add again
+        - Test: after a watchlist-only add, closing the picker and reopening the same text, while its results are still
+          cached, offers "Add to Next Up", not the add again
+        - Expect tests to FAIL initially
+
+    - [ ] **5.2.c Build the picker, then run the tests - should now PASS**
+        - In the suggestions arm it shares the hook with `MoviePicker`, and nothing else; in the search arm it shares
+          nothing. Its rows hold up to two buttons, so they aren't options. Retry is 3.1's for the list's read
+        - Each row takes its marks through `useUserMovieState`, as a card does, so this tab's saves show over cached
+          results
+
+- [ ] **5.3 The add button stands in each header, strip and empty page — R34, R35, R40, R42, R43, R44**
+
+    **Goal:** "Add a film" is wherever a visitor would look for it, and focus returns to the one then shown.
+
+    - [ ] **5.3.a Write the tests**
+        - Test: the button in each header, strip and empty page's message, with that message's links; the picker stays
+          open as a first film replaces the message, and closing it returns focus to the button then shown
+        - Test: when a list's last card leaves, focus goes to the add button; when Arrange closes with one film left or
+          none, the same. The empty page's rule (4.8) decides over both
+        - Expect tests to FAIL initially
+
+    - [ ] **5.3.b Place the button and the picker, then run the pages' tests and `library.spec.ts` - should now PASS**
+        - The picker belongs to the page, above what swaps
+
+- [ ] **5.4 `list-order.spec.ts` covers the whole journey — R51**
+
+    **Goal:** One browser test shows every part of this work together, on the pages and on Home.
+
+    - [ ] **5.4.a Extend 3.8's spec to R51's steps**
+        - Both films are first saved watchlist-only through the API, so they start in the pool. They then join by the
+          grid's controls, one by its number and one by the button, in place of 3.8's ranking saves; Home's order; the
+          like and un-like; Favorites from the Library's picker without a search; Favorites' Arrange; and Next Up's
+          order unchanged after reloading each page
+        - Both films are marked watched through the API with `user_on_watchlist: true` in the same save, so they stay in
+          Next Up, and rated, so that they are among the ten highest rated and the picker lists them without a search
+        - Scans: every page reached, Home included, and Arrange and the picker while open
+
+    - [ ] **5.4.b Run it with `library.spec.ts`, `sign-in.spec.ts` and `phone-width.spec.ts` - should PASS**
+        - Each new step is seen to fail against a narrow break, restored after
+
+- [ ] **5.5 The privacy policy describes the lists and the reversal — R48**
+
+    **Goal:** A reader of the policy learns what the lists keep, what reversing a mark removes, and what is kept for two
+    minutes.
+
+    - [ ] 5.5.a Write tests in `PrivacyPolicy.test.tsx` for each of R48's statements. Expect them to FAIL initially
+
+    - [ ] **5.5.b Change `PrivacyPolicy.tsx`, then run the tests and `legal-pages.spec.ts` - should now PASS**
+        - Both statements about Undo change: under "Your movie lists" and under "How long we keep things"
+        - `HomeBand`'s disclosure is checked against the text and changed only if it disagrees. The effective date is
+          the merge's, set in the pull request's last commit
+
+- [ ] **5.6 ADR-056 records the pages and the drag hook, and the documents follow — R49, R50**
+
+    **Goal:** A later reader finds the decisions, and no living document describes what this work replaced.
+
+    - [ ] **5.6.a Write ADR-056, reading `Proposed`**
+        - D14 to D16 and D18 to D21, with the drag trial's evidence; it supersedes ADR-048 and ADR-050 in part
+
+    - [ ] **5.6.b Name the superseded parts in the Status of ADR-048, ADR-050 and ADR-051, as § 8 says**
+
+    - [ ] **5.6.c Correct the documents R50 names, and search for the rest**
+        - `META-PRD.md` § 2 and § 4, the README, the feature plan, the roadmap's launch entry, and
+          TECHNICAL-OVERVIEW's accounts of writes, of `user_movie_data` and of the browser specs. The service-layer
+          strategy's inventory gains the new modules
+        - The lists of specs (QUICK-REFERENCE, TECHNICAL-OVERVIEW, the testing and quality-gates strategies) gain
+          `list-order.spec.ts`, beside what `frontend/e2e/` holds then
+        - TECHNICAL-OVERVIEW's Redis passages, and the comments on Redis in `backend/config/settings.py` and
+          `infrastructure/docker-compose.yml`, which give the cache's DB 0 to rate limiting alone, gain the memory of a
+          mark (2.7)
+        - If 5.1 took the search arm, the pagination and service-layer strategies' accounts of pagination contexts gain
+          the picker's own, in a sentence of its own, apart from the log picker's, which search suggestions removes.
+          Read them again once search suggestions has merged
+        - Search for `library/history`, `LIBRARY_HISTORY`, "Films and History", the Library's History and the lists of
+          links. Dated records stay as written
+
+- [ ] **5.7 Check the journey in Chromium, in WebKit and on an iPhone — R37, R51**
+
+    **Goal:** The segment's exit criterion is shown to hold on the implementation that ships, with the outcome recorded.
+
+    - [ ] **5.7.a Run `list-order.spec.ts` on the `local` target in Chromium, with `stack-check` and on this worktree's
+      browsable stack, which criterion 1 names, then once in WebKit in its container**
+        - In WebKit, Arrange's step drags by mouse (3.8); 5.7.b is touch's check there
+
+    - [ ] **5.7.b Try dragging, numbering and removing in Arrange on the Owner's iPhone**
+        - Publish this worktree's browsable stack on the host's private-network address with an uncommitted Compose
+          override and a copy of the Caddyfile: the published port, the site's address in Caddy, and every origin that
+          names `localhost` (`FRONTEND_URL`, `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS`, `VITE_BASE_URL`,
+          `VITE_BASE_API_URL`, and `DJANGO_ALLOWED_HOSTS`, whose value replaces the default hosts, so it repeats them).
+          None of it has been tried
+        - The Owner accepts its certificate on the phone, tries both lists, and reports. Take it down afterwards, and
+          start the stack again as it was
+        - A drag that fails goes to the fallback, on the Owner's decision, and 3.6's measurement and 5.7 run again;
+          any other failure is corrected where it is, as a revision task
+
+### **Phase 6:** Verification
+
+- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 15 to 17 are proven before the merge, from
+  3.6, 5.7 and a check by hand)
+
+    - The three ADRs are set `Accepted` with their date, as § 1 says
+    - If anything that draws or moves a card in the row or Arrange changed after 3.6, 4.4's controls among them, 3.6's
+      measurement runs again on the code that merges, and criterion 15 reads those figures
+    - A change to a dragging, numbering or Arrange file after 5.7 reruns WebKit, and the iPhone if it could matter
+      there. Criterion 17 is checked by hand on the local stack, at 1280px and 390px
+    - `overlap` runs on the files named below before the merge, and whichever of this and search suggestions merges
+      second brings the other in first. If this merges first in the search arm, its merge report to
+      project-manager.CX names 5.6.c's sentence on the picker's context, which search suggestions keeps when it removes
+      the log picker's
+    - The pull request's last commit sets the policy's effective date to the merge's, again if the merge slips a day
+
+## Implementation Notes
+
+- **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when
+  they start: 2.5 (the counter) and 5.1 (the picker's source). The Phase 2 arm stands if suggestions merges later; its
+  own change then corrects the counter for both
+- **Overlap:** run `node scripts/worktree.mjs overlap` before the build and before the merge, on
+  `frontend/src/pages/user/`, `frontend/src/pages/home/`, `frontend/src/components/movie/`,
+  `frontend/src/components/layout/navbar/`, `frontend/src/hooks/movie/`, `frontend/src/lib/queries.ts`,
+  `frontend/src/types/`, `frontend/openapi.json`, `frontend/src/pages/legal/`, `frontend/e2e/`,
+  `frontend/src/__tests__/App.test.tsx`, `frontend/tests/`, `backend/apps/user_movie_data/`,
+  `backend/apps/core/throttles.py`, `.arc/reference/QUICK-REFERENCE.md`,
+  `.arc/reference/constitution/TECHNICAL-OVERVIEW.md`, `.arc/reference/strategies/arc/strategy-quality-gates.md`,
+  `.arc/reference/strategies/project/strategy-testing-methodology.md`,
+  `.arc/reference/strategies/project/strategy-pagination.md` and
+  `.arc/reference/strategies/project/strategy-service-layer.md`
+- **`main` has moved** since the branch was cut: it reserves the page scrollbar's space (`scrollbar-gutter: stable` on
+  `html`, `#root` at `width: 100%`), adds `page-width.spec.ts`, makes `stack-check` the documented run of the browser
+  specs, and drops the docs' count of them. Bring it in before Phase 1, so the row's widths, 3.6's measurement and the
+  specs' overflow checks are those of the page that merges
+- **Tests that something doesn't happen** pass before the code exists, and pass if they look too early. Each waits for
+  the answer or event it depends on, and is seen to fail against a narrow break of the behavior, restored after
+- **Test handlers** answer by the request's filters and sort, as the endpoint would, so a list's read never gets a film
+  the list wouldn't hold. A test that counts reads or fails one names the read it means. A task that changes an answer
+  updates whatever asserts or fakes it, found by searching the tests for its endpoint
+- **ADR numbers:** 053 is search suggestions'; 054 to 056 are this work's
+- **The drag trial's hook** isn't in the repository; its lessons are in 3.4. It didn't stop Escape from reaching an
+  open dialog, and it ended only on the pointer or Escape, so cancelling on a changed list is new
+- **The browser specs** run one at a time. Most share the development account: `library.spec.ts` deletes the two
+  seeded films' records when it starts and leaves one rated and logged, so no spec may rely on what another leaves.
+  `list-order.spec.ts` has an account of its own (3.8)
+- **WebKit** runs in Playwright's own image, `mcr.microsoft.com/playwright:v1.64.1-noble`, matching the installed
+  `@playwright/test` and pulled by digest, since only Chromium is installed here. Mount only the worktree, and for 3.6's
+  drag the script's folder read-only, use its `node_modules`, cap its memory, and map only the stack's port into the
+  container (`--network pasta:-T,{SITE_PORT}`), since it runs against the browsable stack; `stack-check` runs Chromium
+  alone. Search suggestions' runs record whether that worked. `--browser=webkit` overrides `browserName`.
+  `list-order.spec.ts` signs in through the page, and its account is made from the host before that run (3.8). WebKit
+  here is Playwright's Linux build, not Safari. Remove the image after the last run
+- **Frontend sizes in tests:** jsdom has no layout. `prepareLibrary` supplies the grid's measurements, and
+  `viewport.ts` the breakpoints. What only a browser can show is in 3.8, 5.4 and criterion 17
+
+## Success Criteria
+
+**Implemented** criteria are checked locally and in CI. **Proven before merge** criteria are checked by a recorded
+measurement or by hand.
+
+### Implemented
+
+- [ ] 1. **The journey.** `list-order.spec.ts` passes against a worktree's browsable stack and in CI: every step R51
+  names, the saved order after a reload and on Home included. Run against staging, it is skipped. `library.spec.ts`,
+  `sign-in.spec.ts` and `phone-width.spec.ts` pass with the four links. (R26, R31 to R36, R39, R45, R47, R51)
+- [ ] 2. **Stored form.** Model tests show the database refuses a ranked film off the watchlist, an unliked favorite,
+  and a listed film with no rank; the migration test shows existing records in no list, and its reversal. (R4)
+- [ ] 3. **Joining and leaving.** API tests show: each flag supplying its companion, with its change row once and none
+  when nothing changed; every contradiction answering 400 and reading nothing from TMDB; a position, one past the end,
+  and 0 or text answering 422; a listed film not moved by a save; each path out of a list (a record save, a new entry,
+  an edited entry's like) leaving it with its number kept; and the 101st refused with its message and none of the
+  visitor's data changed, in each list, for a film already stored and one that isn't. (R1 to R3, R6 to R9)
+- [ ] 4. **Returning.** Tests show an Undo and a reversal rejoining at the kept number after the list was renumbered
+  meanwhile, and last when it is shorter; after the record was deleted, an Undo joining last with a new join time, and a
+  press being an ordinary save with `reversed` false; an Undo and a reversal into a full list restoring the rest and
+  naming it; and an Undo naming only the watchlist leaving the film in the pool. (R7, R9, R10, R18)
+- [ ] 5. **Moving.** API tests show a move to each end, the middle and past the end; numbers of the other films closing
+  up; no change to any flag, join time, `updated_at` or History; 409 for a film not listed, with no record, or another
+  user's; 422 and 401; films in both lists, in different orders, keeping the other list's order when one is moved in
+  either; and the 121st move in a minute answering 429 while saves still pass. The concurrency cases § 6 names pass with
+  no deadlock. (R11, R12)
+- [ ] 6. **Reading.** API tests show the pool, Next Up, Favorites and the watched films not in Favorites; `place`
+  ascending whatever the direction, and refused with neither or both; `queue` in order, and refused without `watchlist`;
+  the other sorts unchanged; and the flags wherever `UserMovieDataSchema` is served. The committed OpenAPI schema and
+  types match. (R5, R13)
+- [ ] 7. **Reversing.** API tests show, for each of the five marks, a press putting back every field the mark changed,
+  join times and place included, with a join time and a rank from before an earlier removal back as they were, with the
+  mark's History rows gone and none written; no reversal after two minutes, after another save, after an entry's create
+  or edit, for another field or value, without `press`, or after a reversal; a reversal after an entry's deletion; a
+  press with two fields, another field or `undo` answering 400; a lost entry and a failing cache making the press an
+  ordinary save; and the answer's `before`, `reversed` and `full_lists`. (R14 to R18)
+- [ ] 8. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
+  Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
+  "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a
+  rating, a favorite and an un-mark of Watched; a log's Undo leaving an earlier press alone; a failed restore's "Try
+  again" sending only the restore and staying until dismissed; and a full list's message, after a reversal that restored
+  nothing else included. (R19 to R22)
+- [ ] 9. **Moves in the browser.** Tests show a move shown before its answer; a read under way dropped; no read of the
+  list until the last of several moves settles, and then one; Home's watchlist refreshed after a Next Up move only; a
+  move waiting for the film's own add; a failed move's message, and a refused one's with the Library refreshed; the
+  order shown after a failed move being the one its read returned, whether or not it holds the move; the announcement;
+  and nothing applied after the account changes. (R23 to R25)
+- [ ] 10. **The row.** Tests show the row's films and the pool's apart; the counts at 390px, 768px and 1280px, with no
+  card under 138px; arrows only on edges with more; the grid appearing with the list, and measured again when the
+  section above changes; and each failure's message and Retry, with what was shown kept on a later one. (R26 to R30)
+- [ ] 11. **Numbers, focus and Arrange.** Tests show Enter, leaving, Escape, past the end, and each value that isn't a
+  place; ranking a pool film by number, button and menu; leaving by button and menu; focus after each of R34's cases, in
+  the row, the grid and Arrange; the skip link; a move in Favorites' Arrange naming `favorites`, with films also in Next
+  Up, and leaving Next Up as it was, and one in Next Up's naming `next_up`; Arrange not offered with one film, and, once
+  open, staying with one, closing with none, and focus after closing with two, one and none; and a drag ending on Escape
+  and cancelling when the list changes. (R31 to R36)
+- [ ] 12. **The picker.** Tests show both pages' own films and search results with their marks, and each of R39's
+  actions for a film not on the watchlist, in the pool, in Next Up, not a favorite and a favorite; the note on an
+  unwatched film; the film's number after an add, and the add offered again when the list lacks it; the row kept until
+  the text changes; the picker staying open as the empty page fills, and focus on closing; read failures with Retry; and
+  its reads carrying a pagination context of its own, or the suggestions read's with the account's state and nothing of
+  it in the cache. (R39 to R41)
+- [ ] 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the
+  message neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the
+  sections swap, on the heading after the last film on the watchlist is removed, and after logging from an empty Library
+  and History; `/history` for a signed-in visitor, a signed-out one sent to sign in and back, and `/library/history` Not
+  Found; the four links, each current on its own address; and "Back to History". (R42 to R46)
+- [ ] 14. **The documents.** The three ADRs read `Accepted` with their date, and the Status of ADR-048, ADR-050 and
+  ADR-051 says what § 8 says. The policy reads as R48 says. A search finds `/library/history`, `LIBRARY_HISTORY` and the
+  Library's two views in no route, link, list of links or living description; the Not Found tests, module paths such as
+  `library/historyTimeline` and dated records may match. The documents R50 names read as it says. (R48 to R50)
+
+### Proven before merge
+
+- [ ] 15. **A hundred cards.** The measurement R38 describes is recorded, and every figure is within its limit, with the
+  posters-only rule in place if it was needed. (R38)
+- [ ] 16. **WebKit and an iPhone.** `list-order.spec.ts` passes once in WebKit, and dragging, numbering and removing in
+  Arrange work on an iPhone, both on the implementation that ships, the hook or the fallback, with the outcome recorded.
+  (R37)
+- [ ] 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
+  puts any of them at any number by typing and by dragging; adds a film just heard of from the picker and numbers it 1
+  without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History; sees the
+  same order on Home; and, with both lists holding films and both pages long enough to scroll, so that their content is
+  equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)

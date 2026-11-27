@@ -318,9 +318,10 @@ The handle is out of the tab order, since the number does the same by keyboard, 
 drag natively. A press that doesn't move is still a click.
 
 **R37. A check in WebKit and on an iPhone before merge.** The ordering's browser test (R51) runs once in WebKit, in
-Playwright's container, and dragging, numbering and removing in Arrange are tried by hand on an iPhone. CI and
-`stack-check.mjs` stay on Chromium alone (ADR-039). If dragging itself fails in either, `@dnd-kit/core` with
-`sortable` is the fallback; any other failure is corrected where it is.
+Playwright's container, and dragging, numbering and removing in Arrange are tried by hand on an iPhone. In WebKit the
+test's Arrange step drags the handle by mouse, since only Chromium lets a test drag by touch; touch in WebKit is the
+iPhone's. CI and `stack-check.mjs` stay on Chromium alone (ADR-039). If dragging itself fails in either, `@dnd-kit/core`
+with `sortable` is the fallback; any other failure is corrected where it is.
 
 **R38. A hundred cards, measured first.** Before anything else is built on the row, a row of 100 films and its Arrange
 are measured in a production build in Chromium with the CPU slowed 4 times. It is slow if the first draw of either, or
@@ -677,3 +678,14 @@ superseding ADR-048 and ADR-050 in part.
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-11-25, the boundary:** the task list was forecast at about 1,000 lines, this project's size mark, and the
+  change comes near 10,000 lines with the planning documents. It stays one work unit (Owner). An independent review of
+  the server's part (R1 to R18) runs when that part is built, so the review of the whole change reads the browser's part
+  against a contract already reviewed, and one review can hold it. Cutting at the server was weighed and declined: it
+  leaves an API that nothing uses, and costs a second PRD, verification and close. _ADR:_ `none`, it settles no design.
+- **2026-11-25, touch in WebKit (R37):** the WebKit run of R51's test drags Arrange's handle by mouse, since only
+  Chromium lets a test drag by touch, and the iPhone check covers touch in WebKit. The task list's review found the test
+  and R37 disagreeing. _ADR:_ `none`, it settles no design.

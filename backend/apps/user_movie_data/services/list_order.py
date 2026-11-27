@@ -1,5 +1,6 @@
-"""Join a user's ordered movie lists within the record save transaction."""
+"""Change a user's ordered movie lists within the record write transaction."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from operator import attrgetter
 from typing import cast
@@ -52,20 +53,23 @@ class ListJoin:
     position: int | None
 
 
-def prepare_list_joins(changes: dict[str, object]) -> list[ListJoin]:
-    """Extract the requested joins and supply their companion fields before card lookup."""
+def prepare_list_changes(changes: dict[str, object]) -> tuple[list[ListJoin], set[str]]:
+    """Extract joins and explicit leaves and supply companions for joins before card lookup."""
     joins: list[ListJoin] = []
+    leaves: set[str] = set()
     for movie_list in _LISTS:
-        joining = changes.pop(movie_list.flag, None) is True
-        if not joining and movie_list.position in changes:
+        flag = changes.pop(movie_list.flag, None)
+        if flag is not True and movie_list.position in changes:
             raise InvalidInputError(f"A {movie_list.name} position requires its list flag.")
         position = cast(int | None, changes.pop(movie_list.position, None))
-        if joining:
+        if flag is False:
+            leaves.add(movie_list.flag)
+        elif flag is True:
             if changes.get(movie_list.companion) is False:
                 raise InvalidInputError(movie_list.companion_required)
             changes[movie_list.companion] = True
             joins.append(ListJoin(movie_list, position))
-    return joins
+    return joins, leaves
 
 
 def lock_join_records(
@@ -129,3 +133,22 @@ def apply_list_joins(
             )
         setattr(record, movie_list.flag, True)
         setattr(record, movie_list.rank, index + 1)
+
+
+def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) -> None:
+    """Keep the departure index on the record already locked by the caller."""
+    for movie_list in _LISTS:
+        if not getattr(record, movie_list.flag):
+            continue
+        if movie_list.flag not in requested and getattr(record, movie_list.companion):
+            continue
+
+        rank: int = getattr(record, movie_list.rank)
+        earlier = Q(**{f"{movie_list.rank}__lt": rank}) | Q(
+            **{movie_list.rank: rank, "movie_id__lt": record.movie_id}
+        )
+        count = UserMovieData.objects.filter(
+            earlier, user_id=record.user_id, **{movie_list.flag: True}
+        ).count()
+        setattr(record, movie_list.flag, False)
+        setattr(record, movie_list.rank, count + 1)

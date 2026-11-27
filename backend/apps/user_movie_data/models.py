@@ -105,6 +105,8 @@ class UserMovieData(models.Model):
 
     if TYPE_CHECKING:
         id: int
+        user_id: int
+        movie_id: int
         has_entries: bool
         last_logged_on: date | None
 

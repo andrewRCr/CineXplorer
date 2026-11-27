@@ -181,26 +181,33 @@ and types match.
           delete ones in one stack: 38 passed. `makemigrations --check`, ruff, pyright and the type-check clean; the
           schema regenerates unchanged
 
-- [ ] **2.3 Leaving by any path closes the list up and keeps the number — R1, R2, R8, R9**
+- [x] **2.3 Leaving by any path closes the list up and keeps the number — R1, R2, R8, R9**
 
     **Goal:** A film that leaves a list, however it leaves, remembers the number it had then, and changes no other row.
 
-    - [ ] **2.3.a Write tests for each path, beside 2.2's**
-        - Test Next Up: its own flag, the watchlist's, a save that marks watched by rule, and a new entry that takes the
-          film off the watchlist. A watched film on the watchlist stays in Next Up
-        - Test Favorites: its own flag, which keeps the like; un-liking; un-marking Watched; and a new or edited entry's
-          `liked`
-        - Test: the kept number is the film's index as it left, with gaps before it; a renumbering afterwards doesn't
-          move it; the other films' numbers close up with no other row's rank changed; one save can leave both lists
-        - Expect tests to FAIL initially
+    - [x] **2.3.a Write tests for each path, beside 2.2's**
+        - `test_list_saves.py`: Next Up left by its flag, by leaving the watchlist, and by a like or a rating that marks
+          an unwatched film watched; a watched film that stays on the watchlist stays. Favorites left by its flag (the
+          like kept), by un-liking and by un-marking Watched. Favoriting an unwatched Next Up film leaves Next Up
+        - The kept number is the film's index as it left, with gaps before it and ties broken by film ID; a later join's
+          renumbering doesn't move it; no other row's rank or `updated_at` changes; one save leaves both lists, and one
+          leaves one list while joining the other
+        - `test_entries_api.py`: a new entry that takes the film off the watchlist leaves Next Up; an entry created or
+          edited with `liked` false leaves Favorites
+        - Seen failing before the code (16 of 17); the no-change and tie-break tests failed against narrow breaks,
+          restored after
 
-    - [ ] **2.3.b Implement leaving in the shared rules**
-        - One rule after the record's own rules and before it is saved, in `save()`, entry `create()` and `edit()`: a
-          film off the watchlist leaves Next Up, an unliked one leaves Favorites, and the number is counted in the same
-          transaction. A leave locks only its own row
-        - It never touches a join, so a save that leaves one list and joins the other does both
+    - [x] **2.3.b Implement leaving in the shared rules**
+        - `apply_list_leaves` (`services/list_order.py`) runs after the record's own rules and before it is saved, in
+          `save()`, entry `create()` and `edit()`: a listed film leaves when its flag was sent false or its watchlist or
+          like is gone, keeping as its rank one more than the listed films before it, counted in the same transaction
+          under the caller's lock on its own row. It takes no user lock and writes no other row
+        - `prepare_list_changes` makes a flag sent false a leave beside 2.2's joins, so one save can leave one list and
+          join the other. This closes 2.2's gap: a save taking a Next Up film off the watchlist now leaves Next Up
 
-    - [ ] **2.3.c Run the app's tests - should now PASS**
+    - [x] **2.3.c Run the app's tests - should now PASS**
+        - `apps/user_movie_data/` and `apps/movie/`: 1,144 passed; the concurrency tests five times with the save and
+          delete ones: 23 passed (builder's run). `makemigrations --check`, ruff and pyright clean; no schema change
 
 - [ ] **2.4 An Undo returns a film to its number, and the answer says what changed — R7, R10, R17**
 

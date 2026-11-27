@@ -21,6 +21,7 @@ from apps.user_movie_data.schemas import (
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
 )
+from apps.user_movie_data.services.list_order import apply_list_leaves
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
 from apps.user_movie_data.services.movie_state_rules import (
     CHANGE_FIELDS,
@@ -87,6 +88,7 @@ class UserMovieEntryService:
             if payload.rating is not None and latest is not None and latest.pk == entry.pk:
                 record.user_rating = payload.rating
             apply_entry_create(record, payload.watched_on, zone)
+            apply_list_leaves(record)
             stamp_list_joins(record, previous, now)
             record.save()
             record_changes(
@@ -146,6 +148,7 @@ class UserMovieEntryService:
             ):
                 record.user_rating = entry.rating
             record.user_liked = payload.liked
+            apply_list_leaves(record)
             stamp_list_joins(record, previous, now)
             record.save()
             record_changes(

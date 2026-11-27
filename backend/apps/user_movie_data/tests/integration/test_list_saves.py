@@ -1,10 +1,11 @@
-"""Saving a film can join an ordered list together with its other changes."""
+"""Saving a film can change ordered-list membership along with its other state."""
 
 from collections.abc import Iterator
 from unittest.mock import patch
 
 import pytest
 from django.test import Client
+from freezegun import freeze_time
 
 from apps.core.models import Movie
 from apps.core.tests.test_helpers import authenticate_client, create_user, json_patch
@@ -86,10 +87,12 @@ def test_join_supplies_companion_and_only_records_new_history(
     )
 
 
-def test_favoriting_an_unwatched_watchlist_film_marks_it_watched_and_removes_it() -> None:
-    client, user = Client(), create_user()
-    authenticate_client(client, user.username, "testpass123")
-    create_user_movie_data(user, user_on_watchlist=True)
+def test_joining_favorites_leaves_next_up_when_marked_watched(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, "next_up", 8)
+    _member(user, 601, "next_up", 3)
 
     response = json_patch(client, URL, {"user_favorite": True})
 
@@ -99,7 +102,163 @@ def test_favoriting_an_unwatched_watchlist_film_marks_it_watched_and_removes_it(
     assert state["user_liked"] is True
     assert state["user_watched"] is True
     assert state["user_on_watchlist"] is False
+    assert state["user_next_up"] is False
+    target.refresh_from_db()
+    assert target.next_up_rank == 2
+    assert target.favorite_rank == 1
     assert list(UserMovieChange.objects.values_list("field", "turned_on")) == [("liked", True)]
+
+
+def test_joining_next_up_also_leaves_favorites_when_requested(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, "favorite", 8)
+    _member(user, 601, "favorite", 3)
+
+    response = json_patch(client, URL, {"user_next_up": True, "user_favorite": False})
+
+    assert response.status_code == 200
+    state = response.json()
+    assert state["user_next_up"] is True
+    assert state["user_on_watchlist"] is True
+    assert state["user_favorite"] is False
+    assert state["user_liked"] is True
+    target.refresh_from_db()
+    assert target.next_up_rank == 1
+    assert target.favorite_rank == 2
+
+
+@pytest.mark.parametrize(
+    ("changes", "watched"),
+    [
+        ({"user_on_watchlist": False}, False),
+        ({"user_liked": True}, True),
+        ({"user_rating": 7}, True),
+    ],
+    ids=["off-watchlist", "liked", "rated"],
+)
+def test_next_up_leaves_when_a_save_takes_the_film_off_the_watchlist(
+    signed_in: tuple[Client, User], changes: dict[str, object], watched: bool
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, "next_up", 8)
+
+    response = json_patch(client, URL, changes)
+
+    assert response.status_code == 200
+    state = response.json()
+    assert state["user_watched"] is watched
+    assert state["user_on_watchlist"] is False
+    assert state["user_next_up"] is False
+    target.refresh_from_db()
+    assert target.next_up_rank == 1
+
+
+def test_next_up_keeps_a_film_marked_watched_that_stays_on_the_watchlist(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, "next_up", 8)
+
+    response = json_patch(client, URL, {"user_watched": True, "user_on_watchlist": True})
+
+    assert response.status_code == 200
+    state = response.json()
+    assert state["user_watched"] is True
+    assert state["user_on_watchlist"] is True
+    assert state["user_next_up"] is True
+    target.refresh_from_db()
+    assert target.next_up_rank == 8
+
+
+@pytest.mark.parametrize("flag", ["user_liked", "user_watched"], ids=["unliked", "unwatched"])
+def test_favorites_leaves_when_a_save_clears_the_like(
+    signed_in: tuple[Client, User], flag: str
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, "favorite", 8)
+
+    response = json_patch(client, URL, {flag: False})
+
+    assert response.status_code == 200
+    state = response.json()
+    assert state[flag] is False
+    assert state["user_liked"] is False
+    assert state["user_favorite"] is False
+    target.refresh_from_db()
+    assert target.favorite_rank == 1
+
+
+def test_explicit_leave_keeps_its_index_and_closes_the_order_without_writing_other_rows(
+    signed_in: tuple[Client, User], list_name: str
+) -> None:
+    client, user = signed_in
+    # Creating the target before its tied peers distinguishes film ID from record ID.
+    with freeze_time("2020-01-01"):
+        _member(user, 601, list_name, 4)
+        target = _member(user, 550, list_name, 12)
+        _member(user, 602, list_name, 12)
+        _member(user, 549, list_name, 12)
+        _member(create_user(username="other"), 603, list_name, 1)
+    other_records = UserMovieData.objects.exclude(pk=target.pk).order_by("pk")
+    before = list(other_records.values())
+    assert _order(user, list_name) == [601, 549, 550, 602]
+
+    response = json_patch(client, URL, {f"user_{list_name}": False})
+
+    assert response.status_code == 200
+    state = response.json()
+    assert state[f"user_{list_name}"] is False
+    companion = "user_on_watchlist" if list_name == "next_up" else "user_liked"
+    assert state[companion] is True
+    target.refresh_from_db()
+    assert getattr(target, f"{list_name}_rank") == 3
+    assert _order(user, list_name) == [601, 549, 602]
+    assert list(other_records.values()) == before
+
+
+def test_later_join_renumbers_members_and_preserves_the_departed_films_number(
+    signed_in: tuple[Client, User], list_name: str
+) -> None:
+    client, user = signed_in
+    target = _member(user, 550, list_name, 8)
+    remaining = _member(user, 601, list_name, 4)
+    newcomer = create_movie(602)
+
+    response = json_patch(client, URL, {f"user_{list_name}": False})
+
+    assert response.status_code == 200
+    target.refresh_from_db()
+    assert getattr(target, f"{list_name}_rank") == 2
+    response = json_patch(
+        client, f"/api/user-movie-data/{newcomer.pk}", {f"user_{list_name}": True}
+    )
+    assert response.status_code == 201
+    remaining.refresh_from_db()
+    assert getattr(remaining, f"{list_name}_rank") == 1
+    assert _order(user, list_name) == [601, 602]
+    target.refresh_from_db()
+    assert getattr(target, f"{list_name}_rank") == 2
+
+
+def test_one_save_leaves_both_lists_at_their_own_indexes(signed_in: tuple[Client, User]) -> None:
+    client, user = signed_in
+    target = create_user_movie_data(
+        user, user_next_up=True, next_up_rank=8, user_favorite=True, favorite_rank=12
+    )
+    _member(user, 601, "next_up", 3)
+    _member(user, 602, "favorite", 4)
+    _member(user, 603, "favorite", 8)
+
+    response = json_patch(client, URL, {"user_on_watchlist": False, "user_watched": False})
+
+    assert response.status_code == 200
+    assert response.json()["user_next_up"] is False
+    assert response.json()["user_favorite"] is False
+    target.refresh_from_db()
+    assert target.next_up_rank == 2
+    assert target.favorite_rank == 3
 
 
 @pytest.mark.parametrize(

@@ -17,8 +17,9 @@ from apps.user_movie_data.models import UserMovieData
 from apps.user_movie_data.schemas import LibraryQuerySchema, UserMovieDataSchema
 from apps.user_movie_data.services.list_order import (
     apply_list_joins,
+    apply_list_leaves,
     lock_join_records,
-    prepare_list_joins,
+    prepare_list_changes,
 )
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
 from apps.user_movie_data.services.movie_state_rules import (
@@ -52,7 +53,7 @@ class UserMovieDataService:
         changes = {key: value for key, value in fields.items() if key in allowed}
         if not changes:
             raise InvalidInputError("Provide at least one movie data field")
-        joins = prepare_list_joins(changes)
+        joins, leaves = prepare_list_changes(changes)
         if changes.get("user_watched") is False and changes.get("user_rating") is not None:
             raise InvalidInputError("A rating requires a watched movie")
 
@@ -74,6 +75,7 @@ class UserMovieDataService:
             previous.update(user_next_up=record.user_next_up, user_favorite=record.user_favorite)
             apply_list_joins(record, previous, joins, locked)
             apply_record_save(record, changes)
+            apply_list_leaves(record, leaves)
             stamp_list_joins(record, previous, now, undo=fields.get("undo") is True)
             record.save()
             zone_name = fields.get("time_zone")

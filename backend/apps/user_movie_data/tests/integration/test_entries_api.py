@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pytest
@@ -14,7 +15,7 @@ from apps.movie.tests.mock_paths import TMDB_CLIENT_GET_MOVIE_DETAILS
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
-from apps.user_movie_data.tests.test_helpers import create_user_movie_data
+from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
 from apps.users.models import User
 from config.api import api
 
@@ -76,6 +77,63 @@ def test_entry_create_returns_history_and_record(
     assert client.post(URL, BODY, content_type="application/json").status_code == 201
     assert UserMovieEntry.objects.count() == 2
     assert tmdb.requested_endpoints == ["movie/550"]
+
+
+@pytest.mark.parametrize(
+    ("watched_on", "already_watched"),
+    [("2020-01-02", True), (None, False)],
+    ids=["dated", "first-undated"],
+)
+def test_creating_an_entry_leaves_next_up_when_it_removes_the_watchlist_flag(
+    signed_in: tuple[Client, User], watched_on: str | None, already_watched: bool
+) -> None:
+    client, user = signed_in
+    target = create_user_movie_data(
+        user,
+        user_watched=already_watched,
+        user_next_up=True,
+        next_up_rank=8,
+        watchlist_added_at=datetime(2020, 1, 1, tzinfo=UTC),
+    )
+    create_user_movie_data(user, create_movie(601), user_next_up=True, next_up_rank=3)
+
+    response = client.post(
+        URL, {**BODY, "watched_on": watched_on}, content_type="application/json"
+    )
+
+    assert response.status_code == 201
+    state = response.json()["record"]
+    assert state["user_watched"] is True
+    assert state["user_on_watchlist"] is False
+    assert state["user_next_up"] is False
+    target.refresh_from_db()
+    assert target.next_up_rank == 2
+
+
+@pytest.mark.parametrize("method", ["post", "put"], ids=["create", "edit"])
+def test_writing_an_entry_with_liked_false_leaves_favorites(
+    signed_in: tuple[Client, User], method: str
+) -> None:
+    client, user = signed_in
+    target = create_user_movie_data(user, user_favorite=True, favorite_rank=8)
+    create_user_movie_data(user, create_movie(601), user_favorite=True, favorite_rank=3)
+    if method == "put":
+        created = client.post(URL, BODY, content_type="application/json")
+        assert created.status_code == 201
+        url = f"{URL}/{created.json()['entry']['id']}"
+    else:
+        url = URL
+
+    response = getattr(client, method)(
+        url, {**BODY, "liked": False}, content_type="application/json"
+    )
+
+    assert response.status_code == (200 if method == "put" else 201)
+    state = response.json()["record"]
+    assert state["user_liked"] is False
+    assert state["user_favorite"] is False
+    target.refresh_from_db()
+    assert target.favorite_rank == 2
 
 
 @pytest.mark.parametrize(

@@ -6929,6 +6929,26 @@
             "title": "User Liked",
             "type": "boolean"
           },
+          "user_next_up": {
+            "default": false,
+            "title": "User Next Up",
+            "type": "boolean"
+          },
+          "user_favorite": {
+            "default": false,
+            "title": "User Favorite",
+            "type": "boolean"
+          },
+          "next_up_position": {
+            "minimum": 1,
+            "title": "Next Up Position",
+            "type": "integer"
+          },
+          "favorite_position": {
+            "minimum": 1,
+            "title": "Favorite Position",
+            "type": "integer"
+          },
           "user_rating": {
             "anyOf": [
               {

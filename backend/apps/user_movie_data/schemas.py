@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ninja import Schema
-from pydantic import AfterValidator, Field, field_validator
+from pydantic import MISSING, AfterValidator, Field, field_validator
 
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
 
@@ -27,6 +27,7 @@ def validate_time_zone(name: str) -> str:
 
 
 TimeZoneName = Annotated[str, AfterValidator(validate_time_zone)]
+ListPosition = Annotated[int, Field(strict=True, ge=1)]
 
 
 class UserMovieDataSchema(Schema):
@@ -63,6 +64,10 @@ class UserMovieDataPatchSchema(Schema):
     user_watched: bool = False
     user_on_watchlist: bool = False
     user_liked: bool = False
+    user_next_up: bool = False
+    user_favorite: bool = False
+    next_up_position: ListPosition | MISSING = Field(default_factory=lambda: MISSING)
+    favorite_position: ListPosition | MISSING = Field(default_factory=lambda: MISSING)
     user_rating: int | None = Field(default=None, ge=1, le=10)
     undo: bool = False
     time_zone: TimeZoneName | None = None

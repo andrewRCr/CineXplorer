@@ -15,6 +15,11 @@ from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie.schemas import MovieListItemSchema, MovieListResponseSchema
 from apps.user_movie_data.models import UserMovieData
 from apps.user_movie_data.schemas import LibraryQuerySchema, UserMovieDataSchema
+from apps.user_movie_data.services.list_order import (
+    apply_list_joins,
+    lock_join_records,
+    prepare_list_joins,
+)
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
 from apps.user_movie_data.services.movie_state_rules import (
     CHANGE_FIELDS,
@@ -38,11 +43,16 @@ class UserMovieDataService:
             "user_watched",
             "user_on_watchlist",
             "user_liked",
+            "user_next_up",
+            "user_favorite",
+            "next_up_position",
+            "favorite_position",
             "user_rating",
         }
         changes = {key: value for key, value in fields.items() if key in allowed}
         if not changes:
             raise InvalidInputError("Provide at least one movie data field")
+        joins = prepare_list_joins(changes)
         if changes.get("user_watched") is False and changes.get("user_rating") is not None:
             raise InvalidInputError("A rating requires a watched movie")
 
@@ -52,11 +62,17 @@ class UserMovieDataService:
         movie = get_or_fetch_card(self._tmdb_client, tmdb_id)
 
         with transaction.atomic():
-            record, created = UserMovieData.objects.select_for_update().get_or_create(
-                user=user, movie=movie
-            )
+            if joins:
+                record, created, locked = lock_join_records(user, movie, joins)
+            else:
+                record, created = UserMovieData.objects.select_for_update().get_or_create(
+                    user=user, movie=movie
+                )
+                locked = []
             now = timezone.now()
             previous = {attribute: getattr(record, attribute) for _, attribute in CHANGE_FIELDS}
+            previous.update(user_next_up=record.user_next_up, user_favorite=record.user_favorite)
+            apply_list_joins(record, previous, joins, locked)
             apply_record_save(record, changes)
             stamp_list_joins(record, previous, now, undo=fields.get("undo") is True)
             record.save()

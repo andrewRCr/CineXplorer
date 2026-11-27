@@ -146,41 +146,40 @@ and types match.
           clean. `card-layout.spec.ts`, whose typed fixture changed alone, didn't run: its stack twice failed to start
           on desktop-wsl (a name lookup), and CI runs it
 
-- [ ] **2.2 A save joins a list at a place, and a full list refuses — R3, R6, R7, R11**
+- [x] **2.2 A save joins a list at a place, and a full list refuses — R3, R6, R7, R11**
 
     **Goal:** One save puts any film in a list at the number asked for, with what the list requires, or changes nothing
     and says why.
 
-    - [ ] **2.2.a Write API tests in `tests/integration/test_list_saves.py`, each for both lists**
-        - Test: each flag supplies its companion; the change record gains the addition or the like once, and nothing
-          when the film already had it. Favoriting an unwatched film on the watchlist marks it watched and takes it off
-        - Test: a position at the start, in the middle and past the end, and last with none; 0, a negative, a fraction,
-          `true`, null and any text, "1" included, answer 422
-        - Test: each contradiction R6 names answers 400 with no TMDB request, a position without its flag included
-        - Test: a flag at its present value changes nothing in that list, with a position or without, and the save's
-          other fields still apply
-        - Test: the 101st is refused with 409 and R3's message, for a film already stored and one that isn't, with the
-          save's other fields unapplied and no record left behind; only the film's card may be stored. A save joining
-          both lists, with room in Next Up and Favorites full, is refused too, and neither list changes
-        - Test: another user's lists are untouched, and no other film's `updated_at` changes
-        - Test, in `tests/integration/test_list_concurrency.py`: two joins for one remaining place, one refused; a join
-          in each list at once, with films in both, and no deadlock; a join paused after it finds the film's record,
-          while a deletion of that record completes, then resumed: it creates the record again, its answer says so, and
-          the film holds its place in the list, with the whole order checked. Schedule real queries as
-          `test_save_concurrency.py` does, with `_wait_for_competitor` and `execute_wrapper`, on `transaction=True`
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Write API tests in `tests/integration/test_list_saves.py`, each for both lists**
+        - 49 cases: companions supplied and recorded once; favoriting an unwatched watchlist film marks it watched and
+          takes it off; positions at the start, middle, past the end and none, and 422 for 0, a negative, a fraction,
+          `true`, null and text; each contradiction 400 with no TMDB request; a flag at its present value changing
+          nothing while the save's other fields apply; the 101st refused with 409 and its message, the whole save rolled
+          back, for a stored film and a new one, and a two-list join refused when either list is full; another user's
+          rows and other films' `updated_at` untouched
+        - `test_list_concurrency.py`: two joins for the last place, a join in each list at once with shared films, and a
+          join whose record is deleted after its lookup, created again in its place with the whole order checked
+        - Seen failing before the code (46 of 52); each refusal, no-change, lock and retry test failed against a narrow
+          break, restored after
 
-    - [ ] **2.2.b Implement joining in a new `services/list_order.py`**
-        - `UserMovieDataPatchSchema` gains the four fields, positions as strict integers; `save()`'s `allowed` set drops
-          what it doesn't name. The service supplies companions and refuses contradictions before
-          `get_or_fetch_card`, and they count as supplied in `record_changes`
-        - Locks as R11: the user's row (`select_for_update(no_key=True)`), then the rows to renumber and the film's own
-          in primary-key order, as `delete_records` does. Renumber with `QuerySet.update`, only rows still listed once
-          locked. A new record is created before its list is locked, with an unlocked `get_or_create`, and one deleted
-          before its row is locked is created again
-        - `previous` gains the flags without `CHANGE_FIELDS` gaining them: a list has no History row
+    - [x] **2.2.b Implement joining in a new `services/list_order.py`**
+        - `UserMovieDataPatchSchema` gains both flags and both positions, a position a strict integer of at least 1 that
+          may be omitted but not null (Pydantic's `MISSING` default, so the schema shows it optional and non-null)
+        - `prepare_list_joins` takes the joins out of the save, supplies their companions and refuses contradictions
+          before the card lookup. `lock_join_records` locks the user's row, creates the record unlocked, then locks it
+          with the lists' members in primary-key order, trying again in a released savepoint when a deletion won.
+          `apply_list_joins` refuses a full list and inserts the film at its place; the listed members' ranks are written
+          as consecutive numbers, by `QuerySet.update` on those that change, so a departed film's kept rank is untouched
+        - `previous` carries the two flags without `CHANGE_FIELDS`. Request types regenerated here, since the request
+          schema changes
+        - Until 2.3, a save that takes a Next Up film off the watchlist (favoriting it unwatched, or un-watchlisting it)
+          fails the database constraint: leaving is 2.3's
 
-    - [ ] **2.2.c Run the app's tests, and the concurrency tests repeatedly - should now PASS**
+    - [x] **2.2.c Run the app's tests, and the concurrency tests repeatedly - should now PASS**
+        - `apps/user_movie_data/` and `apps/movie/`: 1,128 passed. The list concurrency tests ten times with the save and
+          delete ones in one stack: 38 passed. `makemigrations --check`, ruff, pyright and the type-check clean; the
+          schema regenerates unchanged
 
 - [ ] **2.3 Leaving by any path closes the list up and keeps the number — R1, R2, R8, R9**
 

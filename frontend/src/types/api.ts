@@ -2122,6 +2122,20 @@ export interface components {
              * @default false
              */
             user_liked: boolean;
+            /**
+             * User Next Up
+             * @default false
+             */
+            user_next_up: boolean;
+            /**
+             * User Favorite
+             * @default false
+             */
+            user_favorite: boolean;
+            /** Next Up Position */
+            next_up_position?: number;
+            /** Favorite Position */
+            favorite_position?: number;
             /** User Rating */
             user_rating?: number | null;
             /**

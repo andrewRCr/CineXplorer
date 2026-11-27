@@ -138,7 +138,12 @@ export function mockMovieSave(
     record: components["schemas"]["UserMovieDataSchema"],
     previous?: Partial<MovieState> | null,
 ): components["schemas"]["UserMovieDataSaveResponseSchema"] {
-    return { ...record, before: beforeMovieWrite(previous), full_lists: [] };
+    return {
+        ...record,
+        before: beforeMovieWrite(previous),
+        full_lists: [],
+        reversed: false,
+    };
 }
 
 export function mockEntryCreate(

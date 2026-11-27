@@ -1,6 +1,6 @@
 """Change a user's ordered movie lists within the record write transaction."""
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from operator import attrgetter
 from typing import cast
@@ -12,7 +12,7 @@ from django.db.models import Case, Q, When
 from apps.core.exceptions import ConflictError, InvalidInputError
 from apps.core.models import Movie
 from apps.user_movie_data.models import UserMovieData
-from apps.user_movie_data.schemas import OrderedMovieListName
+from apps.user_movie_data.schemas import OrderedMovieListName, UserMovieStateSchema
 from apps.users.models import User
 
 LIST_CAPACITY = 100
@@ -77,14 +77,15 @@ def prepare_list_changes(changes: dict[str, object]) -> tuple[list[ListJoin], se
 
 
 def lock_join_records(
-    user: AbstractBaseUser, movie: Movie, joins: list[ListJoin]
+    user: AbstractBaseUser, movie: Movie, joins: list[ListJoin], *, all_lists: bool = False
 ) -> tuple[UserMovieData, bool, list[UserMovieData]]:
     """Serialize list joins and lock their members together with the target record."""
     User.objects.select_for_update(no_key=True).get(pk=user.pk)
     records = UserMovieData.objects.get_queryset().for_user(user)
     membership = Q()
-    for join in joins:
-        membership |= Q(**{join.movie_list.flag: True})
+    lists = _LISTS if all_lists else tuple(join.movie_list for join in joins)
+    for movie_list in lists:
+        membership |= Q(**{movie_list.flag: True})
     while True:
         record, created = UserMovieData.objects.get_or_create(user=user, movie=movie)
         with transaction.atomic():
@@ -195,3 +196,22 @@ def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) ->
         ).count()
         setattr(record, movie_list.flag, False)
         setattr(record, movie_list.rank, count + 1)
+
+
+def restore_list_memberships(
+    record: UserMovieData,
+    state: UserMovieStateSchema,
+    previous_ranks: Mapping[str, int | None],
+    locked: list[UserMovieData],
+) -> list[OrderedMovieListName]:
+    """Restore changed memberships using the current lists and kept departure ranks."""
+    joins: list[ListJoin] = []
+    for movie_list in _LISTS:
+        before = getattr(state, movie_list.flag)
+        current = getattr(record, movie_list.flag)
+        if before and not current:
+            joins.append(ListJoin(movie_list, None))
+        elif current and not before:
+            setattr(record, movie_list.flag, False)
+            setattr(record, movie_list.rank, previous_ranks[movie_list.rank])
+    return apply_list_joins(record, joins, locked, undo=True)

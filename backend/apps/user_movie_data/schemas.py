@@ -8,8 +8,16 @@ from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ninja import Schema
-from pydantic import MISSING, AfterValidator, Field, field_validator, model_validator
+from pydantic import (
+    MISSING,
+    AfterValidator,
+    Field,
+    ModelWrapValidatorHandler,
+    field_validator,
+    model_validator,
+)
 
+from apps.core.exceptions import InvalidInputError
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
 
 
@@ -93,12 +101,22 @@ class UserMovieDataPatchSchema(Schema):
     favorite_position: ListPosition | MISSING = Field(default_factory=lambda: MISSING)
     user_rating: int | None = Field(default=None, ge=1, le=10)
     undo: bool = False
+    press: bool = False
     time_zone: TimeZoneName | None = None
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def validate_press_keys(cls, values: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
+        payload = handler(values)
+        if payload.press and isinstance(values, dict) and values.keys() - cls.model_fields.keys():
+            raise InvalidInputError("A press accepts only one film control and a time zone.")
+        return payload
 
 
 class UserMovieDataSaveResponseSchema(UserMovieDataSchema):
     before: UserMovieStateSchema
     full_lists: list[OrderedMovieListName]
+    reversed: bool
 
 
 class UserMovieListMoveSchema(Schema):

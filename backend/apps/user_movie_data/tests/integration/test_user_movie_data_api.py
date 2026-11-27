@@ -67,6 +67,7 @@ def test_first_save_then_update_read_and_delete(signed_in: tuple[Client, User]) 
         "user_rating": None,
         "before": DEFAULT_BEFORE,
         "full_lists": [],
+        "reversed": False,
     }
     updated = client.patch(URL, {"user_rating": 9}, content_type="application/json")
     assert updated.status_code == 200
@@ -74,6 +75,7 @@ def test_first_save_then_update_read_and_delete(signed_in: tuple[Client, User]) 
     assert updated.json()["user_rating"] == 9
     assert updated.json()["before"] == {**DEFAULT_BEFORE, "user_on_watchlist": True}
     assert updated.json()["full_lists"] == []
+    assert updated.json()["reversed"] is False
     assert client.get(URL).json() == {
         key: value for key, value in updated.json().items() if key in STATE_FIELDS
     }
@@ -121,7 +123,7 @@ def test_each_field_can_be_set_from_empty_or_full_state(
     assert saved[field] == value
     read = client.get(URL).json()
     assert set(read) == STATE_FIELDS
-    assert saved == {**read, "before": before, "full_lists": []}
+    assert saved == {**read, "before": before, "full_lists": [], "reversed": False}
     record.refresh_from_db()
     assert UserMovieData.objects.count() == 1
 

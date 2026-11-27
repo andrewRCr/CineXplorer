@@ -7135,6 +7135,10 @@
             },
             "title": "Full Lists",
             "type": "array"
+          },
+          "reversed": {
+            "title": "Reversed",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7148,7 +7152,8 @@
           "has_entries",
           "last_logged_on",
           "before",
-          "full_lists"
+          "full_lists",
+          "reversed"
         ],
         "title": "UserMovieDataSaveResponseSchema",
         "type": "object"
@@ -7255,6 +7260,11 @@
           "undo": {
             "default": false,
             "title": "Undo",
+            "type": "boolean"
+          },
+          "press": {
+            "default": false,
+            "title": "Press",
             "type": "boolean"
           },
           "time_zone": {

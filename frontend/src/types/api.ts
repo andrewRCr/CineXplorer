@@ -2146,6 +2146,8 @@ export interface components {
             before: components["schemas"]["UserMovieStateSchema"];
             /** Full Lists */
             full_lists: ("next_up" | "favorites")[];
+            /** Reversed */
+            reversed: boolean;
         };
         /**
          * UserMovieStateSchema
@@ -2206,6 +2208,11 @@ export interface components {
              * @default false
              */
             undo: boolean;
+            /**
+             * Press
+             * @default false
+             */
+            press: boolean;
             /** Time Zone */
             time_zone?: string | null;
         };

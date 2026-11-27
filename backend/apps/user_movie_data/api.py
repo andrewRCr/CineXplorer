@@ -143,6 +143,7 @@ def save_user_movie_data(
         **UserMovieDataSchema.from_record(result.record).model_dump(),
         before=result.before,
         full_lists=result.full_lists,
+        reversed=result.reversed,
     )
     return Status(201 if result.created else 200, response)
 

@@ -292,50 +292,47 @@ and types match.
         - `apps/user_movie_data/` and `apps/movie/`: 1,233 passed. Types regenerated and reproduce; the type-check, ruff,
           pyright and `makemigrations --check` clean
 
-- [ ] **2.7 A press puts back the film's last mark — R14, R15, R16, R17, R18**
+- [x] **2.7 A press puts back the film's last mark — R14, R15, R16, R17, R18**
 
     **Goal:** Pressing a control again within two minutes leaves the film as it was before the mark, and nothing else is
     ever put back.
 
-    - [ ] **2.7.a Write tests for what a press is, in `tests/integration/test_mark_reversal.py`**
-        - Test: two fields, a field that can't be pressed, and `undo: true` each answer 400; `time_zone` is allowed
-        - Test: with no mark to reverse, a press is an ordinary save with `reversed` false. Favoriting into a full list,
-          and favoriting again after a reversal into one, answer 409
-        - Expect tests to FAIL initially
+    - [x] **2.7.a Write tests for what a press is, in `tests/integration/test_mark_reversal.py`**
+        - Two fields, a field that can't be pressed, a position, an unknown key and `undo: true` each answer 400;
+          `time_zone` is allowed. With no mark, a press is an ordinary save with `reversed` false; favoriting into a
+          full list, and again after a reversal into one, answers 409
 
-    - [ ] **2.7.b Write tests for what it puts back**
-        - Test, for Like, Watched, the rating, the watchlist and Favorites: every field the mark changed, its join times
-          and the ranks of the lists it joined or left return, with a join time and a rank from before an earlier
-          removal back as they were; the mark's History rows are gone and none is written; `reversed` is true and
-          `before` is the state before the press
-        - Test: a film the mark took out of a list rejoins at its kept number; one it put in leaves with the rank it
-          held before; a full list is named and the rest restored
-        - Test: a reversal into a list whose other films were reordered while the film was out rejoins at its kept
-          number, and last when the list is now shorter, with the whole order checked
-        - Test: a list whose membership the mark didn't change keeps its order: like a watched film in Next Up, move
-          it, reverse the like, and the whole order is as the move left it
-        - Expect tests to FAIL initially
+    - [x] **2.7.b Write tests for what it puts back**
+        - For Like, Watched, the rating, the watchlist and Favorites: the fields, join times and ranks the mark changed
+          return, with a join time and a rank from before an earlier removal as they were; only the mark's History rows
+          go and none is written; `reversed` true and `before` the marked state
+        - A rejoin at the kept number into a list reordered or shortened meanwhile, the whole order checked; a full
+          list named and the rest restored; a move in a list the mark didn't change kept
 
-    - [ ] **2.7.c Write tests for when it doesn't**
-        - Test: after two minutes, another save, an entry's create or edit, or a reversal; for another field or value,
-          and without `press`; after the record was deleted. A reversal still works after an entry's deletion and after
-          a move, which save no record
-        - Test: a lost memory and a failing cache make the press an ordinary save, with only the error's type logged
-        - Test: marks on two films of one user, and on one film of two users, made at the same time: reversing one
-          leaves the other's History and its reversal
-        - `updated_at` is `auto_now`, so under frozen time move the clock between saves, or a second save looks like the
-          first. Redis keeps real time: the two-minute test relies on the mark's time, not on the key's expiry
-        - Expect tests to FAIL initially
+    - [x] **2.7.c Write tests for when it doesn't**
+        - After two minutes, another save, an entry's create or edit, a reversal, the record's deletion or a lost
+          memory; for another field or value, or without `press`. Still reversible after an entry's deletion and a move
+        - An unreachable cache, an invalid stored value and a failing delete: an ordinary save, the error logged by its
+          type alone. Marks at the same time on two films of one user, and one film of two users, stay apart
+        - Seen failing before the code (33 cases); the "isn't reversed" tests failed against six narrow breaks
+          (skipping the age and `updated_at` checks, a fallback copy, skipping the field and value match, remembering
+          the reversal, accepting an invalid value or a failed delete), restored after
 
-    - [ ] **2.7.d Implement presses in a new `services/mark_memory.py`, and `press` in the schemas**
-        - A press locks as 2.2's joins do, since it may rejoin. The memory is written under the record's lock, after the
-          record is saved, with what R16 names; it is read with the mark's time and `updated_at` checked
-        - The memory is keyed by record. A reversal sets the remembered values itself, not through `apply_record_save`,
-          and deletes that record's changes whose `created_at` is the mark's. A rank returns only for a list the mark
-          joined or left; in any other list the film keeps its place now, since a move doesn't change `updated_at`.
-          Every cache call catches its own error
+    - [x] **2.7.d Implement presses in a new `services/mark_memory.py`, and `press` in the schemas**
+        - `UserMovieDataPatchSchema.press`, with a wrap validator refusing unknown keys on a press (Ninja otherwise
+          drops them); `press_field` refuses the rest with 400. The answer and `UserMovieDataSaveResult` gain `reversed`
+        - A press locks as a join does, with both lists' members, since which list it may rejoin is known only once the
+          memory is read under the record's lock. `MarkMemory` keeps `movie-mark:<record id>` for two minutes: the
+          field, `UserMovieStateSchema` before the mark, the three join times, the two ranks, the mark's time and
+          `updated_at` after the save, validated on read and deleted before a reversal uses it
+        - `_restore_mark` sets the remembered values itself and deletes that record's History rows at the mark's time;
+          `restore_list_memberships` rejoins a list the mark left at its kept number through `apply_list_joins` and
+          returns a list it joined to its earlier rank, leaving the other list alone
 
-    - [ ] **2.7.e Regenerate the API types, and run the app's tests - should now PASS**
+    - [x] **2.7.e Regenerate the API types, and run the app's tests - should now PASS**
+        - `apps/user_movie_data/`, `apps/movie/` and `apps/core/`: 1,632 passed; the concurrency tests ten times with the
+          save and delete ones; the frontend suite (3,665, the save fixture gaining `reversed`). Types regenerated and
+          reproduce; the type-check, ruff, pyright and `makemigrations --check` clean
 
 - [ ] **2.8 ADR-054 and ADR-055 record the lists and the reversal — R49**
 

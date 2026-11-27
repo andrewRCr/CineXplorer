@@ -14,7 +14,7 @@ from apps.core.exceptions import InvalidInputError, NotFoundError
 from apps.core.pagination import paginate_queryset
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie.schemas import MovieListItemSchema, MovieListResponseSchema
-from apps.user_movie_data.models import UserMovieData
+from apps.user_movie_data.models import UserMovieChange, UserMovieData
 from apps.user_movie_data.schemas import (
     LibraryQuerySchema,
     OrderedMovieListName,
@@ -27,7 +27,9 @@ from apps.user_movie_data.services.list_order import (
     lock_join_records,
     move_list_member,
     prepare_list_changes,
+    restore_list_memberships,
 )
+from apps.user_movie_data.services.mark_memory import Mark, MarkMemory, MarkSnapshot, press_field
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
 from apps.user_movie_data.services.movie_state_rules import (
     apply_record_save,
@@ -42,6 +44,7 @@ class UserMovieDataSaveResult:
     created: bool
     before: UserMovieStateSchema
     full_lists: list[OrderedMovieListName]
+    reversed: bool
 
 
 class UserMovieDataService:
@@ -49,11 +52,13 @@ class UserMovieDataService:
 
     def __init__(self, tmdb_client: TMDBApiClient | None = None) -> None:
         self._tmdb_client = tmdb_client if tmdb_client is not None else TMDBApiClient()
+        self._mark_memory = MarkMemory()
 
     def save(
         self, user: AbstractBaseUser, tmdb_id: int, fields: dict[str, object]
     ) -> UserMovieDataSaveResult:
         """Apply supplied fields and derived rules under the user's movie lock."""
+        field = press_field(fields)
         allowed = {
             "user_watched",
             "user_on_watchlist",
@@ -78,8 +83,10 @@ class UserMovieDataService:
         undo = fields.get("undo") is True
 
         with transaction.atomic():
-            if joins:
-                record, created, locked = lock_join_records(user, movie, joins)
+            if joins or field is not None:
+                record, created, locked = lock_join_records(
+                    user, movie, joins, all_lists=field is not None
+                )
             else:
                 record, created = UserMovieData.objects.select_for_update().get_or_create(
                     user=user, movie=movie
@@ -87,28 +94,58 @@ class UserMovieDataService:
                 locked = []
             now = timezone.now()
             before = UserMovieStateSchema.from_record(record)
-            previous: dict[str, object] = before.model_dump()
-            full_lists = apply_list_joins(record, joins, locked, undo=undo)
-            apply_record_save(record, changes)
-            apply_list_leaves(record, leaves)
-            stamp_list_joins(record, previous, now, undo=undo)
-            record.save()
-            zone_name = fields.get("time_zone")
-            zone = ZoneInfo(zone_name) if isinstance(zone_name, str) else ZoneInfo("UTC")
-            record_changes(
-                record,
-                previous,
-                set(changes),
-                now,
-                now.astimezone(zone).date(),
-                undo=undo,
+            mark = (
+                self._mark_memory.take(record, field, fields[field], now)
+                if field is not None
+                else None
             )
+            if mark is not None:
+                full_lists = self._restore_mark(record, mark, locked)
+            else:
+                snapshot = MarkSnapshot.capture(record, before) if field is not None else None
+                previous: dict[str, object] = before.model_dump()
+                full_lists = apply_list_joins(record, joins, locked, undo=undo)
+                apply_record_save(record, changes)
+                apply_list_leaves(record, leaves)
+                stamp_list_joins(record, previous, now, undo=undo)
+                record.save()
+                zone_name = fields.get("time_zone")
+                zone = ZoneInfo(zone_name) if isinstance(zone_name, str) else ZoneInfo("UTC")
+                record_changes(
+                    record, previous, set(changes), now, now.astimezone(zone).date(), undo=undo
+                )
+                if field is not None and snapshot is not None:
+                    self._mark_memory.remember(record, field, snapshot, now)
             return UserMovieDataSaveResult(
                 record=self.get_by_tmdb_id(user, tmdb_id),
                 created=created,
                 before=before,
                 full_lists=full_lists,
+                reversed=mark is not None,
             )
+
+    @staticmethod
+    def _restore_mark(
+        record: UserMovieData, mark: Mark, locked: list[UserMovieData]
+    ) -> list[OrderedMovieListName]:
+        snapshot = mark.snapshot
+        state = snapshot.state
+        record.user_watched = state.user_watched
+        record.user_on_watchlist = state.user_on_watchlist
+        record.user_liked = state.user_liked
+        record.user_rating = state.user_rating
+        record.watched_added_at = snapshot.watched_added_at
+        record.watchlist_added_at = snapshot.watchlist_added_at
+        record.liked_added_at = snapshot.liked_added_at
+        full_lists = restore_list_memberships(
+            record,
+            state,
+            {"next_up_rank": snapshot.next_up_rank, "favorite_rank": snapshot.favorite_rank},
+            locked,
+        )
+        record.save()
+        UserMovieChange.objects.filter(record=record, created_at=mark.marked_at).delete()
+        return full_lists
 
     def move(
         self, user: AbstractBaseUser, tmdb_id: int, list_name: OrderedMovieListName, position: int

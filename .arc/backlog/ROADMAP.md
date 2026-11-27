@@ -129,8 +129,8 @@ later work unit keeps them green.
   `reference/archive/2026-q4/technical/16_user-movie-changes/`,
   `reference/archive/2026-q4/technical/17_user-movie-controls/` and
   `reference/archive/2026-q4/technical/18_user-movie-library/`
-- **Watchlist queue:** drag-and-drop ordering with a Next Up queue, and Favorites, a short, hand-ordered pick of films
-  seen
+- **Watchlist queue** (in progress): drag-and-drop ordering with a Next Up queue, and Favorites, a short, hand-ordered
+  pick of films seen
 - **Responsive and global finish:** a mobile pass, page titles, Open Graph tags, a favicon, the footer and an
   accessibility spot-check
 - **Profile and Settings:** Profile made minimal, Settings removed

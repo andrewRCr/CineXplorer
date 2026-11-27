@@ -482,9 +482,9 @@ saved:
 - A reversal that fails in the database after reading its memory has used it up: pressing again is an ordinary save,
   as when the cache loses the memory.
 - An account deleted from the admin while its owner joins, moves or presses can deadlock with that write; PostgreSQL
-  ends one of the two, which shows its failure. A single deletion that loses leaves nothing behind. A bulk deletion
-  from the admin's list has by then written the admin's log of it, as Django does before every bulk deletion, so the
-  log names accounts that still exist.
+  ends one of the two, which shows its failure. A single deletion that loses leaves nothing behind, since the admin
+  logs and deletes it in one transaction. A bulk deletion through the admin's Delete selected action has by then
+  written its log, which that action commits before deleting, so the log names accounts that still exist.
 - The picker's search asks for two characters and offers the first few matches, so a film whose title is one
   character, or is far down its matches, can't be picked by its title.
 
@@ -701,5 +701,5 @@ None.
   the next press an ordinary save, and an account deleted from the admin during a list write, which can deadlock with
   it. § 6 accepts both, and its preamble now says the visitor's data, since a bulk admin deletion that loses leaves the
   admin's log naming accounts that still exist (Owner). A third case, a film leaving both lists while another of the
-  account's films changes between its two counts, was fixed instead: both counts are one statement. _ADR:_ `none`, it
-  settles no design.
+  account's films changes between its two counts, was fixed instead: `apply_list_leaves` counts both in one
+  statement. _ADR:_ `none`, it settles no design.

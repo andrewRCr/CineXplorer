@@ -478,6 +478,12 @@ list at once, without a deadlock.
 - The empty page's message can show until the next read when another tab moves the only film between the page's two
   reads, or this one does while a list is first read.
 - A save made after a log can still be undone with it, which ADR-051 accepts of an older Undo.
+- A film leaving both lists counts its number in each with its own query, so a deletion of the account's earlier film
+  between the two can leave it numbers from either side of that deletion.
+- A reversal that fails in the database after reading its memory has used it up: pressing again is an ordinary save,
+  as when the cache loses the memory.
+- An account deleted from the admin while its owner joins, moves or presses can deadlock with that write; PostgreSQL
+  ends one of the two, which shows its failure.
 - The picker's search asks for two characters and offers the first few matches, so a film whose title is one
   character, or is far down its matches, can't be picked by its title.
 
@@ -689,3 +695,7 @@ None.
 - **2026-11-25, touch in WebKit (R37):** the WebKit run of R51's test drags Arrange's handle by mouse, since only
   Chromium lets a test drag by touch, and the iPhone check covers touch in WebKit. The task list's review found the test
   and R37 disagreeing. _ADR:_ `none`, it settles no design.
+- **2026-11-27, three accepted limits (§ 6):** the independent review of the server's part found three rare cases at
+  the edges of its locks and the mark's memory: a film leaving both lists while an earlier film is deleted, a reversal
+  failing in the database, and an account deleted from the admin during a list write. Each ends in one failed request
+  or one place apart, with nothing stored wrong, so § 6 accepts them (Owner). _ADR:_ `none`, it settles no design.

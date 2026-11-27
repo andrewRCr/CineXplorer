@@ -40,19 +40,19 @@ the bar's search field and the log dialog's film picker both read.
 
 _Mode:_ `slice` — closes on a film found in the log dialog's picker through the new endpoint, on the real stack.
 
-- [ ] **1.1 Search's recording filter and repeat step become functions both services import — D2**
+- [x] **1.1 Search's recording filter and repeat step become functions both services import — D2**
 
     **Goal:** Suggestions and search share one definition of a film, and search's own results are unchanged.
 
-    - [ ] **1.1.a Cover what the move must keep**
-        - `test_search_movies_filters_recordings` already drops each recording. The repeats covered today come from a
-          later page, so add one: a film repeated on one page is listed once by search
-        - It passes before the move; see it fail against a narrow break of the repeat step, restored after
+    - [x] **1.1.a Cover what the move must keep**
+        - Added `test_search_movies_keeps_first_occurrence_of_a_film_on_one_page` beside search's recording tests: the
+          first of a film repeated on one page is listed once, and the others keep their order
+        - It passed before the move, failed with the same-page repeat step disabled, and passed once restored
 
-    - [ ] **1.1.b Move both steps, then run the movie app's tests - should PASS**
-        - `MovieService._filter_non_visual_content` becomes a function in `services/data_quality/filters.py`
-        - `_deduplicate_movies` in `services/pipelines/paginated.py` becomes public and stays where it is
-        - Neither changes what it does, and no test names either today
+    - [x] **1.1.b Move both steps, then run the movie app's tests - should PASS**
+        - `filter_non_visual_content` is a function in `services/data_quality/filters.py`, on the same logger;
+          `deduplicate_movies` is public in `services/pipelines/paginated.py`. Neither changed what it does
+        - `apps/movie/` passed (634 tests); ruff and pyright clean
 
 - [ ] **1.2 The saves' counter becomes a base class any route can use — D4**
 

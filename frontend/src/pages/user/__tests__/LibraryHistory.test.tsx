@@ -307,7 +307,12 @@ it("does not read a further page while loaded History pages are refetching", asy
       changed = true;
       return HttpResponse.json(
         mockMovieSave(
-          createMockUserMovieData({ tmdb_id: 1, user_liked: true }),
+          createMockUserMovieData({
+            tmdb_id: 1,
+            user_watched: true,
+            user_liked: true,
+          }),
+          { user_watched: true },
         ),
       );
     }),

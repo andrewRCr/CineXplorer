@@ -103,7 +103,13 @@ it.each([
       const changes = await request.json();
       requests.push(changes);
       return HttpResponse.json(
-        mockMovieSave(createMockUserMovieData({ tmdb_id: 550, [field]: true })),
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: 550,
+            [field]: true,
+            user_watched: field !== "user_on_watchlist",
+          }),
+        ),
       );
     }),
   );

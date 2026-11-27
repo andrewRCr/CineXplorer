@@ -241,6 +241,11 @@ and types match.
           (builder's run). The whole frontend suite, since 33 test files changed: 3,665 passed. ESLint, Prettier, the
           type-check, ruff, pyright and `makemigrations --check` clean; the schema regenerates unchanged
 
+    - [x] **2.4.R Two faked saves answer with a state the server can give**
+        - The independent review (2.9) found `MovieCardControls.test.tsx`'s Like and `LibraryHistory.test.tsx`'s save
+          answering a liked, unwatched film. Both now answer it watched, the History save with its watched `before`;
+          the two files: 33 passed
+
 - [x] **2.5 A move puts a film at a number — R11, R12**
 
     **Goal:** One request reorders a list and changes nothing else, within a limit of its own.
@@ -347,6 +352,7 @@ and types match.
     - [x] **2.8.b Write ADR-055, reading `Proposed`**
         - `adr-055-reverse-a-films-last-mark-on-the-server.md`: D10 to D13; supersedes ADR-048 and ADR-051 in part, as
           § 8 says. The superseded Status lines are left to 5.6
+
 
 - [ ] **2.9 An independent review reads the server's part — R1 to R18**
 

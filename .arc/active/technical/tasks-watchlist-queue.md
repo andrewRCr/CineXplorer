@@ -96,13 +96,13 @@ and the fourth link.
         - 29 files, 362 tests; ESLint, Prettier and the type-check clean; `library.spec.ts`, `sign-in.spec.ts` and
           `phone-width.spec.ts` pass through `stack-check` (9 tests)
 
-- [ ] **1.3 Check History's journey in the browser — R45, R51**
+- [x] **1.3 Check History's journey in the browser — R45, R51**
 
     **Goal:** The segment's exit criterion is shown to hold in a real browser, with what ran recorded.
 
-    - Run the three specs from the checkout root, in a stack of their own:
-      `arc-offload node scripts/stack-check.mjs e2e e2e/library.spec.ts e2e/sign-in.spec.ts e2e/phone-width.spec.ts`
-    - A failure stops the work under the Quality Gate Failure Protocol; the fix is a revision task, never made here
+    - `arc-offload node scripts/stack-check.mjs e2e e2e/library.spec.ts e2e/sign-in.spec.ts e2e/phone-width.spec.ts`
+      passed in a stack of its own on desktop-wsl, 9 tests in Chromium. It ran as 1.2's gate on the code 1.2 committed,
+      so it stands for this check (the Owner's choice, to fix a bar that didn't fit inside 1.2)
 
 ### **Phase 2:** The server keeps two ordered lists and puts a mark back
 

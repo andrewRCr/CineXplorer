@@ -239,18 +239,16 @@ from `GET /movies/suggestions`.
       opt-out
     - [x] 2.3.b The pagination strategy: its passage keeps Home's context and drops the picker's
 
-- [ ] **2.4 Check the picker against the real endpoint — D1 to D7**
+- [x] **2.4 Check the picker against the real endpoint — D1 to D7**
 
     **Goal:** The endpoint, hook and picker are shown to work together on real TMDB answers, which no fixture-backed
     run does before staging.
 
-    - Run a scripted scenario on the browsable stack, and record what ran and its result. Start the stack with
-      `node scripts/worktree.mjs browse`. A one-off Playwright script, not committed and without the catalogue fixture,
-      signs in as the development account, opens Log, types part of a title and waits for options from
-      `GET /movies/suggestions`
-    - It also confirms that nothing called `GET /movies/search`, and that a repeat of the text makes no second
-      suggestions request from the browser
-    - A failure stops the work under the Quality Gate Failure Protocol; the fix is a revision task, never made here
+    - A one-off Playwright script (not committed) ran in Chromium on the browsable stack at `e666c3bb`, with real TMDB
+      and no catalogue fixture: it signed in as the development account, opened Log and typed "the godf"
+    - Passed: one `GET /movies/suggestions` for "the godf" answered 200 with eight films, all eight shown as options
+      with their years and posters; nothing called `GET /movies/search`; clearing the field and typing the text again
+      showed the same eight with no second suggestions request
 
 ### **Phase 3:** The bar suggests films as a visitor types
 

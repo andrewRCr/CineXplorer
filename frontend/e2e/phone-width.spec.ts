@@ -42,7 +42,7 @@ async function expectWideBarFits(page: Page) {
     const banner = page.getByRole("banner");
     const controls = [
         banner.getByRole("link", { name: "CineXplorer", exact: true }),
-        ...["Explore", "Watchlist", "Library"].map((name) =>
+        ...["Explore", "Watchlist", "Library", "History"].map((name) =>
             banner.getByRole("link", { name, exact: true }),
         ),
         banner.getByRole("search"),
@@ -113,15 +113,10 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
     });
     await menuButton.click();
     const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
-    await expect(
-        drawer.getByRole("link", { name: "Explore", exact: true }),
-    ).toBeVisible();
-    await expect(
-        drawer.getByRole("link", { name: "Watchlist", exact: true }),
-    ).toBeVisible();
-    await expect(
-        drawer.getByRole("link", { name: "Library", exact: true }),
-    ).toBeVisible();
+    for (const name of ["Explore", "Watchlist", "Library", "History"])
+        await expect(
+            drawer.getByRole("link", { name, exact: true }),
+        ).toBeVisible();
 
     await expect(drawer).toHaveCSS("opacity", "1");
     await scanPage(page, info);

@@ -12,6 +12,7 @@ export default function MainNavLinks({ direction = "row", onNavigate }: Props) {
   const { pathname } = useLocation();
   const onWatchlist = useMatch(ROUTES.WATCHLIST) !== null;
   const onLibrary = useMatch(ROUTES.LIBRARY) !== null;
+  const onHistory = useMatch(ROUTES.HISTORY) !== null;
   const { status } = useAuthContext() ?? {};
   const links = [
     {
@@ -31,6 +32,11 @@ export default function MainNavLinks({ direction = "row", onNavigate }: Props) {
         path: ROUTES.LIBRARY,
         label: "Library",
         current: onLibrary,
+      },
+      {
+        path: ROUTES.HISTORY,
+        label: "History",
+        current: onHistory,
       },
     );
   }

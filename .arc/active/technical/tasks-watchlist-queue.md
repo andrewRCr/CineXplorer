@@ -76,20 +76,25 @@ and the fourth link.
         - 25 files, 296 tests; ESLint, Prettier and the type-check clean; `library.spec.ts` passes through
           `stack-check`
 
-- [ ] **1.2 The bar and the phone's menu read Explore, Watchlist, Library, History — R45**
+- [x] **1.2 The bar and the phone's menu read Explore, Watchlist, Library, History — R45**
 
     **Goal:** Watchlist, Library and History are each the current link on their own address alone, Explore keeps its
     catalog windows, and the bar fits at 1024px.
 
-    - [ ] **1.2.a Change the tests**
-        - Test: `NavBar.test.tsx` (its list of links, its current places and its encoded addresses) and
-          `NavDrawer.test.tsx` expect the fourth link, and `/history` and its encoded form mark History
-        - `sign-in.spec.ts` and `phone-width.spec.ts` (the wide bar at 1024px and the drawer) list it too, and
-          `library.spec.ts` opens History through the bar's link, in both places
-        - Expect tests to FAIL initially
+    - [x] **1.2.a Change the tests**
+        - `NavBar.test.tsx` lists the four links in order, and its one table of current places, plain and encoded
+          (`/hi%73tory` among them, `/history/anything` against prefix matching), asserts the whole set of current links
+          on each address; `NavDrawer.test.tsx` waits for the signed-in menu and lists the four
+        - `sign-in.spec.ts` checks all four links after sign-in; `phone-width.spec.ts` has History in the drawer and in
+          the 1024px bounds and overlap check; `library.spec.ts` opens History through the bar's link in both places
+        - Seen failing before the code (4 failures); a narrow break showing History signed out and current everywhere
+          failed 23 cases, removed after
 
-    - [ ] **1.2.b Add the link in `MainNavLinks`, and run the bar's tests - should now PASS**
-        - If the bar doesn't fit, spacing in `WideNavBar` gives way; `SearchField.tsx` isn't changed here
+    - [x] **1.2.b Add the link in `MainNavLinks`, and run the bar's tests - should now PASS**
+        - History follows Library while signed in, current on `/history` alone. The bar fits at 1024px with no spacing
+          change
+        - 29 files, 362 tests; ESLint, Prettier and the type-check clean; `library.spec.ts`, `sign-in.spec.ts` and
+          `phone-width.spec.ts` pass through `stack-check` (9 tests)
 
 - [ ] **1.3 Check History's journey in the browser — R45, R51**
 

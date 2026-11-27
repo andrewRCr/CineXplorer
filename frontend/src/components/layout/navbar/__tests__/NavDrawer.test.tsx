@@ -56,6 +56,8 @@ it.each(["anonymous", "resolving", "authenticated"])(
     const dialog = await screen.findByRole("dialog", {
       name: "Menu",
     });
+    if (status === "authenticated")
+      await within(dialog).findByRole("button", { name: "Log a film" });
     const nav = within(dialog).getByRole("navigation", { name: "Main" });
     expect(
       within(nav)
@@ -63,7 +65,7 @@ it.each(["anonymous", "resolving", "authenticated"])(
         .map((link) => link.textContent),
     ).toEqual(
       status === "authenticated"
-        ? ["Explore", "Watchlist", "Library"]
+        ? ["Explore", "Watchlist", "Library", "History"]
         : ["Explore"],
     );
     expect(within(nav).getByRole("link", { name: "Explore" })).toHaveAttribute(

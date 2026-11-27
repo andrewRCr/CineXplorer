@@ -215,7 +215,9 @@ and types match.
           two moments, and an Undo put it in different places. Both lists' counts are now one aggregate statement; one
           list keeps its single count, and the leave still locks only its own row
         - `test_list_concurrency.py`: an earlier film's leave, and its deletion, committed between the statements by a
-          connection hook; failed with `(2, 1)` before the fix, and an Undo now puts the film in the same place in both
+          connection hook; failed with `(2, 1)` before the fix, and an Undo now puts the film in the same place in both.
+          Its fix check had the test assert the one snapshot its hook allows, `(2, 2)`, seen failing `(1, 1)` against a
+          count that drops the tie on rank (restored); with `test_list_saves.py`: 89 passed
         - `apps/user_movie_data/`, `apps/movie/` and `apps/core/`: 1,634 passed; the concurrency tests ten times with
           the save and delete ones: 118 passed. Ruff and pyright clean
 

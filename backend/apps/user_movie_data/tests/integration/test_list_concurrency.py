@@ -259,17 +259,15 @@ def test_leaving_both_lists_keeps_ranks_from_one_snapshot(competing_write: str) 
     assert count_statements > 0, "The competing write was never started"
     assert _order(user, "user_next_up") == _order(user, "user_favorite") == [later.movie_id]
     departing.refresh_from_db()
-    kept_ranks = (departing.next_up_rank, departing.favorite_rank)
-    assert kept_ranks in {(2, 2), (1, 1)}
+    # The other write commits only after the count has run, so both ranks predate it.
+    assert (departing.next_up_rank, departing.favorite_rank) == (2, 2)
     assert count_statements == 1
 
     UserMovieDataService().save(
         user, departing.movie_id, {"user_next_up": True, "user_favorite": True, "undo": True}
     )
 
-    expected = [departing.movie_id, later.movie_id]
-    if kept_ranks == (2, 2):
-        expected.reverse()
+    expected = [later.movie_id, departing.movie_id]
     assert _order(user, "user_next_up") == _order(user, "user_favorite") == expected
 
 

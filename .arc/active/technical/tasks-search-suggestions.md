@@ -229,15 +229,15 @@ from `GET /movies/suggestions`.
         - The four files passed (58); the related run reached all 143 files (3,677 passed); lint and type-check
           passed
 
-- [ ] **2.3 The strategies drop the picker's pagination context — D13**
+- [x] **2.3 The strategies drop the picker's pagination context — D13**
 
     **Goal:** The service-layer and pagination strategies describe the readers that exist.
 
-    - [ ] 2.3.a The service-layer strategy: the `paginationContext.ts` line, the interceptor comment, and the
-      key-features and `ReadOptions` passages no longer mention a picker context; neither the `ReadOptions` passage nor
-      the domain-service example names `searchMovies`; the sentence on which readers keep the global error toast gains
-      suggestions, which pass the opt-out
-    - [ ] 2.3.b The pagination strategy: its passage on the picker's pagination context goes
+    - [x] 2.3.a The service-layer strategy: the `paginationContext.ts` line, the interceptor comment, and the
+      key-features and `ReadOptions` passages name Home's context alone; the `ReadOptions` passage and the
+      domain-service example no longer name `searchMovies`; suggestion reads join the Library read in passing the toast
+      opt-out
+    - [x] 2.3.b The pagination strategy: its passage keeps Home's context and drops the picker's
 
 - [ ] **2.4 Check the picker against the real endpoint — D1 to D7**
 

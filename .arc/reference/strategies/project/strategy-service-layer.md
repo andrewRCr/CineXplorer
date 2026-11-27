@@ -240,7 +240,7 @@ services/
 ├── authService.ts        # Authentication operations
 ├── userMovieDataService.ts  # User movie data operations
 ├── userMovieService.ts   # User-specific movie operations
-├── paginationContext.ts  # Catalog, Home and picker pagination isolation
+├── paginationContext.ts  # Catalog and Home pagination isolation
 ├── homeRequests.ts       # Home’s quiet reads and separate section context
 ├── consoleCapture.ts     # Development logging
 └── logger.ts             # Application logging
@@ -271,7 +271,7 @@ apiClient.interceptors.request.use((config) => {
         config.headers["X-CSRFToken"] = getCsrfToken();
     }
 
-    // Catalog lists share the tab context; Home and the picker supply their own.
+    // Catalog lists share the tab context; Home supplies its own.
     if (isMovieEndpoint(config.url) && !config.headers.has("X-Pagination-Context")) {
         config.headers["X-Pagination-Context"] = getPaginationContextId();
     }
@@ -292,21 +292,21 @@ apiClient.interceptors.response.use(
 ```
 
 Home’s section reads pass `homeSectionOptions`: no global server-error toast and a second pagination context,
-so they never reset the catalog’s record. Its Library read passes `homeReadOptions`, the toast opt-out alone.
-Other readers keep the tab’s context and the global toast.
+so they never reset the catalog’s record. Its Library read passes `homeReadOptions`, the toast opt-out alone;
+suggestion reads pass the same opt-out. Other readers keep the tab’s context and the global toast.
 
 **Key features:**
 
 - Centralized auth header injection
 - Automatic CSRF token attachment
 - Token refresh with request queuing
-- Pagination context for deduplication: catalog lists share the tab context; Home and the film picker each carry their own
+- Pagination context for deduplication: catalog lists share the tab context; Home carries its own
 
 ### httpService Pattern
 
 Paginated reads accept optional `ReadOptions` (`headers` and `shouldReportServerError`) alongside query parameters.
-`fetchPaginatedMovies` and `searchMovies` carry those options through unchanged; the service still owns its abort
-controller. Home and the picker use them for their pagination contexts, independently of the catalog's lists.
+`fetchPaginatedMovies` carries those options through unchanged; the service still owns its abort controller. Home
+uses them for its pagination context, independently of the catalog's lists.
 
 Generic HTTP service factory for RESTful resources.
 
@@ -368,10 +368,6 @@ export const fetchSearchMoviesService = create("/movies/search");
 // Type-safe wrapper functions
 export const browseMovies = (params?: MovieQueryParams) => {
     return fetchPaginatedMovies(fetchBrowseMoviesService, params);
-};
-
-export const searchMovies = (params?: MovieQueryParams) => {
-    return fetchPaginatedMovies(fetchSearchMoviesService, params);
 };
 
 export const getMovieDetail = (tmdb_id: string | number) => {

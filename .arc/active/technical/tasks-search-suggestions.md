@@ -54,33 +54,27 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
           `deduplicate_movies` is public in `services/pipelines/paginated.py`. Neither changed what it does
         - `apps/movie/` passed (634 tests); ruff and pyright clean
 
-- [ ] **1.2 The saves' counter becomes a base class any route can use — D4**
+- [x] **1.2 The saves' counter becomes a base class any route can use — D4**
 
     **Goal:** Saves count exactly as today, and a key that expires between `incr`'s two commands gets its expiry back,
     but for the faults D4 accepts.
 
-    - [ ] **1.2.a Test a key that expires between `incr`'s two commands**
-        - New `apps/core/tests/integration/test_fixed_window_throttle.py`, written first against `SaveThrottle`, with
-          an isolated key prefix and `TESTING=False` as `test_save_limits.py` has
-        - `RedisCacheClient.incr` calls the client's `exists`, then its `incr`. Delete the key once `exists` has
-          answered for it. Django makes a new Redis client for each call, so patch `exists` on the client's class, and
-          assert that the deletion happened. Patching the cache's own `incr`, as
-          `test_deleted_counter_restarts_at_one` does, only reaches the `ValueError` path
-        - Read the key's TTL from a Redis client: `-1` (no expiry) on today's throttle, and from 1 to the window's
-          seconds once 1.2.b is in
-        - Expect tests to FAIL initially
+    - [x] **1.2.a Test a key that expires between `incr`'s two commands**
+        - `test_counter_recreated_by_increment_expires` in `apps/core/tests/integration/test_fixed_window_throttle.py`,
+          against `SaveThrottle` with an isolated key prefix and `TESTING=False`. It patches `exists` on redis-py's
+          client class to delete the key once `exists` has answered, asserts the deletion, and reads the TTL from a
+          Redis client
+        - It failed first on today's throttle, the TTL reading `-1`
 
-    - [ ] **1.2.b Move the counter to a base class in `apps/core/throttles.py`**
-        - A subclass says whom a request counts against, or that it isn't counted, and names its keys.
-          `SaveThrottle` stays in `user_movie_data/throttles.py` as a subclass, with the keys
-          `movie-save:{window}:{start}:{user.pk}`, its constructor arguments and `wait()` as they are
-        - When `incr` answers 1, set the key's expiry again to the window's remaining seconds (`cache.touch`)
-        - Keep: atomic increments, one retry when a key vanishes between creation and increment, a wait that ends
-          with the window, no counting under tests unless a request asks for it, and letting a request through when
-          Redis fails with only the error's type logged
+    - [x] **1.2.b Move the counter to a base class in `apps/core/throttles.py`**
+        - `FixedWindowThrottle` (abstract) holds the counter; a subclass's `get_cache_key(request, window_start)` names
+          the key, or returns `None` for a request that isn't counted. `SaveThrottle` stays in
+          `user_movie_data/throttles.py` with its keys, constructor and `wait()` unchanged
+        - A count of 1 sets the key's expiry again to the window's remaining seconds (`cache.touch`). The rest is as
+          before; the Redis-error log now reads "Fixed-window counter unavailable" from `apps.core.throttles`
 
-    - [ ] **1.2.c Run the `core` and `user_movie_data` tests - should now PASS**
-        - `test_save_limits.py` passes with its existing tests unedited
+    - [x] **1.2.c Run the `core` and `user_movie_data` tests - should now PASS**
+        - Passed (797 tests), `test_save_limits.py` unedited; ruff and pyright clean
 
 - [ ] **1.3 A half-typed title answers up to eight films from one TMDB page — D1, D2**
 

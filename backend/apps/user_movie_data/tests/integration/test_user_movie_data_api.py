@@ -27,6 +27,8 @@ STATE_FIELDS = {
     "user_watched",
     "user_on_watchlist",
     "user_liked",
+    "user_next_up",
+    "user_favorite",
     "user_rating",
 }
 
@@ -52,6 +54,8 @@ def test_first_save_then_update_read_and_delete(signed_in: tuple[Client, User]) 
         "user_watched": False,
         "user_on_watchlist": True,
         "user_liked": False,
+        "user_next_up": False,
+        "user_favorite": False,
         "user_rating": None,
     }
     updated = client.patch(URL, {"user_rating": 9}, content_type="application/json")
@@ -98,6 +102,7 @@ def test_each_field_can_be_set_from_empty_or_full_state(
     assert response.status_code == 200
     assert response.json()[field] == value
     assert set(response.json()) == STATE_FIELDS
+    assert response.json() == client.get(URL).json()
     record.refresh_from_db()
     assert UserMovieData.objects.count() == 1
 
@@ -301,7 +306,7 @@ def test_log_summary_on_get_patch_and_library(
     from apps.user_movie_data.models import UserMovieEntry
 
     client, user = signed_in
-    record = create_user_movie_data(user, user_watched=True)
+    record = create_user_movie_data(user, user_next_up=True, user_favorite=True)
     if history != "empty":
         UserMovieEntry.objects.create(record=record, review="Review", made_on=date(2020, 1, 3))
     if history == "dated":
@@ -315,6 +320,8 @@ def test_log_summary_on_get_patch_and_library(
         client.get("/api/user-movie-data/movies").json()["results"][0]["user_movie_data"],
     ]
     for payload in payloads:
+        assert payload["user_next_up"] is True
+        assert payload["user_favorite"] is True
         assert payload["has_entries"] is (history != "empty")
         assert payload["last_logged_on"] == ("2020-01-02" if history == "dated" else None)
 

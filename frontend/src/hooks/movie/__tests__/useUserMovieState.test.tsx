@@ -161,7 +161,11 @@ describe("shared movie saves", () => {
 
   it("shows an empty record for a null payload", () => {
     render(<Probe value={null} />);
-    expect(shown()).toEqual(createMockUserMovieData());
+    expect(shown()).toEqual({
+      ...createMockUserMovieData(),
+      user_next_up: false,
+      user_favorite: false,
+    });
   });
   it("shows a pending save and replaces the whole record on success", async () => {
     const release = gate();

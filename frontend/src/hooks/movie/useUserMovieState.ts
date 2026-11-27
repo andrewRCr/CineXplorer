@@ -138,6 +138,8 @@ export function useUserMovieState(
         user_on_watchlist: false,
         user_watched: false,
         user_liked: false,
+        user_next_up: false,
+        user_favorite: false,
         user_rating: null,
         has_entries: false,
         last_logged_on: null,

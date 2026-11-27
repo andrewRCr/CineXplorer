@@ -155,7 +155,7 @@ def test_page_envelope_stored_card_and_empty_page(signed_in: tuple[Client, User]
         genre_ids=[18],
         overview="Stored overview",
     )
-    create_user_movie_data(user, movie, user_on_watchlist=True, user_watched=True, user_rating=9)
+    create_user_movie_data(user, movie, user_next_up=True, user_watched=True, user_rating=9)
     create_user_movie_data(user, create_movie(551), user_liked=True, user_watched=True)
     first = client.get(URL, {"page": 1, "page_size": 1, "direction": "asc"}).json()
     assert (
@@ -181,6 +181,8 @@ def test_page_envelope_stored_card_and_empty_page(signed_in: tuple[Client, User]
             "user_watched": True,
             "user_on_watchlist": True,
             "user_liked": False,
+            "user_next_up": True,
+            "user_favorite": False,
             "user_rating": 9,
         },
     }

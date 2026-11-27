@@ -36,6 +36,8 @@ class UserMovieDataSchema(Schema):
     user_watched: bool
     user_on_watchlist: bool
     user_liked: bool
+    user_next_up: bool
+    user_favorite: bool
     user_rating: int | None = Field(..., ge=1, le=10)
     has_entries: bool
     last_logged_on: date | None
@@ -47,6 +49,8 @@ class UserMovieDataSchema(Schema):
             user_watched=record.user_watched,
             user_on_watchlist=record.user_on_watchlist,
             user_liked=record.user_liked,
+            user_next_up=record.user_next_up,
+            user_favorite=record.user_favorite,
             user_rating=record.user_rating,
             has_entries=record.has_entries,
             last_logged_on=record.last_logged_on,

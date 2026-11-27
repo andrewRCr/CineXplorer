@@ -102,7 +102,7 @@ and the fourth link.
 
     - `arc-offload node scripts/stack-check.mjs e2e e2e/library.spec.ts e2e/sign-in.spec.ts e2e/phone-width.spec.ts`
       passed in a stack of its own on desktop-wsl, 9 tests in Chromium. It ran as 1.2's gate on the code 1.2 committed,
-      so it stands for this check (the Owner's choice, to fix a bar that didn't fit inside 1.2)
+      so it stands for this check (the Owner's choice, so that a bar that didn't fit would be fixed inside 1.2)
 
 ### **Phase 2:** The server keeps two ordered lists and puts a mark back
 
@@ -111,35 +111,40 @@ _Mode:_ `layer` — closes on the stored form, saves, moves, reads and reversals
 _Exit criterion:_ the API, migration and concurrency tests for criteria 2 to 7 pass, and the committed OpenAPI schema
 and types match.
 
-- [ ] **2.1 A record stores its lists and places, and the flags reach the browser — R1, R2, R4, R5**
+- [x] **2.1 A record stores its lists and places, and the flags reach the browser — R1, R2, R4, R5**
 
     **Goal:** The database refuses a record that breaks a list's rules, existing records are in no list, and every
     answer that carries a film's state says whether it is in each.
 
-    - [ ] **2.1.a Write model and migration tests** (`test_models.py`, `test_migrations.py`)
-        - Test: the database refuses a ranked film off the watchlist, an unliked favorite, a film in either list
-          without its rank, and a rank of 0 for a listed film and a departed one; it accepts a film out of a list that
-          keeps a rank
-        - Test: after the migration existing records are in no list; after its reversal the four fields are gone and
-          the rest is as it was
-        - Test: an insert that names only the columns from before the migration succeeds, with both flags false
-        - Expect tests to FAIL initially
+    - [x] **2.1.a Write model and migration tests** (`test_models.py`, `test_migrations.py`)
+        - `test_models.py`: the database refuses each of the eight invalid states (Next Up off the watchlist, an unliked
+          favorite, either list without its rank, a rank of 0 listed or departed) and accepts a film out of a list that
+          keeps a rank; each list orders by rank, then film ID
+        - `test_migrations.py`: an existing record comes through with both flags false and no ranks; an insert through
+          the pre-migration model gets both flags false from the database; reversing drops the four columns and leaves
+          the rows as they were
+        - Seen failing before the code; the refusals failed against the columns without their constraints
 
-    - [ ] **2.1.b Add the fields, constraints and migration**
-        - `user_next_up` and `user_favorite` take `default=False` and `db_default=False`; the ranks are nullable
-          `PositiveIntegerField`s, each at least 1 when set by a check constraint, since the field alone allows 0.
-          `UserMovieDataQuerySet` gains each list, ordered by rank and then film ID
-        - `create_user_movie_data` (`tests/test_helpers.py`) supplies what a listed film needs, as it does join times
+    - [x] **2.1.b Add the fields, constraints and migration**
+        - `UserMovieData` gains the two flags (`default=False`, `db_default=False`) and the two nullable ranks, with six
+          check constraints: Next Up on the watchlist, a favorite liked, each list with its rank, each rank at least 1.
+          Migration `0006_usermoviedata_favorite_rank_and_more`, generated
+        - `UserMovieDataQuerySet.next_up()` and `.favorites()` order by rank, then film ID
+        - `create_user_movie_data` supplies the watchlist and rank 1 for Next Up, and the like, Watched and rank 1 for
+          Favorites, unless a test gives them
 
-    - [ ] **2.1.c Serve the flags everywhere `UserMovieDataSchema` is served**
-        - Test: both flags on record reads, the Library, film lists and details, entry reads and writes, and the
-          defaults for a film with no record. `get_for_movie` builds those defaults by hand, and `unit/test_schemas.py`
-          lists the exact fields. `test_user_movie_data_api.py`'s exact checks of a save's answer, a first save's whole
-          answer and its `STATE_FIELDS`, gain both flags, and a save still answers as a read does
-        - Regenerate the API types (`npm run generate-types --prefix frontend`). `useUserMovieState`'s defaults and
-          `createMockUserMovieData` gain both flags; type-check finds every other fixture
+    - [x] **2.1.c Serve the flags everywhere `UserMovieDataSchema` is served**
+        - `UserMovieDataSchema` and `get_for_movie`'s defaults carry both flags; the ranks aren't served. Tests show them
+          on record reads and saves, the Library, discovery and details (the movie app), entry reads and writes, and an
+          untracked film's defaults; `test_schemas.py` and the exact save checks list them
+        - Types regenerated; `useUserMovieState`'s defaults, `createMockUserMovieData` and `card-layout.spec.ts`'s typed
+          fixture gain both flags
 
-    - [ ] **2.1.d Run the tests of both apps and the type-check - should now PASS**
+    - [x] **2.1.d Run the tests of both apps and the type-check - should now PASS**
+        - `apps/user_movie_data/` and `apps/movie/`: 1,076 passed; `makemigrations --check` clean; ruff and pyright
+          clean; the schema regenerates unchanged. Frontend: 900 tests in 61 files, ESLint, Prettier and the type-check
+          clean. `card-layout.spec.ts`, whose typed fixture changed alone, didn't run: its stack twice failed to start
+          on desktop-wsl (a name lookup), and CI runs it
 
 - [ ] **2.2 A save joins a list at a place, and a full list refuses — R3, R6, R7, R11**
 

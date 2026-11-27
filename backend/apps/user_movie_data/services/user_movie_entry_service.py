@@ -183,6 +183,8 @@ class UserMovieEntryService:
                     user_watched=False,
                     user_on_watchlist=False,
                     user_liked=False,
+                    user_next_up=False,
+                    user_favorite=False,
                     user_rating=None,
                     has_entries=False,
                     last_logged_on=None,

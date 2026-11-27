@@ -66,6 +66,8 @@ def test_entry_create_returns_history_and_record(
         "user_watched": True,
         "user_on_watchlist": False,
         "user_liked": True,
+        "user_next_up": False,
+        "user_favorite": False,
         "user_rating": 7,
         "has_entries": True,
         "last_logged_on": "2020-01-01",
@@ -205,6 +207,8 @@ def test_edit_and_delete_return_entry_and_updated_record(signed_in: tuple[Client
     assert edited["record"]["user_rating"] == 7
     assert edited["record"]["last_logged_on"] is None
     assert not edited["record"]["user_liked"]
+    assert edited["record"]["user_next_up"] is False
+    assert edited["record"]["user_favorite"] is False
     assert edited["record"]["has_entries"]
     deleted = client.delete(f"{URL}/{entry_id}")
     assert deleted.status_code == 200
@@ -324,6 +328,8 @@ def test_film_entries_default_without_card_lookup(
             "user_watched": False,
             "user_on_watchlist": False,
             "user_liked": False,
+            "user_next_up": False,
+            "user_favorite": False,
             "user_rating": None,
             "has_entries": False,
             "last_logged_on": None,
@@ -340,7 +346,7 @@ def test_film_entries_order_and_summary(signed_in: tuple[Client, User], tmdb: TM
     from django.utils import timezone
 
     client, user = signed_in
-    record = create_user_movie_data(user, user_watched=True)
+    record = create_user_movie_data(user, user_next_up=True, user_favorite=True)
     dated = UserMovieEntry.objects.create(
         record=record, watched_on=date(2020, 1, 2), rating=7, made_on=date(2020, 1, 1)
     )
@@ -359,6 +365,8 @@ def test_film_entries_order_and_summary(signed_in: tuple[Client, User], tmdb: TM
     payload = response.json()
     assert [entry["id"] for entry in payload["entries"]] == [tie.pk, undated.pk, dated.pk, old.pk]
     assert payload["entries"][1]["review"] == "Undated"
+    assert payload["record"]["user_next_up"] is True
+    assert payload["record"]["user_favorite"] is True
     assert payload["record"]["has_entries"] is True
     assert payload["record"]["last_logged_on"] == "2020-01-03"
     assert tmdb.requested_ids == []
@@ -442,6 +450,8 @@ def test_tracking_journey_retains_each_viewing(
         "user_watched": True,
         "user_on_watchlist": False,
         "user_liked": True,
+        "user_next_up": False,
+        "user_favorite": False,
         "user_rating": 7,
         "has_entries": True,
         "last_logged_on": today,

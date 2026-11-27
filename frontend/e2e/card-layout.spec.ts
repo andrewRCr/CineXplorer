@@ -23,6 +23,8 @@ test("unknown-year cards preserve metadata and rating alignment at supported wid
             user_watched: true,
             user_on_watchlist: false,
             user_liked: false,
+            user_next_up: false,
+            user_favorite: false,
             user_rating: 7,
             has_entries: true,
             last_logged_on: null,

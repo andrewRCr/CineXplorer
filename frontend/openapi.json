@@ -5612,6 +5612,14 @@
             "title": "User Liked",
             "type": "boolean"
           },
+          "user_next_up": {
+            "title": "User Next Up",
+            "type": "boolean"
+          },
+          "user_favorite": {
+            "title": "User Favorite",
+            "type": "boolean"
+          },
           "user_rating": {
             "anyOf": [
               {
@@ -5647,6 +5655,8 @@
           "user_watched",
           "user_on_watchlist",
           "user_liked",
+          "user_next_up",
+          "user_favorite",
           "user_rating",
           "has_entries",
           "last_logged_on"

@@ -1563,6 +1563,10 @@ export interface components {
             user_on_watchlist: boolean;
             /** User Liked */
             user_liked: boolean;
+            /** User Next Up */
+            user_next_up: boolean;
+            /** User Favorite */
+            user_favorite: boolean;
             /** User Rating */
             user_rating: number | null;
             /** Has Entries */

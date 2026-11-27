@@ -6,7 +6,7 @@ import logging
 from typing import Any, cast
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, AnonymousUser
 from django.http import HttpRequest
 from ninja.errors import HttpError
 from ninja.security.http import HttpAuthBase
@@ -189,6 +189,11 @@ def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
             raise InvalidBearerTokenError
         logger.debug("Optional auth: No authenticated user (this is okay)")
     return user
+
+
+def optional_session_auth(request: HttpRequest) -> AbstractUser | AnonymousUser:
+    """Resolve optional sign-in before Ninja checks an operation's limits."""
+    return get_current_user_optional(request) or AnonymousUser()
 
 
 # Native Django Ninja integration utilities

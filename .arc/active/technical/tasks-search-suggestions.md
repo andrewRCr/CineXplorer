@@ -125,38 +125,31 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
     - [x] **1.4.c Run the tests - should now PASS**
         - `apps/movie/` passed (666 tests); ruff and pyright clean
 
-- [ ] **1.5 Requests are limited by account, or by address when signed out — D5**
+- [x] **1.5 Requests are limited by account, or by address when signed out — D5**
 
     **Goal:** While Redis answers, an account, or an address when signed out, can make 60 suggestion requests in each
     fixed minute and no more, and no other account or address shares that count.
 
-    - [ ] **1.5.a Write limit tests in `apps/movie/tests/integration/api/test_suggestion_limits.py`**
-        - Isolated key prefix and `TESTING=False`, with time frozen, as `test_save_limits.py` has
-        - Test: the sixty-first request in a minute answers 429 with `Retry-After` and makes no TMDB request, for a text
-          of two or more characters that isn't in the cache once normalized; in the next window it reaches TMDB
-        - Test: two accounts at one address count apart, by bearer token and by provider session, and apart from a
-          signed-out visitor there
-        - Test: two signed-out addresses behind the configured proxy count apart. Ninja reads its own settings
-          (`ninja.conf.settings.NUM_PROXIES`), so the test sets that and sends `X-Forwarded-For`
-        - Test: one account's requests by bearer token, by provider session, and by an invalid token that falls back
-          to that session share one count
-        - Test: requests answered from the cache and under two characters count, and so does one refused, which only
-          the counter's value shows
-        - Test: in one window, an account that has spent its suggestions can still save
-        - Test: with Redis unreachable requests are let through
-        - Test: an invalid token with no session answers 401, and isn't counted
-        - Expect tests to FAIL initially
+    - [x] **1.5.a Write limit tests in `apps/movie/tests/integration/api/test_suggestion_limits.py`**
+        - Eight tests (nine cases), with an isolated key prefix, `TESTING=False` and frozen time, cover each behavior
+          listed: the 61st request refused with `Retry-After` and no TMDB request until the next window; accounts and a
+          visitor at one address apart; visitors behind the proxy apart (`ninja.conf.settings.NUM_PROXIES` set); bearer,
+          session and invalid bearer with session sharing one count; cached, short and refused requests counted; saves
+          still allowed; Redis unreachable letting requests through; and an invalid token with no session answering
+          401 uncounted
+        - Written together, since all run through auth before the limit. Eight failed on their assertions first; the
+          Redis case, which already held, failed against a limit made to refuse, and each separation and count case
+          against a narrow break, restored after
 
-    - [ ] **1.5.b Implement the optional sign-in and the limit**
-        - The route's `auth` becomes a callable in `authentication/auth_ninja.py` that returns the account
-          `get_current_user_optional` finds, or `AnonymousUser` when there is none
-        - A subclass of the counter's base class counts every request, keyed by account or by `get_ident`'s address
-          with different prefixes, neither of them the saves', at 60 requests in 60 seconds
-        - The route's entry in the regenerated schema has no `security`, as search's has none: Ninja leaves out a
-          callable without a scheme
+    - [x] **1.5.b Implement the optional sign-in and the limit**
+        - `optional_session_auth` in `authentication/auth_ninja.py` returns `get_current_user_optional`'s account or
+          `AnonymousUser()`; the project's Django stub gains `AnonymousUser` for it
+        - `MovieSuggestionThrottle` in `movie/throttles.py` extends `FixedWindowThrottle`, keyed
+          `movie-suggestion-account:` or `movie-suggestion-address:` (`get_ident`), at 60 requests in 60 seconds
 
-    - [ ] **1.5.c Run the tests - should now PASS**
-        - Regenerate the API types again if the route's entry in the schema changed
+    - [x] **1.5.c Run the tests - should now PASS**
+        - `apps/movie/`, `apps/core/`, `apps/authentication/` and `apps/user_movie_data/` passed (1,816 tests); ruff
+          and pyright clean. The schema export is unchanged: the route has no `security`
 
 - [ ] **1.6 The documents describe the endpoint, the cache and the optional sign-in — D13**
 

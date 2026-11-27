@@ -643,5 +643,9 @@ def test_cache_write_failure_returns_films_without_another_tmdb_request(
     assert [getattr(record, "error_type", None) for record in records] == ["ConnectionError"]
     assert "write" in records[0].getMessage()
     assert records[0].exc_info is None
+    location = urlsplit(str(settings.CACHES["default"]["LOCATION"]))
+    redis_address = f"{location.hostname}:{location.port or 6379}"
     for record in caplog.records:
-        assert TYPED_TEXT not in production_formatter.format(record)
+        rendered = production_formatter.format(record)
+        assert TYPED_TEXT not in rendered
+        assert redis_address not in rendered

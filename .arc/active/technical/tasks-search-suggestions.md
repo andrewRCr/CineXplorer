@@ -140,8 +140,8 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
           listed: the 61st request refused with `Retry-After` and no TMDB request until the next window; accounts and a
           visitor at one address apart; visitors behind the proxy apart (`ninja.conf.settings.NUM_PROXIES` set); bearer,
           session and invalid bearer with session sharing one count; cached, short and refused requests counted; saves
-          still allowed; Redis unreachable letting requests through, logged with the limit's class and not Redis's
-          address; and an invalid token with no session answering 401 uncounted
+          still allowed; Redis unreachable letting requests through, logged with the limit's class and neither the
+          typed text nor Redis's address; and an invalid token with no session answering 401 uncounted
         - Written together, since all run through auth before the limit. Eight failed on their assertions first; the
           Redis case, which already held, failed against a limit made to refuse, and each separation and count case
           against a narrow break, restored after

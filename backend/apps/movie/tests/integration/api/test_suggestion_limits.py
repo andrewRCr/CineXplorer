@@ -189,17 +189,20 @@ def test_unreachable_redis_still_allows_suggestions(
         caplog.at_level(logging.INFO),
         caplog.at_level(logging.INFO, "cinexplorer.tmdb"),
     ):
-        response = client.get(URL, {"query": "The Iron"})
+        response = client.get(URL, {"query": "Distinctive-Typed-Fragment"})
 
     assert response.status_code == 200
     assert [movie["tmdb_id"] for movie in response.json()] == [99001]
-    assert tmdb_searches == ["the iron"]
+    assert tmdb_searches == ["distinctive-typed-fragment"]
     [record] = [record for record in caplog.records if record.name == "apps.core.throttles"]
     assert "MovieSuggestionThrottle" in record.getMessage()
     assert "ConnectionError" in record.getMessage()
     assert record.exc_info is None
     for record in caplog.records:
-        assert address not in production_formatter.format(record)
+        rendered = production_formatter.format(record)
+        # Compared without case, so neither the typed nor the normalized text appears.
+        assert "distinctive-typed-fragment" not in rendered.lower()
+        assert address not in rendered
 
 
 def test_invalid_bearer_without_session_is_refused_without_counting() -> None:

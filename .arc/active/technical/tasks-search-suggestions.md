@@ -103,36 +103,27 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
           `security` on the route; frontend type-check passed
         - `apps/movie/` passed (653 tests); ruff and pyright clean
 
-- [ ] **1.4 Each text's films are kept for an hour — D3**
+- [x] **1.4 Each text's films are kept for an hour — D3**
 
     **Goal:** Typing a text already typed costs no TMDB request, and a bad or missing cache never costs a suggestion.
 
-    - [ ] **1.4.a Write cache tests beside the API tests**
-        - Test: a second request for the same text in other letter case and spacing makes no TMDB request
-        - Test: an empty list is kept, and is not read as a miss
-        - Test: a stored value that doesn't fit the schema is read as missing and replaced
-        - Test: a film blacklisted after its list was kept is left out, with no second TMDB request. The blacklist is
-          cached apart, for five minutes, so add the row and delete `BLACKLIST_CACHE_KEY` alone, as `sync_blacklist`
-          does
-        - Test: with Redis unreachable, a text under two characters answers an empty list and logs no cache error, where
-          a longer one logs its failed read
-        - Test: an entry's expiry is an hour, a hit doesn't lengthen one that has been shortened, and no key holds the
-          typed text
-        - Test: the stored value is a list of dictionaries of integers and text
-        - Test: a request TMDB fails, and an answer search's handling refuses, store nothing, so the next request asks
-          TMDB again; an otherwise valid page with no `results` field reads as no films
-        - Test: with Redis unreachable the request answers from TMDB, and the log holds the error's type without the
-          text; with only the write failing, the films are answered after one TMDB request
-        - Expect tests to FAIL initially
+    - [x] **1.4.a Write cache tests beside the API tests**
+        - Twelve tests in `test_movie_suggestions.py` cover each behavior listed for the cache: one answer across case
+          and spacing, a kept empty list, a misfit value replaced, a newly blacklisted film left out without TMDB, short
+          texts never reading Redis, the hour's expiry unlengthened by a hit, hashed keys only, plain dictionaries
+          stored, failures and refused answers stored nowhere, a page without `results` as no films, and Redis
+          unreachable or refusing only the write
+        - The write-only failure patches redis-py's `Redis.set`. Each behavior failed against the uncached service, or
+          for those that already held, against a narrow break restored after
 
-    - [ ] **1.4.b Implement the cache in the service**
-        - Key: a fixed prefix and the SHA-256 of 1.3's normalized text. A text under two characters is answered before
-          the cache is read
-        - Store plain data (a list of dictionaries), never a schema object; validate it against the schema on reading;
-          apply `get_blacklisted_ids` again after reading
+    - [x] **1.4.b Implement the cache in the service**
+        - Key `movie-suggestions:` and the SHA-256 of the normalized text, for an hour. Plain dictionaries are stored,
+          read back with the schema in strict mode (a misfit or more than eight rows is a miss), and filtered by
+          `get_blacklisted_ids` again
         - Reads and writes each catch their own error and log its type alone, as `get_blacklisted_ids` does
 
-    - [ ] **1.4.c Run the tests - should now PASS**
+    - [x] **1.4.c Run the tests - should now PASS**
+        - `apps/movie/` passed (666 tests); ruff and pyright clean
 
 - [ ] **1.5 Requests are limited by account, or by address when signed out — D5**
 

@@ -915,6 +915,26 @@ def test_search_pagination_deduplicates_across_pages(
     assert len(overlap) == 0, f"Search pages should not overlap: {overlap}"
 
 
+@patch(TMDB_CLIENT_GET)
+def test_search_movies_keeps_first_occurrence_of_a_film_on_one_page(
+    mock_tmdb_get: Mock, api_client: Client
+) -> None:
+    movies = [
+        create_tmdb_movie(2, "First Title", "2023-01-01", 8.0, poster_path="/first.jpg"),
+        create_tmdb_movie(1, "Other Film", "2023-01-01", 7.0, poster_path="/other.jpg"),
+        create_tmdb_movie(2, "Alternate Title", "2023-01-01", 8.0, poster_path="/first.jpg"),
+    ]
+    mock_tmdb_get.return_value = create_mock_paginated_response(movies, page=1, total_pages=1)
+
+    response = api_client.get(SEARCH_URL, {"query": "film"})
+
+    assert response.status_code == HTTPStatus.OK
+    assert [(movie["tmdb_id"], movie["title"]) for movie in response.json()["results"]] == [
+        (2, "First Title"),
+        (1, "Other Film"),
+    ]
+
+
 # ============================================================================
 # Graceful Degradation Tests
 # ============================================================================

@@ -172,10 +172,13 @@ def test_account_can_still_save_after_spending_its_suggestions() -> None:
     assert saved.json()["user_liked"] is True
 
 
-def test_unreachable_redis_still_allows_suggestions(tmdb_searches: list[str]) -> None:
+def test_unreachable_redis_still_allows_suggestions(
+    tmdb_searches: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
     config = deepcopy(settings.CACHES)
-    config["default"]["LOCATION"] = f"redis://127.0.0.1:{closed_local_port()}/0"
+    address = f"127.0.0.1:{closed_local_port()}"
+    config["default"]["LOCATION"] = f"redis://{address}/0"
     config["default"]["OPTIONS"] = {"socket_connect_timeout": 0.05, "socket_timeout": 0.05}
 
     with override_settings(CACHES=config):
@@ -184,6 +187,11 @@ def test_unreachable_redis_still_allows_suggestions(tmdb_searches: list[str]) ->
     assert response.status_code == 200
     assert [movie["tmdb_id"] for movie in response.json()] == [99001]
     assert tmdb_searches == ["the iron"]
+    [record] = [record for record in caplog.records if record.name == "apps.core.throttles"]
+    assert "MovieSuggestionThrottle" in record.getMessage()
+    assert "ConnectionError" in record.getMessage()
+    assert address not in record.getMessage()
+    assert record.exc_info is None
 
 
 def test_invalid_bearer_without_session_is_refused_without_counting() -> None:

@@ -72,7 +72,7 @@ class MovieSuggestionService(BaseTMDBService):
         if not isinstance(cached, list):
             return None
         rows = cast("list[object]", cached)
-        if len(rows) > MAX_SUGGESTIONS or not all(isinstance(row, dict) for row in rows):
+        if not all(isinstance(row, dict) for row in rows):
             return None
         try:
             return [MovieSuggestionSchema.model_validate(row, strict=True) for row in rows]

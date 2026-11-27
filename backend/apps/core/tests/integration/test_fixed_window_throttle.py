@@ -25,16 +25,17 @@ def test_counter_recreated_by_increment_expires(monkeypatch: pytest.MonkeyPatch)
     request: HttpRequest = RequestFactory().patch("/api/user-movie-data/550")
     request.auth = user  # pyright: ignore[reportAttributeAccessIssue] - Ninja adds auth at runtime
     window_seconds = 60
+    elapsed = 43
     throttle = SaveThrottle(limit=1, window_seconds=window_seconds)
     cache_settings = deepcopy(settings.CACHES)
     cache_settings["default"]["KEY_PREFIX"] = f"fixed-window-test-{uuid4().hex}"
 
     with (
         override_settings(CACHES=cache_settings, TESTING=False),
-        freeze_time("2026-11-10 12:00:00"),
+        freeze_time(f"2026-11-10 12:00:{elapsed}"),
     ):
         cache_backend = caches["default"]
-        key = f"movie-save:{window_seconds}:{int(time.time())}:{user.pk}"
+        key = f"movie-save:{window_seconds}:{int(time.time()) - elapsed}:{user.pk}"
         redis_key = cache_backend.make_key(key)
         real_exists = Redis.exists
         deleted = False
@@ -57,6 +58,7 @@ def test_counter_recreated_by_increment_expires(monkeypatch: pytest.MonkeyPatch)
             with Redis.from_url(redis_url) as redis_client:  # pyright: ignore[reportUnknownMemberType]
                 ttl = redis_client.ttl(redis_key)
             assert isinstance(ttl, int)
-            assert 1 <= ttl <= window_seconds
+            remaining = window_seconds - elapsed
+            assert remaining - 1 <= ttl <= remaining
         finally:
             cache_backend.delete(key)

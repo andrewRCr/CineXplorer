@@ -45,8 +45,9 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
     **Goal:** Suggestions and search share one definition of a film, and search's own results are unchanged.
 
     - [x] **1.1.a Cover what the move must keep**
-        - Added `test_search_movies_keeps_first_occurrence_of_a_film_on_one_page` beside search's recording tests: the
-          first of a film repeated on one page is listed once, and the others keep their order
+        - Added `test_search_movies_keeps_first_occurrence_of_a_film_on_one_page` beside search's cross-page repeat
+          test in `test_browse_pagination.py`, through the API: the first of a film repeated on one page is listed
+          once, and the others keep their order
         - It passed before the move, failed with the same-page repeat step disabled, and passed once restored
 
     - [x] **1.1.b Move both steps, then run the movie app's tests - should PASS**
@@ -71,7 +72,8 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
           the key, or returns `None` for a request that isn't counted. `SaveThrottle` stays in
           `user_movie_data/throttles.py` with its keys, constructor and `wait()` unchanged
         - A count of 1 sets the key's expiry again to the window's remaining seconds (`cache.touch`). The rest is as
-          before; the Redis-error log now reads "Fixed-window counter unavailable" from `apps.core.throttles`
+          before; the Redis-error log now comes from `apps.core.throttles` and names the limit's class with the
+          error's type
 
     - [x] **1.2.c Run the `core` and `user_movie_data` tests - should now PASS**
         - Passed (797 tests), `test_save_limits.py` unedited; ruff and pyright clean
@@ -118,7 +120,7 @@ _Mode:_ `slice` — closes on a film found in the log dialog's picker through th
 
     - [x] **1.4.b Implement the cache in the service**
         - Key `movie-suggestions:` and the SHA-256 of the normalized text, for an hour. Plain dictionaries are stored,
-          read back with the schema in strict mode (a misfit or more than eight rows is a miss), and filtered by
+          read back with the schema in strict mode (a misfit is a miss), and filtered by
           `get_blacklisted_ids` again
         - Reads and writes each catch their own error and log its type alone, as `get_blacklisted_ids` does
 

@@ -137,12 +137,12 @@ Use this guide when deciding whether to implement as a class-based service or st
 
 **Use standalone function when:**
 
-| Criterion                                       | Example                                   |
-| ----------------------------------------------- | ----------------------------------------- |
-| Pure transformation, no external dependencies   | `merge_with_preset()` filter merging      |
-| Single-purpose utility                          | `paginate_queryset()` pagination helper   |
-| No need for mocking (logic is deterministic)    | Data quality filter functions             |
-| Called from within services (helper role)       | `_filter_non_visual_content()`            |
+| Criterion                                       | Example                                                  |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| Pure transformation, no external dependencies   | `merge_with_preset()` filter merging                     |
+| Single-purpose utility                          | `paginate_queryset()` pagination helper                  |
+| No need for mocking (logic is deterministic)    | Data quality filter functions                            |
+| Called from within services (helper role)       | `filter_non_visual_content` in `data_quality/filters.py` |
 
 **Rule of thumb:** If it wraps an external client, use a class and inject the client. If the logic is pure and
 deterministic, a function is fine.

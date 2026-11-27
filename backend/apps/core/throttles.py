@@ -63,7 +63,11 @@ class FixedWindowThrottle(BaseThrottle, ABC):
         except Exception as error:  # noqa: BLE001 - this boundary must never raise
             # Throttle evaluation is outside Ninja's error handler. Cache errors must
             # never escape; their text can contain connection credentials.
-            logger.error("Fixed-window counter unavailable: %s", type(error).__name__)  # noqa: TRY400
+            logger.error(  # noqa: TRY400
+                "Fixed-window counter unavailable for %s: %s",
+                type(self).__name__,
+                type(error).__name__,
+            )
         return True
 
     def wait(self) -> float:

@@ -205,30 +205,6 @@ def test_search_movies_keeps_films_named_after_music_words(title: str) -> None:
     assert result == ["Real Movie", title]
 
 
-def test_search_movies_keeps_first_occurrence_of_a_film_on_one_page() -> None:
-    from apps.movie.services.api_boundary import SearchServiceParams
-    from apps.movie.services.movie_service import MovieService
-
-    mock_client = Mock(spec=["search_movies"])
-    movies = [
-        create_tmdb_movie(1, "First Title", "2023-01-01", 8.0, poster_path="/first.jpg"),
-        create_tmdb_movie(2, "Other Film", "2023-01-01", 7.0, poster_path="/other.jpg"),
-        create_tmdb_movie(1, "Alternate Title", "2023-01-01", 8.0, poster_path="/first.jpg"),
-    ]
-    mock_client.search_movies.return_value = create_mock_paginated_response(
-        movies=movies, page=1, total_pages=1
-    )
-
-    result = MovieService(tmdb_client=mock_client).search_movies(
-        params=SearchServiceParams(query="film")
-    )
-
-    assert [(movie.tmdb_id, movie.title) for movie in result.results] == [
-        (1, "First Title"),
-        (2, "Other Film"),
-    ]
-
-
 def _search_titles(title: str) -> list[str]:
     """Search TMDB results holding one ordinary film and the given title."""
     from apps.movie.services.api_boundary import SearchServiceParams

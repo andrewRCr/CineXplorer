@@ -3,15 +3,19 @@ import { clearBrowserAuth } from "@tests/helpers/auth";
 import { toaster, Toaster } from "@/components/core/chakra/toaster";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
-import { filmPage, prepareLibrary, storedFilm } from "@tests/helpers/library";
+import { prepareLibrary, storedFilm } from "@tests/helpers/library";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
+import { orderedMovieListQuery } from "@/lib/queries";
+import type { MovieListItem } from "@/types/movie";
 import Watchlist from "../Watchlist";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
@@ -38,7 +42,14 @@ function Location() {
     </>
   );
 }
-function page(entry = "/watchlist") {
+function NextUpReadStatus() {
+  const { status } = useQuery({
+    ...orderedMovieListQuery("next_up"),
+    enabled: false,
+  });
+  return <output aria-label="Next Up read">{status}</output>;
+}
+function page(entry = "/watchlist", observeNextUp = false) {
   return renderWithRoutes(
     [
       {
@@ -47,6 +58,7 @@ function page(entry = "/watchlist") {
           <AuthContextProvider>
             <AuthStatus />
             <Watchlist />
+            {observeNextUp && <NextUpReadStatus />}
             <Toaster />
             <Location />
           </AuthContextProvider>
@@ -65,15 +77,30 @@ const sorts = [
   ["Release date: newest", "release", "desc", "?sort=release"],
   ["Release date: oldest", "release", "asc", "?sort=release&direction=asc"],
 ] as const;
+function rankedFilm(id: number) {
+  const movie = storedFilm(id);
+  movie.user_movie_data = createMockUserMovieData({
+    ...movie.user_movie_data,
+    user_next_up: true,
+  });
+  return movie;
+}
+function answerMovies(...movies: MovieListItem[]) {
+  server.use(
+    http.get(url, ({ request }) => libraryMoviesResponse(request, movies)),
+  );
+}
 function answerSort() {
   server.use(
     http.get(url, ({ request }) => {
       const params = new URL(request.url).searchParams;
+      if (params.get("next_up") === "true")
+        return libraryMoviesResponse(request, []);
       expect(params.get("watchlist")).toBe("true");
       expect(params.get("page_size")).toBe("100");
       const movie = storedFilm(1);
       movie.title = `${params.get("sort")}/${params.get("direction")}`;
-      return HttpResponse.json({ ...filmPage([1]), results: [movie] });
+      return libraryMoviesResponse(request, [movie]);
     }),
   );
 }
@@ -127,7 +154,7 @@ it("replaces history for every sort choice", async () => {
   expect(screen.getByRole("heading", { name: "Catalog" })).toBeVisible();
 });
 it("offers Explore films on an empty watchlist", async () => {
-  server.use(http.get(url, () => HttpResponse.json(filmPage([], 1, 0))));
+  answerMovies();
   page();
   expect(await screen.findByText("Your watchlist is empty")).toBeVisible();
   expect(screen.getByRole("link", { name: "Explore films" })).toHaveAttribute(
@@ -135,19 +162,22 @@ it("offers Explore films on an empty watchlist", async () => {
     "/browse",
   );
 });
-it("offers Retry after its first page fails", async () => {
+it("offers Retry for the pool alone while Next Up shows its film", async () => {
   let failed = true;
+  const movies = [rankedFilm(2), storedFilm(1)];
   server.use(
-    http.get(url, () =>
-      failed
+    http.get(url, ({ request }) =>
+      failed && new URL(request.url).searchParams.get("next_up") === "false"
         ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
-        : HttpResponse.json(filmPage([1])),
+        : libraryMoviesResponse(request, movies),
     ),
   );
   page();
   expect(
     await screen.findByText("Couldn't load your watchlist."),
   ).toBeVisible();
+  const nextUp = await screen.findByRole("region", { name: "Next Up" });
+  expect(within(nextUp).getByRole("article", { name: "Film 2" })).toBeVisible();
   // The toast mounts hidden and shows a frame later.
   await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
   failed = false;
@@ -159,8 +189,8 @@ it("offers Retry after its first page fails", async () => {
 it("removes a card after its watchlist save refetches the list", async () => {
   let present = true;
   server.use(
-    http.get(url, () =>
-      HttpResponse.json(filmPage(present ? [1] : [], 1, present ? 1 : 0)),
+    http.get(url, ({ request }) =>
+      libraryMoviesResponse(request, present ? [storedFilm(1)] : []),
     ),
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       present = false;
@@ -183,7 +213,7 @@ it("removes a card after its watchlist save refetches the list", async () => {
 });
 
 it("opens films with the Watchlist source and sort", async () => {
-  server.use(http.get(url, () => HttpResponse.json(filmPage([1]))));
+  answerMovies(storedFilm(1));
   page("/watchlist?sort=title");
   for (const link of await screen.findAllByRole("link", { name: "Film 1" })) {
     const destination = new URL(
@@ -198,13 +228,13 @@ it("opens films with the Watchlist source and sort", async () => {
   }
 });
 
-it("makes no Library request for a signed-out visitor", async () => {
+it("makes neither the Next Up nor the pool read for a signed-out visitor", async () => {
   clearBrowserAuth();
   let reads = 0;
   server.use(
-    http.get(url, () => {
+    http.get(url, ({ request }) => {
       reads++;
-      return HttpResponse.json(filmPage([], 1, 0));
+      return libraryMoviesResponse(request, []);
     }),
   );
   page();
@@ -215,4 +245,38 @@ it("makes no Library request for a signed-out visitor", async () => {
   );
   expect(screen.getByText("Your watchlist is empty")).toBeVisible();
   expect(reads).toBe(0);
+});
+
+it("shows a ranked film above the pool without repeating it in the grid", async () => {
+  answerMovies(rankedFilm(2), storedFilm(1));
+  page();
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  await within(grid).findByRole("article", { name: "Film 1" });
+  expect(
+    within(grid).queryByRole("article", { name: "Film 2" }),
+  ).not.toBeInTheDocument();
+  const row = await screen.findByRole("region", { name: "Next Up" });
+  expect(
+    within(row).getByRole("heading", { level: 2, name: "Next Up" }),
+  ).toBeVisible();
+  expect(within(row).getByRole("article", { name: "Film 2" })).toBeVisible();
+  const separator = screen.getByRole("separator");
+  expect(row.compareDocumentPosition(separator)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  expect(separator.compareDocumentPosition(grid)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
+it("leaves out the Next Up row when no film is ranked", async () => {
+  answerMovies(storedFilm(1));
+  page("/watchlist", true);
+  await screen.findByRole("article", { name: "Film 1" });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Next Up read")).toHaveTextContent("success"),
+  );
+  expect(
+    screen.queryByRole("region", { name: "Next Up" }),
+  ).not.toBeInTheDocument();
 });

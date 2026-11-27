@@ -5,7 +5,10 @@ import { type MovieListItem } from "@/types/movie";
 import { MovieCardActions } from "./MovieCardActions";
 import { RatingStars } from "./RatingStars";
 import { LuEye } from "react-icons/lu";
-import { CARD_TEXT_HEIGHT } from "@/components/movie/collection/shared/gridConstants";
+import {
+  CARD_TEXT_HEIGHT,
+  MIN_CARD_WIDTH,
+} from "@/components/movie/collection/shared/gridConstants";
 import MovieUserScore from "./MovieUserScore";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
@@ -32,6 +35,8 @@ interface MovieCardProps {
   source?: string;
   query?: string;
   showControls?: boolean;
+  posterLoading?: "eager" | "lazy";
+  draggable?: boolean;
 }
 
 const MovieCard = ({
@@ -39,6 +44,8 @@ const MovieCard = ({
   source,
   query,
   showControls = true,
+  posterLoading,
+  draggable,
 }: MovieCardProps) => {
   // ==========================================================================
   // State & Hooks
@@ -137,7 +144,7 @@ const MovieCard = ({
     <Box
       className="group"
       width="100%"
-      minW="138px"
+      minW={`${MIN_CARD_WIDTH}px`}
       height="100%"
       position="relative"
       onMouseEnter={() => setIsCardHovered(true)}
@@ -163,6 +170,7 @@ const MovieCard = ({
         <Box position="relative">
           <Link
             to={`/movie/${movie.tmdb_id}${queryString}`}
+            draggable={draggable}
             style={{ display: "block", textDecoration: "none" }}
           >
             <Box position="relative" paddingBottom="150%" overflow="hidden">
@@ -183,6 +191,8 @@ const MovieCard = ({
                     objectFit="cover"
                     src={posterUrl}
                     alt={movie.title}
+                    loading={posterLoading}
+                    draggable={draggable}
                   />
                 ) : (
                   <PosterPlaceholder
@@ -232,6 +242,7 @@ const MovieCard = ({
               >
                 <Link
                   to={`/movie/${movie.tmdb_id}${queryString}`}
+                  draggable={draggable}
                   style={{ textDecoration: "none", color: "inherit" }}
                 >
                   {movie.title}
@@ -360,7 +371,9 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
       nextProps.movie.user_movie_data?.has_entries &&
     prevProps.showControls === nextProps.showControls &&
     prevProps.source === nextProps.source &&
-    prevProps.query === nextProps.query
+    prevProps.query === nextProps.query &&
+    prevProps.posterLoading === nextProps.posterLoading &&
+    prevProps.draggable === nextProps.draggable
   );
 });
 

@@ -432,33 +432,33 @@ in Chromium and in WebKit.
           test that failed once in the builder's run passed on its own and here). ESLint, Prettier and the type-check
           clean
 
-- [ ] **3.2 A row scrolls sideways at every width — R26, R27, R28**
+- [x] **3.2 A row scrolls sideways at every width — R26, R27, R28**
 
     **Goal:** Every film in the list is reachable in one row at any width, with cards no narrower than 138px.
 
-    - [ ] **3.2.a Write the layout and row tests**
-        - Test the column rule as a function: one fewer than `libraryColumnCount` at `md` and up, at least one, and six
-          at the page's full width; below `md`, that count and part of the next; no card under 138px at 320, 360, 390,
-          768, 1024 and 1280px
-        - Test: an arrow shows on each edge with more films, at `md` and up only, named "Previous films" and "Next
-          films"; posters past the edge load lazily; films keep the list's order
-        - Test (`Watchlist.test.tsx`): a ranked film is in the row and not the grid, whose read is the pool's; with no
-          film ranked, no row, until 4.8's strip takes its place
-        - `tests/mocks/handlers/user-movies.ts` and `tests/integration/tracking-journey.test.tsx` answer the list's
-          read and the pool's apart; the journey passes with them. So do `Watchlist.test.tsx`'s own handlers: its Retry
-          test fails the pool's read alone. `LibraryScrollReturn.test.tsx`, which mounts both pages, answers by the
-          request's filters too, keeping its deep grid and giving a list only the films it would hold
-        - Expect tests to FAIL initially
+    - [x] **3.2.a Write the layout and row tests**
+        - `orderedMovieRowLayout.test.ts`: one fewer than `libraryColumnCount` at `md` and up (3, 4 and 6 at 768, 1024
+          and 1280px), at least one; below `md` the grid's count and part of the next; no card under 138px at the six
+          widths. `OrderedMovieRow.test.tsx`: arrows on the edges with more films at `md` and up only, named "Previous
+          films" and "Next films"; every film in order past twenty; lazy posters; no native dragging
+        - `Watchlist.test.tsx`: a ranked film in the row and not the grid, which reads the pool; no row with none
+          ranked; Retry for the pool alone. `user-movies.ts`, the journey and `LibraryScrollReturn.test.tsx` answer by
+          the request's filters, sort and page
+        - Seen failing before the code; the "doesn't happen" cases failed against five narrow breaks, restored after
 
-    - [ ] **3.2.b Build the row in `components/movie/library/`**
-        - It stands under its `h2`, above the Watchlist's grid with a line between; 3.7 makes the two load and measure
-          together, and 4.7 finishes the header
-        - `usePosterScroll` takes the column rule, with `posterRowLayout` as its default. `PosterScroller` stays as it
-          is, and its tests pass unedited
-        - `MovieCard` gains what the row needs as props (lazy posters, links and images that don't drag), and its memo
-          comparison gains them. Home's and the grid's cards don't change
+    - [x] **3.2.b Build the row in `components/movie/library/`**
+        - `OrderedMovieRow` under its `h2`: a list with native scroll snap, round solid arrows at `md` and up, every
+          film; on the Watchlist for signed-in visitors, above the sort and the grid with a `Separator` between. The grid
+          reads `watchlist=true&next_up=false`. Below `md` a card leaves a quarter of the next in view (judgment call)
+        - `usePosterScroll` takes the column rule, `posterRowLayout` by default, and remeasures when it changes;
+          `PosterScroller` and its tests unchanged. `MovieCard` gains `posterLoading` and `draggable`, in its memo
+          comparison; `MIN_CARD_WIDTH` (138) shared in `gridConstants.ts`
+        - With every watchlist film ranked, the grid's empty message shows until 4.8's strip replaces it
 
-    - [ ] **3.2.c Run the tests - should now PASS**
+    - [x] **3.2.c Run the tests - should now PASS**
+        - The whole frontend suite: 3,699 passed. ESLint, Prettier and the type-check clean. Browser specs, Chromium:
+          `card-layout.spec.ts` (also 2.1's, unrun then), `library.spec.ts` and `phone-width.spec.ts` passed; the last
+          ran on a second try, its first stack failing the database name lookup on desktop-wsl before any spec
 
 - [ ] **3.3 A number moves a film — R31**
 

@@ -20,6 +20,7 @@ import {
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 
 const title = "A film to remember";
 const today = "2026-11-14";
@@ -190,23 +191,15 @@ beforeEach(() => {
     http.get(`${apiBaseUrl}/user-movie-data/550/entries`, () =>
       HttpResponse.json({ record, entries } satisfies MovieEntries),
     ),
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () => {
-      const results = record.user_on_watchlist
-        ? [
-            createMockMovieListItem({
-              tmdb_id: 550,
-              title,
-              user_movie_data: record,
-            }),
-          ]
-        : [];
-      return HttpResponse.json({
-        page: 1,
-        total_pages: results.length ? 1 : 0,
-        total_results: results.length,
-        results,
-      });
-    }),
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) =>
+      libraryMoviesResponse(request, [
+        createMockMovieListItem({
+          tmdb_id: 550,
+          title,
+          user_movie_data: record,
+        }),
+      ]),
+    ),
     http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
       patches.push(await request.json());
       const previous = record;

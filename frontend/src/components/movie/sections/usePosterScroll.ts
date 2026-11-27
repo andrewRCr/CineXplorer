@@ -1,10 +1,13 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { posterRowLayout } from "./posterRowLayout";
 
 /** Keep native scrolling aligned to whole cards as the viewport and films change. */
-export function usePosterScroll() {
+export function usePosterScroll(
+    columnLayout: typeof posterRowLayout = posterRowLayout,
+) {
     const list = useRef<HTMLUListElement | null>(null);
     const layout = useRef<ReturnType<typeof posterRowLayout> | null>(null);
+    const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
     const measure = useCallback(() => {
@@ -13,7 +16,7 @@ export function usePosterScroll() {
         const width =
             element.getBoundingClientRect().width || element.clientWidth;
         if (width > 0) {
-            const next = posterRowLayout(width);
+            const next = calculateLayout.current(width);
             const previous = layout.current;
             element.style.setProperty(
                 "--poster-card-width",
@@ -39,6 +42,11 @@ export function usePosterScroll() {
                 : { atStart, atEnd },
         );
     }, []);
+    useLayoutEffect(() => {
+        if (calculateLayout.current === columnLayout) return;
+        calculateLayout.current = columnLayout;
+        measure();
+    }, [columnLayout, measure]);
     const ref = useCallback(
         (element: HTMLUListElement | null) => {
             list.current = element;

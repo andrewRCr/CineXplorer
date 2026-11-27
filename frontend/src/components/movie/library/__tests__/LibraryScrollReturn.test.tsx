@@ -10,7 +10,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { http, HttpResponse } from "msw/http";
+import { http } from "msw/http";
 import userEvent from "@testing-library/user-event";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { beginUserChange } from "@/lib/session";
@@ -20,10 +20,12 @@ import Watchlist from "@/pages/user/Watchlist";
 import Library from "@/pages/user/Library";
 import { TestProviders } from "@tests/helpers/test-providers";
 import {
-  filmPage,
   prepareLibrary,
   scrollLibrary,
+  storedFilm,
 } from "@tests/helpers/library";
+import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScrollMemory";
@@ -34,9 +36,17 @@ beforeEach(() => {
   prepareLibrary();
   clearLibraryScrollMemory();
   geometry = measuredCollectionGeometry();
+  const deepGrid = Array.from({ length: 100 }, (_, i) => storedFilm(i + 1));
+  const ranked = storedFilm(100);
+  ranked.user_movie_data = createMockUserMovieData({
+    ...ranked.user_movie_data,
+    user_next_up: true,
+    user_favorite: true,
+  });
+  deepGrid[99] = ranked;
   server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      HttpResponse.json(filmPage(Array.from({ length: 100 }, (_, i) => i + 1))),
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) =>
+      libraryMoviesResponse(request, deepGrid),
     ),
   );
 });

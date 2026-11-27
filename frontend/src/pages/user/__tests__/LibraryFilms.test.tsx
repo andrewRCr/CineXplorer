@@ -12,7 +12,7 @@ import {
 } from "@tests/helpers/library";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
-import LibraryFilms from "@/pages/user/LibraryFilms";
+import Library from "@/pages/user/Library";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
@@ -28,7 +28,7 @@ function Location() {
 function page(query = "") {
   return renderLibrary(
     <>
-      <LibraryFilms />
+      <Library />
       <Location />
     </>,
     `/library${query}`,

@@ -20,6 +20,7 @@ import HistoryEntryRow from "@/components/movie/library/HistoryEntryRow";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
 
 export default function LibraryHistory() {
+  const heading = useRef<HTMLHeadingElement>(null);
   const { status } = useAuthContext() ?? {};
   const query = useInfiniteQuery({
     ...historyPagesQuery(),
@@ -96,62 +97,73 @@ export default function LibraryHistory() {
     </Box>
   );
   return (
-    <Box as="section" aria-label="History" ref={container}>
-      {query.isLoading && (
-        <Box role="status" aria-label="Loading history">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} h="20" mb={3} bg="layer-02" />
-          ))}
-        </Box>
-      )}
-      {query.isError && !query.data && error}
-      {!query.isLoading && !query.isError && !items.length && (
-        <Box>
-          <Text>Your history is empty</Text>
-          <HStack gap={3} mt={2}>
-            <TextLink to="/browse">Explore films</TextLink>
-            <LibraryLogButton />
-          </HStack>
-        </Box>
-      )}
-      {!!items.length && (
-        <Box position="relative" height={`${virtualizer.getTotalSize()}px`}>
-          {rows.map((row) => {
-            const item = items[row.index];
-            if (!item) return null;
-            return (
-              <Box
-                key={row.key}
-                data-index={row.index}
-                data-testid="history-row"
-                ref={virtualizer.measureElement}
-                position="absolute"
-                top={0}
-                left={0}
-                width="100%"
-                transform={`translateY(${row.start - virtualizer.options.scrollMargin}px)`}
-              >
-                {item.type === "month" ? (
-                  <Heading as="h2" size="md" py={3}>
-                    {calendarDate(item.day, { month: "long", year: "numeric" })}
-                  </Heading>
-                ) : item.entry.kind === "changes" ? (
-                  <HistoryChangesRow
-                    changes={item.entry}
-                    showDay={item.showDay}
-                  />
-                ) : (
-                  <HistoryEntryRow entry={item.entry} showDay={item.showDay} />
-                )}
-              </Box>
-            );
-          })}
-        </Box>
-      )}
-      {query.isError && !!query.data && error}
-      {query.isFetchingNextPage && (
-        <Spinner aria-label="Loading more history" />
-      )}
+    <Box py={4}>
+      <Heading as="h1" mb={4} tabIndex={-1} ref={heading}>
+        History
+      </Heading>
+      <Box as="section" aria-label="History" ref={container}>
+        {query.isLoading && (
+          <Box role="status" aria-label="Loading history">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} h="20" mb={3} bg="layer-02" />
+            ))}
+          </Box>
+        )}
+        {query.isError && !query.data && error}
+        {!query.isLoading && !query.isError && !items.length && (
+          <Box>
+            <Text>Your history is empty</Text>
+            <HStack gap={3} mt={2}>
+              <TextLink to="/browse">Explore films</TextLink>
+              <LibraryLogButton returnFocus={() => heading.current} />
+            </HStack>
+          </Box>
+        )}
+        {!!items.length && (
+          <Box position="relative" height={`${virtualizer.getTotalSize()}px`}>
+            {rows.map((row) => {
+              const item = items[row.index];
+              if (!item) return null;
+              return (
+                <Box
+                  key={row.key}
+                  data-index={row.index}
+                  data-testid="history-row"
+                  ref={virtualizer.measureElement}
+                  position="absolute"
+                  top={0}
+                  left={0}
+                  width="100%"
+                  transform={`translateY(${row.start - virtualizer.options.scrollMargin}px)`}
+                >
+                  {item.type === "month" ? (
+                    <Heading as="h2" size="md" py={3}>
+                      {calendarDate(item.day, {
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </Heading>
+                  ) : item.entry.kind === "changes" ? (
+                    <HistoryChangesRow
+                      changes={item.entry}
+                      showDay={item.showDay}
+                    />
+                  ) : (
+                    <HistoryEntryRow
+                      entry={item.entry}
+                      showDay={item.showDay}
+                    />
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
+        )}
+        {query.isError && !!query.data && error}
+        {query.isFetchingNextPage && (
+          <Spinner aria-label="Loading more history" />
+        )}
+      </Box>
     </Box>
   );
 }

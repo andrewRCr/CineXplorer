@@ -163,14 +163,9 @@ test("save from Explore and log from Watchlist across the Library", async ({
             response.request().method() === "GET",
         { timeout: 5000 },
     );
-    await page
-        .getByRole("navigation", { name: "Library", exact: true })
-        .getByRole("link", { name: "History", exact: true })
-        .click();
+    await page.goto("/history");
     expect((await historyResponse).status()).toBe(200);
-    await expect(page).toHaveURL(
-        new URL("/library/history", target.baseURL).href,
-    );
+    await expect(page).toHaveURL(new URL("/history", target.baseURL).href);
     await expect(
         page.getByRole("region", { name: "History", exact: true }),
     ).toBeVisible();
@@ -266,10 +261,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await expect(
         page.getByRole("link", { name: firstTitle, exact: true }).first(),
     ).toBeVisible();
-    await page
-        .getByRole("navigation", { name: "Library", exact: true })
-        .getByRole("link", { name: "History", exact: true })
-        .click();
+    await page.goto("/history");
     await expect(
         history.getByRole("link", { name: firstTitle, exact: true }).first(),
     ).toBeVisible();

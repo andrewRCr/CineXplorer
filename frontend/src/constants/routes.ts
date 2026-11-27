@@ -8,7 +8,7 @@ export const ROUTES = {
     PROFILE: "/profile",
     WATCHLIST: "/watchlist",
     LIBRARY: "/library",
-    LIBRARY_HISTORY: "/library/history",
+    HISTORY: "/history",
     SETTINGS: "/settings",
     BROWSE: "/browse",
     BROWSE_SEQUENTIAL: "/browse/sequential", // Reference implementation for sequential pagination

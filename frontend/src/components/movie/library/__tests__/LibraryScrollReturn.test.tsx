@@ -17,7 +17,7 @@ import { beginUserChange } from "@/lib/session";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import Watchlist from "@/pages/user/Watchlist";
-import LibraryFilms from "@/pages/user/LibraryFilms";
+import Library from "@/pages/user/Library";
 import { TestProviders } from "@tests/helpers/test-providers";
 import {
   filmPage,
@@ -78,7 +78,7 @@ function page(path: string) {
           <Routes>
             <Route path="/browse" element={<h1>Explore origin</h1>} />
             <Route path="/watchlist" element={<Watchlist />} />
-            <Route path="/library" element={<LibraryFilms />} />
+            <Route path="/library" element={<Library />} />
             <Route path="/movie/:id" element={<Detail path={path} />} />
           </Routes>
           <Link to={path}>Open current collection fresh</Link>

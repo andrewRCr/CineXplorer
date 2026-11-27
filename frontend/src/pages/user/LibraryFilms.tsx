@@ -8,7 +8,11 @@ import { calendarDate } from "@/components/movie/library/calendarDate";
 import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
 
-export default function LibraryFilms() {
+export default function LibraryFilms({
+  returnFocus,
+}: {
+  returnFocus: () => HTMLElement | null;
+}) {
   const [params, setParams] = useSearchParams();
   const liked = params.get("liked") === "true";
   const rated = params.get("rated") === "true";
@@ -73,7 +77,7 @@ export default function LibraryFilms() {
               <Text>Your Library is empty</Text>
               <HStack gap={3} mt={2}>
                 <TextLink to="/browse">Explore films</TextLink>
-                <LibraryLogButton />
+                <LibraryLogButton returnFocus={returnFocus} />
               </HStack>
             </Box>
           )

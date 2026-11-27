@@ -409,7 +409,7 @@ it.each([
     "Back to Library",
     "/library?liked=true&sort=rating&direction=asc",
   ],
-  ["from=history", "Back to History", "/library/history"],
+  ["from=history", "Back to History", "/history"],
 ])("returns to the personal collection for %s", async (query, name, path) => {
   const user = userEvent.setup();
   renderWithRoutes(

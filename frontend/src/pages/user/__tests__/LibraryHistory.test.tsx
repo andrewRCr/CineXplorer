@@ -51,7 +51,7 @@ function page() {
       <LibraryHistory />
       <SaveProbe />
     </>,
-    "/library/history",
+    "/history",
   );
 }
 it("draws month headings, dates, viewing fields and undated reviews as plain text", async () => {
@@ -333,7 +333,7 @@ function HistoryDetail() {
       <h1>Film detail</h1>
       <SaveProbe />
       <BackToCollectionLink searchParams={params} />
-      <button onClick={() => void navigate("/library/history")}>
+      <button onClick={() => void navigate("/history")}>
         Open History fresh
       </button>
       <button
@@ -375,10 +375,10 @@ describe("measured History returns", () => {
   function journey() {
     return renderLibrary(
       <Routes>
-        <Route path="/library/history" element={<LibraryHistory />} />
+        <Route path="/history" element={<LibraryHistory />} />
         <Route path="/movie/:id" element={<HistoryDetail />} />
       </Routes>,
-      "/library/history",
+      "/history",
     );
   }
   function entryRow(name: string) {
@@ -501,6 +501,7 @@ describe("measured History returns", () => {
         if (!firstLink) throw new Error("Missing returned history entry");
         await user.click(firstLink);
         await user.click(screen.getByRole("link", { name: "Back to History" }));
+        await screen.findAllByRole("article", { name: /^Entry \d+$/ });
         await waitFor(() => expect(window.scrollY).toBe(0));
       }
     },

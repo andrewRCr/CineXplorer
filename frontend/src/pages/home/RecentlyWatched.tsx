@@ -7,6 +7,7 @@ import { TextLink } from "@/components/common";
 import { RatingStars } from "@/components/movie/RatingStars";
 import { RewatchIcon } from "@/components/movie/RewatchIcon";
 import { calendarDate } from "@/components/movie/library/calendarDate";
+import { ROUTES } from "@/constants/routes";
 
 export function RecentlyWatched({
   result,
@@ -17,7 +18,7 @@ export function RecentlyWatched({
   return (
     <FilmSection
       title="Recently watched"
-      seeAll="/library/history"
+      seeAll={ROUTES.HISTORY}
       result={result}
       films={viewings}
     >

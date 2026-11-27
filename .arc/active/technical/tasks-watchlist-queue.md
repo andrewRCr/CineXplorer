@@ -42,35 +42,39 @@ _Mode:_ `slice` — closes on History at `/history`, reached from a bar with fou
 _Exit criterion:_ `library.spec.ts`, `sign-in.spec.ts` and `phone-width.spec.ts` pass with History at its new address
 and the fourth link.
 
-- [ ] **1.1 `/history` shows History, and the Library is its films alone — R42, R45, R46**
+- [x] **1.1 `/history` shows History, and the Library is its films alone — R42, R45, R46**
 
     **Goal:** A signed-in visitor reaches History at one address, returns to it from its films, and keeps focus on the
     page after logging from an empty one.
 
-    - [ ] **1.1.a Change the tests**
-        - Test (`App.test.tsx`): `/history` shows one `h1` "History" to a signed-in visitor; a signed-out one goes to
-          sign in and comes back to it; `/library/history` shows Not Found, as `/library/anything` does; `/library` has
-          its `h1` and no "Library" navigation
-        - Test: "Back to History" (`BackToCollectionLink.test.tsx`) and Home's "Recently watched"
-          (`RecentlyWatched.test.tsx`) lead to `/history`
-        - Test (`LibraryLogging.test.tsx`): after logging from an empty Library and an empty History, focus is on the
-          page's `h1`, before and after the refresh arrives. Today's test expects the Library's current link
-        - Test (`NavBar.test.tsx`): `/library/history` and its encoded form no longer mark Library current
-        - The History tests keep their assertions and render at the new address; their timeline, empty view, reads and
-          scroll return are unchanged
-        - `library.spec.ts` opens History by its address, in both places, until 1.2's link
-        - Expect tests to FAIL initially
+    - [x] **1.1.a Change the tests**
+        - `App.test.tsx`: `/history` shows one `h1` "History"; sign-in returns to `/history` as it does to the filtered
+          Library; `/library/history` shows Not Found beside `/library/anything`; `/library` has its `h1` and no
+          "Library" navigation
+        - "Back to History" and Home's "Recently watched" lead to `/history`; `NavBar.test.tsx` shows `/history`,
+          `/library/history` and `/libr%61ry/history` leaving Library not current
+        - `LibraryLogging.test.tsx`: focus is on each page's `h1` after logging from empty, with an immediate and a
+          delayed refresh
+        - The History tests render at `/history` with their assertions kept; the scroll-return cases wait for a
+          rendered entry before checking a return. `LibraryFilms.test.tsx` and `LibraryScrollReturn.test.tsx` render
+          the Library page, which now supplies the focus target
+        - `library.spec.ts` opens History by `page.goto("/history")` in both places, until 1.2's link
+        - Seen failing before the code (19 failures across the seven changed files); narrow breaks of the new navbar,
+          focus and Back to History behavior each failed their assertions, restored after
 
-    - [ ] **1.1.b Move the page**
-        - `ROUTES.HISTORY` replaces `ROUTES.LIBRARY_HISTORY`, under `ProtectedRoute` beside the Library. `Library` keeps
-          its `h1` above the films; its links and `Outlet` go, and History gets its own `h1`
-        - `LibraryLogButton` reads the Library's outlet context, which goes: each page gives it its heading, which takes
-          focus by `tabIndex={-1}`, through `returnFocus` with `preferReturnFocus`
-        - `MainNavLinks` drops its History match, which marks Library current there
-        - `RecentlyWatched` writes the address out, and `axe-baseline.ts` types it: search for `library/history` and
-          `LIBRARY_HISTORY`. Module paths such as `library/historyTimeline` stay
+    - [x] **1.1.b Move the page**
+        - `ROUTES.HISTORY` (`/history`) replaces `ROUTES.LIBRARY_HISTORY`; Library and History are sibling routes under
+          `ProtectedRoute`. `Library` renders its `h1` and `LibraryFilms`, without its links and `Outlet`;
+          `LibraryHistory` has its own `h1` "History" above the timeline. Page file names stay
+        - `LibraryLogButton` takes a `returnFocus` prop in place of the outlet context: each page passes its `h1`
+          (`tabIndex={-1}`), still with `preferReturnFocus`
+        - `MainNavLinks` no longer marks Library current on History's address; `BackToCollectionLink`,
+          `RecentlyWatched` (now `ROUTES.HISTORY`) and `axe-baseline.ts` use `/history`. The search leaves only the
+          Not Found and navbar cases and the `historyTimeline` module path
 
-    - [ ] **1.1.c Run the related tests - should now PASS**
+    - [x] **1.1.c Run the related tests - should now PASS**
+        - 25 files, 296 tests; ESLint, Prettier and the type-check clean; `library.spec.ts` passes through
+          `stack-check`
 
 - [ ] **1.2 The bar and the phone's menu read Explore, Watchlist, Library, History — R45**
 

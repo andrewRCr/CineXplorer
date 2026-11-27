@@ -109,7 +109,7 @@ it("places five viewings between watchlist and what's on, retaining repeat viewi
   );
   expect(
     within(section).getByRole("link", { name: "See all" }),
-  ).toHaveAttribute("href", "/library/history");
+  ).toHaveAttribute("href", "/history");
   expect(
     within(screen.getByRole("region", { name: "Your watchlist" })).getByRole(
       "link",

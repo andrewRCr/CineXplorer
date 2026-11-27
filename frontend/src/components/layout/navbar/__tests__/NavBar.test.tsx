@@ -114,7 +114,9 @@ it.each([
   "/watchlist",
   "/browse/sequential",
   "/library",
+  "/history",
   "/library/history",
+  "/libr%61ry/history",
   "/library/anything",
 ])("marks the current place on %s", async (entry) => {
   setAuthTokens(token());
@@ -124,7 +126,7 @@ it.each([
   const films = screen.getByRole("link", { name: "Explore" });
   const watchlist = screen.getByRole("link", { name: "Watchlist" });
   const library = screen.getByRole("link", { name: "Library" });
-  if (["/library", "/library/history"].includes(entry))
+  if (entry === "/library")
     expect(library).toHaveAttribute("aria-current", "page");
   else expect(library).not.toHaveAttribute("aria-current");
   const isFilms = [
@@ -157,7 +159,6 @@ it.each([
 it.each([
   ["/br%6Fwse/upcoming", "Explore"],
   ["/wa%74chlist", "Watchlist"],
-  ["/libr%61ry/history", "Library"],
 ])("marks the routed link on %s", async (entry, name) => {
   setAuthTokens(token());
   renderBar(entry);

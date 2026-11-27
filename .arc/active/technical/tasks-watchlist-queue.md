@@ -398,49 +398,39 @@ fast at 100 films.
 _Exit criterion:_ every figure of R38's measurement is within its limit, and `list-order.spec.ts`'s ordering steps pass
 in Chromium and in WebKit.
 
-- [ ] **3.1 The browser reads Next Up as one list, and a move is one of the film's writes — R23, R24, R25**
+- [x] **3.1 The browser reads Next Up as one list, and a move is one of the film's writes — R23, R24, R25**
 
     **Goal:** The order in view is the visitor's latest until the server's is read, and no read that a move overtakes is
     ever shown over it.
 
-    - [ ] **3.1.a Write the tests in `hooks/movie/__tests__/useListMove.test.tsx`, with MSW**
-        - Test: a move shows before its answer, queued behind another write of the film included; the same for a move
-          behind the film's own add, with the film in the list's copy, as when its removal and that removal's Undo
-          are still on their way. A film not in the copy is left as it is
-        - Test: a read under way is dropped; nothing reads the list while moves are on their way, a save's refresh of
-          the Library and Arrange opening included; after the last of several settles there is one read, whether it
-          succeeded or failed. It is read under the app's five-minute `staleTime`, which `TestProviders` doesn't set
-        - Test: Retry pressed while a move is on its way reads nothing until the last move settles, and then once; nor
-          does a refresh of the Library in the same tick as the move
-        - Test: Home's watchlist is read again after a Next Up move and not after a Favorites one; the grid isn't
-        - Test: a failed move says it couldn't be confirmed; one refused with 409 says the film has left the list and
-          refreshes `libraryKey`; the next read's order shows, whether or not it holds the move; a failed read leaves
-          the order in view with an error for R30
-        - Test: a move refused after the page has gone, with the page shown again within five minutes, shows the
-          server's order; a move answered at once, before the page renders again, is still followed by one read
-        - Test: "{title}, 3 of 9 in Next Up" is announced, and "in Favorites" for that list
-        - Test: after the account changes, a late answer or failure changes nothing and shows nothing, and starts no
-          read of the new account's list
-        - Expect tests to FAIL initially
+    - [x] **3.1.a Write the tests in `hooks/movie/__tests__/useListMove.test.tsx`, with MSW**
+        - 19 cases with the real query client and write queue: a move shown before its answer behind the film's save,
+          add or Undo, a film not in the copy left alone; an overtaken read dropped and one read after the last move,
+          on success or failure; Retry and a same-tick Library refresh held; Home's watchlist reread after Next Up
+          moves only; a failed move, a 409, a lost move and an unreadable list; a refusal settling off the page, and a
+          move settling before React renders; the announcement; an earlier account's late answer
+        - Seen failing before the code (19 cases); each "doesn't happen" case failed against a narrow break (15 breaks,
+          among them the film's scope removed, `enabled` as a render-time flag, Retry as `refetch()`, the subscription
+          removed and its ownership check removed), restored after
 
-    - [ ] **3.1.b Build the list's query, the move's service and its mutation**
-        - The query lives in `lib/queries.ts` under `libraryKey`, with `sort=place` and 100 films. One hook per list
-          serves every place that shows it, and is disabled while a move of that list is pending: `enabled` is a
-          function that asks the mutation cache when a read would start, since a flag set on render leaves a gap after a
-          move begins
-        - The read after the last move comes from one mutation-cache subscription per query client, which the move's
-          `onMutate` makes the first time, so it outlives the page and serves each test's client. When a move leaves
-          pending and none of its list's moves is still pending, it invalidates the list, unless the move was made
-          before the account last changed (`getChangeCount()`, as saves check): a page showing it reads it, and one
-          shown later finds it stale. `onSettled` runs while the move still counts as pending, and a hook would miss a
-          move that settles while no page shows the list, or before React renders
-        - The hook gives the list's Retry, which invalidates the list: `refetch()` reads even a disabled query. The
-          row, Arrange and the picker retry through it
-        - The move spreads `movieWriteOptions` with its own `kind`, which names its list. `onMutate` cancels the list's
-          read and reorders its copy; it runs at once even when the film's queue holds the request
-        - `useUserMovieState` takes a move's answer as a save's, and overlays pending fields for `kind: "save"` alone
+    - [x] **3.1.b Build the list's query, the move's service and its mutation**
+        - `orderedMovieListQuery` in `lib/queries.ts`: `[...libraryKey, params]` with `next_up` or `favorite`,
+          `sort=place` and 100 films. `useOrderedMovieList` (in `useListMove.ts`) serves each list, `enabled` asking
+          the mutation cache for a pending move of that `kind`, queued ones included; its Retry invalidates the list
+        - `moveUserMovieData` in `userMovieDataService.ts`; `useListMove` spreads `movieWriteOptions` with `kind`
+          `next_up` or `favorites`. `onMutate` cancels the list's read, reorders its copy (a position past its end goes
+          last) and announces; the request keeps the asked position for the server
+        - One mutation-cache subscription per query client (a `WeakSet`), made by the first move's `onMutate`: on a
+          move's success or error from the current account, it invalidates the list when none of its moves is pending,
+          and Home's watchlist after a Next Up move; a 409 invalidates `libraryKey`. Toasts: "Couldn't confirm the
+          move." and "The film has left the list."
+        - `useUserMovieState` reads a move's answer as a save's and overlays pending fields for saves alone;
+          `MovieWriteResponse` widens to the record's schema
 
-    - [ ] **3.1.c Run the tests - should now PASS**
+    - [x] **3.1.c Run the tests - should now PASS**
+        - The new file with four write-layer files: 74 passed. The whole frontend suite: 3,684 passed (a login-dialog
+          test that failed once in the builder's run passed on its own and here). ESLint, Prettier and the type-check
+          clean
 
 - [ ] **3.2 A row scrolls sideways at every width — R26, R27, R28**
 

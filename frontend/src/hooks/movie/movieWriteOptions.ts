@@ -3,7 +3,7 @@ import type {
     EntryWriteInput,
     EntryWriteResponse,
     UserMovieDataPatchSchema,
-    UserMovieDataSaveResponse,
+    OrderedMovieList,
     UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 
@@ -20,10 +20,15 @@ export type EntryVariables = { kind: "entry"; change: number } & (
     | { operation: "edit"; entryId: number; data: EntryWriteInput }
     | { operation: "delete"; entryId: number }
 );
-export type MovieWriteVariables = SaveVariables | EntryVariables;
+export type MoveVariables = {
+    kind: OrderedMovieList;
+    position: number;
+    change: number;
+};
+export type MovieWriteVariables =
+    SaveVariables | EntryVariables | MoveVariables;
 export type EntryMutationResponse = EntryCreateResponse | EntryWriteResponse;
-export type MovieWriteResponse =
-    UserMovieDataSaveResponse | EntryMutationResponse;
+export type MovieWriteResponse = UserMovieDataSchema | EntryMutationResponse;
 
 export const movieWriteKey = (tmdbId: number | undefined) =>
     ["movie-save", tmdbId] as const;

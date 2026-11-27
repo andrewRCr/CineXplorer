@@ -9,6 +9,7 @@ import {
     getActivity,
     getHistory,
     getHistoryChanges,
+    type OrderedMovieList,
     type HistoryGroupKey,
     type ActivityParams,
 } from "@/services/userMovieDataService";
@@ -68,6 +69,16 @@ export const libraryQuery = (
         queryFn: ({ signal }) =>
             readWithSignal(signal, getUserMovies(params, options)),
     });
+
+export const orderedMovieListQuery = (list: OrderedMovieList) =>
+    libraryQuery(
+        {
+            [list === "next_up" ? "next_up" : "favorite"]: true,
+            sort: "place",
+            page_size: 100,
+        },
+        { shouldReportServerError: () => false },
+    );
 
 export const libraryPagesQuery = (params: UserMoviesQueryParams) =>
     infiniteQueryOptions({

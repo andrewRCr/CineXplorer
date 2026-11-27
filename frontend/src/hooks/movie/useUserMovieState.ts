@@ -128,9 +128,9 @@ export function useUserMovieState(
     payload: UserMovieDataSchema | null | undefined,
 ) {
     const mutation = useMutation(saveMutationOptions(tmdbId ?? 0));
-    const saves = useMutationState({
+    const writes = useMutationState({
         filters: { mutationKey: movieWriteKey(tmdbId), exact: true },
-        // Record and entry options are the only writers of this key; both use these union types.
+        // Saves, moves and entry writes share this key and use these union types.
         select: (item) =>
             item.state as MutationState<
                 MovieWriteResponse,
@@ -151,13 +151,13 @@ export function useUserMovieState(
         last_logged_on: null,
     };
     // The cache preserves insertion order even when submittedAt timestamps tie.
-    for (const save of saves) {
-        if (save.status === "success" && save.data)
-            state = "record" in save.data ? save.data.record : save.data;
+    for (const write of writes) {
+        if (write.status === "success" && write.data)
+            state = "record" in write.data ? write.data.record : write.data;
     }
-    for (const save of saves) {
-        if (save.status === "pending" && save.variables?.kind === "save")
-            state = { ...state, ...save.variables?.changes };
+    for (const write of writes) {
+        if (write.status === "pending" && write.variables?.kind === "save")
+            state = { ...state, ...write.variables.changes };
     }
     return {
         state,

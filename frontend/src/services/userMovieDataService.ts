@@ -25,6 +25,21 @@ export const saveUserMovieData = (
         UserMovieDataSaveResponse
     >(tmdbId, data, config);
 
+export type MovieListMove = components["schemas"]["UserMovieListMoveSchema"];
+export type OrderedMovieList = MovieListMove["list"];
+
+/** Set the film's one-based position in the user's ordered list. */
+export const moveUserMovieData = (
+    tmdbId: number,
+    data: MovieListMove,
+    config?: AxiosRequestConfig,
+) =>
+    apiClient.put<UserMovieDataSchema>(
+        `/user-movie-data/${tmdbId}/place`,
+        data,
+        config,
+    );
+
 export type MovieEntries = components["schemas"]["MovieEntriesSchema"];
 export type ActivityPage =
     components["schemas"]["PaginatedResponse_ActivityEntrySchema_"];

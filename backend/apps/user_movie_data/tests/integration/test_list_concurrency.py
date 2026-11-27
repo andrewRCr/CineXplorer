@@ -1,4 +1,4 @@
-"""Join requests serialize with each other and recover from a disappearing record."""
+"""Ordered list writes compose with concurrent joins, leaves and deletions."""
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -9,9 +9,10 @@ import pytest
 from django.db import close_old_connections, connection
 from django.test import Client
 
-from apps.core.tests.test_helpers import authenticate_client, create_user, json_patch
+from apps.core.tests.test_helpers import authenticate_client, create_user, json_patch, json_put
 from apps.user_movie_data.models import UserMovieData
 from apps.user_movie_data.schemas import UserMovieDataSchema
+from apps.user_movie_data.services.user_movie_data_service import UserMovieDataService
 from apps.user_movie_data.tests.integration.test_save_concurrency import (
     _wait_for_competitor,  # pyright: ignore[reportPrivateUsage]
 )
@@ -194,3 +195,134 @@ def test_join_recreates_a_record_deleted_after_its_lookup() -> None:
     assert UserMovieDataSchema.model_validate_json(content).user_next_up is True
     assert UserMovieData.objects.get(user=user, movie_id=550).pk != record.pk
     assert _order(user, "user_next_up") == [551, 550, 552]
+
+
+def _run_while_first_write_holds_locks(
+    first_write: Callable[[], int],
+    pause_when: Callable[[str], bool],
+    second_write: Callable[[], int],
+) -> tuple[int, int]:
+    """Release the first transaction only once Postgres reports the competing wait."""
+    reached_query = Event()
+    query_or_finished = Event()
+    release_query = Event()
+    pids: Queue[int] = Queue()
+
+    def pause_after_query(
+        execute: Callable[..., object],
+        sql: str,
+        params: object,
+        many: bool,
+        context: dict[str, object],
+    ) -> object:
+        result = execute(sql, params, many, context)
+        if f'"{UserMovieData._meta.db_table}"' in sql and pause_when(sql):
+            reached_query.set()
+            query_or_finished.set()
+            assert release_query.wait(timeout=15), "First write was not released"
+        return result
+
+    def run_write(write: Callable[[], int], *, pause: bool) -> int:
+        close_old_connections()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_backend_pid()")
+                row = cursor.fetchone()
+            assert row is not None
+            pids.put(row[0])
+            if pause:
+                with connection.execute_wrapper(pause_after_query):
+                    return write()
+            return write()
+        finally:
+            if pause:
+                query_or_finished.set()
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(run_write, first_write, pause=True)
+        try:
+            first_pid = pids.get(timeout=10)
+            assert query_or_finished.wait(timeout=10), "First write did not reach its query"
+            assert reached_query.is_set(), f"First write skipped its query ({first.result()})"
+            second = pool.submit(run_write, second_write, pause=False)
+            second_pid = pids.get(timeout=10)
+            _wait_for_competitor(second, first_pid, second_pid)
+            assert not second.done(), f"Second write did not wait ({second.result()})"
+        finally:
+            release_query.set()
+        return first.result(timeout=20), second.result(timeout=20)
+
+
+@pytest.fixture(params=["next_up", "favorites"])
+def move_list(request: pytest.FixtureRequest) -> tuple[str, str, str]:
+    if request.param == "next_up":
+        return "next_up", "user_next_up", "next_up_rank"
+    return "favorites", "user_favorite", "favorite_rank"
+
+
+def test_move_after_a_concurrent_leave_preserves_the_kept_rank(
+    move_list: tuple[str, str, str],
+) -> None:
+    list_name, flag, rank_field = move_list
+    user = create_user()
+    records = [
+        create_user_movie_data(user, create_movie(549 + rank), **{flag: True, rank_field: rank})
+        for rank in range(1, 4)
+    ]
+    leaving, moving = _client(user), _client(user)
+
+    status = _run_while_first_write_holds_locks(
+        lambda: json_patch(leaving, "/api/user-movie-data/551", {flag: False}).status_code,
+        lambda sql: sql.startswith("UPDATE"),
+        lambda: (
+            json_put(
+                moving, "/api/user-movie-data/550/place", {"list": list_name, "position": 3}
+            ).status_code
+        ),
+    )
+
+    assert status == (200, 200)
+    assert _order(user, flag) == [552, 550]
+    for record in records:
+        record.refresh_from_db()
+    assert [getattr(record, rank_field) for record in records] == [2, 2, 1]
+    assert getattr(records[1], flag) is False
+
+
+@pytest.mark.parametrize("first_writer", ["delete", "move"])
+def test_move_and_bulk_deletion_serialize(
+    move_list: tuple[str, str, str], first_writer: str
+) -> None:
+    list_name, flag, rank_field = move_list
+    user = create_user()
+    records = [
+        create_user_movie_data(user, create_movie(549 + rank), **{flag: True, rank_field: rank})
+        for rank in range(1, 4)
+    ]
+    client = _client(user)
+
+    def move() -> int:
+        return json_put(
+            client, "/api/user-movie-data/550/place", {"list": list_name, "position": 3}
+        ).status_code
+
+    def delete() -> int:
+        return UserMovieDataService.delete_records(
+            UserMovieData.objects.filter(user=user, pk__in=[records[0].pk, records[1].pk])
+        )
+
+    def locks_records(sql: str) -> bool:
+        return sql.startswith("SELECT") and "FOR UPDATE" in sql
+
+    if first_writer == "delete":
+        assert _run_while_first_write_holds_locks(delete, locks_records, move) == (2, 409)
+        remaining_rank = 3
+    else:
+        assert _run_while_first_write_holds_locks(move, locks_records, delete) == (200, 2)
+        remaining_rank = 2
+
+    assert not UserMovieData.objects.filter(pk__in=[records[0].pk, records[1].pk]).exists()
+    assert _order(user, flag) == [552]
+    records[2].refresh_from_db()
+    assert getattr(records[2], rank_field) == remaining_rank

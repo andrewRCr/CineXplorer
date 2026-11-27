@@ -3773,6 +3773,104 @@
         ]
       }
     },
+    "/api/user-movie-data/{tmdb_id}/place": {
+      "put": {
+        "operationId": "apps_user_movie_data_api_move_user_movie_data",
+        "summary": "Move User Movie Data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tmdb_id",
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Tmdb Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMovieDataSchema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "user-movie-data"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMovieListMoveSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "JWTSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/user-movie-data/{tmdb_id}/entries": {
       "post": {
         "operationId": "apps_user_movie_data_api_create_movie_entry",
@@ -7114,6 +7212,29 @@
           }
         },
         "title": "UserMovieDataPatchSchema",
+        "type": "object"
+      },
+      "UserMovieListMoveSchema": {
+        "properties": {
+          "list": {
+            "enum": [
+              "next_up",
+              "favorites"
+            ],
+            "title": "List",
+            "type": "string"
+          },
+          "position": {
+            "minimum": 1,
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "list",
+          "position"
+        ],
+        "title": "UserMovieListMoveSchema",
         "type": "object"
       },
       "UserMovieEntryCreateResponseSchema": {

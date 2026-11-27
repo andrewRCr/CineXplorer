@@ -101,6 +101,43 @@ def lock_join_records(
             transaction.set_rollback(True)
 
 
+def move_list_member(
+    user: AbstractBaseUser, tmdb_id: int, list_name: OrderedMovieListName, position: int
+) -> None:
+    """Move a still-listed film under the caller's write transaction."""
+    movie_list = next(movie_list for movie_list in _LISTS if movie_list.key == list_name)
+    User.objects.select_for_update(no_key=True).get(pk=user.pk)
+    locked = (
+        UserMovieData.objects.get_queryset()
+        .for_user(user)
+        .filter(**{movie_list.flag: True})
+        .order_by("pk")
+        .select_for_update(of=("self",))
+    )
+    members = sorted(locked, key=attrgetter(movie_list.rank, "movie_id"))
+    record = next((member for member in members if member.movie_id == tmdb_id), None)
+    if record is None:
+        raise ConflictError(f"This film is not in {movie_list.name}.")
+
+    members.remove(record)
+    members.insert(min(position - 1, len(members)), record)
+    _write_ranks(
+        movie_list,
+        {
+            member.pk: rank
+            for rank, member in enumerate(members, start=1)
+            if getattr(member, movie_list.rank) != rank
+        },
+    )
+
+
+def _write_ranks(movie_list: _MovieList, updates: dict[int, int]) -> None:
+    if updates:
+        UserMovieData.objects.filter(pk__in=updates).update(
+            **{movie_list.rank: Case(*(When(pk=pk, then=rank) for pk, rank in updates.items()))}
+        )
+
+
 def apply_list_joins(
     record: UserMovieData,
     joins: list[ListJoin],
@@ -135,14 +172,7 @@ def apply_list_joins(
             for rank, member in enumerate(members, start=1)
             if member.pk != record.pk and getattr(member, movie_list.rank) != rank
         }
-        if updates:
-            UserMovieData.objects.filter(pk__in=updates).update(
-                **{
-                    movie_list.rank: Case(
-                        *(When(pk=pk, then=rank) for pk, rank in updates.items())
-                    )
-                }
-            )
+        _write_ranks(movie_list, updates)
         setattr(record, movie_list.flag, True)
         setattr(record, movie_list.rank, index + 1)
     return full_lists

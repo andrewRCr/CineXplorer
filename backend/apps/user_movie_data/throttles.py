@@ -23,6 +23,8 @@ class _SaveRequestState(local):
 class SaveThrottle(BaseThrottle):
     """Count every attempt; allow saves through when the counter store is unavailable."""
 
+    _key_prefix = "movie-save"
+
     def __init__(self, limit: int, window_seconds: int) -> None:
         self.limit = limit
         self.window_seconds = window_seconds
@@ -40,7 +42,7 @@ class SaveThrottle(BaseThrottle):
         start = int(now // self.window_seconds) * self.window_seconds
         remaining = max(1, math.ceil(start + self.window_seconds - now))
         self._state.wait_seconds = remaining
-        key = f"movie-save:{self.window_seconds}:{start}:{user.pk}"
+        key = f"{self._key_prefix}:{self.window_seconds}:{start}:{user.pk}"
         try:
             for attempt in range(2):
                 cache.add(key, 0, timeout=remaining)
@@ -59,3 +61,9 @@ class SaveThrottle(BaseThrottle):
 
     def wait(self) -> float:
         return self._state.wait_seconds
+
+
+class MoveThrottle(SaveThrottle):
+    """Count list moves separately from saves."""
+
+    _key_prefix = "movie-move"

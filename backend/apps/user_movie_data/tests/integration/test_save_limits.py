@@ -1,4 +1,4 @@
-"""Save limits count atomically in Redis, independently for each authenticated user."""
+"""Write limits count atomically in Redis, independently for each authenticated user."""
 
 from __future__ import annotations
 
@@ -27,13 +27,15 @@ from apps.core.tests.test_helpers import (
     closed_local_port,
     create_user,
     get_csrf_token,
+    json_put,
     silent_server,
 )
-from apps.user_movie_data.tests.test_helpers import create_movie
+from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
 from apps.users.models import User
 
 pytestmark = pytest.mark.django_db
 URL = "/api/user-movie-data/550"
+MOVE_URL = f"{URL}/place"
 
 
 @pytest.fixture(autouse=True)
@@ -291,3 +293,60 @@ def test_entry_reads_and_deletes_are_not_counted() -> None:
     assert (
         client.patch(URL, {"user_liked": True}, content_type="application/json").status_code == 200
     )
+
+
+def test_move_minute_limit_leaves_the_save_allowance_available() -> None:
+    user = create_user()
+    record = create_user_movie_data(user, user_next_up=True)
+    create_user_movie_data(user, create_movie(551), user_next_up=True, next_up_rank=2)
+    client = signed_client(user, "session")
+
+    for number in range(120):
+        response = json_put(client, MOVE_URL, {"list": "next_up", "position": 1 + number % 2})
+        assert response.status_code == 200, (number + 1, response.content)
+    refused = json_put(client, MOVE_URL, {"list": "next_up", "position": 1})
+    assert refused.status_code == 429
+    assert refused.json() == {"detail": "Too many requests."}
+    assert refused["Retry-After"] == "60"
+    record.refresh_from_db()
+    assert record.next_up_rank == 2
+
+    for number in range(30):
+        response = client.patch(URL, {"user_rating": 7}, content_type="application/json")
+        assert response.status_code == 200, (number + 1, response.content)
+    assert (
+        client.patch(URL, {"user_rating": 8}, content_type="application/json").status_code == 429
+    )
+
+
+def test_move_minute_limit_counts_each_account_separately() -> None:
+    user = create_user()
+    other = create_user(username="other")
+    movie = create_movie()
+    for owner in (user, other):
+        create_user_movie_data(owner, movie, user_favorite=True)
+    client = signed_client(user, "bearer")
+    payload: dict[str, object] = {"list": "favorites", "position": 1}
+
+    for number in range(120):
+        response = json_put(client, MOVE_URL, payload)
+        assert response.status_code == 200, (number + 1, response.content)
+    assert json_put(client, MOVE_URL, payload).status_code == 429
+    assert json_put(signed_client(other, "bearer"), MOVE_URL, payload).status_code == 200
+
+
+def test_unreachable_cache_still_allows_a_move() -> None:
+    user = create_user()
+    record = create_user_movie_data(user, user_next_up=True)
+    create_user_movie_data(user, create_movie(551), user_next_up=True, next_up_rank=2)
+    client = signed_client(user, "session")
+    caches = deepcopy(settings.CACHES)
+    caches["default"]["LOCATION"] = f"redis://127.0.0.1:{closed_local_port()}/0"
+    caches["default"]["OPTIONS"] = {"socket_connect_timeout": 0.05, "socket_timeout": 0.05}
+
+    with override_settings(CACHES=caches):
+        response = json_put(client, MOVE_URL, {"list": "next_up", "position": 2})
+
+    assert response.status_code == 200
+    record.refresh_from_db()
+    assert record.next_up_rank == 2

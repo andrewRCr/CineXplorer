@@ -889,6 +889,23 @@ export interface paths {
         patch: operations["apps_user_movie_data_api_save_user_movie_data"];
         trace?: never;
     };
+    "/api/user-movie-data/{tmdb_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move User Movie Data */
+        put: operations["apps_user_movie_data_api_move_user_movie_data"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user-movie-data/{tmdb_id}/entries": {
         parameters: {
             query?: never;
@@ -2187,6 +2204,16 @@ export interface components {
             undo: boolean;
             /** Time Zone */
             time_zone?: string | null;
+        };
+        /** UserMovieListMoveSchema */
+        UserMovieListMoveSchema: {
+            /**
+             * List
+             * @enum {string}
+             */
+            list: "next_up" | "favorites";
+            /** Position */
+            position: number;
         };
         /** UserMovieEntryCreateResponseSchema */
         UserMovieEntryCreateResponseSchema: {
@@ -3536,6 +3563,77 @@ export interface operations {
             };
             /** @description Gateway Timeout */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+        };
+    };
+    apps_user_movie_data_api_move_user_movie_data: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMovieListMoveSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMovieDataSchema"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

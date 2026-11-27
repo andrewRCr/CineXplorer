@@ -25,6 +25,7 @@ from apps.user_movie_data.services.list_order import (
     apply_list_joins,
     apply_list_leaves,
     lock_join_records,
+    move_list_member,
     prepare_list_changes,
 )
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
@@ -108,6 +109,14 @@ class UserMovieDataService:
                 before=before,
                 full_lists=full_lists,
             )
+
+    def move(
+        self, user: AbstractBaseUser, tmdb_id: int, list_name: OrderedMovieListName, position: int
+    ) -> UserMovieData:
+        """Place a film in one of its owner's lists and return its state under the same locks."""
+        with transaction.atomic():
+            move_list_member(user, tmdb_id, list_name, position)
+            return self.get_by_tmdb_id(user, tmdb_id)
 
     def delete(self, user: AbstractBaseUser, tmdb_id: int) -> None:
         """Delete the requesting user's state while keeping its movie card."""

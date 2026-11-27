@@ -241,30 +241,32 @@ and types match.
           (builder's run). The whole frontend suite, since 33 test files changed: 3,665 passed. ESLint, Prettier, the
           type-check, ruff, pyright and `makemigrations --check` clean; the schema regenerates unchanged
 
-- [ ] **2.5 A move puts a film at a number — R11, R12**
+- [x] **2.5 A move puts a film at a number — R11, R12**
 
     **Goal:** One request reorders a list and changes nothing else, within a limit of its own.
 
-    - [ ] **2.5.a Write API tests in `tests/integration/test_list_moves.py`, each for both lists**
-        - Test: to the start, the middle, the end and past it, the other numbers closing up and the answer being the
-          film's record; no change to any flag, join time, `updated_at` or History, and no TMDB request
-        - Test: 409 for a film not in that list, one with no record, and another user's; 422 for another list, 0, a
-          fraction and any text; 401 with no user
-        - Test: with films in both lists in different orders, a move in either leaves the other as it was
-        - Test, scheduled as 2.2's are: a move against a leave, the kept number intact; a move against
-          `delete_records`
-        - Test, in `test_save_limits.py`, whose own fixture isolates the counters: the 121st move in a minute answers
-          429 while saves pass, 120 moves leave the saves' count alone, accounts count apart, and an unreachable cache
-          lets the move through
-        - Expect tests to FAIL initially
+    - [x] **2.5.a Write API tests in `tests/integration/test_list_moves.py`, each for both lists**
+        - Moves to the start, the middle, the end and past it, the others closing up, answering the film's record; no
+          flag, join time, `updated_at`, rating, History row or TMDB request changes; the other list keeps its order
+        - 409 for a film not in the list, one with no record and another user's; 422 for another list, 0, a negative, a
+          fraction and text; 401 with no user
+        - `test_list_concurrency.py`: a move against a leave keeps the departed film's number; a move against
+          `delete_records`, either first, serializes. `test_save_limits.py`: the 121st move in a minute is 429 while
+          saves pass, accounts count apart, and an unreachable cache lets a move through
+        - Seen failing before the code (50 cases); side-effect, lock and counter tests failed against narrow breaks,
+          restored after
 
-    - [ ] **2.5.b Implement `PUT /user-movie-data/{tmdb_id}/place`**
-        - Under 2.2's locks, in one transaction. The route only reads the request and calls the service
-        - The counter takes its own key. If `main` has search suggestions' base class in `apps/core/throttles.py`, bring
-          `main` in and extend that; otherwise let a subclass of `SaveThrottle` name its key, and leave the rest as it
-          is
+    - [x] **2.5.b Implement `PUT /user-movie-data/{tmdb_id}/place`**
+        - `UserMovieListMoveSchema` (`list`, `position`); the route calls `UserMovieDataService.move()`, which runs
+          `move_list_member` in one transaction: the user's row, then the list's members in primary-key order, the film
+          refused with 409 if not listed once locked, ranks written through the joins' shared `_write_ranks`
+        - `main` doesn't have search suggestions' base class, so `SaveThrottle` takes a key prefix and `MoveThrottle`
+          overrides it (`movie-move`): 120 moves a minute per account, no daily limit; the rest of `SaveThrottle` stands
 
-    - [ ] **2.5.c Regenerate the API types, and run the tests, the concurrency tests repeatedly - should now PASS**
+    - [x] **2.5.c Regenerate the API types, and run the tests, the concurrency tests repeatedly - should now PASS**
+        - `apps/user_movie_data/`, `apps/movie/` and `apps/core/`: 1,577 passed; the concurrency tests ten times with
+          the save and delete ones: 98 passed. Types regenerated and reproduce; the type-check, ruff, pyright and
+          `makemigrations --check` clean
 
 - [ ] **2.6 The Library endpoint reads a list, the pool and the queue — R13**
 

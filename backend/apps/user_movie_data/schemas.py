@@ -101,6 +101,11 @@ class UserMovieDataSaveResponseSchema(UserMovieDataSchema):
     full_lists: list[OrderedMovieListName]
 
 
+class UserMovieListMoveSchema(Schema):
+    list: OrderedMovieListName
+    position: ListPosition
+
+
 class LibraryQuerySchema(Schema):
     """Validated bounds and stable ordering for database-served collections."""
 

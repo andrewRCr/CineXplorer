@@ -209,6 +209,16 @@ and types match.
         - `apps/user_movie_data/` and `apps/movie/`: 1,144 passed; the concurrency tests five times with the save and
           delete ones: 23 passed (builder's run). `makemigrations --check`, ruff and pyright clean; no schema change
 
+    - [x] **2.3.R A film leaving both lists takes both its numbers from one moment**
+        - The independent review (2.9) found `apply_list_leaves` counting each list in its own statement: under READ
+          COMMITTED, another film of the account leaving or being deleted between the two left the film numbers from
+          two moments, and an Undo put it in different places. Both lists' counts are now one aggregate statement; one
+          list keeps its single count, and the leave still locks only its own row
+        - `test_list_concurrency.py`: an earlier film's leave, and its deletion, committed between the statements by a
+          connection hook; failed with `(2, 1)` before the fix, and an Undo now puts the film in the same place in both
+        - `apps/user_movie_data/`, `apps/movie/` and `apps/core/`: 1,634 passed; the concurrency tests ten times with
+          the save and delete ones: 118 passed. Ruff and pyright clean
+
 - [x] **2.4 An Undo returns a film to its number, and the answer says what changed — R7, R10, R17**
 
     **Goal:** An Undo puts a film back where it was if its list has room, and a save's answer tells the browser the

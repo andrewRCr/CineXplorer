@@ -197,6 +197,82 @@ def test_join_recreates_a_record_deleted_after_its_lookup() -> None:
     assert _order(user, "user_next_up") == [551, 550, 552]
 
 
+@pytest.mark.parametrize("competing_write", ["leave", "delete"])
+def test_leaving_both_lists_keeps_ranks_from_one_snapshot(competing_write: str) -> None:
+    user = create_user()
+    earlier, departing, later = [
+        create_user_movie_data(
+            user,
+            create_movie(movie_id),
+            user_next_up=True,
+            next_up_rank=rank,
+            user_favorite=True,
+            favorite_rank=rank,
+        )
+        for movie_id, rank in [(550, 4), (551, 4), (552, 8)]
+    ]
+    leave_both: dict[str, object] = {"user_next_up": False, "user_favorite": False}
+    count_statements = 0
+
+    def remove_earlier_film() -> None:
+        close_old_connections()
+        try:
+            if competing_write == "delete":
+                assert (
+                    UserMovieDataService.delete_records(
+                        UserMovieData.objects.filter(user=user, pk=earlier.pk)
+                    )
+                    == 1
+                )
+            else:
+                UserMovieDataService().save(user, earlier.movie_id, leave_both)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+
+        def commit_competing_write_after_first_count(
+            execute: Callable[..., object],
+            sql: str,
+            params: object,
+            many: bool,
+            context: dict[str, object],
+        ) -> object:
+            nonlocal count_statements
+            result = execute(sql, params, many, context)
+            if sql.startswith("SELECT COUNT(") and f'FROM "{UserMovieData._meta.db_table}"' in sql:
+                count_statements += 1
+                if count_statements == 1:
+                    pool.submit(remove_earlier_film).result(timeout=10)
+            return result
+
+        def leave() -> None:
+            close_old_connections()
+            try:
+                with connection.execute_wrapper(commit_competing_write_after_first_count):
+                    UserMovieDataService().save(user, departing.movie_id, leave_both)
+            finally:
+                connection.close()
+
+        pool.submit(leave).result(timeout=20)
+
+    assert count_statements > 0, "The competing write was never started"
+    assert _order(user, "user_next_up") == _order(user, "user_favorite") == [later.movie_id]
+    departing.refresh_from_db()
+    kept_ranks = (departing.next_up_rank, departing.favorite_rank)
+    assert kept_ranks in {(2, 2), (1, 1)}
+    assert count_statements == 1
+
+    UserMovieDataService().save(
+        user, departing.movie_id, {"user_next_up": True, "user_favorite": True, "undo": True}
+    )
+
+    expected = [departing.movie_id, later.movie_id]
+    if kept_ranks == (2, 2):
+        expected.reverse()
+    assert _order(user, "user_next_up") == _order(user, "user_favorite") == expected
+
+
 def _run_while_first_write_holds_locks(
     first_write: Callable[[], int],
     pause_when: Callable[[str], bool],

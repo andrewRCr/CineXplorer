@@ -7,7 +7,7 @@ from typing import cast
 
 from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
-from django.db.models import Case, Q, When
+from django.db.models import Case, Count, Q, When
 
 from apps.core.exceptions import ConflictError, InvalidInputError
 from apps.core.models import Movie
@@ -181,6 +181,7 @@ def apply_list_joins(
 
 def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) -> None:
     """Keep the departure index on the record already locked by the caller."""
+    earlier_by_list: dict[_MovieList, Q] = {}
     for movie_list in _LISTS:
         if not getattr(record, movie_list.flag):
             continue
@@ -191,11 +192,28 @@ def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) ->
         earlier = Q(**{f"{movie_list.rank}__lt": rank}) | Q(
             **{movie_list.rank: rank, "movie_id__lt": record.movie_id}
         )
-        count = UserMovieData.objects.filter(
-            earlier, user_id=record.user_id, **{movie_list.flag: True}
-        ).count()
+        earlier_by_list[movie_list] = Q(**{movie_list.flag: True}) & earlier
+
+    if not earlier_by_list:
+        return
+
+    records = UserMovieData.objects.filter(user_id=record.user_id)
+    counts: dict[str, int]
+    if len(earlier_by_list) == 1:
+        [(movie_list, earlier)] = earlier_by_list.items()
+        counts = {movie_list.key: records.filter(earlier).count()}
+    else:
+        # One statement gives both counts the same snapshot under READ COMMITTED.
+        counts = records.aggregate(
+            **{
+                movie_list.key: Count("pk", filter=earlier)
+                for movie_list, earlier in earlier_by_list.items()
+            }
+        )
+
+    for movie_list in earlier_by_list:
         setattr(record, movie_list.flag, False)
-        setattr(record, movie_list.rank, count + 1)
+        setattr(record, movie_list.rank, counts[movie_list.key] + 1)
 
 
 def restore_list_memberships(

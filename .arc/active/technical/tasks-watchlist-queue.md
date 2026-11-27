@@ -353,6 +353,9 @@ and types match.
         - `adr-055-reverse-a-films-last-mark-on-the-server.md`: D10 to D13; supersedes ADR-048 and ADR-051 in part, as
           § 8 says. The superseded Status lines are left to 5.6
 
+    - [x] **2.8.R ADR-054 states the rows a two-list save or a press locks**
+        - The independent review (2.9) found its bound of 100 rows short: a save joining both lists renumbers up to
+          198, and every press locks both lists' members, up to 200
 
 - [ ] **2.9 An independent review reads the server's part — R1 to R18**
 

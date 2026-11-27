@@ -87,7 +87,8 @@ name says so ("Also removed from Favorites."). A move shows no toast; it is anno
 
 ### Negative
 
-- A join or a move locks and renumbers up to 100 rows of one user in one transaction.
+- A move renumbers up to 100 rows of one user in one transaction, and a save joining both lists up to 198; every
+  press locks both lists' members, up to 200 rows, since which list it may rejoin is known only once it is locked.
 - Two films moved within a moment of each other may be saved in either order.
 - A kept number is a number, not a place: a film returning after many changes lands where that number now is.
 - Rolling the migration back loses every list; a film's place doesn't survive the deletion of its record.

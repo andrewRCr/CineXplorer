@@ -109,3 +109,14 @@ export function field(text: string, wrapper = TestProviders) {
   );
   return { result, type: (text: string) => rerender({ text }), unmount };
 }
+
+export async function fieldWithStaleAlienAnswer(
+  wrapper: ReturnType<typeof appQueryClient>,
+) {
+  const view = field("alien", wrapper);
+  await advance(300);
+  await waitForSearch(view);
+  expect(view.result.current.items).toEqual(alienItems);
+  await advance(5 * 60 * 1000 + 1);
+  return view;
+}

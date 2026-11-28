@@ -177,21 +177,23 @@ from `GET /movies/suggestions`.
     searching, and why it failed.
 
     - [x] **2.1.a Write the hook's tests in `hooks/movie/__tests__/useMovieSuggestions.test.tsx`**
-        - Thirty-seven cases, since split into three files (timing and text; the network and sign-in; failures and
-          fields sharing reads) with shared helpers. MSW answers at the endpoint, and fake timers cover the date and
-          timeouts only, so the transport still runs. They cover each behavior listed, both what must happen and what
-          must not: the normalized minimum, request and key; the pause from the last change to the normalized text,
-          unchanged by spacing (tabs and non-breaking spaces included) or case and restarted by a real change; a
-          revisit inside five minutes answered from the browser and one after it read again with its new details,
-          under the app's defaults; films kept for a text that extends or shortens the last, none for an unrelated
-          one, a substring that isn't a prefix, or under two characters at once; a related empty answer clearing them;
-          none for a text whose latest read failed, in every field and a reopened picker, until a read of it succeeds,
-          while a sibling related only to an answer keeps that answer's films; another field's answer shown when this
-          field's own pause ends; a quick return to a failed text waiting its whole pause; a read waiting for the
+        - Forty-five cases, since split into four files (timing and text; the network and sign-in; failures and fields
+          sharing reads; fields following another field's reads) with shared helpers. MSW answers at the endpoint, and
+          fake timers cover the date and timeouts only, so the transport still runs. They cover each behavior listed,
+          both what must happen and what must not: the normalized minimum, request and key; the pause from the last
+          change to the normalized text, unchanged by spacing (tabs, non-breaking spaces and control separators
+          included) or case and restarted by a real change; a revisit inside five minutes answered from the browser and
+          one after it read again with its new details, under the app's defaults; films kept for a text that extends or
+          shortens the last, none for an unrelated one, a substring that isn't a prefix, or under two characters at
+          once; a related empty answer clearing them; none for a text whose latest read failed, in every field and a
+          reopened picker, until a read of it succeeds, while a sibling related only to an answer keeps that answer's
+          films; another field's answer shown when this field's own pause ends; another field's newer answer or failure
+          for the text a field follows, during its pause and once settled; the failure kept for 30 minutes after its
+          last use, and not after; a quick return to a failed text waiting its whole pause; a read waiting for the
           network counted as searching, and one that loses its connection as an error; one request and no toast for a
-          5xx under the app's defaults; the older request aborted when the next begins and kept for a second field,
-          seen through the handler's `request.signal`; `isLimited` on 429 alone, not 400 or 503; and a 401 renewed,
-          with the repeated read's films returned
+          5xx under the app's defaults; the older request aborted when the next begins and kept for a second field, seen
+          through the handler's `request.signal`; `isLimited` on 429 alone, not 400 or 503; and a 401 renewed, with the
+          repeated read's films returned
         - Timing is asserted from the fake clock's time at each request. Each case failed on its own assertion against
           an empty hook or the code before its fix, and against the wrong implementations of its behavior on both
           sides, restored after; the hook's files passed five repeated runs
@@ -222,13 +224,14 @@ from `GET /movies/suggestions`.
         - `MoviePicker`, `EntryForm`, `EntryDialogHost` and `LibraryLogging` tests answer `/movies/suggestions` from
           a shared `createMockMovieSuggestion` fixture, with their assertions kept; the missing-poster and
           unknown-year cases are gone
-        - The picker's tests cover eight films in the endpoint's order, each with its title on screen, its own poster
-          and the year as text; a later row chosen by keyboard and by pointer; the normalized minimum; "Searching…"
-          while an answer is held, waits for the network, or follows a quick return to a limited text; and the
-          limit's, failure and empty messages, each in its state and recovering as another letter is typed. They
-          failed against the old picker, and against messages in another order, films sorted by year, a trim-only
-          minimum, seven films, a numeric year, a missing title or poster, the first row always chosen, recovery only
-          by clearing and the limit's message before "Searching…", restored after
+        - The picker's tests cover eight films in the endpoint's order, which no sort on their fields gives, each with
+          its title on screen, its own poster and the year as text; a later row chosen by keyboard and by pointer; the
+          normalized minimum; "Searching…" while an answer is held, waits for the network, or follows a quick return to
+          a limited text; and the limit's, failure and empty messages, each in its state and recovering as another
+          letter is typed. They failed against the old picker, and against messages in another order, films sorted by
+          any field, kept rows during a retry, a trim-only minimum, seven films, a numeric year, a missing title or
+          poster, the first row always chosen, recovery only by clearing and the limit's message before "Searching…",
+          restored after
 
     - [x] **2.2.b Move `MoviePicker` to the hook**
         - It calls `useMovieSuggestions`, shows the limit's message after "Searching…" and before the failure, and

@@ -175,7 +175,7 @@ it("hides the films immediately when the normalized text drops below two charact
   await waitForSearch(view);
   expect(view.result.current.items).toEqual(alienItems);
 
-  view.type(" \u0085A\u0085 ");
+  view.type(" \u0085A\u001f ");
   expect(view.result.current.items).toEqual([]);
   expect(view.result.current.isSearching).toBe(false);
   await advance(300);

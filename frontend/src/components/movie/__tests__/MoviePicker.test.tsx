@@ -29,21 +29,23 @@ function Probe() {
 }
 
 const endpoint = `${apiBaseUrl}/movies/suggestions`;
-const movies = ([
-  ["Alpha", 2024],
-  ["Alpine", 2023],
-  ["Albatross", 2017],
-  ["Alibi", 2021],
-  ["Alley", 2020],
-  ["Albatross Island", 2019],
-  ["Alchemy", 2025],
-  ["Almanac", 2018],
-] as const).map(([title, year], index) =>
+const movies = (
+  [
+    [8, "Alpha", 2024, "/poster-ko.jpg"],
+    [2, "Alpine", 2023, "/poster-ba.jpg"],
+    [6, "Albatross", 2017, "/poster-so.jpg"],
+    [1, "Alibi", 2021, "/poster-ta.jpg"],
+    [5, "Alley", 2020, "/poster-mi.jpg"],
+    [7, "Albatross Island", 2019, "/poster-ri.jpg"],
+    [3, "Alchemy", 2025, "/poster-la.jpg"],
+    [4, "Almanac", 2018, "/poster-ne.jpg"],
+  ] as const
+).map(([tmdb_id, title, year, poster_path]) =>
   createMockMovieSuggestion({
-    tmdb_id: index + 1,
+    tmdb_id,
     title,
     year,
-    poster_path: `/poster-${index + 1}.jpg`,
+    poster_path,
   }),
 );
 const searching = "Searching…";
@@ -60,7 +62,7 @@ it.each([
       tmdbId: 2,
       title: "Alpine",
       year: "2023",
-      posterPath: "/poster-2.jpg",
+      posterPath: "/poster-ba.jpg",
     },
   },
   {
@@ -69,7 +71,7 @@ it.each([
       tmdbId: 5,
       title: "Alley",
       year: "2020",
-      posterPath: "/poster-5.jpg",
+      posterPath: "/poster-mi.jpg",
     },
   },
 ])(
@@ -354,36 +356,54 @@ it("clears kept rows when an empty answer arrives for a related search", async (
 });
 
 it("retries the same failed text while keeping its related films hidden", async () => {
+  const held = gate();
+  const recovered = createMockMovieSuggestion({
+    tmdb_id: 9,
+    title: "Alphabet",
+    year: 2022,
+  });
   let reads = 0;
   server.use(
-    http.get(endpoint, ({ request }) => {
+    http.get(endpoint, async ({ request }) => {
       const query = new URL(request.url).searchParams.get("query");
-      if (query === "alp" && ++reads === 1) {
+      if (query !== "alp") return HttpResponse.json(movies);
+      if (++reads === 1) {
         return HttpResponse.json({ detail: "Unavailable" }, { status: 429 });
       }
-      return HttpResponse.json(movies);
+      await held.wait;
+      return HttpResponse.json([recovered]);
     }),
   );
   const user = userEvent.setup();
   render(<Probe />);
   const field = screen.getByRole("combobox", { name: "Film" });
-  await user.type(field, "al");
-  await screen.findByRole("option", { name: "Alpha 2024" });
-  await user.type(field, "p");
-  expect(await screen.findByText(limited)).toBeVisible();
-  expect(screen.queryAllByRole("option")).toHaveLength(0);
+  try {
+    await user.type(field, "al");
+    await screen.findByRole("option", { name: "Alpha 2024" });
+    await user.type(field, "p");
+    expect(await screen.findByText(limited)).toBeVisible();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
 
-  await user.clear(field);
-  await user.type(field, "al");
-  await screen.findByRole("option", { name: "Alpha 2024" });
-  await waitFor(() =>
-    expect(screen.queryByText(searching)).not.toBeInTheDocument(),
-  );
-  await user.type(field, "p");
-  expect(screen.getByText(searching)).toBeVisible();
-  expect(screen.queryAllByRole("option")).toHaveLength(0);
-  expect(
-    await screen.findByRole("option", { name: "Alpha 2024" }),
-  ).toBeVisible();
-  expect(reads).toBe(2);
+    await user.clear(field);
+    await user.type(field, "al");
+    await screen.findByRole("option", { name: "Alpha 2024" });
+    await waitFor(() =>
+      expect(screen.queryByText(searching)).not.toBeInTheDocument(),
+    );
+    await user.type(field, "p");
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    await waitFor(() => expect(reads).toBe(2));
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+
+    held.release();
+    expect(
+      await screen.findByRole("option", { name: "Alphabet 2022" }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(reads).toBe(2);
+  } finally {
+    held.release();
+  }
 });

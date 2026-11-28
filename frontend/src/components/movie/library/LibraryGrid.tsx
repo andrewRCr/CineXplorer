@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Box, Button, Spinner, Text } from "@chakra-ui/react";
+import { Box, Button, Heading, HStack, Spinner, Text } from "@chakra-ui/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { libraryPagesQuery } from "@/lib/queries";
@@ -22,6 +22,7 @@ import { useGridCardFocus } from "./useGridCardFocus";
 import { libraryColumnCount } from "./libraryGrid";
 
 export interface LibraryGridProps {
+  heading?: { title: string; sort: ReactNode; filters?: ReactNode };
   params: UserMoviesQueryParams;
   source: string;
   errorMessage: string;
@@ -32,6 +33,7 @@ export interface LibraryGridProps {
   waitForFirstLoad?: boolean;
 }
 export default function LibraryGrid({
+  heading,
   params,
   source,
   errorMessage,
@@ -56,6 +58,8 @@ export default function LibraryGrid({
       return true;
     });
   }, [query.data]);
+  const hasHeading = heading !== undefined;
+  const toolbar = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(1);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -71,8 +75,9 @@ export default function LibraryGrid({
     observer.observe(element);
     const above = aboveRef?.current;
     if (above) observer.observe(above);
+    if (toolbar.current) observer.observe(toolbar.current);
     return () => observer.disconnect();
-  }, [aboveRef, waitForFirstLoad]);
+  }, [aboveRef, waitForFirstLoad, hasHeading]);
   const rowCount = waitForFirstLoad ? 0 : Math.ceil(movies.length / columns);
   const firstError = query.isError && !query.data;
   const virtualizer = useMeasuredLibrary({
@@ -111,9 +116,9 @@ export default function LibraryGrid({
     }, 150);
     return () => clearTimeout(timer);
   }, [hasNextPage, isFetching, isError, fetchNextPage, lastVisible, rowCount]);
-  if (waitForFirstLoad) return <Box ref={container} />;
-  return (
-    <Box ref={container}>
+  const total = query.data?.pages[0]?.total_results;
+  const content = (
+    <>
       {query.isLoading && (
         <Box role="status" aria-label="Loading films">
           <GridSkeletonLoader />
@@ -203,6 +208,34 @@ export default function LibraryGrid({
           </Button>
         </Box>
       )}
-    </Box>
+    </>
+  );
+  return (
+    <>
+      {heading && (
+        <HStack ref={toolbar} gap={{ base: 1, sm: 2 }} mb={4} minH="9">
+          <HStack
+            alignItems="baseline"
+            gap={{ base: 1, sm: 2 }}
+            flexShrink={0}
+            whiteSpace="nowrap"
+          >
+            <Heading as="h2" size="md">
+              {heading.title}
+            </Heading>
+            {total !== undefined && (
+              <Text color="on-muted" fontSize="sm">
+                {total} {total === 1 ? "film" : "films"}
+              </Text>
+            )}
+          </HStack>
+          <HStack minW={0} ms="auto" gap={{ base: 1, sm: 2 }}>
+            {heading.filters}
+            {heading.sort}
+          </HStack>
+        </HStack>
+      )}
+      <Box ref={container}>{!waitForFirstLoad && content}</Box>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { Box, Button, Flex, HStack, Text } from "@chakra-ui/react";
+import { Box, Button, HStack, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import { TextLink } from "@/components/common";
 import LibraryGrid, {
@@ -45,30 +45,39 @@ export default function LibraryFilms({
       tabIndex={-1}
       scrollMarginTop="var(--chakra-sizes-layout-navbar)"
     >
-      <Flex gap={2} mb={4} flexWrap="wrap" alignItems="center">
-        <Button
-          variant="subtle"
-          selected={liked}
-          aria-pressed={liked}
-          onClick={() => toggle("liked", !liked)}
-        >
-          Liked
-        </Button>
-        <Button
-          variant="subtle"
-          selected={rated}
-          aria-pressed={rated}
-          onClick={() => toggle("rated", !rated)}
-        >
-          Rated
-        </Button>
-        <LibrarySortSelect
-          options={filmSorts}
-          value={value}
-          onChange={onChange}
-        />
-      </Flex>
       <LibraryGrid
+        heading={{
+          title: "Watched",
+          filters: (
+            <>
+              <Button
+                variant="subtle"
+                size="sm"
+                selected={liked}
+                aria-pressed={liked}
+                onClick={() => toggle("liked", !liked)}
+              >
+                Liked
+              </Button>
+              <Button
+                variant="subtle"
+                size="sm"
+                selected={rated}
+                aria-pressed={rated}
+                onClick={() => toggle("rated", !rated)}
+              >
+                Rated
+              </Button>
+            </>
+          ),
+          sort: (
+            <LibrarySortSelect
+              options={filmSorts}
+              value={value}
+              onChange={onChange}
+            />
+          ),
+        }}
         params={{
           watched: true,
           liked: liked || undefined,

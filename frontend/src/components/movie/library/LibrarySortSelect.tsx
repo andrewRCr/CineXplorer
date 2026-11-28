@@ -25,30 +25,38 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
   return (
     <Select.Root
       collection={collection}
+      positioning={{ placement: "bottom-end" }}
       value={[value]}
       display="flex"
       flexDirection="row"
       alignItems="center"
       gap={2}
       w="auto"
+      minW={0}
       onValueChange={({ value: values }) => {
         if (values[0]) onChange(values[0]);
       }}
     >
-      <Select.Label color="on-muted" fontSize="sm">
+      <Select.Label
+        color="on-muted"
+        fontSize="sm"
+        srOnly={{ base: true, md: false }}
+        whiteSpace="nowrap"
+      >
         Sort by
       </Select.Label>
       <Select.Trigger
         {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
         css={BROWSE_SELECT_TRIGGER_CSS}
-        w="210px"
+        w="52"
+        minW="12"
         borderRadius="sm"
       >
-        <Select.ValueText />
-        <Select.Indicator />
+        <Select.ValueText truncate />
+        <Select.Indicator flexShrink={0} />
       </Select.Trigger>
       <Select.Positioner>
-        <Select.Content>
+        <Select.Content minW="52">
           {collection.items.map((item) => (
             <Select.Item key={item.value} item={item}>
               {item.label}

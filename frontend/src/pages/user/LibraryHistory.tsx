@@ -18,6 +18,7 @@ import { historyTimeline } from "@/components/movie/library/historyTimeline";
 import HistoryChangesRow from "@/components/movie/library/HistoryChangesRow";
 import HistoryEntryRow from "@/components/movie/library/HistoryEntryRow";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
+import { FilmPageHeading } from "./FilmPageHeading";
 
 export default function LibraryHistory() {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -98,9 +99,7 @@ export default function LibraryHistory() {
   );
   return (
     <Box py={4}>
-      <Heading as="h1" mb={4} tabIndex={-1} ref={heading}>
-        History
-      </Heading>
+      <FilmPageHeading ref={heading}>History</FilmPageHeading>
       <Box as="section" aria-label="History" ref={container}>
         {query.isLoading && (
           <Box role="status" aria-label="Loading history">

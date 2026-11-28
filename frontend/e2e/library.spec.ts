@@ -115,7 +115,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await banner.getByRole("link", { name: "Watchlist", exact: true }).click();
     await expect(page).toHaveURL(new URL("/watchlist", target.baseURL).href);
     await expect(
-        page.getByRole("heading", { level: 1, name: "Watchlist", exact: true }),
+        page.getByRole("heading", { level: 2, name: "Later", exact: true }),
     ).toBeVisible();
     await expect(
         page.getByRole("link", { name: firstTitle, exact: true }).first(),
@@ -124,7 +124,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await banner.getByRole("link", { name: "Library", exact: true }).click();
     await expect(page).toHaveURL(new URL("/library", target.baseURL).href);
     await expect(
-        page.getByRole("heading", { level: 1, name: "Library", exact: true }),
+        page.getByRole("heading", { level: 2, name: "Watched", exact: true }),
     ).toBeVisible();
     await expect(
         page.getByRole("link", { name: secondTitle, exact: true }).first(),

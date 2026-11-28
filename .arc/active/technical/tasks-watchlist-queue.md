@@ -836,17 +836,30 @@ pages and Home.
         - Arrange closing with one film left, its button gone, sends focus to the list's add button: 5.3's
         - Checks: the whole frontend suite (3,842); `library`, `list-order` and `card-layout` in Chromium
 
-- [ ] **4.7 The two pages' headers line up — R42**
+- [x] **4.7 The two pages' headers line up — R42**
 
     **Goal:** Going between the Watchlist and the Library moves neither the header, the row nor the grid.
 
-    - [ ] **4.7.a Write the tests for the three pages at `lg` and below**
-        - Test: one `h1` each, for screen readers only at `lg` and up; the list's `h2` with "Arrange"; the grid's `h2`
-          ("Later", "Watched") on its sort line with its read's number of films, filters on and off
-        - Expect tests to FAIL initially
+    - [x] **4.7.a Write the tests for the three pages at `lg` and below**
+        - `FilmPageHeadings.test.tsx` (9 cases): one `h1` each, for screen readers only at `lg` and up; the list's `h2`
+          with "Arrange"; the grid's `h2` ("Later", "Watched") on its sort line, shown from the start, with its read's
+          count ("1 film", "{n} films") once the read answers, filters on and off, unchanged when a film leaves
+          Favorites. Each "doesn't happen" case seen to fail against a narrow break, restored after
+        - `library.spec.ts` reads the visible "Later" and "Watched" headings
 
-    - [ ] **4.7.b Build the headers, then run the tests and `library.spec.ts` - should now PASS**
-        - `total_results` is the count. Headings keep their order, and 5.3 adds the add button's place
+    - [x] **4.7.b Build the headers, then run the tests and `library.spec.ts` - should now PASS**
+        - `FilmPageHeading` (Watchlist, Library, History) is clipped at `lg` and up. The list's `h2` takes the `h1`'s
+          size there, in a header of fixed height with or without "Arrange"
+        - `LibraryGrid` takes an optional `heading` (title, filters, sort) and draws its toolbar, which it measures; the
+          count is the first page's `total_results`. The Library's filter buttons are small, and "Sort by" is for
+          screen readers below `md`, so the line fits a phone
+        - Checked in Chromium on desktop-wsl with a one-off spec (one film in each list and grid): the list's heading,
+          the grid's heading and the first card fell 2 to 12px apart between the pages, from the toolbar's height (the
+          Library's filters; its heading wrapping at 390px). This session gave the toolbar a minimum height and kept
+          its heading on one line; then all matched at 1280px and 390px. The spec is kept outside the repository, to
+          rerun when the header changes (4.8, 5.3)
+        - Checks: the whole frontend suite (3,851, the builder's); the page and library tests after the fix (228);
+          `library`, `phone-width` and `list-order` in Chromium
 
 - [ ] **4.8 An empty list, an empty page and a fully ranked watchlist each say so — R29, R43, R44**
 

@@ -209,8 +209,8 @@ export function OrderedMovieRow({
   });
   return (
     <Box as="section" aria-labelledby={headingId}>
-      <HStack mb={3}>
-        <Heading as="h2" id={headingId}>
+      <HStack mb={3} minH="8">
+        <Heading as="h2" size={{ base: "lg", lg: "xl" }} id={headingId}>
           {title}
         </Heading>
         {headerAction}

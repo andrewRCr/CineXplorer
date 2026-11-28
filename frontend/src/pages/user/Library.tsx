@@ -1,8 +1,9 @@
 import { useRef } from "react";
-import { Box, Heading } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
 import { OrderedMovieListSection } from "@/components/movie/library/OrderedMovieListSection";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
+import { FilmPageHeading } from "./FilmPageHeading";
 import LibraryFilms from "./LibraryFilms";
 
 const filmsId = "library-films";
@@ -16,9 +17,7 @@ export default function Library() {
   return (
     <Box py={4}>
       <Box ref={aboveRef}>
-        <Heading as="h1" mb={4} tabIndex={-1} ref={heading}>
-          Library
-        </Heading>
+        <FilmPageHeading ref={heading}>Library</FilmPageHeading>
         {authenticated && (
           <OrderedMovieListSection
             list="favorites"

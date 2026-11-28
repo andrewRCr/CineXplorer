@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Box, Heading, Text } from "@chakra-ui/react";
+import { Box, Text } from "@chakra-ui/react";
 import { TextLink } from "@/components/common";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import LibraryGrid from "@/components/movie/library/LibraryGrid";
@@ -9,6 +9,7 @@ import { watchlistSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
+import { FilmPageHeading } from "./FilmPageHeading";
 
 const joinNextUp = { kind: "join-next-up" } satisfies MovieCardListControl;
 const poolId = "watchlist-pool";
@@ -21,9 +22,7 @@ export default function Watchlist() {
   return (
     <Box py={4}>
       <Box ref={aboveRef}>
-        <Heading as="h1" mb={4}>
-          Watchlist
-        </Heading>
+        <FilmPageHeading>Watchlist</FilmPageHeading>
         {authenticated && (
           <OrderedMovieListSection
             list="next_up"
@@ -34,13 +33,6 @@ export default function Watchlist() {
             skipLabel="Skip to the rest of your watchlist"
           />
         )}
-        <Box pb={4}>
-          <LibrarySortSelect
-            options={watchlistSorts}
-            value={value}
-            onChange={onChange}
-          />
-        </Box>
       </Box>
       <Box
         as="section"
@@ -50,6 +42,16 @@ export default function Watchlist() {
         scrollMarginTop="var(--chakra-sizes-layout-navbar)"
       >
         <LibraryGrid
+          heading={{
+            title: "Later",
+            sort: (
+              <LibrarySortSelect
+                options={watchlistSorts}
+                value={value}
+                onChange={onChange}
+              />
+            ),
+          }}
           params={{ watchlist: true, next_up: false, sort, direction }}
           source="watchlist"
           listControl={joinNextUp}

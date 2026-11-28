@@ -231,7 +231,8 @@ from `GET /movies/suggestions`.
           letter is typed. They failed against the old picker, and against messages in another order, films sorted by
           any field, kept rows during a retry, a trim-only minimum, seven films, a numeric year, a missing title or
           poster, the first row always chosen, recovery only by clearing and the limit's message before "Searching…",
-          restored after
+          restored after. Later split by behavior, the test bodies unchanged: `MoviePicker.test.tsx` (115 lines) and
+          `MoviePicker.requests.test.tsx` (270), with shared fixtures in `MoviePicker.helpers.tsx`
 
     - [x] **2.2.b Move `MoviePicker` to the hook**
         - It calls `useMovieSuggestions`, shows the limit's message after "Searching…" and before the failure, and

@@ -25,6 +25,10 @@ ADR-026 kept it to small caches. TMDB's terms allow its content to be cached for
   limits it.
 - **One small endpoint with a server cache and a limit (chosen).**
 
+The bar's field needs a list under it, and the installed combobox (Zag through Chakra) focuses its field and moves the
+caret to the end each time it opens, with no setting to stop it. A list that opens after a pause would move the caret
+of a visitor editing the middle of a title, and pull back one who had left the field.
+
 ## Decision
 
 We will answer a partly typed title from `GET /movies/suggestions?query=`, a public route that returns at most eight
@@ -52,18 +56,21 @@ films (TMDB ID, title, year and poster path, none null), and feed both fields fr
   last change to the normalized text, from two characters. A text read in the last five minutes is answered from the
   browser. It doesn't retry or show the server-error toast, and renews an expired sign-in as any read does. Until a
   text's own films arrive it keeps the films of the last text the field had an answer for, when one text begins with
-  the other; a text whose latest completed read failed has none until a read of it succeeds. Fields share reads
+  the other. A text whose latest completed read failed has none while the browser keeps that read, 30 minutes after
+  its last use; after that, films a field kept for it can show until a new read of it answers. Fields share reads
   through the query cache, so a field follows the text it last asked for until its next pause ends. It returns the
   films, whether it is searching, whether the read failed, and whether the failure was the limit.
 - **The picker** shows the hook's films with its own searching, limit, failure and empty messages.
 - **The bar's field** becomes a combobox with a list of its own under it, at every width, built without a combobox
   component. The list is open while the visitor wants it (typing, or an arrow key while there are films) and the hook
-  has a film; Escape, choosing, searching, leaving the field before it opens, and once open focus moving elsewhere or a
-  press outside the form end that. It never moves the focus or the caret. Keys, a moving mouse and touch highlight a
-  row, and the highlight belongs to its film. Choosing a film clears the field and opens the film's page with the
-  search's text, so "Back to Results" returns to it; the last row searches as Enter does. The list is a listbox named
-  "Suggestions" that announces how many films it shows, sits under its field inside its own form, and uses semantic
-  tokens. The phone bar leaves an Escape the list handled, or one an input method is composing, to the list.
+  has a film. Escape, choosing, searching, leaving the field before the list opens, and, once it has opened, focus
+  moving to another element or a press outside the form end that; dismissing a phone's keyboard or switching windows
+  with it open doesn't. It never moves the focus or the caret. The arrow keys and a moving mouse highlight a row, touch
+  never does, and the highlight belongs to its film. A click or tap chooses its row. Choosing a film clears the field
+  and opens the film's page with the search's text, so "Back to Results" returns to it; the last row searches as Enter
+  does. The list is a listbox named "Suggestions" that announces how many films it shows, sits under its field inside
+  its own form, and uses semantic tokens. The phone bar leaves an Escape the list handled, or one an input method is
+  composing, to the list.
 
 This extends ADR-043's counter and ADR-044's search field, and replaces neither. It supersedes ADR-026's "Redis keeps
 small caches only": an entry is eight films for one text, about a kilobyte, and lasts an hour. What a full Redis

@@ -271,18 +271,24 @@ _Mode:_ `slice` — closes on a film found and opened from the bar at desktop an
 
 _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
 
-- [ ] **3.1 One part draws a film's row in both lists — D9**
+- [x] **3.1 One part draws a film's row in both lists — D9**
 
     **Goal:** The picker's rows and the bar's rows show the same poster, title and year, and look the same.
 
-    - [ ] **3.1.a Take the row out of `MoviePicker`**
+    - [x] **3.1.a Take the row out of `MoviePicker`**
         - The small poster or its placeholder, the title and the year become one part the picker's items and the bar's
           list both use. The option's name is still title and year
         - The part uses none of the combobox's slots, which can't render outside one: `ItemText` and `ItemIndicator`
           stay in `MoviePicker`
         - A move with no behavior change; `MoviePicker`'s tests pass unedited
+        - `MovieSuggestionRow` (`components/movie/`) draws them; the picker renders it inside `ItemText`, and its
+          twelve tests passed unedited
 
-    - [ ] **3.1.b Render the part once outside a combobox, and run the picker's tests - should PASS**
+    - [x] **3.1.b Render the part once outside a combobox, and run the picker's tests - should PASS**
+        - `MovieSuggestionRow.test.tsx` renders the part alone, with a poster and with the placeholder. It failed
+          against an empty part, the part using `ItemText` (Chakra's missing-context error) and one without the
+          placeholder; the picker's tests failed against a title-only name. The two files, the related runs, lint
+          and type-check passed
 
 - [ ] **3.2 Typing opens a list of films under the field, and it closes as D8 says — D8, D11**
 

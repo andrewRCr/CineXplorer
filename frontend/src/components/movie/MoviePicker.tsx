@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Combobox, Image, Text, createListCollection } from "@chakra-ui/react";
+import { Combobox, Text, createListCollection } from "@chakra-ui/react";
 import { LuCheck } from "react-icons/lu";
 import {
   normalizeMovieSuggestionText,
   useMovieSuggestions,
 } from "@/hooks/movie/useMovieSuggestions";
 import type { MoviePickerItem } from "@/types/movie";
+import { MovieSuggestionRow } from "./MovieSuggestionRow";
 
 export function MoviePicker({
   onSelect,
@@ -74,15 +75,8 @@ export function MoviePicker({
               item={item}
               aria-label={`${item.title} ${item.year}`}
             >
-              <Image
-                src={`https://image.tmdb.org/t/p/w92${item.posterPath}`}
-                alt=""
-                w="8"
-                h="12"
-                objectFit="cover"
-              />
               <Combobox.ItemText>
-                {item.title} <Text as="span">{item.year}</Text>
+                <MovieSuggestionRow film={item} />
               </Combobox.ItemText>
               <Combobox.ItemIndicator>
                 <LuCheck role="img" aria-label="Selected" />

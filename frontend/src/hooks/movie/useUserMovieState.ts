@@ -121,7 +121,12 @@ export const saveMutationOptions = (
                 "user_on_watchlist" in variables.changes
                     ? "Failed to update watchlist"
                     : "Failed to save changes";
-            if (variables.undo) {
+            const conflict = getErrorStatus(error) === 409;
+            const message = getErrorMessage(error);
+            // A film with logged viewings stays watched; retrying can't change that.
+            const refusedUnmark =
+                conflict && variables.changes.user_watched === false;
+            if (variables.undo && !refusedUnmark) {
                 toaster.error({
                     id: createSaveToastId(),
                     title,
@@ -142,8 +147,6 @@ export const saveMutationOptions = (
                 });
                 return;
             }
-            const conflict = getErrorStatus(error) === 409;
-            const message = getErrorMessage(error);
             const fullList = conflict
                 ? ["Next Up", "Favorites"].find((name) =>
                       message.startsWith(`${name} holds up to `),
@@ -157,8 +160,6 @@ export const saveMutationOptions = (
                 });
                 return;
             }
-            const refusedUnmark =
-                conflict && variables.changes.user_watched === false;
             toaster.error({
                 id: createSaveToastId(),
                 title: refusedUnmark ? "Couldn't change Watched" : title,

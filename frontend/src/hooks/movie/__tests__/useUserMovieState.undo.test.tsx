@@ -139,3 +139,45 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
     if (exit !== "retrying") expect(requests).toEqual([remove, restore]);
   },
 );
+
+const unwatched = createMockUserMovieData({ user_on_watchlist: true });
+const watched = { ...unwatched, user_watched: true, user_on_watchlist: false };
+
+function WatchedControl() {
+  const { save } = useUserMovieState(1, unwatched);
+  return (
+    <>
+      <button onClick={() => save({ user_watched: true })}>Mark watched</button>
+      <Toaster />
+    </>
+  );
+}
+
+it("a restore refused because the film must stay watched says why, without a retry", async () => {
+  const requests: unknown[] = [];
+  const refusal = "A film with logged viewings stays watched.";
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
+      requests.push(await request.json());
+      if (requests.length === 1)
+        return HttpResponse.json(mockMovieSave(watched, unwatched));
+      return HttpResponse.json({ detail: refusal }, { status: 409 });
+    }),
+  );
+  const user = userEvent.setup();
+  render(<WatchedControl />);
+  await user.click(screen.getByRole("button", { name: "Mark watched" }));
+  const saved = await screen.findByRole("status", {
+    name: "Marked as watched",
+  });
+  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  const refused = await screen.findByRole("status", {
+    name: "Couldn't change Watched",
+  });
+  expect(refused).toHaveTextContent(refusal);
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toMatchObject({ user_watched: false, undo: true });
+  expect(
+    within(refused).queryByRole("button", { name: "Try again" }),
+  ).not.toBeInTheDocument();
+});

@@ -548,24 +548,35 @@ in Chromium and in WebKit.
 
     **Goal:** The row and Arrange are known to stay within R38's limits before anything else is built on them.
 
-    - [ ] **3.6.a Measure a production build**
-        - A one-off Playwright script, not committed, against `npm run build`'s output, which it serves itself with
-          `vite preview` where its browser runs. It answers the API itself, with 100 films in the list, and in Chromium
-          slows the CPU 4 times over CDP
-        - Record in this task, with the machine and the build's commit: the row's first draw, from the list's response
-          being released, with the page's code loaded and the visitor signed in, to the second animation frame after
-          its last card is in the page; Arrange's, from the click on "Arrange" to the second frame after its 100th
-          item; a move in each, from Enter in a number field to the first frame showing the new order; and the 95th
-          percentile of frame intervals over a two-second drag in each that edge-scrolls
-        - The script also drags a film past the row's edge, and Arrange's, to a place first out of view, and checks the
-          position its move sends. That check needs no slowdown, so it runs in WebKit too (3.8.b)
-        - Within 200 ms, 200 ms and 50 ms, 3.6.b is marked `[~]` with the figures
-        - The script is kept, outside the repository, until verification, which may run it again (6.1) with these same
-          boundaries
+    - [x] **3.6.a Measure a production build**
+        - A one-off Playwright script, not committed, against `npm run build`'s output for `0e3f548a`, built and served
+          with `vite preview` on the runner, the app pointed at the preview's origin. It answers the API itself with
+          100 films in Next Up, signs the visitor in through stored tokens, and slows Chromium's CPU 4 times over CDP.
+          Each figure is the worst of 3 runs in fresh contexts, a rule fixed before any figure was seen
+        - Machine: desktop-wsl (Intel Core i9-12900K, 24 threads, 16 GB, WSL2), the CineXplorer timing machine, run
+          `defd5e51` through the browser check's route, which also stood up its own idle test stack beside it. No other
+          run on desktop-wsl overlapped it, and the pool showed it free before and after. Chromium 156.0.8078.4's
+          headless shell; its full build didn't start under WSL
+        - The figures, all over:
+
+          | Figure                               | Limit  | Runs (ms)           | Worst    |
+          | ------------------------------------ | ------ | ------------------- | -------- |
+          | Row's first draw                     | 200 ms | 1,375, 1,420, 1,463 | 1,463 ms |
+          | Arrange's first draw                 | 200 ms | 637, 762, 674       | 762 ms   |
+          | Row, a move by number to its frame   | 200 ms | 559, 518, 507       | 559 ms   |
+          | Arrange, a move by number            | 200 ms | 637, 696, 643       | 696 ms   |
+          | Row's drag, frame intervals' p95     | 50 ms  | 50.1, 50.0, 49.9    | 50.1 ms  |
+          | Arrange's drag, frame intervals' p95 | 50 ms  | 150.0, 183.2, 150.0 | 183.2 ms |
+
+        - The position check, unslowed in Chromium: a film dragged past the row's edge to place 9 (6 in view) and past
+          Arrange's to place 15 (9 in view) sent that place in one move and showed there after. WebKit's is 3.8.b's
+        - The script is kept outside the repository for 6.1
 
     - [ ] **3.6.b If a figure is over, show only posters out of view, and measure again**
         - Cards out of view keep their size and their place in the tab order, and a drag passes over them; with a test
           that a card in view has its controls and one out of view doesn't until it comes into view or takes focus
+        - In Arrange, a row out of view keeps its poster, title and number; its remove button and handle return when it
+          comes into view or its number takes focus (PRD amendment, 2026-11-27)
         - If a figure is still over, stop: D17 settles nothing further, so it goes back to the PRD
 
 - [ ] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**

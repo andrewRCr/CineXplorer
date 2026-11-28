@@ -326,7 +326,9 @@ with `sortable` is the fallback; any other failure is corrected where it is.
 **R38. A hundred cards, measured first.** Before anything else is built on the row, a row of 100 films and its Arrange
 are measured in a production build in Chromium with the CPU slowed 4 times. It is slow if the first draw of either, or
 a move until its next frame, takes over 200 ms, or if a drag's frames take over 50 ms at the 95th percentile. If it is
-slow, films out of view show only their poster, and it is measured again.
+slow, films out of view show only their poster, and it is measured again. A card in the row keeps its poster's link, so
+its place in the tab order; an Arrange row, whose poster has no link, keeps its poster, title and number. Either gets its
+other controls back when any part of it comes into view, or when it takes focus.
 
 ### The picker
 
@@ -703,3 +705,8 @@ None.
   admin's log naming accounts that still exist (Owner). A third case, a film leaving both lists while another of the
   account's films changes between its two counts, was fixed instead: `apply_list_leaves` counts both in one
   statement. _ADR:_ `none`, it settles no design.
+- **2026-11-27, Arrange out of view (R38):** 100 cards measured slow on every figure, so films out of view show only
+  their poster. A card in the row keeps its poster's link, and with it its place in the tab order, but an Arrange row's
+  poster has no link. Out of view, an Arrange row keeps its poster, title and number, so Tab reaches every film in the
+  same order, and its remove button and handle return when it comes into view or its number takes focus (Owner). _ADR:_
+  `none`, tactical, as D17.

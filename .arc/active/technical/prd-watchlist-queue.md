@@ -324,14 +324,14 @@ iPhone's. CI and `stack-check.mjs` stay on Chromium alone (ADR-039). If dragging
 with `sortable` is the fallback; any other failure is corrected where it is.
 
 **R38. A hundred cards, measured first.** Before anything else is built on the row, a row of 100 films and its Arrange
-are measured in a production build in Chromium with the CPU slowed 4 times. It is slow if the first draw of either, or
-a move until its next frame, takes over 200 ms, or if a drag's frames take over 50 ms at the 95th percentile. If it is
-slow, films out of view show only their poster, and it is measured again. A card in the row keeps its poster's link, so
-its place in the tab order; an Arrange row, whose poster has no link, keeps its poster, title and number. Either gets its
-other controls back when any part of it comes into view, or when it takes focus. If it is still slow, render work that
-changes no behavior follows (films out of view not drawn again by a drag or a move, a poster-only film without the
-card's own data, a cheaper first draw), and it is measured again with the same limits. A figure still over then has
-its limit set by the Owner from that measurement.
+are measured in a production build in Chromium with the CPU slowed 4 times, on desktop-wsl, CineXplorer's timing
+machine. It is slow if the first draw of either takes over 400 ms, a move until its next frame over 200 ms, or a drag's
+frames over 50 ms at the 95th percentile. Films out of view show only their poster: a card in the row keeps its
+poster's link, so its place in the tab order; an Arrange row, whose poster has no link, keeps its poster, title and
+number. Either gets its other controls back when any part of it comes into view, or when it takes focus. Render work
+that changes no behavior keeps films out of view from being drawn again by a drag or a move, a poster-only film from
+running the card's own data, and the first draw cheap. A figure measured over its limit after that work has its limit
+set by the Owner from the measurement, as the first draw's was.
 
 ### The picker
 
@@ -717,3 +717,8 @@ None.
   build at 16 films put the drags and the row's move under their limits, so their excess lies in the films out of view,
   but both first draws and Arrange's move were over even there. Render work that changes no behavior follows, measured
   with the same limits; a figure still over gets its limit from the Owner (Owner). _ADR:_ `none`, tactical.
+- **2026-11-27, the first draw's limit (R38):** after the render work, measured on desktop-wsl, the moves and drags
+  passed (moves 170 and 188 ms, drags 16.8 ms at the 95th percentile), and the first draws read 323 ms for the row and
+  364 ms for Arrange, 205 and 234 ms at 16 films. The Owner set a first draw's limit at 400 ms, leaving room for
+  run-to-run variance, and R38 now states its machine, its limits and its remedies as they stand (Owner). _ADR:_
+  `none`, tactical.

@@ -544,7 +544,7 @@ in Chromium and in WebKit.
         - The whole frontend suite passed (149 files). ESLint, Prettier and the type-check clean. `library.spec.ts`
           passed in Chromium; Arrange in a real browser is 3.8's
 
-- [ ] **3.6 A hundred cards are measured, and corrected if they are slow — R38**
+- [x] **3.6 A hundred cards are measured, and corrected if they are slow — R38**
 
     **Goal:** The row and Arrange are known to stay within R38's limits before anything else is built on them.
 
@@ -605,7 +605,7 @@ in Chromium and in WebKit.
         - Still over, so it goes back to the PRD: the posters cut the row's first draw by nearly two thirds, but every
           film still mounts its card or row and its own data hooks, and a drag or move draws the whole list again
 
-    - [ ] **3.6.c If a figure is still over, make render work that changes no behavior, and measure again**
+    - [x] **3.6.c If a figure is still over, make render work that changes no behavior, and measure again**
         - A drag's preview writes its transforms to the dragged film and the neighbours it passes, drawing no film
           again; a move by number draws only the films whose place changed; `MovieCard` mounts the film's data and
           save only with its details, keeping one poster link across the switch; each list's first draw measures
@@ -618,8 +618,21 @@ in Chromium and in WebKit.
           shape; no assertion changed
         - Checks: the whole frontend suite, 3,758 passed. ESLint, Prettier and the type-check clean. `card-layout`,
           `library`, `phone-width` and `browse` passed in Chromium
-        - Measured again the same way, with 16 films beside 100; a figure still over goes to the Owner, who sets its
-          limit from that measurement (PRD amendment, 2026-11-27)
+        - Measured again on desktop-wsl (run `f271e1cc`, `83faf12e`, the headless shell, worst of 3 at 4x), with
+          search-suggestions holding its checks there for the run; two earlier tries overlapped its browser checks and
+          weren't counted. The moves and drags passed; the first draws, 323 and 364 ms, were over 200 ms, so the Owner
+          set a first draw's limit at 400 ms from this measurement (PRD amendment, 2026-11-27). Within every limit:
+
+          | Figure                               | Limit  | 16 films | 100 films, runs (ms) | Worst   |
+          | ------------------------------------ | ------ | -------- | -------------------- | ------- |
+          | Row's first draw                     | 400 ms | 205      | 323, 315, 313        | 323 ms  |
+          | Arrange's first draw                 | 400 ms | 234      | 347, 364, 362        | 364 ms  |
+          | Row, a move by number to its frame   | 200 ms | 157      | 143, 165, 170        | 170 ms  |
+          | Arrange, a move by number            | 200 ms | 144      | 170, 173, 188        | 188 ms  |
+          | Row's drag, frame intervals' p95     | 50 ms  | 16.8     | 16.8, 16.8, 16.7     | 16.8 ms |
+          | Arrange's drag, frame intervals' p95 | 50 ms  | 16.8     | 16.7, 16.7, 16.7     | 16.7 ms |
+
+        - The position check passed again: past the row's edge to place 9 (6 in view), past Arrange's to 14 (9 in view)
 
 - [ ] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**
 

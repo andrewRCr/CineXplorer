@@ -254,6 +254,47 @@ it("keeps a peer's failed text empty while the field retries it", async () => {
   }
 });
 
+it("keeps both fields searching with no films while another read of a failed text is pending", async () => {
+  const held = gate();
+  let alienReads = 0;
+  const texts = watchRequests(async (text) => {
+    if (text === "ali") return HttpResponse.json([ali]);
+    if (++alienReads === 1) return refuse(429);
+    await held.wait;
+    return HttpResponse.json([alien]);
+  });
+  const wrapper = appQueryClient();
+  const first = field("ali", wrapper);
+  try {
+    await advance(300);
+    await waitForSearch(first);
+    expect(first.result.current.items).toEqual(aliItems);
+    first.type("alien");
+    await advance(300);
+    await waitForSearch(first);
+    expect(first.result.current.isLimited).toBe(true);
+    expect(first.result.current.items).toEqual([]);
+
+    const second = field("alien", wrapper);
+    await advance(300);
+    await waitForRequests(texts, ["ali", "alien", "alien"]);
+    for (const view of [first, second]) {
+      expect(view.result.current.isSearching).toBe(true);
+      expect(view.result.current.items).toEqual([]);
+    }
+
+    held.release();
+    await waitForSearch(first);
+    await waitForSearch(second);
+    for (const view of [first, second]) {
+      expect(view.result.current.items).toEqual(alienItems);
+      expect(view.result.current.isError).toBe(false);
+    }
+  } finally {
+    held.release();
+  }
+});
+
 it.each([
   { when: "just before", offset: -1000, kept: [] },
   { when: "just after", offset: 1000, kept: alienItems },
@@ -276,6 +317,8 @@ it.each([
       await waitForSearch(visitor);
       expect(visitor.result.current.isLimited).toBe(true);
       expect(visitor.result.current.items).toEqual([]);
+      // Staying on the failed text puts its last use well after the failure.
+      await advance(60 * 1000);
       visitor.type("");
       await advance(300);
       await advance(30 * 60 * 1000 + offset);

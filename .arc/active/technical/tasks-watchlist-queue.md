@@ -634,24 +634,28 @@ in Chromium and in WebKit.
 
         - The position check passed again: past the row's edge to place 9 (6 in view), past Arrange's to 14 (9 in view)
 
-- [ ] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**
+- [x] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**
 
     **Goal:** Next Up and the pool appear together, the grid's rows stay where they belong, and a failed read never
     hides the films that did load.
 
-    - [ ] **3.7.a Write the tests in `Watchlist.test.tsx`, `LibraryGrid.test.tsx` and `LibraryScrollReturn.test.tsx`**
-        - Test: on a first load the grid doesn't show before the list's read settles. With the list answered first,
-          the row shows above the grid's loading view; with the grid answered first, it waits. A row that arrives,
-          grows or goes is measured by the grid, and a saved scroll position is restored with a row above
-        - Test: a first read of the list that fails shows "Couldn't load Next Up." and Retry in the row's place, with
-          the grid as it is; a later one keeps the films with the two. A grid that fails shows its own message, with
-          the row as it is
-        - Expect tests to FAIL initially
+    - [x] **3.7.a Write the tests in `Watchlist.test.tsx`, `LibraryGrid.test.tsx` and `LibraryScrollReturn.test.tsx`**
+        - The row above the grid's loading view when the list answers first; an answered pool held until the list's
+          first read settles; a first failure in the row's place, the pool shown through Retry; a later failure beside
+          the ranked films, both sets kept during the refetch; the grid's rows following a section above that arrives,
+          grows or goes; a saved scroll position and its rows restored when Next Up finishes after a return
+        - Seen failing first (8), and against narrow breaks (no first-load gate; a gate on every fetch, which blanked the
+          pool on Retry and on a later refetch; ranked films hidden on an error), restored after
 
-    - [ ] **3.7.b Join the two, then run the tests - should now PASS**
-        - `LibraryGrid` observes the section above it as well as itself. Its first load waits on a prop, so a later
-          refetch of the list never blanks it. Retry is 3.1's
-        - Check with `stack-check`: `library.spec.ts` and `tracking-journey.spec.ts`
+    - [x] **3.7.b Join the two, then run the tests - should now PASS**
+        - `LibraryGrid` takes `waitForFirstLoad` (the grid's first display and scroll restoration wait while it is true;
+          its read starts at once) and `aboveRef`, observing the block above it with its own size. The Watchlist holds
+          its header, Next Up and the sort control in that block, and waits while sign-in resolves or until Next Up's
+          first read has settled (`useOrderedMovieList` gains `enabled` and `isFetched`)
+        - A first failure shows "Couldn't load Next Up." and Retry in a section named Next Up; a later one, below the
+          row's posters through its new `feedback` slot. Arrange keeps its own. The Library and History are unchanged
+        - Checks: the whole frontend suite, 3,766 passed. ESLint, Prettier and the type-check clean. `library.spec.ts`,
+          `tracking-journey.spec.ts` and `phone-width.spec.ts` passed in Chromium
 
 - [ ] **3.8 Check ordering in Chromium and in WebKit — R36, R37, R51**
 

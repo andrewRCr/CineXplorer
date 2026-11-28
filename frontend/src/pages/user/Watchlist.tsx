@@ -13,20 +13,25 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
 
-function WatchlistNextUp() {
-  const read = useOrderedMovieList("next_up");
+function WatchlistNextUp({
+  read,
+}: {
+  read: ReturnType<typeof useOrderedMovieList>;
+}) {
   const films = read.data?.results ?? [];
   const [arranging, setArranging] = useState(false);
   const arrangeButton = useRef<HTMLButtonElement>(null);
+  const feedback = <OrderedMovieListError list="next_up" read={read} />;
 
   return (
     <>
-      {films.length > 0 && (
+      {films.length > 0 ? (
         <OrderedMovieRow
           title="Next Up"
           films={films}
           source="watchlist"
           editNextUpPlaces
+          feedback={feedback}
           headerAction={
             films.length >= 2 && (
               <Button
@@ -41,8 +46,11 @@ function WatchlistNextUp() {
             )
           }
         />
-      )}
-      <OrderedMovieListError list="next_up" read={read} />
+      ) : read.isError ? (
+        <Box as="section" aria-label="Next Up">
+          {feedback}
+        </Box>
+      ) : null}
       {(films.length > 0 || read.isError) && (
         <Separator my={4} borderColor="border-subtle-01" />
       )}
@@ -59,24 +67,33 @@ function WatchlistNextUp() {
 
 export default function Watchlist() {
   const { status } = useAuthContext() ?? {};
+  const authenticated = status === "authenticated";
+  const nextUp = useOrderedMovieList("next_up", authenticated);
+  const aboveRef = useRef<HTMLDivElement>(null);
   const { sort, direction, value, onChange } = useLibrarySort(watchlistSorts);
   return (
     <Box py={4}>
-      <Heading as="h1" mb={4}>
-        Watchlist
-      </Heading>
-      {status === "authenticated" && <WatchlistNextUp />}
-      <Box mb={4}>
-        <LibrarySortSelect
-          options={watchlistSorts}
-          value={value}
-          onChange={onChange}
-        />
+      <Box ref={aboveRef}>
+        <Heading as="h1" mb={4}>
+          Watchlist
+        </Heading>
+        {authenticated && <WatchlistNextUp read={nextUp} />}
+        <Box pb={4}>
+          <LibrarySortSelect
+            options={watchlistSorts}
+            value={value}
+            onChange={onChange}
+          />
+        </Box>
       </Box>
       <LibraryGrid
         params={{ watchlist: true, next_up: false, sort, direction }}
         source="watchlist"
         errorMessage="Couldn't load your watchlist."
+        aboveRef={aboveRef}
+        waitForFirstLoad={
+          status === "resolving" || (authenticated && !nextUp.isFetched)
+        }
         empty={
           <Box>
             <Text>Your watchlist is empty</Text>

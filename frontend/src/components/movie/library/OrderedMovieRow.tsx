@@ -138,12 +138,14 @@ export function OrderedMovieRow({
   source,
   editNextUpPlaces = false,
   headerAction,
+  feedback,
 }: {
   title: string;
   films: MovieListItem[];
   source: string;
   editNextUpPlaces?: boolean;
   headerAction?: ReactNode;
+  feedback?: ReactNode;
 }) {
   const headingId = useId();
   const desktop =
@@ -260,6 +262,7 @@ export function OrderedMovieRow({
           ))}
         </Box>
       </Box>
+      {feedback}
     </Box>
   );
 }

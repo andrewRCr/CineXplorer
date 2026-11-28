@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Box, Button, Spinner, Text } from "@chakra-ui/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -17,6 +24,8 @@ export interface LibraryGridProps {
   errorMessage: string;
   empty: ReactNode;
   cellFooter?: (movie: MovieListItem) => ReactNode;
+  aboveRef?: RefObject<HTMLElement | null>;
+  waitForFirstLoad?: boolean;
 }
 export default function LibraryGrid({
   params,
@@ -24,6 +33,8 @@ export default function LibraryGrid({
   errorMessage,
   empty,
   cellFooter,
+  aboveRef,
+  waitForFirstLoad = false,
 }: LibraryGridProps) {
   const { status } = useAuthContext() ?? {};
   const query = useInfiniteQuery({
@@ -41,7 +52,7 @@ export default function LibraryGrid({
   const container = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(1);
   const [scrollMargin, setScrollMargin] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = container.current;
     if (!element) return;
     const measure = () => {
@@ -51,15 +62,18 @@ export default function LibraryGrid({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    const above = aboveRef?.current;
+    if (above) observer.observe(above);
     return () => observer.disconnect();
-  }, []);
-  const rowCount = Math.ceil(movies.length / columns);
+  }, [aboveRef, waitForFirstLoad]);
+  const rowCount = waitForFirstLoad ? 0 : Math.ceil(movies.length / columns);
+  const firstError = query.isError && !query.data;
   const virtualizer = useMeasuredLibrary({
     source,
     params,
-    isLoading: query.isLoading,
-    hasContent: movies.length > 0,
-    isError: query.isError && !query.data,
+    isLoading: waitForFirstLoad || query.isLoading,
+    hasContent: rowCount > 0,
+    isError: !waitForFirstLoad && firstError,
     count: rowCount,
     estimateSize: () => 449,
     gap: GAP,
@@ -83,7 +97,7 @@ export default function LibraryGrid({
     }, 150);
     return () => clearTimeout(timer);
   }, [hasNextPage, isFetching, isError, fetchNextPage, lastVisible, rowCount]);
-  const firstError = query.isError && !query.data;
+  if (waitForFirstLoad) return <Box ref={container} />;
   return (
     <Box ref={container}>
       {query.isLoading && (

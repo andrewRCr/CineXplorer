@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import {
   Link,
   MemoryRouter,
@@ -14,6 +14,7 @@ import { http } from "msw/http";
 import userEvent from "@testing-library/user-event";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { beginUserChange } from "@/lib/session";
+import { orderedMovieListQuery } from "@/lib/queries";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import Watchlist from "@/pages/user/Watchlist";
@@ -29,6 +30,7 @@ import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScrollMemory";
+import { gate } from "@tests/helpers/web-locks";
 
 let geometry: ReturnType<typeof measuredCollectionGeometry>;
 afterEach(() => vi.unstubAllGlobals());
@@ -75,6 +77,16 @@ function Detail({ path }: { path: string }) {
         }}
       >
         Change user
+      </button>
+      <button
+        onClick={() =>
+          client.removeQueries({
+            queryKey: orderedMovieListQuery("next_up").queryKey,
+            exact: true,
+          })
+        }
+      >
+        Clear cached Next Up
       </button>
       <output>{status}</output>
     </>
@@ -127,6 +139,76 @@ async function openFromDeep() {
   await scrollLibrary(0);
   geometry.stopMeasuring();
 }
+
+it("restores the saved scroll position and rows when Next Up finishes after returning", async () => {
+  const nextUpStarted = gate();
+  const nextUpPending = gate();
+  let holdNextUpOnReturn = false;
+  let aboveHeight = 316;
+  vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+    () => new DOMRect(0, aboveHeight - window.scrollY, 374, 0),
+  );
+  const ranked = storedFilm(100);
+  ranked.user_movie_data = createMockUserMovieData({
+    ...ranked.user_movie_data,
+    user_next_up: true,
+  });
+  const movies = [
+    ...Array.from({ length: 99 }, (_, index) => storedFilm(index + 1)),
+    ranked,
+  ];
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, async ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      if (
+        holdNextUpOnReturn &&
+        params.get("next_up") === "true" &&
+        params.get("sort") === "place"
+      ) {
+        nextUpStarted.release();
+        await nextUpPending.wait;
+      }
+      return libraryMoviesResponse(request, movies);
+    }),
+  );
+  page("/watchlist");
+  const nextUp = await screen.findByRole("region", { name: "Next Up" });
+  expect(
+    await within(nextUp).findByRole("article", { name: "Film 100" }),
+  ).toBeVisible();
+  await openFromDeep();
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: "Clear cached Next Up" }),
+  );
+  holdNextUpOnReturn = true;
+  aboveHeight = 0;
+  try {
+    await user.click(screen.getByRole("link", { name: "Back to Watchlist" }));
+    await act(async () => {
+      await nextUpStarted.wait;
+    });
+    aboveHeight = 316;
+  } finally {
+    nextUpPending.release();
+  }
+
+  const returnedNextUp = await screen.findByRole("region", { name: "Next Up" });
+  expect(
+    await within(returnedNextUp).findByRole("article", { name: "Film 100" }),
+  ).toBeVisible();
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  await waitFor(() => {
+    expect(window.scrollY).toBe(6500);
+    const firstRenderedRow = within(grid).getAllByRole("row")[0];
+    if (!firstRenderedRow) throw new Error("Missing first returned row");
+    expect(
+      within(firstRenderedRow).getByRole("article", { name: "Film 35" }),
+    ).toBeVisible();
+    expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5372px)" });
+  });
+});
+
 for (const path of ["/watchlist", "/library"]) {
   for (const mode of ["restore", "fresh", "reload", "user"]) {
     it(

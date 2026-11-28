@@ -4,7 +4,7 @@ import { toaster, Toaster } from "@/components/core/chakra/toaster";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -14,7 +14,8 @@ import { prepareLibrary, storedFilm } from "@tests/helpers/library";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
-import { orderedMovieListQuery } from "@/lib/queries";
+import { libraryPagesQuery, orderedMovieListQuery } from "@/lib/queries";
+import { gate } from "@tests/helpers/web-locks";
 import type { MovieListItem } from "@/types/movie";
 import Watchlist from "../Watchlist";
 
@@ -43,13 +44,30 @@ function Location() {
   );
 }
 function NextUpReadStatus() {
-  const { status } = useQuery({
+  const { status, fetchStatus } = useQuery({
     ...orderedMovieListQuery("next_up"),
     enabled: false,
   });
-  return <output aria-label="Next Up read">{status}</output>;
+  return (
+    <>
+      <output aria-label="Next Up read">{status}</output>
+      <output aria-label="Next Up network">{fetchStatus}</output>
+    </>
+  );
 }
-function page(entry = "/watchlist", observeNextUp = false) {
+function PoolReadStatus() {
+  const { status } = useInfiniteQuery({
+    ...libraryPagesQuery({
+      watchlist: true,
+      next_up: false,
+      sort: "added",
+      direction: "desc",
+    }),
+    enabled: false,
+  });
+  return <output aria-label="Watchlist pool read">{status}</output>;
+}
+function page(entry = "/watchlist", observeReads = false) {
   return renderWithRoutes(
     [
       {
@@ -58,7 +76,12 @@ function page(entry = "/watchlist", observeNextUp = false) {
           <AuthContextProvider>
             <AuthStatus />
             <Watchlist />
-            {observeNextUp && <NextUpReadStatus />}
+            {observeReads && (
+              <>
+                <NextUpReadStatus />
+                <PoolReadStatus />
+              </>
+            )}
             <Toaster />
             <Location />
           </AuthContextProvider>
@@ -90,6 +113,20 @@ function answerMovies(...movies: MovieListItem[]) {
     http.get(url, ({ request }) => libraryMoviesResponse(request, movies)),
   );
 }
+function watchlistRead(request: Request) {
+  const params = new URL(request.url).searchParams;
+  if (params.get("next_up") === "true" && params.get("sort") === "place")
+    return "nextUp";
+  if (
+    params.get("watchlist") === "true" &&
+    params.get("next_up") === "false" &&
+    params.get("sort") === "added"
+  )
+    return "pool";
+  return undefined;
+}
+const unavailable = () =>
+  HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
 function answerSort() {
   server.use(
     http.get(url, ({ request }) => {
@@ -279,4 +316,184 @@ it("leaves out the Next Up row when no film is ranked", async () => {
   expect(
     screen.queryByRole("region", { name: "Next Up" }),
   ).not.toBeInTheDocument();
+});
+
+it("shows Next Up above the pool's loading view when Next Up answers first", async () => {
+  const held = { nextUp: gate(), pool: gate() };
+  const started = { nextUp: gate(), pool: gate() };
+  const movies = [rankedFilm(2), storedFilm(1)];
+  server.use(
+    http.get(url, async ({ request }) => {
+      const read = watchlistRead(request);
+      if (read) {
+        started[read].release();
+        await held[read].wait;
+      }
+      return libraryMoviesResponse(request, movies);
+    }),
+  );
+  page();
+  const loading = { name: "Loading films" };
+  try {
+    await act(async () => {
+      await Promise.all([started.nextUp.wait, started.pool.wait]);
+    });
+    expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+
+    held.nextUp.release();
+    const row = await screen.findByRole("region", { name: "Next Up" });
+    await within(row).findByRole("article", { name: "Film 2" });
+    const skeleton = screen.getByRole("status", loading);
+    expect(row.compareDocumentPosition(skeleton)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  } finally {
+    held.nextUp.release();
+    held.pool.release();
+  }
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  expect(
+    await within(grid).findByRole("article", { name: "Film 1" }),
+  ).toBeVisible();
+});
+
+it("holds an answered pool until the first Next Up read settles", async () => {
+  const nextUp = gate();
+  const movies = [rankedFilm(2), storedFilm(1)];
+  server.use(
+    http.get(url, async ({ request }) => {
+      if (watchlistRead(request) === "nextUp") await nextUp.wait;
+      return libraryMoviesResponse(request, movies);
+    }),
+  );
+  page("/watchlist", true);
+  try {
+    await waitFor(() =>
+      expect(screen.getByLabelText("Watchlist pool read")).toHaveTextContent(
+        "success",
+      ),
+    );
+    expect(
+      screen.queryByRole("grid", { name: "Films" }),
+    ).not.toBeInTheDocument();
+  } finally {
+    nextUp.release();
+  }
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  expect(screen.getByRole("region", { name: "Next Up" })).toBeVisible();
+  expect(
+    await within(grid).findByRole("article", { name: "Film 1" }),
+  ).toBeVisible();
+});
+
+it("puts the first Next Up failure in the row's place and leaves the pool visible through Retry", async () => {
+  const retryStarted = gate();
+  const retryPending = gate();
+  let failFirstNextUpRead = true;
+  const movies = [rankedFilm(2), storedFilm(1)];
+  server.use(
+    http.get(url, async ({ request }) => {
+      if (watchlistRead(request) === "nextUp") {
+        if (failFirstNextUpRead) return unavailable();
+        retryStarted.release();
+        await retryPending.wait;
+      }
+      return libraryMoviesResponse(request, movies);
+    }),
+  );
+  page("/watchlist", true);
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  const poolFilm = await within(grid).findByRole("article", { name: "Film 1" });
+  const failedRow = screen.getByRole("region", { name: "Next Up" });
+  expect(within(failedRow).getByRole("status")).toHaveTextContent(
+    "Couldn't load Next Up.",
+  );
+  expect(failedRow.compareDocumentPosition(grid)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  failFirstNextUpRead = false;
+  try {
+    await userEvent
+      .setup()
+      .click(within(failedRow).getByRole("button", { name: "Retry" }));
+    await act(async () => {
+      await retryStarted.wait;
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Next Up network")).toHaveTextContent(
+        "fetching",
+      ),
+    );
+    expect(poolFilm).toBeVisible();
+  } finally {
+    retryPending.release();
+  }
+  const row = await screen.findByRole("region", { name: "Next Up" });
+  expect(
+    await within(row).findByRole("article", { name: "Film 2" }),
+  ).toBeVisible();
+});
+
+it("keeps both sets of films during a Next Up refetch and shows its failure alongside the ranked film", async () => {
+  const refetchStarted = gate();
+  const refetchPending = gate();
+  let failNextUpAfterSave = false;
+  const movies = [rankedFilm(2), storedFilm(1), storedFilm(3)];
+  server.use(
+    http.get(url, async ({ request }) => {
+      if (watchlistRead(request) === "nextUp" && failNextUpAfterSave) {
+        refetchStarted.release();
+        await refetchPending.wait;
+        return unavailable();
+      }
+      return libraryMoviesResponse(request, movies);
+    }),
+    http.patch(`${apiBaseUrl}/user-movie-data/3`, () => {
+      const previous = storedFilm(3).user_movie_data;
+      const updated = createMockUserMovieData({
+        ...previous,
+        user_on_watchlist: false,
+      });
+      movies[2] = { ...storedFilm(3), user_movie_data: updated };
+      failNextUpAfterSave = true;
+      return HttpResponse.json(mockMovieSave(updated, previous));
+    }),
+  );
+  page("/watchlist", true);
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  const poolFilm = await within(grid).findByRole("article", { name: "Film 1" });
+  const row = await screen.findByRole("region", { name: "Next Up" });
+  const ranked = await within(row).findByRole("article", { name: "Film 2" });
+  const user = userEvent.setup();
+  try {
+    await user.click(
+      within(grid).getByRole("button", { name: "Actions for Film 3" }),
+    );
+    await user.click(
+      screen.getByRole("menuitemcheckbox", { name: "Watchlist" }),
+    );
+    await act(async () => {
+      await refetchStarted.wait;
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("Next Up network")).toHaveTextContent(
+        "fetching",
+      ),
+    );
+    expect(poolFilm).toBeVisible();
+    expect(ranked).toBeVisible();
+  } finally {
+    refetchPending.release();
+  }
+  expect(await screen.findByText("Couldn't load Next Up.")).toBeVisible();
+  expect(poolFilm).toBeVisible();
+  expect(ranked).toBeVisible();
+  expect(within(row).getByRole("status")).toHaveTextContent(
+    "Couldn't load Next Up.",
+  );
+  const retry = within(row).getByRole("button", { name: "Retry" });
+  failNextUpAfterSave = false;
+  await user.click(retry);
+  await waitFor(() => expect(retry).not.toBeInTheDocument());
+  expect(ranked).toBeVisible();
 });

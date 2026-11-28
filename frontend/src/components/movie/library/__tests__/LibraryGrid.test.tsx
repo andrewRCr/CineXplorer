@@ -1,9 +1,11 @@
+import { useRef } from "react";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw/http";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
   filmPage,
@@ -56,6 +58,90 @@ it("reads a hundred cards and lays out measured fluid rows", async () => {
   ).toBeVisible();
   expect(rows[2]).toHaveStyle({ transform: "translateY(632px)" });
 });
+
+function GridBelowSection() {
+  const aboveRef = useRef<HTMLElement>(null);
+  return (
+    <>
+      <section ref={aboveRef} aria-label="Above the films" />
+      <LibraryGrid
+        params={{ watchlist: true }}
+        source="watchlist"
+        errorMessage="Couldn't load your watchlist."
+        empty={<p>Empty collection</p>}
+        aboveRef={aboveRef}
+      />
+    </>
+  );
+}
+
+it.each([
+  ["arrives", 0, 316, 37, 35],
+  ["grows", 316, 632, 35, 33],
+  ["goes away", 632, 0, 33, 37],
+] as const)(
+  "updates the visible grid rows when the section above %s",
+  async (_change, initialHeight, nextHeight, initialFilm, nextFilm) => {
+    measuredCollectionGeometry();
+    let height: number = initialHeight;
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+      () => new DOMRect(0, height - window.scrollY, 374, 0),
+    );
+    const above = "Above the films";
+    const deliveries = new Map<Element, (size: number) => void>();
+    class LayoutObserver extends ResizeObserver {
+      constructor(private notify: ResizeObserverCallback) {
+        super(notify);
+      }
+      override observe(target: Element, options?: ResizeObserverOptions) {
+        super.observe(target, options);
+        if (target.getAttribute("aria-label") !== above) return;
+        deliveries.set(target, (blockSize) => {
+          const size = { blockSize, inlineSize: 374 };
+          this.notify(
+            [
+              {
+                target,
+                contentRect: new DOMRect(0, 0, 374, blockSize),
+                borderBoxSize: [size],
+                contentBoxSize: [size],
+                devicePixelContentBoxSize: [size],
+              },
+            ],
+            this,
+          );
+        });
+      }
+    }
+    vi.stubGlobal("ResizeObserver", LayoutObserver);
+    server.use(
+      http.get(url, ({ request }) =>
+        libraryMoviesResponse(
+          request,
+          Array.from({ length: 100 }, (_, index) => storedFilm(index + 1)),
+        ),
+      ),
+    );
+    renderLibrary(<GridBelowSection />);
+    const films = await screen.findByRole("grid", { name: "Films" });
+    await within(films).findByRole("article", { name: "Film 1" });
+    for (let offset = 500; offset <= 6500; offset += 500)
+      await scrollLibrary(offset);
+    const firstFilm = (id: number) => {
+      const firstRow = within(films).getAllByRole("row")[0];
+      if (!firstRow) throw new Error("Missing first visible row");
+      return within(firstRow).getByRole("article", { name: `Film ${id}` });
+    };
+    await waitFor(() => expect(firstFilm(initialFilm)).toBeVisible());
+
+    const section = screen.getByRole("region", { name: above });
+    await act(async () => {
+      height = nextHeight;
+      deliveries.get(section)?.(nextHeight);
+    });
+    await waitFor(() => expect(firstFilm(nextFilm)).toBeVisible());
+  },
+);
 
 it("shows placeholders while waiting, then retries a failed first page", async () => {
   const pending = gate();

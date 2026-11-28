@@ -164,11 +164,16 @@ two-character minimum, the pause, the key, the request and the comparison below.
   is cancelled when the new one begins, unless the other field still needs it. A text read in the last five minutes is
   answered from the browser (`queryClient`'s `staleTime`).
 - **What it returns:** `items` (`MoviePickerItem[]`, the year as text), `isSearching`, `isError` for any failed read,
-  and `isLimited` when the failure was 429.
+  and `isLimited` when the failure was 429. The two flags describe the field's own reads: a failure another field's
+  read receives for the same text clears this field's films at once, but reaches its flags only through its own read.
 - **Kept films.** Until the current text's own films arrive, the pause included, `items` holds the films of the last
   text the field had an answer for, but only if one of the two texts begins with the other. Otherwise it is empty. Today
-  they are kept whatever the text, so films of an unrelated earlier search come back.
-- **A text whose read failed has none,** even if an older answer for it is held. Under two characters there are none.
+  they are kept whatever the text, so films of an unrelated earlier search come back. A field's films come from its
+  own reads: an answer another field receives for the same text shows here when this field's own pause ends.
+- **A text whose read failed has none,** even if an older answer for it is held, until a read of it succeeds. The
+  failure is the text's latest completed read, which every field shares, a reopened picker included, for as long as
+  the browser keeps that read (30 minutes after its last use). After that the text is read afresh, and films a field
+  kept for it can show until that read answers. Under two characters there are none.
 - **No retry.** The next letter asks again; `queryClient`'s two retries would count against the limit.
 - **No "Server error" toast.** Reads pass `shouldReportServerError`, as Home's do, so the picker shows its own message
   alone and the bar shows nothing.
@@ -525,3 +530,7 @@ None.
   tree and TECHNICAL-OVERVIEW's coverage list also gain `page-width.spec.ts` (pull request #270), which none of them
   lists.
   Wording only; no mechanism, test or criterion changes. _ADR:_ ADR-053 for D6; `none` for D13.
+- **2026-11-27,** during Phase 2's code review, on the Owner's approval: D6 settles what three review passes found
+  open, one cause each time. A field's films come from its own reads, so another field's answer shows when this
+  field's pause ends; a text's failure is its latest completed read, shared by every field while the browser keeps it;
+  and the flags describe the field's own reads. No success criterion changes. _ADR:_ ADR-053.

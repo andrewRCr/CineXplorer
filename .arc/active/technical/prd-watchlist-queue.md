@@ -328,7 +328,10 @@ are measured in a production build in Chromium with the CPU slowed 4 times. It i
 a move until its next frame, takes over 200 ms, or if a drag's frames take over 50 ms at the 95th percentile. If it is
 slow, films out of view show only their poster, and it is measured again. A card in the row keeps its poster's link, so
 its place in the tab order; an Arrange row, whose poster has no link, keeps its poster, title and number. Either gets its
-other controls back when any part of it comes into view, or when it takes focus.
+other controls back when any part of it comes into view, or when it takes focus. If it is still slow, render work that
+changes no behavior follows (films out of view not drawn again by a drag or a move, a poster-only film without the
+card's own data, a cheaper first draw), and it is measured again with the same limits. A figure still over then has
+its limit set by the Owner from that measurement.
 
 ### The picker
 
@@ -710,3 +713,7 @@ None.
   poster has no link. Out of view, an Arrange row keeps its poster, title and number, so Tab reaches every film in the
   same order, and its remove button and handle return when it comes into view or its number takes focus (Owner). _ADR:_
   `none`, tactical, as D17.
+- **2026-11-27, render work (R38):** measured again with posters out of view, five figures were still over. The same
+  build at 16 films put the drags and the row's move under their limits, so their excess lies in the films out of view,
+  but both first draws and Arrange's move were over even there. Render work that changes no behavior follows, measured
+  with the same limits; a figure still over gets its limit from the Owner (Owner). _ADR:_ `none`, tactical.

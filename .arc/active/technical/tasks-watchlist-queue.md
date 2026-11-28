@@ -605,6 +605,12 @@ in Chromium and in WebKit.
         - Still over, so it goes back to the PRD: the posters cut the row's first draw by nearly two thirds, but every
           film still mounts its card or row and its own data hooks, and a drag or move draws the whole list again
 
+    - [ ] **3.6.c If a figure is still over, make render work that changes no behavior, and measure again**
+        - Films out of view aren't drawn again by a drag or a move; a poster-only film runs none of the card's own data;
+          the first draw costs less. Tests show the work gone, and every existing assertion holds
+        - Measured again the same way, with 16 films beside 100; a figure still over goes to the Owner, who sets its
+          limit from that measurement (PRD amendment, 2026-11-27)
+
 - [ ] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**
 
     **Goal:** Next Up and the pool appear together, the grid's rows stay where they belong, and a failed read never

@@ -661,23 +661,28 @@ in Chromium and in WebKit.
 
     **Goal:** The segment's exit criterion is shown to hold, while replacing the drag hook is still cheap.
 
-    - [ ] **3.8.a Write `frontend/e2e/list-order.spec.ts` with the ordering steps**
-        - Signed in as an account of its own on the seeded films, skipped on staging. It makes the account and removes
-          it afterwards as `tracking-fixture.ts` makes its fixtures, through `docker compose exec`, so its lists start
-          empty and it shares only the films' cards. For the WebKit run, whose container has no Docker, the account is
-          made from the host first and named through `E2E_USERNAME` and `E2E_PASSWORD`, which `target.ts` reads. It
-          then ranks the two films by record saves
-        - Steps: number the second 1; drag it back in the row at 1280px; drag by touch in Arrange at 390px; find each
-          order after a reload; scan the Watchlist and Arrange
-        - A touch drag is dispatched over CDP, which only Chromium has (Playwright's WebKit can only tap): in WebKit the
-          same step drags the handle by mouse, as R37 says, and touch there is 5.7's iPhone check. Each step is seen to
-          fail against a narrow break, restored after
+    - [x] **3.8.a Write `frontend/e2e/list-order.spec.ts` with the ordering steps**
+        - Skipped on staging. It makes its own verified account through `docker compose exec` and removes it in
+          `finally`, or, given `E2E_USERNAME` and `E2E_PASSWORD`, uses that account and leaves it to the host, which
+          makes and removes it with `node frontend/e2e/list-order-account.ts create|remove` (with `COMPOSE_FILE` and
+          `COMPOSE_ENV_FILES` naming the worktree's stack). Signs in through the login page and ranks the two seeded
+          films by record saves
+        - Numbers the second film 1, drags it back to second in the row at 1280px, drags its Arrange handle back to
+          first at 390px (by touch over CDP in Chromium, by mouse in WebKit), checking each order, its save and the order
+          after a reload, and Arrange's after reopening; scans the login page, the Watchlist and Arrange
+        - Seen to fail against six narrow breaks (a number not moving, a drop sending the original place, Arrange
+          refusing touch, a reload sorting by id, focusable controls hidden from assistive technology, Done unnamed),
+          restored after
 
     - [ ] **3.8.b Run it in Chromium with `stack-check`, then once in WebKit in Playwright's container against the
       browsable stack, with 3.6's drag past the edge, and record both**
-        - For 3.6's drag, the container also mounts the script's folder read-only and runs it against the worktree's
-          build, served inside the container, so no further port is mapped; without the slowdown, which only Chromium
-          has
+        - Chromium: passed with `stack-check` (run `26a57cdb`), on the committed code
+        - WebKit 27.2 in `mcr.microsoft.com/playwright:v1.64.1-noble`, against the worktree's browsable stack: 3.6's
+          drag past the edge passed, the row to place 9 (6 in view) and Arrange to 14 (9 in view), each sending that
+          place. The spec's first WebKit run never reached the page: inside the container `localhost` resolves to `::1`
+          first, and the stack listens on `127.0.0.1` alone, so the mapping is `--network pasta:-4,-T,{SITE_PORT}`. Its
+          rerun is held: a game started before it could, and the stack and the container together hold over 1 GB here,
+          with no route elsewhere
         - A drag that fails in WebKit stops the work: `@dnd-kit/core` with `sortable` is R37's fallback, and the Owner
           decides. Any other failure is corrected where it is, as a revision task
 
@@ -1030,10 +1035,12 @@ iPhone.
 - **WebKit** runs in Playwright's own image, `mcr.microsoft.com/playwright:v1.64.1-noble`, matching the installed
   `@playwright/test` and pulled by digest, since only Chromium is installed here. Mount only the worktree, and for 3.6's
   drag the script's folder read-only, use its `node_modules`, cap its memory, and map only the stack's port into the
-  container (`--network pasta:-T,{SITE_PORT}`), since it runs against the browsable stack; `stack-check` runs Chromium
-  alone. Search suggestions' runs record whether that worked. `--browser=webkit` overrides `browserName`.
-  `list-order.spec.ts` signs in through the page, and its account is made from the host before that run (3.8). WebKit
-  here is Playwright's Linux build, not Safari. Remove the image after the last run
+  container (`--network pasta:-4,-T,{SITE_PORT}`), since it runs against the browsable stack; IPv4 only, since
+  `localhost` resolves to `::1` first in the container and the stack listens on `127.0.0.1`. `stack-check` runs
+  Chromium alone. `--browser=webkit` overrides `browserName`. `list-order.spec.ts` signs in through the page, and its
+  account is made from the host before that run (3.8). The browsable stack's `browser` profile also has to come down
+  (`docker compose --profile browser down`). WebKit here is Playwright's Linux build, not Safari. Remove the image after
+  the last run, search suggestions' included
 - **Frontend sizes in tests:** jsdom has no layout. `prepareLibrary` supplies the grid's measurements, and
   `viewport.ts` the breakpoints. What only a browser can show is in 3.8, 5.4 and criterion 17
 

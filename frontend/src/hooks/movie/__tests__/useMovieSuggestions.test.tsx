@@ -26,11 +26,20 @@ const alien = {
   year: 1979,
   poster_path: "/alien.jpg",
 };
+const ali = {
+  tmdb_id: 8489,
+  title: "Ali",
+  year: 2001,
+  poster_path: "/ali.jpg",
+};
 const ironItems = [
   { tmdbId: 1, title: "The Iron Giant", year: "1999", posterPath: "/iron.jpg" },
 ];
 const alienItems = [
   { tmdbId: 2, title: "Alien", year: "1979", posterPath: "/alien.jpg" },
+];
+const aliItems = [
+  { tmdbId: 8489, title: "Ali", year: "2001", posterPath: "/ali.jpg" },
 ];
 
 beforeEach(() => {
@@ -94,11 +103,11 @@ function appQueryClient() {
 }
 
 function field(text: string, wrapper = TestProviders) {
-  const { result, rerender } = renderHook(
+  const { result, rerender, unmount } = renderHook(
     ({ text }) => useMovieSuggestions(text),
     { initialProps: { text }, wrapper },
   );
-  return { result, type: (text: string) => rerender({ text }) };
+  return { result, type: (text: string) => rerender({ text }), unmount };
 }
 
 it.each([
@@ -557,6 +566,35 @@ it.each([400, 429, 503])(
   },
 );
 
+it("reports a failed connection as an error after the request ends", async () => {
+  const held = gate();
+  const texts = watchRequests(async () => {
+    await held.wait;
+    return HttpResponse.error();
+  });
+  const view = field("alien", appQueryClient());
+  try {
+    await advance(300);
+    await waitForRequests(texts, ["alien"]);
+    expect(view.result.current).toEqual({
+      items: [],
+      isSearching: true,
+      isError: false,
+      isLimited: false,
+    });
+    held.release();
+    await waitForSearch(view);
+    expect(view.result.current).toEqual({
+      items: [],
+      isSearching: false,
+      isError: true,
+      isLimited: false,
+    });
+  } finally {
+    held.release();
+  }
+});
+
 it("renews a signed-in visitor after a 401 and returns the repeated read's films", async () => {
   authHandlers();
   const initial = token();
@@ -630,6 +668,250 @@ it("hides films through a retry after returning from a related answer", async ()
     await waitForSearch(view);
     expect(view.result.current.items).toEqual(ironItems);
     expect(view.result.current.isError).toBe(false);
+  } finally {
+    held.release();
+  }
+});
+
+it("waits a fresh 300 ms when the user quickly returns to a limited text", async () => {
+  const held = gate();
+  const readTimes: number[] = [];
+  const texts = watchRequests(async () => {
+    readTimes.push(Date.now());
+    if (readTimes.length === 1) return refuse(429);
+    await held.wait;
+    return HttpResponse.json([alien]);
+  });
+  const view = field("alien", appQueryClient());
+  try {
+    await advance(300);
+    await waitForSearch(view);
+    expect(view.result.current.isLimited).toBe(true);
+    view.type("alie");
+    await advance(100);
+    const returnedAt = Date.now();
+    view.type("alien");
+    await advance(299);
+    expect(texts).toEqual(["alien"]);
+    expect(view.result.current.isSearching).toBe(true);
+    await advance(1);
+    await waitForRequests(texts, ["alien", "alien"]);
+    expect(readTimes[1]).toBe(returnedAt + 300);
+    expect(view.result.current.items).toEqual([]);
+
+    held.release();
+    await waitForSearch(view);
+    expect(view.result.current.items).toEqual(alienItems);
+    expect(view.result.current.isLimited).toBe(false);
+  } finally {
+    held.release();
+  }
+});
+
+it("hides a shared failure from the field that moved away before it completed", async () => {
+  const firstResponse = gate();
+  const retryResponse = gate();
+  let alienReads = 0;
+  const texts = watchRequests(async (text) => {
+    if (text === "ali") return HttpResponse.json([ali]);
+    if (++alienReads === 1) {
+      await firstResponse.wait;
+      return refuse(429);
+    }
+    await retryResponse.wait;
+    return HttpResponse.json([alien]);
+  });
+  const wrapper = appQueryClient();
+  const first = field("alien", wrapper);
+  const second = field("alien", wrapper);
+  try {
+    await advance(300);
+    await waitForRequests(texts, ["alien"]);
+    first.type("ali");
+    await advance(300);
+    await waitForSearch(first);
+    expect(first.result.current.items).toEqual(aliItems);
+
+    first.type("alien");
+    expect(first.result.current.items).toEqual(aliItems);
+    firstResponse.release();
+    await waitForSearch(second);
+    expect(second.result.current.isLimited).toBe(true);
+    expect(second.result.current.items).toEqual([]);
+    expect(first.result.current.isSearching).toBe(true);
+    expect
+      .soft(first.result.current.items, "when the peer fails during the pause")
+      .toEqual([]);
+    first.type("ali");
+    expect(first.result.current.items).toEqual(aliItems);
+    first.type("alien");
+    expect.soft(first.result.current.items, "during the pause").toEqual([]);
+    await advance(300);
+    await waitForRequests(texts, ["alien", "ali", "alien"]);
+    expect.soft(first.result.current.items, "while retrying").toEqual([]);
+    expect(second.result.current.items).toEqual([]);
+
+    retryResponse.release();
+    await waitForSearch(first);
+    await waitForSearch(second);
+    expect(first.result.current.items).toEqual(alienItems);
+    expect(second.result.current.items).toEqual(alienItems);
+  } finally {
+    firstResponse.release();
+    retryResponse.release();
+  }
+});
+
+it("keeps the related answer on returning to a text another field already recovered", async () => {
+  let alienReads = 0;
+  const texts = watchRequests((text) => {
+    if (text === "ali") return HttpResponse.json([ali]);
+    return ++alienReads === 1 ? refuse(429) : HttpResponse.json([alien]);
+  });
+  const wrapper = appQueryClient();
+  const first = field("alien", wrapper);
+  await advance(300);
+  await waitForSearch(first);
+  expect(first.result.current.isLimited).toBe(true);
+  expect(first.result.current.items).toEqual([]);
+  first.type("ali");
+  await advance(300);
+  await waitForSearch(first);
+  expect(first.result.current.items).toEqual(aliItems);
+
+  const second = field("alien", wrapper);
+  await advance(300);
+  await waitForSearch(second);
+  expect(second.result.current.items).toEqual(alienItems);
+  first.type("alien");
+  expect.soft(first.result.current.items, "during the pause").toEqual(aliItems);
+  await advance(300);
+  await waitForSearch(first);
+  expect(first.result.current.items).toEqual(alienItems);
+  expect(second.result.current.items).toEqual(alienItems);
+  expect(texts).toEqual(["alien", "ali", "alien"]);
+});
+
+it.each([
+  { when: "before", retryStarted: false },
+  { when: "during", retryStarted: true },
+])(
+  "hides a failed text on reopening $when a retry",
+  async ({ retryStarted }) => {
+    const wrapper = appQueryClient();
+    const held = gate();
+    let alienReads = 0;
+    const texts = watchRequests(async (text) => {
+      if (text === "ali") return HttpResponse.json([ali]);
+      if (++alienReads === 1) return refuse(429);
+      await held.wait;
+      return HttpResponse.json([alien]);
+    });
+    const picker = field("ali", wrapper);
+    try {
+      await advance(300);
+      await waitForSearch(picker);
+      expect(picker.result.current.items).toEqual(aliItems);
+      picker.type("alien");
+      await advance(300);
+      await waitForSearch(picker);
+      expect(picker.result.current.isLimited).toBe(true);
+      expect(picker.result.current.items).toEqual([]);
+
+      const peer = field("", wrapper);
+      if (retryStarted) {
+        peer.type("alien");
+        await advance(300);
+        await waitForRequests(texts, ["ali", "alien", "alien"]);
+        expect(peer.result.current.items).toEqual([]);
+        expect(peer.result.current.isSearching).toBe(true);
+      }
+      picker.unmount();
+      const reopened = field("ali", wrapper);
+      await advance(300);
+      await waitForSearch(reopened);
+      expect(reopened.result.current.items).toEqual(aliItems);
+      reopened.type("alien");
+      expect
+        .soft(
+          reopened.result.current.items,
+          "after reopening, during the pause",
+        )
+        .toEqual([]);
+      await advance(300);
+      await waitForRequests(texts, ["ali", "alien", "alien"]);
+      expect(reopened.result.current.isSearching).toBe(true);
+      expect
+        .soft(
+          reopened.result.current.items,
+          "after reopening, during the retry",
+        )
+        .toEqual([]);
+
+      held.release();
+      await waitForSearch(reopened);
+      expect(reopened.result.current.items).toEqual(alienItems);
+      if (retryStarted) {
+        await waitForSearch(peer);
+        expect(peer.result.current.items).toEqual(alienItems);
+      }
+      reopened.unmount();
+      const recovered = field("alien", wrapper);
+      await advance(300);
+      await waitForSearch(recovered);
+      expect(recovered.result.current.items).toEqual(alienItems);
+      expect(texts).toEqual(["ali", "alien", "alien"]);
+    } finally {
+      held.release();
+    }
+  },
+);
+
+it("shares a failure and recovery with a field mounted after the failure", async () => {
+  const held = gate();
+  let alienReads = 0;
+  const texts = watchRequests(async (text) => {
+    if (text === "ali") return HttpResponse.json([ali]);
+    if (++alienReads === 1) return refuse(429);
+    await held.wait;
+    return HttpResponse.json([alien]);
+  });
+  const wrapper = appQueryClient();
+  const first = field("alien", wrapper);
+  try {
+    await advance(300);
+    await waitForSearch(first);
+    expect(first.result.current.isLimited).toBe(true);
+    expect(first.result.current.items).toEqual([]);
+
+    const second = field("ali", wrapper);
+    await advance(300);
+    await waitForSearch(second);
+    expect(second.result.current.items).toEqual(aliItems);
+    first.type("alient");
+    first.type("alien");
+    await advance(300);
+    await waitForRequests(texts, ["alien", "ali", "alien"]);
+    second.type("alien");
+    expect
+      .soft(second.result.current.items, "during a peer's retry")
+      .toEqual([]);
+    expect(first.result.current.items).toEqual([]);
+
+    held.release();
+    await waitForSearch(first);
+    expect(first.result.current.items).toEqual(alienItems);
+    expect(second.result.current.isSearching).toBe(true);
+    expect
+      .soft(
+        second.result.current.items,
+        "when the peer recovers during the pause",
+      )
+      .toEqual(alienItems);
+    await advance(300);
+    await waitForSearch(second);
+    expect(second.result.current.items).toEqual(alienItems);
+    expect(texts).toEqual(["alien", "ali", "alien"]);
   } finally {
     held.release();
   }

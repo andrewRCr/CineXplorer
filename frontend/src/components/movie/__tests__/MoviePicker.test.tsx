@@ -100,8 +100,11 @@ it.each([
         name: `${movie.title} ${movie.year}`,
       });
       expect(option).toBeVisible();
+      expect(within(option).getByText(movie.title)).toBeVisible();
       expect(within(option).getByText(String(movie.year))).toBeVisible();
-      expect(within(option).getByRole("presentation")).toHaveAttribute(
+      const poster = within(option).getByRole("presentation");
+      expect(poster).toBeVisible();
+      expect(poster).toHaveAttribute(
         "src",
         `https://image.tmdb.org/t/p/w92${movie.poster_path}`,
       );
@@ -227,6 +230,47 @@ it.each([
     expect(screen.queryByText(message)).not.toBeInTheDocument();
   },
 );
+
+it("shows only searching when the user immediately returns to a limited text", async () => {
+  const held = gate();
+  const requests: string[] = [];
+  server.use(
+    http.get(endpoint, async ({ request }) => {
+      requests.push(new URL(request.url).searchParams.get("query") ?? "");
+      if (requests.length === 1) {
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 429 });
+      }
+      await held.wait;
+      return HttpResponse.json(movies);
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  try {
+    await user.type(field, "al");
+    expect(await screen.findByText(limited)).toBeVisible();
+    await user.keyboard("p{Backspace}");
+    expect(field).toHaveValue("al");
+    expect(requests).toEqual(["al"]);
+    const list = within(screen.getByRole("listbox"));
+    expect(list.getAllByRole("status")).toHaveLength(1);
+    expect(list.getByRole("status")).toHaveTextContent(/^Searching…$/);
+    expect(list.getByText(searching)).toBeVisible();
+    await waitFor(() => expect(requests).toEqual(["al", "al"]));
+    expect(list.getAllByRole("status")).toHaveLength(1);
+    expect(list.getByRole("status")).toHaveTextContent(/^Searching…$/);
+    expect(list.queryAllByRole("option")).toHaveLength(0);
+
+    held.release();
+    expect(
+      await list.findByRole("option", { name: "Alpha 2024" }),
+    ).toBeVisible();
+    expect(list.queryByRole("status")).not.toBeInTheDocument();
+  } finally {
+    held.release();
+  }
+});
 
 it("keeps searching offline and shows films after reconnecting", async () => {
   const requests: string[] = [];

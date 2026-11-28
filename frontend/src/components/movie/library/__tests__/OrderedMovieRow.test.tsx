@@ -7,6 +7,10 @@ import {
 } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { mockViewport } from "@tests/helpers/viewport";
+import {
+  supplyListGeometry,
+  watchForControlMount,
+} from "@tests/helpers/list-geometry";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
 import { OrderedMovieRow } from "@/components/movie/library/OrderedMovieRow";
 
@@ -113,6 +117,7 @@ it("loads a poster past the edge lazily", () => {
 });
 
 it("disables native dragging on the poster and both links", () => {
+  supplyListGeometry({ x: 100 });
   render(
     <OrderedMovieRow title="Next Up" films={films([1])} source="watchlist" />,
   );
@@ -123,4 +128,88 @@ it("disables native dragging on the poster and both links", () => {
   for (const link of screen.getAllByRole("link", { name: "Film 1" })) {
     expect(link).toHaveAttribute("draggable", "false");
   }
+});
+
+it("draws even a partly visible card whole before intersections arrive and swaps controls on scroll", () => {
+  const geometry = supplyListGeometry({ x: 120 });
+  const startedWhole = watchForControlMount("Place of Film 3 in Next Up");
+  render(
+    <OrderedMovieRow
+      title="Next Up"
+      films={films([1, 2, 3, 4])}
+      source="watchlist"
+      editNextUpPlaces
+    />,
+  );
+  const list = screen.getByRole("list");
+  const second = within(list).getByRole("article", { name: "Film 2" });
+  const third = within(list).getByRole("article", { name: "Film 3" });
+  const secondPlace = { name: "Place of Film 2 in Next Up" };
+  const thirdPlace = { name: "Place of Film 3 in Next Up" };
+  expect(within(second).getByRole("textbox", secondPlace)).toHaveValue("2");
+  expect(
+    within(third).queryByRole("textbox", thirdPlace),
+  ).not.toBeInTheDocument();
+  expect(startedWhole()).toBe(false);
+  const poster = within(third).getByRole("link", { name: "Film 3" });
+  expect(poster).toHaveAttribute("href", "/movie/3?from=watchlist");
+  expect(poster).toHaveAttribute("draggable", "false");
+  expect(within(poster).getByRole("img", { name: "Film 3" })).toHaveAttribute(
+    "draggable",
+    "false",
+  );
+
+  geometry.scrollTo(list, 200);
+
+  expect(within(third).getByRole("textbox", thirdPlace)).toHaveValue("3");
+  expect(within(third).getAllByRole("link", { name: "Film 3" })[0]).toBe(
+    poster,
+  );
+  expect(
+    within(second).queryByRole("textbox", secondPlace),
+  ).not.toBeInTheDocument();
+  expect(within(second).getAllByRole("link", { name: "Film 2" })).toHaveLength(
+    1,
+  );
+});
+
+it("tabs from the last visible card to the next poster and keeps its controls while focused", async () => {
+  supplyListGeometry({ x: 120 });
+  render(
+    <OrderedMovieRow
+      title="Next Up"
+      films={films([1, 2, 3])}
+      source="watchlist"
+      editNextUpPlaces
+    />,
+  );
+  const user = userEvent.setup();
+  const second = screen.getByRole("article", { name: "Film 2" });
+  const third = screen.getByRole("article", { name: "Film 3" });
+  const thirdPlace = { name: "Place of Film 3 in Next Up" };
+  const title = within(second).getAllByRole("link", { name: "Film 2" })[1];
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  expect(title).toHaveFocus();
+  expect(
+    within(third).queryByRole("textbox", thirdPlace),
+  ).not.toBeInTheDocument();
+
+  await user.tab();
+
+  expect(
+    within(third).getAllByRole("link", { name: "Film 3" })[0],
+  ).toHaveFocus();
+  const field = within(third).getByRole("textbox", thirdPlace);
+  await user.tab();
+  expect(field).toHaveFocus();
+  await user.tab();
+  await user.tab();
+  expect(
+    within(third).queryByRole("textbox", thirdPlace),
+  ).not.toBeInTheDocument();
 });

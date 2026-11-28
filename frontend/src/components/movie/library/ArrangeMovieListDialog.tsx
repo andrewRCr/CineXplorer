@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   Box,
   Button,
@@ -22,6 +22,10 @@ import { getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import { MoviePlaceInput } from "./MoviePlaceInput";
+import {
+  useMovieListVisibility,
+  type MovieListItemFocusProps,
+} from "./useMovieListVisibility";
 
 const listNames = {
   next_up: "Next Up",
@@ -67,12 +71,16 @@ function ArrangeFilm({
   index,
   count,
   drag,
+  whole,
+  focusProps,
 }: {
   movie: MovieListItem;
   list: OrderedMovieList;
   index: number;
   count: number;
   drag: ReturnType<typeof useDragOrder>;
+  whole: boolean;
+  focusProps: MovieListItemFocusProps;
 }) {
   const move = useListMove(movie.tmdb_id);
   const removal = useMutation(saveMutationOptions(movie.tmdb_id));
@@ -95,6 +103,7 @@ function ArrangeFilm({
       borderRadius="md"
       css={{ "&[data-dragging]": { zIndex: "docked", bg: "drag-active" } }}
       {...drag.itemProps(index, onPlace)}
+      {...focusProps}
     >
       <MoviePlaceInput
         title={movie.title}
@@ -120,37 +129,48 @@ function ArrangeFilm({
         <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
           {movie.title}
         </Text>
-        {year && <Text color="on-muted">{year}</Text>}
+        {whole && year && <Text color="on-muted">{year}</Text>}
       </Box>
-      <IconButton
-        variant="ghost"
-        size="sm"
-        minW="8"
-        minH="8"
-        aria-label={
-          nextUp
-            ? `Move ${movie.title} out of Next Up`
-            : `Remove ${movie.title} from Favorites`
-        }
-        disabled={!record || removal.isPending}
-        onClick={() => {
-          if (!record) return;
-          removal.mutate({
-            kind: "save",
-            changes: nextUp
-              ? { user_next_up: false }
-              : { user_favorite: false },
-            shown: record,
-            change: getChangeCount(),
-            silent: true,
-          });
-        }}
-      >
-        <LuX />
-      </IconButton>
-      <Box as="span" {...drag.handleProps} tabIndex={undefined} flexShrink="0">
-        <LuGripHorizontal />
-      </Box>
+      {whole && (
+        <>
+          <IconButton
+            variant="ghost"
+            size="sm"
+            minW="8"
+            minH="8"
+            aria-label={
+              nextUp
+                ? `Move ${movie.title} out of Next Up`
+                : `Remove ${movie.title} from Favorites`
+            }
+            disabled={!record}
+            aria-disabled={removal.isPending || undefined}
+            tabIndex={removal.isPending ? -1 : undefined}
+            onClick={() => {
+              if (!record || removal.isPending) return;
+              removal.mutate({
+                kind: "save",
+                changes: nextUp
+                  ? { user_next_up: false }
+                  : { user_favorite: false },
+                shown: record,
+                change: getChangeCount(),
+                silent: true,
+              });
+            }}
+          >
+            <LuX />
+          </IconButton>
+          <Box
+            as="span"
+            {...drag.handleProps}
+            tabIndex={undefined}
+            flexShrink="0"
+          >
+            <LuGripHorizontal />
+          </Box>
+        </>
+      )}
     </Box>
   );
 }
@@ -233,6 +253,8 @@ function ArrangeFilmList({
   list: OrderedMovieList;
   films: MovieListItem[];
 }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const { isWhole, focusProps } = useMovieListVisibility(films, listRef);
   const drag = useDragOrder({
     axis: "y",
     mode: "handle",
@@ -242,6 +264,7 @@ function ArrangeFilmList({
   return (
     <Box
       as="ol"
+      ref={listRef}
       role="list"
       listStyleType="none"
       display="flex"
@@ -261,6 +284,8 @@ function ArrangeFilmList({
           index={index}
           count={films.length}
           drag={drag}
+          whole={isWhole(movie.tmdb_id)}
+          focusProps={focusProps(movie.tmdb_id)}
         />
       ))}
     </Box>

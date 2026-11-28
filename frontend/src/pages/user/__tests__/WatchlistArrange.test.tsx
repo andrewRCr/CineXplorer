@@ -15,6 +15,10 @@ import {
   storedFilm,
 } from "@tests/helpers/library";
 import { mockViewport } from "@tests/helpers/viewport";
+import {
+  supplyListGeometry,
+  watchForControlMount,
+} from "@tests/helpers/list-geometry";
 import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
@@ -65,6 +69,7 @@ function answerLibrary(
     const movie = storedFilm(index + 1);
     return {
       ...movie,
+      poster_path: `/poster-${movie.tmdb_id}.jpg`,
       user_movie_data: createMockUserMovieData({
         ...movie.user_movie_data,
         [list.flag]: index < count,
@@ -167,7 +172,8 @@ function FavoritesArrange() {
   );
 }
 
-async function openArrange(list: List) {
+async function openArrange(list: List, viewport = 800) {
+  const geometry = supplyListGeometry({ x: 800, y: viewport });
   mockViewport(list.width, 800);
   renderLibrary(list.kind === "next_up" ? <Watchlist /> : <FavoritesArrange />);
   const user = userEvent.setup();
@@ -176,7 +182,10 @@ async function openArrange(list: List) {
   const dialog = await screen.findByRole("dialog", {
     name: `Arrange ${list.name}`,
   });
-  return { dialog, opener, user };
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "Done" })).toHaveFocus(),
+  );
+  return { dialog, opener, user, geometry };
 }
 
 function expectOrder(dialog: HTMLElement, list: List, ids: number[]) {
@@ -226,6 +235,7 @@ it("opens the entire Next Up list with named controls and one ordered read", asy
 
 it("withholds Arrange after Next Up has loaded one film", async () => {
   answerLibrary(nextUp, 1);
+  supplyListGeometry({ x: 800 });
   renderLibrary(<Watchlist />);
   const row = await screen.findByRole("region", { name: "Next Up" });
   expect(within(row).getByRole("textbox", place(1, nextUp))).toHaveValue("1");
@@ -393,4 +403,89 @@ it("keeps a removal behind that film's move and defers the ordered read during t
   } finally {
     response.release();
   }
+});
+
+it("draws partly visible Arrange rows whole before intersections arrive and swaps controls on scroll", async () => {
+  const startedWhole = watchForControlMount(nextUp.remove(3));
+  answerLibrary(nextUp, 4);
+  const { dialog, geometry } = await openArrange(nextUp, 120);
+  const ordered = within(dialog).getByRole("list");
+  const [, second, third] = within(ordered).getAllByRole("listitem");
+  if (!second || !third) throw new Error("Missing second or third row");
+  const removeSecond = { name: nextUp.remove(2) };
+  const removeThird = { name: nextUp.remove(3) };
+  expect(within(second).getByRole("button", removeSecond)).toBeVisible();
+  expect(within(third).getByText("Film 3")).toBeVisible();
+  expect(within(third).getByRole("presentation")).toHaveAttribute(
+    "src",
+    "https://image.tmdb.org/t/p/w92/poster-3.jpg",
+  );
+  expect(within(third).getByRole("textbox", place(3, nextUp))).toHaveValue("3");
+  expect(
+    within(third).queryByRole("button", removeThird),
+  ).not.toBeInTheDocument();
+
+  expect(startedWhole()).toBe(false);
+
+  geometry.scrollTo(ordered, 200);
+
+  expect(within(third).getByRole("button", removeThird)).toBeVisible();
+  expect(grip(third)).toHaveAttribute("aria-hidden", "true");
+  expect(
+    within(second).queryByRole("button", removeSecond),
+  ).not.toBeInTheDocument();
+});
+
+it("tabs from the last visible Arrange row to the next number and keeps its controls while focused", async () => {
+  answerLibrary(nextUp, 3);
+  const { dialog, user } = await openArrange(nextUp, 120);
+  const removeSecond = within(dialog).getByRole("button", {
+    name: nextUp.remove(2),
+  });
+  const removeThird = { name: nextUp.remove(3) };
+  const thirdField = within(dialog).getByRole("textbox", place(3, nextUp));
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  await user.tab();
+  expect(removeSecond).toHaveFocus();
+  expect(
+    within(dialog).queryByRole("button", removeThird),
+  ).not.toBeInTheDocument();
+
+  await user.tab();
+
+  expect(thirdField).toHaveFocus();
+  await user.tab();
+  expect(within(dialog).getByRole("button", removeThird)).toHaveFocus();
+  await user.tab();
+  await waitFor(() =>
+    expect(
+      within(dialog).queryByRole("button", removeThird),
+    ).not.toBeInTheDocument(),
+  );
+});
+
+it("moves focus to the next Arrange remove button, or the previous one at the end", async () => {
+  answerLibrary(nextUp, 4);
+  const { dialog, user } = await openArrange(nextUp, 120);
+  await user.click(
+    within(dialog).getByRole("button", { name: nextUp.remove(2) }),
+  );
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole("button", { name: nextUp.remove(3) }),
+    ).toHaveFocus(),
+  );
+
+  const last = within(dialog).getByRole("textbox", place(4, nextUp));
+  await user.tab();
+  expect(last).toHaveFocus();
+  await user.tab();
+  await user.keyboard("{Enter}");
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole("button", { name: nextUp.remove(3) }),
+    ).toHaveFocus(),
+  );
 });

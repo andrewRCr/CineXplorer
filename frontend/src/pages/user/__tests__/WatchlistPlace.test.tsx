@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { apiBaseUrl } from "@/config/baseUrls";
 import Watchlist from "@/pages/user/Watchlist";
 import {
@@ -10,6 +10,7 @@ import {
   storedFilm,
 } from "@tests/helpers/library";
 import { dragPoint, supplyDragGeometry } from "@tests/helpers/drag-geometry";
+import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
@@ -94,10 +95,12 @@ function supplyRowGeometry(reducedMotion: boolean) {
       ? { ...result, matches: reducedMotion }
       : result;
   });
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
-  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
-    fullWidth,
-  );
+  const clientWidth = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockReturnValue(width);
+  const scrollWidth = vi
+    .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+    .mockReturnValue(fullWidth);
   const rowScroll = vi
     .spyOn(HTMLElement.prototype, "scrollTo")
     .mockImplementation(function (
@@ -109,9 +112,20 @@ function supplyRowGeometry(reducedMotion: boolean) {
       }
       fireEvent.scroll(this);
     });
+  onTestFinished(() => {
+    clientWidth.mockRestore();
+    scrollWidth.mockRestore();
+    rowScroll.mockReset();
+  });
   const pageScroll = vi.spyOn(window, "scrollTo");
   const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
-  return { end: fullWidth - width, rowScroll, pageScroll, scrollIntoView };
+  return {
+    width,
+    end: fullWidth - width,
+    rowScroll,
+    pageScroll,
+    scrollIntoView,
+  };
 }
 
 async function edit(
@@ -123,7 +137,8 @@ async function edit(
   if (value) await user.type(field, value);
 }
 
-function renderWatchlist() {
+function renderWatchlist(viewport = 800) {
+  supplyListGeometry({ x: viewport });
   renderLibrary(
     <>
       <Watchlist />
@@ -161,10 +176,10 @@ it.each([
   async ({ reduced, behavior }) => {
     const response = gate();
     const { reads, writes } = answerLibrary({ beforeMove: response.wait });
-    const { end, rowScroll, pageScroll, scrollIntoView } =
+    const { width, end, rowScroll, pageScroll, scrollIntoView } =
       supplyRowGeometry(reduced);
     try {
-      renderWatchlist();
+      renderWatchlist(width);
       const field = await screen.findByRole("textbox", place(1));
       const row = screen.getByRole("region", { name: "Next Up" });
       const list = within(row).getByRole("list");
@@ -197,8 +212,9 @@ it.each([
 
 it("moves past the end to last on blur and leaves focus and scroll where they are", async () => {
   const { reads, writes } = answerLibrary();
-  const { rowScroll, pageScroll, scrollIntoView } = supplyRowGeometry(false);
-  renderWatchlist();
+  const { width, rowScroll, pageScroll, scrollIntoView } =
+    supplyRowGeometry(false);
+  renderWatchlist(width);
   const field = await screen.findByRole("textbox", place(1));
   const next = screen.getByRole("button", { name: "After Watchlist" });
   const user = userEvent.setup();

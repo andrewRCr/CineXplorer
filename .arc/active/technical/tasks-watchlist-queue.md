@@ -572,12 +572,38 @@ in Chromium and in WebKit.
           Arrange's to place 15 (9 in view) sent that place in one move and showed there after. WebKit's is 3.8.b's
         - The script is kept outside the repository for 6.1
 
-    - [ ] **3.6.b If a figure is over, show only posters out of view, and measure again**
-        - Cards out of view keep their size and their place in the tab order, and a drag passes over them; with a test
-          that a card in view has its controls and one out of view doesn't until it comes into view or takes focus
-        - In Arrange, a row out of view keeps its poster, title and number; its remove button and handle return when it
-          comes into view or its number takes focus (PRD amendment, 2026-11-27)
-        - If a figure is still over, stop: D17 settles nothing further, so it goes back to the PRD
+    - [x] **3.6.b If a figure is over, show only posters out of view, and measure again**
+        - `useMovieListVisibility`: each list starts compact; a layout effect compares each item's box with the list's
+          and makes whole every item with any part in view before paint, and an `IntersectionObserver` on the list
+          follows scrolling and drags after. Focus entering an item makes it whole while focus stays inside
+        - The row's card out of view (`MovieCard`'s `posterOnly`) keeps its linked poster and an empty block of its
+          details' height, so sizes, snap, `reveal` and drags are unchanged. An Arrange row out of view keeps its
+          poster, title and number at its height; its year, remove button and grip return in view or on focus
+        - Ahead of 4.5, prompted by the brief: in Arrange, a removal moves focus to the next film's remove button, or the
+          one before at the end; a pending removal is `aria-disabled` so the button keeps focus
+        - Tests (`OrderedMovieRow.test.tsx`, `WatchlistArrange.test.tsx`, with `tests/helpers/list-geometry.ts`): partly
+          visible items whole before any observer callback, controls following scroll, Tab from the last item in view
+          reaching the next film's link or number, which keeps its controls while focused; seen failing first, and
+          against five narrow breaks (no layout pass, everything whole first, kept after scrolling out, whole before
+          focus, kept after focus leaves). Existing tests kept their assertions; their setups supply a viewport
+        - Checks: the whole frontend suite, 3,748 of 3,749: the one failure, the login dialogs' reset-key test, is
+          intermittent and outside this change (it passed alone, 14 of 14, and failed once in the builders' full runs at
+          3.1 and 3.4); captured in the inbox on the Owner's approval. ESLint, Prettier and the type-check clean.
+          `card-layout`, `library` and `phone-width` passed in Chromium
+        - Measured again on desktop-wsl, the same way (run `dd94c19d`, pinned with `--runner`; no overlapping run; the
+          headless shell). A first try (`ec020ff7`) was placed on another machine and discarded. Still over on five:
+
+          | Figure                               | Limit  | Runs (ms)          | Worst    |
+          | ------------------------------------ | ------ | ------------------ | -------- |
+          | Row's first draw                     | 200 ms | 544, 457, 498      | 544 ms   |
+          | Arrange's first draw                 | 200 ms | 656, 597, 650      | 656 ms   |
+          | Row, a move by number to its frame   | 200 ms | 271, 251, 267      | 271 ms   |
+          | Arrange, a move by number            | 200 ms | 416, 354, 393      | 416 ms   |
+          | Row's drag, frame intervals' p95     | 50 ms  | 50.0, 50.0, 33.5   | 50.0 ms  |
+          | Arrange's drag, frame intervals' p95 | 50 ms  | 83.4, 100.0, 100.0 | 100.0 ms |
+
+        - Still over, so it goes back to the PRD: the posters cut the row's first draw by nearly two thirds, but every
+          film still mounts its card or row and its own data hooks, and a drag or move draws the whole list again
 
 - [ ] **3.7 The row stands above the pool's grid, and says when it can't be read — R26, R29, R30**
 
@@ -721,6 +747,7 @@ pages and Home.
     - [ ] **4.5.b Implement it, then run the tests - should now PASS**
         - A removed card unmounts when the list's read returns, not when its control is pressed. In the grid the next
           card may not be drawn yet
+        - Arrange's remove button already moves focus to the next film's, else the one before (3.6.b)
 
 - [ ] **4.6 Favorites orders liked films on the Library — R2, R26, R30, R31, R33, R35**
 

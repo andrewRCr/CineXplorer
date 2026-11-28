@@ -46,6 +46,7 @@ interface MovieCardProps {
   posterLoading?: "eager" | "lazy";
   draggable?: boolean;
   posterControl?: ReactNode;
+  posterOnly?: boolean;
 }
 
 const MovieCard = ({
@@ -56,6 +57,7 @@ const MovieCard = ({
   posterLoading,
   draggable,
   posterControl,
+  posterOnly = false,
 }: MovieCardProps) => {
   // ==========================================================================
   // State & Hooks
@@ -128,6 +130,7 @@ const MovieCard = ({
 
   // Debounced resize handler for truncation check
   useEffect(() => {
+    if (posterOnly) return;
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
     const debouncedCheck = () => {
       if (resizeTimer) clearTimeout(resizeTimer);
@@ -144,7 +147,7 @@ const MovieCard = ({
       if (resizeTimer) clearTimeout(resizeTimer);
       window.removeEventListener("resize", debouncedCheck);
     };
-  }, [movie.title, checkTruncation]);
+  }, [movie.title, checkTruncation, posterOnly]);
 
   // ==========================================================================
   // Render
@@ -214,154 +217,164 @@ const MovieCard = ({
               </Box>
             </Box>
           </Link>
-          {posterControl && (
+          {!posterOnly && posterControl && (
             <Box position="absolute" top="2" insetInlineStart="2">
               {posterControl}
             </Box>
           )}
-          {showControls && (
+          {!posterOnly && showControls && (
             <MovieCardActions movie={movie} state={state} save={save} />
           )}
         </Box>
 
-        {/* Fixed title, year, score and stars block */}
-        <Box flex="1" display="flex" flexDirection="column">
-          <Card.Body
-            display="flex"
-            flexDirection="column"
-            p={3}
+        {posterOnly ? (
+          <Box
+            aria-hidden="true"
             height={`${CARD_TEXT_HEIGHT}px`}
             flex="none"
-          >
-            {/* Title with Tooltip */}
-            <Box mb={2} position="relative">
-              <Text
-                ref={titleRef}
-                fontSize="lg"
-                fontWeight="semibold"
-                fontFamily="heading"
-                lineHeight="1.2"
-                minH="2.4em"
-                cursor="pointer"
-                overflow="hidden"
-                textOverflow="ellipsis"
-                display="-webkit-box"
-                css={{
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: "vertical",
-                }}
-                onMouseEnter={() =>
-                  isTitleTruncated && setIsTitleTooltipOpen(true)
-                }
-                onMouseLeave={() => setIsTitleTooltipOpen(false)}
+          />
+        ) : (
+          <>
+            {/* Fixed title, year, score and stars block */}
+            <Box flex="1" display="flex" flexDirection="column">
+              <Card.Body
+                display="flex"
+                flexDirection="column"
+                p={3}
+                height={`${CARD_TEXT_HEIGHT}px`}
+                flex="none"
               >
-                <Link
-                  to={`/movie/${movie.tmdb_id}${queryString}`}
-                  draggable={draggable}
-                  style={{ textDecoration: "none", color: "inherit" }}
-                >
-                  {movie.title}
-                </Link>
-              </Text>
-
-              {/* Title Tooltip - only shows when truncated */}
-              {isTitleTooltipOpen && isTitleTruncated && (
-                <Box
-                  position="absolute"
-                  top="-40px"
-                  left="0"
-                  zIndex="tooltip"
-                  pointerEvents="none"
-                >
-                  <Box
-                    bg="popover"
-                    borderColor="border-strong-02"
-                    borderWidth="1px"
-                    borderRadius="md"
-                    shadow="lg"
-                    p={2}
-                    fontSize="sm"
-                    maxWidth="300px"
-                    width="auto"
-                    position="relative"
+                {/* Title with Tooltip */}
+                <Box mb={2} position="relative">
+                  <Text
+                    ref={titleRef}
+                    fontSize="lg"
+                    fontWeight="semibold"
+                    fontFamily="heading"
+                    lineHeight="1.2"
+                    minH="2.4em"
+                    cursor="pointer"
+                    overflow="hidden"
+                    textOverflow="ellipsis"
+                    display="-webkit-box"
+                    css={{
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                    }}
+                    onMouseEnter={() =>
+                      isTitleTruncated && setIsTitleTooltipOpen(true)
+                    }
+                    onMouseLeave={() => setIsTitleTooltipOpen(false)}
                   >
-                    {/* Arrow pointing down */}
-                    <Box
-                      position="absolute"
-                      bottom="-6px"
-                      left="20px"
-                      width="0"
-                      height="0"
-                      borderLeft="6px solid transparent"
-                      borderRight="6px solid transparent"
-                      borderTopColor="popover"
-                      borderTopWidth="6px"
-                      borderTopStyle="solid"
-                    />
-                    <Text
-                      fontSize="sm"
-                      fontWeight="medium"
-                      fontFamily="body"
-                      color="on-popover"
-                      lineHeight="1.2"
+                    <Link
+                      to={`/movie/${movie.tmdb_id}${queryString}`}
+                      draggable={draggable}
+                      style={{ textDecoration: "none", color: "inherit" }}
                     >
                       {movie.title}
+                    </Link>
+                  </Text>
+
+                  {/* Title Tooltip - only shows when truncated */}
+                  {isTitleTooltipOpen && isTitleTruncated && (
+                    <Box
+                      position="absolute"
+                      top="-40px"
+                      left="0"
+                      zIndex="tooltip"
+                      pointerEvents="none"
+                    >
+                      <Box
+                        bg="popover"
+                        borderColor="border-strong-02"
+                        borderWidth="1px"
+                        borderRadius="md"
+                        shadow="lg"
+                        p={2}
+                        fontSize="sm"
+                        maxWidth="300px"
+                        width="auto"
+                        position="relative"
+                      >
+                        {/* Arrow pointing down */}
+                        <Box
+                          position="absolute"
+                          bottom="-6px"
+                          left="20px"
+                          width="0"
+                          height="0"
+                          borderLeft="6px solid transparent"
+                          borderRight="6px solid transparent"
+                          borderTopColor="popover"
+                          borderTopWidth="6px"
+                          borderTopStyle="solid"
+                        />
+                        <Text
+                          fontSize="sm"
+                          fontWeight="medium"
+                          fontFamily="body"
+                          color="on-popover"
+                          lineHeight="1.2"
+                        >
+                          {movie.title}
+                        </Text>
+                      </Box>
+                    </Box>
+                  )}
+                </Box>
+
+                {/* Year, score and watched mark */}
+                <Box>
+                  <Box
+                    display="flex"
+                    justifyContent="space-between"
+                    alignItems="center"
+                    gap={1}
+                  >
+                    <Text
+                      fontSize="sm"
+                      fontFamily="body"
+                      color="on-muted"
+                      minW="0"
+                      truncate
+                    >
+                      {releaseYear}
                     </Text>
+                    <MovieUserScore
+                      score={movie.vote_average}
+                      voteCount={movie.vote_count}
+                    />
+                    {state.user_watched && (
+                      <Icon
+                        as={LuEye}
+                        role="img"
+                        aria-label="Watched"
+                        aria-hidden={false}
+                        boxSize="14px"
+                        flexShrink={0}
+                      />
+                    )}
                   </Box>
                 </Box>
-              )}
+                <Box minH="5" mt="1">
+                  <RatingStars rating={state.user_rating} />
+                </Box>
+              </Card.Body>
             </Box>
 
-            {/* Year, score and watched mark */}
-            <Box>
-              <Box
-                display="flex"
-                justifyContent="space-between"
-                alignItems="center"
-                gap={1}
-              >
-                <Text
-                  fontSize="sm"
-                  fontFamily="body"
-                  color="on-muted"
-                  minW="0"
-                  truncate
-                >
-                  {releaseYear}
-                </Text>
-                <MovieUserScore
-                  score={movie.vote_average}
-                  voteCount={movie.vote_count}
-                />
-                {state.user_watched && (
-                  <Icon
-                    as={LuEye}
-                    role="img"
-                    aria-label="Watched"
-                    aria-hidden={false}
-                    boxSize="14px"
-                    flexShrink={0}
-                  />
-                )}
-              </Box>
-            </Box>
-            <Box minH="5" mt="1">
-              <RatingStars rating={state.user_rating} />
-            </Box>
-          </Card.Body>
-        </Box>
-
-        {/* Animated Accent Line */}
-        <Box
-          position="absolute"
-          bottom="0"
-          left="0"
-          width={isCardHovered ? "100%" : "0%"}
-          height="3px"
-          backgroundColor="tertiary"
-          transition="width 0.3s ease-in-out"
-          zIndex="1"
-        />
+            {/* Animated Accent Line */}
+            <Box
+              position="absolute"
+              bottom="0"
+              left="0"
+              width={isCardHovered ? "100%" : "0%"}
+              height="3px"
+              backgroundColor="tertiary"
+              transition="width 0.3s ease-in-out"
+              zIndex="1"
+            />
+          </>
+        )}
       </Card.Root>
     </Box>
   );
@@ -389,6 +402,7 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.query === nextProps.query &&
     prevProps.posterLoading === nextProps.posterLoading &&
     prevProps.draggable === nextProps.draggable &&
+    prevProps.posterOnly === nextProps.posterOnly &&
     prevProps.posterControl === nextProps.posterControl
   );
 });

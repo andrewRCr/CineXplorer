@@ -25,6 +25,10 @@ import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
 import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
+import {
+  useMovieListVisibility,
+  type MovieListItemFocusProps,
+} from "./useMovieListVisibility";
 
 function OrderedMovie({
   movie,
@@ -34,6 +38,8 @@ function OrderedMovie({
   editable,
   reveal,
   itemProps,
+  whole,
+  focusProps,
 }: {
   movie: MovieListItem;
   index: number;
@@ -42,6 +48,8 @@ function OrderedMovie({
   editable: boolean;
   reveal: (index: number) => void;
   itemProps: ReturnType<typeof useDragOrder>["itemProps"];
+  whole: boolean;
+  focusProps: MovieListItemFocusProps;
 }) {
   const move = useListMove(movie.tmdb_id);
   const position = index + 1;
@@ -79,6 +87,7 @@ function OrderedMovie({
       scrollSnapAlign={editable ? undefined : "start"}
       css={{ "&[data-dragging]": { zIndex: "docked" } }}
       {...itemProps(index, (place) => move("next_up", place))}
+      {...focusProps}
     >
       {editable && (
         // Replace a moved card's snap area so the browser won't follow it on blur.
@@ -97,6 +106,7 @@ function OrderedMovie({
         posterLoading="lazy"
         draggable={false}
         posterControl={posterControl}
+        posterOnly={!whole}
       />
     </Box>
   );
@@ -123,13 +133,26 @@ export function OrderedMovieRow({
     [desktop],
   );
   const {
-    ref: listRef,
+    ref: scrollRef,
     atStart,
     atEnd,
     previous,
     next,
     reveal,
   } = usePosterScroll(layout);
+  const listRef = useRef<HTMLUListElement>(null);
+  const attachList = useCallback(
+    (list: HTMLUListElement | null) => {
+      listRef.current = list;
+      const detachScroll = scrollRef(list);
+      return () => {
+        detachScroll?.();
+        listRef.current = null;
+      };
+    },
+    [scrollRef],
+  );
+  const { isWhole, focusProps } = useMovieListVisibility(films, listRef);
   const { itemProps } = useDragOrder({
     axis: "x",
     mode: "card",
@@ -180,7 +203,7 @@ export function OrderedMovieRow({
         <Box
           as="ul"
           role="list"
-          ref={listRef}
+          ref={attachList}
           display="flex"
           gap={`${GAP}px`}
           overflowX="auto"
@@ -202,6 +225,8 @@ export function OrderedMovieRow({
               editable={editNextUpPlaces}
               reveal={reveal}
               itemProps={itemProps}
+              whole={isWhole(movie.tmdb_id)}
+              focusProps={focusProps(movie.tmdb_id)}
             />
           ))}
         </Box>

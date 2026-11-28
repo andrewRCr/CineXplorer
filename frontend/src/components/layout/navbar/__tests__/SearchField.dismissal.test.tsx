@@ -1,0 +1,224 @@
+import {
+  act,
+  createEvent,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse } from "msw/http";
+import { beforeEach, expect, it } from "vitest";
+import { clearBrowserAuth } from "@tests/helpers/auth";
+import {
+  aliens,
+  deliverSuggestions,
+  elsewhere,
+  expectClosed,
+  expectOpen,
+  holdSuggestions,
+  keyDown,
+  renderField,
+  searchButton,
+  searchField,
+} from "./SearchField.helpers";
+
+beforeEach(clearBrowserAuth);
+
+it.each([
+  "Escape",
+  "Enter",
+  "Search button",
+  "Tab",
+  "outside press",
+  "blur without a target",
+])("stays closed when films arrive after %s while waiting", async (action) => {
+  const held = holdSuggestions("al");
+  const user = userEvent.setup();
+  const client = renderField();
+  const input = searchField();
+  try {
+    await user.type(input, "al");
+    await held.requested;
+    expectClosed();
+    if (action === "Escape") {
+      expect(keyDown(input, "Escape").defaultPrevented).toBe(false);
+      expect(input).toHaveFocus();
+    } else if (action === "Enter" || action === "Search button") {
+      if (action === "Enter") await user.keyboard("{Enter}");
+      // A button can be activated without moving focus to it.
+      else fireEvent.click(searchButton());
+      expect(screen.getByLabelText("Location")).toHaveTextContent(
+        /^\/search\?query=al$/,
+      );
+      expect(screen.getByLabelText("Submissions")).toHaveTextContent("1");
+      expect(input).toHaveFocus();
+    } else if (action === "Tab") {
+      await user.tab();
+      expect(searchButton()).toHaveFocus();
+    } else if (action === "outside press") {
+      fireEvent.pointerDown(elsewhere());
+      expect(input).toHaveFocus();
+    } else {
+      act(() => input.blur());
+      expect(document.body).toHaveFocus();
+    }
+    await deliverSuggestions(client, "al", held);
+    expectClosed();
+  } finally {
+    held.release();
+  }
+});
+
+it.each([
+  "Enter",
+  "Search button activation",
+  "Tab to Search",
+  "outside focus",
+  "outside press",
+  "focus after a blur without a target",
+])(
+  "closes an open list on %s and stays closed through the next answer",
+  async (action) => {
+    const first = holdSuggestions("al");
+    const next = holdSuggestions("ali", HttpResponse.json([aliens]));
+    const user = userEvent.setup();
+    const client = renderField();
+    const input = searchField();
+    try {
+      await user.type(input, "al");
+      await first.requested;
+      first.release();
+      await expectOpen();
+      await user.keyboard("i");
+      await next.requested;
+      await expectOpen();
+      if (action === "Enter" || action === "Search button activation") {
+        if (action === "Enter") await user.keyboard("{Enter}");
+        else fireEvent.click(searchButton());
+        expect(screen.getByLabelText("Location")).toHaveTextContent(
+          /^\/search\?query=ali$/,
+        );
+        expect(screen.getByLabelText("Submissions")).toHaveTextContent("1");
+        expect(input).toHaveFocus();
+      } else if (action === "Tab to Search") {
+        await user.tab();
+        expect(searchButton()).toHaveFocus();
+      } else if (action === "outside press") {
+        fireEvent.pointerDown(elsewhere());
+        expect(input).toHaveFocus();
+      } else {
+        if (action === "focus after a blur without a target") {
+          act(() => input.blur());
+          expect(document.body).toHaveFocus();
+          await expectOpen();
+        }
+        act(() => elsewhere().focus());
+        expect(elsewhere()).toHaveFocus();
+      }
+      expectClosed();
+      await deliverSuggestions(client, "ali", next);
+      expectClosed();
+    } finally {
+      first.release();
+      next.release();
+    }
+  },
+);
+
+it("keeps the open list and field focus on a press in the list", async () => {
+  const held = holdSuggestions("al");
+  const user = userEvent.setup();
+  renderField();
+  const input = searchField();
+  try {
+    await user.type(input, "al");
+    await held.requested;
+    held.release();
+    const list = await expectOpen();
+    const press = createEvent.pointerDown(within(list).getByRole("option"));
+    fireEvent(within(list).getByRole("option"), press);
+    expect(press.defaultPrevented).toBe(true);
+    expect(input).toHaveFocus();
+    await expectOpen();
+  } finally {
+    held.release();
+  }
+});
+
+it("handles Escape only while closing an open list", async () => {
+  const held = holdSuggestions("al");
+  const user = userEvent.setup();
+  renderField();
+  const input = searchField();
+  try {
+    await user.type(input, "al");
+    await held.requested;
+    held.release();
+    await expectOpen();
+    expect(keyDown(input, "Escape").defaultPrevented).toBe(true);
+    expect(input).toHaveFocus();
+    expectClosed();
+    expect(keyDown(input, "Escape").defaultPrevented).toBe(false);
+    expectClosed();
+  } finally {
+    held.release();
+  }
+});
+
+it.each([
+  { key: "Enter", open: true },
+  { key: "Escape", open: true },
+  { key: "ArrowDown", open: true },
+  { key: "ArrowUp", open: true },
+  { key: "ArrowDown", open: false },
+  { key: "ArrowUp", open: false },
+])(
+  "leaves composing $key alone with films (open: $open)",
+  async ({ key, open }) => {
+    const held = holdSuggestions("al");
+    const user = userEvent.setup();
+    renderField();
+    const input = searchField();
+    try {
+      await user.type(input, "al");
+      await held.requested;
+      held.release();
+      await expectOpen();
+      if (!open) {
+        await user.keyboard("{Escape}");
+        expectClosed();
+      }
+      expect(keyDown(input, key, true).defaultPrevented).toBe(false);
+      if (open) await expectOpen();
+      else expectClosed();
+      expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+      expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+      expect(input).toHaveFocus();
+    } finally {
+      held.release();
+    }
+  },
+);
+
+it.each(["Enter", "Escape"])(
+  "leaves composing %s alone while films are pending",
+  async (key) => {
+    const held = holdSuggestions("al");
+    const user = userEvent.setup();
+    const client = renderField();
+    const input = searchField();
+    try {
+      await user.type(input, "al");
+      await held.requested;
+      expectClosed();
+      expect(keyDown(input, key, true).defaultPrevented).toBe(false);
+      expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+      expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+      await deliverSuggestions(client, "al", held);
+      await expectOpen();
+      expect(input).toHaveFocus();
+    } finally {
+      held.release();
+    }
+  },
+);

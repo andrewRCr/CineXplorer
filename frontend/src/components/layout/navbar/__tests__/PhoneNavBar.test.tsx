@@ -46,7 +46,7 @@ it("replaces the row with a focused search field and excludes its other controls
   renderPhone();
   await screen.findByRole("link", { name: "Sign in" });
   await user.click(screen.getByRole("button", { name: "Search films" }));
-  const input = screen.getByRole("textbox", { name: "Search films" });
+  const input = screen.getByRole("combobox", { name: "Search films" });
   expect(input).toHaveFocus();
   expect(screen.getByRole("button", { name: "Close search" })).toBeVisible();
   expect(
@@ -78,11 +78,11 @@ it.each(["Escape", "close button"])(
     renderPhone();
     await screen.findByRole("link", { name: "Sign in" });
     await user.click(screen.getByRole("button", { name: "Search films" }));
+    const input = screen.getByRole("combobox", { name: "Search films" });
+    expect(input).toHaveFocus();
     if (method === "Escape") await user.keyboard("{Escape}");
     else await user.click(screen.getByRole("button", { name: "Close search" }));
-    expect(
-      screen.queryByRole("textbox", { name: "Search films" }),
-    ).not.toBeInTheDocument();
+    expect(input).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Search films" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Open menu" })).toBeVisible();
   },
@@ -96,7 +96,7 @@ it.each(["Search", "Close search"])(
     await screen.findByRole("link", { name: "Sign in" });
     await user.click(screen.getByRole("button", { name: "Search films" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Search films" }),
+      screen.getByRole("combobox", { name: "Search films" }),
       "Alien",
     );
     await user.tab();
@@ -104,7 +104,7 @@ it.each(["Search", "Close search"])(
     expect(screen.getByRole("button", { name: control })).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(
-      screen.queryByRole("textbox", { name: "Search films" }),
+      screen.queryByRole("combobox", { name: "Search films" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Search films" })).toHaveFocus();
   },
@@ -115,7 +115,7 @@ it("submits the query and restores the row on the results page", async () => {
   renderPhone();
   await user.click(screen.getByRole("button", { name: "Search films" }));
   await user.type(
-    screen.getByRole("textbox", { name: "Search films" }),
+    screen.getByRole("combobox", { name: "Search films" }),
     "  thriller  {Enter}",
   );
   expect(screen.getByLabelText("Location")).toHaveTextContent(

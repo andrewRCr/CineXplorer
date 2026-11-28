@@ -290,12 +290,12 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           placeholder; the picker's tests failed against a title-only name. The two files, the related runs, lint
           and type-check passed
 
-- [ ] **3.2 Typing opens a list of films under the field, and it closes as D8 says — D8, D11**
+- [x] **3.2 Typing opens a list of films under the field, and it closes as D8 says — D8, D11**
 
     **Goal:** A visitor who wants the list has it whenever there is a film to show, and one who doesn't is never
     disturbed.
 
-    - [ ] **3.2.a Prepare the tests the new reads and role touch**
+    - [x] **3.2.a Prepare the tests the new reads and role touch**
         - The unit tests' mock server gains a default answer of no films (`tests/mocks/handlers`)
         - The `SearchField`, `PhoneNavBar` and `WideNavBar` unit tests query the field as a `combobox`
         - `catalogueResponse` answers `GET /movies/suggestions` with eight films for the `local` target. The local
@@ -303,8 +303,10 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           bar
         - `sign-in`, `legal-pages` and `phone-width` browser specs query the field as a `combobox`
         - The unit tests' role changes fail until 3.2.c
+        - Done as listed; on the `local` target `phone-width` also waits for the list after typing, so the catalogue's
+          answer is exercised before it tabs away. The role-only run failed ten cases on the missing combobox
 
-    - [ ] **3.2.b Write the opening and closing tests in `SearchField.test.tsx`**
+    - [x] **3.2.b Write the opening and closing tests in `SearchField.test.tsx`**
         - Test: typing opens the list once films arrive; an arrow key opens it while there are films; focusing or
           clicking the field doesn't
         - Test: with no films, under two characters, while the first films load, and after a failure or the limit, no
@@ -324,8 +326,14 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - Test: Enter and Escape before films arrive, in a field that stays, search and end the wanting; the
           prototype tried these only where they close the phone's search
         - Expect tests to FAIL initially
+        - In `SearchField.test.tsx` and `SearchField.dismissal.test.tsx` (264 and 224 lines), with shared helpers.
+          They failed against opening on focus or a click, opening without wanting, an arrow opening with no films, a
+          list while loading, empty, failed, limited or short, each way of ending the wanting left out, closing on any
+          blur, ignoring focus moves or a press outside, closing on a press inside, keeping or ending the wanting
+          wrongly on losing the last film, Escape marked always or never, composing keys acting, and each wrong
+          `aria-expanded` and `aria-controls`, restored after
 
-    - [ ] **3.2.c Build the list's opening and closing in `SearchField`**
+    - [x] **3.2.c Build the list's opening and closing in `SearchField`**
         - Keep the search form, `id` and label. The list is inside the form, and no combobox component is used
         - The field's combobox role with `aria-expanded`, and `aria-controls` while open, the listbox and the film rows
           with 3.1's part come here, since axe fails a combobox with no expanded state and 3.2.d scans every page the
@@ -337,10 +345,16 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           one that isn't. After it the field gives no second blur, so focus is watched on the document too while the
           list is open. `preventDefault` on a press in the list keeps focus in the field; a press outside the form is
           watched on the document while the list is open
+        - The list is open while the field wants it and the hook has films. A press outside the form is watched while
+          the field wants the list, and focus moving elsewhere while it is open. `PhoneNavBar`'s handling of a handled
+          Escape, built early in this run, was held back for 3.4. The four bar test files, the related runs, lint and
+          type-check passed
 
-    - [ ] **3.2.d Run the bar's unit tests and the three browser specs - should now PASS**
+    - [x] **3.2.d Run the bar's unit tests and the three browser specs - should now PASS**
         - From the checkout's root:
           `arc-offload node scripts/stack-check.mjs e2e e2e/sign-in.spec.ts e2e/legal-pages.spec.ts e2e/phone-width.spec.ts`
+        - The three specs passed (27 tests) on the second try; the first stopped before any test, when the runner's
+          stack couldn't resolve its database host
 
 - [ ] **3.3 Keys, mouse and touch highlight a row, and choose it — D9**
 

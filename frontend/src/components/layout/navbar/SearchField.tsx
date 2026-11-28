@@ -1,3 +1,17 @@
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  Box,
+  Input,
+  IconButton,
+  VisuallyHidden,
+  chakra,
+} from "@chakra-ui/react";
+import { FiSearch } from "react-icons/fi";
+import { useNavigate } from "react-router";
+import { MovieSuggestionRow } from "@/components/movie/MovieSuggestionRow";
+import { ROUTES } from "@/constants/routes";
+import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
+
 interface SearchFieldProps {
   onSubmit?: () => void;
   autoFocus?: boolean;
@@ -5,11 +19,44 @@ interface SearchFieldProps {
 
 export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
   const [query, setQuery] = useState("");
+  const [wantsSuggestions, setWantsSuggestions] = useState(false);
+  const { items } = useMovieSuggestions(query);
+  const open = wantsSuggestions && items.length > 0;
   const inputId = useId();
+  const listId = `${inputId}-suggestions`;
+  const formRef = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const form = formRef.current;
+    if (!wantsSuggestions || !form) return;
+    const { ownerDocument } = form;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (event.target instanceof Node && !form.contains(event.target)) {
+        setWantsSuggestions(false);
+      }
+    };
+    // After a blur without a target, the input won't see the next focus change.
+    const closeOnOtherFocus = (event: FocusEvent) => {
+      if (event.target !== inputRef.current) setWantsSuggestions(false);
+    };
+    ownerDocument.addEventListener("pointerdown", closeOnOutsidePress, true);
+    if (open)
+      ownerDocument.addEventListener("focusin", closeOnOtherFocus, true);
+    return () => {
+      ownerDocument.removeEventListener(
+        "pointerdown",
+        closeOnOutsidePress,
+        true,
+      );
+      ownerDocument.removeEventListener("focusin", closeOnOtherFocus, true);
+    };
+  }, [open, wantsSuggestions]);
+
   return (
-    <Box
-      as="form"
+    <chakra.form
+      ref={formRef}
       role="search"
       display="flex"
       alignItems="center"
@@ -25,6 +72,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         event.preventDefault();
         const trimmed = query.trim();
         if (!trimmed) return;
+        setWantsSuggestions(false);
         void navigate(
           `${ROUTES.SEARCH_RESULTS}?query=${encodeURIComponent(trimmed)}`,
         );
@@ -45,9 +93,35 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         <label htmlFor={inputId}>Search films</label>
       </VisuallyHidden>
       <Input
+        ref={inputRef}
         id={inputId}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        autoComplete="off"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setWantsSuggestions(true);
+        }}
+        onBlur={(event) => {
+          if (event.relatedTarget || !open) setWantsSuggestions(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Escape") {
+            if (open) event.preventDefault();
+            setWantsSuggestions(false);
+          }
+          if (
+            items.length > 0 &&
+            (event.key === "ArrowDown" || event.key === "ArrowUp")
+          ) {
+            event.preventDefault();
+            setWantsSuggestions(true);
+          }
+        }}
         placeholder="Search films"
         autoFocus={autoFocus}
         size="sm"
@@ -70,11 +144,19 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       >
         <FiSearch />
       </IconButton>
-    </Box>
+      {open && (
+        <Box
+          id={listId}
+          role="listbox"
+          onPointerDown={(event) => event.preventDefault()}
+        >
+          {items.map((film) => (
+            <Box key={film.tmdbId} role="option" aria-selected={false}>
+              <MovieSuggestionRow film={film} />
+            </Box>
+          ))}
+        </Box>
+      )}
+    </chakra.form>
   );
 }
-import { useId, useState } from "react";
-import { Box, Input, IconButton, VisuallyHidden } from "@chakra-ui/react";
-import { FiSearch } from "react-icons/fi";
-import { useNavigate } from "react-router";
-import { ROUTES } from "@/constants/routes";

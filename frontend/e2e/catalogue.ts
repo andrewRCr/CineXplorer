@@ -85,6 +85,14 @@ export function catalogueResponse(url: URL): object | undefined {
     const home = homeCatalogueResponse(url);
     if (home) return home;
     if (url.pathname === "/api/movies/search") return moviePage(1, 39, null);
+    if (url.pathname === "/api/movies/suggestions") {
+        return Array.from({ length: 8 }, (_, index) => ({
+            tmdb_id: index + 1,
+            title: movie(index + 1).title,
+            year: 1981,
+            poster_path: `/poster-${index + 1}.jpg`,
+        })) satisfies components["schemas"]["MovieSuggestionSchema"][];
+    }
     if (url.pathname === "/api/movies/browse") {
         const cursor = url.searchParams.get("tmdb_page_start");
         if (!cursor) return moviePage(1, 39, 2, 78);

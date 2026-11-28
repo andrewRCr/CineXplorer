@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -17,6 +18,7 @@ import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import { GAP } from "@/components/movie/collection/shared/gridConstants";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
 import { useMeasuredLibrary } from "./useMeasuredLibrary";
+import { useGridCardFocus } from "./useGridCardFocus";
 import { libraryColumnCount } from "./libraryGrid";
 
 export interface LibraryGridProps {
@@ -44,14 +46,16 @@ export default function LibraryGrid({
     ...libraryPagesQuery(params),
     enabled: status === "authenticated",
   });
-  const seen = new Set<number>();
-  const movies = (
-    query.data?.pages.flatMap((page) => page.results ?? []) ?? []
-  ).filter((movie) => {
-    if (seen.has(movie.tmdb_id)) return false;
-    seen.add(movie.tmdb_id);
-    return true;
-  });
+  const movies = useMemo(() => {
+    const seen = new Set<number>();
+    return (
+      query.data?.pages.flatMap((page) => page.results ?? []) ?? []
+    ).filter((movie) => {
+      if (seen.has(movie.tmdb_id)) return false;
+      seen.add(movie.tmdb_id);
+      return true;
+    });
+  }, [query.data]);
   const container = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(1);
   const [scrollMargin, setScrollMargin] = useState(0);
@@ -84,6 +88,13 @@ export default function LibraryGrid({
     overscan: 2,
   });
   const rows = virtualizer.getVirtualItems();
+  const cellFocusProps = useGridCardFocus(
+    listControl?.kind === "join-next-up",
+    movies,
+    columns,
+    container,
+    virtualizer,
+  );
   const lastVisible = rows.at(-1)?.index ?? -1;
   const { hasNextPage, isFetching, isError, fetchNextPage } = query;
   useEffect(() => {
@@ -148,6 +159,7 @@ export default function LibraryGrid({
                   <Box
                     role="gridcell"
                     key={movie.tmdb_id}
+                    {...cellFocusProps(movie.tmdb_id)}
                     minW={0}
                     display="flex"
                     flexDirection="column"

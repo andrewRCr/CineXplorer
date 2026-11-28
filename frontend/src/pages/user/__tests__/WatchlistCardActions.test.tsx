@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { apiBaseUrl } from "@/config/baseUrls";
 import Watchlist from "@/pages/user/Watchlist";
@@ -11,6 +11,9 @@ import {
   storedFilm,
 } from "@tests/helpers/library";
 import { supplyListGeometry } from "@tests/helpers/list-geometry";
+import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
+import { mockViewport } from "@tests/helpers/viewport";
+import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -21,19 +24,32 @@ const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 beforeEach(prepareLibrary);
 afterEach(() => act(() => toaster.remove()));
 
-function startWatchlist(hover = true) {
+function holdRead(nextUp: boolean) {
+  const response = gate();
+  onTestFinished(response.release);
+  return { nextUp, started: false, response };
+}
+
+function startWatchlist(
+  hover = true,
+  {
+    held,
+    pool = [3],
+    newPoolFilms = [],
+  }: {
+    held?: ReturnType<typeof holdRead>;
+    pool?: number[];
+    newPoolFilms?: number[];
+  } = {},
+) {
+  const media = vi.mocked(window.matchMedia).getMockImplementation();
+  if (!media) throw new Error("Viewport media mock is missing");
   vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...media(query),
     matches: query === "(hover: hover)" && hover,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
   }));
   supplyListGeometry({ x: 800 });
-  const films = [1, 2, 3].map((id) => {
+  const filmWithMembership = (id: number) => {
     const movie = storedFilm(id);
     return {
       ...movie,
@@ -42,12 +58,18 @@ function startWatchlist(hover = true) {
         user_next_up: id < 3,
       }),
     };
-  });
+  };
+  const films = [1, 2, ...pool].map(filmWithMembership);
   const writes: { id: number; body: unknown }[] = [];
   server.use(
-    http.get(`${url}/movies`, ({ request }) =>
-      libraryMoviesResponse(request, films),
-    ),
+    http.get(`${url}/movies`, async ({ request }) => {
+      const nextUp = new URL(request.url).searchParams.get("next_up");
+      if (held && writes.length && nextUp === String(held.nextUp)) {
+        held.started = true;
+        await held.response.wait;
+      }
+      return libraryMoviesResponse(request, films);
+    }),
     http.patch(`${url}/:id`, async ({ params, request }) => {
       const id = Number(params.id);
       const body = await request.json();
@@ -72,6 +94,7 @@ function startWatchlist(hover = true) {
         0,
         updated,
       );
+      films.unshift(...newPoolFilms.map(filmWithMembership));
       return HttpResponse.json(mockMovieSave(record, before));
     }),
   );
@@ -182,6 +205,154 @@ it("restores empty, invalid and escaped numbers without saving them", async () =
   await user.click(within(card).getByRole("button", { name: addName }));
   await expectJoin(3);
   expect(writes).toEqual([{ id: 3, body: { user_next_up: true, time_zone } }]);
+});
+
+it.each([
+  { removed: 1, neighbor: 2, menu: false },
+  { removed: 2, neighbor: 1, menu: false },
+  { removed: 1, neighbor: 2, menu: true },
+])(
+  "hands off row focus after Film $removed leaves (menu: $menu)",
+  async ({ removed, neighbor, menu }) => {
+    const held = holdRead(true);
+    const { user } = startWatchlist(!menu, { held, pool: [3, 4] });
+    const row = await screen.findByRole("region", { name: "Next Up" });
+    const card = within(row).getByRole("article", { name: `Film ${removed}` });
+    const control = (id: number) => ({
+      name: menu ? `Actions for Film ${id}` : `Move Film ${id} out of Next Up`,
+    });
+    const pressed = within(card).getByRole("button", control(removed));
+    await tabTo(user, pressed);
+    if (menu) {
+      await openMenuOnFirstAction(user, "Move out of Next Up");
+    }
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(screen.getByText("Moved out of Next Up")).toBeVisible();
+      expect(held.started).toBe(true);
+    });
+    expect(within(card).getByRole("button", control(removed))).toHaveFocus();
+    held.response.release();
+    await waitFor(() => {
+      expect(card).not.toBeInTheDocument();
+      expect(within(row).getByRole("button", control(neighbor))).toHaveFocus();
+    });
+  },
+);
+
+async function tabTo(
+  user: ReturnType<typeof userEvent.setup>,
+  target: HTMLElement,
+) {
+  for (let step = 0; document.activeElement !== target && step < 50; step++) {
+    await user.tab();
+  }
+  expect(target).toHaveFocus();
+}
+
+async function openMenuOnFirstAction(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  await user.keyboard("{ArrowDown}");
+  const option = await screen.findByRole("menuitem", { name });
+  const menu = screen.getByRole("menu");
+  await waitFor(() => expect(menu).toHaveFocus());
+  await waitFor(() =>
+    expect(menu).toHaveAttribute("aria-activedescendant", option.id),
+  );
+}
+
+it.each([
+  { added: 3, neighbor: 4, action: "button" },
+  { added: 4, neighbor: 3, action: "number" },
+  { added: 3, neighbor: 4, action: "menu" },
+  { added: 3, neighbor: 4, action: "undrawn" },
+] as const)(
+  "hands off pool focus after Film $added joins via $action",
+  async ({ added, neighbor, action }) => {
+    const held = holdRead(false);
+    const undrawn = action === "undrawn";
+    if (undrawn) {
+      mockViewport(390, 300);
+      measuredCollectionGeometry();
+      vi.stubGlobal("innerHeight", 300);
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(10000);
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(
+        190,
+      );
+    }
+    const { user } = startWatchlist(action !== "menu", {
+      held,
+      pool: undrawn ? [3, 4, 5, 6, 7, 8, 9, 10] : [3, 4],
+      newPoolFilms: undrawn ? [11, 12, 13, 14, 15, 16, 17, 18] : [],
+    });
+    const card = await poolCard(added);
+    const grid = screen.getByRole("grid", { name: "Films" });
+    const control = (id: number) =>
+      action === "menu"
+        ? { name: `Actions for Film ${id}` }
+        : action === "number"
+          ? { name: `Place of Film ${id} in Next Up` }
+          : { name: `Add Film ${id} to Next Up` };
+    const role = action === "number" ? "textbox" : "button";
+    const pressed = within(card).getByRole(role, control(added));
+    await tabTo(user, pressed);
+    if (action === "number") await user.keyboard("1");
+    if (action === "menu") {
+      await openMenuOnFirstAction(user, "Add to Next Up");
+    }
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(screen.getByText("Added to Next Up")).toBeVisible();
+      expect(held.started).toBe(true);
+    });
+    expect(within(card).getByRole(role, control(added))).toHaveFocus();
+    held.response.release();
+    await waitFor(() => {
+      expect(card).not.toBeInTheDocument();
+      expect(within(grid).getByRole(role, control(neighbor))).toHaveFocus();
+      if (undrawn) expect(window.scrollY).toBeGreaterThan(0);
+    });
+  },
+);
+
+it("leaves focus where it went when a pool number saves on blur", async () => {
+  const held = holdRead(false);
+  const { user } = startWatchlist(true, { held, pool: [3, 4] });
+  const card = await poolCard(3);
+  const number = within(card).getByRole("textbox", { name: placeName });
+  await tabTo(user, number);
+  await user.keyboard("1");
+  await user.click(screen.getByRole("button", { name: "After Watchlist" }));
+  await waitFor(() => {
+    expect(screen.getByText("Added to Next Up")).toBeVisible();
+    expect(held.started).toBe(true);
+  });
+  const after = screen.getByRole("button", { name: "After Watchlist" });
+  expect(after).toHaveFocus();
+  held.response.release();
+  await waitFor(() => expect(card).not.toBeInTheDocument());
+  expect(after).toHaveFocus();
+});
+
+it("reveals the skip link on focus and takes Enter to the pool", async () => {
+  const { user } = startWatchlist();
+  await poolCard(3);
+  const skip = screen.getByRole("link", {
+    name: "Skip to the rest of your watchlist",
+  });
+  const pool = screen.getByRole("region", { name: "Rest of your watchlist" });
+  expect(getComputedStyle(skip).clipPath).toBe("inset(50%)");
+  expect(pool.tabIndex).toBe(-1);
+  await user.tab();
+  expect(skip).toHaveFocus();
+  expect(getComputedStyle(skip).clipPath).toBe("none");
+  await user.keyboard("{Enter}");
+  expect(pool).toHaveFocus();
 });
 
 it.each(["pointer", "menu"])(

@@ -180,9 +180,24 @@ export function OrderedMovieRow({
     },
     [scrollRef],
   );
+  const keepFocusVisible = useCallback(
+    (control: HTMLElement, index: number) => {
+      const port = listRef.current?.getBoundingClientRect();
+      const bounds = control.getBoundingClientRect();
+      if (
+        port &&
+        bounds.width > 0 &&
+        (bounds.left < port.left || bounds.right > port.right)
+      ) {
+        reveal(index);
+      }
+    },
+    [reveal],
+  );
   const { measured, isWhole, focusProps } = useMovieListVisibility(
     films,
     listRef,
+    keepFocusVisible,
   );
   const move = useListMove();
   const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);

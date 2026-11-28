@@ -7,9 +7,12 @@ import {
     type RefObject,
 } from "react";
 import type { MovieListItem } from "@/types/movie";
-
-const controls = (item: Element) =>
-    Array.from(item.querySelectorAll<HTMLElement>("a[href], input, button"));
+import {
+    describeMovieListControl,
+    matchingMovieListControl,
+    neighborAfterRemoval,
+    type MovieListControl,
+} from "./movieListFocus";
 
 export interface MovieListItemFocusProps {
     onFocus: (event: FocusEvent<HTMLElement>) => void;
@@ -19,7 +22,7 @@ export interface MovieListItemFocusProps {
 interface ListFocus {
     id: number;
     element: HTMLElement;
-    controlIndex: number;
+    control: MovieListControl;
 }
 
 function sameIds(a: Set<number>, b: Set<number>) {
@@ -30,6 +33,7 @@ function sameIds(a: Set<number>, b: Set<number>) {
 export function useMovieListVisibility(
     films: readonly MovieListItem[],
     listRef: RefObject<HTMLUListElement | HTMLOListElement | null>,
+    keepFocusVisible?: (element: HTMLElement, index: number) => void,
 ) {
     const [visibleIds, setVisibleIds] = useState<Set<number> | null>(null);
     const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -38,7 +42,7 @@ export function useMovieListVisibility(
     const pendingFocus = useRef<{
         id: number;
         item: Element;
-        controlIndex: number;
+        control: MovieListControl;
     } | null>(null);
 
     useLayoutEffect(() => {
@@ -65,24 +69,31 @@ export function useMovieListVisibility(
                 ) {
                     current.element.focus({ preventScroll: true });
                 }
+                const index = ids.indexOf(current.id);
+                if (
+                    index !== previous.indexOf(current.id) &&
+                    document.activeElement === current.element
+                ) {
+                    keepFocusVisible?.(current.element, index);
+                }
             } else {
-                const index = previous.indexOf(current.id);
-                const neighbors = [
-                    ...previous.slice(index + 1),
-                    ...previous.slice(0, index).reverse(),
-                ];
-                const next = neighbors.find((id) => ids.includes(id));
+                const next = neighborAfterRemoval(previous, ids, current.id);
                 const item =
                     next === undefined ? undefined : items[ids.indexOf(next)];
                 focus.current = null;
-                if (next !== undefined && item) {
+                if (
+                    next !== undefined &&
+                    item &&
+                    (document.activeElement === document.body ||
+                        document.activeElement === current.element)
+                ) {
                     pendingFocus.current = {
                         id: next,
                         item,
-                        controlIndex: current.controlIndex,
+                        control: current.control,
                     };
                 }
-                setFocusedId(next ?? null);
+                setFocusedId(pendingFocus.current?.id ?? null);
             }
         }
 
@@ -141,27 +152,24 @@ export function useMovieListVisibility(
             observer.disconnect();
             observer.takeRecords();
         };
-    }, [films, listRef]);
+    }, [films, keepFocusVisible, listRef]);
 
     useLayoutEffect(() => {
         const pending = pendingFocus.current;
         if (!pending || pending.id !== focusedId) return;
         pendingFocus.current = null;
-        const candidates = controls(pending.item);
-        (candidates[pending.controlIndex] ?? candidates[0])?.focus();
+        matchingMovieListControl(pending.item, pending.control)?.focus();
     }, [focusedId]);
 
     const focusProps = useCallback(
         (id: number): MovieListItemFocusProps => ({
             onFocus(event: FocusEvent<HTMLElement>) {
                 const { currentTarget, target } = event;
-                const index = controls(currentTarget).indexOf(target);
-                // React focus events also bubble from a card's portaled menu.
-                const controlIndex =
-                    index === -1 && focus.current?.id === id
-                        ? focus.current.controlIndex
-                        : index;
-                focus.current = { id, element: target, controlIndex };
+                focus.current = {
+                    id,
+                    element: target,
+                    control: describeMovieListControl(currentTarget, target),
+                };
                 setFocusedId(id);
             },
             onBlur(event: FocusEvent<HTMLElement>) {

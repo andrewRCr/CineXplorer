@@ -39,10 +39,10 @@ export type MovieCardListControl =
 
 function getListAction(
   control: MovieCardListControl | undefined,
-  state: UserMovieDataSchema,
+  state: UserMovieDataSchema | null | undefined,
   title: string,
 ) {
-  if (!control) return;
+  if (!control || !state) return;
   if (control.kind === "join-next-up") {
     if (!state.user_on_watchlist || state.user_next_up) return;
     return {
@@ -91,7 +91,12 @@ export function MovieCardActions({
   const auth = useAuthContext();
   const { open } = useEntryDialog();
   if (auth?.status !== "authenticated") return null;
-  const listAction = getListAction(listControl, state, movie.title);
+  // The list read owns card membership and the controls that leave with it.
+  const listAction = getListAction(
+    listControl,
+    movie.user_movie_data,
+    movie.title,
+  );
   const actions = [
     { name: "Watched", field: "user_watched", icon: <LuEye /> },
     { name: "Like", field: "user_liked", icon: <LuHeart /> },
@@ -215,6 +220,7 @@ export function MovieCardActions({
           <Tooltip content={listAction.name} positioning={{ placement: "top" }}>
             <IconButton
               aria-label={listAction.label}
+              data-list-membership=""
               variant="ghost"
               size="sm"
               onClick={() => save(listAction.changes)}

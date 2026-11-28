@@ -7,6 +7,7 @@ import Watchlist from "@/pages/user/Watchlist";
 import {
   prepareLibrary,
   renderLibrary,
+  scrollLibrary,
   storedFilm,
 } from "@tests/helpers/library";
 import { dragPoint, supplyDragGeometry } from "@tests/helpers/drag-geometry";
@@ -197,7 +198,7 @@ it.each([
       expect(rowScroll).toHaveBeenLastCalledWith(
         expect.objectContaining({ behavior }),
       );
-      expect(field).toHaveFocus();
+      expect(within(list).getByRole("textbox", place(1))).toHaveFocus();
       expect(reads.placed).toBe(1);
       response.release();
       await waitFor(() => expect(reads.placed).toBe(2));
@@ -233,6 +234,62 @@ it("moves past the end to last on blur and leaves focus and scroll where they ar
   expect(rowScroll).not.toHaveBeenCalled();
   expect(pageScroll).not.toHaveBeenCalled();
   expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+it("keeps the control reached by Tab in view when its ranked film moves", async () => {
+  const { reads } = answerLibrary();
+  const { width, pageScroll } = supplyRowGeometry(false);
+  renderWatchlist(width);
+  const row = await screen.findByRole("region", { name: "Next Up" });
+  const list = within(row).getByRole("list");
+  const field = await within(list).findByRole("textbox", place(1));
+  const stride = (width + 16) / 3;
+  const rect = vi
+    .mocked(Element.prototype.getBoundingClientRect)
+    .getMockImplementation();
+  if (!rect) throw new Error("List geometry mock is missing");
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      if (this.getAttribute("aria-label") !== "Actions for Film 1")
+        return rect.call(this);
+      /* eslint-disable testing-library/no-node-access -- jsdom needs the control's box to follow its item's position. */
+      const index = Array.from(list.children).findIndex(
+        (item) => item === this.closest("li"),
+      );
+      /* eslint-enable testing-library/no-node-access */
+      return new DOMRect(30 + index * stride - list.scrollLeft, 30, 32, 32);
+    },
+  );
+  const user = userEvent.setup();
+  await edit(user, field, "8");
+  await waitForPool();
+  const pagePosition = 150;
+  await scrollLibrary(pagePosition);
+  pageScroll.mockImplementation(
+    (options: ScrollToOptions | number, y?: number) => {
+      const top = typeof options === "number" ? y : options.top;
+      Object.defineProperty(window, "scrollY", {
+        configurable: true,
+        value: top,
+      });
+    },
+  );
+  await user.tab();
+  await waitFor(() => {
+    expect(within(list).getByRole("textbox", place(1))).toHaveValue("8");
+    const next = within(list).getByRole("button", {
+      name: "Actions for Film 1",
+    });
+    expect(next).toHaveFocus();
+    expect(next.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      list.getBoundingClientRect().left,
+    );
+    expect(next.getBoundingClientRect().right).toBeLessThanOrEqual(
+      list.getBoundingClientRect().right,
+    );
+  });
+  await waitFor(() => expect(reads.placed).toBe(2));
+  expect(window.scrollY).toBe(pagePosition);
 });
 
 it("shows the film's place from the read after a refused move", async () => {

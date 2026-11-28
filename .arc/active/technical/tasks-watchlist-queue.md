@@ -788,21 +788,31 @@ pages and Home.
           least 24px, inside the card and clear of the others
         - Checks: the whole frontend suite (3,821); `card-layout`, `library`, `list-order` and `phone-width` in Chromium
 
-- [ ] **4.5 Focus stays with the film or its place — R34**
+- [x] **4.5 Focus stays with the film or its place — R34**
 
     **Goal:** A keyboard visitor is never dropped at the top of the page by moving or removing a film.
 
-    - [ ] **4.5.a Write the tests for the row, the grid and Arrange**
-        - Test: Enter keeps focus on that film's number; leaving a field leaves focus where it went
-        - Test: when a card leaves, focus goes to the same control on the card that follows, else the one before; where
-          the controls are in a menu, to that card's menu button. The last card's case is 5.3's
-        - Test: a link before the row, shown on focus, goes to the grid
-        - Expect tests to FAIL initially
+    - [x] **4.5.a Write the tests for the row, the grid and Arrange**
+        - Enter keeps focus on the moved film's number and scrolls only the row (instant under reduced motion); leaving
+          a field leaves focus and scroll where they went, and a control reached by Tab stays in view when its film
+          moves (`WatchlistPlace.test.tsx`)
+        - With the read held, focus stays on the pressed control; when it returns, focus goes to the same control on the
+          next card, else the one before, or to that card's menu button: a row card leaving, a pool card joining by
+          button, number or menu, a pool card not yet drawn, and Arrange's removal (`WatchlistCardActions.test.tsx`,
+          `WatchlistArrange.test.tsx`)
+        - The skip link shows on focus and takes focus to the pool. Each "doesn't happen" case seen to fail against a
+          narrow break, restored after
 
-    - [ ] **4.5.b Implement it, then run the tests - should now PASS**
-        - A removed card unmounts when the list's read returns, not when its control is pressed. In the grid the next
-          card may not be drawn yet
-        - Arrange's remove button already moves focus to the next film's, else the one before (3.6.b)
+    - [x] **4.5.b Implement it, then run the tests - should now PASS**
+        - A card's list control follows the list read, so it stays mounted until the read returns. `movieListFocus.ts`
+          matches a control across cards and picks the next, else the previous, survivor in the order before the read;
+          the row and Arrange use it through `useMovieListVisibility`, and the Watchlist's pool through
+          `useGridCardFocus`, which scrolls the grid to an undrawn card's row and focuses it when drawn. The Library's
+          and History's grids are unchanged
+        - The row keeps a focused control in view after its card moves, without scrolling the page
+        - `MovieListSkipLink` ("Skip to the rest of your watchlist"), before the row, focuses the pool's section (out of
+          the tab order) below the navigation; the Library's row can reuse it with its own words
+        - Checks: the whole frontend suite (3,831); `library`, `list-order`, `card-layout` and `phone-width` in Chromium
 
 - [ ] **4.6 Favorites orders liked films on the Library — R2, R26, R30, R31, R33, R35**
 

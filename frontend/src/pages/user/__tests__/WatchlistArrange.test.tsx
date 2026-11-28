@@ -67,9 +67,14 @@ function answerLibrary(
   count: number,
   {
     beforeMove,
+    beforeRemovalRead,
     failOrderedRead,
   }: {
     beforeMove?: Promise<void>;
+    beforeRemovalRead?: {
+      started: boolean;
+      response: ReturnType<typeof gate>;
+    };
     failOrderedRead?: number;
   } = {},
 ) {
@@ -89,13 +94,17 @@ function answerLibrary(
   const saves: { id: number; body: unknown }[] = [];
   let orderedReads = 0;
   server.use(
-    http.get(`${url}/movies`, ({ request }) => {
+    http.get(`${url}/movies`, async ({ request }) => {
       const params = new URL(request.url).searchParams;
       if (
         params.get("sort") === "place" &&
         params.get(list.filter) === "true"
       ) {
         orderedReads++;
+        if (saves.length && beforeRemovalRead) {
+          beforeRemovalRead.started = true;
+          await beforeRemovalRead.response.wait;
+        }
         if (orderedReads === failOrderedRead)
           return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
         return libraryMoviesResponse(request, ranked);
@@ -486,25 +495,28 @@ it("tabs from the last visible Arrange row to the next number and keeps its cont
 });
 
 it("moves focus to the next Arrange remove button, or the previous one at the end", async () => {
-  answerLibrary(nextUp, 4);
+  const heldRead = { started: false, response: gate() };
+  answerLibrary(nextUp, 4, { beforeRemovalRead: heldRead });
   const { dialog, user } = await openArrange(nextUp, 120);
-  await user.click(
-    within(dialog).getByRole("button", { name: nextUp.remove(2) }),
-  );
-  await waitFor(() =>
-    expect(
-      within(dialog).getByRole("button", { name: nextUp.remove(3) }),
-    ).toHaveFocus(),
-  );
+  const remove = (id: number) =>
+    within(dialog).getByRole("button", { name: nextUp.remove(id) });
+  try {
+    await user.click(remove(2));
+    await waitFor(() => {
+      expect(screen.getByText("Moved out of Next Up")).toBeVisible();
+      expect(heldRead.started).toBe(true);
+    });
+    expect(remove(2)).toHaveFocus();
+    heldRead.response.release();
+    await waitFor(() => expect(remove(3)).toHaveFocus());
+  } finally {
+    heldRead.response.release();
+  }
 
   const last = within(dialog).getByRole("textbox", place(4, nextUp));
   await user.tab();
   expect(last).toHaveFocus();
   await user.tab();
   await user.keyboard("{Enter}");
-  await waitFor(() =>
-    expect(
-      within(dialog).getByRole("button", { name: nextUp.remove(3) }),
-    ).toHaveFocus(),
-  );
+  await waitFor(() => expect(remove(3)).toHaveFocus());
 });

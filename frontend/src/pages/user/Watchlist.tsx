@@ -8,6 +8,7 @@ import {
 } from "@/components/movie/library/ArrangeMovieListDialog";
 import LibraryGrid from "@/components/movie/library/LibraryGrid";
 import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
+import { MovieListSkipLink } from "@/components/movie/library/MovieListSkipLink";
 import { OrderedMovieRow } from "@/components/movie/library/OrderedMovieRow";
 import { watchlistSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -15,6 +16,7 @@ import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
 
 const joinNextUp = { kind: "join-next-up" } satisfies MovieCardListControl;
+const poolId = "watchlist-pool";
 const leaveNextUp = {
   kind: "leave",
   list: "next_up",
@@ -33,27 +35,32 @@ function WatchlistNextUp({
   return (
     <>
       {films.length > 0 ? (
-        <OrderedMovieRow
-          title="Next Up"
-          films={films}
-          source="watchlist"
-          editNextUpPlaces
-          listControl={leaveNextUp}
-          feedback={feedback}
-          headerAction={
-            films.length >= 2 && (
-              <Button
-                ref={arrangeButton}
-                variant="outline"
-                size="sm"
-                aria-haspopup="dialog"
-                onClick={() => setArranging(true)}
-              >
-                Arrange
-              </Button>
-            )
-          }
-        />
+        <>
+          <MovieListSkipLink targetId={poolId}>
+            Skip to the rest of your watchlist
+          </MovieListSkipLink>
+          <OrderedMovieRow
+            title="Next Up"
+            films={films}
+            source="watchlist"
+            editNextUpPlaces
+            listControl={leaveNextUp}
+            feedback={feedback}
+            headerAction={
+              films.length >= 2 && (
+                <Button
+                  ref={arrangeButton}
+                  variant="outline"
+                  size="sm"
+                  aria-haspopup="dialog"
+                  onClick={() => setArranging(true)}
+                >
+                  Arrange
+                </Button>
+              )
+            }
+          />
+        </>
       ) : read.isError ? (
         <Box as="section" aria-label="Next Up">
           {feedback}
@@ -94,22 +101,30 @@ export default function Watchlist() {
           />
         </Box>
       </Box>
-      <LibraryGrid
-        params={{ watchlist: true, next_up: false, sort, direction }}
-        source="watchlist"
-        listControl={joinNextUp}
-        errorMessage="Couldn't load your watchlist."
-        aboveRef={aboveRef}
-        waitForFirstLoad={
-          status === "resolving" || (authenticated && !nextUp.isFetched)
-        }
-        empty={
-          <Box>
-            <Text>Your watchlist is empty</Text>
-            <TextLink to="/browse">Explore films</TextLink>
-          </Box>
-        }
-      />
+      <Box
+        as="section"
+        id={poolId}
+        aria-label="Rest of your watchlist"
+        tabIndex={-1}
+        scrollMarginTop="var(--chakra-sizes-layout-navbar)"
+      >
+        <LibraryGrid
+          params={{ watchlist: true, next_up: false, sort, direction }}
+          source="watchlist"
+          listControl={joinNextUp}
+          errorMessage="Couldn't load your watchlist."
+          aboveRef={aboveRef}
+          waitForFirstLoad={
+            status === "resolving" || (authenticated && !nextUp.isFetched)
+          }
+          empty={
+            <Box>
+              <Text>Your watchlist is empty</Text>
+              <TextLink to="/browse">Explore films</TextLink>
+            </Box>
+          }
+        />
+      </Box>
     </Box>
   );
 }

@@ -29,20 +29,20 @@ function Probe() {
 }
 
 const endpoint = `${apiBaseUrl}/movies/suggestions`;
-const movies = [
-  "Alpha",
-  "Alpine",
-  "Albatross",
-  "Alibi",
-  "Alley",
-  "Albatross Island",
-  "Alchemy",
-  "Almanac",
-].map((title, index) =>
+const movies = ([
+  ["Alpha", 2024],
+  ["Alpine", 2023],
+  ["Albatross", 2017],
+  ["Alibi", 2021],
+  ["Alley", 2020],
+  ["Albatross Island", 2019],
+  ["Alchemy", 2025],
+  ["Almanac", 2018],
+] as const).map(([title, year], index) =>
   createMockMovieSuggestion({
     tmdb_id: index + 1,
     title,
-    year: 2024 - index,
+    year,
     poster_path: `/poster-${index + 1}.jpg`,
   }),
 );
@@ -73,7 +73,7 @@ it.each([
     },
   },
 ])(
-  "shows all eight suggestions and chooses a film by $input",
+  "shows all eight suggestions in response order and chooses a film by $input",
   async ({ input, selected }) => {
     server.use(
       http.get(endpoint, ({ request }) =>
@@ -94,8 +94,12 @@ it.each([
       name: selectedName,
     });
     const list = within(screen.getByRole("listbox"));
-    expect(list.getAllByRole("option")).toHaveLength(8);
-    for (const movie of movies) {
+    const options = list.getAllByRole("option");
+    expect(options).toHaveLength(8);
+    for (const [index, movie] of movies.entries()) {
+      expect(options[index]).toHaveAccessibleName(
+        `${movie.title} ${movie.year}`,
+      );
       const option = list.getByRole("option", {
         name: `${movie.title} ${movie.year}`,
       });

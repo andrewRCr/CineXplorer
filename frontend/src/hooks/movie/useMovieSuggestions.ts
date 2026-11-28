@@ -35,12 +35,10 @@ export function useMovieSuggestions(text: string) {
             ? undefined
             : state;
     });
-    const dataUpdateCount = cached?.dataUpdateCount ?? 0;
     const [search, setSearch] = useState({
         pending: normalized,
         active: "",
         settled: false,
-        dataUpdateCountAtEdit: dataUpdateCount,
     });
 
     // Returning to a recent text still starts a new pause.
@@ -49,7 +47,6 @@ export function useMovieSuggestions(text: string) {
             ...search,
             pending: normalized,
             settled: false,
-            dataUpdateCountAtEdit: dataUpdateCount,
         });
     }
     useEffect(() => {
@@ -86,11 +83,6 @@ export function useMovieSuggestions(text: string) {
     // A retry without data changes the status to pending but keeps the error count.
     const hasFailed =
         cached && cached.status !== "success" && cached.errorUpdateCount > 0;
-    // A peer's answer can arrive during the pause. Older data follows the debounce.
-    const answerDuringPause =
-        !search.settled && dataUpdateCount > search.dataUpdateCountAtEdit
-            ? cached?.data
-            : undefined;
 
     const isError = eligible && search.active === normalized && query.isError;
     const related =
@@ -99,8 +91,8 @@ export function useMovieSuggestions(text: string) {
             lastAnswer.text.startsWith(normalized));
     return {
         items:
-            eligible && !isError && !hasFailed
-                ? (answerDuringPause ?? (related ? lastAnswer.items : noItems))
+            eligible && !isError && !hasFailed && related
+                ? lastAnswer.items
                 : noItems,
         isSearching:
             eligible && (!search.settled || query.isFetching || query.isPaused),

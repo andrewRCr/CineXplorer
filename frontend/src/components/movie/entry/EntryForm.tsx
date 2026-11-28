@@ -23,10 +23,13 @@ import type {
 
 export type EntrySavedResult = {
   dateOn: boolean;
-  shown: UserMovieState;
   record: UserMovieDataSchema;
   sent: UserMovieDataPatchSchema;
-} & ({ kind: "create"; entryId: number } | { kind: "edit" | "save" });
+} & (
+  | { kind: "create"; entryId: number; before: UserMovieState }
+  | { kind: "save"; before: UserMovieState }
+  | { kind: "edit"; shown: UserMovieState }
+);
 export interface EntryFormProps extends EntryDialogOptions {
   owner?: number;
   onSaved: (result: EntrySavedResult) => void;
@@ -149,7 +152,7 @@ export function EntryForm({
           onSaved({
             kind: "save",
             dateOn: false,
-            shown: record.before,
+            before: record.before,
             record,
             sent,
           });
@@ -162,19 +165,22 @@ export function EntryForm({
         ...(values.dateOn ? { rewatch: values.rewatch } : {}),
         liked: values.liked,
       };
-      const result = entry
-        ? await writes.editEntry(entry.id, data)
-        : await writes.createEntry(data);
-      if (owner === getChangeCount()) {
-        const saved = {
-          dateOn: values.dateOn,
-          shown,
-          record: result.record,
-          sent,
-        };
-        if (entry) onSaved({ kind: "edit", ...saved });
-        else onSaved({ kind: "create", entryId: result.entry.id, ...saved });
+      const saved = { dateOn: values.dateOn, sent };
+      if (entry) {
+        const { record } = await writes.editEntry(entry.id, data);
+        if (owner === getChangeCount())
+          onSaved({ kind: "edit", shown, record, ...saved });
+        return;
       }
+      const result = await writes.createEntry(data);
+      if (owner === getChangeCount())
+        onSaved({
+          kind: "create",
+          entryId: result.entry.id,
+          before: result.before,
+          record: result.record,
+          ...saved,
+        });
     } catch {
       // Shared mutations own error feedback; retain the draft for retry.
     }

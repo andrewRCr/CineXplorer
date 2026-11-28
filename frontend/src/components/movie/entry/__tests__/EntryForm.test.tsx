@@ -158,11 +158,12 @@ it.each(["dated", "review", "save", "edit"] as const)(
       record: returned,
     } satisfies EntryWriteResponse;
     const savedRecord = mockMovieSave(returned, record);
+    const created = mockEntryCreate(response, { ...record, user_rating: 9 });
     const handler = async ({ request }: { request: Request }) => {
       received.push(await request.json());
       if (kind === "save") return HttpResponse.json(savedRecord);
       if (kind === "edit") return HttpResponse.json(response);
-      return HttpResponse.json(mockEntryCreate(response, record), {
+      return HttpResponse.json(created, {
         status: 201,
       });
     };
@@ -217,7 +218,9 @@ it.each(["dated", "review", "save", "edit"] as const)(
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
       dateOn: kind === "dated" || kind === "edit",
-      shown: kind === "save" ? savedRecord.before : record,
+      ...(kind === "edit"
+        ? { shown: record }
+        : { before: kind === "save" ? savedRecord.before : created.before }),
       record: kind === "save" ? savedRecord : returned,
       ...(kind === "dated" || kind === "review" ? { entryId: 8 } : {}),
       sent: {
@@ -251,7 +254,7 @@ it("Liked alone uses a record save and reports the server's previous state", asy
   await user.click(screen.getByRole("checkbox", { name: "Liked" }));
   await user.click(saveButton());
   await waitFor(() => expect(savedResults()[0]?.record).toEqual(saved));
-  expect(savedResults()[0]?.shown).toEqual(saved.before);
+  expect(savedResults()[0]).toHaveProperty("before", saved.before);
   expect(received).toEqual({
     user_rating: null,
     user_liked: true,

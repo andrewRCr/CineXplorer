@@ -742,25 +742,27 @@ pages and Home.
           Next Up when it marks the film watched
         - Checks: the whole frontend suite (151 files); `tracking-journey`, `card-layout` and `library` in Chromium
 
-- [ ] **4.3 A log's Undo leaves earlier marks alone, and a failed Undo can be tried again — R21, R22**
+- [x] **4.3 A log's Undo leaves earlier marks alone, and a failed Undo can be tried again — R21, R22**
 
     **Goal:** Undoing a log restores only what the log changed, and a restore that fails isn't lost with its toast.
 
-    - [ ] **4.3.a Write the tests (`EntryDialogHost.test.tsx`, `EntryForm.test.tsx` and the feedback tests)**
-        - Test: a press made while the dialog was open survives a log's Undo; a dialog's save of the record alone uses
-          its own answer's `before`; an edit's toast stays as it is
-        - A dialog's save of the record alone already passes its answer's `before`, with its test in
-          `EntryForm.test.tsx` (4.1)
-        - Test: a restore that fails, a log's and a save's, offers "Try again", which sends only the restore and stays
-          until dismissed or the account changes. A deletion that fails or whose answer is lost stops there
-        - `EntryDialogHost.test.tsx`'s create answers carry `before`, as 4.1's search found; its edit and delete
-          answers keep their shape
-        - Expect tests to FAIL initially
+    - [x] **4.3.a Write the tests (`EntryDialogHost.test.tsx`, `EntryForm.test.tsx` and the feedback tests)**
+        - A watchlist press answered while the log dialog was open survives the log's Undo; a dialog's save of the
+          record alone uses its own answer's `before` (built in 4.1); an edit's toast stays as it is
+        - A failed restore, a log's and a save's, offers "Try again", which sends only the restore and stays until
+          dismissed or the account changes; a refused or lost deletion stops there; a failed ordinary save or "Don't
+          restore" offers no "Try again". Each "doesn't happen" case seen to fail against a narrow break, restored after
+        - The dialog's toast cases moved to `EntryDialogHost.feedback.test.tsx`, sharing `entryDialogFixtures.tsx`
+          with the host's tests; the save's retry cases are in `useUserMovieState.undo.test.tsx`
 
-    - [ ] **4.3.b Take both from the answer, then run the tests - should now PASS**
-        - A created entry's and a lone save's `EntrySavedResult` carry `before` in place of `shown`; an edit's keeps
-          `shown`, since its answer has no `before`. The toast with "Try again" keeps `createSaveToastId`, which removes
-          it when the account changes, and needs `closable` and a duration of its own
+    - [x] **4.3.b Take both from the answer, then run the tests - should now PASS**
+        - `EntrySavedResult` carries `before` for a create and a lone save, and `shown` for an edit
+        - A failed Undo's restore keeps today's error words, adds "Try again" (the same restore, resent), is closable,
+          has no time limit, and keeps `createSaveToastId`, so an account change removes it
+        - Two toast checks from 4.1 and 4.2 failed now and then in the builder's runs: a check made the frame before a
+          toast shows, and a wait under the fake clock that ran out before the answer came (reproduced with a 50 ms
+          delay). Both now wait on the real clock (`09c8fd94`)
+        - Checks: the whole frontend suite (3,804); `tracking-journey` in Chromium
 
 - [ ] **4.4 A pool film is ranked from the grid, and a listed film leaves from its card — R5, R32, R33**
 

@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { useEffect, useState } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { render as rawRender } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { Toaster, toaster } from "@/components/core/chakra/toaster";
+import { toaster } from "@/components/core/chakra/toaster";
 import { beginUserChange } from "@/lib/session";
+import {
+  saveUserMovieData,
+  type UserMovieDataPatchSchema,
+} from "@/services/userMovieDataService";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
@@ -20,64 +24,8 @@ import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import userEvent from "@testing-library/user-event";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
-import { EntryDialogHost } from "../EntryDialogHost";
-
-const film = { tmdbId: 1, title: "Test film", year: "2024", posterPath: null };
-const entry = {
-  id: 7,
-  tmdb_id: 1,
-  watched_on: "2026-11-01",
-  rating: 7,
-  review: "A viewing",
-  rewatch: false,
-};
-function Opener({
-  edit = false,
-  unmount = false,
-  dateOn = true,
-  picker = false,
-  preferReturnFocus = false,
-}: {
-  edit?: boolean;
-  unmount?: boolean;
-  dateOn?: boolean;
-  picker?: boolean;
-  preferReturnFocus?: boolean;
-}) {
-  const { open } = useEntryDialog();
-  const client = useQueryClient();
-  const [visible, setVisible] = useState(true);
-  const fallback = useRef<HTMLButtonElement>(null);
-  const location = useLocation();
-  return (
-    <>
-      <output aria-label="Current location">
-        {location.pathname}
-        {location.search}
-      </output>
-      <button ref={fallback}>Surviving control</button>
-      <button onClick={() => beginUserChange(client)}>Change user</button>
-      <Toaster />
-      {visible && (
-        <button
-          onClick={() => {
-            open({
-              film: picker ? undefined : film,
-              dateOn,
-              filmChangeable: false,
-              entry: edit ? entry : undefined,
-              returnFocus: () => fallback.current,
-              preferReturnFocus,
-            });
-            if (unmount) setVisible(false);
-          }}
-        >
-          Open entry
-        </button>
-      )}
-    </>
-  );
-}
+import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
+import { entry, film, freshEntry, Opener } from "./entryDialogFixtures";
 
 it.each([false, true])(
   "opens one titled dialog without navigation; editing: %s",
@@ -191,252 +139,48 @@ beforeEach(() => {
 });
 afterEach(() => act(() => toaster.remove()));
 
-it.each(["dated", "review", "save", "edit"] as const)(
-  "closes a %s save with one toast and restores only its changes",
-  async (kind) => {
-    const shown = createMockUserMovieData(
-      kind === "save" || kind === "edit"
-        ? {
-            user_watched: true,
-            user_liked: true,
-            user_rating: 7,
-            has_entries: kind === "edit",
-          }
-        : { user_on_watchlist: true },
-    );
-    const returned =
-      kind === "save"
-        ? { ...shown, user_rating: null }
-        : kind === "edit"
-          ? { ...shown, user_liked: false }
-          : {
-              ...shown,
-              user_watched: true,
-              user_on_watchlist: false,
-              has_entries: true,
-              last_logged_on:
-                kind === "dated"
-                  ? new Date().toLocaleDateString("en-CA")
-                  : null,
-            };
-    const createdEntry = {
-      ...entry,
-      id: 8,
-      watched_on: returned.last_logged_on,
-      rating: null,
-      review: kind === "review" ? "A review" : null,
-    };
-    const events: { method: string; body?: unknown }[] = [];
-    server.use(
-      http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-        HttpResponse.json({
-          record: shown,
-          entries: kind === "edit" ? [entry] : [],
-        }),
-      ),
-      http.post(
-        `${apiBaseUrl}/user-movie-data/1/entries`,
-        async ({ request }) => {
-          events.push({ method: "create", body: await request.json() });
-          return HttpResponse.json(
-            mockEntryCreate({ entry: createdEntry, record: returned }, shown),
-            { status: 201 },
-          );
-        },
-      ),
-      http.put(
-        `${apiBaseUrl}/user-movie-data/1/entries/7`,
-        async ({ request }) => {
-          events.push({ method: "edit", body: await request.json() });
-          return HttpResponse.json({ entry, record: returned });
-        },
-      ),
-      http.delete(`${apiBaseUrl}/user-movie-data/1/entries/8`, () => {
-        events.push({ method: "delete" });
-        return HttpResponse.json({
-          entry: createdEntry,
-          record: { ...returned, has_entries: false, last_logged_on: null },
-        });
-      }),
-      http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
-        events.push({ method: "save", body: await request.json() });
-        return HttpResponse.json(
-          mockMovieSave(
-            kind === "save" && events.length === 1 ? returned : shown,
-            events.length === 1 ? shown : returned,
-          ),
-        );
-      }),
-    );
-    const user = userEvent.setup();
-    render(
-      <EntryDialogHost>
-        <Opener edit={kind === "edit"} dateOn={kind === "dated"} />
-      </EntryDialogHost>,
-    );
-    await user.click(screen.getByRole("button", { name: "Open entry" }));
-    await waitFor(() =>
-      expect(screen.getByRole("textbox", { name: "Review" })).toBeEnabled(),
-    );
-    if (kind === "review")
-      await user.type(
-        screen.getByRole("textbox", { name: "Review" }),
-        "A review",
-      );
-    if (kind === "save")
-      await user.click(screen.getByRole("button", { name: "Clear" }));
-    if (kind === "edit")
-      await user.click(screen.getByRole("checkbox", { name: "Liked" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-    const title =
-      kind === "dated"
-        ? "Logged"
-        : kind === "review"
-          ? "Review saved"
-          : kind === "save"
-            ? "Saved"
-            : "Entry updated";
-    await waitFor(() => expect(screen.getByText(title)).toBeVisible());
-    expect(screen.getAllByText(title)).toHaveLength(1);
-    expect(screen.queryByText("Rating cleared")).not.toBeInTheDocument();
-    if (kind === "dated") {
-      expect(
-        screen.getByText("Also removed from your watchlist."),
-      ).toBeVisible();
-      expect(
-        screen.queryByText("Also marked as watched."),
-      ).not.toBeInTheDocument();
-    }
-    if (kind === "review")
-      expect(
-        screen.getByText(
-          "Also marked as watched and removed from your watchlist.",
-        ),
-      ).toBeVisible();
-    if (kind === "edit") {
-      expect(
-        screen.queryByText("Your like was removed."),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Undo" }),
-      ).not.toBeInTheDocument();
-      return;
-    }
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() =>
-      expect(events.map((event) => event.method)).toEqual(
-        kind === "save" ? ["save", "save"] : ["create", "delete", "save"],
-      ),
-    );
-    expect(events.at(-1)?.body).toEqual(
-      kind === "save"
-        ? {
-            user_rating: 7,
-            undo: true,
-            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          }
-        : {
-            user_watched: false,
-            user_on_watchlist: true,
-            user_liked: false,
-            undo: true,
-            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          },
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Undo" }),
-      ).not.toBeInTheDocument(),
-    );
-  },
-);
-
-it.each([true, false])(
-  "a create with no changed tracking field offers deletion-only Undo; deletion succeeds: %s",
-  async (success) => {
-    const shown = createMockUserMovieData({ user_watched: true });
-    const events: string[] = [];
-    server.use(
-      http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-        HttpResponse.json({ record: shown, entries: [] }),
-      ),
-      http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
-        events.push("create");
-        return HttpResponse.json(
-          mockEntryCreate(
-            {
-              entry: freshEntry(),
-              record: { ...shown, has_entries: true },
-            },
-            shown,
-          ),
-          { status: 201 },
-        );
-      }),
-      http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () => {
-        events.push("delete");
-        return success
-          ? HttpResponse.json({ entry: freshEntry(), record: shown })
-          : HttpResponse.json({ detail: "Refused" }, { status: 429 });
-      }),
-      http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
-        events.push("save");
-        return HttpResponse.json(mockMovieSave(shown, shown));
-      }),
-    );
-    const user = userEvent.setup();
-    render(
-      <EntryDialogHost>
-        <Opener />
-      </EntryDialogHost>,
-    );
-    await user.click(screen.getByRole("button", { name: "Open entry" }));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
-    );
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await user.click(await screen.findByRole("button", { name: "Undo" }));
-    if (!success)
-      await waitFor(() =>
-        expect(screen.getByText("Failed to save entry")).toBeVisible(),
-      );
-    await waitFor(() => expect(events).toEqual(["create", "delete"]));
-  },
-);
-
-it("a failed deletion stops Undo before a differing record could be restored", async () => {
-  const shown = createMockUserMovieData({ user_on_watchlist: true });
-  let patches = 0;
+it("restores a watchlist press answered in another tab while the log dialog was open", async () => {
+  let record = createMockUserMovieData();
+  const writes: { method: string; body?: unknown }[] = [];
+  const loggedEntry = freshEntry();
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json({ record: shown, entries: [] }),
+      HttpResponse.json({ record, entries: [] }),
     ),
-    http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json(
-        mockEntryCreate(
-          {
-            entry: freshEntry(),
-            record: {
-              ...shown,
-              user_watched: true,
-              user_on_watchlist: false,
-              has_entries: true,
-            },
-          },
-          shown,
-        ),
+    http.patch<never, UserMovieDataPatchSchema>(
+      `${apiBaseUrl}/user-movie-data/1`,
+      async ({ request }) => {
+        const body = await request.json();
+        writes.push({ method: "PATCH", body });
+        const before = record;
+        record = {
+          ...record,
+          user_watched: body.user_watched ?? record.user_watched,
+          user_on_watchlist: body.user_on_watchlist ?? record.user_on_watchlist,
+          user_liked: body.user_liked ?? record.user_liked,
+        };
+        return HttpResponse.json(mockMovieSave(record, before));
+      },
+    ),
+    http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
+      writes.push({ method: "POST" });
+      const before = record;
+      record = {
+        ...record,
+        user_watched: true,
+        user_on_watchlist: false,
+        has_entries: true,
+        last_logged_on: loggedEntry.watched_on,
+      };
+      return HttpResponse.json(
+        mockEntryCreate({ entry: loggedEntry, record }, before),
         { status: 201 },
-      ),
-    ),
-    http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () =>
-      HttpResponse.json({ detail: "Refused" }, { status: 429 }),
-    ),
-    http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
-      patches++;
-      return HttpResponse.json(mockMovieSave(shown, shown));
+      );
+    }),
+    http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () => {
+      writes.push({ method: "DELETE" });
+      record = { ...record, has_entries: false, last_logged_on: null };
+      return HttpResponse.json({ entry: loggedEntry, record });
     }),
   );
   const user = userEvent.setup();
@@ -446,44 +190,36 @@ it("a failed deletion stops Undo before a differing record could be restored", a
     </EntryDialogHost>,
   );
   await user.click(screen.getByRole("button", { name: "Open entry" }));
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
-  );
-  await user.click(screen.getByRole("button", { name: "Save" }));
+  const save = await screen.findByRole("button", { name: "Save" });
+  await waitFor(() => expect(save).toBeEnabled());
+  const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const press = { user_on_watchlist: true, press: true, time_zone } as const;
+  // The other tab's write has no shared query cache with the open dialog.
+  await saveUserMovieData(1, press);
+  await user.click(save);
+  const logged = await screen.findByRole("status", { name: "Logged" });
   await user.click(await screen.findByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(writes).toHaveLength(4));
+  expect(writes).toEqual([
+    { method: "PATCH", body: press },
+    { method: "POST" },
+    { method: "DELETE" },
+    {
+      method: "PATCH",
+      body: {
+        user_watched: false,
+        user_on_watchlist: true,
+        user_liked: false,
+        undo: true,
+        time_zone,
+      },
+    },
+  ]);
+  expect(logged).toHaveTextContent("Also removed from your watchlist.");
   await waitFor(() =>
-    expect(screen.getByText("Failed to save entry")).toBeVisible(),
-  );
-  expect(patches).toBe(0);
-});
-
-it("failed saves retain the dialog and typed review", async () => {
-  server.use(
-    http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json({ detail: "Refused" }, { status: 429 }),
-    ),
-  );
-  const user = userEvent.setup();
-  render(
-    <EntryDialogHost>
-      <Opener />
-    </EntryDialogHost>,
-  );
-  await user.click(screen.getByRole("button", { name: "Open entry" }));
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
-  );
-  await user.type(
-    screen.getByRole("textbox", { name: "Review" }),
-    "Keep my review",
-  );
-  await user.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() =>
-    expect(screen.getByText("Failed to save entry")).toBeVisible(),
-  );
-  expect(screen.getByRole("dialog", { name: "Review or log" })).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
-    "Keep my review",
+    expect(
+      screen.getByRole("status", { name: "Added to watchlist" }),
+    ).toBeVisible(),
   );
 });
 
@@ -859,12 +595,3 @@ it("reopening after saving a changed review has no discard prompt", async () => 
   );
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 });
-
-function freshEntry() {
-  return {
-    ...entry,
-    watched_on: new Date().toLocaleDateString("en-CA"),
-    rating: null,
-    review: null,
-  };
-}

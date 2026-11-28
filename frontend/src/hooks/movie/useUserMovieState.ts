@@ -115,8 +115,33 @@ export const saveMutationOptions = (
                     : undefined,
             });
         },
-        onError: (error, variables, change) => {
+        onError: (error, variables, change, { client }) => {
             if (change !== getChangeCount()) return;
+            const title =
+                "user_on_watchlist" in variables.changes
+                    ? "Failed to update watchlist"
+                    : "Failed to save changes";
+            if (variables.undo) {
+                toaster.error({
+                    id: createSaveToastId(),
+                    title,
+                    description: "Please try again.",
+                    duration: Infinity,
+                    closable: true,
+                    action: {
+                        label: "Try again",
+                        onClick: () => {
+                            if (change !== getChangeCount()) return;
+                            const observer = new MutationObserver(
+                                client,
+                                saveMutationOptions(tmdbId),
+                            );
+                            void observer.mutate(variables).catch(() => {});
+                        },
+                    },
+                });
+                return;
+            }
             const conflict = getErrorStatus(error) === 409;
             const message = getErrorMessage(error);
             const fullList = conflict
@@ -136,11 +161,7 @@ export const saveMutationOptions = (
                 conflict && variables.changes.user_watched === false;
             toaster.error({
                 id: createSaveToastId(),
-                title: refusedUnmark
-                    ? "Couldn't change Watched"
-                    : "user_on_watchlist" in variables.changes
-                      ? "Failed to update watchlist"
-                      : "Failed to save changes",
+                title: refusedUnmark ? "Couldn't change Watched" : title,
                 description: refusedUnmark ? message : "Please try again.",
             });
         },

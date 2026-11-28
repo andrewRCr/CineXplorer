@@ -9,6 +9,7 @@ import {
   renderLibrary,
   storedFilm,
 } from "@tests/helpers/library";
+import { dragPoint, supplyDragGeometry } from "@tests/helpers/drag-geometry";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
@@ -291,4 +292,35 @@ it.each([
   await waitFor(() => expect(reads.placed).toBeGreaterThan(1));
   await waitFor(() => expect(writes).toContainEqual(moveTo(3)));
   expect(writes).toEqual([moveTo(3)]);
+});
+
+it("drops a film in Next Up immediately and reads the order after one move", async () => {
+  const response = gate();
+  const { reads, writes } = answerLibrary({ beforeMove: response.wait });
+  mockViewport(768, 800);
+  try {
+    renderWatchlist();
+    await screen.findByRole("textbox", place(1));
+    const row = screen.getByRole("region", { name: "Next Up" });
+    const list = within(row).getByRole("list");
+    supplyDragGeometry(list, "x");
+    const film = within(list).getByRole("article", { name: "Film 1" });
+    fireEvent.pointerDown(film, dragPoint("x", 40));
+    fireEvent.pointerMove(list, dragPoint("x", 240));
+    fireEvent.pointerUp(list, dragPoint("x", 240));
+    await waitFor(() =>
+      expect(within(list).getAllByRole("article")[2]).toHaveAccessibleName(
+        "Film 1",
+      ),
+    );
+    expect(reads.placed).toBe(1);
+    response.release();
+    await waitFor(() => expect(reads.placed).toBe(2));
+    expect(within(list).getAllByRole("article")[2]).toHaveAccessibleName(
+      "Film 1",
+    );
+    expect(writes).toEqual([moveTo(3)]);
+  } finally {
+    response.release();
+  }
 });

@@ -485,27 +485,37 @@ in Chromium and in WebKit.
         - The whole frontend suite: 3,712 passed. ESLint, Prettier and the type-check clean. Browser specs, Chromium:
           `card-layout.spec.ts` and `library.spec.ts` passed
 
-- [ ] **3.4 A drag moves a film — R36**
+- [x] **3.4 A drag moves a film — R36**
 
     **Goal:** A film can be dragged to any place by mouse or touch, and a drag that is dropped, cancelled or overtaken
     never moves the wrong film.
 
-    - [ ] **3.4.a Write the hook's tests with pointer events, for both axes**
-        - Test: a drop moves the film to the place it was over, and nowhere sends nothing; a press that doesn't move is
-          a click, and the click after a drop opens nothing
-        - Test: Escape ends it with the order as it was, and an open Arrange stays open; a cancelled pointer, the films
-          listed changing and their order changing each cancel it, and no move is sent
-        - Test: at `md` and up a mouse anywhere on the row's card but its controls starts it; below `md` a mouse on the
-          row doesn't, and touch on the row never does. In Arrange only the handle does, by mouse or touch, at any
-          width. A second pointer is ignored
-        - Expect tests to FAIL initially
+    - [x] **3.4.a Write the hook's tests with pointer events, for both axes**
+        - `useDragOrder.test.tsx`, 20 cases on x (the row's cards) and y (handles in an open dialog): a drop at the
+          place reached across a scroll; none outside the list or back in place; a short press still a click, and the
+          click after a drop opens nothing; Escape restores and leaves the dialog open; a cancelled pointer, lost
+          capture, and a change in the films or their order cancel with nothing sent; no start below `md`, by touch on
+          the row, on a control, or by a second pointer; handles by mouse and touch at 390 and 1024px; edge scrolling
+          on both axes. `WatchlistPlace.test.tsx`: a drop shows at once, sends one move and is read after
+        - `tests/helpers/drag-geometry.ts` supplies item sizes, scroll and pointer capture to jsdom
+        - Seen failing before the code (18 cases); the "doesn't happen" cases failed against narrow breaks (bounds and
+          unchanged-place checks, Escape's propagation, the cancel handlers, the order comparison, the start rules, the
+          click guard, pointer identity, the threshold), restored after
 
-    - [ ] **3.4.b Build `useDragOrder`, then run the tests - should now PASS**
-        - One size of item along one axis: the place comes from the distance moved and the list's scroll. Near an edge
-          it scrolls the list each frame; scroll snap is off while it lasts, and a few pixels of movement start it
-        - The row allows a drag only at `md` and up. Pointer capture keeps the drag; the handle takes
-          `touch-action: none` and stays out of the tab order. A drop settles at once under reduced motion
-        - jsdom has no layout or pointer capture, so tests supply both; 3.8 checks the real thing
+    - [x] **3.4.b Build `useDragOrder`, then run the tests - should now PASS**
+        - `hooks/movie/useDragOrder.ts`: `{ axis, mode, enabled, itemIds }` gives `itemProps(index, onPlace)` and
+          `handleProps` (32px, `touch-action: none`, hidden from assistive technology, out of the tab order). Card mode
+          takes a primary mouse press off the card's controls; handle mode takes mouse or touch at any width. Six
+          pixels start it, with pointer capture and scroll snap off; the place is the travel plus the list's scroll in
+          strides; edges scroll each frame. Escape is caught at the window's capture phase before a dialog's; the
+          gesture's click is consumed. A drop settles over 150ms, at once under reduced motion
+        - From the trial's hook: the stride and edge scrolling; new: the drop's bounds, cancelling on a changed list,
+          and pointer-specific cancels
+        - `OrderedMovieRow` uses it at `md` and up on the Watchlist's Next Up cards, a drop a move through
+          `useListMove`, whose returned function is now stable; the card's poster control is memoized
+        - The whole frontend suite: 3,733 passed (the login-dialog test that failed once in the builder's run passed
+          alone and here). ESLint, Prettier and the type-check clean. `library.spec.ts` passed in Chromium; dragging
+          in a real browser is 3.8's
 
 - [ ] **3.5 Arrange opens the whole list — R33, R35**
 

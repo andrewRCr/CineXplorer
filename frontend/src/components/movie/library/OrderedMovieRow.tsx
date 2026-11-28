@@ -1,4 +1,4 @@
-import { useCallback, useId, useLayoutEffect, useRef } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { Box, Heading, IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { MovieListItem } from "@/types/movie";
@@ -8,22 +8,30 @@ import {
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
 import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
 
-function NextUpPlace({
+function OrderedMovie({
   movie,
-  position,
+  index,
   length,
+  source,
+  editable,
   reveal,
+  itemProps,
 }: {
   movie: MovieListItem;
-  position: number;
+  index: number;
   length: number;
+  source: string;
+  editable: boolean;
   reveal: (index: number) => void;
+  itemProps: ReturnType<typeof useDragOrder>["itemProps"];
 }) {
   const move = useListMove(movie.tmdb_id);
+  const position = index + 1;
   const revealAt = useRef<number | null>(null);
 
   useLayoutEffect(() => {
@@ -32,17 +40,52 @@ function NextUpPlace({
     if (target === position) reveal(position - 1);
   }, [position, reveal]);
 
+  const posterControl = useMemo(
+    () =>
+      editable && (
+        <MoviePlaceInput
+          title={movie.title}
+          listName="Next Up"
+          position={position}
+          maxPosition={length}
+          onPlace={(place, trigger) => {
+            revealAt.current = trigger === "enter" ? place : null;
+            move("next_up", place);
+          }}
+        />
+      ),
+    [editable, length, move, movie.title, position],
+  );
+
   return (
-    <MoviePlaceInput
-      title={movie.title}
-      listName="Next Up"
-      position={position}
-      maxPosition={length}
-      onPlace={(place, trigger) => {
-        revealAt.current = trigger === "enter" ? place : null;
-        move("next_up", place);
-      }}
-    />
+    <Box
+      as="li"
+      flex="0 0 var(--poster-card-width, 100%)"
+      minW={`${MIN_CARD_WIDTH}px`}
+      position={editable ? "relative" : undefined}
+      scrollSnapAlign={editable ? undefined : "start"}
+      css={{ "&[data-dragging]": { zIndex: "docked" } }}
+      {...itemProps(index, (place) => move("next_up", place))}
+    >
+      {editable && (
+        // Replace a moved card's snap area so the browser won't follow it on blur.
+        <Box
+          key={index}
+          aria-hidden="true"
+          position="absolute"
+          inset="0"
+          pointerEvents="none"
+          scrollSnapAlign="start"
+        />
+      )}
+      <MovieCard
+        movie={movie}
+        source={source}
+        posterLoading="lazy"
+        draggable={false}
+        posterControl={posterControl}
+      />
+    </Box>
   );
 }
 
@@ -72,6 +115,12 @@ export function OrderedMovieRow({
     next,
     reveal,
   } = usePosterScroll(layout);
+  const { itemProps } = useDragOrder({
+    axis: "x",
+    mode: "card",
+    enabled: desktop && editNextUpPlaces,
+    itemIds: films.map((film) => film.tmdb_id),
+  });
   return (
     <Box as="section" aria-labelledby={headingId}>
       <Heading as="h2" id={headingId} mb={3}>
@@ -126,42 +175,16 @@ export function OrderedMovieRow({
           minW="0"
         >
           {films.map((movie, index) => (
-            <Box
-              as="li"
+            <OrderedMovie
               key={movie.tmdb_id}
-              flex="0 0 var(--poster-card-width, 100%)"
-              minW={`${MIN_CARD_WIDTH}px`}
-              position={editNextUpPlaces ? "relative" : undefined}
-              scrollSnapAlign={editNextUpPlaces ? undefined : "start"}
-            >
-              {editNextUpPlaces && (
-                // Replace a moved card's snap area so the browser won't follow it on blur.
-                <Box
-                  key={index}
-                  aria-hidden="true"
-                  position="absolute"
-                  inset="0"
-                  pointerEvents="none"
-                  scrollSnapAlign="start"
-                />
-              )}
-              <MovieCard
-                movie={movie}
-                source={source}
-                posterLoading="lazy"
-                draggable={false}
-                posterControl={
-                  editNextUpPlaces && (
-                    <NextUpPlace
-                      movie={movie}
-                      position={index + 1}
-                      length={films.length}
-                      reveal={reveal}
-                    />
-                  )
-                }
-              />
-            </Box>
+              movie={movie}
+              index={index}
+              length={films.length}
+              source={source}
+              editable={editNextUpPlaces}
+              reveal={reveal}
+              itemProps={itemProps}
+            />
           ))}
         </Box>
       </Box>

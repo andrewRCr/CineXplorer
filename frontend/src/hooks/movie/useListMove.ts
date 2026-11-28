@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import {
     useMutation,
     useQuery,
@@ -135,6 +136,9 @@ export function useListMove(tmdbId: number) {
         },
     });
 
-    return (list: OrderedMovieList, position: number) =>
-        mutate({ kind: list, position, change: getChangeCount() });
+    return useCallback(
+        (list: OrderedMovieList, position: number) =>
+            mutate({ kind: list, position, change: getChangeCount() }),
+        [mutate],
+    );
 }

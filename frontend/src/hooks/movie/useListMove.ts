@@ -1,9 +1,10 @@
 import { useCallback } from "react";
 import {
-    useMutation,
+    MutationObserver,
     useQuery,
     useQueryClient,
     type QueryClient,
+    type MutationFunctionContext,
 } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
 import { announce } from "@/lib/announcer";
@@ -91,8 +92,8 @@ export function useOrderedMovieList(list: OrderedMovieList) {
 }
 
 /** Move a film in one of its lists, through the same queue as its other writes. */
-export function useListMove(tmdbId: number) {
-    const { mutate } = useMutation({
+function listMoveOptions(tmdbId: number) {
+    return {
         ...movieWriteOptions(tmdbId),
         mutationFn: ({ kind, position, change }: MoveVariables) =>
             moveUserMovieData(
@@ -103,7 +104,10 @@ export function useListMove(tmdbId: number) {
                     shouldReportServerError: () => false,
                 },
             ).then((response) => response.data),
-        onMutate: ({ kind, position, change }, { client }) => {
+        onMutate: (
+            { kind, position, change }: MoveVariables,
+            { client }: MutationFunctionContext,
+        ) => {
             if (change !== getChangeCount()) return;
             subscribeToMoves(client);
             const filter = listFilter(kind);
@@ -124,7 +128,7 @@ export function useListMove(tmdbId: number) {
             const name = kind === "next_up" ? "Next Up" : "Favorites";
             announce(`${film.title}, ${to} of ${results.length} in ${name}`);
         },
-        onError: (error, { change }) => {
+        onError: (error: Error, { change }: MoveVariables) => {
             if (change !== getChangeCount()) return;
             toaster.error({
                 id: createSaveToastId(),
@@ -134,11 +138,25 @@ export function useListMove(tmdbId: number) {
                         : "Couldn't confirm the move.",
             });
         },
-    });
+    };
+}
 
+/** Submit through the film's write queue without subscribing a list item to mutation state. */
+export function useListMove() {
+    const client = useQueryClient();
     return useCallback(
-        (list: OrderedMovieList, position: number) =>
-            mutate({ kind: list, position, change: getChangeCount() }),
-        [mutate],
+        (tmdbId: number, list: OrderedMovieList, position: number) => {
+            const observer = new MutationObserver(
+                client,
+                listMoveOptions(tmdbId),
+            );
+            void observer
+                .mutate({ kind: list, position, change: getChangeCount() })
+                .catch(() => {
+                    // The mutation's onError reports the failed move.
+                })
+                .finally(() => observer.reset());
+        },
+        [client],
     );
 }

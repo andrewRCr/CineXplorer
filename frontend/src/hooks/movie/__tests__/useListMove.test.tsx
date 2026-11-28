@@ -181,12 +181,14 @@ function mount(list: List = "next_up", id = 1, showFeedback = false) {
   return renderHook(
     () => {
       const ordered = useOrderedMovieList(list);
+      const moveFilm = useListMove();
       return {
         ...ordered,
         order: ordered.data?.results?.map((film) => film.tmdb_id),
         film: useUserMovieState(id, record(id)),
-        move: useListMove(id),
-        moveAnother: useListMove(2),
+        move: (target: List, place: number) => moveFilm(id, target, place),
+        moveAnother: (target: List, place: number) =>
+          moveFilm(2, target, place),
       };
     },
     { wrapper: showFeedback ? Wrapper : QueryWrapper },

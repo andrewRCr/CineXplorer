@@ -1,8 +1,7 @@
 import {
+    useCallback,
     useLayoutEffect,
     useRef,
-    useState,
-    type CSSProperties,
     type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -11,14 +10,6 @@ interface DragOrderOptions {
     mode: "card" | "handle";
     enabled?: boolean;
     itemIds: readonly number[];
-}
-
-interface Preview {
-    from: number;
-    to: number;
-    delta: number;
-    stride: number;
-    reducedMotion: boolean;
 }
 
 interface Gesture {
@@ -63,25 +54,6 @@ const sameOrder = (a: readonly number[], b: readonly number[]) =>
 
 function translate(axis: DragOrderOptions["axis"], pixels: number) {
     return `translate${axis === "x" ? "X" : "Y"}(${pixels}px)`;
-}
-
-function previewStyle(
-    axis: DragOrderOptions["axis"],
-    preview: Preview,
-    index: number,
-): CSSProperties | undefined {
-    const { from, to, delta, stride, reducedMotion } = preview;
-    if (index === from)
-        return { transform: translate(axis, delta), pointerEvents: "none" };
-    const shiftsLeft = from < index && index <= to;
-    const shiftsRight = to <= index && index < from;
-    return {
-        transform:
-            shiftsLeft || shiftsRight
-                ? translate(axis, shiftsLeft ? -stride : stride)
-                : undefined,
-        transition: reducedMotion ? undefined : `transform ${TRANSITION_MS}ms`,
-    };
 }
 
 function acceptsStart(
@@ -152,9 +124,10 @@ export function useDragOrder({
     const unguardClick = useRef<(() => void) | null>(null);
     const settle = useRef<Settle | null>(null);
     const settleAnimation = useRef<Animation | null>(null);
-    const [preview, setPreview] = useState<Preview | null>(null);
+    const optionsRef = useRef({ axis, mode, enabled, itemIds });
 
     useLayoutEffect(() => {
+        optionsRef.current = { axis, mode, enabled, itemIds };
         const current = gesture.current;
         if (
             current &&
@@ -190,11 +163,12 @@ export function useDragOrder({
         [],
     );
 
-    function press(
+    const press = useCallback(function press(
         event: ReactPointerEvent<HTMLElement>,
         from: number,
         onPlace: (place: number) => void,
     ) {
+        const { axis, mode, enabled, itemIds } = optionsRef.current;
         if (gesture.current || !enabled || event.button !== 0) return;
         const item = event.currentTarget;
         const { target, pointerId } = event;
@@ -234,6 +208,9 @@ export function useDragOrder({
         let point = event.nativeEvent;
         let active = false;
         let frame = 0;
+        let previewAt = from;
+        let items: (HTMLElement | null)[] = [];
+        let restorePreview: (() => void) | undefined;
 
         function displacement(at: PointerEvent) {
             return at[coordinate] - initialPoint + list[offset] - initialScroll;
@@ -247,15 +224,52 @@ export function useDragOrder({
             );
         }
 
+        function startPreview() {
+            items = Array.from(list.children, (child) =>
+                child instanceof HTMLElement ? child : null,
+            );
+            const original = items.map((child) => {
+                if (!child) return undefined;
+                const { transform, transition } = child.style;
+                if (child !== item && !reducedMotion)
+                    child.style.transition = `transform ${TRANSITION_MS}ms`;
+                return () => {
+                    child.style.transform = transform;
+                    child.style.transition = transition;
+                };
+            });
+            const { pointerEvents } = item.style;
+            item.style.pointerEvents = "none";
+            item.setAttribute("data-dragging", "");
+            return () => {
+                original.forEach((restore) => restore?.());
+                item.style.pointerEvents = pointerEvents;
+                item.removeAttribute("data-dragging");
+            };
+        }
+
         function update() {
             const delta = displacement(point);
-            setPreview({
-                from,
-                to: destination(delta),
-                delta,
-                stride,
-                reducedMotion,
-            });
+            const to = destination(delta);
+            item.style.transform = translate(axis, delta);
+            if (to === previewAt) return;
+            // Only the items crossed since the previous preview change their shift.
+            for (
+                let index = Math.min(previewAt, to);
+                index <= Math.max(previewAt, to);
+                index++
+            ) {
+                const child = items[index];
+                if (!child || index === from) continue;
+                const shift =
+                    from < index && index <= to
+                        ? -stride
+                        : to <= index && index < from
+                          ? stride
+                          : 0;
+                child.style.transform = shift ? translate(axis, shift) : "";
+            }
+            previewAt = to;
         }
 
         function scrollFrame() {
@@ -290,7 +304,7 @@ export function useDragOrder({
                 list.releasePointerCapture(pointerId);
             list.style.scrollSnapType = scrollSnapType;
             list.style.scrollBehavior = scrollBehavior;
-            setPreview(null);
+            restorePreview?.();
         }
 
         function move(next: PointerEvent) {
@@ -305,6 +319,7 @@ export function useDragOrder({
                 list.style.scrollBehavior = "auto";
                 unguardClick.current?.();
                 unguardClick.current = guardDragClick(list, pointerId);
+                restorePreview = startPreview();
                 frame = window.requestAnimationFrame(scrollFrame);
             }
             next.preventDefault();
@@ -367,15 +382,14 @@ export function useDragOrder({
             },
             options,
         );
-    }
+    }, []);
 
-    return {
-        handleProps,
-        itemProps: (index: number, onPlace: (place: number) => void) => ({
+    const itemProps = useCallback(
+        (index: number, onPlace: (place: number) => void) => ({
             onPointerDown: (event: ReactPointerEvent<HTMLElement>) =>
                 press(event, index, onPlace),
-            "data-dragging": preview?.from === index ? "" : undefined,
-            style: preview ? previewStyle(axis, preview, index) : undefined,
         }),
-    };
+        [press],
+    );
+    return { handleProps, itemProps };
 }

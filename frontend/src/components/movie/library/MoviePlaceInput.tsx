@@ -1,19 +1,72 @@
-import { useState } from "react";
-import { Input } from "@chakra-ui/react";
+import {
+  memo,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { Input, useChakraContext, useRecipe } from "@chakra-ui/react";
+import { ClassNames } from "@emotion/react";
 
 interface MoviePlaceInputProps {
   title: string;
   listName: string;
   position: number | null;
   maxPosition: number;
+  rankedClassName?: string;
   onPlace: (position: number, trigger: "enter" | "blur") => void;
 }
 
-export function MoviePlaceInput({
+const inputVariant = { variant: "outline", size: "sm" } as const;
+const placeStyles = {
+  w: "11",
+  px: "1",
+  textAlign: "center",
+  fontWeight: "semibold",
+  fontVariantNumeric: "tabular-nums",
+} as const;
+const rankedStyles = {
+  ...placeStyles,
+  bg: "primary",
+  color: "on-primary",
+  borderColor: "primary",
+  focusRingColor: "on-primary",
+} as const;
+const unrankedStyles = {
+  ...placeStyles,
+  bg: "background",
+  color: "foreground",
+  borderColor: "border-strong-01",
+  focusRingColor: "ring",
+} as const;
+
+/** Resolve the same recipe and tokens once for a list of ranked fields. */
+export function RankedMoviePlaceStyles({
+  children,
+}: {
+  children: (className: string) => ReactNode;
+}) {
+  const recipe = useRecipe({ key: "input" });
+  const system = useChakraContext();
+  const styles = useMemo(
+    () => system.css(recipe(inputVariant), rankedStyles),
+    [recipe, system],
+  );
+  return (
+    <ClassNames>
+      {(classNames) =>
+        children(classNames.cx(recipe.className, classNames.css(styles)))
+      }
+    </ClassNames>
+  );
+}
+
+export const MoviePlaceInput = memo(function MoviePlaceInput({
   title,
   listName,
   position,
   maxPosition,
+  rankedClassName,
   onPlace,
 }: MoviePlaceInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -29,38 +82,35 @@ export function MoviePlaceInput({
     if (place !== position) onPlace(place, trigger);
   }
 
-  return (
+  const inputProps = {
+    type: "text",
+    inputMode: "numeric",
+    autoComplete: "off",
+    "aria-label": `Place of ${title} in ${listName}`,
+    value: draft ?? position?.toString() ?? "",
+    onFocus: (event) => event.currentTarget.select(),
+    onChange: (event) => setDraft(event.currentTarget.value),
+    onBlur: () => commit("blur"),
+    onKeyDown: (event) => {
+      if (event.nativeEvent.isComposing) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commit("enter");
+      } else if (event.key === "Escape" && draft !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        setDraft(null);
+      }
+    },
+  } satisfies ComponentProps<"input">;
+
+  return ranked && rankedClassName ? (
+    <input {...inputProps} className={rankedClassName} />
+  ) : (
     <Input
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      aria-label={`Place of ${title} in ${listName}`}
-      value={draft ?? position?.toString() ?? ""}
-      variant="outline"
-      size="sm"
-      w="11"
-      px="1"
-      textAlign="center"
-      fontWeight="semibold"
-      fontVariantNumeric="tabular-nums"
-      bg={ranked ? "primary" : "background"}
-      color={ranked ? "on-primary" : "foreground"}
-      borderColor={ranked ? "primary" : "border-strong-01"}
-      focusRingColor={ranked ? "on-primary" : "ring"}
-      onFocus={(event) => event.currentTarget.select()}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => commit("blur")}
-      onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing) return;
-        if (event.key === "Enter") {
-          event.preventDefault();
-          commit("enter");
-        } else if (event.key === "Escape" && draft !== null) {
-          event.preventDefault();
-          event.stopPropagation();
-          setDraft(null);
-        }
-      }}
+      {...inputProps}
+      {...inputVariant}
+      css={ranked ? rankedStyles : unrankedStyles}
     />
   );
-}
+});

@@ -1,4 +1,5 @@
 import {
+    useCallback,
     useLayoutEffect,
     useRef,
     useState,
@@ -30,7 +31,7 @@ export function useMovieListVisibility(
     films: readonly MovieListItem[],
     listRef: RefObject<HTMLUListElement | HTMLOListElement | null>,
 ) {
-    const [visibleIds, setVisibleIds] = useState<Set<number>>(() => new Set());
+    const [visibleIds, setVisibleIds] = useState<Set<number> | null>(null);
     const [focusedId, setFocusedId] = useState<number | null>(null);
     const focus = useRef<ListFocus | null>(null);
     const previousIds = useRef<number[]>([]);
@@ -85,7 +86,7 @@ export function useMovieListVisibility(
             }
         }
 
-        // Measure the compact shells during layout so only visible items expand before paint.
+        // The item shells establish geometry before the films are drawn.
         const bounds = list.getBoundingClientRect();
         const visible = new Set<number>();
         for (const [item, id] of idsByItem) {
@@ -105,7 +106,9 @@ export function useMovieListVisibility(
         }
         const publish = () =>
             setVisibleIds((previous) =>
-                sameIds(previous, visible) ? previous : new Set(visible),
+                previous && sameIds(previous, visible)
+                    ? previous
+                    : new Set(visible),
             );
         publish();
 
@@ -148,9 +151,8 @@ export function useMovieListVisibility(
         (candidates[pending.controlIndex] ?? candidates[0])?.focus();
     }, [focusedId]);
 
-    return {
-        isWhole: (id: number) => visibleIds.has(id) || focusedId === id,
-        focusProps: (id: number): MovieListItemFocusProps => ({
+    const focusProps = useCallback(
+        (id: number): MovieListItemFocusProps => ({
             onFocus(event: FocusEvent<HTMLElement>) {
                 const { currentTarget, target } = event;
                 const index = controls(currentTarget).indexOf(target);
@@ -180,5 +182,11 @@ export function useMovieListVisibility(
                 });
             },
         }),
+        [],
+    );
+    return {
+        measured: visibleIds !== null,
+        isWhole: (id: number) => visibleIds?.has(id) || focusedId === id,
+        focusProps,
     };
 }

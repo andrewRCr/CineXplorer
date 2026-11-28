@@ -14,6 +14,7 @@ export const CARD_WIDTH = 194;
 export const MIN_CARD_WIDTH = 138;
 
 /** Fixed text block: two title lines, year and score, and a reserved stars line. */
+export const CARD_POSTER_PADDING = "150%";
 export const CARD_TEXT_HEIGHT = 128;
 
 /** Gap between grid items in pixels. */

@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useId,
   useLayoutEffect,
@@ -17,6 +18,8 @@ import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import {
+  CARD_POSTER_PADDING,
+  CARD_TEXT_HEIGHT,
   GAP,
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
@@ -25,12 +28,9 @@ import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
 import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
-import {
-  useMovieListVisibility,
-  type MovieListItemFocusProps,
-} from "./useMovieListVisibility";
+import { useMovieListVisibility } from "./useMovieListVisibility";
 
-function OrderedMovie({
+const OrderedMovie = memo(function OrderedMovie({
   movie,
   index,
   length,
@@ -38,8 +38,10 @@ function OrderedMovie({
   editable,
   reveal,
   itemProps,
+  measured,
   whole,
   focusProps,
+  move,
 }: {
   movie: MovieListItem;
   index: number;
@@ -48,10 +50,12 @@ function OrderedMovie({
   editable: boolean;
   reveal: (index: number) => void;
   itemProps: ReturnType<typeof useDragOrder>["itemProps"];
+  measured: boolean;
   whole: boolean;
-  focusProps: MovieListItemFocusProps;
+  focusProps: ReturnType<typeof useMovieListVisibility>["focusProps"];
+  move: ReturnType<typeof useListMove>;
 }) {
-  const move = useListMove(movie.tmdb_id);
+  const id = movie.tmdb_id;
   const position = index + 1;
   const revealAt = useRef<number | null>(null);
 
@@ -63,6 +67,8 @@ function OrderedMovie({
 
   const posterControl = useMemo(
     () =>
+      measured &&
+      whole &&
       editable && (
         <MoviePlaceInput
           title={movie.title}
@@ -71,46 +77,60 @@ function OrderedMovie({
           maxPosition={length}
           onPlace={(place, trigger) => {
             revealAt.current = trigger === "enter" ? place : null;
-            move("next_up", place);
+            move(id, "next_up", place);
           }}
         />
       ),
-    [editable, length, move, movie.title, position],
+    [editable, id, length, measured, move, movie.title, position, whole],
   );
 
   return (
-    <Box
-      as="li"
-      flex="0 0 var(--poster-card-width, 100%)"
-      minW={`${MIN_CARD_WIDTH}px`}
-      position={editable ? "relative" : undefined}
-      scrollSnapAlign={editable ? undefined : "start"}
-      css={{ "&[data-dragging]": { zIndex: "docked" } }}
-      {...itemProps(index, (place) => move("next_up", place))}
-      {...focusProps}
+    <li
+      {...itemProps(index, (place) => move(id, "next_up", place))}
+      {...focusProps(id)}
     >
       {editable && (
         // Replace a moved card's snap area so the browser won't follow it on blur.
-        <Box
-          key={index}
-          aria-hidden="true"
-          position="absolute"
-          inset="0"
-          pointerEvents="none"
-          scrollSnapAlign="start"
+        <span key={index} aria-hidden="true" data-snap-area="" />
+      )}
+      {measured && (
+        <MovieCard
+          movie={movie}
+          source={source}
+          posterLoading="lazy"
+          draggable={false}
+          posterControl={posterControl}
+          posterOnly={!whole}
         />
       )}
-      <MovieCard
-        movie={movie}
-        source={source}
-        posterLoading="lazy"
-        draggable={false}
-        posterControl={posterControl}
-        posterOnly={!whole}
-      />
-    </Box>
+    </li>
   );
-}
+});
+
+const rowStyles = {
+  "&::-webkit-scrollbar": { display: "none" },
+  "& > li": {
+    flex: "0 0 var(--poster-card-width, 100%)",
+    minW: `${MIN_CARD_WIDTH}px`,
+    scrollSnapAlign: "start",
+  },
+  "&[data-editable] > li": { position: "relative", scrollSnapAlign: "none" },
+  "& > li[data-dragging]": { zIndex: "docked" },
+  "& > li > [data-snap-area]": {
+    position: "absolute",
+    inset: "0",
+    pointerEvents: "none",
+    scrollSnapAlign: "start",
+  },
+  // Before cards mount, match their poster ratio and fixed text block.
+  "&[data-measuring] > li::before": {
+    content: '""',
+    display: "block",
+    boxSizing: "content-box",
+    paddingBottom: CARD_POSTER_PADDING,
+    height: `${CARD_TEXT_HEIGHT}px`,
+  },
+} as const;
 
 export function OrderedMovieRow({
   title,
@@ -152,12 +172,17 @@ export function OrderedMovieRow({
     },
     [scrollRef],
   );
-  const { isWhole, focusProps } = useMovieListVisibility(films, listRef);
+  const { measured, isWhole, focusProps } = useMovieListVisibility(
+    films,
+    listRef,
+  );
+  const move = useListMove();
+  const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
   const { itemProps } = useDragOrder({
     axis: "x",
     mode: "card",
     enabled: desktop && editNextUpPlaces,
-    itemIds: films.map((film) => film.tmdb_id),
+    itemIds,
   });
   return (
     <Box as="section" aria-labelledby={headingId}>
@@ -209,7 +234,9 @@ export function OrderedMovieRow({
           overflowX="auto"
           scrollSnapType="x mandatory"
           scrollbarWidth="none"
-          css={{ "&::-webkit-scrollbar": { display: "none" } }}
+          css={rowStyles}
+          data-editable={editNextUpPlaces ? "" : undefined}
+          data-measuring={measured ? undefined : ""}
           listStyleType="none"
           p={0}
           m={0}
@@ -225,8 +252,10 @@ export function OrderedMovieRow({
               editable={editNextUpPlaces}
               reveal={reveal}
               itemProps={itemProps}
+              measured={measured}
               whole={isWhole(movie.tmdb_id)}
-              focusProps={focusProps(movie.tmdb_id)}
+              focusProps={focusProps}
+              move={move}
             />
           ))}
         </Box>

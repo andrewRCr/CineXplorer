@@ -606,8 +606,18 @@ in Chromium and in WebKit.
           film still mounts its card or row and its own data hooks, and a drag or move draws the whole list again
 
     - [ ] **3.6.c If a figure is still over, make render work that changes no behavior, and measure again**
-        - Films out of view aren't drawn again by a drag or a move; a poster-only film runs none of the card's own data;
-          the first draw costs less. Tests show the work gone, and every existing assertion holds
+        - A drag's preview writes its transforms to the dragged film and the neighbours it passes, drawing no film
+          again; a move by number draws only the films whose place changed; `MovieCard` mounts the film's data and
+          save only with its details, keeping one poster link across the switch; each list's first draw measures
+          light shells, so a film in view renders once; Arrange mounts its removal controls in view or on focus and
+          shares one ranked style across its number fields; `useListMove()` builds a film's move in its write queue
+          when it is sent, so no list item holds a mutation
+        - `OrderedMovieRendering.test.tsx`, nine cases on render counts (pointer moves 16 shell renders to 0; a short
+          move 9 to 2; a poster or number in view 2 to 1; mutation observers past the view 2 to 0; per-field styling
+          8 to 0), each failing first. One existing setup changed, `useListMove.test.tsx`'s fixture, for the hook's new
+          shape; no assertion changed
+        - Checks: the whole frontend suite, 3,758 passed. ESLint, Prettier and the type-check clean. `card-layout`,
+          `library`, `phone-width` and `browse` passed in Chromium
         - Measured again the same way, with 16 films beside 100; a figure still over goes to the Owner, who sets its
           limit from that measurement (PRD amendment, 2026-11-27)
 

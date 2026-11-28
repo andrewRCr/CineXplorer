@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -21,11 +21,8 @@ import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
-import { MoviePlaceInput } from "./MoviePlaceInput";
-import {
-  useMovieListVisibility,
-  type MovieListItemFocusProps,
-} from "./useMovieListVisibility";
+import { MoviePlaceInput, RankedMoviePlaceStyles } from "./MoviePlaceInput";
+import { useMovieListVisibility } from "./useMovieListVisibility";
 
 const listNames = {
   next_up: "Next Up",
@@ -65,115 +62,151 @@ export function OrderedMovieListError({
   );
 }
 
-function ArrangeFilm({
+const ArrangeFilm = memo(function ArrangeFilm({
   movie,
   list,
   index,
   count,
-  drag,
+  itemProps,
+  measured,
   whole,
   focusProps,
+  move,
+  handleProps,
+  rankedClassName,
 }: {
   movie: MovieListItem;
   list: OrderedMovieList;
   index: number;
   count: number;
-  drag: ReturnType<typeof useDragOrder>;
+  itemProps: ReturnType<typeof useDragOrder>["itemProps"];
+  measured: boolean;
   whole: boolean;
-  focusProps: MovieListItemFocusProps;
+  focusProps: ReturnType<typeof useMovieListVisibility>["focusProps"];
+  move: ReturnType<typeof useListMove>;
+  handleProps: ReturnType<typeof useDragOrder>["handleProps"];
+  rankedClassName: string;
 }) {
-  const move = useListMove(movie.tmdb_id);
-  const removal = useMutation(saveMutationOptions(movie.tmdb_id));
-  const record = movie.user_movie_data;
-  const onPlace = (position: number) => move(list, position);
-  const nextUp = list === "next_up";
+  const id = movie.tmdb_id;
+  const [removalStarted, setRemovalStarted] = useState(false);
+  const onPlace = useCallback(
+    (position: number) => move(id, list, position),
+    [id, list, move],
+  );
   const year = movie.release_date?.slice(0, 4);
 
   return (
-    <Box
-      as="li"
-      display="flex"
-      alignItems="center"
-      gap="2"
-      flexShrink="0"
-      h="16"
-      px="2"
-      position="relative"
-      bg="layer-01"
-      borderRadius="md"
-      css={{ "&[data-dragging]": { zIndex: "docked", bg: "drag-active" } }}
-      {...drag.itemProps(index, onPlace)}
-      {...focusProps}
-    >
-      <MoviePlaceInput
-        title={movie.title}
-        listName={listNames[list]}
-        position={index + 1}
-        maxPosition={count}
-        onPlace={onPlace}
-      />
-      {movie.poster_path && (
-        <Image
-          src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
-          alt=""
-          draggable={false}
-          loading="lazy"
-          w="7"
-          h="10"
-          flexShrink="0"
-          objectFit="cover"
-          borderRadius="sm"
-        />
-      )}
-      <Box flex="1" minW="0">
-        <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
-          {movie.title}
-        </Text>
-        {whole && year && <Text color="on-muted">{year}</Text>}
-      </Box>
-      {whole && (
+    <li {...itemProps(index, onPlace)} {...focusProps(id)}>
+      {measured && (
         <>
-          <IconButton
-            variant="ghost"
-            size="sm"
-            minW="8"
-            minH="8"
-            aria-label={
-              nextUp
-                ? `Move ${movie.title} out of Next Up`
-                : `Remove ${movie.title} from Favorites`
-            }
-            disabled={!record}
-            aria-disabled={removal.isPending || undefined}
-            tabIndex={removal.isPending ? -1 : undefined}
-            onClick={() => {
-              if (!record || removal.isPending) return;
-              removal.mutate({
-                kind: "save",
-                changes: nextUp
-                  ? { user_next_up: false }
-                  : { user_favorite: false },
-                shown: record,
-                change: getChangeCount(),
-                silent: true,
-              });
-            }}
-          >
-            <LuX />
-          </IconButton>
-          <Box
-            as="span"
-            {...drag.handleProps}
-            tabIndex={undefined}
-            flexShrink="0"
-          >
-            <LuGripHorizontal />
+          <MoviePlaceInput
+            title={movie.title}
+            listName={listNames[list]}
+            position={index + 1}
+            maxPosition={count}
+            rankedClassName={rankedClassName}
+            onPlace={onPlace}
+          />
+          {movie.poster_path && (
+            <Image
+              src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
+              alt=""
+              draggable={false}
+              loading="lazy"
+              w="7"
+              h="10"
+              flexShrink="0"
+              objectFit="cover"
+              borderRadius="sm"
+            />
+          )}
+          <Box flex="1" minW="0">
+            <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
+              {movie.title}
+            </Text>
+            {whole && year && <Text color="on-muted">{year}</Text>}
           </Box>
+          {/* Keep a started removal's pending state if the row scrolls away. */}
+          {(whole || removalStarted) && (
+            <ArrangeRemoval
+              movie={movie}
+              list={list}
+              visible={whole}
+              onStart={() => setRemovalStarted(true)}
+            />
+          )}
+          {whole && (
+            <Box as="span" {...handleProps} tabIndex={undefined} flexShrink="0">
+              <LuGripHorizontal />
+            </Box>
+          )}
         </>
       )}
-    </Box>
+    </li>
+  );
+});
+
+function ArrangeRemoval({
+  movie,
+  list,
+  visible,
+  onStart,
+}: {
+  movie: MovieListItem;
+  list: OrderedMovieList;
+  visible: boolean;
+  onStart: () => void;
+}) {
+  const removal = useMutation(saveMutationOptions(movie.tmdb_id));
+  if (!visible) return null;
+
+  const record = movie.user_movie_data;
+  const nextUp = list === "next_up";
+  return (
+    <IconButton
+      variant="ghost"
+      size="sm"
+      minW="8"
+      minH="8"
+      aria-label={
+        nextUp
+          ? `Move ${movie.title} out of Next Up`
+          : `Remove ${movie.title} from Favorites`
+      }
+      disabled={!record}
+      aria-disabled={removal.isPending || undefined}
+      tabIndex={removal.isPending ? -1 : undefined}
+      onClick={() => {
+        if (!record || removal.isPending) return;
+        onStart();
+        removal.mutate({
+          kind: "save",
+          changes: nextUp ? { user_next_up: false } : { user_favorite: false },
+          shown: record,
+          change: getChangeCount(),
+          silent: true,
+        });
+      }}
+    >
+      <LuX />
+    </IconButton>
   );
 }
+
+const arrangeListStyles = {
+  "& > li": {
+    display: "flex",
+    alignItems: "center",
+    gap: "2",
+    flexShrink: "0",
+    h: "16",
+    px: "2",
+    position: "relative",
+    bg: "layer-01",
+    borderRadius: "md",
+  },
+  "& > li[data-dragging]": { zIndex: "docked", bg: "drag-active" },
+} as const;
 
 export function ArrangeMovieListDialog({
   list,
@@ -254,11 +287,16 @@ function ArrangeFilmList({
   films: MovieListItem[];
 }) {
   const listRef = useRef<HTMLOListElement>(null);
-  const { isWhole, focusProps } = useMovieListVisibility(films, listRef);
-  const drag = useDragOrder({
+  const { measured, isWhole, focusProps } = useMovieListVisibility(
+    films,
+    listRef,
+  );
+  const move = useListMove();
+  const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
+  const { handleProps, itemProps } = useDragOrder({
     axis: "y",
     mode: "handle",
-    itemIds: films.map((film) => film.tmdb_id),
+    itemIds,
   });
 
   return (
@@ -275,19 +313,28 @@ function ArrangeFilmList({
       minH="0"
       m="0"
       p="1"
+      css={arrangeListStyles}
     >
-      {films.map((movie, index) => (
-        <ArrangeFilm
-          key={movie.tmdb_id}
-          movie={movie}
-          list={list}
-          index={index}
-          count={films.length}
-          drag={drag}
-          whole={isWhole(movie.tmdb_id)}
-          focusProps={focusProps(movie.tmdb_id)}
-        />
-      ))}
+      <RankedMoviePlaceStyles>
+        {(rankedClassName) =>
+          films.map((movie, index) => (
+            <ArrangeFilm
+              key={movie.tmdb_id}
+              movie={movie}
+              list={list}
+              index={index}
+              count={films.length}
+              itemProps={itemProps}
+              handleProps={handleProps}
+              measured={measured}
+              whole={isWhole(movie.tmdb_id)}
+              focusProps={focusProps}
+              move={move}
+              rankedClassName={rankedClassName}
+            />
+          ))
+        }
+      </RankedMoviePlaceStyles>
     </Box>
   );
 }

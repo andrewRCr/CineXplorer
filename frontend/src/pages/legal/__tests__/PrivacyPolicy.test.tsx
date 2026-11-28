@@ -37,7 +37,9 @@ it("discloses suggestion counts by signed-in account or signed-out IP address", 
 it("retains the server-log disclosure and its search-text redaction", () => {
   renderPolicy();
   const logs = policyItem("Server logs.");
-  expect(logs).toHaveTextContent("We log requests handled by the application server");
+  expect(logs).toHaveTextContent(
+    "We log requests handled by the application server",
+  );
   expect(logs).toHaveTextContent(
     "We remove movie and admin search text and credentials in recognized fields from the logged address.",
   );

@@ -263,7 +263,7 @@ from `GET /movies/suggestions`.
     - Passed: one `GET /movies/suggestions` for "the godf" answered 200 with eight films, all eight shown as options
       with their years and posters; nothing called `GET /movies/search`; clearing the field and typing the text again
       showed the same eight with no second suggestions request. The same script passed again after the review's fixes
-      to the hook
+      to the hook, last at `d2ff8750`, the hook's final code: after it only tests and planning text changed
 
 ### **Phase 3:** The bar suggests films as a visitor types
 

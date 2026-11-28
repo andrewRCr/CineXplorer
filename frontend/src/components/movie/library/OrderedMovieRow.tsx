@@ -1,5 +1,18 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef } from "react";
-import { Box, Heading, IconButton, useBreakpointValue } from "@chakra-ui/react";
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from "react";
+import {
+  Box,
+  Heading,
+  HStack,
+  IconButton,
+  useBreakpointValue,
+} from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
@@ -94,11 +107,13 @@ export function OrderedMovieRow({
   films,
   source,
   editNextUpPlaces = false,
+  headerAction,
 }: {
   title: string;
   films: MovieListItem[];
   source: string;
   editNextUpPlaces?: boolean;
+  headerAction?: ReactNode;
 }) {
   const headingId = useId();
   const desktop =
@@ -123,9 +138,12 @@ export function OrderedMovieRow({
   });
   return (
     <Box as="section" aria-labelledby={headingId}>
-      <Heading as="h2" id={headingId} mb={3}>
-        {title}
-      </Heading>
+      <HStack mb={3}>
+        <Heading as="h2" id={headingId}>
+          {title}
+        </Heading>
+        {headerAction}
+      </HStack>
       <Box position="relative" isolation="isolate">
         {desktop && !atStart && (
           <IconButton

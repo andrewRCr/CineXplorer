@@ -1,0 +1,396 @@
+import { useRef, useState } from "react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
+import { beforeEach, expect, it } from "vitest";
+import { ArrangeMovieListDialog } from "@/components/movie/library/ArrangeMovieListDialog";
+import { apiBaseUrl } from "@/config/baseUrls";
+import { useOrderedMovieList } from "@/hooks/movie/useListMove";
+import Watchlist from "@/pages/user/Watchlist";
+import { isRecord } from "@/utilities/typeGuards";
+import { dragPoint, supplyDragGeometry } from "@tests/helpers/drag-geometry";
+import {
+  prepareLibrary,
+  renderLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
+import { mockViewport } from "@tests/helpers/viewport";
+import { gate } from "@tests/helpers/web-locks";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
+import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
+
+const url = `${apiBaseUrl}/user-movie-data`;
+const lists = [
+  {
+    kind: "next_up",
+    name: "Next Up",
+    filter: "next_up",
+    flag: "user_next_up",
+    remove: (id: number) => `Move Film ${id} out of Next Up`,
+    width: 1024,
+    pointer: "mouse",
+  },
+  {
+    kind: "favorites",
+    name: "Favorites",
+    filter: "favorite",
+    flag: "user_favorite",
+    remove: (id: number) => `Remove Film ${id} from Favorites`,
+    width: 390,
+    pointer: "touch",
+  },
+] as const;
+type List = (typeof lists)[number];
+const [nextUp, favorites] = lists;
+const arrange = { name: "Arrange", exact: true };
+const place = (id: number, list: List) => ({
+  name: `Place of Film ${id} in ${list.name}`,
+});
+
+beforeEach(prepareLibrary);
+
+function answerLibrary(
+  list: List,
+  count: number,
+  {
+    beforeMove,
+    failOrderedRead,
+  }: {
+    beforeMove?: Promise<void>;
+    failOrderedRead?: number;
+  } = {},
+) {
+  const films = Array.from({ length: count + 1 }, (_, index) => {
+    const movie = storedFilm(index + 1);
+    return {
+      ...movie,
+      user_movie_data: createMockUserMovieData({
+        ...movie.user_movie_data,
+        [list.flag]: index < count,
+      }),
+    };
+  });
+  const ranked = films.slice(0, count);
+  const moveWrites: { id: number; body: unknown }[] = [];
+  const saves: { id: number; body: unknown }[] = [];
+  let orderedReads = 0;
+  server.use(
+    http.get(`${url}/movies`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      if (
+        params.get("sort") === "place" &&
+        params.get(list.filter) === "true"
+      ) {
+        orderedReads++;
+        if (orderedReads === failOrderedRead)
+          return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+        return libraryMoviesResponse(request, ranked);
+      }
+      return libraryMoviesResponse(request, films);
+    }),
+    http.put(`${url}/:id/place`, async ({ params, request }) => {
+      const id = Number(params.id);
+      const body: unknown = await request.json();
+      moveWrites.push({ id, body });
+      await beforeMove;
+      if (
+        typeof body !== "object" ||
+        !body ||
+        !("list" in body) ||
+        body.list !== list.kind ||
+        !("position" in body) ||
+        typeof body.position !== "number" ||
+        !Number.isInteger(body.position) ||
+        body.position < 1
+      )
+        return HttpResponse.json({ detail: "Invalid place" }, { status: 422 });
+      const index = ranked.findIndex((film) => film.tmdb_id === id);
+      const movie = ranked[index];
+      if (!movie)
+        return HttpResponse.json({ detail: "Film has left" }, { status: 409 });
+      ranked.splice(index, 1);
+      ranked.splice(body.position - 1, 0, movie);
+      return HttpResponse.json(movie.user_movie_data);
+    }),
+    http.patch(`${url}/:id`, async ({ params, request }) => {
+      const id = Number(params.id);
+      const body: unknown = await request.json();
+      saves.push({ id, body });
+      const movie = films.find((film) => film.tmdb_id === id);
+      if (!movie)
+        return HttpResponse.json({ detail: "Unknown film" }, { status: 404 });
+      if (!isRecord(body) || body[list.flag] !== false)
+        return HttpResponse.json(
+          { detail: "Invalid removal" },
+          { status: 422 },
+        );
+      const before = movie.user_movie_data;
+      movie.user_movie_data = { ...before, [list.flag]: false };
+      const index = ranked.indexOf(movie);
+      if (index !== -1) ranked.splice(index, 1);
+      return HttpResponse.json(mockMovieSave(movie.user_movie_data, before));
+    }),
+  );
+  return {
+    moveWrites,
+    saves,
+    orderedReads: () => orderedReads,
+    addFilmToList: (id: number) => {
+      const film = films.find((movie) => movie.tmdb_id === id);
+      if (!film) throw new Error("Missing film to add");
+      film.user_movie_data[list.flag] = true;
+      ranked.push(film);
+    },
+  };
+}
+
+function FavoritesArrange() {
+  const read = useOrderedMovieList("favorites");
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      {(read.data?.results?.length ?? 0) >= 2 && (
+        <button ref={trigger} onClick={() => setOpen(true)}>
+          Arrange
+        </button>
+      )}
+      <ArrangeMovieListDialog
+        list="favorites"
+        read={read}
+        open={open}
+        onOpenChange={setOpen}
+        finalFocusEl={() => trigger.current}
+      />
+    </>
+  );
+}
+
+async function openArrange(list: List) {
+  mockViewport(list.width, 800);
+  renderLibrary(list.kind === "next_up" ? <Watchlist /> : <FavoritesArrange />);
+  const user = userEvent.setup();
+  const opener = await screen.findByRole("button", arrange);
+  await user.click(opener);
+  const dialog = await screen.findByRole("dialog", {
+    name: `Arrange ${list.name}`,
+  });
+  return { dialog, opener, user };
+}
+
+function expectOrder(dialog: HTMLElement, list: List, ids: number[]) {
+  const fields = within(dialog).getAllByRole("textbox");
+  expect(fields).toHaveLength(ids.length);
+  ids.forEach((id, index) => {
+    expect(fields[index]).toHaveAccessibleName(place(id, list).name);
+    expect(fields[index]).toHaveValue(String(index + 1));
+  });
+}
+
+function grip(row: HTMLElement) {
+  // eslint-disable-next-line testing-library/no-node-access -- The pointer-only grip is hidden from assistive technology.
+  const handle = row.querySelector("[data-drag-handle]");
+  if (!handle) throw new Error("Missing drag handle");
+  return handle;
+}
+
+async function changePlace(
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+  id: number,
+  list: List,
+  position: number,
+) {
+  const field = within(dialog).getByRole("textbox", place(id, list));
+  await user.clear(field);
+  await user.type(field, `${position}{Enter}`);
+}
+
+it("opens the entire Next Up list with named controls and one ordered read", async () => {
+  const api = answerLibrary(nextUp, 8);
+  const { dialog, user } = await openArrange(nextUp);
+  expectOrder(dialog, nextUp, [1, 2, 3, 4, 5, 6, 7, 8]);
+  within(dialog)
+    .getAllByRole("listitem")
+    .forEach((row, index) => {
+      expect(
+        within(row).getByRole("button", { name: nextUp.remove(index + 1) }),
+      ).toBeVisible();
+      expect(grip(row)).toHaveAttribute("aria-hidden", "true");
+    });
+  await user.click(within(dialog).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  expect(api.orderedReads()).toBe(1);
+});
+
+it("withholds Arrange after Next Up has loaded one film", async () => {
+  answerLibrary(nextUp, 1);
+  renderLibrary(<Watchlist />);
+  const row = await screen.findByRole("region", { name: "Next Up" });
+  expect(within(row).getByRole("textbox", place(1, nextUp))).toHaveValue("1");
+  expect(within(row).queryByRole("button", arrange)).not.toBeInTheDocument();
+});
+
+it("returns focus to Arrange after Done", async () => {
+  answerLibrary(nextUp, 2);
+  const { dialog, opener, user } = await openArrange(nextUp);
+  await user.click(within(dialog).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  await waitFor(() => expect(opener).toHaveFocus());
+});
+
+it("keeps Arrange open after one removal and closes it after the last", async () => {
+  const api = answerLibrary(nextUp, 2);
+  const { dialog, opener, user } = await openArrange(nextUp);
+  await user.click(
+    within(dialog).getByRole("button", { name: nextUp.remove(1) }),
+  );
+  await waitFor(() =>
+    expect(within(dialog).getByRole("textbox", place(2, nextUp))).toHaveValue(
+      "1",
+    ),
+  );
+  expect(dialog).toBeVisible();
+  expect(opener).not.toBeInTheDocument();
+
+  await user.click(
+    within(dialog).getByRole("button", { name: nextUp.remove(2) }),
+  );
+  await waitFor(() => expect(dialog).not.toBeVisible());
+  const pool = await screen.findByRole("grid", { name: "Films" });
+  expect(
+    await within(pool).findByRole("article", { name: "Film 1" }),
+  ).toBeVisible();
+  expect(
+    await within(pool).findByRole("article", { name: "Film 2" }),
+  ).toBeVisible();
+  expect(api.saves).toEqual(
+    [1, 2].map((id) => ({
+      id,
+      body: {
+        user_next_up: false,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    })),
+  );
+});
+
+it.each(lists)(
+  "moves $name through a number and a $pointer grip",
+  async (list) => {
+    const api = answerLibrary(list, 3);
+    const { dialog, user } = await openArrange(list);
+    await changePlace(user, dialog, 1, list, 3);
+    await waitFor(() => expect(api.orderedReads()).toBe(2));
+    expectOrder(dialog, list, [2, 3, 1]);
+
+    const ordered = within(dialog).getByRole("list");
+    supplyDragGeometry(ordered, "y");
+    const last = within(ordered).getAllByRole("listitem")[2];
+    if (!last) throw new Error("Missing third film to drag");
+    fireEvent.pointerDown(grip(last), dragPoint("y", 250, list.pointer));
+    fireEvent.pointerMove(ordered, dragPoint("y", 50, list.pointer));
+    fireEvent.pointerUp(ordered, dragPoint("y", 50, list.pointer));
+    await waitFor(() => expect(api.orderedReads()).toBe(3));
+    expectOrder(dialog, list, [1, 2, 3]);
+    expect(api.moveWrites).toEqual(
+      [3, 1].map((position) => ({
+        id: 1,
+        body: { list: list.kind, position },
+      })),
+    );
+  },
+);
+
+it.each(lists)(
+  "keeps the $name order visible on a failed later read and refreshes it on Retry",
+  async (list) => {
+    const api = answerLibrary(list, 2, { failOrderedRead: 2 });
+    const { dialog, user } = await openArrange(list);
+    await changePlace(user, dialog, 1, list, 2);
+    const message = await within(dialog).findByText(
+      `Couldn't load ${list.name}.`,
+    );
+    expect(message).toBeVisible();
+    expectOrder(dialog, list, [2, 1]);
+
+    api.addFilmToList(3);
+    await user.click(within(dialog).getByRole("button", { name: "Retry" }));
+    await within(dialog).findByRole("textbox", place(3, list));
+    expectOrder(dialog, list, [2, 1, 3]);
+    expect(message).not.toBeInTheDocument();
+    expect(api.orderedReads()).toBe(3);
+  },
+);
+
+it("removes a film from Favorites with its own flag", async () => {
+  const api = answerLibrary(favorites, 2);
+  const { dialog, user } = await openArrange(favorites);
+  await user.click(
+    within(dialog).getByRole("button", { name: favorites.remove(1) }),
+  );
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole("textbox", place(2, favorites)),
+    ).toHaveValue("1"),
+  );
+  expectOrder(dialog, favorites, [2]);
+  expect(api.saves).toEqual([
+    {
+      id: 1,
+      body: {
+        user_favorite: false,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    },
+  ]);
+});
+
+it("can remove a film again after Retry shows it rejoined Next Up", async () => {
+  const api = answerLibrary(nextUp, 3, { failOrderedRead: 2 });
+  const { dialog, user } = await openArrange(nextUp);
+  const remove = { name: nextUp.remove(1) };
+  await user.click(within(dialog).getByRole("button", remove));
+  await within(dialog).findByText("Couldn't load Next Up.");
+
+  api.addFilmToList(1);
+  await user.click(within(dialog).getByRole("button", { name: "Retry" }));
+  await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 1]));
+  expect(within(dialog).getByRole("button", remove)).toBeEnabled();
+  await user.click(within(dialog).getByRole("button", remove));
+  await waitFor(() => expectOrder(dialog, nextUp, [2, 3]));
+});
+
+it("keeps a removal behind that film's move and defers the ordered read during the move", async () => {
+  const response = gate();
+  const api = answerLibrary(nextUp, 3, { beforeMove: response.wait });
+  try {
+    const { dialog, user } = await openArrange(nextUp);
+    await changePlace(user, dialog, 1, nextUp, 3);
+    await waitFor(() => expect(api.moveWrites).toHaveLength(1));
+    await user.click(
+      within(dialog).getByRole("button", { name: nextUp.remove(1) }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: nextUp.remove(2) }),
+    );
+
+    // This save can finish while Film 1's move is held and invalidates both reads.
+    const pool = screen.getByRole("grid", { name: "Films", hidden: true });
+    await within(pool).findByRole("article", { name: "Film 2", hidden: true });
+    expect(api.saves.map(({ id }) => id)).toEqual([2]);
+    expect(api.orderedReads()).toBe(1);
+
+    response.release();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("textbox", place(3, nextUp))).toHaveValue(
+        "1",
+      ),
+    );
+    await waitFor(() => expectOrder(dialog, nextUp, [3]));
+    expect(api.saves.map(({ id }) => id)).toEqual([2, 1]);
+  } finally {
+    response.release();
+  }
+});

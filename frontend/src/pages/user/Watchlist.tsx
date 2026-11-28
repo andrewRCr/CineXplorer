@@ -1,5 +1,10 @@
-import { Box, Heading, Separator, Text } from "@chakra-ui/react";
+import { useRef, useState } from "react";
+import { Box, Button, Heading, Separator, Text } from "@chakra-ui/react";
 import { TextLink } from "@/components/common";
+import {
+  ArrangeMovieListDialog,
+  OrderedMovieListError,
+} from "@/components/movie/library/ArrangeMovieListDialog";
 import LibraryGrid from "@/components/movie/library/LibraryGrid";
 import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
 import { OrderedMovieRow } from "@/components/movie/library/OrderedMovieRow";
@@ -9,18 +14,45 @@ import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
 
 function WatchlistNextUp() {
-  const { data } = useOrderedMovieList("next_up");
-  const films = data?.results ?? [];
-  if (!films.length) return null;
+  const read = useOrderedMovieList("next_up");
+  const films = read.data?.results ?? [];
+  const [arranging, setArranging] = useState(false);
+  const arrangeButton = useRef<HTMLButtonElement>(null);
+
   return (
     <>
-      <OrderedMovieRow
-        title="Next Up"
-        films={films}
-        source="watchlist"
-        editNextUpPlaces
+      {films.length > 0 && (
+        <OrderedMovieRow
+          title="Next Up"
+          films={films}
+          source="watchlist"
+          editNextUpPlaces
+          headerAction={
+            films.length >= 2 && (
+              <Button
+                ref={arrangeButton}
+                variant="outline"
+                size="sm"
+                aria-haspopup="dialog"
+                onClick={() => setArranging(true)}
+              >
+                Arrange
+              </Button>
+            )
+          }
+        />
+      )}
+      <OrderedMovieListError list="next_up" read={read} />
+      {(films.length > 0 || read.isError) && (
+        <Separator my={4} borderColor="border-subtle-01" />
+      )}
+      <ArrangeMovieListDialog
+        list="next_up"
+        read={read}
+        open={arranging}
+        onOpenChange={setArranging}
+        finalFocusEl={() => arrangeButton.current}
       />
-      <Separator my={4} borderColor="border-subtle-01" />
     </>
   );
 }

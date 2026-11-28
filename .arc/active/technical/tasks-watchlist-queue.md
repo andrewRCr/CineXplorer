@@ -517,21 +517,32 @@ in Chromium and in WebKit.
           alone and here). ESLint, Prettier and the type-check clean. `library.spec.ts` passed in Chromium; dragging
           in a real browser is 3.8's
 
-- [ ] **3.5 Arrange opens the whole list — R33, R35**
+- [x] **3.5 Arrange opens the whole list — R33, R35**
 
     **Goal:** Every film can be seen, numbered, dragged and taken out in one place, at any width.
 
-    - [ ] **3.5.a Write Arrange's tests**
-        - Test: it is offered with two films or more; open, it stays with one and closes with none; each film has its
-          number, handle and remove button, named for the film
-        - Test: numbers and drags move with the list's name; a removal sends the list's flag false (in Favorites, a
-          press: 4.6); the list changing under it shows; a failed later read shows R30's message and Retry inside it
-        - Test: closing it returns focus to "Arrange" while that is offered. The add button's case is 5.3's
-        - Expect tests to FAIL initially
+    - [x] **3.5.a Write Arrange's tests**
+        - `WatchlistArrange.test.tsx`, 11 cases with MSW: offered at two films and not at one; the whole list in one
+          shared read, each film's number, handle and remove button named for it; open with one, closed with none;
+          numbers and drags (a mouse grip on desktop, a touch grip on a phone) moving with the list's name, for both
+          lists; removals sending `user_next_up: false` or `user_favorite: false` behind the film's own move, the read
+          held meanwhile; a failed later read keeping the order with the list's message and Retry; a film rejoining
+          after Retry removable again; focus back on "Arrange" after Done
+        - Seen failing before the code (9 failing at the opening step, the rest by narrow breaks: Arrange offered at one
+          film, closed at one, a read during a held move, a separate queue for saves, a forced read on open), restored
+          after
 
-    - [ ] **3.5.b Build it as a dialog, full screen below `md`, then run the tests - should now PASS**
-        - The dialog recipe and `EntryDialogHost`'s split. The handle is hidden from assistive technology; targets are
-          at least 24px, and 32px on touch
+    - [x] **3.5.b Build it as a dialog, full screen below `md`, then run the tests - should now PASS**
+        - `ArrangeMovieListDialog` (`list`, the shared read, `open`, `onOpenChange`, `finalFocusEl`): Chakra's `Dialog`
+          at `md` and up and a full-screen `Drawer` below, the theme's recipes; fixed-height rows with a grip
+          (`useDragOrder`'s handle mode, hidden from assistive technology), `MoviePlaceInput` and a remove button ("Move
+          {title} out of Next Up", "Remove {title} from Favorites") through the existing save and the film's queue;
+          Done closes it
+        - "Arrange" (outline, `sm`) beside the Next Up heading through `OrderedMovieRow`'s new `headerAction`.
+          `OrderedMovieListError` shows the list's message and Retry, in Arrange and, for now, under the row on the
+          Watchlist (3.7 settles the row's)
+        - The whole frontend suite passed (149 files). ESLint, Prettier and the type-check clean. `library.spec.ts`
+          passed in Chromium; Arrange in a real browser is 3.8's
 
 - [ ] **3.6 A hundred cards are measured, and corrected if they are slow — R38**
 

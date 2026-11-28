@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw/http";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ import {
   advance,
   alien,
   aliens,
+  elsewhere,
   expectClosed,
   expectHighlight,
   expectOpen,
@@ -31,10 +32,9 @@ it("keeps the search label and ID and disables browser autocomplete", () => {
   renderField();
   const input = searchField();
   expect(input.id).not.toBe("");
-  expect(screen.getByText("Search films", { selector: "label" })).toHaveAttribute(
-    "for",
-    input.id,
-  );
+  expect(
+    screen.getByText("Search films", { selector: "label" }),
+  ).toHaveAttribute("for", input.id);
   expect(input).toHaveAttribute("aria-autocomplete", "list");
   expect(input).toHaveAttribute("autocomplete", "off");
 });
@@ -85,7 +85,9 @@ it("names film options by title and year and links only the highlighted option",
     ["ArrowUp", last],
   ] as const) {
     await user.keyboard(`{${key}}`);
-    expect(within(list).getAllByRole("option", { selected: true })).toEqual([row]);
+    expect(within(list).getAllByRole("option", { selected: true })).toEqual([
+      row,
+    ]);
     expect(row.id).not.toBe("");
     expect(input).toHaveAttribute("aria-activedescendant", row.id);
   }
@@ -121,7 +123,10 @@ it("uses the popover surface and gives only the highlighted row a solid tertiary
   const search = within(list).getByRole("option", { name: 'Search for "al"' });
   expectResolvedColor(list, "background-color", "var(--chakra-colors-popover)");
   await user.keyboard("{ArrowDown}");
-  for (const [selected, other] of [[film, search], [search, film]] as const) {
+  for (const [selected, other] of [
+    [film, search],
+    [search, film],
+  ] as const) {
     expectResolvedColor(
       selected,
       "background-color",
@@ -160,9 +165,50 @@ it.each([
   }
 });
 
+it.each([
+  ["Escape and ArrowDown", "{ArrowDown}"],
+  ["an outside press and ArrowDown", "{ArrowDown}"],
+  ["Escape and a trailing space", " "],
+])("announces the same films again after %s", async (action, reopen) => {
+  const held = holdSuggestions("al");
+  const { user, region } = renderWithAnnouncements();
+  const input = searchField();
+  try {
+    await user.type(input, "al");
+    await advance(300);
+    await held.requested;
+    await receiveWithFakeTimers(held, () => !!screen.queryByRole("listbox"));
+    await advance(200);
+    expect(region.textContent).toBe("1 film");
+
+    if (action === "an outside press and ArrowDown") {
+      fireEvent.pointerDown(elsewhere());
+    } else {
+      await user.keyboard("{Escape}");
+    }
+    expectClosed();
+    expect(input).toHaveFocus();
+    await advance(8000);
+    expect(region).toBeEmptyDOMElement();
+
+    await user.keyboard(reopen);
+    await expectOpen();
+    await advance(200);
+    expect(region.textContent).toBe("1 film");
+  } finally {
+    held.release();
+  }
+});
+
 it("announces replacement films even at the same count and stays quiet for kept films", async () => {
-  const first = holdSuggestions("al", HttpResponse.json(eightFilms(10, "Alien")));
-  const next = holdSuggestions("ali", HttpResponse.json(eightFilms(20, "Aliens")));
+  const first = holdSuggestions(
+    "al",
+    HttpResponse.json(eightFilms(10, "Alien")),
+  );
+  const next = holdSuggestions(
+    "ali",
+    HttpResponse.json(eightFilms(20, "Aliens")),
+  );
   const { user, region } = renderWithAnnouncements();
   try {
     await user.type(searchField(), "al");

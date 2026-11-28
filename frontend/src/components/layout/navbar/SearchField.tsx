@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -71,6 +72,18 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
     announce(items.length === 1 ? "1 film" : `${items.length} films`);
   }, [open, items]);
 
+  const keepKeyboardHighlightInView = useCallback((list: HTMLDivElement) => {
+    if (!keyboardHighlight.current) return;
+    const option = list.querySelector('[aria-selected="true"]');
+    if (!option) return;
+    const row = option.getBoundingClientRect();
+    const top = list.getBoundingClientRect().top + list.clientTop;
+    const bottom = top + list.clientHeight;
+    // Scroll the list alone, keeping both the page and the input caret in place.
+    if (row.top < top) list.scrollTop += row.top - top;
+    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
+  }, []);
+
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!open || !list) return;
@@ -81,6 +94,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         ? viewport.height + viewport.offsetTop
         : document.documentElement.clientHeight;
       list.style.maxHeight = `${Math.max(0, bottom - list.getBoundingClientRect().top)}px`;
+      keepKeyboardHighlightInView(list);
     };
     fitList();
     window.addEventListener("resize", fitList);
@@ -91,20 +105,12 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       viewport?.removeEventListener("resize", fitList);
       viewport?.removeEventListener("scroll", fitList);
     };
-  }, [open]);
+  }, [open, keepKeyboardHighlightInView]);
 
   useLayoutEffect(() => {
     const list = listRef.current;
-    if (!list || !activeOptionId || !keyboardHighlight.current) return;
-    const option = list.ownerDocument.getElementById(activeOptionId);
-    if (!option) return;
-    const row = option.getBoundingClientRect();
-    const top = list.getBoundingClientRect().top + list.clientTop;
-    const bottom = top + list.clientHeight;
-    // Scroll the list alone, keeping both the page and the input caret in place.
-    if (row.top < top) list.scrollTop += row.top - top;
-    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
-  }, [activeOptionId, items]);
+    if (list) keepKeyboardHighlightInView(list);
+  }, [activeOptionId, items, keepKeyboardHighlightInView]);
 
   useEffect(() => {
     const form = formRef.current;
@@ -120,8 +126,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       if (event.target !== inputRef.current) setWantsSuggestions(false);
     };
     ownerDocument.addEventListener("pointerdown", closeOnOutsidePress, true);
-    if (open)
-      ownerDocument.addEventListener("focusin", closeOnOtherFocus, true);
+    ownerDocument.addEventListener("focusin", closeOnOtherFocus, true);
     return () => {
       ownerDocument.removeEventListener(
         "pointerdown",
@@ -130,7 +135,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       );
       ownerDocument.removeEventListener("focusin", closeOnOtherFocus, true);
     };
-  }, [open, wantsSuggestions]);
+  }, [wantsSuggestions]);
 
   function choose(suggestion: Suggestion) {
     if (!trimmed) return;
@@ -212,7 +217,9 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
           if (event.relatedTarget || !open) setWantsSuggestions(false);
         }}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return;
+          const { isComposing, keyCode } = event.nativeEvent;
+          // Safari can send the IME confirmation after composition ends.
+          if (isComposing || keyCode === 229) return;
           if (event.key === "Enter") {
             event.preventDefault();
             choose(highlight ?? "search");

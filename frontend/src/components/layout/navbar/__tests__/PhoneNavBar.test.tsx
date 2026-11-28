@@ -1,10 +1,4 @@
-import {
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -16,7 +10,11 @@ import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
 import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import PhoneNavBar from "../PhoneNavBar";
-import { holdSuggestions } from "./SearchField.helpers";
+import {
+  compositionSignals,
+  holdSuggestions,
+  keyDown,
+} from "./SearchField.helpers";
 
 function Location() {
   const location = useLocation();
@@ -169,14 +167,12 @@ it("leaves composing Escape to the input method on phones", async () => {
   renderPhone();
   await user.click(screen.getByRole("button", { name: "Search films" }));
   const input = screen.getByRole("combobox", { name: "Search films" });
-  const event = createEvent.keyDown(input, {
-    key: "Escape",
-    isComposing: true,
-  });
-  fireEvent(input, event);
-  expect(event.defaultPrevented).toBe(false);
-  expect(input).toHaveFocus();
-  expect(screen.getByRole("button", { name: "Close search" })).toBeVisible();
+  for (const signal of compositionSignals) {
+    expect(keyDown(input, "Escape", signal).defaultPrevented).toBe(false);
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Close search" })).toBeVisible();
+    expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+  }
   await user.keyboard("{Escape}");
   expect(input).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Search films" })).toHaveFocus();
@@ -204,7 +200,7 @@ it.each([
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
       held.release();
       const list = await screen.findByRole("listbox");
-      const option = within(list).getByRole("option", { name: row });
+      const option = await within(list).findByRole("option", { name: row });
       await user.pointer({ keys: "[TouchA]", target: option });
       expect(screen.getByLabelText("Location").textContent).toBe(address);
       expect(input).not.toBeInTheDocument();

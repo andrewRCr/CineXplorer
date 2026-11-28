@@ -2,9 +2,11 @@ import { act, createEvent, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
+import { movieSuggestionsQuery } from "@/lib/queries";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   aliens,
+  compositionSignals,
   deliverSuggestions,
   elsewhere,
   expectClosed,
@@ -121,6 +123,50 @@ it.each([
   },
 );
 
+it.each([
+  ["Elsewhere", false],
+  ["Search films", true],
+] as const)(
+  "reopens only if focus returns to the field after the last film disappears (focus: %s)",
+  async (focus, reopens) => {
+    const first = holdSuggestions("al");
+    const empty = holdSuggestions("ali", HttpResponse.json([]));
+    const user = userEvent.setup();
+    const client = renderField();
+    const input = searchField();
+    let replacement: ReturnType<typeof holdSuggestions> | undefined;
+    try {
+      await user.type(input, "al");
+      await first.requested;
+      first.release();
+      await expectOpen();
+      await user.keyboard("i");
+      await empty.requested;
+      act(() => input.blur());
+      expect(document.body).toHaveFocus();
+      await expectOpen();
+      await deliverSuggestions(client, "ali", empty);
+      expectClosed();
+
+      const destination = focus === "Elsewhere" ? elsewhere() : input;
+      act(() => destination.focus());
+      expect(destination).toHaveFocus();
+      replacement = holdSuggestions("ali", HttpResponse.json([aliens]));
+      void client.invalidateQueries(movieSuggestionsQuery("ali"));
+      await replacement.requested;
+      await deliverSuggestions(client, "ali", replacement);
+
+      if (reopens) await expectOpen("Aliens 1986");
+      else expectClosed();
+      expect(destination).toHaveFocus();
+    } finally {
+      first.release();
+      empty.release();
+      replacement?.release();
+    }
+  },
+);
+
 it("keeps the open list and field focus on a press in the list", async () => {
   const held = holdSuggestions("al");
   const user = userEvent.setup();
@@ -185,12 +231,14 @@ it.each([
         await user.keyboard("{Escape}");
         expectClosed();
       }
-      expect(keyDown(input, key, true).defaultPrevented).toBe(false);
-      if (open) expectHighlight(await expectOpen());
-      else expectClosed();
-      expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
-      expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
-      expect(input).toHaveFocus();
+      for (const signal of compositionSignals) {
+        expect(keyDown(input, key, signal).defaultPrevented).toBe(false);
+        if (open) expectHighlight(await expectOpen());
+        else expectClosed();
+        expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+        expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+        expect(input).toHaveFocus();
+      }
     } finally {
       held.release();
     }
@@ -208,9 +256,11 @@ it.each(["Enter", "Escape"])(
       await user.type(input, "al");
       await held.requested;
       expectClosed();
-      expect(keyDown(input, key, true).defaultPrevented).toBe(false);
-      expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
-      expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+      for (const signal of compositionSignals) {
+        expect(keyDown(input, key, signal).defaultPrevented).toBe(false);
+        expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+        expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+      }
       await deliverSuggestions(client, "al", held);
       await expectOpen();
       expect(input).toHaveFocus();

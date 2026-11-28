@@ -7,6 +7,7 @@ import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   alien,
   aliens,
+  compositionSignals,
   deliverSuggestions,
   expectClosed,
   expectHighlight,
@@ -58,7 +59,7 @@ it.each([
   },
 );
 
-it("does not highlight on typing or pointer entry when opening or filling under the mouse", async () => {
+it("leaves rows unselected under a resting mouse when the list opens or changes", async () => {
   const first = holdSuggestions("al", films());
   const next = holdSuggestions("ali", HttpResponse.json([aliens, alien]));
   const user = userEvent.setup();
@@ -70,16 +71,27 @@ it("does not highlight on typing or pointer entry when opening or filling under 
     first.release();
     const list = await expectOpen();
     function enterAtRest(title: string) {
+      const input = searchField();
       const row = suggestionRow(list, title);
-      // jsdom sends neither event when the rows appear under the pointer.
-      fireEvent.pointerOver(row, { pointerType: "mouse" });
+      const pointer = { pointerType: "mouse", relatedTarget: input };
+      // A stationary mouse can receive boundary events when rows appear under it.
+      fireEvent.pointerOut(input, { pointerType: "mouse", relatedTarget: row });
       expectHighlight(list);
-      fireEvent.pointerEnter(row, { pointerType: "mouse" });
+      fireEvent.pointerOver(row, pointer);
       expectHighlight(list);
+      fireEvent.pointerEnter(row, pointer);
+      expectHighlight(list);
+      fireEvent.mouseOut(input, { relatedTarget: row });
+      expectHighlight(list);
+      fireEvent.mouseOver(row, { relatedTarget: input });
+      expectHighlight(list);
+      fireEvent.mouseEnter(row, { relatedTarget: input });
+      expectHighlight(list);
+      fireEvent.pointerMove(row, { pointerType: "mouse" });
+      expectHighlight(list, title);
     }
     expectHighlight(list);
     enterAtRest(firstTitle);
-    expectHighlight(list);
     await user.keyboard("i");
     await next.requested;
     expectHighlight(list);
@@ -87,7 +99,6 @@ it("does not highlight on typing or pointer entry when opening or filling under 
     await expectOpen(secondTitle);
     expectHighlight(list);
     enterAtRest(secondTitle);
-    expectHighlight(list);
   } finally {
     first.release();
     next.release();
@@ -230,13 +241,15 @@ it.each(["ArrowUp", "ArrowDown", "Enter"])(
       held.release();
       const list = await expectOpen();
       await user.keyboard("{ArrowDown}");
-      const event = keyDown(input, key, true);
-      expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
-      expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
-      expectHighlight(list, firstTitle);
-      expect(event.defaultPrevented).toBe(false);
-      expect(input).toHaveFocus();
-      expect(await expectOpen()).toBe(list);
+      for (const signal of compositionSignals) {
+        const event = keyDown(input, key, signal);
+        expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+        expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+        expectHighlight(list, firstTitle);
+        expect(event.defaultPrevented).toBe(false);
+        expect(input).toHaveFocus();
+        expect(await expectOpen()).toBe(list);
+      }
     } finally {
       held.release();
     }

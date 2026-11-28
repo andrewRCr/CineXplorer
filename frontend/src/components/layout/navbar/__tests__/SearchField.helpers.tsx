@@ -78,7 +78,8 @@ export function renderWithAnnouncements() {
   };
 }
 
-export const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+export const advance = (ms: number) =>
+  act(() => vi.advanceTimersByTimeAsync(ms));
 
 export async function receiveWithFakeTimers(
   held: ReturnType<typeof holdSuggestions>,
@@ -156,14 +157,23 @@ export async function expectOpen(titleAndYear = "Alien 1979") {
   expect(list.id).not.toBe("");
   expect(searchField()).toHaveAttribute("aria-expanded", "true");
   expect(searchField()).toHaveAttribute("aria-controls", list.id);
-  expect(within(list).getAllByRole("option")[0]).toHaveTextContent(
-    titleAndYear,
+  await waitFor(() =>
+    expect(suggestionRows(list)[0]).toHaveTextContent(titleAndYear),
   );
   return list;
 }
 
-export function keyDown(input: HTMLElement, key: string, isComposing = false) {
-  const event = createEvent.keyDown(input, { key, isComposing });
+export const compositionSignals = [
+  { isComposing: true },
+  { isComposing: false, keyCode: 229 },
+] satisfies KeyboardEventInit[];
+
+export function keyDown(
+  input: HTMLElement,
+  key: string,
+  init: KeyboardEventInit = {},
+) {
+  const event = createEvent.keyDown(input, { key, ...init });
   fireEvent(input, event);
   return event;
 }

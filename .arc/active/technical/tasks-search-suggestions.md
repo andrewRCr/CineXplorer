@@ -345,8 +345,10 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           one that isn't. After it the field gives no second blur, so focus is watched on the document too while the
           list is open. `preventDefault` on a press in the list keeps focus in the field; a press outside the form is
           watched on the document while the list is open
-        - The list is open while the field wants it and the hook has films. A press outside the form is watched while
-          the field wants the list, and focus moving elsewhere while it is open. `PhoneNavBar`'s handling of a handled
+        - The list is open while the field wants it and the hook has films. A press outside the form and focus moving
+          elsewhere are watched while the field wants the list; at first focus was watched only while the list was
+          open, which missed the next focus move after a blur with no destination emptied the list. `PhoneNavBar`'s
+          handling of a handled
           Escape, built early in this run, was held back for 3.4. The four bar test files, the related runs, lint and
           type-check passed
 
@@ -393,6 +395,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           `mouse`
         - The "Back to Results" link reads `from=search` and `query`, so check it returns to `/search?query=…`
         - The highlight is kept by TMDB ID, and the last row has a key of its own
+        - A keydown is composition when `isComposing` is true or its key code is 229: Safari sends the keydown that
+          confirms an input method's text after composition ends. The tests send both forms for every key taken
 
     - [x] **3.3.c Run the tests - should now PASS**
         - The four `SearchField` files (62 tests), the related runs, lint and type-check passed. React logged `act`
@@ -417,7 +421,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           bar taking focus, restored after. The sign-in page cases' fixtures are in `App.search.fixtures.ts`
 
     - [x] **3.4.b Implement `PhoneNavBar`'s handling of a handled or composing Escape**
-        - Written early, in 3.2's run, and held back for this task
+        - Written early, in 3.2's run, and held back for this task. Composition is recognized as in the field, by
+          `isComposing` or key code 229
 
     - [x] **3.4.c Run the bar's tests - should now PASS**
         - `PhoneNavBar` and `App` tests (42), the related runs, lint and type-check passed
@@ -452,7 +457,9 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           inside itself, and an arrow key's row is scrolled into view within it; the page doesn't move. Layout is
           checked in the browser, in 3.6
         - The list sits under the field's column and caps its height to the visible window; an arrow key scrolls the
-          list itself. The navbar's stacking keeps it under dialogs
+          list itself, and its row stays in view when the window or the visible viewport changes the list's height.
+          The navbar's stacking keeps it under dialogs. The count is announced on every opening, the same films
+          reopened included
 
     - [x] **3.5.c Run the tests - should now PASS**
         - The two files (24 tests), the related runs, lint and type-check passed
@@ -475,17 +482,20 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           brings the last row into view and the page doesn't move
         - Nothing only some browsers support: the spec runs under `--browser=firefox` and `--browser=webkit`
         - Each check is seen to fail against a narrow break of the behavior it covers, restored after
-        - Four tests (309 lines): the desktop and phone journeys, Tab with the answer held, and the short window. Each
-          check failed in Chromium against a narrow break of the source, restored after: the list wider or narrower
-          than the field, above its bottom, the caret moved to the end, a list after Tab, its height uncapped, the
-          last row not scrolled into view, the page scrolling, and an attribute axe disallows on the open list. Axe
-          passes over an unnamed listbox a combobox controls, so the journeys also assert its name, which failed
-          against the name removed. Runs on desktop-wsl stopped in stack setup five times (`dev-db` unresolved) and
-          were run again
+        - Five tests (361 lines): the desktop and phone journeys, Tab with the answer held, the short window, and the
+          window shrinking under an arrow's row. Each check failed in Chromium against a narrow break of the source,
+          restored after: the list wider or narrower than the field, above its bottom, the caret moved to the end, a
+          list after Tab, its height uncapped, the last row not scrolled into view, the page scrolling, an attribute
+          axe disallows on the open list, the row lost on a shrink, a keep-in-view that moves the page, an arrow
+          opening with nothing highlighted, and an ignored arrow followed by a late opening. Axe passes over an
+          unnamed listbox a combobox controls, so the journeys also assert its name, which failed against the name
+          removed. A film's row is found by its place in the answer and its name checked, so two films sharing a
+          title and year pass. Runs on desktop-wsl stopped in stack setup six times (`dev-db` unresolved) and were run
+          again
 
     - [x] **3.6.b Run the spec in Chromium - should PASS**
         - From the checkout's root: `arc-offload node scripts/stack-check.mjs e2e e2e/search-suggestions.spec.ts`
-        - Passed, four tests, run with `legal-pages.spec.ts` (3.7.c) on one stack
+        - Passed, four tests, run with `legal-pages.spec.ts` (3.7.c) on one stack; five after the review's fixes (3.9)
 
 - [x] **3.7 The privacy policy says what happens to typed text — D12**
 
@@ -546,7 +556,7 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
       the result
     - A failure stops the work under the Quality Gate Failure Protocol; the fix is a revision task, never made here
     - Passed at `ed05c605`: `search-suggestions`, `sign-in`, `legal-pages` and `phone-width`, 31 tests in Chromium on
-      one stack, through the routed browser check
+      one stack, through the routed browser check. Passed again with the review's fixes, before their commit: 32 tests
 
 ### **Phase 4:** Verification
 

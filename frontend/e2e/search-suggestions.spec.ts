@@ -45,15 +45,20 @@ function suggestionResponse(page: Page, text: string) {
 async function holdAnswer(page: Page, text: string) {
     const held = gate();
     const intercepted = gate();
-    await page.route((url) => suggestionURL(url, text), async (route) => {
-        intercepted.release();
-        await held.wait;
-        await route.fallback();
-    });
+    await page.route(
+        (url) => suggestionURL(url, text),
+        async (route) => {
+            intercepted.release();
+            await held.wait;
+            await route.fallback();
+        },
+    );
     return { requested: intercepted.wait, release: held.release };
 }
 
-async function firstFilm(answer: Awaited<ReturnType<typeof suggestionResponse>>) {
+async function firstFilm(
+    answer: Awaited<ReturnType<typeof suggestionResponse>>,
+) {
     expect(answer.ok(), `Suggestions returned HTTP ${answer.status()}`).toBe(
         true,
     );
@@ -62,11 +67,8 @@ async function firstFilm(answer: Awaited<ReturnType<typeof suggestionResponse>>)
     return film;
 }
 
-function filmRow(page: Page, film: Film) {
-    return list(page).getByRole("option", {
-        name: `${film.title} ${film.year}`,
-        exact: true,
-    });
+function firstFilmRow(page: Page) {
+    return list(page).getByRole("option").first();
 }
 
 async function bounds(control: Locator) {
@@ -105,7 +107,11 @@ async function expectResults(page: Page, text: string) {
 async function tabBackToSearch(page: Page, input: Locator) {
     // The results follow the navbar in tab order and can contain many film links.
     for (let step = 0; step < 80; step++) {
-        if (await input.evaluate((element) => element === document.activeElement))
+        if (
+            await input.evaluate(
+                (element) => element === document.activeElement,
+            )
+        )
             return;
         await page.keyboard.press("Shift+Tab");
     }
@@ -157,8 +163,11 @@ for (const phone of [false, true]) {
             }
 
             const film = await firstFilm(await answer);
-            const option = filmRow(page, film);
+            const option = firstFilmRow(page);
             await expect(option).toBeVisible();
+            await expect(option).toHaveAccessibleName(
+                `${film.title} ${film.year}`,
+            );
             if (!phone) {
                 await expect(input).toBeFocused();
                 expect(
@@ -236,21 +245,33 @@ test("Tab keeps focus on Search when the held suggestions arrive", async ({
     const held = await holdAnswer(page, titlePart);
 
     await tabTo(page, input);
-    // Watch for unsolicited expansion until an arrow key explicitly opens the list.
-    const openedEarly = await input.evaluateHandle((element) => {
-        let opened = false;
-        const observer = new MutationObserver(() => {
-            if (element.getAttribute("aria-expanded") === "true") opened = true;
+    const expansion = await input.evaluateHandle((element) => {
+        let openedEarly = false;
+        let arrow: KeyboardEvent | undefined;
+        const observer = new MutationObserver((changes) => {
+            if (arrow?.defaultPrevented) {
+                observer.disconnect();
+            } else if (
+                element.getAttribute("aria-expanded") === "true" ||
+                changes.some((change) => change.oldValue === "true")
+            ) {
+                openedEarly = true;
+            }
         });
         observer.observe(element, {
             attributes: true,
             attributeFilter: ["aria-expanded"],
+            attributeOldValue: true,
         });
         element.addEventListener("keydown", (event) => {
+            // React handles the key as it bubbles. Read its final state when the list changes.
             if (event instanceof KeyboardEvent && event.key === "ArrowDown")
-                observer.disconnect();
+                arrow = event;
         });
-        return () => opened;
+        return () => ({
+            openedEarly,
+            handled: arrow?.defaultPrevented === true,
+        });
     });
     try {
         const answer = suggestionResponse(page, titlePart);
@@ -273,11 +294,20 @@ test("Tab keeps focus on Search when the held suggestions arrive", async ({
         await expect(input).toBeFocused();
         // The same answer is ready to show when the visitor asks for it.
         await page.keyboard.press("ArrowDown");
-        await expect(filmRow(page, film)).toBeVisible();
-        expect(await openedEarly.evaluate((read) => read())).toBe(false);
+        const option = firstFilmRow(page);
+        await expect(option).toBeVisible();
+        await expect(option).toHaveAccessibleName(`${film.title} ${film.year}`);
+        expect(await expansion.evaluate((read) => read())).toEqual({
+            openedEarly: false,
+            handled: true,
+        });
+        await expect(option).toHaveAttribute("aria-selected", "true");
+        const optionId = await option.evaluate((row) => row.id);
+        expect(optionId).not.toBe("");
+        await expect(input).toHaveAttribute("aria-activedescendant", optionId);
     } finally {
         held.release();
-        await openedEarly.dispose();
+        await expansion.dispose();
     }
 });
 
@@ -304,6 +334,28 @@ test("ArrowUp scrolls the short suggestion list without moving the page", async 
     await expect.poll(scrollY).toBe(160);
     await page.keyboard.press("ArrowUp");
     await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    expect(await scrollY()).toBe(160);
+});
+
+test("shrinking the window keeps the keyboard-highlighted row in view", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openBrowse(page);
+    await tabTo(page, field(page));
+    await page.keyboard.type(titlePart);
+    const last = searchRow(page, titlePart);
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+
+    await page.evaluate(() => window.scrollTo(0, 160));
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    await expect.poll(scrollY).toBe(160);
+    await page.keyboard.press("ArrowUp");
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+
+    await page.setViewportSize({ width: 1280, height: 112 });
     await expect(last).toBeInViewport({ ratio: 0.99 });
     expect(await scrollY()).toBe(160);
 });

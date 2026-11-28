@@ -457,12 +457,12 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
     - [x] **3.5.c Run the tests - should now PASS**
         - The two files (24 tests), the related runs, lint and type-check passed
 
-- [ ] **3.6 `search-suggestions.spec.ts` shows both journeys and the browser-dependent checks — D8 to D11**
+- [x] **3.6 `search-suggestions.spec.ts` shows both journeys and the browser-dependent checks — D8 to D11**
 
     **Goal:** A desktop and a phone visitor can find, open, return and search in a real browser, with accessible pages,
     and the checks a unit test can't make are made.
 
-    - [ ] **3.6.a Write the spec in `frontend/e2e/search-suggestions.spec.ts`**
+    - [x] **3.6.a Write the spec in `frontend/e2e/search-suggestions.spec.ts`**
         - Signed out, on both targets. Desktop by keyboard, and phone at 360×800 by touch (`hasTouch` alone; Firefox
           doesn't support the `isMobile` that `tracking-journey.spec.ts` also sets)
         - Type part of a title, open a film from the list, return with "Back to Results", and search: by Enter with
@@ -475,9 +475,17 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           brings the last row into view and the page doesn't move
         - Nothing only some browsers support: the spec runs under `--browser=firefox` and `--browser=webkit`
         - Each check is seen to fail against a narrow break of the behavior it covers, restored after
+        - Four tests (309 lines): the desktop and phone journeys, Tab with the answer held, and the short window. Each
+          check failed in Chromium against a narrow break of the source, restored after: the list wider or narrower
+          than the field, above its bottom, the caret moved to the end, a list after Tab, its height uncapped, the
+          last row not scrolled into view, the page scrolling, and an attribute axe disallows on the open list. Axe
+          passes over an unnamed listbox a combobox controls, so the journeys also assert its name, which failed
+          against the name removed. Runs on desktop-wsl stopped in stack setup five times (`dev-db` unresolved) and
+          were run again
 
-    - [ ] **3.6.b Run the spec in Chromium - should PASS**
+    - [x] **3.6.b Run the spec in Chromium - should PASS**
         - From the checkout's root: `arc-offload node scripts/stack-check.mjs e2e e2e/search-suggestions.spec.ts`
+        - Passed, four tests, run with `legal-pages.spec.ts` (3.7.c) on one stack
 
 - [ ] **3.7 The privacy policy says what happens to typed text — D12**
 

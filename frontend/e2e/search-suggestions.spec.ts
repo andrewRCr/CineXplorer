@@ -1,0 +1,309 @@
+import type { Locator, Page } from "@playwright/test";
+import type { components } from "@/types/api";
+import { gate } from "../tests/helpers/web-locks";
+import { scanPage } from "./axe";
+import { expect, test } from "./fixtures";
+import { target } from "./target";
+import { tabTo } from "./tracking-input";
+
+type Film = components["schemas"]["MovieSuggestionSchema"];
+
+const titlePart = "movie";
+const nextTitlePart = "star";
+const suggestionURL = (url: URL, text: string) =>
+    url.origin === new URL(target.baseURL).origin &&
+    url.pathname === "/api/movies/suggestions" &&
+    url.searchParams.get("query") === text;
+
+const banner = (page: Page) => page.getByRole("banner");
+const field = (page: Page) =>
+    banner(page).getByRole("combobox", { name: "Search films", exact: true });
+const list = (page: Page) => banner(page).getByRole("listbox");
+const searchRow = (page: Page, text: string) =>
+    list(page).getByRole("option", {
+        name: `Search for "${text}"`,
+        exact: true,
+    });
+const results = (page: Page) => page.getByText(/^\d[\d,]*\+? results$/);
+
+async function openBrowse(page: Page) {
+    await page.goto("/browse");
+    await expect(results(page)).toBeVisible();
+    await expect(
+        banner(page).getByRole("link", { name: "Sign in", exact: true }),
+    ).toBeVisible();
+}
+
+function suggestionResponse(page: Page, text: string) {
+    return page.waitForResponse(
+        (answer) =>
+            answer.request().method() === "GET" &&
+            suggestionURL(new URL(answer.url()), text),
+    );
+}
+
+async function holdAnswer(page: Page, text: string) {
+    const held = gate();
+    const intercepted = gate();
+    await page.route((url) => suggestionURL(url, text), async (route) => {
+        intercepted.release();
+        await held.wait;
+        await route.fallback();
+    });
+    return { requested: intercepted.wait, release: held.release };
+}
+
+async function firstFilm(answer: Awaited<ReturnType<typeof suggestionResponse>>) {
+    expect(answer.ok(), `Suggestions returned HTTP ${answer.status()}`).toBe(
+        true,
+    );
+    const [film]: Film[] = await answer.json();
+    if (!film) throw new Error("The suggestion answer must contain a film");
+    return film;
+}
+
+function filmRow(page: Page, film: Film) {
+    return list(page).getByRole("option", {
+        name: `${film.title} ${film.year}`,
+        exact: true,
+    });
+}
+
+async function bounds(control: Locator) {
+    const box = await control.boundingBox();
+    if (!box) throw new Error("The control must have a layout box");
+    return box;
+}
+
+async function expectAligned(page: Page) {
+    const [input, popup] = await Promise.all([
+        bounds(field(page)),
+        bounds(list(page)),
+    ]);
+    expect(Math.abs(popup.x - input.x), "Left edges align").toBeLessThan(1);
+    expect(
+        Math.abs(popup.x + popup.width - input.x - input.width),
+        "Right edges align",
+    ).toBeLessThan(1);
+    expect(popup.y, "List starts below the field").toBeGreaterThanOrEqual(
+        input.y + input.height,
+    );
+}
+
+async function expectResults(page: Page, text: string) {
+    await expect(page).toHaveURL(`/search?query=${encodeURIComponent(text)}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: `Search Results for "${text}"`,
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(results(page)).toHaveCSS("opacity", "1");
+}
+
+async function tabBackToSearch(page: Page, input: Locator) {
+    // The results follow the navbar in tab order and can contain many film links.
+    for (let step = 0; step < 80; step++) {
+        if (await input.evaluate((element) => element === document.activeElement))
+            return;
+        await page.keyboard.press("Shift+Tab");
+    }
+    await expect(input).toBeFocused();
+}
+
+for (const phone of [false, true]) {
+    test.describe(phone ? "phone" : "desktop", () => {
+        test.use({
+            viewport: { width: phone ? 360 : 1280, height: 800 },
+            hasTouch: phone,
+        });
+
+        test("opens a suggested film, returns to its results, then searches", async ({
+            page,
+        }, info) => {
+            await openBrowse(page);
+            const input = field(page);
+            const openSearch = async () => {
+                if (phone)
+                    await banner(page)
+                        .getByRole("button", {
+                            name: "Search films",
+                            exact: true,
+                        })
+                        .tap();
+                else await tabTo(page, input);
+                await expect(input).toBeFocused();
+            };
+
+            await openSearch();
+            const held = phone ? undefined : await holdAnswer(page, titlePart);
+            const answer = suggestionResponse(page, titlePart);
+            try {
+                if (held) {
+                    await page.keyboard.type(titlePart);
+                    await held.requested;
+                    await expect(list(page)).toHaveCount(0);
+                    await page.keyboard.press("ArrowLeft");
+                    expect(
+                        await input.evaluate((element: HTMLInputElement) => [
+                            element.selectionStart,
+                            element.selectionEnd,
+                        ]),
+                    ).toEqual([titlePart.length - 1, titlePart.length - 1]);
+                } else await input.fill(titlePart);
+            } finally {
+                held?.release();
+            }
+
+            const film = await firstFilm(await answer);
+            const option = filmRow(page, film);
+            await expect(option).toBeVisible();
+            if (!phone) {
+                await expect(input).toBeFocused();
+                expect(
+                    await input.evaluate((element: HTMLInputElement) => [
+                        element.selectionStart,
+                        element.selectionEnd,
+                    ]),
+                    "Opening suggestions preserves the caret",
+                ).toEqual([titlePart.length - 1, titlePart.length - 1]);
+            }
+            await expectAligned(page);
+            await scanPage(page, info);
+            // Axe's name rule skips listboxes controlled by a combobox.
+            await expect(list(page)).toHaveAccessibleName("Suggestions");
+
+            if (phone) await option.tap();
+            else {
+                await page.keyboard.press("ArrowDown");
+                await expect(option).toHaveAttribute("aria-selected", "true");
+                await page.keyboard.press("Enter");
+            }
+            await expect(page).toHaveURL(
+                `/movie/${film.tmdb_id}?from=search&query=${titlePart}`,
+            );
+            await expect(
+                page.getByRole("heading", {
+                    level: 1,
+                    name: film.title,
+                    exact: true,
+                }),
+            ).toBeVisible();
+            await scanPage(page, info);
+
+            const back = page.getByRole("link", {
+                name: "Back to Results",
+                exact: true,
+            });
+            if (phone) await back.tap();
+            else {
+                await tabTo(page, back);
+                await page.keyboard.press("Enter");
+            }
+            await expectResults(page, titlePart);
+            await scanPage(page, info);
+
+            if (phone) {
+                await openSearch();
+                await input.fill(nextTitlePart);
+            } else {
+                await tabBackToSearch(page, input);
+                await page.keyboard.type(nextTitlePart);
+            }
+            const search = searchRow(page, nextTitlePart);
+            await expect(search).toBeVisible();
+            await expect(
+                list(page).getByRole("option", { selected: true }),
+            ).toHaveCount(0);
+            if (phone) await search.tap();
+            else await page.keyboard.press("Enter");
+            await expectResults(page, nextTitlePart);
+            await scanPage(page, info);
+        });
+    });
+}
+
+test("Tab keeps focus on Search when the held suggestions arrive", async ({
+    page,
+}) => {
+    await openBrowse(page);
+    const input = field(page);
+    const submit = banner(page).getByRole("button", {
+        name: "Search",
+        exact: true,
+    });
+    const held = await holdAnswer(page, titlePart);
+
+    await tabTo(page, input);
+    // Watch for unsolicited expansion until an arrow key explicitly opens the list.
+    const openedEarly = await input.evaluateHandle((element) => {
+        let opened = false;
+        const observer = new MutationObserver(() => {
+            if (element.getAttribute("aria-expanded") === "true") opened = true;
+        });
+        observer.observe(element, {
+            attributes: true,
+            attributeFilter: ["aria-expanded"],
+        });
+        element.addEventListener("keydown", (event) => {
+            if (event instanceof KeyboardEvent && event.key === "ArrowDown")
+                observer.disconnect();
+        });
+        return () => opened;
+    });
+    try {
+        const answer = suggestionResponse(page, titlePart);
+        await page.keyboard.type(titlePart);
+        await held.requested;
+        await expect(list(page)).toHaveCount(0);
+        await page.keyboard.press("Tab");
+        await expect(submit).toBeFocused();
+        held.release();
+
+        const film = await firstFilm(await answer);
+        await page.evaluate(async () => {
+            await new Promise(requestAnimationFrame);
+            await new Promise(requestAnimationFrame);
+        });
+        await expect(submit).toBeFocused();
+        await expect(list(page)).toHaveCount(0);
+
+        await page.keyboard.press("Shift+Tab");
+        await expect(input).toBeFocused();
+        // The same answer is ready to show when the visitor asks for it.
+        await page.keyboard.press("ArrowDown");
+        await expect(filmRow(page, film)).toBeVisible();
+        expect(await openedEarly.evaluate((read) => read())).toBe(false);
+    } finally {
+        held.release();
+        await openedEarly.dispose();
+    }
+});
+
+test("ArrowUp scrolls the short suggestion list without moving the page", async ({
+    page,
+}) => {
+    await openBrowse(page);
+    await tabTo(page, field(page));
+    await page.keyboard.type(titlePart);
+    await expect(list(page)).toBeVisible();
+    const height = 112;
+    await page.setViewportSize({ width: 1280, height });
+    await expect
+        .poll(async () => {
+            const popup = await bounds(list(page));
+            return popup.y + popup.height;
+        })
+        .toBeLessThanOrEqual(height);
+    const last = searchRow(page, titlePart);
+    await expect(last).not.toBeInViewport({ ratio: 1 });
+
+    await page.evaluate(() => window.scrollTo(0, 160));
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    await expect.poll(scrollY).toBe(160);
+    await page.keyboard.press("ArrowUp");
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    expect(await scrollY()).toBe(160);
+});

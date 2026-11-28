@@ -738,8 +738,9 @@ pages and Home.
           `FilmPanel` uses it for its toggles and its rating
         - `reversalFeedback(answer, sent)`: the pressed field's save title; "Also restored: …" naming the other fields
           that came back, in the order Watched, watchlist, Next Up, Like, rating, Favorites; then 4.1's full-list
-          sentence. "Don't restore" sends the other restored fields at `before`, silently, leaving out the watchlist and
-          Next Up when it marks the film watched
+          sentence. "Don't restore" sends the other restored fields at `before`, silently, leaving out the watchlist
+          when it marks the film watched, as R20 states (first built leaving out Next Up too; corrected after Phase 4,
+          with the same outcome, since the server's leave keeps the same index either way)
         - Checks: the whole frontend suite (151 files); `tracking-journey`, `card-layout` and `library` in Chromium
 
 - [x] **4.3 A log's Undo leaves earlier marks alone, and a failed Undo can be tried again — R21, R22**

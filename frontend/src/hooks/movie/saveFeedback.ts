@@ -159,9 +159,8 @@ export function reversalFeedback(
     for (const field of restored)
         discard = { ...discard, [field]: record.before[field] };
     if (discard.user_watched === true) {
-        // Let marking Watched remove both memberships without a watchlist removal entry.
+        // Let marking Watched take the film off the watchlist without a removal entry.
         delete discard.user_on_watchlist;
-        delete discard.user_next_up;
     }
 
     const membership = memberships.find(({ field }) => field in sent);

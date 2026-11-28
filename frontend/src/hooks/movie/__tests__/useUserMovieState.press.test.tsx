@@ -94,7 +94,7 @@ it.each<RestoreCase>([
     title: "Like removed",
     description:
       "Also restored: not watched, on your watchlist and in Next Up.",
-    discard: watched,
+    discard: { ...watched, user_next_up: false },
     accepted: watched,
   },
   {
@@ -117,7 +117,7 @@ it.each<RestoreCase>([
     title: "Removed from Favorites",
     description:
       "Also restored: not watched, on your watchlist, in Next Up and not liked.",
-    discard: liked,
+    discard: { ...liked, user_next_up: false },
     accepted: liked,
   },
   {

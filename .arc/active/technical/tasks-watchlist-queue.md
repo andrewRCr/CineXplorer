@@ -569,7 +569,7 @@ in Chromium and in WebKit.
           | Arrange's drag, frame intervals' p95 | 50 ms  | 150.0, 183.2, 150.0 | 183.2 ms |
 
         - The position check, unslowed in Chromium: a film dragged past the row's edge to place 9 (6 in view) and past
-          Arrange's to place 15 (9 in view) sent that place in one move and showed there after. WebKit's is 3.8.b's
+          Arrange's to place 15 (9 in view) sent that place in one move and showed there after. WebKit's passed too (3.8.b)
         - The script is kept outside the repository for 6.1
 
     - [x] **3.6.b If a figure is over, show only posters out of view, and measure again**
@@ -657,7 +657,7 @@ in Chromium and in WebKit.
         - Checks: the whole frontend suite, 3,766 passed. ESLint, Prettier and the type-check clean. `library.spec.ts`,
           `tracking-journey.spec.ts` and `phone-width.spec.ts` passed in Chromium
 
-- [ ] **3.8 Check ordering in Chromium and in WebKit — R36, R37, R51**
+- [x] **3.8 Check ordering in Chromium and in WebKit — R36, R37, R51**
 
     **Goal:** The segment's exit criterion is shown to hold, while replacing the drag hook is still cheap.
 
@@ -674,17 +674,16 @@ in Chromium and in WebKit.
           refusing touch, a reload sorting by id, focusable controls hidden from assistive technology, Done unnamed),
           restored after
 
-    - [ ] **3.8.b Run it in Chromium with `stack-check`, then once in WebKit in Playwright's container against the
+    - [x] **3.8.b Run it in Chromium with `stack-check`, then once in WebKit in Playwright's container against the
       browsable stack, with 3.6's drag past the edge, and record both**
-        - Chromium: passed with `stack-check` (run `26a57cdb`), on the committed code
-        - WebKit 27.2 in `mcr.microsoft.com/playwright:v1.64.1-noble`, against the worktree's browsable stack: 3.6's
-          drag past the edge passed, the row to place 9 (6 in view) and Arrange to 14 (9 in view), each sending that
-          place. The spec's first WebKit run never reached the page: inside the container `localhost` resolves to `::1`
-          first, and the stack listens on `127.0.0.1` alone, so the mapping is `--network pasta:-4,-T,{SITE_PORT}`. Its
-          rerun is held: a game started before it could, and the stack and the container together hold over 1 GB here,
-          with no route elsewhere
-        - A drag that fails in WebKit stops the work: `@dnd-kit/core` with `sortable` is R37's fallback, and the Owner
-          decides. Any other failure is corrected where it is, as a revision task
+        - Chromium: passed with `stack-check` (run `26a57cdb`, placed on this box), on `4ec9d544` with the spec, committed
+          unchanged as `762bf4c8`
+        - WebKit 27.2 in `mcr.microsoft.com/playwright:v1.64.1-noble`, against the worktree's browsable stack, with an
+          account made from the host: the spec passed on `762bf4c8` (1 passed, 7.4 s), and 3.6's drag past the edge on
+          `4ec9d544`'s build, the row to place 9 (6 in view) and Arrange to 14 (9 in view), each sending that place. The
+          spec's first WebKit run never reached the page: inside the container `localhost` resolves to `::1` first, and
+          the stack listens on `127.0.0.1` alone, so the mapping is `--network pasta:-4,-T,{SITE_PORT}`
+        - The drag hook stands in WebKit: R37's fallback isn't needed
 
 ### **Phase 4:** Both lists and every mark work on their pages
 

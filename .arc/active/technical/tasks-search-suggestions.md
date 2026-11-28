@@ -538,13 +538,15 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           list gains `axe-motion` and `page-width`
         - Done; the testing strategy's two prose lists of browser coverage name the new spec too
 
-- [ ] **3.9 Check the bar's journeys on the local target — D8 to D11**
+- [x] **3.9 Check the bar's journeys on the local target — D8 to D11**
 
     **Goal:** The segment's exit criterion is shown to hold on the finished list, with what ran recorded.
 
     - Run `search-suggestions.spec.ts` on the `local` target, with the three specs the bar's role touches, and record
       the result
     - A failure stops the work under the Quality Gate Failure Protocol; the fix is a revision task, never made here
+    - Passed at `ed05c605`: `search-suggestions`, `sign-in`, `legal-pages` and `phone-width`, 31 tests in Chromium on
+      one stack, through the routed browser check
 
 ### **Phase 4:** Verification
 

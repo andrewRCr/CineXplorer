@@ -888,13 +888,15 @@ pages and Home.
         - Checks: the whole frontend suite (3,869); `library`, `phone-width`, `list-order` and `card-layout` in
           Chromium
 
-- [ ] **4.9 Home follows Next Up — R47**
+- [x] **4.9 Home follows Next Up — R47**
 
     **Goal:** Home's first film and its row are the visitor's own next films.
 
-    - [ ] 4.9.a Test in `WatchlistSection.test.tsx`: the request has `sort=queue`, and the films show in its answer's
-      order. Expect it to FAIL initially
-    - [ ] 4.9.b Change `homeWatchlistQuery`, then run Home's tests - should now PASS
+    - [x] 4.9.a Test in `WatchlistSection.test.tsx`: the request has `sort=queue`, and the films show in its answer's
+      order (Next Up first, then the pool newest first), against an answer that differs when unsorted
+    - [x] 4.9.b `homeWatchlistQuery` reads `sort=queue`; `useListMove.test.tsx`'s Home handler matches it. Checks: the
+      whole frontend suite (3,870); `tracking-journey`, which found a regression from 4.4 (the card's actions group
+      had lost its popover background), fixed by this session (`bb0877d6`)
 
 ### **Phase 5:** Any film is added from the picker, and the journey holds
 

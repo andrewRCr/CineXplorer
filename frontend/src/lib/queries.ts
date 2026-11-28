@@ -130,7 +130,10 @@ export const featuredFilmQuery = (film?: number) =>
     });
 
 export const homeWatchlistQuery = () =>
-    libraryQuery({ watchlist: true, page: 1, page_size: 20 }, homeReadOptions);
+    libraryQuery(
+        { watchlist: true, sort: "queue", page: 1, page_size: 20 },
+        homeReadOptions,
+    );
 
 export const entriesKey = ["entries"] as const;
 export const movieEntriesQuery = (tmdbId: number) =>

@@ -106,22 +106,25 @@ function mockLibrary(
       const favorite = params.get("favorite");
       const watchlist = params.get("watchlist");
       const liked = params.get("liked");
+      const sort = params.get("sort");
       const read =
-        params.get("sort") === "place" && params.get("page_size") === "100"
+        sort === "place" && params.get("page_size") === "100"
           ? nextUp === "true" && favorite === null
             ? "next_up"
             : favorite === "true" && nextUp === null
               ? "favorites"
               : undefined
-          : watchlist === "true" && params.get("page_size") === "20"
+          : watchlist === "true" &&
+              sort === "queue" &&
+              params.get("page_size") === "20"
             ? "home"
-            : liked === "true" && params.get("sort") === "title"
+            : liked === "true" && sort === "title"
               ? "grid"
               : undefined;
       if (!read) return refusal(422);
       const ids =
         read === "home"
-          ? [10, ...order.next_up].sort((a, b) => b - a)
+          ? [...order.next_up, 10]
           : read === "grid"
             ? [11, ...order.favorites].sort()
             : order[read];

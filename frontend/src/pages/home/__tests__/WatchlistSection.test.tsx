@@ -30,13 +30,14 @@ import { WatchlistSection } from "@/pages/home/WatchlistSection";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 import { homeWindowQuery, homeWatchlistQuery } from "@/lib/queries";
 
-const movie = (id: number, saved = true) =>
+const movie = (id: number, { saved = true, nextUp = false } = {}) =>
   createMockMovieListItem({
     tmdb_id: id,
     title: `Film ${id}`,
     user_movie_data: createMockUserMovieData({
       tmdb_id: id,
       user_on_watchlist: saved,
+      user_next_up: nextUp,
     }),
   });
 beforeEach(() => {
@@ -72,6 +73,7 @@ it.each([1, 3])(
         const params = new URL(request.url).searchParams;
         expect(Object.fromEntries(params)).toEqual({
           watchlist: "true",
+          sort: "queue",
           page: "1",
           page_size: "20",
         });
@@ -104,6 +106,47 @@ it.each([1, 3])(
       expect(within(region).getAllByRole("listitem")).toHaveLength(count - 1);
   },
 );
+it("leads with Next Up and keeps the remaining films in queue order", async () => {
+  const firstInQueue = movie(1, { nextUp: true });
+  const secondInQueue = movie(2, { nextUp: true });
+  const olderPoolFilm = movie(3);
+  const newerPoolFilm = movie(4);
+  const queueOrder = [
+    firstInQueue,
+    secondInQueue,
+    newerPoolFilm,
+    olderPoolFilm,
+  ];
+  const newestFirst = [
+    newerPoolFilm,
+    olderPoolFilm,
+    secondInQueue,
+    firstInQueue,
+  ];
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) => {
+      const sort = new URL(request.url).searchParams.get("sort");
+      return HttpResponse.json(
+        createMockMoviePage(sort === "queue" ? queueOrder : newestFirst),
+      );
+    }),
+  );
+  render(
+    <AuthContextProvider>
+      <ReadWatchlistSection />
+    </AuthContextProvider>,
+  );
+
+  const region = await screen.findByRole("region", { name: "Your watchlist" });
+  const lead = await within(region).findByRole("heading", { level: 3 });
+  expect(lead).toHaveAccessibleName("Film 1");
+  const row = within(within(region).getByRole("list"));
+  expect(row.getAllByRole("article")).toEqual([
+    row.getByRole("article", { name: "Film 2" }),
+    row.getByRole("article", { name: "Film 4" }),
+    row.getByRole("article", { name: "Film 3" }),
+  ]);
+});
 it("updates the leading film and removes saved films through real card saves", async () => {
   let ids = [1];
   server.use(
@@ -111,7 +154,9 @@ it("updates the leading film and removes saved films through real card saves", a
       HttpResponse.json(createMockMoviePage(ids.map((id) => movie(id)))),
     ),
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json(createMockMoviePage([movie(2, false), movie(1)])),
+      HttpResponse.json(
+        createMockMoviePage([movie(2, { saved: false }), movie(1)]),
+      ),
     ),
     http.patch(
       `${apiBaseUrl}/user-movie-data/:id`,

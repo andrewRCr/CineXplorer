@@ -51,7 +51,12 @@ afterEach(() => act(() => toaster.remove()));
 
 const saveUrl = `${apiBaseUrl}/user-movie-data/1`;
 const filmState = () => screen.getByRole("status", { name: "Film state" });
-const toast = (name: string) => screen.findByRole("status", { name });
+// A toast is in the document a frame before it shows; wait for both.
+async function toast(name: string) {
+  const status = await screen.findByRole("status", { name });
+  await waitFor(() => expect(status).toBeVisible());
+  return status;
+}
 const requestBody = (changes: UserMovieDataPatchSchema) => ({
   ...changes,
   time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -288,7 +293,8 @@ it.each([
   );
   const user = renderProbe(record, changes);
   await user.click(screen.getByRole("button", { name: "Save" }));
-  const saved = await toast(title);
+  // Frames are fed by hand here, so the toast is found before it shows.
+  const saved = await screen.findByRole("status", { name: title });
   await frameAt(duration - 1);
   expect(saved).toHaveAttribute("data-state", "open");
   await frameAt(duration);

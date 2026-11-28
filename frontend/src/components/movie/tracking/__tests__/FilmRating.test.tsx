@@ -308,6 +308,8 @@ it.each(["zero", "Clear"])(
     } else
       await user.click(screen.getByRole("button", { name: "Clear rating" }));
     await saved(null);
+    // The answer and the toast arrive on the real clock once the save is sent.
+    vi.useRealTimers();
     await waitFor(() =>
       expect(screen.getByText("Rating cleared")).toBeVisible(),
     );

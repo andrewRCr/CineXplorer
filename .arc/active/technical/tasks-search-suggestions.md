@@ -288,7 +288,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - `MovieSuggestionRow.test.tsx` renders the part alone, with a poster and with the placeholder. It failed
           against an empty part, the part using `ItemText` (Chakra's missing-context error) and one without the
           placeholder; the picker's tests failed against a title-only name. The two files, the related runs, lint
-          and type-check passed
+          and type-check passed. The row test also checks the poster's and placeholder's displayed size, which failed
+          against each four times larger
 
 - [x] **3.2 Typing opens a list of films under the field, and it closes as D8 says — D8, D11**
 
@@ -459,7 +460,7 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - The list sits under the field's column and caps its height to the visible window; an arrow key scrolls the
           list itself, and its row stays in view when the window or the visible viewport changes the list's height.
           The navbar's stacking keeps it under dialogs. The count is announced on every opening, the same films
-          reopened included
+          reopened included, and only while the list is displayed: a list whose bar CSS hides stays silent
 
     - [x] **3.5.c Run the tests - should now PASS**
         - The two files (24 tests), the related runs, lint and type-check passed

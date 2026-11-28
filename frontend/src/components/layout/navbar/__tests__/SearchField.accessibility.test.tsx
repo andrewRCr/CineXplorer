@@ -1,10 +1,18 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { Box } from "@chakra-ui/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw/http";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import SearchField from "@/components/layout/navbar/SearchField";
 import { movieSuggestionsQuery } from "@/lib/queries";
 import { clearBrowserAuth } from "@tests/helpers/auth";
-import { expectResolvedColor } from "@tests/helpers/theme-styles";
+import { render } from "@tests/helpers/test-renderer";
+import {
+  expectResolvedColor,
+  resolveTokenColor,
+  resolveTokenStyle,
+  styleSystem,
+} from "@tests/helpers/theme-styles";
 import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import {
   advance,
@@ -77,26 +85,21 @@ it("names film options by title and year and links only the highlighted option",
   const last = within(list).getByRole("option", { name: /^Search for "al"$/ });
   for (const row of [first, second, last])
     expect(row).toHaveAttribute("aria-selected", "false");
-  expect(input).not.toHaveAttribute("aria-activedescendant");
-  for (const [key, row] of [
-    ["ArrowDown", first],
-    ["ArrowDown", second],
-    ["ArrowUp", first],
-    ["ArrowUp", last],
+  expectHighlight(list);
+  for (const [key, title] of [
+    ["ArrowDown", "Aliens 1986"],
+    ["ArrowDown", "Alien 1979"],
+    ["ArrowUp", "Aliens 1986"],
+    ["ArrowUp", 'Search for "al"'],
   ] as const) {
     await user.keyboard(`{${key}}`);
-    expect(within(list).getAllByRole("option", { selected: true })).toEqual([
-      row,
-    ]);
-    expect(row.id).not.toBe("");
-    expect(input).toHaveAttribute("aria-activedescendant", row.id);
+    expectHighlight(list, title);
   }
   await user.keyboard("{Escape}");
   expectClosed();
   expect(input).not.toHaveAttribute("aria-activedescendant");
   await user.keyboard("{ArrowDown}i");
   expectHighlight(await expectOpen("Aliens 1986"));
-  expect(input).not.toHaveAttribute("aria-activedescendant");
 });
 
 it("keeps the list inside the search form so it hides with the field", async () => {
@@ -112,15 +115,55 @@ it("keeps the list inside the search form so it hides with the field", async () 
   expect(list).not.toBeVisible();
 });
 
-it("uses the popover surface and gives only the highlighted row a solid tertiary fill", async () => {
+it("uses the popover surface and gives only the highlighted row tertiary fill and on-tertiary text", async () => {
   const held = holdSuggestions("al");
   const user = userEvent.setup();
-  renderField();
+  // Production palettes share colors across roles. Distinguish these three in this search field.
+  render(
+    <Box
+      css={{
+        "--chakra-colors-popover": "#123456",
+        "--chakra-colors-tertiary": "#89abcd",
+        "--chakra-colors-on-tertiary": "#071523",
+      }}
+    >
+      <SearchField />
+    </Box>,
+    { system: styleSystem },
+  );
   await user.type(searchField(), "al");
   held.release();
   const list = await expectOpen();
   const film = within(list).getByRole("option", { name: "Alien 1979" });
   const search = within(list).getByRole("option", { name: 'Search for "al"' });
+  const tokens = styleSystem.tokens.categoryMap.get("colors");
+  if (!tokens) throw new Error("The style system must define color tokens");
+  const resolvedColors = new Map<string, string>();
+  for (const [name, token] of tokens) {
+    if (token.extensions.cssVar) {
+      resolvedColors.set(
+        name,
+        resolveTokenStyle(
+          list,
+          "background-color",
+          token.extensions.cssVar.ref,
+        ),
+      );
+    }
+  }
+  for (const name of ["popover", "tertiary", "on-tertiary"]) {
+    const color = resolveTokenColor(
+      list,
+      "background-color",
+      `var(--chakra-colors-${name})`,
+    );
+    expect(
+      [...resolvedColors]
+        .filter(([, value]) => value === color)
+        .map(([key]) => key),
+      `${name} resolves to a unique color`,
+    ).toEqual([name]);
+  }
   expectResolvedColor(list, "background-color", "var(--chakra-colors-popover)");
   await user.keyboard("{ArrowDown}");
   for (const [selected, other] of [
@@ -235,6 +278,47 @@ it("announces replacement films even at the same count and stays quiet for kept 
     next.release();
   }
 });
+
+it.each([
+  { display: "visible", message: "2 films" },
+  { display: "display: none", message: "" },
+  { display: "hidden attribute", message: "" },
+])(
+  "announces replacement films after a blur according to the list's display ($display)",
+  async ({ display, message }) => {
+    const first = holdSuggestions("al");
+    const next = holdSuggestions("ali", HttpResponse.json([aliens, alien]));
+    const { user, region } = renderWithAnnouncements();
+    const input = searchField();
+    try {
+      await user.type(input, "al");
+      await advance(300);
+      await first.requested;
+      await receiveWithFakeTimers(first, () => !!screen.queryByRole("listbox"));
+      const list = await expectOpen();
+      await advance(8000);
+      expect(region).toBeEmptyDOMElement();
+
+      await user.keyboard("i");
+      await advance(300);
+      await next.requested;
+      const form = screen.getByRole("search");
+      if (display === "display: none") form.style.display = "none";
+      if (display === "hidden attribute") form.hidden = true;
+      act(() => input.blur());
+      expect(document.body).toHaveFocus();
+      if (display === "visible") expect(list).toBeVisible();
+      else expect(list).not.toBeVisible();
+
+      await receiveWithFakeTimers(next, () => list.children.length === 3);
+      await advance(200);
+      expect(region.textContent).toBe(message);
+    } finally {
+      first.release();
+      next.release();
+    }
+  },
+);
 
 it("does not announce films that arrive after the field loses focus", async () => {
   const held = holdSuggestions("al");

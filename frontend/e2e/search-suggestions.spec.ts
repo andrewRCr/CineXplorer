@@ -354,8 +354,14 @@ test("shrinking the window keeps the keyboard-highlighted row in view", async ({
     await page.keyboard.press("ArrowUp");
     await expect(last).toHaveAttribute("aria-selected", "true");
     await expect(last).toBeInViewport({ ratio: 0.99 });
+    const rowId = await last.evaluate((row) => row.id);
+    expect(rowId).not.toBe("");
+    await expect(field(page)).toHaveAttribute("aria-activedescendant", rowId);
 
     await page.setViewportSize({ width: 1280, height: 112 });
     await expect(last).toBeInViewport({ ratio: 0.99 });
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toHaveAttribute("id", rowId);
+    await expect(field(page)).toHaveAttribute("aria-activedescendant", rowId);
     expect(await scrollY()).toBe(160);
 });

@@ -68,7 +68,16 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!open) return;
+    const list = listRef.current;
+    if (!open || !list) return;
+    for (
+      let element: HTMLElement | null = list;
+      element;
+      element = element.parentElement
+    ) {
+      if (element.hidden || getComputedStyle(element).display === "none")
+        return;
+    }
     announce(items.length === 1 ? "1 film" : `${items.length} films`);
   }, [open, items]);
 

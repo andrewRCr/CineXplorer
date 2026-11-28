@@ -185,11 +185,17 @@ export const suggestionRow = (list: HTMLElement, name: string) =>
   within(list).getByRole("option", { name });
 
 export function expectHighlight(list: HTMLElement, title?: string) {
-  const selected = within(list).queryAllByRole("option", { selected: true });
+  const options = within(list);
+  const input = searchField();
   if (title === undefined) {
-    expect(selected).toHaveLength(0);
+    expect(
+      options.queryByRole("option", { selected: true }),
+    ).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-activedescendant");
   } else {
-    expect(selected).toHaveLength(1);
-    expect(selected[0]).toHaveTextContent(title);
+    const row = options.getByRole("option", { selected: true });
+    expect(row).toHaveAccessibleName(title);
+    expect(row.id).not.toBe("");
+    expect(input).toHaveAttribute("aria-activedescendant", row.id);
   }
 }

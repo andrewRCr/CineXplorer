@@ -160,8 +160,8 @@ it.each(["keyboard", "mouse"])(
       expectHighlight(list, firstTitle);
       reordered.release();
       await expectOpen(secondTitle);
+      expect(suggestionRows(list)[1]).toBe(suggestionRow(list, firstTitle));
       expectHighlight(list, firstTitle);
-      expect(suggestionRows(list)[1]).toHaveAttribute("aria-selected", "true");
 
       removed = holdSuggestions("ali", HttpResponse.json([aliens]));
       void client.invalidateQueries({ queryKey: query.queryKey });

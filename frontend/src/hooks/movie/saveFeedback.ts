@@ -8,9 +8,9 @@ import type {
 const fields = [
     "user_watched",
     "user_on_watchlist",
+    "user_next_up",
     "user_liked",
     "user_rating",
-    "user_next_up",
     "user_favorite",
 ] as const;
 
@@ -48,6 +48,11 @@ const changedFields = (before: UserMovieState, record: UserMovieState) =>
     fields.filter((field) => before[field] !== record[field]);
 
 const durationFor = (count: number) => (count > 1 ? 8000 : undefined);
+
+const fullListFeedback = (record: UserMovieDataSaveResponse) =>
+    record.full_lists.map(
+        (list) => `${listNames[list]} is full, so this film wasn't added back.`,
+    );
 
 function saveTitle(
     record: UserMovieState,
@@ -123,14 +128,61 @@ export function saveFeedback(
     };
 }
 
+const restoredLabels = (record: UserMovieState) => ({
+    user_watched: record.user_watched ? "watched" : "not watched",
+    user_on_watchlist: record.user_on_watchlist
+        ? "on your watchlist"
+        : "off your watchlist",
+    user_next_up: record.user_next_up ? "in Next Up" : "out of Next Up",
+    user_liked: record.user_liked ? "liked" : "not liked",
+    user_rating: "your rating",
+    user_favorite: record.user_favorite ? "in Favorites" : "out of Favorites",
+});
+
+/** Describe the restored fields and capture their values before the press. */
+export function reversalFeedback(
+    record: UserMovieDataSaveResponse,
+    sent: UserMovieDataPatchSchema,
+) {
+    const changed = changedFields(record.before, record);
+    const restored = changed.filter((field) => !(field in sent));
+    const labels = restoredLabels(record);
+    const names = restored.map((field) => labels[field]);
+    const last = names.pop();
+    const list = names.length ? `${names.join(", ")} and ${last}` : last;
+    const description = [
+        ...(list ? [`Also restored: ${list}.`] : []),
+        ...fullListFeedback(record),
+    ].join(" ");
+
+    let discard: UserMovieDataPatchSchema = {};
+    for (const field of restored)
+        discard = { ...discard, [field]: record.before[field] };
+    if (discard.user_watched === true) {
+        // Let marking Watched remove both memberships without a watchlist removal entry.
+        delete discard.user_on_watchlist;
+        delete discard.user_next_up;
+    }
+
+    const membership = memberships.find(({ field }) => field in sent);
+    return {
+        title: saveTitle(record, sent, membership),
+        description: description || undefined,
+        duration: durationFor(changed.length),
+        shouldToast:
+            membership !== undefined ||
+            sent.user_rating === null ||
+            restored.length > 0 ||
+            record.full_lists.length > 0,
+        discard: restored.length ? discard : undefined,
+    };
+}
+
 /** Confirm the memberships the Undo actually changed or could not restore. */
 export function undoFeedback(record: UserMovieDataSaveResponse) {
     const changed = changedFields(record.before, record);
     const [first, ...others] = memberships.filter(({ field }) =>
         changed.includes(field),
-    );
-    const full = record.full_lists.map(
-        (list) => `${listNames[list]} is full, so this film wasn't added back.`,
     );
     const [title, ...description] = [
         ...(first ? [membershipTitle(first, record)] : []),
@@ -138,7 +190,7 @@ export function undoFeedback(record: UserMovieDataSaveResponse) {
             const verb = record[field] ? "added to" : "removed from";
             return `Also ${verb} ${field === "user_on_watchlist" ? "your watchlist" : name}.`;
         }),
-        ...full,
+        ...fullListFeedback(record),
     ];
     if (!title) return;
     return {

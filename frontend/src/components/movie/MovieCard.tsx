@@ -263,7 +263,7 @@ function MovieCardDetails({
   onTitleEnter: () => void;
   onTitleLeave: () => void;
 }) {
-  const { state, save } = useUserMovieState(
+  const { state, press } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
   );
@@ -281,7 +281,7 @@ function MovieCardDetails({
           pointerEvents="none"
           css={{ "& > *": { pointerEvents: "auto" } }}
         >
-          <MovieCardActions movie={movie} state={state} save={save} />
+          <MovieCardActions movie={movie} state={state} press={press} />
         </Box>
       )}
       {/* Fixed title, year, score and stars block */}

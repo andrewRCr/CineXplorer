@@ -114,6 +114,7 @@ async function saved(value: number | null) {
     expect(requests).toEqual([
       {
         user_rating: value,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]),
@@ -168,6 +169,7 @@ it("saves a pointer selection once at once, with two points per star", async () 
     expect(requests).toEqual([
       {
         user_rating: 8,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]),
@@ -176,6 +178,99 @@ it("saves a pointer selection once at once, with two points per star", async () 
     within(group()).getByRole("radio", { checked: true }),
   ).toHaveAccessibleName("4 stars");
   expect(screen.getByRole("button", { name: "Clear rating" })).toBeVisible();
+});
+
+it.each([
+  {
+    name: "clearing a first rating reverses its mark",
+    initial: null,
+    clear: true,
+    reversed: true,
+  },
+  {
+    name: "clearing a replacement rating is a new mark",
+    initial: 6,
+    clear: true,
+    reversed: false,
+  },
+  {
+    name: "choosing the previous rating reverses a replacement",
+    initial: 6,
+    clear: false,
+    reversed: true,
+  },
+])("$name", async ({ initial, clear, reversed }) => {
+  await show(initial);
+  const previous = record;
+  const marked = { ...previous, user_rating: 8, user_watched: true };
+  const nextRating = clear ? null : initial;
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+      const body: unknown = await request.json();
+      const first = requests[0];
+      requests.push(body);
+      if (requests.length === 1)
+        return HttpResponse.json(mockMovieSave(marked, previous));
+      const restores =
+        isRecord(first) &&
+        first.press === true &&
+        first.user_rating === marked.user_rating &&
+        isRecord(body) &&
+        body.press === true &&
+        body.user_rating === previous.user_rating;
+      const accepted = restores
+        ? previous
+        : { ...marked, user_rating: nextRating };
+      return HttpResponse.json({
+        ...mockMovieSave(accepted, marked),
+        reversed: restores,
+      });
+    }),
+  );
+  const user = userEvent.setup();
+  await user.click(within(group()).getByRole("radio", { name: "4 stars" }));
+  // The confirmed state includes the server-derived Watched flag for a first rating.
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Watched" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    ),
+  );
+  if (clear)
+    await user.click(screen.getByRole("button", { name: "Clear rating" }));
+  else
+    await user.click(within(group()).getByRole("radio", { name: "3 stars" }));
+  const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  await waitFor(() =>
+    expect(requests).toEqual([
+      { user_rating: 8, press: true, time_zone },
+      { user_rating: nextRating, press: true, time_zone },
+    ]),
+  );
+  if (clear) {
+    const feedback = await screen.findByRole("status", {
+      name: "Rating cleared",
+    });
+    if (reversed) {
+      expect(feedback).toHaveAccessibleDescription(
+        "Also restored: not watched.",
+      );
+      expect(
+        within(feedback).getByRole("button", { name: "Don't restore" }),
+      ).toBeInTheDocument();
+    } else {
+      expect(
+        within(feedback).getByRole("button", { name: "Undo" }),
+      ).toBeInTheDocument();
+    }
+  } else {
+    expect(
+      await within(group()).findByRole("radio", {
+        name: "3 stars",
+        checked: true,
+      }),
+    ).toBeVisible();
+  }
 });
 
 it("saves arrow changes once after 500ms still", async () => {
@@ -272,6 +367,7 @@ it.each([null, 7])(
     expect(requests).toEqual([
       {
         user_rating: 10,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);
@@ -382,6 +478,7 @@ it("a refused rating restores the confirmed stars and shows the save error", asy
   expect(requests).toEqual([
     {
       user_rating: 10,
+      press: true,
       time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
   ]);

@@ -395,10 +395,12 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     expect(patches).toEqual([
       {
         user_on_watchlist: true,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       {
         user_on_watchlist: true,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);

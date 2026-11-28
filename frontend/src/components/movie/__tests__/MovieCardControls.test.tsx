@@ -125,6 +125,7 @@ it.each([
     expect(requests).toEqual([
       {
         [field]: true,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]),
@@ -242,6 +243,7 @@ it.each([
       expect(requests).toEqual([
         {
           [field]: true,
+          press: true,
           time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       ]),

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
-import { screen, within, waitFor } from "@tests/helpers/test-renderer";
+import { act, screen, within, waitFor } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
 import {
@@ -13,9 +13,11 @@ import {
 } from "@tests/mocks/movieData";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
+import { isRecord } from "@/utilities/typeGuards";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
+import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { gate } from "@tests/helpers/web-locks";
 import { FilmPanel } from "../FilmPanel";
 
@@ -105,6 +107,7 @@ it.each([
       expect(requests).toEqual([
         {
           [field]: !initial,
+          press: true,
           time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       ]),
@@ -112,6 +115,71 @@ it.each([
     expect(control).toHaveAttribute("aria-pressed", String(!initial));
   },
 );
+
+afterEach(() => act(() => toaster.remove()));
+
+it("pressing Watchlist again puts the film back in the watchlist and Next Up", async () => {
+  const marked = createMockUserMovieData({
+    tmdb_id: 550,
+    user_on_watchlist: true,
+    user_next_up: true,
+  });
+  const removed = createMockUserMovieData({ tmdb_id: 550 });
+  const requests: unknown[] = [];
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+      const body: unknown = await request.json();
+      const previous = requests[0];
+      requests.push(body);
+      if (requests.length === 1)
+        return HttpResponse.json(mockMovieSave(removed, marked));
+      if (
+        isRecord(previous) &&
+        previous.press === true &&
+        previous.user_on_watchlist === false &&
+        isRecord(body) &&
+        body.press === true &&
+        body.user_on_watchlist === true
+      )
+        return HttpResponse.json({
+          ...mockMovieSave(marked, removed),
+          reversed: true,
+        });
+      return HttpResponse.json(
+        mockMovieSave({ ...removed, user_on_watchlist: true }, removed),
+      );
+    }),
+  );
+  show(
+    <>
+      <FilmPanel movie={{ ...film, user_movie_data: marked }} />
+      <Toaster />
+    </>,
+  );
+  const user = userEvent.setup();
+  const watchlist = screen.getByRole("button", { name: "Watchlist" });
+  await user.click(watchlist);
+  const removal = await screen.findByRole("status", {
+    name: "Removed from watchlist",
+  });
+  expect(
+    within(removal).getByRole("button", { name: "Undo" }),
+  ).toBeInTheDocument();
+  await user.click(watchlist);
+  const reversal = await screen.findByRole("status", {
+    name: "Added to watchlist",
+  });
+  expect(reversal).toHaveAccessibleDescription("Also restored: in Next Up.");
+  expect(
+    within(reversal).getByRole("button", { name: "Don't restore" }),
+  ).toBeInTheDocument();
+  expect(watchlist).toHaveAttribute("aria-pressed", "true");
+  const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  expect(requests).toEqual([
+    { user_on_watchlist: false, press: true, time_zone },
+    { user_on_watchlist: true, press: true, time_zone },
+  ]);
+});
 
 it("opens Review on the fixed film with Watched on off", async () => {
   show(<FilmPanel movie={film} />);

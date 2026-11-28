@@ -28,6 +28,7 @@ import { styleSystem, expectResolvedColor } from "@tests/helpers/theme-styles";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
+import { isRecord } from "@/utilities/typeGuards";
 
 const render: typeof renderBase = (ui, options) => {
   const view = renderBase(
@@ -640,18 +641,28 @@ describe("MovieCard watchlist saves", () => {
     const requests: unknown[] = [];
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
-        requests.push(await request.json());
+        const body: unknown = await request.json();
+        const previous = requests[0];
+        requests.push(body);
         const index = requests.length;
         if (index === 1) await first.wait;
-        return HttpResponse.json(
-          mockMovieSave(
+        return HttpResponse.json({
+          ...mockMovieSave(
             createMockUserMovieData({
               tmdb_id: 550,
               user_on_watchlist: index === 1,
             }),
             { user_on_watchlist: index > 1 },
           ),
-        );
+          reversed:
+            index === 2 &&
+            isRecord(previous) &&
+            previous.press === true &&
+            previous.user_on_watchlist === true &&
+            isRecord(body) &&
+            body.press === true &&
+            body.user_on_watchlist === false,
+        });
       }),
     );
     render(
@@ -675,13 +686,13 @@ describe("MovieCard watchlist saves", () => {
     await user.click(remove);
     expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();
     expect(requests).toEqual([
-      { user_on_watchlist: true, time_zone: timeZone },
+      { user_on_watchlist: true, press: true, time_zone: timeZone },
     ]);
     first.release();
-    await screen.findByText("Removed from watchlist");
+    await screen.findByRole("status", { name: "Removed from watchlist" });
     expect(requests).toEqual([
-      { user_on_watchlist: true, time_zone: timeZone },
-      { user_on_watchlist: false, time_zone: timeZone },
+      { user_on_watchlist: true, press: true, time_zone: timeZone },
+      { user_on_watchlist: false, press: true, time_zone: timeZone },
     ]);
     expect(screen.getByRole("button", { name: "Watchlist" })).toHaveAttribute(
       "aria-pressed",
@@ -960,7 +971,7 @@ describe("MovieCard shared-save composition", () => {
       expect(screen.getByText("Removed from watchlist")).toBeVisible(),
     );
     expect(requests).toEqual([
-      { user_on_watchlist: true, time_zone: timeZone },
+      { user_on_watchlist: true, press: true, time_zone: timeZone },
       { user_on_watchlist: false, undo: true, time_zone: timeZone },
     ]);
   });

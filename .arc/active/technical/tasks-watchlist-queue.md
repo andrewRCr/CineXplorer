@@ -718,25 +718,29 @@ pages and Home.
           `before` as `EntrySavedResult.shown` (4.3's case, built here), and its "Saved" toast takes the save's length
         - Checks: the whole frontend suite (3,785); `tracking-journey` and `list-order` in Chromium
 
-- [ ] **4.2 Pressing a control again soon after puts its mark back — R14, R20**
+- [x] **4.2 Pressing a control again soon after puts its mark back — R14, R20**
 
     **Goal:** A visitor who marked the wrong film undoes it with the same control, and is told what else came back.
 
-    - [ ] **4.2.a Write the tests**
-        - Test: Like, Watched and the watchlist send `press` from a card, its menu and the film page's panel, and the
-          rating from the panel, "Clear rating" included; the log and review dialogs, and Undos, never do. Arrange's
-          Favorites removal is 4.6's
-        - Test: a reversal's toast offers no Undo. When only the pressed field changed and no list was full, a toast
-          shows only as now; otherwise it says what else was restored and names a full list, which shows even when
-          nothing else was
-        - Test: "Don't restore" shows exactly when another field changed, and sends R20's save for a like, a rating, a
-          favorite and an un-mark of Watched; it isn't a press and offers no Undo
-        - `tracking-journey.test.tsx` and `FilmPanel.test.tsx` expect `press` in the card's and the panel's saves
-        - Expect tests to FAIL initially
+    - [x] **4.2.a Write the tests**
+        - Like, Watched and the watchlist send `press` from a card's buttons, its menu and the film page's panel, and the
+          rating from the panel ("Clear rating" included); the log and review dialogs, Undos and "Don't restore" never
+          do. Arrange's Favorites removal is 4.6's
+        - A reversal's toast offers no Undo; a watchlist-only reversal toasts as before, Watched alone stays silent, and
+          a full list shows even when nothing else came back (`useUserMovieState.press.test.tsx`)
+        - "Don't restore" shows exactly when another field changed, and its save for a like, a first rating, a favorite
+          and an un-mark of Watched; a failed one shows the save's error. Each "doesn't happen" case seen to fail
+          against a narrow break, restored after
 
-    - [ ] **4.2.b Send the press and show the reversal, then run the tests - should now PASS**
-        - `useUserMovieState` gains a press beside `save`, which `MovieCard` hands to `MovieCardActions`, and
-          `FilmPanel` uses for its controls and its rating; `press` is sent beside the changes and never shown as one
+    - [x] **4.2.b Send the press and show the reversal, then run the tests - should now PASS**
+        - `useUserMovieState` returns `press(field, value)` beside `save`, typed to the five mark fields; `press: true`
+          rides beside the changes and is never folded into the shown state. `MovieCard` hands it to `MovieCardActions`;
+          `FilmPanel` uses it for its toggles and its rating
+        - `reversalFeedback(answer, sent)`: the pressed field's save title; "Also restored: …" naming the other fields
+          that came back, in the order Watched, watchlist, Next Up, Like, rating, Favorites; then 4.1's full-list
+          sentence. "Don't restore" sends the other restored fields at `before`, silently, leaving out the watchlist and
+          Next Up when it marks the film watched
+        - Checks: the whole frontend suite (151 files); `tracking-journey`, `card-layout` and `library` in Chromium
 
 - [ ] **4.3 A log's Undo leaves earlier marks alone, and a failed Undo can be tried again — R21, R22**
 

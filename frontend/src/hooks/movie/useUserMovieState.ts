@@ -11,6 +11,7 @@ import {
     type UserMovieDataPatchSchema,
     type UserMovieDataSaveResponse,
     type UserMovieDataSchema,
+    type UserMovieState,
 } from "@/services/userMovieDataService";
 import {
     createSaveToastId,
@@ -20,7 +21,7 @@ import {
 import { libraryKey } from "@/lib/queries";
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
-import { saveFeedback, undoFeedback } from "./saveFeedback";
+import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
 
 import {
     movieWriteKey,
@@ -29,6 +30,18 @@ import {
     type MovieWriteVariables,
     type MovieWriteResponse,
 } from "./movieWriteOptions";
+
+type MoviePressField =
+    | "user_liked"
+    | "user_watched"
+    | "user_rating"
+    | "user_on_watchlist"
+    | "user_favorite";
+
+export type MoviePress = <Field extends MoviePressField>(
+    field: Field,
+    value: UserMovieState[Field],
+) => void;
 
 export const saveMutationOptions = (
     tmdbId: number,
@@ -40,11 +53,12 @@ export const saveMutationOptions = (
 > =>
     mutationOptions({
         ...movieWriteOptions(tmdbId),
-        mutationFn: ({ changes, change, undo }: SaveVariables) => {
+        mutationFn: ({ changes, change, press, undo }: SaveVariables) => {
             return saveUserMovieData(
                 tmdbId,
                 {
                     ...changes,
+                    ...(press ? { press } : {}),
                     ...(undo ? { undo: true } : {}),
                     time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 },
@@ -65,18 +79,21 @@ export const saveMutationOptions = (
                     toaster.success({ id: createSaveToastId(), ...feedback });
                 return;
             }
-            const { shouldToast, undo, ...feedback } = saveFeedback(
-                record.before,
-                record,
-                variables.changes,
-            );
+            const feedback = record.reversed
+                ? reversalFeedback(record, variables.changes)
+                : saveFeedback(record.before, record, variables.changes);
+            const { shouldToast, title, description, duration } = feedback;
             if (!shouldToast) return;
+            const changes =
+                "undo" in feedback ? feedback.undo : feedback.discard;
             toaster.success({
                 id: createSaveToastId(),
-                ...feedback,
-                action: undo
+                title,
+                description,
+                duration,
+                action: changes
                     ? {
-                          label: "Undo",
+                          label: record.reversed ? "Don't restore" : "Undo",
                           onClick: () => {
                               if (change !== getChangeCount()) return;
                               const observer = new MutationObserver(
@@ -85,9 +102,11 @@ export const saveMutationOptions = (
                               );
                               void observer
                                   .mutate({
-                                      changes: undo,
+                                      changes,
                                       kind: "save",
-                                      undo: true,
+                                      ...(record.reversed
+                                          ? { silent: true }
+                                          : { undo: true }),
                                       change,
                                   })
                                   .catch(() => {});
@@ -163,15 +182,19 @@ export function useUserMovieState(
         if (write.status === "pending" && write.variables?.kind === "save")
             state = { ...state, ...write.variables.changes };
     }
+    const write = (changes: UserMovieDataPatchSchema, press?: true) => {
+        if (tmdbId !== undefined)
+            mutation.mutate({
+                kind: "save",
+                changes,
+                press,
+                change: getChangeCount(),
+            });
+    };
+    const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {
         state,
-        save: (changes: UserMovieDataPatchSchema) => {
-            if (tmdbId !== undefined)
-                mutation.mutate({
-                    kind: "save",
-                    changes,
-                    change: getChangeCount(),
-                });
-        },
+        save: (changes: UserMovieDataPatchSchema) => write(changes),
+        press,
     };
 }

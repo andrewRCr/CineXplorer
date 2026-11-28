@@ -19,24 +19,22 @@ import {
 import { RiPlayListAddLine, RiPlayListFill } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
+import type { MoviePress } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import type { MovieListItem } from "@/types/movie";
-import type {
-  UserMovieDataSchema,
-  UserMovieDataPatchSchema,
-} from "@/services/userMovieDataService";
+import type { UserMovieDataSchema } from "@/services/userMovieDataService";
 
 import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
 
 interface MovieCardActionsProps {
   movie: MovieListItem;
   state: UserMovieDataSchema;
-  save: (changes: UserMovieDataPatchSchema) => void;
+  press: MoviePress;
 }
 export function MovieCardActions({
   movie,
   state,
-  save,
+  press,
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
@@ -102,7 +100,7 @@ export function MovieCardActions({
                       closeOnSelect={!isLocked}
                       _disabled={{ opacity: 1 }}
                       onCheckedChange={() => {
-                        if (!isLocked) save({ [field]: !state[field] });
+                        if (!isLocked) press(field, !state[field]);
                       }}
                     >
                       {isLocked ? <LuLockKeyhole /> : icon}
@@ -167,7 +165,7 @@ export function MovieCardActions({
             _hover={{ bg: "transparent", color: "tertiary" }}
             onClick={() => {
               if (field !== "user_watched" || !locked)
-                save({ [field]: !state[field] });
+                press(field, !state[field]);
             }}
           >
             {field === "user_watched" && locked ? <LuLockKeyhole /> : icon}

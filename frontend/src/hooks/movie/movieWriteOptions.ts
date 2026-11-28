@@ -10,6 +10,7 @@ import type {
 export type SaveVariables = {
     kind: "save";
     changes: UserMovieDataPatchSchema;
+    press?: true;
     silent?: boolean;
     undo?: boolean;
     change: number;

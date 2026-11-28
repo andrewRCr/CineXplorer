@@ -7,6 +7,52 @@ function renderPolicy() {
   renderWithRoute("/privacy", <PrivacyPolicy />, { initialRoute: "/privacy" });
 }
 
+function policyItem(label: string) {
+  return screen.getByText(label, { selector: "strong" }).closest("li");
+}
+
+it("discloses that the server sends TMDB text as a visitor types a film search", () => {
+  renderPolicy();
+  expect(policyItem("The Movie Database (TMDB)")).toHaveTextContent(
+    /Our server sends TMDB the text as you type it into a film search/,
+  );
+});
+
+it("describes keeping suggested films for an hour under scrambled text without a visitor identity", () => {
+  renderPolicy();
+  const item = policyItem("Film suggestions:");
+  expect(item).toHaveTextContent(
+    /keep the films found for a search text for an hour, under a scrambled form of that text/,
+  );
+  expect(item).toHaveTextContent("We keep nothing about who typed it");
+});
+
+it("discloses suggestion counts by signed-in account or signed-out IP address", () => {
+  renderPolicy();
+  expect(policyItem("Abuse limits.")).toHaveTextContent(
+    /counts requests for film suggestions by account when you're signed in and by IP address when you're signed out/,
+  );
+});
+
+it("retains the server-log disclosure and its search-text redaction", () => {
+  renderPolicy();
+  const logs = policyItem("Server logs.");
+  expect(logs).toHaveTextContent("We log requests handled by the application server");
+  expect(logs).toHaveTextContent(
+    "We remove movie and admin search text and credentials in recognized fields from the logged address.",
+  );
+  expect(logs).toHaveTextContent(
+    "It leaves out the query, such as search text, and the address of the page you came from.",
+  );
+});
+
+it("retains when the abuse-limit counts expire", () => {
+  renderPolicy();
+  expect(policyItem("Abuse limits.")).toHaveTextContent(
+    "Each count ends within a minute to a day of the last request it counted, depending on the limit.",
+  );
+});
+
 it("shows one policy title and a calendar date without editorial markers", () => {
   renderPolicy();
 

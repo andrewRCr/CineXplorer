@@ -487,22 +487,29 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - From the checkout's root: `arc-offload node scripts/stack-check.mjs e2e e2e/search-suggestions.spec.ts`
         - Passed, four tests, run with `legal-pages.spec.ts` (3.7.c) on one stack
 
-- [ ] **3.7 The privacy policy says what happens to typed text — D12**
+- [x] **3.7 The privacy policy says what happens to typed text — D12**
 
     **Goal:** A reader of the policy learns that text is sent as typed, kept in scrambled form for an hour, and counted
     by account or IP address.
 
-    - [ ] **3.7.a Write the tests in `PrivacyPolicy.test.tsx` for the three statements**
+    - [x] **3.7.a Write the tests in `PrivacyPolicy.test.tsx` for the three statements**
         - Expect tests to FAIL initially
+        - Five cases: the three statements, and the server-log passage and the sentence on when counts end kept. The
+          three failed first on the old text, and each of the five against its statement changed or removed (the text
+          sent only on a search, a day kept, no IP address when signed out), restored after
 
-    - [ ] **3.7.b Change `PrivacyPolicy.tsx`**
+    - [x] **3.7.b Change `PrivacyPolicy.tsx`**
         - "Abuse limits" and "How long we keep things" gain the counts and the hour, and the TMDB item says the text is
           sent as it is typed into a film search
         - The server-log passage and the sentence on when counts end stay
         - The effective date becomes the merge's, set in the pull request's last commit
         - Check `HomeBand`'s signed-out disclosure against the changed policy, and change it only if it disagrees
+        - Done; `HomeBand` describes what sign-in supplies and links the policy, and agrees with it unchanged. The
+          effective date is still November 24, 2026, for the pull request's last commit
 
-    - [ ] **3.7.c Run the related tests and `legal-pages.spec.ts` - should PASS**
+    - [x] **3.7.c Run the related tests and `legal-pages.spec.ts` - should PASS**
+        - The policy's and `HomeBand`'s tests (11), the related runs, lint and type-check passed; `legal-pages.spec.ts`
+          passed with 3.6's spec on one stack
 
 - [ ] **3.8 ADR-053 records the decisions, and the other documents follow — D13**
 

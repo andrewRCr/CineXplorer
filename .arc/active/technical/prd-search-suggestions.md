@@ -167,7 +167,8 @@ two-character minimum, the pause, the key, the request and the comparison below.
   and `isLimited` when the failure was 429. The flags describe the latest completed read of the text the field
   follows (below), whichever field made it, once that is the text typed; during a pause on another text they are off.
   While a read of the followed text is pending, the field is searching, which the picker shows first; the flags may
-  then be off, and describe the text again once that read completes.
+  then be off, and describe the text again once that read completes. A read waiting for the network, as when the
+  browser is offline, counts as searching.
 - **Kept films.** Until the current text's own films arrive, the pause included, `items` holds the films of the last
   text the field had an answer for, but only if one of the two texts begins with the other. Otherwise it is empty. Today
   they are kept whatever the text, so films of an unrelated earlier search come back. A field follows the text it last
@@ -545,3 +546,6 @@ None.
 - **2026-11-27,** during Phase 2's code review, on the Owner's approval: D6 says the flags may be off while a read
   of the followed text is pending, in place of leaving that open: a text that never had films loses its failure when
   it is read again. No mechanism or success criterion changes. _ADR:_ ADR-053.
+- **2026-11-27,** at Phase 2's close, on the Owner's approval: D6 records the Owner's pass 1 decision that a read
+  waiting for the network, as when the browser is offline, counts as searching, so the picker shows "Searching…" in
+  place of "No films match". No mechanism or success criterion changes. _ADR:_ ADR-053.

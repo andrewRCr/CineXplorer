@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { beforeEach, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@tests/helpers/test-renderer";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -32,7 +39,12 @@ const movies = [
   "Alchemy",
   "Almanac",
 ].map((title, index) =>
-  createMockMovieSuggestion({ tmdb_id: index + 1, title, year: 2024 - index }),
+  createMockMovieSuggestion({
+    tmdb_id: index + 1,
+    title,
+    year: 2024 - index,
+    poster_path: `/poster-${index + 1}.jpg`,
+  }),
 );
 const searching = "Searching…";
 const limited = "Too many searches. Wait a moment, then keep typing.";
@@ -41,9 +53,28 @@ const empty = 'No films match "al".';
 
 beforeEach(clearBrowserAuth);
 
-it.each(["keyboard", "pointer"])(
-  "shows all eight suggestions and chooses a film by %s",
-  async (input) => {
+it.each([
+  {
+    input: "keyboard",
+    selected: {
+      tmdbId: 2,
+      title: "Alpine",
+      year: "2023",
+      posterPath: "/poster-2.jpg",
+    },
+  },
+  {
+    input: "pointer",
+    selected: {
+      tmdbId: 5,
+      title: "Alley",
+      year: "2020",
+      posterPath: "/poster-5.jpg",
+    },
+  },
+])(
+  "shows all eight suggestions and chooses a film by $input",
+  async ({ input, selected }) => {
     server.use(
       http.get(endpoint, ({ request }) =>
         HttpResponse.json(
@@ -58,31 +89,40 @@ it.each(["keyboard", "pointer"])(
     await user.type(field, "A");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await user.type(field, "L");
-    const first = await screen.findByRole("option", { name: "Alpha 2024" });
+    const selectedName = `${selected.title} ${selected.year}`;
+    const selectedOption = await screen.findByRole("option", {
+      name: selectedName,
+    });
     const list = within(screen.getByRole("listbox"));
     expect(list.getAllByRole("option")).toHaveLength(8);
-    expect(list.getByRole("option", { name: "Alpine 2023" })).toBeVisible();
-    expect(list.getByRole("option", { name: "Almanac 2017" })).toBeVisible();
-    expect(within(first).getByText("2024")).toBeVisible();
-    if (input === "keyboard") await user.keyboard("{ArrowDown}{Enter}");
-    else await user.click(first);
+    for (const movie of movies) {
+      const option = list.getByRole("option", {
+        name: `${movie.title} ${movie.year}`,
+      });
+      expect(option).toBeVisible();
+      expect(within(option).getByText(String(movie.year))).toBeVisible();
+      expect(within(option).getByRole("presentation")).toHaveAttribute(
+        "src",
+        `https://image.tmdb.org/t/p/w92${movie.poster_path}`,
+      );
+    }
+    if (input === "keyboard")
+      await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    else await user.click(selectedOption);
     await waitFor(() =>
       expect(
         screen.getByRole("status", { name: "Chosen film" }),
-      ).toHaveTextContent(
-        JSON.stringify({
-          tmdbId: 1,
-          title: "Alpha",
-          year: "2024",
-          posterPath: "/test-poster.jpg",
-        }),
-      ),
+      ).toHaveTextContent(JSON.stringify(selected)),
     );
     await waitFor(() =>
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
     );
     await user.click(field);
-    const chosen = await screen.findByRole("option", { name: "Alpha 2024" });
+    const chosen = await screen.findByRole("option", { name: selectedName });
+    expect(screen.getByRole("option", { name: "Alpha 2024" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     expect(chosen).toHaveAttribute("aria-selected", "true");
     expect(within(chosen).getByLabelText("Selected")).toBeVisible();
   },
@@ -99,6 +139,14 @@ it("keeps the list closed below the normalized minimum", async () => {
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   await user.clear(field);
   await user.type(field, "AL");
+  expect(
+    await screen.findByRole("option", { name: "Alpha 2024" }),
+  ).toBeVisible();
+  await user.keyboard("{Backspace}");
+  expect(field).toHaveValue("A");
+  expect(field).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryAllByRole("option")).toHaveLength(0);
+  await user.type(field, "L");
   expect(
     await screen.findByRole("option", { name: "Alpha 2024" }),
   ).toBeVisible();
@@ -120,7 +168,8 @@ it("shows searching until a response arrives", async () => {
     await user.type(screen.getByRole("combobox", { name: "Film" }), "al");
     await waitFor(() => expect(requests).toEqual(["al"]));
     expect(screen.getByText(searching)).toBeVisible();
-    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
     held.release();
     expect(
       await screen.findByRole("option", { name: "Alpha 2024" }),
@@ -134,21 +183,23 @@ it("shows searching until a response arrives", async () => {
 
 it.each([
   { kind: "empty", status: 200, message: empty },
+  { kind: "bad request", status: 400, message: failed },
   { kind: "failed", status: 503, message: failed },
   { kind: "limited", status: 429, message: limited },
 ])(
-  "shows the $kind result in message order and recovers on another search",
+  "shows only the $kind outcome and recovers when the user appends a letter",
   async ({ status, message }) => {
-    let attempts = 0;
+    const requests: string[] = [];
     server.use(
       http.get(endpoint, ({ request }) => {
-        const query = new URL(request.url).searchParams.get("query");
-        if (query === "al" && ++attempts === 1) {
+        const query = new URL(request.url).searchParams.get("query") ?? "";
+        requests.push(query);
+        if (query === "al") {
           return status === 200
             ? HttpResponse.json([])
             : HttpResponse.json({ detail: "Unavailable" }, { status });
         }
-        return HttpResponse.json(movies);
+        return HttpResponse.json(query === "alp" ? movies : []);
       }),
     );
     const user = userEvent.setup();
@@ -162,18 +213,129 @@ it.each([
     )) {
       expect(screen.queryByText(other)).not.toBeInTheDocument();
     }
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
 
-    if (status === 200) {
-      await user.type(field, "p");
-    } else {
-      // Re-enter the failed text during its new pause while its error is still held.
-      await user.clear(field);
-      await user.type(field, "AL");
-    }
+    await user.type(field, "p");
+    expect(field).toHaveValue("alp");
     expect(screen.getByText(searching)).toBeVisible();
     expect(screen.queryByText(message)).not.toBeInTheDocument();
     expect(
       await screen.findByRole("option", { name: "Alpha 2024" }),
     ).toBeVisible();
+    expect(requests).toEqual(["al", "alp"]);
+    expect(screen.queryByText(searching)).not.toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
   },
 );
+
+it("keeps searching offline and shows films after reconnecting", async () => {
+  const requests: string[] = [];
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(new URL(request.url).searchParams.get("query") ?? "");
+      return HttpResponse.json(movies);
+    }),
+  );
+  const client = new QueryClient();
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <Probe />
+    </QueryClientProvider>,
+  );
+  act(() => window.dispatchEvent(new Event("offline")));
+  try {
+    await user.type(screen.getByRole("combobox", { name: "Film" }), "al");
+    await waitFor(() => {
+      expect(
+        client
+          .getQueryCache()
+          .getAll()
+          .some((query) => query.state.fetchStatus === "paused"),
+      ).toBe(true);
+    });
+    expect(requests).toEqual([]);
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+
+    act(() => window.dispatchEvent(new Event("online")));
+    expect(
+      await screen.findByRole("option", { name: "Alpha 2024" }),
+    ).toBeVisible();
+    expect(requests).toEqual(["al"]);
+    expect(screen.queryByText(searching)).not.toBeInTheDocument();
+    expect(screen.queryByText(empty)).not.toBeInTheDocument();
+  } finally {
+    act(() => window.dispatchEvent(new Event("online")));
+  }
+});
+
+it("clears kept rows when an empty answer arrives for a related search", async () => {
+  const held = gate();
+  const requests: string[] = [];
+  server.use(
+    http.get(endpoint, async ({ request }) => {
+      const query = new URL(request.url).searchParams.get("query") ?? "";
+      requests.push(query);
+      if (query === "al") return HttpResponse.json(movies);
+      await held.wait;
+      return HttpResponse.json([]);
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  try {
+    await user.type(field, "al");
+    await screen.findByRole("option", { name: "Alpha 2024" });
+    await user.type(field, "z");
+    expect(screen.getByRole("option", { name: "Alpha 2024" })).toBeVisible();
+    await waitFor(() => expect(requests).toEqual(["al", "alz"]));
+    expect(screen.getByText(searching)).toBeVisible();
+    expect(screen.getByRole("option", { name: "Alpha 2024" })).toBeVisible();
+    expect(screen.queryByText('No films match "alz".')).not.toBeInTheDocument();
+
+    held.release();
+    expect(await screen.findByText('No films match "alz".')).toBeVisible();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.queryByText(searching)).not.toBeInTheDocument();
+  } finally {
+    held.release();
+  }
+});
+
+it("retries the same failed text while keeping its related films hidden", async () => {
+  let reads = 0;
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const query = new URL(request.url).searchParams.get("query");
+      if (query === "alp" && ++reads === 1) {
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 429 });
+      }
+      return HttpResponse.json(movies);
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  await user.type(field, "al");
+  await screen.findByRole("option", { name: "Alpha 2024" });
+  await user.type(field, "p");
+  expect(await screen.findByText(limited)).toBeVisible();
+  expect(screen.queryAllByRole("option")).toHaveLength(0);
+
+  await user.clear(field);
+  await user.type(field, "al");
+  await screen.findByRole("option", { name: "Alpha 2024" });
+  await waitFor(() =>
+    expect(screen.queryByText(searching)).not.toBeInTheDocument(),
+  );
+  await user.type(field, "p");
+  expect(screen.getByText(searching)).toBeVisible();
+  expect(screen.queryAllByRole("option")).toHaveLength(0);
+  expect(
+    await screen.findByRole("option", { name: "Alpha 2024" }),
+  ).toBeVisible();
+  expect(reads).toBe(2);
+});

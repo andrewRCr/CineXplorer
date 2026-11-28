@@ -61,14 +61,29 @@ export function useMovieSuggestions(text: string) {
         setLastAnswer({ text: search.active, items: query.data });
     }
 
+    // A retry can clear the query's error before it has an answer. Remember
+    // failed texts so their rows stay hidden during that retry and its pause.
+    const [failedTexts, setFailedTexts] = useState(() => new Set<string>());
+    if (query.isError && !failedTexts.has(search.active)) {
+        setFailedTexts(new Set(failedTexts).add(search.active));
+    } else if (query.isSuccess && failedTexts.has(search.active)) {
+        const remaining = new Set(failedTexts);
+        remaining.delete(search.active);
+        setFailedTexts(remaining);
+    }
+
     const isError = eligible && search.active === normalized && query.isError;
     const related =
         lastAnswer &&
         (normalized.startsWith(lastAnswer.text) ||
             lastAnswer.text.startsWith(normalized));
     return {
-        items: eligible && !isError && related ? lastAnswer.items : noItems,
-        isSearching: eligible && (!search.settled || query.isFetching),
+        items:
+            eligible && !isError && !failedTexts.has(normalized) && related
+                ? lastAnswer.items
+                : noItems,
+        isSearching:
+            eligible && (!search.settled || query.isFetching || query.isPaused),
         isError,
         isLimited:
             isError &&

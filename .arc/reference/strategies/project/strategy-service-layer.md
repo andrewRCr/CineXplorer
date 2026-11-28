@@ -292,8 +292,10 @@ apiClient.interceptors.response.use(
 ```
 
 Home’s section reads pass `homeSectionOptions`: no global server-error toast and a second pagination context,
-so they never reset the catalog’s record. Its Library read passes `homeReadOptions`, the toast opt-out alone;
-suggestion reads pass the same opt-out. Other readers keep the tab’s context and the global toast.
+so they never reset the catalog’s record. Its watchlist, activity and featured-film reads pass `homeReadOptions`, the
+toast opt-out alone, and suggestion reads pass the same opt-out. Other reads show the global toast unless they pass
+their own `shouldReportServerError`, and the interceptor gives the tab’s context only to the catalog’s list routes:
+browse, now playing, upcoming and search.
 
 **Key features:**
 

@@ -177,18 +177,20 @@ from `GET /movies/suggestions`.
     searching, and why it failed.
 
     - [x] **2.1.a Write the hook's tests in `hooks/movie/__tests__/useMovieSuggestions.test.tsx`**
-        - Seventeen cases, with MSW at the endpoint and fake timers for the date and timeouts only (so the transport
-          still runs), cover each behavior listed: the normalized minimum, request and key; the pause from the last
-          change to the normalized text, for edge spacing, inner spacing and case; films kept for a text that extends
-          or shortens the last, none for an unrelated one or under two characters; none for a failed first read or
-          refetch, with the last related answer kept in the pause; no repeat of a failed text after clearing; one
-          request and no toast for a 5xx under the app's defaults; the older request aborted when the next begins and
-          kept for a second field, seen through the handler's `request.signal`; `isLimited` on 429 alone; and a 401
+        - Thirty cases, with MSW at the endpoint and fake timers for the date and timeouts only (so the transport
+          still runs), cover each behavior listed, both what must happen and what must not: the normalized minimum,
+          request and key; the pause from the last change to the normalized text, unchanged by spacing or case and
+          restarted by a real change; a revisit inside five minutes answered from the browser and one after it read
+          again, under the app's defaults; films kept for a text that extends or shortens the last, none for an
+          unrelated one, a substring that isn't a prefix, or under two characters at once; a related empty answer
+          clearing them; none for a failed text on every path back to it, while a sibling related only to an answer
+          keeps that answer's films; a read waiting for the network counted as searching; one request and no toast
+          for a 5xx under the app's defaults; the older request aborted when the next begins and kept for a second
+          field, seen through the handler's `request.signal`; `isLimited` on 429 alone, not 400 or 503; and a 401
           renewed, with the repeated read's films returned
-        - Each failed on its own assertion against an empty hook, and against each wrong implementation named for it,
-          restored after: raw or trimmed text, a restarted pause, a request at 299 ms, films kept for any text or for
-          extensions only, a failed text's held answer, no retry or toast opt-out, no abort or one at the letter, a
-          shared request cancelled, any failure as limited, and no renewal
+        - Timing is asserted from the fake clock's time at each request. Each case failed on its own assertion against
+          an empty hook or the code before its fix, and against the wrong implementations of its behavior on both
+          sides, restored after; the hook's file passed five repeated runs
 
     - [x] **2.1.b Build the hook and its query**
         - `useMovieSuggestions` normalizes as the server does (Python's whitespace, its four control separators
@@ -196,13 +198,14 @@ from `GET /movies/suggestions`.
           previous one, so TanStack Query cancels the older request when the new key begins unless another field
           still observes it
         - It keeps the last answer with its text, and returns those films for a related text unless the current
-          text's read failed
+          text's read failed. It remembers each text whose read failed until one succeeds, so the rows stay hidden on
+          the way back to it, and counts a read waiting for the network as searching
         - `movieSuggestionsQuery` is keyed `["movies", "suggestions", text]`, with `retry: false` and the toast
           opt-out; `getMovieSuggestions` in `movieService.ts` reads through `apiClient`, renewal on; the year maps to
           text
 
     - [x] **2.1.c Run the hook's tests - should now PASS**
-        - 17 passed; the related tests (801), lint and type-check passed
+        - Passed; the related tests, lint and type-check passed
 
 - [x] **2.2 The picker's films, messages and tests come from the endpoint — D6, D7, D11**
 
@@ -213,10 +216,12 @@ from `GET /movies/suggestions`.
         - `MoviePicker`, `EntryForm`, `EntryDialogHost` and `LibraryLogging` tests answer `/movies/suggestions` from
           a shared `createMockMovieSuggestion` fixture, with their assertions kept; the missing-poster and
           unknown-year cases are gone
-        - The picker's tests cover eight films with the year as text and the poster, the normalized minimum,
-          "Searching…" while an answer is held, and the limit's, failure and empty messages, each in its state and
-          recovering. They failed against the old picker, and against messages in another order, a trim-only
-          minimum, seven films and a numeric year, restored after
+        - The picker's tests cover eight films, each with its own poster and the year as text; a later row chosen by
+          keyboard and by pointer; the normalized minimum; "Searching…" while an answer is held or waits for the
+          network; and the limit's, failure and empty messages, each in its state and recovering as another letter is
+          typed. They failed against the old picker, and against messages in another order, a trim-only minimum,
+          seven films, a numeric year, a missing poster, the first row always chosen and recovery only by clearing,
+          restored after
 
     - [x] **2.2.b Move `MoviePicker` to the hook**
         - It calls `useMovieSuggestions`, shows the limit's message after "Searching…" and before the failure, and
@@ -226,8 +231,7 @@ from `GET /movies/suggestions`.
           the results page
 
     - [x] **2.2.c Run the related tests - should now PASS**
-        - The four files passed (58); the related run reached all 143 files (3,677 passed); lint and type-check
-          passed
+        - The four files passed (62); the related runs, lint and type-check passed
 
 - [x] **2.3 The strategies drop the picker's pagination context — D13**
 
@@ -248,7 +252,8 @@ from `GET /movies/suggestions`.
       and no catalogue fixture: it signed in as the development account, opened Log and typed "the godf"
     - Passed: one `GET /movies/suggestions` for "the godf" answered 200 with eight films, all eight shown as options
       with their years and posters; nothing called `GET /movies/search`; clearing the field and typing the text again
-      showed the same eight with no second suggestions request
+      showed the same eight with no second suggestions request. The same script passed again after the review's fixes
+      to the hook
 
 ### **Phase 3:** The bar suggests films as a visitor types
 

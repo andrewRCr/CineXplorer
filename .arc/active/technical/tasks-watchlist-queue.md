@@ -814,23 +814,27 @@ pages and Home.
           the tab order) below the navigation; the Library's row can reuse it with its own words
         - Checks: the whole frontend suite (3,831); `library`, `list-order`, `card-layout` and `phone-width` in Chromium
 
-- [ ] **4.6 Favorites orders liked films on the Library — R2, R26, R30, R31, R33, R35**
+- [x] **4.6 Favorites orders liked films on the Library — R2, R26, R30, R31, R33, R35**
 
     **Goal:** The Library has the same row and Arrange, in its own order, with its films still in the grid.
 
-    - [ ] **4.6.a Write the tests in the Library's page tests**
-        - Test: Favorites shows above the grid, whose films include them, with no numbers in the row and numbers in
-          Arrange; the Liked and Rated filters leave it alone
-        - Test: "Remove from Favorites" in the row and in Arrange sends `press`: an established favorite keeps its like,
-          and one favorited from the picker a moment before goes back to its earlier state, unliked
-        - Test: with films in both lists, a move in Favorites' Arrange names `favorites` and leaves Next Up as it was,
-          and one in Next Up's names `next_up`
-        - Test: "Couldn't load Favorites." and Retry, on a first read and a later one
-        - The Library's tests' own handlers answer Favorites' read and the grid's apart: `LibraryFilms.test.tsx` counts
-          the grid's reads, and `LibraryLogging.test.tsx` returns its logged film only to a read it satisfies
-        - Expect tests to FAIL initially
+    - [x] **4.6.a Write the tests in the Library's page tests**
+        - `LibraryFavorites.test.tsx` (11 cases): Favorites above the grid, whose films include them, numbers only in
+          Arrange, the Liked and Rated filters leaving it alone, the grid waiting for its first read; "Remove from
+          Favorites" from the row's button, its menu and Arrange sending `press`, an established favorite keeping its
+          like and a reversed one showing the reversal's toast, with focus handed to the next card; moves naming
+          `favorites` or `next_up`, Next Up left in order; "Couldn't load Favorites." and Retry on a first and a later
+          read; the skip link. Each "doesn't happen" case seen to fail against a narrow break, restored after
+        - `LibraryFilms.test.tsx` and `LibraryLogging.test.tsx` answer the grid's read apart from Favorites'
 
-    - [ ] **4.6.b Place the row on the Library, then run the tests - should now PASS**
+    - [x] **4.6.b Place the row on the Library, then run the tests - should now PASS**
+        - `OrderedMovieListSection` (the row, its error and Retry, the separator, Arrange and the skip link), taken out
+          of the Watchlist, serves both pages; Favorites' row has no numbers
+        - The Library reads Favorites above its films section, which the grid measures and whose first load waits for
+          it; "Skip to your films" focuses that section (the filters and the grid)
+        - Favorites' removal presses from the row's button, its menu and Arrange; Next Up's stays an ordinary save
+        - Arrange closing with one film left, its button gone, sends focus to the list's add button: 5.3's
+        - Checks: the whole frontend suite (3,842); `library`, `list-order` and `card-layout` in Chromium
 
 - [ ] **4.7 The two pages' headers line up — R42**
 

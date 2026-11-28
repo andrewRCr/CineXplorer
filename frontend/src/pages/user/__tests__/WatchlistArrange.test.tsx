@@ -379,6 +379,7 @@ it("removes a film from Favorites with its own flag", async () => {
       id: 1,
       body: {
         user_favorite: false,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     },

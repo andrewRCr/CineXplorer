@@ -1,7 +1,9 @@
 import { Box, Button, Flex, HStack, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import { TextLink } from "@/components/common";
-import LibraryGrid from "@/components/movie/library/LibraryGrid";
+import LibraryGrid, {
+  type LibraryGridProps,
+} from "@/components/movie/library/LibraryGrid";
 import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
 import { filmSorts } from "@/components/movie/library/librarySort";
 import { calendarDate } from "@/components/movie/library/calendarDate";
@@ -10,8 +12,14 @@ import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
 
 export default function LibraryFilms({
   returnFocus,
+  id,
+  aboveRef,
+  waitForFirstLoad,
 }: {
   returnFocus: () => HTMLElement | null;
+  id?: string;
+  aboveRef?: LibraryGridProps["aboveRef"];
+  waitForFirstLoad?: boolean;
 }) {
   const [params, setParams] = useSearchParams();
   const liked = params.get("liked") === "true";
@@ -30,7 +38,13 @@ export default function LibraryFilms({
     void setParams(next, { replace: true });
   }
   return (
-    <Box as="section" aria-label="Films">
+    <Box
+      as="section"
+      id={id}
+      aria-label="Films"
+      tabIndex={-1}
+      scrollMarginTop="var(--chakra-sizes-layout-navbar)"
+    >
       <Flex gap={2} mb={4} flexWrap="wrap" alignItems="center">
         <Button
           variant="subtle"
@@ -64,6 +78,8 @@ export default function LibraryFilms({
         }}
         source="library"
         errorMessage="Couldn't load your films."
+        aboveRef={aboveRef}
+        waitForFirstLoad={waitForFirstLoad}
         empty={
           liked || rated ? (
             <Box>

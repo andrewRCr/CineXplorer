@@ -65,13 +65,20 @@ for (const page of ["Library", "History"]) {
         rewatch: false,
       };
       server.use(
-        http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
-          if (saved && delayed) await refreshed.wait;
-          return HttpResponse.json({
-            ...filmPage(saved ? [1] : [], 1, saved ? 1 : 0),
-            results: saved ? [{ ...film, user_movie_data: record }] : [],
-          });
-        }),
+        http.get(
+          `${apiBaseUrl}/user-movie-data/movies`,
+          async ({ request }) => {
+            const params = new URL(request.url).searchParams;
+            if (params.get("favorite") === "true")
+              return HttpResponse.json(filmPage([], 1, 0));
+            if (params.get("watched") !== "true") return;
+            if (saved && delayed) await refreshed.wait;
+            return HttpResponse.json({
+              ...filmPage(saved ? [1] : [], 1, saved ? 1 : 0),
+              results: saved ? [{ ...film, user_movie_data: record }] : [],
+            });
+          },
+        ),
         http.get(`${apiBaseUrl}/user-movie-data/history`, async () => {
           if (saved && delayed) await refreshed.wait;
           return HttpResponse.json(

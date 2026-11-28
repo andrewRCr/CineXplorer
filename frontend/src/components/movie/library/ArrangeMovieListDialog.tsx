@@ -182,6 +182,7 @@ function ArrangeRemoval({
         removal.mutate({
           kind: "save",
           changes: nextUp ? { user_next_up: false } : { user_favorite: false },
+          ...(nextUp ? {} : { press: true }),
           change: getChangeCount(),
         });
       }}

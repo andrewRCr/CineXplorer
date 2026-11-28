@@ -1,15 +1,10 @@
-import { useRef, useState } from "react";
-import { Box, Button, Heading, Separator, Text } from "@chakra-ui/react";
+import { useRef } from "react";
+import { Box, Heading, Text } from "@chakra-ui/react";
 import { TextLink } from "@/components/common";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
-import {
-  ArrangeMovieListDialog,
-  OrderedMovieListError,
-} from "@/components/movie/library/ArrangeMovieListDialog";
 import LibraryGrid from "@/components/movie/library/LibraryGrid";
 import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
-import { MovieListSkipLink } from "@/components/movie/library/MovieListSkipLink";
-import { OrderedMovieRow } from "@/components/movie/library/OrderedMovieRow";
+import { OrderedMovieListSection } from "@/components/movie/library/OrderedMovieListSection";
 import { watchlistSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
@@ -17,69 +12,6 @@ import { useOrderedMovieList } from "@/hooks/movie/useListMove";
 
 const joinNextUp = { kind: "join-next-up" } satisfies MovieCardListControl;
 const poolId = "watchlist-pool";
-const leaveNextUp = {
-  kind: "leave",
-  list: "next_up",
-} satisfies MovieCardListControl;
-
-function WatchlistNextUp({
-  read,
-}: {
-  read: ReturnType<typeof useOrderedMovieList>;
-}) {
-  const films = read.data?.results ?? [];
-  const [arranging, setArranging] = useState(false);
-  const arrangeButton = useRef<HTMLButtonElement>(null);
-  const feedback = <OrderedMovieListError list="next_up" read={read} />;
-
-  return (
-    <>
-      {films.length > 0 ? (
-        <>
-          <MovieListSkipLink targetId={poolId}>
-            Skip to the rest of your watchlist
-          </MovieListSkipLink>
-          <OrderedMovieRow
-            title="Next Up"
-            films={films}
-            source="watchlist"
-            editNextUpPlaces
-            listControl={leaveNextUp}
-            feedback={feedback}
-            headerAction={
-              films.length >= 2 && (
-                <Button
-                  ref={arrangeButton}
-                  variant="outline"
-                  size="sm"
-                  aria-haspopup="dialog"
-                  onClick={() => setArranging(true)}
-                >
-                  Arrange
-                </Button>
-              )
-            }
-          />
-        </>
-      ) : read.isError ? (
-        <Box as="section" aria-label="Next Up">
-          {feedback}
-        </Box>
-      ) : null}
-      {(films.length > 0 || read.isError) && (
-        <Separator my={4} borderColor="border-subtle-01" />
-      )}
-      <ArrangeMovieListDialog
-        list="next_up"
-        read={read}
-        open={arranging}
-        onOpenChange={setArranging}
-        finalFocusEl={() => arrangeButton.current}
-      />
-    </>
-  );
-}
-
 export default function Watchlist() {
   const { status } = useAuthContext() ?? {};
   const authenticated = status === "authenticated";
@@ -92,7 +24,16 @@ export default function Watchlist() {
         <Heading as="h1" mb={4}>
           Watchlist
         </Heading>
-        {authenticated && <WatchlistNextUp read={nextUp} />}
+        {authenticated && (
+          <OrderedMovieListSection
+            list="next_up"
+            title="Next Up"
+            read={nextUp}
+            source="watchlist"
+            skipTargetId={poolId}
+            skipLabel="Skip to the rest of your watchlist"
+          />
+        )}
         <Box pb={4}>
           <LibrarySortSelect
             options={watchlistSorts}

@@ -41,6 +41,8 @@ function getListAction(
   control: MovieCardListControl | undefined,
   state: UserMovieDataSchema | null | undefined,
   title: string,
+  save: MovieCardActionsProps["save"],
+  press: MoviePress,
 ) {
   if (!control || !state) return;
   if (control.kind === "join-next-up") {
@@ -48,7 +50,7 @@ function getListAction(
     return {
       name: "Add to Next Up",
       label: `Add ${title} to Next Up`,
-      changes: { user_next_up: true },
+      onActivate: () => save({ user_next_up: true }),
       icon: LuPlus,
     };
   }
@@ -57,7 +59,7 @@ function getListAction(
     return {
       name: "Move out of Next Up",
       label: `Move ${title} out of Next Up`,
-      changes: { user_next_up: false },
+      onActivate: () => save({ user_next_up: false }),
       icon: LuX,
     };
   }
@@ -65,7 +67,7 @@ function getListAction(
   return {
     name: "Remove from Favorites",
     label: `Remove ${title} from Favorites`,
-    changes: { user_favorite: false },
+    onActivate: () => press("user_favorite", false),
     icon: LuX,
   };
 }
@@ -96,6 +98,8 @@ export function MovieCardActions({
     listControl,
     movie.user_movie_data,
     movie.title,
+    save,
+    press,
   );
   const actions = [
     { name: "Watched", field: "user_watched", icon: <LuEye /> },
@@ -148,7 +152,7 @@ export function MovieCardActions({
                     value="list-membership"
                     minH="8"
                     minW="8"
-                    onSelect={() => save(listAction.changes)}
+                    onSelect={listAction.onActivate}
                   >
                     <listAction.icon />
                     {listAction.name}
@@ -223,7 +227,7 @@ export function MovieCardActions({
               data-list-membership=""
               variant="ghost"
               size="sm"
-              onClick={() => save(listAction.changes)}
+              onClick={listAction.onActivate}
             >
               <listAction.icon />
             </IconButton>

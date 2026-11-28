@@ -16,6 +16,16 @@ import Library from "@/pages/user/Library";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
+
+function readGrid(respond: (params: URLSearchParams) => Response) {
+  return http.get(url, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    if (params.get("favorite") === "true")
+      return HttpResponse.json(filmPage([], 1, 0));
+    return params.get("watched") === "true" ? respond(params) : undefined;
+  });
+}
+
 function Location() {
   const location = useLocation();
   return (
@@ -36,8 +46,7 @@ function page(query = "") {
 }
 function answerSort() {
   server.use(
-    http.get(url, ({ request }) => {
-      const params = new URL(request.url).searchParams;
+    readGrid((params) => {
       expect(params.get("watched")).toBe("true");
       expect(params.get("page_size")).toBe("100");
       return HttpResponse.json({
@@ -83,8 +92,7 @@ it.each(sorts)(
 );
 it("combines Liked and Rated and preserves them across sorting", async () => {
   server.use(
-    http.get(url, ({ request }) => {
-      const params = new URL(request.url).searchParams;
+    readGrid((params) => {
       return HttpResponse.json({
         ...filmPage([1]),
         results: [
@@ -129,7 +137,7 @@ it("combines Liked and Rated and preserves them across sorting", async () => {
 it("formats Last watched as a calendar date and reserves its slot on other cards", async () => {
   const film = storedFilm(1);
   server.use(
-    http.get(url, () =>
+    readGrid(() =>
       HttpResponse.json({
         ...filmPage([1, 2]),
         results: [
@@ -164,7 +172,7 @@ it.each(["", "?liked=true&sort=rating", "?rated=true&sort=rating"])(
   async (query) => {
     let reads = 0;
     server.use(
-      http.get(url, () => {
+      readGrid(() => {
         reads++;
         return HttpResponse.json(filmPage([], 1, 0));
       }),
@@ -201,7 +209,7 @@ it("corrects invalid sorting", async () => {
 it("retries a failed first read", async () => {
   let fail = true;
   server.use(
-    http.get(url, () =>
+    readGrid(() =>
       fail
         ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
         : HttpResponse.json(filmPage([1])),
@@ -217,7 +225,7 @@ it("retries a failed first read", async () => {
 });
 
 it("opens films with the Library source, filters and sort", async () => {
-  server.use(http.get(url, () => HttpResponse.json(filmPage([1]))));
+  server.use(readGrid(() => HttpResponse.json(filmPage([1]))));
   page("?liked=true&sort=rating&direction=asc");
   for (const link of await screen.findAllByRole("link", { name: "Film 1" })) {
     const destination = new URL(

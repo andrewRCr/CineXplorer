@@ -84,13 +84,18 @@ films a catalog list has shown, which can then show one twice.
 - A visitor reaches a known film from the bar without a results page, signed in or out, by keyboard, pointer or
   touch, and a visitor who ignores the list searches as before.
 - A pause in typing costs one TMDB page at most, none while its text's films are kept, and no session.
-- What one visitor can ask of TMDB by typing is bounded, and a Redis error never takes suggestions down.
+- What one visitor can ask of TMDB by typing is bounded while Redis answers, and a Redis error never takes
+  suggestions down.
 - A later limit on search, or a further film picker, can use the counter, the endpoint and the hook as they are.
 
 ### Negative
 
 - Redis holds a cache that grows with the texts typed: about 55 KB an hour for an ordinary visitor and 4 MB for one at
   the limit throughout. A full Redis evicts sooner, limit counts and resend tokens included.
+- While Redis is unavailable the limit lets every request through and every text misses the cache, so nothing bounds
+  what one visitor asks of TMDB.
+- A Redis that hangs slows a suggestion: each call waits a second before failing, so a text not in the cache waits
+  about five seconds besides TMDB, as search does.
 - A newly blacklisted film is left out once the server's blacklist is current, but an answer can then hold fewer than
   eight until its hour ends, and a film taken off the blacklist can take as long to appear.
 - A request the browser abandons keeps its server thread until TMDB answers. With three-second waits, a few visitors

@@ -422,11 +422,11 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
     - [x] **3.4.c Run the bar's tests - should now PASS**
         - `PhoneNavBar` and `App` tests (42), the related runs, lint and type-check passed
 
-- [ ] **3.5 Assistive technology and layout get what D10 says — D10**
+- [x] **3.5 Assistive technology and layout get what D10 says — D10**
 
     **Goal:** A screen reader hears how many films there are, and the list sits under its own field at any window size.
 
-    - [ ] **3.5.a Write the accessibility tests in `SearchField.test.tsx`**
+    - [x] **3.5.a Write the accessibility tests in `SearchField.test.tsx`**
         - Test: the field is named "Search films" and keeps its `id`, with `aria-autocomplete="list"`, the browser's
           own suggestions off, and its active descendant while a row is highlighted. Its expanded state and controlled
           listbox are 3.2's
@@ -438,15 +438,24 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           ones are kept, then the live region clears and says "8 films" again
         - Test: the list is inside its own form, so a hidden bar's list is hidden with it
         - Expect tests to FAIL initially
+        - In `SearchField.accessibility.test.tsx` (214 lines; nine cases, with the real live region and the semantic
+          tokens resolved), split from `SearchField.test.tsx`. They failed first on the missing name, option IDs and
+          surface and the four announcing cases, and against a wrong or missing listbox name, the browser's
+          suggestions on, the active descendant missing, kept or on the wrong row, names without years, "1 films",
+          options selected wrongly, announcing on kept films or while closed, no notice on a replacement, the list
+          outside its form, and a raw, tinted or wrong-coloured highlight, restored after
 
-    - [ ] **3.5.b Implement roles, announcing, placement and look**
+    - [x] **3.5.b Implement roles, announcing, placement and look**
         - Semantic tokens only: the `popover` surface, and the highlighted row in solid `tertiary` with `on-tertiary`
           text. Its own token use follows the component-styling strategy
         - Below the field and as wide as it, over the page and under dialogs. A list taller than the room left scrolls
           inside itself, and an arrow key's row is scrolled into view within it; the page doesn't move. Layout is
           checked in the browser, in 3.6
+        - The list sits under the field's column and caps its height to the visible window; an arrow key scrolls the
+          list itself. The navbar's stacking keeps it under dialogs
 
-    - [ ] **3.5.c Run the tests - should now PASS**
+    - [x] **3.5.c Run the tests - should now PASS**
+        - The two files (24 tests), the related runs, lint and type-check passed
 
 - [ ] **3.6 `search-suggestions.spec.ts` shows both journeys and the browser-dependent checks — D8 to D11**
 

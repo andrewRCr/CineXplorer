@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -11,14 +12,25 @@ import {
   IconButton,
   VisuallyHidden,
   chakra,
+  defineStyle,
 } from "@chakra-ui/react";
 import { FiSearch } from "react-icons/fi";
 import { generatePath, useNavigate } from "react-router";
 import { MovieSuggestionRow } from "@/components/movie/MovieSuggestionRow";
 import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
+import { announce } from "@/lib/announcer";
 
 type Suggestion = number | "search";
+
+const optionStyle = defineStyle({
+  px: "2",
+  py: "1",
+  borderRadius: "sm",
+  cursor: "pointer",
+  overflowWrap: "anywhere",
+  _selected: { bg: "tertiary", color: "on-tertiary" },
+});
 
 interface SearchFieldProps {
   onSubmit?: () => void;
@@ -43,9 +55,56 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
   }
   const inputId = useId();
   const listId = `${inputId}-suggestions`;
+  const optionId = (suggestion: Suggestion) => `${listId}-${suggestion}`;
+  const activeOptionId =
+    open && highlight !== null && highlightedIndex >= 0
+      ? optionId(highlight)
+      : undefined;
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const keyboardHighlight = useRef(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open) return;
+    announce(items.length === 1 ? "1 film" : `${items.length} films`);
+  }, [open, items]);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!open || !list) return;
+    const viewport = window.visualViewport;
+    // The visual viewport can shrink or pan when the phone keyboard opens.
+    const fitList = () => {
+      const bottom = viewport
+        ? viewport.height + viewport.offsetTop
+        : document.documentElement.clientHeight;
+      list.style.maxHeight = `${Math.max(0, bottom - list.getBoundingClientRect().top)}px`;
+    };
+    fitList();
+    window.addEventListener("resize", fitList);
+    viewport?.addEventListener("resize", fitList);
+    viewport?.addEventListener("scroll", fitList);
+    return () => {
+      window.removeEventListener("resize", fitList);
+      viewport?.removeEventListener("resize", fitList);
+      viewport?.removeEventListener("scroll", fitList);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || !activeOptionId || !keyboardHighlight.current) return;
+    const option = list.ownerDocument.getElementById(activeOptionId);
+    if (!option) return;
+    const row = option.getBoundingClientRect();
+    const top = list.getBoundingClientRect().top + list.clientTop;
+    const bottom = top + list.clientHeight;
+    // Scroll the list alone, keeping both the page and the input caret in place.
+    if (row.top < top) list.scrollTop += row.top - top;
+    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
+  }, [activeOptionId, items]);
 
   useEffect(() => {
     const form = formRef.current;
@@ -93,7 +152,10 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
 
   function highlightOnMouseMove(suggestion: Suggestion) {
     return (event: ReactPointerEvent) => {
-      if (event.pointerType === "mouse") setHighlight(suggestion);
+      if (event.pointerType === "mouse") {
+        keyboardHighlight.current = false;
+        setHighlight(suggestion);
+      }
     };
   }
 
@@ -101,7 +163,9 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
     <chakra.form
       ref={formRef}
       role="search"
-      display="flex"
+      position="relative"
+      display="grid"
+      gridTemplateColumns="minmax(0, 1fr) auto"
       alignItems="center"
       maxW="300px"
       minW="0"
@@ -136,6 +200,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
+        aria-activedescendant={activeOptionId}
         autoComplete="off"
         value={query}
         onChange={(event) => {
@@ -168,6 +233,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
                   : suggestions.length - 1
                 : (highlightedIndex + (down ? 1 : -1) + suggestions.length) %
                   suggestions.length;
+            keyboardHighlight.current = true;
             setHighlight(suggestions[next] ?? null);
           }
         }}
@@ -195,16 +261,35 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       </IconButton>
       {open && (
         <Box
+          ref={listRef}
           id={listId}
           role="listbox"
+          aria-label="Suggestions"
+          position="absolute"
+          gridColumn="1 / 2"
+          top="100%"
+          insetInline="0"
+          mt="1"
+          overflowY="auto"
+          overscrollBehaviorY="contain"
+          bg="popover"
+          color="on-popover"
+          borderWidth="1px"
+          borderColor="border-subtle-02"
+          borderRadius="md"
+          boxShadow="shadow-md"
+          p="1"
           onPointerDown={(event) => event.preventDefault()}
           onPointerLeave={() => setHighlight(null)}
         >
           {items.map((film) => (
             <Box
               key={film.tmdbId}
+              id={optionId(film.tmdbId)}
               role="option"
+              aria-label={`${film.title} ${film.year}`}
               aria-selected={highlight === film.tmdbId}
+              css={optionStyle}
               onPointerMove={highlightOnMouseMove(film.tmdbId)}
               onClick={() => choose(film.tmdbId)}
             >
@@ -212,8 +297,10 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
             </Box>
           ))}
           <Box
+            id={optionId("search")}
             role="option"
             aria-selected={highlight === "search"}
+            css={optionStyle}
             onPointerMove={highlightOnMouseMove("search")}
             onClick={() => choose("search")}
           >

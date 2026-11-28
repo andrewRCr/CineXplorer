@@ -3,6 +3,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router";
 import {
+  act,
   createEvent,
   fireEvent,
   render,
@@ -10,8 +11,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { expect } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { expect, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
+import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import SearchField from "@/components/layout/navbar/SearchField";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -46,7 +49,7 @@ function Example({ autoFocus = false }) {
   );
 }
 
-export function renderField(autoFocus = false) {
+export function renderField(autoFocus = false, withAnnouncer = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity } },
   });
@@ -55,11 +58,38 @@ export function renderField(autoFocus = false) {
       <ChakraProvider value={styleSystem}>
         <MemoryRouter>
           <Example autoFocus={autoFocus} />
+          {withAnnouncer && <LiveAnnouncer />}
         </MemoryRouter>
       </ChakraProvider>
     </QueryClientProvider>,
   );
   return client;
+}
+
+export function renderWithAnnouncements() {
+  // Testing Library detects fake clocks through the Jest timer API.
+  vi.stubGlobal("jest", vi);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const client = renderField(false, true);
+  return {
+    client,
+    user: userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync }),
+    region: screen.getByRole("status", { name: "" }),
+  };
+}
+
+export const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+export async function receiveWithFakeTimers(
+  held: ReturnType<typeof holdSuggestions>,
+  settled: () => boolean,
+) {
+  held.release();
+  // Let Query deliver its notification and React render it under the fake clock.
+  for (let elapsed = 0; elapsed < 1000 && !settled(); elapsed += 5) {
+    await advance(5);
+  }
+  expect(settled(), "The suggestion answer settled").toBe(true);
 }
 
 export const searchField = () =>

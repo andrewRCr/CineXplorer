@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
@@ -6,11 +6,9 @@ import { clearBrowserAuth } from "@tests/helpers/auth";
 import { expectResolvedColor } from "@tests/helpers/theme-styles";
 import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import {
-  alien,
   aliens,
   deliverSuggestions,
   expectClosed,
-  expectHighlight,
   expectOpen,
   holdSuggestions,
   keyDown,
@@ -81,30 +79,6 @@ it("marks the wrapper only while its input has keyboard focus", async () => {
     "var(--chakra-colors-border-strong-01)",
   );
   expectResolvedColor(button, "outline-color", "var(--chakra-colors-ring)");
-});
-
-it("shows films in answer order followed by the trimmed search text", async () => {
-  const held = holdSuggestions("al", HttpResponse.json([aliens, alien]));
-  const user = userEvent.setup();
-  renderField();
-  try {
-    await user.type(searchField(), "  al  ");
-    await held.requested;
-    held.release();
-    const list = await expectOpen("Aliens 1986");
-    expectHighlight(list);
-    expect(
-      within(list)
-        .getAllByRole("option")
-        .map((row) => row.textContent),
-    ).toEqual(["Aliens 1986", "Alien 1979", 'Search for "al"']);
-    expect(within(list).getAllByRole("presentation")[1]).toHaveAttribute(
-      "src",
-      "https://image.tmdb.org/t/p/w92/alien.jpg",
-    );
-  } finally {
-    held.release();
-  }
 });
 
 it("preserves field focus and a mid-text caret on open, close and new films", async () => {

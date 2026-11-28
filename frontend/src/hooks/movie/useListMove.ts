@@ -76,7 +76,15 @@ function subscribeToMoves(client: QueryClient) {
 /** The row, Arrange and the picker share the same ordered page and Retry. */
 export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
     const client = useQueryClient();
-    const { data, isError, isFetched, isFetching, isLoading } = useQuery({
+    const {
+        data,
+        isError,
+        isFetched,
+        isFetching,
+        isLoading,
+        isSuccess,
+        fetchStatus,
+    } = useQuery({
         ...orderedMovieListQuery(list),
         enabled: () => enabled && !hasPendingMove(client, list),
     });
@@ -87,6 +95,8 @@ export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
         isFetched,
         isFetching,
         isLoading,
+        isSuccess,
+        fetchStatus,
         // A direct refetch bypasses the pending-move check.
         retry: () => client.invalidateQueries(listFilter(list)),
     };

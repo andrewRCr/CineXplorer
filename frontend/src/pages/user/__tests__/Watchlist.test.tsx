@@ -223,7 +223,7 @@ it("offers Retry for the pool alone while Next Up shows its film", async () => {
     (await screen.findAllByRole("link", { name: "Film 1" }))[0],
   ).toBeVisible();
 });
-it("removes a card after its watchlist save refetches the list", async () => {
+it("focuses the Watchlist heading after removing its last film", async () => {
   let present = true;
   server.use(
     http.get(url, ({ request }) =>
@@ -247,6 +247,11 @@ it("removes a card after its watchlist save refetches the list", async () => {
   await user.click(screen.getByRole("menuitemcheckbox", { name: "Watchlist" }));
   expect(await screen.findByText("Your watchlist is empty")).toBeVisible();
   expect(screen.queryAllByRole("link", { name: "Film 1" })).toHaveLength(0);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("heading", { name: "Watchlist", level: 1 }),
+    ).toHaveFocus(),
+  );
 });
 
 it("opens films with the Watchlist source and sort", async () => {
@@ -280,7 +285,6 @@ it("makes neither the Next Up nor the pool read for a signed-out visitor", async
       "anonymous",
     ),
   );
-  expect(screen.getByText("Your watchlist is empty")).toBeVisible();
   expect(reads).toBe(0);
 });
 
@@ -314,7 +318,7 @@ it("leaves out the Next Up row when no film is ranked", async () => {
     expect(screen.getByLabelText("Next Up read")).toHaveTextContent("success"),
   );
   expect(
-    screen.queryByRole("region", { name: "Next Up" }),
+    within(screen.getByRole("region", { name: "Next Up" })).queryByRole("list"),
   ).not.toBeInTheDocument();
 });
 
@@ -428,10 +432,14 @@ it("puts the first Next Up failure in the row's place and leaves the pool visibl
   } finally {
     retryPending.release();
   }
-  const row = await screen.findByRole("region", { name: "Next Up" });
-  expect(
-    await within(row).findByRole("article", { name: "Film 2" }),
-  ).toBeVisible();
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole("region", { name: "Next Up" })).getByRole(
+        "article",
+        { name: "Film 2" },
+      ),
+    ).toBeVisible(),
+  );
 });
 
 it("keeps both sets of films during a Next Up refetch and shows its failure alongside the ranked film", async () => {

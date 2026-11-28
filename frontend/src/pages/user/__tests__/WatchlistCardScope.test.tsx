@@ -8,7 +8,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import Home from "@/pages/home/Home";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
 import Browse from "@/pages/movie/Browse";
-import LibraryFilms from "@/pages/user/LibraryFilms";
+import Library from "@/pages/user/Library";
 import LibraryHistory from "@/pages/user/LibraryHistory";
 import { historyEntry, historyPage } from "@tests/helpers/history";
 import {
@@ -17,6 +17,7 @@ import {
   storedFilm,
 } from "@tests/helpers/library";
 import { createMockMoviePage } from "@tests/mocks/movieData";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
 
 beforeEach(() => {
@@ -24,8 +25,8 @@ beforeEach(() => {
   homeHandlers();
   const films = [storedFilm(1), storedFilm(2)];
   server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      HttpResponse.json(createMockMoviePage(films)),
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) =>
+      libraryMoviesResponse(request, films),
     ),
     http.get(`${apiBaseUrl}/movies/browse`, () =>
       HttpResponse.json(createMockMoviePage(films)),
@@ -50,10 +51,7 @@ function visit(path: string, hover: boolean) {
   renderLibrary(
     <Routes>
       <Route index element={<Home />} />
-      <Route
-        path="library"
-        element={<LibraryFilms returnFocus={() => null} />}
-      />
+      <Route path="library" element={<Library />} />
       <Route path="history" element={<LibraryHistory />} />
       <Route
         path="browse"

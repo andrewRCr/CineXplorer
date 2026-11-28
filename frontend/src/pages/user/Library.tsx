@@ -1,10 +1,16 @@
 import { useRef } from "react";
 import { Box } from "@chakra-ui/react";
+import { useSearchParams } from "react-router";
+import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
 import { OrderedMovieListSection } from "@/components/movie/library/OrderedMovieListSection";
+import { filmSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
+import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
-import { FilmPageHeading } from "./FilmPageHeading";
+import { FilmPageContent, FilmPageEmpty } from "./FilmPageContent";
 import LibraryFilms from "./LibraryFilms";
+import { useEmptyFilmPage } from "./useEmptyFilmPage";
 
 const filmsId = "library-films";
 
@@ -14,10 +20,41 @@ export default function Library() {
   const favorites = useOrderedMovieList("favorites", authenticated);
   const heading = useRef<HTMLHeadingElement>(null);
   const aboveRef = useRef<HTMLDivElement>(null);
+  const [searchParams] = useSearchParams();
+  const liked = searchParams.get("liked") === "true";
+  const rated = searchParams.get("rated") === "true";
+  const sorting = useLibrarySort(filmSorts);
+  const params = {
+    watched: true,
+    liked: liked || undefined,
+    rated: rated || undefined,
+    sort: sorting.sort,
+    direction: sorting.direction,
+  };
+  const watched = useLibraryGridRead(params);
+  const showEmpty = useEmptyFilmPage(
+    authenticated && !liked && !rated,
+    favorites,
+    watched,
+  );
+  const returnFocus = () => heading.current;
+
   return (
-    <Box py={4}>
+    <FilmPageContent
+      title="Library"
+      heading={heading}
+      showEmpty={showEmpty}
+      empty={
+        <FilmPageEmpty
+          title="Your Library is empty"
+          action={<LibraryLogButton returnFocus={returnFocus} />}
+        >
+          Films you watch land here. Add a favorite, log a film, or explore
+          films to find one.
+        </FilmPageEmpty>
+      }
+    >
       <Box ref={aboveRef}>
-        <FilmPageHeading ref={heading}>Library</FilmPageHeading>
         {authenticated && (
           <OrderedMovieListSection
             list="favorites"
@@ -26,17 +63,20 @@ export default function Library() {
             source="library"
             skipTargetId={filmsId}
             skipLabel="Skip to your films"
+            returnFocus={returnFocus}
           />
         )}
       </Box>
       <LibraryFilms
         id={filmsId}
-        returnFocus={() => heading.current}
+        read={watched}
+        params={params}
+        sorting={sorting}
         aboveRef={aboveRef}
         waitForFirstLoad={
           status === "resolving" || (authenticated && !favorites.isFetched)
         }
       />
-    </Box>
+    </FilmPageContent>
   );
 }

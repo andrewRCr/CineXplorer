@@ -1,38 +1,38 @@
-import { Box, Button, HStack, Text } from "@chakra-ui/react";
+import { Box, Button, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
-import { TextLink } from "@/components/common";
 import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
 import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
 import { filmSorts } from "@/components/movie/library/librarySort";
 import { calendarDate } from "@/components/movie/library/calendarDate";
-import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
-import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
+import type { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 
 export default function LibraryFilms({
-  returnFocus,
+  read,
+  params,
+  sorting: { value, onChange },
   id,
   aboveRef,
   waitForFirstLoad,
 }: {
-  returnFocus: () => HTMLElement | null;
-  id?: string;
+  read: LibraryGridProps["read"];
+  params: LibraryGridProps["params"];
+  sorting: ReturnType<typeof useLibrarySort>;
+  id: string;
   aboveRef?: LibraryGridProps["aboveRef"];
   waitForFirstLoad?: boolean;
 }) {
-  const [params, setParams] = useSearchParams();
-  const liked = params.get("liked") === "true";
-  const rated = params.get("rated") === "true";
-  const { sort, direction, value, onChange } = useLibrarySort(filmSorts);
+  const [searchParams, setParams] = useSearchParams();
+  const { liked = false, rated = false } = params;
   function toggle(field: "liked" | "rated", enabled: boolean) {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(searchParams);
     if (enabled) next.set(field, "true");
     else next.delete(field);
     void setParams(next, { replace: true });
   }
   function clearFilters() {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(searchParams);
     next.delete("liked");
     next.delete("rated");
     void setParams(next, { replace: true });
@@ -78,32 +78,19 @@ export default function LibraryFilms({
             />
           ),
         }}
-        params={{
-          watched: true,
-          liked: liked || undefined,
-          rated: rated || undefined,
-          sort,
-          direction,
-        }}
+        params={params}
+        read={read}
         source="library"
         errorMessage="Couldn't load your films."
         aboveRef={aboveRef}
         waitForFirstLoad={waitForFirstLoad}
         empty={
-          liked || rated ? (
+          (liked || rated) && (
             <Box>
               <Text>No films match</Text>
               <Button variant="subtle" onClick={clearFilters}>
                 Clear filters
               </Button>
-            </Box>
-          ) : (
-            <Box>
-              <Text>Your Library is empty</Text>
-              <HStack gap={3} mt={2}>
-                <TextLink to="/browse">Explore films</TextLink>
-                <LibraryLogButton returnFocus={returnFocus} />
-              </HStack>
             </Box>
           )
         }

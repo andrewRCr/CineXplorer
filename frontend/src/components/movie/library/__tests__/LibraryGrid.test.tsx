@@ -15,7 +15,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import { gate } from "@tests/helpers/web-locks";
 import { scrollLibrary, storedFilm } from "@tests/helpers/library";
-import LibraryGrid from "@/components/movie/library/LibraryGrid";
+import LibraryGrid, {
+  type LibraryGridProps,
+} from "@/components/movie/library/LibraryGrid";
+import { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
 beforeEach(prepareLibrary);
@@ -23,9 +26,14 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+function GridWithRead(props: Omit<LibraryGridProps, "read">) {
+  const read = useLibraryGridRead(props.params);
+  return <LibraryGrid {...props} read={read} />;
+}
+
 function grid() {
   return renderLibrary(
-    <LibraryGrid
+    <GridWithRead
       params={{ watchlist: true }}
       source="watchlist"
       errorMessage="Couldn't load your watchlist."
@@ -64,7 +72,7 @@ function GridBelowSection() {
   return (
     <>
       <section ref={aboveRef} aria-label="Above the films" />
-      <LibraryGrid
+      <GridWithRead
         params={{ watchlist: true }}
         source="watchlist"
         errorMessage="Couldn't load your watchlist."

@@ -8,9 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { Box, Button, Heading, HStack, Spinner, Text } from "@chakra-ui/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import useAuthContext from "@/hooks/auth/useAuthContext";
-import { libraryPagesQuery } from "@/lib/queries";
+import type { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
 import type { MovieListItem } from "@/types/movie";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
 import MovieCard from "@/components/movie/MovieCard";
@@ -24,9 +22,10 @@ import { libraryColumnCount } from "./libraryGrid";
 export interface LibraryGridProps {
   heading?: { title: string; sort: ReactNode; filters?: ReactNode };
   params: UserMoviesQueryParams;
+  read: ReturnType<typeof useLibraryGridRead>;
   source: string;
   errorMessage: string;
-  empty: ReactNode;
+  empty?: ReactNode;
   cellFooter?: (movie: MovieListItem) => ReactNode;
   listControl?: MovieCardListControl;
   aboveRef?: RefObject<HTMLElement | null>;
@@ -35,6 +34,7 @@ export interface LibraryGridProps {
 export default function LibraryGrid({
   heading,
   params,
+  read: query,
   source,
   errorMessage,
   empty,
@@ -43,11 +43,6 @@ export default function LibraryGrid({
   aboveRef,
   waitForFirstLoad = false,
 }: LibraryGridProps) {
-  const { status } = useAuthContext() ?? {};
-  const query = useInfiniteQuery({
-    ...libraryPagesQuery(params),
-    enabled: status === "authenticated",
-  });
   const movies = useMemo(() => {
     const seen = new Set<number>();
     return (
@@ -116,6 +111,7 @@ export default function LibraryGrid({
     }, 150);
     return () => clearTimeout(timer);
   }, [hasNextPage, isFetching, isError, fetchNextPage, lastVisible, rowCount]);
+  if (waitForFirstLoad) return <Box ref={container} />;
   const total = query.data?.pages[0]?.total_results;
   const content = (
     <>
@@ -135,7 +131,7 @@ export default function LibraryGrid({
           </Button>
         </Box>
       )}
-      {!query.isLoading && !query.isError && !movies.length && empty}
+      {query.isSuccess && !movies.length && empty}
       {!!movies.length && (
         <Box
           role="grid"
@@ -235,7 +231,7 @@ export default function LibraryGrid({
           </HStack>
         </HStack>
       )}
-      <Box ref={container}>{!waitForFirstLoad && content}</Box>
+      <Box ref={container}>{content}</Box>
     </>
   );
 }

@@ -153,7 +153,10 @@ it.each(sizes)(
     expect(within(row).getByRole("button", { name: "Arrange" })).toBeVisible();
     await screen.findByRole("article", { name: "Film 4" });
     const heading = expectPageHeading("Library", screenReaderOnly);
-    const watched = screen.getByRole("heading", { name: "Watched", level: 2 });
+    const watched = await screen.findByRole("heading", {
+      name: "Watched",
+      level: 2,
+    });
     expectBefore(heading, favorites);
     expectBefore(favorites, watched);
     expectBefore(watched, screen.getByRole("combobox", { name: "Sort by" }));
@@ -188,14 +191,17 @@ it("shows the Later heading before the first read and the count after it", async
   const later = screen.getByRole("heading", { name: "Later", level: 2 });
   expect(screen.queryByText(/^[\d,]+ films?$/)).not.toBeInTheDocument();
   response.release();
-  await screen.findByText("Your watchlist is empty");
+  await screen.findByText("Films you add to your watchlist land here.");
   expectGridCount(later, "0 films");
 });
 
 it("counts all Watched results with each filter on and off", async () => {
   answerFilms({ watched: 101 });
   renderLibrary(<Library />, "/library");
-  const watched = screen.getByRole("heading", { name: "Watched", level: 2 });
+  const watched = await screen.findByRole("heading", {
+    name: "Watched",
+    level: 2,
+  });
   const user = userEvent.setup();
   await waitFor(() => expectGridCount(watched, "101 films"));
   for (const [filter, count] of [
@@ -214,7 +220,10 @@ it("keeps the Watched count when a film leaves Favorites", async () => {
   supplyListGeometry({ x: 374, y: 800 });
   answerFilms();
   renderLibrary(<Library />, "/library");
-  const watched = screen.getByRole("heading", { name: "Watched", level: 2 });
+  const watched = await screen.findByRole("heading", {
+    name: "Watched",
+    level: 2,
+  });
   await waitFor(() => expectGridCount(watched, "3 films"));
   const row = await screen.findByRole("region", { name: "Favorites" });
   const user = userEvent.setup();

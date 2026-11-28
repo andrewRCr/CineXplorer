@@ -252,10 +252,9 @@ it("holds the grid until Favorites returns on the first load", async () => {
   const { counts } = answerLibrary({ beforeFavorites: response.wait });
   visit();
   await waitFor(() => expect(counts.grid).toBe(1));
-  const row = await screen.findByRole("button", { name: "Liked" });
-  expect(row).toBeVisible();
   expect(screen.queryByRole("grid", { name: "Films" })).not.toBeInTheDocument();
   response.release();
+  expect(await screen.findByRole("button", { name: "Liked" })).toBeVisible();
   await expectFilms(await section(favorites), [2, 1]);
   await expectFilms(await findGrid(), [1, 2, 3]);
 });

@@ -861,24 +861,32 @@ pages and Home.
         - Checks: the whole frontend suite (3,851, the builder's); the page and library tests after the fix (228);
           `library`, `phone-width` and `list-order` in Chromium
 
-- [ ] **4.8 An empty list, an empty page and a fully ranked watchlist each say so — R29, R43, R44**
+- [x] **4.8 An empty list, an empty page and a fully ranked watchlist each say so — R29, R43, R44**
 
     **Goal:** A visitor with nothing yet sees what the page is for, and never a message that the next read contradicts.
 
-    - [ ] **4.8.a Write the tests**
-        - Test: a short strip for an empty list, so the grid waits for that too; the grid's message when every watchlist
-          film is ranked; "No films match" and Clear filters with Favorites kept
-        - Test: the empty page's message and links on each page, only once both reads have settled empty; not when the
-          only film is ranked, nor over a failed read, whose sections come back with Retry
-        - Test: when the message and the sections swap, focus in what goes, Arrange included, moves to the `h1`, as
-          after removing the watchlist's last film
-        - Test: with the empty page's message shown and focus on one of its links, a refresh held on its way keeps
-          both; resolved empty, the message stays; with a film, the sections return; failed, they return with Retry
-        - Expect tests to FAIL initially
+    - [x] **4.8.a Write the tests**
+        - `FilmPageEmptyStates.test.tsx`: each list's strip, the grid and its toolbar waiting for it; the empty page on
+          each, only once both reads settle empty in either order, not when the only film is ranked, not over a failed
+          read (sections back with Retry); "Films you add to your watchlist land here." when every film is ranked; "No
+          films match" and Clear filters with Favorites kept; a held refresh keeping the message and a link's focus,
+          then staying, or bringing the sections back (with Retry after a failure); focus in Arrange moving to the
+          `h1` on a swap. `Watchlist.test.tsx`: removing the last film focuses the `h1`. Each "doesn't happen" case
+          seen to fail against a narrow break, restored after
 
-    - [ ] **4.8.b Build the strips and the message, then run the tests - should now PASS**
-        - Each page reads both its queries' states, and decides. `LibraryGrid`'s `empty` is then for filters and the
-          ranked watchlist
+    - [x] **4.8.b Build the strips and the message, then run the tests - should now PASS**
+        - Each page owns its grid's read (`useLibraryGridRead`, handed to `LibraryGrid`) beside its list's, and
+          `useEmptyFilmPage` decides: both settled empty (the Library's with no filter on), kept through a refresh
+          until a read finds a film or fails. `FilmPageContent` swaps the message (`FilmPageEmpty`, the study's words,
+          with Explore films and, on the Library, Log a film) for the sections, moving focus that was in what went to
+          the `h1`
+        - An empty list shows its `h2` and a strip (the study's words) of one height on both pages. `LibraryGrid`'s
+          `empty` now carries the ranked watchlist's message and the filters' "No films match"
+        - Arrange closing with its button gone sends focus to the `h1` for now; 5.3 sends it to the add button
+        - The alignment spec (4.7) matched both pages at 1280px and 390px, with films in the lists and with both
+          strips
+        - Checks: the whole frontend suite (3,869); `library`, `phone-width`, `list-order` and `card-layout` in
+          Chromium
 
 - [ ] **4.9 Home follows Next Up — R47**
 
@@ -954,6 +962,7 @@ iPhone.
           open as a first film replaces the message, and closing it returns focus to the button then shown
         - Test: when a list's last card leaves, focus goes to the add button; when Arrange closes with one film left or
           none, the same. The empty page's rule (4.8) decides over both
+        - This replaces 4.8's stand-in, which sends focus to the page's `h1` when Arrange closes with its button gone
         - Expect tests to FAIL initially
 
     - [ ] **5.3.b Place the button and the picker, then run the pages' tests and `library.spec.ts` - should now PASS**

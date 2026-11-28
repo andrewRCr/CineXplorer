@@ -107,7 +107,7 @@ it("combines Liked and Rated and preserves them across sorting", async () => {
   page("?liked=no&rated=false&sort=title");
   const user = userEvent.setup();
   for (const name of ["Liked", "Rated"]) {
-    const button = screen.getByRole("button", { name });
+    const button = await screen.findByRole("button", { name });
     expect(button).toHaveAttribute("aria-pressed", "false");
     await user.click(button);
     expect(button).toHaveAttribute("aria-pressed", "true");

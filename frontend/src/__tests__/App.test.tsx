@@ -9,6 +9,7 @@ import { profile, token } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
+import { authSearchJourneys, mockAuthSearch } from "./App.search.fixtures";
 
 setupAppTest();
 
@@ -367,5 +368,29 @@ it.each([
       await screen.findByRole("heading", { level: 1, name: title }),
     ).toBeVisible();
     expect(window.location.pathname + window.location.search).toBe(address);
+  },
+);
+
+it.each(authSearchJourneys)(
+  "replaces the bar from $path after choosing $row",
+  async ({ path, authField, row, title, address }) => {
+    mockAuthSearch();
+    const user = userEvent.setup();
+    startAt(path);
+    await screen.findByRole("textbox", { name: authField });
+    const field = { name: "Search films" };
+    const original = screen.getByRole("combobox", field);
+    await user.type(original, "al");
+    const list = await screen.findByRole("listbox");
+    expect(original).toHaveFocus();
+    await user.click(within(list).getByRole("option", { name: row }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: title }),
+    ).toBeVisible();
+    expect(window.location.pathname + window.location.search).toBe(address);
+    expect(original).not.toBeInTheDocument();
+    const replacement = screen.getByRole("combobox", field);
+    expect(replacement).toHaveValue("");
+    expect(replacement).not.toHaveFocus();
   },
 );

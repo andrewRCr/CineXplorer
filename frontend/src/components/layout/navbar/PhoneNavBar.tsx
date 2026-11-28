@@ -21,7 +21,12 @@ export default function PhoneNavBar() {
       gap="1"
       justifyContent="space-between"
       onKeyDown={(event) => {
-        if (searchOpen && event.key === "Escape") {
+        if (
+          searchOpen &&
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing
+        ) {
           event.preventDefault();
           setSearchOpen(false);
         }

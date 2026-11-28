@@ -1,11 +1,22 @@
-import { render, screen } from "@testing-library/react";
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { apiBaseUrl } from "@/config/baseUrls";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import { createMockMovieSuggestion } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
 import PhoneNavBar from "../PhoneNavBar";
+import { holdSuggestions } from "./SearchField.helpers";
 
 function Location() {
   const location = useLocation();
@@ -121,6 +132,91 @@ it("submits the query and restores the row on the results page", async () => {
   expect(screen.getByLabelText("Location")).toHaveTextContent(
     "/search?query=thriller",
   );
-  expect(screen.getByRole("button", { name: "Search films" })).toBeVisible();
+  const toggle = screen.getByRole("button", { name: "Search films" });
+  expect(toggle).toHaveFocus();
   expect(screen.getByRole("link", { name: "CineXplorer" })).toBeVisible();
+  await user.click(toggle);
+  const reopened = screen.getByRole("combobox", { name: "Search films" });
+  expect(reopened).toHaveValue("");
+  expect(reopened).toHaveFocus();
 });
+
+it("closes an open list on the first Escape and the phone search on the second", async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+      HttpResponse.json([
+        createMockMovieSuggestion({ title: "Alien", year: 1979 }),
+      ]),
+    ),
+  );
+  const user = userEvent.setup();
+  renderPhone();
+  await user.click(screen.getByRole("button", { name: "Search films" }));
+  const input = screen.getByRole("combobox", { name: "Search films" });
+  await user.type(input, "al");
+  expect(await screen.findByRole("listbox")).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(input).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Search films" })).toHaveFocus();
+});
+
+it("leaves composing Escape to the input method on phones", async () => {
+  const user = userEvent.setup();
+  renderPhone();
+  await user.click(screen.getByRole("button", { name: "Search films" }));
+  const input = screen.getByRole("combobox", { name: "Search films" });
+  const event = createEvent.keyDown(input, {
+    key: "Escape",
+    isComposing: true,
+  });
+  fireEvent(input, event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(input).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Close search" })).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(input).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Search films" })).toHaveFocus();
+});
+
+it.each([
+  ["Alien 1979", "/movie/550?from=search&query=al"],
+  ['Search for "al"', "/search?query=al"],
+])(
+  "closes search on a tap of %s and reopens with an empty field",
+  async (row, address) => {
+    const held = holdSuggestions(
+      "al",
+      HttpResponse.json([
+        createMockMovieSuggestion({ tmdb_id: 550, title: "Alien", year: 1979 }),
+      ]),
+    );
+    const user = userEvent.setup();
+    renderPhone();
+    try {
+      await user.click(screen.getByRole("button", { name: "Search films" }));
+      const input = screen.getByRole("combobox", { name: "Search films" });
+      await user.type(input, "al");
+      await held.requested;
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      held.release();
+      const list = await screen.findByRole("listbox");
+      const option = within(list).getByRole("option", { name: row });
+      await user.pointer({ keys: "[TouchA]", target: option });
+      expect(screen.getByLabelText("Location").textContent).toBe(address);
+      expect(input).not.toBeInTheDocument();
+      const toggle = screen.getByRole("button", { name: "Search films" });
+      expect(toggle).toHaveFocus();
+      await user.click(toggle);
+      const reopened = screen.getByRole("combobox", { name: "Search films" });
+      expect(reopened).toHaveValue("");
+      expect(reopened).toHaveFocus();
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    } finally {
+      held.release();
+    }
+  },
+);

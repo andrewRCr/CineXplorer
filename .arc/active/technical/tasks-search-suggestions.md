@@ -398,12 +398,12 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - The four `SearchField` files (62 tests), the related runs, lint and type-check passed. React logged `act`
           warnings as suggestions arrived, in the earlier dismissal cases too; no assertion depends on them
 
-- [ ] **3.4 The phone bar and the sign-in pages use the list — D9**
+- [x] **3.4 The phone bar and the sign-in pages use the list — D9**
 
     **Goal:** On a phone the first Escape closes the list and the second the search, and choosing from a sign-in page
     starts over with an empty field.
 
-    - [ ] **3.4.a Write the tests**
+    - [x] **3.4.a Write the tests**
         - Test (`PhoneNavBar.test.tsx`): an Escape the list used leaves the search open; one that belongs to
           composition does too; the next Escape closes the search and returns focus to its button
         - Test (`PhoneNavBar.test.tsx`): choosing a film or searching closes the search and reopening it shows an empty
@@ -411,10 +411,16 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - Test (`App.test.tsx`, since `AuthLayout` mounts a bar of its own): from a sign-in, sign-up or
           password-recovery page, opening a film or searching replaces the bar, and the new field is empty and unfocused
         - Expect tests to FAIL initially (the cases for an Escape that is handled)
+        - The two Escape cases failed without 3.4.b (focus lost on the first Escape; a composing Escape marked
+          handled). The choosing and sign-in page cases passed on 3.3's code, and failed against the search staying
+          open, the reopened field or the new bar keeping the text, focus not returning to the button, and the new
+          bar taking focus, restored after. The sign-in page cases' fixtures are in `App.search.fixtures.ts`
 
-    - [ ] **3.4.b Implement `PhoneNavBar`'s handling of a handled or composing Escape**
+    - [x] **3.4.b Implement `PhoneNavBar`'s handling of a handled or composing Escape**
+        - Written early, in 3.2's run, and held back for this task
 
-    - [ ] **3.4.c Run the bar's tests - should now PASS**
+    - [x] **3.4.c Run the bar's tests - should now PASS**
+        - `PhoneNavBar` and `App` tests (42), the related runs, lint and type-check passed
 
 - [ ] **3.5 Assistive technology and layout get what D10 says — D10**
 

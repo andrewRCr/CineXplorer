@@ -71,6 +71,20 @@ function firstFilmRow(page: Page) {
     return list(page).getByRole("option").first();
 }
 
+async function expectHighlighted(page: Page, row: Locator) {
+    await expect(row).toHaveAttribute("aria-selected", "true");
+    const rowId = await row.evaluate((element) => element.id);
+    expect(rowId).not.toBe("");
+    await expect(field(page)).toHaveAttribute("aria-activedescendant", rowId);
+}
+
+async function expectNothingHighlighted(page: Page) {
+    await expect(
+        list(page).getByRole("option", { selected: true }),
+    ).toHaveCount(0);
+    await expect(field(page)).not.toHaveAttribute("aria-activedescendant");
+}
+
 async function bounds(control: Locator) {
     const box = await control.boundingBox();
     if (!box) throw new Error("The control must have a layout box");
@@ -186,7 +200,7 @@ for (const phone of [false, true]) {
             if (phone) await option.tap();
             else {
                 await page.keyboard.press("ArrowDown");
-                await expect(option).toHaveAttribute("aria-selected", "true");
+                await expectHighlighted(page, option);
                 await page.keyboard.press("Enter");
             }
             await expect(page).toHaveURL(
@@ -222,9 +236,7 @@ for (const phone of [false, true]) {
             }
             const search = searchRow(page, nextTitlePart);
             await expect(search).toBeVisible();
-            await expect(
-                list(page).getByRole("option", { selected: true }),
-            ).toHaveCount(0);
+            await expectNothingHighlighted(page);
             if (phone) await search.tap();
             else await page.keyboard.press("Enter");
             await expectResults(page, nextTitlePart);
@@ -333,7 +345,7 @@ test("ArrowUp scrolls the short suggestion list without moving the page", async 
     const scrollY = () => page.evaluate(() => window.scrollY);
     await expect.poll(scrollY).toBe(160);
     await page.keyboard.press("ArrowUp");
-    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expectHighlighted(page, last);
     await expect(last).toBeInViewport({ ratio: 0.99 });
     expect(await scrollY()).toBe(160);
 });

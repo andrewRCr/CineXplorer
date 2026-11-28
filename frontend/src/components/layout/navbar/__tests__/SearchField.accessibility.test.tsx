@@ -166,10 +166,11 @@ it("uses the popover surface and gives only the highlighted row tertiary fill an
   }
   expectResolvedColor(list, "background-color", "var(--chakra-colors-popover)");
   await user.keyboard("{ArrowDown}");
-  for (const [selected, other] of [
-    [film, search],
-    [search, film],
+  for (const [selected, other, title] of [
+    [film, search, "Alien 1979"],
+    [search, film, 'Search for "al"'],
   ] as const) {
+    expectHighlight(list, title);
     expectResolvedColor(
       selected,
       "background-color",

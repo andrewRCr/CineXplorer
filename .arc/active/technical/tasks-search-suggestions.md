@@ -289,8 +289,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - `MovieSuggestionRow.test.tsx` renders the part alone, with a poster and with the placeholder. It failed
           against an empty part, the part using `ItemText` (Chakra's missing-context error) and one without the
           placeholder; the picker's tests failed against a title-only name. The two files, the related runs, lint
-          and type-check passed. The row test also checks the poster's and placeholder's displayed size, which failed
-          against each four times larger
+          and type-check passed. The row test also checks the poster's and placeholder's width and height tokens,
+          which failed against each four times larger
 
 - [x] **3.2 Typing opens a list of films under the field, and it closes as D8 says — D8, D11**
 
@@ -484,16 +484,18 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           brings the last row into view and the page doesn't move
         - Nothing only some browsers support: the spec runs under `--browser=firefox` and `--browser=webkit`
         - Each check is seen to fail against a narrow break of the behavior it covers, restored after
-        - Five tests (361 lines): the desktop and phone journeys, Tab with the answer held, the short window, and the
-          window shrinking under an arrow's row. Each check failed in Chromium against a narrow break of the source,
-          restored after: the list wider or narrower than the field, above its bottom, the caret moved to the end, a
-          list after Tab, its height uncapped, the last row not scrolled into view, the page scrolling, an attribute
-          axe disallows on the open list, the row lost on a shrink, a keep-in-view that moves the page, an arrow
-          opening with nothing highlighted, and an ignored arrow followed by a late opening. Axe passes over an
-          unnamed listbox a combobox controls, so the journeys also assert its name, which failed against the name
-          removed. A film's row is found by its place in the answer and its name checked, so two films sharing a
-          title and year pass. Runs on desktop-wsl stopped in stack setup six times (`dev-db` unresolved) and were run
-          again
+        - Five tests (379 lines): the desktop and phone journeys, Tab with the answer held, the short window, and the
+          window shrinking under an arrow's row, after which the same row is still highlighted. A highlighted row is
+          checked as selected and as the field's active descendant, and no highlight as neither. Each check failed in
+          Chromium against a narrow break of the source, restored after: the list wider or narrower than the field,
+          above its bottom, the caret moved to the end, a list after Tab, its height uncapped, the last row not
+          scrolled into view, the page scrolling, an attribute axe disallows on the open list, the row lost on a
+          shrink, a keep-in-view that clears the highlight or moves the page, an arrow opening with nothing
+          highlighted, an ignored arrow followed by a late opening, no active descendant, and one naming the last row
+          with nothing highlighted. Axe passes over an unnamed listbox a combobox controls, so the journeys also
+          assert its name, which failed against the name removed. A film's row is found by its place in the answer
+          and its name checked, so two films sharing a title and year pass. Runs on desktop-wsl stopped in stack setup
+          six times (`dev-db` unresolved) and were run again
 
     - [x] **3.6.b Run the spec in Chromium - should PASS**
         - From the checkout's root: `arc-offload node scripts/stack-check.mjs e2e e2e/search-suggestions.spec.ts`

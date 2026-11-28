@@ -1,0 +1,244 @@
+import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse } from "msw/http";
+import { beforeEach, expect, it } from "vitest";
+import { movieSuggestionsQuery } from "@/lib/queries";
+import { clearBrowserAuth } from "@tests/helpers/auth";
+import {
+  alien,
+  aliens,
+  deliverSuggestions,
+  expectClosed,
+  expectHighlight,
+  expectOpen,
+  holdSuggestions,
+  keyDown,
+  renderField,
+  searchField,
+  suggestionRow,
+  suggestionRows,
+} from "./SearchField.helpers";
+
+beforeEach(clearBrowserAuth);
+
+const films = () => HttpResponse.json([alien, aliens]);
+const firstTitle = "Alien 1979";
+const secondTitle = "Aliens 1986";
+const searchTitle = 'Search for "al"';
+
+it.each([
+  ["closed", "ArrowDown", [firstTitle, secondTitle, searchTitle, firstTitle]],
+  ["closed", "ArrowUp", [searchTitle, secondTitle, firstTitle, searchTitle]],
+  ["open", "ArrowDown", [firstTitle, secondTitle, searchTitle, firstTitle]],
+  ["open", "ArrowUp", [searchTitle, secondTitle, firstTitle, searchTitle]],
+] as const)(
+  "%s list cycles every row with %s",
+  async (initial, key, titles) => {
+    const held = holdSuggestions("al", films());
+    const user = userEvent.setup();
+    renderField();
+    const input = searchField();
+    try {
+      await user.type(input, "al");
+      await held.requested;
+      held.release();
+      expectHighlight(await expectOpen());
+      if (initial === "closed") {
+        await user.keyboard("{Escape}");
+        expectClosed();
+      }
+      for (const title of titles) {
+        expect(keyDown(input, key).defaultPrevented).toBe(true);
+        expectHighlight(await expectOpen(), title);
+        expect(input).toHaveFocus();
+      }
+    } finally {
+      held.release();
+    }
+  },
+);
+
+it("does not highlight on typing or pointer entry when opening or filling under the mouse", async () => {
+  const first = holdSuggestions("al", films());
+  const next = holdSuggestions("ali", HttpResponse.json([aliens, alien]));
+  const user = userEvent.setup();
+  renderField();
+  try {
+    await user.type(searchField(), "al");
+    await first.requested;
+    expectClosed();
+    first.release();
+    const list = await expectOpen();
+    function enterAtRest(title: string) {
+      const row = suggestionRow(list, title);
+      // jsdom sends neither event when the rows appear under the pointer.
+      fireEvent.pointerOver(row, { pointerType: "mouse" });
+      expectHighlight(list);
+      fireEvent.pointerEnter(row, { pointerType: "mouse" });
+      expectHighlight(list);
+    }
+    expectHighlight(list);
+    enterAtRest(firstTitle);
+    expectHighlight(list);
+    await user.keyboard("i");
+    await next.requested;
+    expectHighlight(list);
+    next.release();
+    await expectOpen(secondTitle);
+    expectHighlight(list);
+    enterAtRest(secondTitle);
+    expectHighlight(list);
+  } finally {
+    first.release();
+    next.release();
+  }
+});
+
+it.each(["touch", "pen"])(
+  "only mouse movement highlights a row, never %s movement",
+  async (pointerType) => {
+    const held = holdSuggestions("al", films());
+    const user = userEvent.setup();
+    renderField();
+    try {
+      await user.type(searchField(), "al");
+      await held.requested;
+      held.release();
+      const list = await expectOpen();
+      const first = suggestionRow(list, firstTitle);
+      const second = suggestionRow(list, secondTitle);
+      fireEvent.pointerMove(first, { pointerType });
+      expectHighlight(list);
+      fireEvent.pointerMove(second, { pointerType: "mouse" });
+      expectHighlight(list, secondTitle);
+      fireEvent.pointerMove(first, { pointerType });
+      expectHighlight(list, secondTitle);
+    } finally {
+      held.release();
+    }
+  },
+);
+
+it.each(["keyboard", "mouse"])(
+  "keeps the %s highlight on its film through reorder and clears it on removal",
+  async (source) => {
+    const first = holdSuggestions("al", films());
+    const reordered = holdSuggestions(
+      "ali",
+      HttpResponse.json([aliens, alien]),
+    );
+    const user = userEvent.setup();
+    const client = renderField();
+    const input = searchField();
+    const query = movieSuggestionsQuery("ali");
+    let removed: ReturnType<typeof holdSuggestions> | undefined;
+    let returned: ReturnType<typeof holdSuggestions> | undefined;
+    try {
+      await user.type(input, "al");
+      await first.requested;
+      first.release();
+      await expectOpen();
+      await user.keyboard("i");
+      await reordered.requested;
+      const list = await expectOpen();
+      if (source === "keyboard") await user.keyboard("{ArrowDown}");
+      else
+        fireEvent.pointerMove(suggestionRow(list, firstTitle), {
+          pointerType: "mouse",
+        });
+      expectHighlight(list, firstTitle);
+      reordered.release();
+      await expectOpen(secondTitle);
+      expectHighlight(list, firstTitle);
+      expect(suggestionRows(list)[1]).toHaveAttribute("aria-selected", "true");
+
+      removed = holdSuggestions("ali", HttpResponse.json([aliens]));
+      void client.invalidateQueries({ queryKey: query.queryKey });
+      await removed.requested;
+      expectHighlight(list, firstTitle);
+      await deliverSuggestions(client, "ali", removed);
+      expect(suggestionRows(list)).toHaveLength(2);
+      expectHighlight(list);
+
+      returned = holdSuggestions("ali", films());
+      void client.invalidateQueries({ queryKey: query.queryKey });
+      await returned.requested;
+      returned.release();
+      await expectOpen(firstTitle);
+      expectHighlight(list);
+    } finally {
+      first.release();
+      reordered.release();
+      removed?.release();
+      returned?.release();
+    }
+  },
+);
+
+it.each(["typing", "leaving the list"])(
+  "clears the highlight on %s",
+  async (action) => {
+    const first = holdSuggestions("al", films());
+    const next = holdSuggestions("ali", HttpResponse.json([aliens, alien]));
+    const user = userEvent.setup();
+    renderField();
+    try {
+      await user.type(searchField(), "al");
+      await first.requested;
+      first.release();
+      const list = await expectOpen();
+      const row = suggestionRow(list, firstTitle);
+      const otherRow = suggestionRow(list, secondTitle);
+      fireEvent.pointerMove(row, { pointerType: "mouse" });
+      expectHighlight(list, firstTitle);
+      if (action === "typing") {
+        await user.keyboard("i");
+        await next.requested;
+        expectHighlight(list);
+        next.release();
+        await expectOpen(secondTitle);
+      } else {
+        fireEvent.pointerOut(row, {
+          pointerType: "mouse",
+          relatedTarget: otherRow,
+        });
+        expectHighlight(list, firstTitle);
+        fireEvent.pointerOut(otherRow, {
+          pointerType: "mouse",
+          relatedTarget: searchField(),
+        });
+      }
+      expectHighlight(list);
+      expect(searchField()).toHaveFocus();
+    } finally {
+      first.release();
+      next.release();
+    }
+  },
+);
+
+it.each(["ArrowUp", "ArrowDown", "Enter"])(
+  "leaves the highlight and open list alone on composing %s",
+  async (key) => {
+    const held = holdSuggestions("al", films());
+    const user = userEvent.setup();
+    renderField();
+    const input = searchField();
+    try {
+      await user.type(input, "al");
+      await held.requested;
+      held.release();
+      const list = await expectOpen();
+      await user.keyboard("{ArrowDown}");
+      const event = keyDown(input, key, true);
+      expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
+      expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");
+      expectHighlight(list, firstTitle);
+      expect(event.defaultPrevented).toBe(false);
+      expect(input).toHaveFocus();
+      expect(await expectOpen()).toBe(list);
+    } finally {
+      held.release();
+    }
+  },
+);

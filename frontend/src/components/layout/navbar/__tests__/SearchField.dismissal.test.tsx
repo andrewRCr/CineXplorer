@@ -1,10 +1,4 @@
-import {
-  act,
-  createEvent,
-  fireEvent,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, createEvent, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
@@ -14,12 +8,14 @@ import {
   deliverSuggestions,
   elsewhere,
   expectClosed,
+  expectHighlight,
   expectOpen,
   holdSuggestions,
   keyDown,
   renderField,
   searchButton,
   searchField,
+  suggestionRow,
 } from "./SearchField.helpers";
 
 beforeEach(clearBrowserAuth);
@@ -135,8 +131,9 @@ it("keeps the open list and field focus on a press in the list", async () => {
     await held.requested;
     held.release();
     const list = await expectOpen();
-    const press = createEvent.pointerDown(within(list).getByRole("option"));
-    fireEvent(within(list).getByRole("option"), press);
+    const row = suggestionRow(list, "Alien 1979");
+    const press = createEvent.pointerDown(row);
+    fireEvent(row, press);
     expect(press.defaultPrevented).toBe(true);
     expect(input).toHaveFocus();
     await expectOpen();
@@ -189,7 +186,7 @@ it.each([
         expectClosed();
       }
       expect(keyDown(input, key, true).defaultPrevented).toBe(false);
-      if (open) await expectOpen();
+      if (open) expectHighlight(await expectOpen());
       else expectClosed();
       expect(screen.getByLabelText("Location")).toHaveTextContent(/^\/$/);
       expect(screen.getByLabelText("Submissions")).toHaveTextContent("0");

@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { expect } from "vitest";
 import { http, HttpResponse } from "msw/http";
+import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 import SearchField from "@/components/layout/navbar/SearchField";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { movieSuggestionsQuery } from "@/lib/queries";
@@ -35,6 +36,11 @@ function Example({ autoFocus = false }) {
         {location.search}
       </output>
       <output aria-label="Submissions">{submitted}</output>
+      {location.pathname.startsWith("/movie/") && (
+        <BackToCollectionLink
+          searchParams={new URLSearchParams(location.search)}
+        />
+      )}
       <button>Elsewhere</button>
     </>
   );
@@ -130,4 +136,20 @@ export function keyDown(input: HTMLElement, key: string, isComposing = false) {
   const event = createEvent.keyDown(input, { key, isComposing });
   fireEvent(input, event);
   return event;
+}
+
+export const suggestionRows = (list: HTMLElement) =>
+  within(list).getAllByRole("option");
+
+export const suggestionRow = (list: HTMLElement, name: string) =>
+  within(list).getByRole("option", { name });
+
+export function expectHighlight(list: HTMLElement, title?: string) {
+  const selected = within(list).queryAllByRole("option", { selected: true });
+  if (title === undefined) {
+    expect(selected).toHaveLength(0);
+  } else {
+    expect(selected).toHaveLength(1);
+    expect(selected[0]).toHaveTextContent(title);
+  }
 }

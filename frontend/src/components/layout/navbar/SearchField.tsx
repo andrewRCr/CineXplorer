@@ -1,4 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   Box,
   Input,
@@ -7,10 +13,12 @@ import {
   chakra,
 } from "@chakra-ui/react";
 import { FiSearch } from "react-icons/fi";
-import { useNavigate } from "react-router";
+import { generatePath, useNavigate } from "react-router";
 import { MovieSuggestionRow } from "@/components/movie/MovieSuggestionRow";
-import { ROUTES } from "@/constants/routes";
+import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
+
+type Suggestion = number | "search";
 
 interface SearchFieldProps {
   onSubmit?: () => void;
@@ -20,8 +28,19 @@ interface SearchFieldProps {
 export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
   const [query, setQuery] = useState("");
   const [wantsSuggestions, setWantsSuggestions] = useState(false);
+  const [highlight, setHighlight] = useState<Suggestion | null>(null);
   const { items } = useMovieSuggestions(query);
   const open = wantsSuggestions && items.length > 0;
+  const trimmed = query.trim();
+  const suggestions: Suggestion[] = [
+    ...items.map((film) => film.tmdbId),
+    "search",
+  ];
+  const highlightedIndex =
+    highlight === null ? -1 : suggestions.indexOf(highlight);
+  if (highlight !== null && (!open || highlightedIndex === -1)) {
+    setHighlight(null);
+  }
   const inputId = useId();
   const listId = `${inputId}-suggestions`;
   const formRef = useRef<HTMLFormElement>(null);
@@ -54,6 +73,30 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
     };
   }, [open, wantsSuggestions]);
 
+  function choose(suggestion: Suggestion) {
+    if (!trimmed) return;
+    setWantsSuggestions(false);
+    const encodedQuery = encodeURIComponent(trimmed);
+    if (suggestion === "search") {
+      void navigate(`${ROUTES.SEARCH_RESULTS}?query=${encodedQuery}`);
+    } else {
+      setQuery("");
+      const path = generatePath(ROUTES.MOVIE_DETAIL, {
+        id: String(suggestion),
+      });
+      void navigate(
+        `${path}?from=${PAGINATED_SOURCES.SEARCH}&query=${encodedQuery}`,
+      );
+    }
+    onSubmit?.();
+  }
+
+  function highlightOnMouseMove(suggestion: Suggestion) {
+    return (event: ReactPointerEvent) => {
+      if (event.pointerType === "mouse") setHighlight(suggestion);
+    };
+  }
+
   return (
     <chakra.form
       ref={formRef}
@@ -70,13 +113,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       bg="transparent"
       onSubmit={(event) => {
         event.preventDefault();
-        const trimmed = query.trim();
-        if (!trimmed) return;
-        setWantsSuggestions(false);
-        void navigate(
-          `${ROUTES.SEARCH_RESULTS}?query=${encodeURIComponent(trimmed)}`,
-        );
-        onSubmit?.();
+        choose("search");
       }}
       css={{
         "&:hover:not(:has(input:focus-visible))": {
@@ -103,6 +140,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
+          setHighlight(null);
           setWantsSuggestions(true);
         }}
         onBlur={(event) => {
@@ -110,16 +148,27 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
-          if (event.key === "Escape") {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            choose(highlight ?? "search");
+          } else if (event.key === "Escape") {
             if (open) event.preventDefault();
             setWantsSuggestions(false);
-          }
-          if (
+          } else if (
             items.length > 0 &&
             (event.key === "ArrowDown" || event.key === "ArrowUp")
           ) {
             event.preventDefault();
             setWantsSuggestions(true);
+            const down = event.key === "ArrowDown";
+            const next =
+              highlightedIndex < 0
+                ? down
+                  ? 0
+                  : suggestions.length - 1
+                : (highlightedIndex + (down ? 1 : -1) + suggestions.length) %
+                  suggestions.length;
+            setHighlight(suggestions[next] ?? null);
           }
         }}
         placeholder="Search films"
@@ -137,10 +186,10 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         size="sm"
         variant="ghost"
         aria-label="Search"
-        disabled={!query.trim()}
+        disabled={!trimmed}
         bg="transparent"
         border="none"
-        color={query.trim() ? "foreground" : "on-muted"}
+        color={trimmed ? "foreground" : "on-muted"}
       >
         <FiSearch />
       </IconButton>
@@ -149,12 +198,27 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
           id={listId}
           role="listbox"
           onPointerDown={(event) => event.preventDefault()}
+          onPointerLeave={() => setHighlight(null)}
         >
           {items.map((film) => (
-            <Box key={film.tmdbId} role="option" aria-selected={false}>
+            <Box
+              key={film.tmdbId}
+              role="option"
+              aria-selected={highlight === film.tmdbId}
+              onPointerMove={highlightOnMouseMove(film.tmdbId)}
+              onClick={() => choose(film.tmdbId)}
+            >
               <MovieSuggestionRow film={film} />
             </Box>
           ))}
+          <Box
+            role="option"
+            aria-selected={highlight === "search"}
+            onPointerMove={highlightOnMouseMove("search")}
+            onClick={() => choose("search")}
+          >
+            {`Search for "${trimmed}"`}
+          </Box>
         </Box>
       )}
     </chakra.form>

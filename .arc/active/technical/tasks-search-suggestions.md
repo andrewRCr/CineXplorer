@@ -356,12 +356,12 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - The three specs passed (27 tests) on the second try; the first stopped before any test, when the runner's
           stack couldn't resolve its database host
 
-- [ ] **3.3 Keys, mouse and touch highlight a row, and choose it — D9**
+- [x] **3.3 Keys, mouse and touch highlight a row, and choose it — D9**
 
     **Goal:** A visitor can pick a film or the results with keys, mouse or touch, and the field keeps its caret and
     its focus throughout.
 
-    - [ ] **3.3.a Write the tests in `SearchField.test.tsx`**
+    - [x] **3.3.a Write the tests in `SearchField.test.tsx`**
         - Test: rows are the hook's films in order, then "Search for "{text}"" with the trimmed text
         - Test: focus stays in the field and the caret, mid-text, doesn't move when the list opens, closes or fills;
           Home and End work as in any field
@@ -378,13 +378,25 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           encoded text; the last row searches and a wide bar keeps its text; both call `onSubmit`
         - Test: while text is being composed, with the list open, the arrows move no highlight and Enter chooses nothing
         - Expect tests to FAIL initially
+        - In `SearchField.test.tsx`, `SearchField.highlight.test.tsx` and `SearchField.choosing.test.tsx` (284, 244
+          and 129 lines), with the shared helpers rendering the real "Back to Results" link. The highlight is read
+          from `aria-selected`. They failed first on the missing rows, highlight and choosing, and against each wrong
+          implementation the brief named (the last row missing or untrimmed, films reordered, focus or caret moved,
+          Home or End taken, a row highlighted on opening, wrong first rows, no wrap or a skipped edge, highlighting on
+          `pointerover`, `pointerenter`, touch or pen, the highlight kept by place or after typing, leaving or its
+          film leaving, Enter always or never a film, a press blurring the field, the text raw, unencoded or without
+          `from=search`, the field kept, `onSubmit` skipped, a late answer reopening, composing keys acting), restored
+          after
 
-    - [ ] **3.3.b Implement the highlight, keys and choosing**
+    - [x] **3.3.b Implement the highlight, keys and choosing**
         - Key the highlight by the film, not its place, so it follows; ignore a `pointermove` whose `pointerType` isn't
           `mouse`
         - The "Back to Results" link reads `from=search` and `query`, so check it returns to `/search?query=…`
+        - The highlight is kept by TMDB ID, and the last row has a key of its own
 
-    - [ ] **3.3.c Run the tests - should now PASS**
+    - [x] **3.3.c Run the tests - should now PASS**
+        - The four `SearchField` files (62 tests), the related runs, lint and type-check passed. React logged `act`
+          warnings as suggestions arrived, in the earlier dismissal cases too; no assertion depends on them
 
 - [ ] **3.4 The phone bar and the sign-in pages use the list — D9**
 

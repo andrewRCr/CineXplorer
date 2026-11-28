@@ -10,6 +10,7 @@ import {
   aliens,
   deliverSuggestions,
   expectClosed,
+  expectHighlight,
   expectOpen,
   holdSuggestions,
   keyDown,
@@ -82,30 +83,72 @@ it("marks the wrapper only while its input has keyboard focus", async () => {
   expectResolvedColor(button, "outline-color", "var(--chakra-colors-ring)");
 });
 
-it("opens once the first films arrive, in order, without moving focus or the caret", async () => {
-  const held = holdSuggestions("al", HttpResponse.json([alien, aliens]));
+it("shows films in answer order followed by the trimmed search text", async () => {
+  const held = holdSuggestions("al", HttpResponse.json([aliens, alien]));
   const user = userEvent.setup();
-  const client = renderField();
-  const input = searchField();
+  renderField();
   try {
-    await user.type(input, "al");
+    await user.type(searchField(), "  al  ");
     await held.requested;
-    expectClosed();
-    input.setSelectionRange(1, 1);
-    await deliverSuggestions(client, "al", held);
-    const list = await expectOpen();
-    const rows = within(list).getAllByRole("option");
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent("Aliens 1986");
-    expect(within(list).getAllByRole("presentation")[0]).toHaveAttribute(
+    held.release();
+    const list = await expectOpen("Aliens 1986");
+    expectHighlight(list);
+    expect(
+      within(list)
+        .getAllByRole("option")
+        .map((row) => row.textContent),
+    ).toEqual(["Aliens 1986", "Alien 1979", 'Search for "al"']);
+    expect(within(list).getAllByRole("presentation")[1]).toHaveAttribute(
       "src",
       "https://image.tmdb.org/t/p/w92/alien.jpg",
     );
-    expect(input).toHaveFocus();
-    expect(input.selectionStart).toBe(1);
-    expect(input.selectionEnd).toBe(1);
   } finally {
     held.release();
+  }
+});
+
+it("preserves field focus and a mid-text caret on open, close and new films", async () => {
+  const first = holdSuggestions("al");
+  const next = holdSuggestions("ali", HttpResponse.json([aliens]));
+  const user = userEvent.setup();
+  const client = renderField();
+  const input = searchField();
+  const expectCaret = (position: number) => {
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(position);
+    expect(input.selectionEnd).toBe(position);
+  };
+  try {
+    await user.type(input, "al");
+    await first.requested;
+    expectClosed();
+    input.setSelectionRange(1, 1);
+    await deliverSuggestions(client, "al", first);
+    await expectOpen();
+    expectCaret(1);
+    await user.keyboard("{Escape}");
+    expectClosed();
+    expectCaret(1);
+    await user.keyboard("{ArrowDown}");
+    await expectOpen();
+    expectCaret(1);
+    expect(keyDown(input, "Home").defaultPrevented).toBe(false);
+    await user.keyboard("{Home}");
+    expectCaret(0);
+    expect(keyDown(input, "End").defaultPrevented).toBe(false);
+    await user.keyboard("{End}");
+    expectCaret(2);
+
+    await user.keyboard("i");
+    await next.requested;
+    await expectOpen();
+    input.setSelectionRange(1, 1);
+    await deliverSuggestions(client, "ali", next);
+    await expectOpen("Aliens 1986");
+    expectCaret(1);
+  } finally {
+    first.release();
+    next.release();
   }
 });
 
@@ -129,29 +172,6 @@ it.each(["focus", "click"])(
       else await user.click(input);
       expect(input).toHaveFocus();
       expectClosed();
-    } finally {
-      held.release();
-    }
-  },
-);
-
-it.each(["ArrowDown", "ArrowUp"])(
-  "%s opens with films and leaves the field focused",
-  async (key) => {
-    const held = holdSuggestions("al");
-    const user = userEvent.setup();
-    renderField();
-    const input = searchField();
-    try {
-      await user.type(input, "al");
-      await held.requested;
-      held.release();
-      await expectOpen();
-      await user.keyboard("{Escape}");
-      expectClosed();
-      expect(keyDown(input, key).defaultPrevented).toBe(true);
-      await expectOpen();
-      expect(input).toHaveFocus();
     } finally {
       held.release();
     }

@@ -1,5 +1,13 @@
 import { Card, Image, Box, Text, Icon } from "@chakra-ui/react";
-import { useState, useRef, useEffect, memo, useMemo, useCallback } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  memo,
+  useMemo,
+  useCallback,
+  type ReactNode,
+} from "react";
 import { Link, useSearchParams } from "react-router";
 import { type MovieListItem } from "@/types/movie";
 import { MovieCardActions } from "./MovieCardActions";
@@ -37,6 +45,7 @@ interface MovieCardProps {
   showControls?: boolean;
   posterLoading?: "eager" | "lazy";
   draggable?: boolean;
+  posterControl?: ReactNode;
 }
 
 const MovieCard = ({
@@ -46,6 +55,7 @@ const MovieCard = ({
   showControls = true,
   posterLoading,
   draggable,
+  posterControl,
 }: MovieCardProps) => {
   // ==========================================================================
   // State & Hooks
@@ -204,6 +214,11 @@ const MovieCard = ({
               </Box>
             </Box>
           </Link>
+          {posterControl && (
+            <Box position="absolute" top="2" insetInlineStart="2">
+              {posterControl}
+            </Box>
+          )}
           {showControls && (
             <MovieCardActions movie={movie} state={state} save={save} />
           )}
@@ -373,7 +388,8 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.source === nextProps.source &&
     prevProps.query === nextProps.query &&
     prevProps.posterLoading === nextProps.posterLoading &&
-    prevProps.draggable === nextProps.draggable
+    prevProps.draggable === nextProps.draggable &&
+    prevProps.posterControl === nextProps.posterControl
   );
 });
 

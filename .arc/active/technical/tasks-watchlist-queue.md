@@ -460,20 +460,30 @@ in Chromium and in WebKit.
           `card-layout.spec.ts` (also 2.1's, unrun then), `library.spec.ts` and `phone-width.spec.ts` passed; the last
           ran on a second try, its first stack failing the database name lookup on desktop-wsl before any spec
 
-- [ ] **3.3 A number moves a film — R31**
+- [x] **3.3 A number moves a film — R31**
 
     **Goal:** Typing a place moves the film there, and a slip is put back without a save.
 
-    - [ ] **3.3.a Write the number field's tests**
-        - Test: Enter and leaving the field each move; past the end is last; Escape restores; empty, zero, a negative, a
-          fraction and a word restore with no request; the number in view unchanged sends none
-        - Test: Enter scrolls the row, not the page, to the film; leaving the field scrolls neither
-        - Test: it is named "Place of {title} in Next Up", and shows the film's number again after a read
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Write the number field's tests**
+        - `WatchlistPlace.test.tsx`, 13 cases through the Watchlist page: Enter and leaving each move; past the end is
+          last; Escape, empty, zero, a negative, a fraction, a word and an unchanged number restore with no request;
+          Enter scrolls the row and not the page, with and without reduced motion; leaving scrolls neither; no second
+          move on leaving after Enter; the name "Place of {title} in Next Up", and the number from the read after a
+          refused move
+        - Seen failing before the code (13 cases); the "doesn't happen" cases failed against narrow breaks (a page
+          scroll added, a reveal on leaving, a replayed Enter, a save of a slip or an unchanged number), restored after
 
-    - [ ] **3.3.b Build the field and put it on the row's cards, then run the tests - should now PASS**
-        - One component for the row, Arrange, the grid and the picker. After Enter moves a film, leaving the field
-          isn't a second move
+    - [x] **3.3.b Build the field and put it on the row's cards, then run the tests - should now PASS**
+        - `MoviePlaceInput` (`components/movie/library/`): `title`, `listName`, `position` (or `null`),
+          `maxPosition` and `onPlace(position, trigger)`; Chakra's `Input` with the `outline` recipe and semantic
+          tokens, 44 by 36px. It saves a changed whole number of at least 1, clamped to the end; Enter clears the
+          draft, so leaving isn't a second move
+        - `MovieCard` gains a `posterControl` slot at the poster's top corner. `OrderedMovieRow` places the field on
+          Next Up's cards (`editNextUpPlaces`, the Watchlist's row) through `useListMove`; after an Enter the row
+          reveals the film with `usePosterScroll`'s new `reveal`, smooth or instant under reduced motion. Snap areas
+          sit on index-keyed boxes, so the browser doesn't follow a moved card when the field loses focus
+        - The whole frontend suite: 3,712 passed. ESLint, Prettier and the type-check clean. Browser specs, Chromium:
+          `card-layout.spec.ts` and `library.spec.ts` passed
 
 - [ ] **3.4 A drag moves a film — R36**
 

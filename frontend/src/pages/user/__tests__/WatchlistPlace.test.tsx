@@ -1,0 +1,294 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
+import { beforeEach, expect, it, vi } from "vitest";
+import { apiBaseUrl } from "@/config/baseUrls";
+import Watchlist from "@/pages/user/Watchlist";
+import {
+  prepareLibrary,
+  renderLibrary,
+  storedFilm,
+} from "@tests/helpers/library";
+import { mockViewport } from "@tests/helpers/viewport";
+import { gate } from "@tests/helpers/web-locks";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
+import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
+
+const url = `${apiBaseUrl}/user-movie-data`;
+const place = (id: number) => ({ name: `Place of Film ${id} in Next Up` });
+const moveTo = (position: number) => ({
+  id: 1,
+  body: { list: "next_up", position },
+});
+
+beforeEach(prepareLibrary);
+
+function answerLibrary({
+  beforeMove,
+  refuseMove = false,
+}: {
+  beforeMove?: Promise<void>;
+  refuseMove?: boolean;
+} = {}) {
+  const ranked = Array.from({ length: 8 }, (_, index) => {
+    const movie = storedFilm(index + 1);
+    movie.user_movie_data = createMockUserMovieData({
+      ...movie.user_movie_data,
+      user_next_up: true,
+    });
+    return movie;
+  });
+  const byDateAdded = [storedFilm(9), ...ranked.slice().reverse()];
+  const writes: { id: number; body: unknown }[] = [];
+  const reads = { placed: 0 };
+  server.use(
+    http.get(`${url}/movies`, ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      if (params.get("sort") === "place" && params.get("next_up") === "true") {
+        reads.placed++;
+        return libraryMoviesResponse(request, ranked);
+      }
+      return libraryMoviesResponse(request, byDateAdded);
+    }),
+    http.put(`${url}/:id/place`, async ({ params, request }) => {
+      const id = Number(params.id);
+      const body: unknown = await request.json();
+      writes.push({ id, body });
+      await beforeMove;
+      if (refuseMove)
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+      if (
+        typeof body !== "object" ||
+        !body ||
+        !("list" in body) ||
+        body.list !== "next_up" ||
+        !("position" in body) ||
+        typeof body.position !== "number" ||
+        !Number.isInteger(body.position) ||
+        body.position < 1
+      )
+        return HttpResponse.json({ detail: "Invalid place" }, { status: 422 });
+      const index = ranked.findIndex((movie) => movie.tmdb_id === id);
+      const movie = ranked[index];
+      if (!movie)
+        return HttpResponse.json({ detail: "Film has left" }, { status: 409 });
+      ranked.splice(index, 1);
+      ranked.splice(body.position - 1, 0, movie);
+      return HttpResponse.json(movie.user_movie_data);
+    }),
+  );
+  return { reads, writes };
+}
+
+function supplyRowGeometry(reducedMotion: boolean) {
+  const width = reducedMotion ? 360 : 720;
+  const fullWidth = reducedMotion ? 1278 : (8 * 736) / 3 - 16;
+  mockViewport(reducedMotion ? 390 : 768, 800);
+  const media = vi.mocked(window.matchMedia).getMockImplementation();
+  if (!media) throw new Error("Viewport media mock is missing");
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const result = media(query);
+    return query === "(prefers-reduced-motion: reduce)"
+      ? { ...result, matches: reducedMotion }
+      : result;
+  });
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
+    fullWidth,
+  );
+  const rowScroll = vi
+    .spyOn(HTMLElement.prototype, "scrollTo")
+    .mockImplementation(function (
+      this: HTMLElement,
+      options: ScrollToOptions | number = {},
+    ) {
+      if (typeof options === "object") {
+        this.scrollLeft = Math.min(options.left ?? 0, fullWidth - width);
+      }
+      fireEvent.scroll(this);
+    });
+  const pageScroll = vi.spyOn(window, "scrollTo");
+  const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+  return { end: fullWidth - width, rowScroll, pageScroll, scrollIntoView };
+}
+
+async function edit(
+  user: ReturnType<typeof userEvent.setup>,
+  field: HTMLElement,
+  value: string,
+) {
+  await user.clear(field);
+  if (value) await user.type(field, value);
+}
+
+function renderWatchlist() {
+  renderLibrary(
+    <>
+      <Watchlist />
+      <button>After Watchlist</button>
+    </>,
+  );
+}
+
+async function waitForPool() {
+  const pool = await screen.findByRole("grid", { name: "Films" });
+  await within(pool).findByRole("article", { name: "Film 9" });
+  return pool;
+}
+
+it("names each place for its film and list after the read", async () => {
+  answerLibrary();
+  renderWatchlist();
+  const pool = await waitForPool();
+  const first = await screen.findByRole("textbox", place(1));
+  expect(first).toHaveValue("1");
+  expect(
+    within(screen.getByRole("article", { name: "Film 8" })).getByRole(
+      "textbox",
+      place(8),
+    ),
+  ).toHaveValue("8");
+  expect(within(pool).queryByRole("textbox", place(9))).not.toBeInTheDocument();
+});
+
+it.each([
+  { motion: "with motion", reduced: false, behavior: "smooth" },
+  { motion: "with reduced motion", reduced: true, behavior: "auto" },
+])(
+  "moves on Enter and scrolls only the row $motion",
+  async ({ reduced, behavior }) => {
+    const response = gate();
+    const { reads, writes } = answerLibrary({ beforeMove: response.wait });
+    const { end, rowScroll, pageScroll, scrollIntoView } =
+      supplyRowGeometry(reduced);
+    try {
+      renderWatchlist();
+      const field = await screen.findByRole("textbox", place(1));
+      const row = screen.getByRole("region", { name: "Next Up" });
+      const list = within(row).getByRole("list");
+      const user = userEvent.setup();
+      await edit(user, field, "8");
+      await waitForPool();
+      pageScroll.mockClear();
+      await user.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(
+          within(list).getAllByRole("article").at(-1),
+        ).toHaveAccessibleName("Film 1");
+        expect(list.scrollLeft).toBeCloseTo(end);
+      });
+      expect(rowScroll).toHaveBeenLastCalledWith(
+        expect.objectContaining({ behavior }),
+      );
+      expect(field).toHaveFocus();
+      expect(reads.placed).toBe(1);
+      response.release();
+      await waitFor(() => expect(reads.placed).toBe(2));
+      expect(writes).toEqual([moveTo(8)]);
+      expect(pageScroll).not.toHaveBeenCalled();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      response.release();
+    }
+  },
+);
+
+it("moves past the end to last on blur and leaves focus and scroll where they are", async () => {
+  const { reads, writes } = answerLibrary();
+  const { rowScroll, pageScroll, scrollIntoView } = supplyRowGeometry(false);
+  renderWatchlist();
+  const field = await screen.findByRole("textbox", place(1));
+  const next = screen.getByRole("button", { name: "After Watchlist" });
+  const user = userEvent.setup();
+  await edit(user, field, "1000");
+  await waitForPool();
+  pageScroll.mockClear();
+  await user.click(next);
+  await waitFor(() => expect(reads.placed).toBe(2));
+  const row = screen.getByRole("region", { name: "Next Up" });
+  expect(within(row).getAllByRole("article").at(-1)).toHaveAccessibleName(
+    "Film 1",
+  );
+  expect(field).toHaveValue("8");
+  expect(next).toHaveFocus();
+  expect(writes).toEqual([moveTo(8)]);
+  expect(rowScroll).not.toHaveBeenCalled();
+  expect(pageScroll).not.toHaveBeenCalled();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+it("shows the film's place from the read after a refused move", async () => {
+  const response = gate();
+  const { writes } = answerLibrary({
+    beforeMove: response.wait,
+    refuseMove: true,
+  });
+  try {
+    renderWatchlist();
+    const field = await screen.findByRole("textbox", place(1));
+    const user = userEvent.setup();
+    await edit(user, field, "3");
+    await user.keyboard("{Enter}");
+    const displaced = screen.getByRole("textbox", place(2));
+    await waitFor(() => expect(displaced).toHaveValue("1"));
+    expect(field).toHaveValue("3");
+    response.release();
+    await waitFor(() => expect(field).toHaveValue("1"));
+    expect(displaced).toHaveValue("2");
+    expect(writes).toEqual([moveTo(3)]);
+  } finally {
+    response.release();
+  }
+});
+
+it("makes no second move when the field loses focus after Enter", async () => {
+  const response = gate();
+  const { reads, writes } = answerLibrary({ beforeMove: response.wait });
+  try {
+    renderWatchlist();
+    const field = await screen.findByRole("textbox", place(1));
+    const user = userEvent.setup();
+    await edit(user, field, "3");
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(writes).toEqual([moveTo(3)]));
+    const next = screen.getByRole("button", { name: "After Watchlist" });
+    await user.click(next);
+    expect(next).toHaveFocus();
+    response.release();
+    // The list is read after all moves for it have settled.
+    await waitFor(() => expect(reads.placed).toBe(2));
+    expect(field).toHaveValue("3");
+    expect(writes).toEqual([moveTo(3)]);
+  } finally {
+    response.release();
+  }
+});
+
+it.each([
+  { label: "an empty field", value: "", key: "{Enter}" },
+  { label: "zero", value: "0", key: "{Enter}" },
+  { label: "a negative", value: "-2", key: "{Enter}" },
+  { label: "a fraction", value: "2.5", key: "{Enter}" },
+  { label: "a word", value: "last", key: "{Enter}" },
+  { label: "an unchanged place", value: "1", key: "{Enter}" },
+  { label: "a draft canceled with Escape", value: "3", key: "{Escape}" },
+])("restores $label without saving", async ({ value, key }) => {
+  const { reads, writes } = answerLibrary();
+  renderWatchlist();
+  const field = await screen.findByRole("textbox", place(1));
+  const user = userEvent.setup();
+  await edit(user, field, value);
+  await user.keyboard(key);
+  expect(field).toHaveValue("1");
+  const next = screen.getByRole("button", { name: "After Watchlist" });
+  await user.click(next);
+  expect(next).toHaveFocus();
+
+  // A valid move for the same film must pass through its queue before the read.
+  await edit(user, field, "3");
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(reads.placed).toBeGreaterThan(1));
+  await waitFor(() => expect(writes).toContainEqual(moveTo(3)));
+  expect(writes).toEqual([moveTo(3)]);
+});

@@ -1,6 +1,15 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { posterRowLayout } from "./posterRowLayout";
 
+function scrollRow(element: HTMLUListElement, left: number) {
+    element.scrollTo({
+        left,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+    });
+}
+
 /** Keep native scrolling aligned to whole cards as the viewport and films change. */
 export function usePosterScroll(
     columnLayout: typeof posterRowLayout = posterRowLayout,
@@ -77,18 +86,25 @@ export function usePosterScroll(
             last,
             Math.max(0, first + direction * current.count),
         );
-        element.scrollTo({
-            left: target * current.stride,
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                .matches
-                ? "auto"
-                : "smooth",
-        });
+        scrollRow(element, target * current.stride);
     };
+    const reveal = useCallback((index: number) => {
+        const element = list.current;
+        const current = layout.current;
+        if (!element || !current) return;
+        const left = index * current.stride;
+        if (
+            left >= element.scrollLeft &&
+            left + current.cardWidth <= element.scrollLeft + element.clientWidth
+        )
+            return;
+        scrollRow(element, left);
+    }, []);
     return {
         ref,
         count,
         ...edges,
+        reveal,
         previous: () => scroll(-1),
         next: () => scroll(1),
     };

@@ -14,7 +14,12 @@ function WatchlistNextUp() {
   if (!films.length) return null;
   return (
     <>
-      <OrderedMovieRow title="Next Up" films={films} source="watchlist" />
+      <OrderedMovieRow
+        title="Next Up"
+        films={films}
+        source="watchlist"
+        editNextUpPlaces
+      />
       <Separator my={4} borderColor="border-subtle-01" />
     </>
   );

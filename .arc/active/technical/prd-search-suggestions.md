@@ -164,12 +164,15 @@ two-character minimum, the pause, the key, the request and the comparison below.
   is cancelled when the new one begins, unless the other field still needs it. A text read in the last five minutes is
   answered from the browser (`queryClient`'s `staleTime`).
 - **What it returns:** `items` (`MoviePickerItem[]`, the year as text), `isSearching`, `isError` for any failed read,
-  and `isLimited` when the failure was 429. The two flags describe the field's own reads: a failure another field's
-  read receives for the same text clears this field's films at once, but reaches its flags only through its own read.
+  and `isLimited` when the failure was 429. The flags describe the latest completed read of the text the field
+  follows (below), whichever field made it, once that is the text typed; during a pause on another text they are off.
+  While a read of the followed text is pending, the field is searching, which the picker shows first, whatever the
+  flags say.
 - **Kept films.** Until the current text's own films arrive, the pause included, `items` holds the films of the last
   text the field had an answer for, but only if one of the two texts begins with the other. Otherwise it is empty. Today
-  they are kept whatever the text, so films of an unrelated earlier search come back. A field's films come from its
-  own reads: an answer another field receives for the same text shows here when this field's own pause ends.
+  they are kept whatever the text, so films of an unrelated earlier search come back. A field follows the text it last
+  asked for until its next pause ends, so a newer answer for that text, from any field's read, becomes its kept
+  answer. An answer for another text, the one just typed included, shows when the field's own pause ends.
 - **A text whose read failed has none,** even if an older answer for it is held, until a read of it succeeds. The
   failure is the text's latest completed read, which every field shares, a reopened picker included, for as long as
   the browser keeps that read (30 minutes after its last use). After that the text is read afresh, and films a field
@@ -534,3 +537,8 @@ None.
   open, one cause each time. A field's films come from its own reads, so another field's answer shows when this
   field's pause ends; a text's failure is its latest completed read, shared by every field while the browser keeps it;
   and the flags describe the field's own reads. No success criterion changes. _ADR:_ ADR-053.
+- **2026-11-27,** during Phase 2's code review, on the Owner's approval: D6 describes another field's reads as the
+  hook meets them, in place of "own reads", which one field can't enforce on a cache it shares: a field follows the
+  text it last asked for until its next pause ends, and that text's latest read, from any field, gives its films and
+  its flags. A failure of the typed text still hides its films at once. No mechanism or success criterion changes.
+  _ADR:_ ADR-053.

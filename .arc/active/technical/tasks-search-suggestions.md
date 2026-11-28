@@ -203,8 +203,9 @@ from `GET /movies/suggestions`.
           still observes it
         - It keeps the last answer with its text, and returns those films for a related text unless the current
           text's read failed. Whether a text has failed comes from its latest completed read in the shared query
-          cache (watched with `useSyncExternalStore`), so every field and a reopened picker agree; a field's films
-          come from its own reads. A read waiting for the network counts as searching
+          cache (watched with `useSyncExternalStore`), so every field and a reopened picker agree. Until its next pause
+          ends a field follows the text it last asked for, whichever field reads it. A read waiting for the network
+          counts as searching
         - `movieSuggestionsQuery` is keyed `["movies", "suggestions", text]`, with `retry: false` and the toast
           opt-out; `getMovieSuggestions` in `movieService.ts` reads through `apiClient`, renewal on; the year maps to
           text

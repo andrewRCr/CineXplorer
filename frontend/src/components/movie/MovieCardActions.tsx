@@ -204,13 +204,15 @@ export function MovieCardActions({
       left="50%"
       transform="translateX(-50%)"
       gap="1"
+      bg="popover"
+      borderRadius="md"
       opacity="0"
       _groupHover={{ opacity: 1 }}
       _focusWithin={{ opacity: 1 }}
       _groupFocusWithin={listAction ? { opacity: 1 } : undefined}
     >
       {listAction && (
-        <HStack gap="1" bg="popover" borderRadius="md">
+        <HStack gap="1">
           {listControl?.kind === "join-next-up" && (
             <MoviePlaceInput
               title={movie.title}
@@ -234,7 +236,7 @@ export function MovieCardActions({
           </Tooltip>
         </HStack>
       )}
-      <HStack gap="1.5" bg="popover" borderRadius="md">
+      <HStack gap="1.5">
         {actions.map(({ name, field, icon }) => (
           <Tooltip
             key={name}

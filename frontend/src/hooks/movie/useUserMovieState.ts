@@ -20,7 +20,7 @@ import {
 import { libraryKey } from "@/lib/queries";
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
-import { saveFeedback } from "./saveFeedback";
+import { saveFeedback, undoFeedback } from "./saveFeedback";
 
 import {
     movieWriteKey,
@@ -58,57 +58,63 @@ export const saveMutationOptions = (
         onSuccess: (record, variables, change, { client }) => {
             if (change !== getChangeCount()) return;
             void client.invalidateQueries({ queryKey: libraryKey });
-            const feedback = saveFeedback(
-                variables.shown,
+            if (variables.silent) return;
+            if (variables.undo) {
+                const feedback = undoFeedback(record);
+                if (feedback)
+                    toaster.success({ id: createSaveToastId(), ...feedback });
+                return;
+            }
+            const { shouldToast, undo, ...feedback } = saveFeedback(
+                record.before,
                 record,
                 variables.changes,
             );
-            const watchlistChanged =
-                variables.shown.user_on_watchlist !== record.user_on_watchlist;
-            if (
-                !variables.silent &&
-                (variables.undo ? watchlistChanged : feedback.shouldToast)
-            ) {
-                toaster.success({
-                    id: createSaveToastId(),
-                    action:
-                        variables.undo || !feedback.undo
-                            ? undefined
-                            : {
-                                  label: "Undo",
-                                  onClick: () => {
-                                      if (change !== getChangeCount()) return;
-                                      const observer = new MutationObserver(
-                                          client,
-                                          saveMutationOptions(tmdbId),
-                                      );
-                                      void observer
-                                          .mutate({
-                                              changes: feedback.undo ?? {},
-                                              shown: record,
-                                              kind: "save",
-                                              undo: true,
-                                              change,
-                                          })
-                                          .catch(() => {});
-                                  },
-                              },
-                    title: variables.undo
-                        ? record.user_on_watchlist
-                            ? "Added to watchlist"
-                            : "Removed from watchlist"
-                        : feedback.title,
-                    description: variables.undo
-                        ? undefined
-                        : feedback.description,
-                });
-            }
+            if (!shouldToast) return;
+            toaster.success({
+                id: createSaveToastId(),
+                ...feedback,
+                action: undo
+                    ? {
+                          label: "Undo",
+                          onClick: () => {
+                              if (change !== getChangeCount()) return;
+                              const observer = new MutationObserver(
+                                  client,
+                                  saveMutationOptions(tmdbId),
+                              );
+                              void observer
+                                  .mutate({
+                                      changes: undo,
+                                      kind: "save",
+                                      undo: true,
+                                      change,
+                                  })
+                                  .catch(() => {});
+                          },
+                      }
+                    : undefined,
+            });
         },
         onError: (error, variables, change) => {
             if (change !== getChangeCount()) return;
+            const conflict = getErrorStatus(error) === 409;
+            const message = getErrorMessage(error);
+            const fullList = conflict
+                ? ["Next Up", "Favorites"].find((name) =>
+                      message.startsWith(`${name} holds up to `),
+                  )
+                : undefined;
+            if (fullList) {
+                toaster.error({
+                    id: createSaveToastId(),
+                    title: `Couldn't add to ${fullList}`,
+                    description: message,
+                });
+                return;
+            }
             const refusedUnmark =
-                variables.changes.user_watched === false &&
-                getErrorStatus(error) === 409;
+                conflict && variables.changes.user_watched === false;
             toaster.error({
                 id: createSaveToastId(),
                 title: refusedUnmark
@@ -116,9 +122,7 @@ export const saveMutationOptions = (
                     : "user_on_watchlist" in variables.changes
                       ? "Failed to update watchlist"
                       : "Failed to save changes",
-                description: refusedUnmark
-                    ? getErrorMessage(error)
-                    : "Please try again.",
+                description: refusedUnmark ? message : "Please try again.",
             });
         },
     });
@@ -166,7 +170,6 @@ export function useUserMovieState(
                 mutation.mutate({
                     kind: "save",
                     changes,
-                    shown: state,
                     change: getChangeCount(),
                 });
         },

@@ -18,11 +18,12 @@ import type { EntryDialogOptions } from "@/contexts/EntryDialogContext";
 import type {
   UserMovieDataPatchSchema,
   UserMovieDataSchema,
+  UserMovieState,
 } from "@/services/userMovieDataService";
 
 export type EntrySavedResult = {
   dateOn: boolean;
-  shown: UserMovieDataSchema;
+  shown: UserMovieState;
   record: UserMovieDataSchema;
   sent: UserMovieDataPatchSchema;
 } & ({ kind: "create"; entryId: number } | { kind: "edit" | "save" });
@@ -141,12 +142,17 @@ export function EntryForm({
         const record = await save.mutateAsync({
           kind: "save",
           changes: sent,
-          shown,
           silent: true,
           change: owner,
         });
         if (owner === getChangeCount())
-          onSaved({ kind: "save", dateOn: false, shown, record, sent });
+          onSaved({
+            kind: "save",
+            dateOn: false,
+            shown: record.before,
+            record,
+            sent,
+          });
         return;
       }
       const data = {

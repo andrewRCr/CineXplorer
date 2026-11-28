@@ -217,7 +217,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
       dateOn: kind === "dated" || kind === "edit",
-      shown: record,
+      shown: kind === "save" ? savedRecord.before : record,
       record: kind === "save" ? savedRecord : returned,
       ...(kind === "dated" || kind === "review" ? { entryId: 8 } : {}),
       sent: {
@@ -230,11 +230,11 @@ it.each(["dated", "review", "save", "edit"] as const)(
   },
 );
 
-it("Liked alone on an unwatched film uses a record save", async () => {
+it("Liked alone uses a record save and reports the server's previous state", async () => {
   const shown = createMockUserMovieData();
   log({ record: shown, entries: [] });
   const returned = { ...shown, user_liked: true, user_watched: true };
-  const saved = mockMovieSave(returned, shown);
+  const saved = mockMovieSave(returned, { ...shown, user_on_watchlist: true });
   let received: unknown;
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
@@ -251,6 +251,7 @@ it("Liked alone on an unwatched film uses a record save", async () => {
   await user.click(screen.getByRole("checkbox", { name: "Liked" }));
   await user.click(saveButton());
   await waitFor(() => expect(savedResults()[0]?.record).toEqual(saved));
+  expect(savedResults()[0]?.shown).toEqual(saved.before);
   expect(received).toEqual({
     user_rating: null,
     user_liked: true,

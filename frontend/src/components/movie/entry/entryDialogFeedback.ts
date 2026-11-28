@@ -33,7 +33,6 @@ export function showEntryFeedback(
         ).mutate({
             kind: "save",
             changes: feedback.undo,
-            shown: result.record,
             undo: true,
             change,
         });
@@ -49,6 +48,7 @@ export function showEntryFeedback(
                     ? "Logged"
                     : "Review saved",
         description: feedback.description,
+        duration: result.kind === "save" ? feedback.duration : undefined,
         action:
             result.kind === "create" ||
             (result.kind === "save" && feedback.undo)

@@ -229,10 +229,7 @@ it.each(["save", "add", "Undo"] as const)(
         if (write === "Undo" && saves.length === 2) {
           await undoing.wait;
           order.next_up = defaultOrder;
-          return HttpResponse.json({
-            ...mockMovieSave(present, absent),
-            reversed: true,
-          });
+          return HttpResponse.json(mockMovieSave(present, absent));
         }
         await saving.wait;
         if (write === "Undo") {
@@ -262,8 +259,7 @@ it.each(["save", "add", "Undo"] as const)(
         void observer.mutate({
           kind: "save",
           change: getChangeCount(),
-          changes: { user_on_watchlist: true },
-          shown: absent,
+          changes: { user_on_watchlist: true, user_next_up: true },
           undo: true,
         });
       });
@@ -287,7 +283,11 @@ it.each(["save", "add", "Undo"] as const)(
     saving.release();
     if (write === "Undo") {
       await waitFor(() =>
-        expect(saves[1]).toMatchObject({ undo: true, user_on_watchlist: true }),
+        expect(saves[1]).toMatchObject({
+          undo: true,
+          user_on_watchlist: true,
+          user_next_up: true,
+        }),
       );
       expect(filmMoves()).toEqual([]);
       undoing.release();

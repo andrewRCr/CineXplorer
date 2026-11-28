@@ -427,7 +427,7 @@ it("deletes through shared options without a mounted hook, queues behind saves a
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async () => {
       events.push("save");
       await held.wait;
-      return HttpResponse.json(mockMovieSave(record));
+      return HttpResponse.json(mockMovieSave(record, record));
     }),
     http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, async () => {
       events.push("delete");
@@ -477,7 +477,6 @@ it("deletes through shared options without a mounted hook, queues behind saves a
     const save = new MutationObserver(client, saveMutationOptions(1)).mutate({
       kind: "save",
       changes: { user_liked: true },
-      shown: record,
       change,
     });
     await waitFor(() => expect(events).toEqual(["save"]));

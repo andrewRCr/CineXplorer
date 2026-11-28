@@ -5,6 +5,7 @@ import type { AxiosRequestConfig } from "axios";
 import type { components } from "@/types/api";
 
 export type UserMovieDataSchema = components["schemas"]["UserMovieDataSchema"];
+export type UserMovieState = components["schemas"]["UserMovieStateSchema"];
 export type UserMovieDataSaveResponse =
     components["schemas"]["UserMovieDataSaveResponseSchema"];
 // The generator treats fields with defaults as required; PATCH accepts their omission.

@@ -1,8 +1,15 @@
 import { useRef, useState } from "react";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { ArrangeMovieListDialog } from "@/components/movie/library/ArrangeMovieListDialog";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
@@ -53,6 +60,7 @@ const place = (id: number, list: List) => ({
 });
 
 beforeEach(prepareLibrary);
+afterEach(() => act(() => toaster.remove()));
 
 function answerLibrary(
   list: List,
@@ -175,7 +183,12 @@ function FavoritesArrange() {
 async function openArrange(list: List, viewport = 800) {
   const geometry = supplyListGeometry({ x: 800, y: viewport });
   mockViewport(list.width, 800);
-  renderLibrary(list.kind === "next_up" ? <Watchlist /> : <FavoritesArrange />);
+  renderLibrary(
+    <>
+      {list.kind === "next_up" ? <Watchlist /> : <FavoritesArrange />}
+      <Toaster />
+    </>,
+  );
   const user = userEvent.setup();
   const opener = await screen.findByRole("button", arrange);
   await user.click(opener);
@@ -268,6 +281,12 @@ it("keeps Arrange open after one removal and closes it after the last", async ()
     within(dialog).getByRole("button", { name: nextUp.remove(2) }),
   );
   await waitFor(() => expect(dialog).not.toBeVisible());
+  const removalToasts = await screen.findAllByRole("status", {
+    name: "Moved out of Next Up",
+  });
+  expect(removalToasts).toHaveLength(2);
+  for (const removal of removalToasts)
+    expect(within(removal).getByRole("button", { name: "Undo" })).toBeVisible();
   const pool = await screen.findByRole("grid", { name: "Films" });
   expect(
     await within(pool).findByRole("article", { name: "Film 1" }),

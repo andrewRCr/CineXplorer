@@ -1,5 +1,11 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
-import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
@@ -8,9 +14,11 @@ import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { beginUserChange, getChangeCount } from "@/lib/session";
 import type {
   UserMovieDataPatchSchema,
+  UserMovieDataSaveResponse,
   UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 import { clearBrowserAuth } from "@tests/helpers/auth";
+import { gate } from "@tests/helpers/web-locks";
 import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { saveMutationOptions, useUserMovieState } from "../useUserMovieState";
@@ -28,6 +36,7 @@ function Probe({
     <>
       <output aria-label="Film state">{JSON.stringify(state)}</output>
       <button onClick={() => save(changes)}>Save</button>
+      <button onClick={() => save({ user_liked: true })}>Like</button>
       <button onClick={() => beginUserChange(client)}>Change user</button>
     </>
   );
@@ -39,6 +48,457 @@ beforeEach(() => {
   act(() => toaster.remove());
 });
 afterEach(() => act(() => toaster.remove()));
+
+const saveUrl = `${apiBaseUrl}/user-movie-data/1`;
+const filmState = () => screen.getByRole("status", { name: "Film state" });
+const toast = (name: string) => screen.findByRole("status", { name });
+const requestBody = (changes: UserMovieDataPatchSchema) => ({
+  ...changes,
+  time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+});
+
+function renderProbe(
+  shown: UserMovieDataSchema,
+  changes: UserMovieDataPatchSchema,
+) {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Probe shown={shown} changes={changes} />
+      <Toaster />
+    </>,
+  );
+  return user;
+}
+
+function answerSaves(...replies: UserMovieDataSaveResponse[]) {
+  const requests: unknown[] = [];
+  server.use(
+    http.patch(saveUrl, async ({ request }) => {
+      const reply = replies[requests.length];
+      requests.push(await request.json());
+      if (!reply)
+        return HttpResponse.json(
+          { detail: "Unexpected save" },
+          { status: 400 },
+        );
+      return HttpResponse.json(reply);
+    }),
+  );
+  return requests;
+}
+
+const onNextUp = { user_on_watchlist: true, user_next_up: true };
+const liked = { user_watched: true, user_liked: true };
+const favorite = { ...liked, user_favorite: true };
+
+type ListCase = {
+  name: string;
+  initial: Partial<UserMovieDataSchema>;
+  accepted: Partial<UserMovieDataSchema>;
+  changes: UserMovieDataPatchSchema;
+  undo: UserMovieDataPatchSchema;
+  title: string;
+  description?: string;
+  undoTitle: string;
+  undoDescription?: string;
+};
+
+it.each<ListCase>([
+  {
+    name: "adding to Next Up also adds to the watchlist",
+    initial: {},
+    accepted: onNextUp,
+    changes: { user_next_up: true },
+    undo: { user_next_up: false, user_on_watchlist: false },
+    title: "Added to Next Up",
+    undoTitle: "Moved out of Next Up",
+    undoDescription: "Also removed from your watchlist.",
+  },
+  {
+    name: "moving out of Next Up leaves the film on the watchlist",
+    initial: onNextUp,
+    accepted: { user_on_watchlist: true },
+    changes: { user_next_up: false },
+    undo: { user_next_up: true },
+    title: "Moved out of Next Up",
+    undoTitle: "Added to Next Up",
+  },
+  {
+    name: "adding to Favorites likes and marks the film watched, removing it from Next Up",
+    initial: onNextUp,
+    accepted: favorite,
+    changes: { user_favorite: true },
+    undo: {
+      user_favorite: false,
+      user_liked: false,
+      user_watched: false,
+      ...onNextUp,
+    },
+    title: "Added to Favorites",
+    description:
+      "Also marked as watched and removed from your watchlist and Next Up.",
+    undoTitle: "Added to Next Up",
+    undoDescription:
+      "Also removed from Favorites. Also added to your watchlist.",
+  },
+  {
+    name: "removing from Favorites leaves the film liked",
+    initial: favorite,
+    accepted: liked,
+    changes: { user_favorite: false },
+    undo: { user_favorite: true },
+    title: "Removed from Favorites",
+    undoTitle: "Added to Favorites",
+  },
+  {
+    name: "marking watched removes the film from the watchlist and Next Up",
+    initial: onNextUp,
+    accepted: { user_watched: true },
+    changes: { user_watched: true },
+    undo: { user_watched: false, user_liked: false, ...onNextUp },
+    title: "Marked as watched",
+    description: "Also removed from your watchlist and Next Up.",
+    undoTitle: "Added to Next Up",
+    undoDescription: "Also added to your watchlist.",
+  },
+  {
+    name: "removing from the watchlist also removes the film from Next Up",
+    initial: onNextUp,
+    accepted: {},
+    changes: { user_on_watchlist: false },
+    undo: onNextUp,
+    title: "Removed from watchlist",
+    description: "Also removed from Next Up.",
+    undoTitle: "Added to Next Up",
+    undoDescription: "Also added to your watchlist.",
+  },
+  {
+    name: "unliking removes the film from Favorites",
+    initial: favorite,
+    accepted: { user_watched: true },
+    changes: { user_liked: false },
+    undo: { user_liked: true, user_favorite: true },
+    title: "Like removed",
+    description: "Also removed from Favorites.",
+    undoTitle: "Added to Favorites",
+  },
+  {
+    name: "unmarking watched removes the like and the film from Favorites",
+    initial: favorite,
+    accepted: {},
+    changes: { user_watched: false },
+    undo: { ...favorite, user_on_watchlist: false },
+    title: "Marked as not watched",
+    description: "Your like was removed. Also removed from Favorites.",
+    undoTitle: "Added to Favorites",
+  },
+])("$name", async (testCase) => {
+  const initial = createMockUserMovieData(testCase.initial);
+  const accepted = createMockUserMovieData(testCase.accepted);
+  const requests = answerSaves(
+    mockMovieSave(accepted, initial),
+    mockMovieSave(initial, accepted),
+  );
+  const user = renderProbe(initial, testCase.changes);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const saved = await toast(testCase.title);
+  expect(saved).toHaveAccessibleDescription(testCase.description ?? "");
+  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  const restored = await toast(testCase.undoTitle);
+  expect(restored).toHaveAccessibleDescription(testCase.undoDescription ?? "");
+  expect(
+    within(restored).queryByRole("button", { name: "Undo" }),
+  ).not.toBeInTheDocument();
+  expect(requests).toEqual([
+    requestBody(testCase.changes),
+    requestBody({ ...testCase.undo, undo: true }),
+  ]);
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(
+      JSON.stringify(mockMovieSave(initial, accepted)),
+    ),
+  );
+});
+
+it.each([
+  {
+    name: "adding to Next Up lasts eight seconds when it also adds to the watchlist",
+    initial: {},
+    accepted: onNextUp,
+    changes: { user_next_up: true },
+    title: "Added to Next Up",
+    duration: 8000,
+  },
+  {
+    name: "adding to Favorites lasts four seconds when already liked",
+    initial: liked,
+    accepted: favorite,
+    changes: { user_favorite: true },
+    title: "Added to Favorites",
+    duration: 4000,
+  },
+  {
+    name: "unliking a favorite lasts eight seconds",
+    initial: favorite,
+    accepted: { user_watched: true },
+    changes: { user_liked: false },
+    title: "Like removed",
+    duration: 8000,
+  },
+  {
+    name: "marking watched lasts eight seconds when it removes a watchlist film",
+    initial: { user_on_watchlist: true },
+    accepted: { user_watched: true },
+    changes: { user_watched: true },
+    title: "Marked as watched",
+    duration: 8000,
+  },
+])("$name", async ({ initial, accepted, changes, title, duration }) => {
+  // Feed the toast clock frames at explicit times, leaving user events and MSW on real timers.
+  const frames = new Map<number, FrameRequestCallback>();
+  let now = 0;
+  let nextFrame = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(
+    (callback) => {
+      frames.set(++nextFrame, callback);
+      return nextFrame;
+    },
+  );
+  vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+    frames.delete(id);
+  });
+  const frameAt = async (time: number) => {
+    now = time;
+    const pending = [...frames];
+    await act(async () => {
+      for (const [id, callback] of pending) {
+        if (frames.delete(id)) callback(time);
+      }
+    });
+  };
+  const record = createMockUserMovieData(initial);
+  server.use(
+    http.patch(saveUrl, () =>
+      HttpResponse.json(
+        mockMovieSave(createMockUserMovieData(accepted), record),
+      ),
+    ),
+  );
+  const user = renderProbe(record, changes);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const saved = await toast(title);
+  await frameAt(duration - 1);
+  expect(saved).toHaveAttribute("data-state", "open");
+  await frameAt(duration);
+  expect(saved).toHaveAttribute("data-state", "closed");
+});
+
+it("only the Watched Undo restores the watchlist when Like is queued behind it", async () => {
+  const initial = createMockUserMovieData({ user_on_watchlist: true });
+  const watched = createMockUserMovieData({ user_watched: true });
+  const likedRecord = { ...watched, user_liked: true };
+  const held = gate();
+  const requests: unknown[] = [];
+  server.use(
+    http.patch(saveUrl, async ({ request }) => {
+      requests.push(await request.json());
+      if (requests.length === 1) {
+        await held.wait;
+        return HttpResponse.json(mockMovieSave(watched, initial));
+      }
+      if (requests.length === 2)
+        return HttpResponse.json(mockMovieSave(likedRecord, watched));
+      return HttpResponse.json(mockMovieSave(initial, likedRecord));
+    }),
+  );
+  const user = renderProbe(initial, { user_watched: true });
+  try {
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(requests).toEqual([requestBody({ user_watched: true })]),
+    );
+    await user.click(screen.getByRole("button", { name: "Like" }));
+  } finally {
+    held.release();
+  }
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(
+      JSON.stringify(mockMovieSave(likedRecord, watched)),
+    ),
+  );
+  const watchedToast = await toast("Marked as watched");
+  const watchedUndo = within(watchedToast).getByRole("button", {
+    name: "Undo",
+  });
+  expect(screen.getAllByRole("button", { name: "Undo" })).toEqual([
+    watchedUndo,
+  ]);
+  await user.click(watchedUndo);
+  const restored = await toast("Added to watchlist");
+  expect(
+    within(restored).queryByRole("button", { name: "Undo" }),
+  ).not.toBeInTheDocument();
+  expect(requests).toEqual([
+    requestBody({ user_watched: true }),
+    requestBody({ user_liked: true }),
+    requestBody({
+      user_watched: false,
+      user_liked: false,
+      user_on_watchlist: true,
+      undo: true,
+    }),
+  ]);
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(
+      JSON.stringify(mockMovieSave(initial, likedRecord)),
+    ),
+  );
+});
+
+it.each([
+  {
+    list: "Next Up",
+    key: "next_up",
+    flag: "user_next_up",
+    member: onNextUp,
+    removed: "Moved out of Next Up",
+  },
+  {
+    list: "Favorites",
+    key: "favorites",
+    flag: "user_favorite",
+    member: favorite,
+    removed: "Removed from Favorites",
+  },
+] as const)(
+  "Undo names a full $list when nothing else changed",
+  async ({ list, key, flag, member, removed }) => {
+    const initial = createMockUserMovieData(member);
+    const departed = { ...initial, [flag]: false };
+    const full: UserMovieDataSaveResponse = {
+      ...mockMovieSave(departed, departed),
+      full_lists: [key],
+    };
+    const requests = answerSaves(mockMovieSave(departed, initial), full);
+    const user = renderProbe(initial, { [flag]: false });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(
+      within(await toast(removed)).getByRole("button", { name: "Undo" }),
+    );
+    const restored = await toast(
+      `${list} is full, so this film wasn't added back.`,
+    );
+    expect(restored).toHaveAccessibleDescription("");
+    expect(
+      within(restored).queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+    expect(requests).toEqual([
+      requestBody({ [flag]: false }),
+      requestBody({ [flag]: true, undo: true }),
+    ]);
+    await waitFor(() =>
+      expect(filmState()).toHaveTextContent(JSON.stringify(full)),
+    );
+  },
+);
+
+it("Undo restores the watchlist and names the full Next Up list", async () => {
+  const initial = createMockUserMovieData(onNextUp);
+  const departed = createMockUserMovieData();
+  const restored = { ...initial, user_next_up: false };
+  const full: UserMovieDataSaveResponse = {
+    ...mockMovieSave(restored, departed),
+    full_lists: ["next_up"],
+  };
+  const requests = answerSaves(mockMovieSave(departed, initial), full);
+  const user = renderProbe(initial, { user_on_watchlist: false });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(
+    within(await toast("Removed from watchlist")).getByRole("button", {
+      name: "Undo",
+    }),
+  );
+  const result = await toast("Added to watchlist");
+  expect(result).toHaveAccessibleDescription(
+    "Next Up is full, so this film wasn't added back.",
+  );
+  expect(
+    within(result).queryByRole("button", { name: "Undo" }),
+  ).not.toBeInTheDocument();
+  expect(requests).toEqual([
+    requestBody({ user_on_watchlist: false }),
+    requestBody({ ...onNextUp, undo: true }),
+  ]);
+  await waitFor(() =>
+    expect(filmState()).toHaveTextContent(JSON.stringify(full)),
+  );
+});
+
+it("Undo names only Next Up when another tab already restored the watchlist", async () => {
+  const initial = createMockUserMovieData(onNextUp);
+  const departed = createMockUserMovieData();
+  const beforeUndo = { ...departed, user_on_watchlist: true };
+  const requests = answerSaves(
+    mockMovieSave(departed, initial),
+    mockMovieSave(initial, beforeUndo),
+  );
+  const user = renderProbe(initial, { user_on_watchlist: false });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(
+    within(await toast("Removed from watchlist")).getByRole("button", {
+      name: "Undo",
+    }),
+  );
+  const restored = await toast("Added to Next Up");
+  expect(restored).toHaveAccessibleDescription("");
+  expect(
+    screen.queryByRole("status", { name: "Added to watchlist" }),
+  ).not.toBeInTheDocument();
+  expect(requests).toEqual([
+    requestBody({ user_on_watchlist: false }),
+    requestBody({ ...onNextUp, undo: true }),
+  ]);
+});
+
+it.each([
+  { list: "Next Up", changes: { user_next_up: true } },
+  { list: "Favorites", changes: { user_favorite: true } },
+])(
+  "a full $list refuses the save and leaves the film unchanged",
+  async ({ list, changes }) => {
+    const initial = createMockUserMovieData();
+    const reason = `${list} holds up to 100 films.`;
+    const held = gate();
+    const requests: unknown[] = [];
+    server.use(
+      http.patch(saveUrl, async ({ request }) => {
+        requests.push(await request.json());
+        await held.wait;
+        return HttpResponse.json({ detail: reason }, { status: 409 });
+      }),
+    );
+    const user = renderProbe(initial, changes);
+    try {
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(filmState()).toHaveTextContent(
+          JSON.stringify({ ...initial, ...changes }),
+        ),
+      );
+    } finally {
+      held.release();
+    }
+    expect(await toast(`Couldn't add to ${list}`)).toHaveAccessibleDescription(
+      reason,
+    );
+    await waitFor(() =>
+      expect(filmState()).toHaveTextContent(JSON.stringify(initial)),
+    );
+    expect(requests).toEqual([requestBody(changes)]);
+  },
+);
 
 const cases = [
   {
@@ -120,49 +580,26 @@ const cases = [
 it.each(cases)("$name", async (testCase) => {
   const initial = createMockUserMovieData(testCase.shown);
   const accepted = createMockUserMovieData(testCase.returned);
-  const requests: unknown[] = [];
-  server.use(
-    http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
-      requests.push(await request.json());
-      return HttpResponse.json(
-        mockMovieSave(
-          requests.length === 1 ? accepted : initial,
-          requests.length === 1 ? initial : accepted,
-        ),
-      );
-    }),
-  );
-  const user = userEvent.setup();
-  render(
-    <>
-      <Probe shown={initial} changes={testCase.changes} />
-      <Toaster />
-    </>,
-  );
+  const restored = mockMovieSave(initial, accepted);
+  const requests = answerSaves(mockMovieSave(accepted, initial), restored);
+  const user = renderProbe(initial, testCase.changes);
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByText(testCase.title)).toBeVisible());
-  if (testCase.description)
-    expect(screen.getByText(testCase.description)).toBeVisible();
-  expect(screen.queryByText("Also marked as watched.")).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Undo" }));
+  const saved = await toast(testCase.title);
+  expect(saved).toHaveAccessibleDescription(testCase.description ?? "");
+  await user.click(within(saved).getByRole("button", { name: "Undo" }));
   await waitFor(() =>
-    expect(requests).toEqual(
-      [testCase.changes, testCase.undo].map((body) => ({
-        ...body,
-        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      })),
-    ),
+    expect(filmState()).toHaveTextContent(JSON.stringify(restored)),
   );
-  await waitFor(() =>
-    expect(
-      screen.getByRole("status", { name: "Film state" }),
-    ).toHaveTextContent(JSON.stringify(mockMovieSave(initial, accepted))),
-  );
+  expect(requests).toEqual([
+    requestBody(testCase.changes),
+    requestBody(testCase.undo),
+  ]);
   if (accepted.user_on_watchlist !== initial.user_on_watchlist)
-    await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
-    );
-  else expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+    expect(await toast("Added to watchlist")).toBeVisible();
+  else
+    expect(
+      screen.queryByRole("status", { name: "Added to watchlist" }),
+    ).not.toBeInTheDocument();
   await waitFor(() =>
     expect(
       screen.queryByRole("button", { name: "Undo" }),
@@ -183,15 +620,9 @@ it("an old user's Undo cannot send a request", async () => {
       );
     }),
   );
-  const user = userEvent.setup();
-  render(
-    <>
-      <Probe
-        shown={createMockUserMovieData({ user_watched: true, user_rating: 3 })}
-        changes={{ user_rating: null }}
-      />
-      <Toaster />
-    </>,
+  const user = renderProbe(
+    createMockUserMovieData({ user_watched: true, user_rating: 3 }),
+    { user_rating: null },
   );
   await user.click(screen.getByRole("button", { name: "Save" }));
   const undo = await screen.findByRole("button", { name: "Undo" });
@@ -238,13 +669,7 @@ it.each([
       HttpResponse.json(mockMovieSave(accepted, shown)),
     ),
   );
-  const user = userEvent.setup();
-  render(
-    <>
-      <Probe shown={createMockUserMovieData(shown)} changes={changes} />
-      <Toaster />
-    </>,
-  );
+  const user = renderProbe(createMockUserMovieData(shown), changes);
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(
@@ -270,15 +695,9 @@ it.each([true, false])(
         ),
       ),
     );
-    const user = userEvent.setup();
-    render(
-      <>
-        <Probe
-          shown={{ ...accepted, user_on_watchlist: changed }}
-          changes={{ user_on_watchlist: false }}
-        />
-        <Toaster />
-      </>,
+    const user = renderProbe(
+      { ...accepted, user_on_watchlist: changed },
+      { user_on_watchlist: false },
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
@@ -302,7 +721,6 @@ function SilentProbe() {
         onClick={() =>
           save.mutate({
             kind: "save",
-            shown: createMockUserMovieData(),
             changes: { user_on_watchlist: true },
             silent: true,
             change: getChangeCount(),
@@ -364,13 +782,7 @@ it("a refused watched unmark explains the conflict and keeps the film watched", 
       HttpResponse.json({ detail: reason }, { status: 409 }),
     ),
   );
-  const user = userEvent.setup();
-  render(
-    <>
-      <Probe shown={initial} changes={{ user_watched: false }} />
-      <Toaster />
-    </>,
-  );
+  const user = renderProbe(initial, { user_watched: false });
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(screen.getByText("Couldn't change Watched")).toBeVisible(),

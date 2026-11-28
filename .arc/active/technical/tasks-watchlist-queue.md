@@ -690,29 +690,33 @@ in Chromium and in WebKit.
 _Mode:_ `slice` — closes, with Phase 5, on the whole journey: films added, ordered, taken out and put back on both
 pages and Home.
 
-- [ ] **4.1 A save's toast says what the server changed, and its Undo restores that — R19**
+- [x] **4.1 A save's toast says what the server changed, and its Undo restores that — R19**
 
     **Goal:** Every toast and Undo describes what that save did, whatever else was on its way when it was pressed.
 
-    - [ ] **4.1.a Write the tests in `useUserMovieState.feedback.test.tsx`**
-        - Test: each title, description and length R19 gives, for both lists and for rules that take a film out of one;
-          "Like removed"; 8 seconds when more than one of the six fields changed
-        - Test: Watched's answer held, Like queued behind it, then both answered: the Watched toast's Undo is the only
-          one that sends `user_on_watchlist: true`, and pressing it puts the film back on the watchlist
-        - Test: an Undo offers no further Undo, and shows a toast for the watchlist, a list or a full list, the list
-          named first; a save refused as full shows the server's message and leaves the state as it was
-        - Today's cases keep their titles and Undos, with `before` in their answers. Every test handler that answers a
-          record save or an entry's create follows the new answers (search the tests for `user-movie-data/`): a save's
-          answer whole, with `before`, `reversed` and `full_lists`, and a create's with its `before`, while edit, delete
-          and read handlers keep their shapes. `tracking-journey.test.tsx` and `MovieCard.test.tsx` are among them
-        - Expect tests to FAIL initially
+    - [x] **4.1.a Write the tests in `useUserMovieState.feedback.test.tsx`**
+        - Each list's add and removal titles, the descriptions for rules that take a film out of the watchlist, Next Up
+          or Favorites, "Like removed", and the 8-second length when more than one of the six fields changed
+        - Watched's answer held, Like queued behind it: only the Watched toast's Undo sends `user_on_watchlist: true`
+        - An Undo offers no further Undo; its toast names a list before the watchlist, and a full list; a save refused
+          as full shows the server's message and leaves the state as it was. Each "doesn't happen" case seen to fail
+          against a narrow break, restored after
+        - Today's cases keep their titles and Undos; the save and create handlers answer with `before`, `reversed` and
+          `full_lists` through the tests' shared helpers. `EntryForm.test.tsx` and `WatchlistArrange.test.tsx` gained
+          a case each (below)
 
-    - [ ] **4.1.b Give `saveFeedback` the answer's `before`, then run the tests - should now PASS**
-        - The six fields compared and restored include the flags. `saveFeedback`'s titles end in a fallback that reads
-          "Marked as not watched", so each new field needs its own
-        - `SaveVariables.shown` goes, with what `useUserMovieState`, `EntryForm` and `entryDialogFeedback.ts` pass for
-          it. `saveFeedback`'s first argument becomes the six fields it compares: a save passes its answer's `before`,
-          and the dialog goes on passing `EntrySavedResult.shown` until 4.3
+    - [x] **4.1.b Give `saveFeedback` the answer's `before`, then run the tests - should now PASS**
+        - `saveFeedback(before, record, sent)` compares the six fields (`UserMovieState`, now exported by the service),
+          titles each list and the un-like, and returns a `duration` of 8 seconds when more than one changed
+        - `undoFeedback(answer)`: an Undo's toast, from its own answer's `before`. The title is the first change in the
+          order Next Up, Favorites, watchlist; the others follow as "Also …"; a full list adds "Next Up is full, so this
+          film wasn't added back." (the title when nothing else changed). No toast otherwise, and never an Undo
+        - A 409 naming a full list shows "Couldn't add to Next Up" or "Couldn't add to Favorites" with the server's
+          message; the refused un-mark of Watched keeps its words
+        - `SaveVariables.shown` is gone from every caller. Arrange's removal is no longer silent: it shows the list's
+          toast with Undo, as any removal from a list does. The dialog's save of the record alone passes its answer's
+          `before` as `EntrySavedResult.shown` (4.3's case, built here), and its "Saved" toast takes the save's length
+        - Checks: the whole frontend suite (3,785); `tracking-journey` and `list-order` in Chromium
 
 - [ ] **4.2 Pressing a control again soon after puts its mark back — R14, R20**
 
@@ -741,6 +745,8 @@ pages and Home.
     - [ ] **4.3.a Write the tests (`EntryDialogHost.test.tsx`, `EntryForm.test.tsx` and the feedback tests)**
         - Test: a press made while the dialog was open survives a log's Undo; a dialog's save of the record alone uses
           its own answer's `before`; an edit's toast stays as it is
+        - A dialog's save of the record alone already passes its answer's `before`, with its test in
+          `EntryForm.test.tsx` (4.1)
         - Test: a restore that fails, a log's and a save's, offers "Try again", which sends only the restore and stays
           until dismissed or the account changes. A deletion that fails or whose answer is lost stops there
         - `EntryDialogHost.test.tsx`'s create answers carry `before`, as 4.1's search found; its edit and delete

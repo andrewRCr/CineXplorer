@@ -170,6 +170,11 @@ frontend/
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
+    ├── tracking-journey.spec.ts
+    ├── rating-selection.spec.ts
+    ├── card-layout.spec.ts
+    ├── page-width.spec.ts
+    ├── search-suggestions.spec.ts
     ├── fixtures.ts
     ├── catalogue.ts
     ├── target.ts
@@ -202,6 +207,7 @@ frontend/
 - Browser layout and scroll restoration across the frontend, API, and database
 - The phone shell at 360×800, and the page background's first frame, JavaScript-off fallback and mode and palette
   changes
+- Finding and opening a film from the bar's suggestions, by keyboard at desktop width and by touch at 360×800
 - axe scans on every distinct page each journey spec reaches; Chromium only, with no retries
 
 ### File Splitting Guidelines
@@ -844,8 +850,9 @@ import { createMockUser } from '@/test/helpers/mocks';
 ### E2E Test Coordination
 
 The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, filtered movie detail,
-Back to Results after reloading detail, the phone shell's drawer, search and account menu, and the signed-in
-Watchlist and Library journey in `library.spec.ts`.
+Back to Results after reloading detail, the phone shell's drawer, search and account menu, the signed-in Watchlist
+and Library journey in `library.spec.ts`, and finding a film from the bar's suggestions in
+`search-suggestions.spec.ts`.
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. They run in Chromium without test retries; navigation
 and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.

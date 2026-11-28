@@ -3,7 +3,7 @@
 ## Status
 
 Accepted; Superseded in part by ADR-043 (the PUT save); Superseded in part by ADR-046 (the landing page’s
-trending-list cache)
+trending-list cache); Superseded in part by ADR-053 (Redis keeping small caches only)
 
 Realized (2026-11-10): `tasks-user-movie-data.md`.
 

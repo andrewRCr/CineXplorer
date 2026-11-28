@@ -511,12 +511,12 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - The policy's and `HomeBand`'s tests (11), the related runs, lint and type-check passed; `legal-pages.spec.ts`
           passed with 3.6's spec on one stack
 
-- [ ] **3.8 ADR-053 records the decisions, and the other documents follow — D13**
+- [x] **3.8 ADR-053 records the decisions, and the other documents follow — D13**
 
     **Goal:** A later reader can find why the endpoint, cache, counter and list are as they are, and the lists of
     browser specs this updates are right.
 
-    - [ ] **3.8.a Write ADR-053, "Suggest films from one cached, limited endpoint", reading `Proposed`**
+    - [x] **3.8.a Write ADR-053, "Suggest films from one cached, limited endpoint", reading `Proposed`**
         - It takes the number 053, reserved for this work, and records D1 to D10: the endpoint and service, the cache,
           the counter and limit, the two fields. It extends ADR-043's counter and ADR-044's search field and replaces
           neither
@@ -524,16 +524,19 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
           films for one text, about a kilobyte, for an hour; what a full Redis would drop can be made again, or is a
           limit's count, which starts again as ADR-043 accepts for saves, or the films a catalog list has shown
         - Its body stands without planning history
+        - `adr-053-suggest-films-from-one-cached-limited-endpoint.md`, with the fields following one shared read as
+          D6 now says, and the UTF-16 count among its risks
 
-    - [ ] **3.8.b ADR-026's Status gains "Superseded in part by ADR-053 (Redis keeping small caches only)"**
+    - [x] **3.8.b ADR-026's Status gains "Superseded in part by ADR-053 (Redis keeping small caches only)"**
         - After its two existing clauses
 
-    - [ ] **3.8.c Update the remaining documents**
+    - [x] **3.8.c Update the remaining documents**
         - The component-styling strategy's rule for the highlighted item names the bar's list
         - QUICK-REFERENCE, TECHNICAL-OVERVIEW and the testing and quality-gates strategies: the lists of browser specs
           gain `search-suggestions.spec.ts`. The testing strategy's file tree also gains the four specs it lacks
           (`tracking-journey`, `rating-selection`, `card-layout` and `page-width`), and TECHNICAL-OVERVIEW's coverage
           list gains `axe-motion` and `page-width`
+        - Done; the testing strategy's two prose lists of browser coverage name the new spec too
 
 - [ ] **3.9 Check the bar's journeys on the local target — D8 to D11**
 

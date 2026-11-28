@@ -6,6 +6,7 @@ import {
   Menu,
   Portal,
   Text,
+  VStack,
   useMediaQuery,
 } from "@chakra-ui/react";
 import {
@@ -15,26 +16,73 @@ import {
   LuHeart,
   LuLockKeyhole,
   LuPenLine,
+  LuPlus,
+  LuX,
 } from "react-icons/lu";
 import { RiPlayListAddLine, RiPlayListFill } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import type { MoviePress } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { MoviePlaceInput } from "@/components/movie/library/MoviePlaceInput";
 import type { MovieListItem } from "@/types/movie";
-import type { UserMovieDataSchema } from "@/services/userMovieDataService";
+import type {
+  OrderedMovieList,
+  UserMovieDataPatchSchema,
+  UserMovieDataSchema,
+} from "@/services/userMovieDataService";
 
 import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
+
+export type MovieCardListControl =
+  { kind: "join-next-up" } | { kind: "leave"; list: OrderedMovieList };
+
+function getListAction(
+  control: MovieCardListControl | undefined,
+  state: UserMovieDataSchema,
+  title: string,
+) {
+  if (!control) return;
+  if (control.kind === "join-next-up") {
+    if (!state.user_on_watchlist || state.user_next_up) return;
+    return {
+      name: "Add to Next Up",
+      label: `Add ${title} to Next Up`,
+      changes: { user_next_up: true },
+      icon: LuPlus,
+    };
+  }
+  if (control.list === "next_up") {
+    if (!state.user_next_up) return;
+    return {
+      name: "Move out of Next Up",
+      label: `Move ${title} out of Next Up`,
+      changes: { user_next_up: false },
+      icon: LuX,
+    };
+  }
+  if (!state.user_favorite) return;
+  return {
+    name: "Remove from Favorites",
+    label: `Remove ${title} from Favorites`,
+    changes: { user_favorite: false },
+    icon: LuX,
+  };
+}
 
 interface MovieCardActionsProps {
   movie: MovieListItem;
   state: UserMovieDataSchema;
   press: MoviePress;
+  save: (changes: UserMovieDataPatchSchema) => void;
+  listControl?: MovieCardListControl;
 }
 export function MovieCardActions({
   movie,
   state,
   press,
+  save,
+  listControl,
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
@@ -43,6 +91,7 @@ export function MovieCardActions({
   const auth = useAuthContext();
   const { open } = useEntryDialog();
   if (auth?.status !== "authenticated") return null;
+  const listAction = getListAction(listControl, state, movie.title);
   const actions = [
     { name: "Watched", field: "user_watched", icon: <LuEye /> },
     { name: "Like", field: "user_liked", icon: <LuHeart /> },
@@ -89,6 +138,17 @@ export function MovieCardActions({
           <Portal>
             <Menu.Positioner>
               <Menu.Content>
+                {listAction && (
+                  <Menu.Item
+                    value="list-membership"
+                    minH="8"
+                    minW="8"
+                    onSelect={() => save(listAction.changes)}
+                  >
+                    <listAction.icon />
+                    {listAction.name}
+                  </Menu.Item>
+                )}
                 {actions.map(({ name, field, icon }) => {
                   const isLocked = field === "user_watched" && locked;
                   return (
@@ -127,70 +187,97 @@ export function MovieCardActions({
       </Box>
     );
   return (
-    <HStack
+    <VStack
       role="group"
       aria-label={`Your actions for ${movie.title}`}
       position="absolute"
-      bottom="8px"
+      bottom="2"
       left="50%"
       transform="translateX(-50%)"
-      gap="6px"
-      bg="popover"
-      borderRadius="md"
+      gap="1"
       opacity="0"
       _groupHover={{ opacity: 1 }}
       _focusWithin={{ opacity: 1 }}
+      _groupFocusWithin={listAction ? { opacity: 1 } : undefined}
     >
-      {actions.map(({ name, field, icon }) => (
-        <Tooltip
-          key={name}
-          positioning={{ placement: "top" }}
-          content={
-            field === "user_watched" && locked ? WATCHED_LOCK_EXPLANATION : name
-          }
-        >
-          <IconButton
-            aria-label={name}
-            aria-pressed={state[field]}
-            aria-disabled={(field === "user_watched" && locked) || undefined}
-            _disabled={{ opacity: 1 }}
-            aria-describedby={
-              field === "user_watched" && locked ? descriptionId : undefined
+      {listAction && (
+        <HStack gap="1" bg="popover" borderRadius="md">
+          {listControl?.kind === "join-next-up" && (
+            <MoviePlaceInput
+              title={movie.title}
+              listName="Next Up"
+              position={null}
+              onPlace={(position) =>
+                save({ user_next_up: true, next_up_position: position })
+              }
+            />
+          )}
+          <Tooltip content={listAction.name} positioning={{ placement: "top" }}>
+            <IconButton
+              aria-label={listAction.label}
+              variant="ghost"
+              size="sm"
+              onClick={() => save(listAction.changes)}
+            >
+              <listAction.icon />
+            </IconButton>
+          </Tooltip>
+        </HStack>
+      )}
+      <HStack gap="1.5" bg="popover" borderRadius="md">
+        {actions.map(({ name, field, icon }) => (
+          <Tooltip
+            key={name}
+            positioning={{ placement: "top" }}
+            content={
+              field === "user_watched" && locked
+                ? WATCHED_LOCK_EXPLANATION
+                : name
             }
+          >
+            <IconButton
+              aria-label={name}
+              aria-pressed={state[field]}
+              aria-disabled={(field === "user_watched" && locked) || undefined}
+              _disabled={{ opacity: 1 }}
+              aria-describedby={
+                field === "user_watched" && locked ? descriptionId : undefined
+              }
+              variant="ghost"
+              boxSize="28px"
+              minW="28px"
+              bg="transparent"
+              color={state[field] ? "tertiary" : "foreground"}
+              _hover={{ bg: "transparent", color: "tertiary" }}
+              onClick={() => {
+                if (field !== "user_watched" || !locked)
+                  press(field, !state[field]);
+              }}
+            >
+              {field === "user_watched" && locked ? <LuLockKeyhole /> : icon}
+            </IconButton>
+          </Tooltip>
+        ))}
+        <Tooltip content="Review or log" positioning={{ placement: "top" }}>
+          <IconButton
+            aria-label="Review or log"
             variant="ghost"
             boxSize="28px"
             minW="28px"
             bg="transparent"
-            color={state[field] ? "tertiary" : "foreground"}
+            color="foreground"
             _hover={{ bg: "transparent", color: "tertiary" }}
-            onClick={() => {
-              if (field !== "user_watched" || !locked)
-                press(field, !state[field]);
-            }}
+            onClick={review}
           >
-            {field === "user_watched" && locked ? <LuLockKeyhole /> : icon}
+            <LuPenLine />
           </IconButton>
         </Tooltip>
-      ))}
-      <Tooltip content="Review or log" positioning={{ placement: "top" }}>
-        <IconButton
-          aria-label="Review or log"
-          variant="ghost"
-          boxSize="28px"
-          minW="28px"
-          bg="transparent"
-          color="foreground"
-          _hover={{ bg: "transparent", color: "tertiary" }}
-          onClick={review}
-        >
-          <LuPenLine />
-        </IconButton>
-      </Tooltip>
-      {locked && (
-        <Box id={descriptionId} srOnly>
-          {WATCHED_LOCK_EXPLANATION}
-        </Box>
-      )}
-    </HStack>
+        {locked && (
+          <Box id={descriptionId} srOnly>
+            {WATCHED_LOCK_EXPLANATION}
+          </Box>
+        )}
+      </HStack>
+    </VStack>
   );
 }

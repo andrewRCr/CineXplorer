@@ -17,6 +17,7 @@ import {
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
+import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import {
   CARD_POSTER_PADDING,
   CARD_TEXT_HEIGHT,
@@ -42,6 +43,7 @@ const OrderedMovie = memo(function OrderedMovie({
   whole,
   focusProps,
   move,
+  listControl,
 }: {
   movie: MovieListItem;
   index: number;
@@ -54,6 +56,7 @@ const OrderedMovie = memo(function OrderedMovie({
   whole: boolean;
   focusProps: ReturnType<typeof useMovieListVisibility>["focusProps"];
   move: ReturnType<typeof useListMove>;
+  listControl?: MovieCardListControl;
 }) {
   const id = movie.tmdb_id;
   const position = index + 1;
@@ -101,6 +104,7 @@ const OrderedMovie = memo(function OrderedMovie({
           draggable={false}
           posterControl={posterControl}
           posterOnly={!whole}
+          listControl={listControl}
         />
       )}
     </li>
@@ -139,6 +143,7 @@ export function OrderedMovieRow({
   editNextUpPlaces = false,
   headerAction,
   feedback,
+  listControl,
 }: {
   title: string;
   films: MovieListItem[];
@@ -146,6 +151,7 @@ export function OrderedMovieRow({
   editNextUpPlaces?: boolean;
   headerAction?: ReactNode;
   feedback?: ReactNode;
+  listControl?: MovieCardListControl;
 }) {
   const headingId = useId();
   const desktop =
@@ -258,6 +264,7 @@ export function OrderedMovieRow({
               whole={isWhole(movie.tmdb_id)}
               focusProps={focusProps}
               move={move}
+              listControl={listControl}
             />
           ))}
         </Box>

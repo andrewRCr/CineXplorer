@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Box, Button, Heading, Separator, Text } from "@chakra-ui/react";
 import { TextLink } from "@/components/common";
+import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import {
   ArrangeMovieListDialog,
   OrderedMovieListError,
@@ -12,6 +13,12 @@ import { watchlistSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
+
+const joinNextUp = { kind: "join-next-up" } satisfies MovieCardListControl;
+const leaveNextUp = {
+  kind: "leave",
+  list: "next_up",
+} satisfies MovieCardListControl;
 
 function WatchlistNextUp({
   read,
@@ -31,6 +38,7 @@ function WatchlistNextUp({
           films={films}
           source="watchlist"
           editNextUpPlaces
+          listControl={leaveNextUp}
           feedback={feedback}
           headerAction={
             films.length >= 2 && (
@@ -89,6 +97,7 @@ export default function Watchlist() {
       <LibraryGrid
         params={{ watchlist: true, next_up: false, sort, direction }}
         source="watchlist"
+        listControl={joinNextUp}
         errorMessage="Couldn't load your watchlist."
         aboveRef={aboveRef}
         waitForFirstLoad={

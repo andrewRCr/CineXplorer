@@ -764,23 +764,29 @@ pages and Home.
           delay). Both now wait on the real clock (`09c8fd94`)
         - Checks: the whole frontend suite (3,804); `tracking-journey` in Chromium
 
-- [ ] **4.4 A pool film is ranked from the grid, and a listed film leaves from its card — R5, R32, R33**
+- [x] **4.4 A pool film is ranked from the grid, and a listed film leaves from its card — R5, R32, R33**
 
     **Goal:** Joining and leaving Next Up take one action from the film's own card, with a pointer or without.
 
-    - [ ] **4.4.a Write the tests**
-        - Test: where the pointer hovers, a pool card has an empty number field and an add button, on hover and on
-          focus; a number joins there, the button joins last, and a value that isn't a place adds nothing. Elsewhere its
-          menu has "Add to Next Up". No other page's cards have either
-        - Test: a row card's button, or its menu item, says "Move out of Next Up" and leaves the film on the watchlist
-        - Test: a card shown again after either flag changes shows the change (`MovieCard`'s memo comparison)
-        - Expect tests to FAIL initially
+    - [x] **4.4.a Write the tests**
+        - `WatchlistCardActions.test.tsx`: where the pointer hovers, a pool card's empty number field ("Place of {title}
+          in Next Up") joins at the place on Enter or leaving it, its button ("Add {title} to Next Up") joins last, and
+          a value that isn't a place saves nothing; elsewhere its menu has "Add to Next Up". A row card's button ("Move
+          {title} out of Next Up") or menu item leaves the film on the watchlist. Each send exact bodies, never `press`
+        - `WatchlistCardScope.test.tsx`: Home's, the Library's, browse's and History's cards have neither control
+        - `MovieCardControls.test.tsx`: a card shown again after either flag changes shows the change. Each "doesn't
+          happen" case seen to fail against a narrow break, restored after
 
-    - [ ] **4.4.b Build the controls, then run the tests - should now PASS**
-        - `MovieCardActions` takes the list's controls from the page, in a row of their own above its marks, which
-          already fill a 138px card. They are ordinary saves, never presses
-        - `card-layout.spec.ts` checks a pool card and a row card at 138px, hovered and focused: each target inside the
-          card and clear of the others. Run it with `stack-check`
+    - [x] **4.4.b Build the controls, then run the tests - should now PASS**
+        - The page hands a card a `listControl` (`join-next-up`, or `leave` with its list), through `LibraryGrid` and
+          `OrderedMovieRow`, as module-level constants so the row's cards aren't redrawn. `MovieCardActions` shows it
+          in a row of its own above the marks, also on the card's focus, or as the menu's first item; it sends
+          ordinary saves. The leave control can name Favorites, for 4.6's wiring
+        - `MovieCard`'s memo compares `user_next_up`, `user_favorite` and the control. `MoviePlaceInput`'s maximum is
+          optional, so a pool card's place past the end goes to the server, which puts the film last
+        - `card-layout.spec.ts` checks a pool card and a row card at 138px, hovered and focused: each target visible, at
+          least 24px, inside the card and clear of the others
+        - Checks: the whole frontend suite (3,821); `card-layout`, `library`, `list-order` and `phone-width` in Chromium
 
 - [ ] **4.5 Focus stays with the film or its place — R34**
 

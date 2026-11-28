@@ -13,6 +13,7 @@ import { libraryPagesQuery } from "@/lib/queries";
 import type { MovieListItem } from "@/types/movie";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
 import MovieCard from "@/components/movie/MovieCard";
+import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import { GAP } from "@/components/movie/collection/shared/gridConstants";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
 import { useMeasuredLibrary } from "./useMeasuredLibrary";
@@ -24,6 +25,7 @@ export interface LibraryGridProps {
   errorMessage: string;
   empty: ReactNode;
   cellFooter?: (movie: MovieListItem) => ReactNode;
+  listControl?: MovieCardListControl;
   aboveRef?: RefObject<HTMLElement | null>;
   waitForFirstLoad?: boolean;
 }
@@ -33,6 +35,7 @@ export default function LibraryGrid({
   errorMessage,
   empty,
   cellFooter,
+  listControl,
   aboveRef,
   waitForFirstLoad = false,
 }: LibraryGridProps) {
@@ -150,7 +153,11 @@ export default function LibraryGrid({
                     flexDirection="column"
                   >
                     <Box flex="1" minH={0}>
-                      <MovieCard movie={movie} source={source} />
+                      <MovieCard
+                        movie={movie}
+                        source={source}
+                        listControl={listControl}
+                      />
                     </Box>
                     {cellFooter && (
                       <Box

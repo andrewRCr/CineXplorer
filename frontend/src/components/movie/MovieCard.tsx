@@ -11,7 +11,10 @@ import {
 } from "react";
 import { Link, useSearchParams } from "react-router";
 import { type MovieListItem } from "@/types/movie";
-import { MovieCardActions } from "./MovieCardActions";
+import {
+  MovieCardActions,
+  type MovieCardListControl,
+} from "./MovieCardActions";
 import { RatingStars } from "./RatingStars";
 import { LuEye } from "react-icons/lu";
 import {
@@ -49,6 +52,7 @@ interface MovieCardProps {
   draggable?: boolean;
   posterControl?: ReactNode;
   posterOnly?: boolean;
+  listControl?: MovieCardListControl;
 }
 
 const MovieCard = ({
@@ -60,6 +64,7 @@ const MovieCard = ({
   draggable,
   posterControl,
   posterOnly = false,
+  listControl,
 }: MovieCardProps) => {
   // ==========================================================================
   // State & Hooks
@@ -229,6 +234,7 @@ const MovieCard = ({
             movie={movie}
             to={`/movie/${movie.tmdb_id}${queryString}`}
             showControls={showControls}
+            listControl={listControl}
             draggable={draggable}
             titleRef={titleRef}
             isCardHovered={isCardHovered}
@@ -246,6 +252,7 @@ function MovieCardDetails({
   movie,
   to,
   showControls,
+  listControl,
   draggable,
   titleRef,
   isCardHovered,
@@ -256,6 +263,7 @@ function MovieCardDetails({
   movie: MovieListItem;
   to: string;
   showControls: boolean;
+  listControl?: MovieCardListControl;
   draggable?: boolean;
   titleRef: RefObject<HTMLParagraphElement | null>;
   isCardHovered: boolean;
@@ -263,7 +271,7 @@ function MovieCardDetails({
   onTitleEnter: () => void;
   onTitleLeave: () => void;
 }) {
-  const { state, press } = useUserMovieState(
+  const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
   );
@@ -281,7 +289,13 @@ function MovieCardDetails({
           pointerEvents="none"
           css={{ "& > *": { pointerEvents: "auto" } }}
         >
-          <MovieCardActions movie={movie} state={state} press={press} />
+          <MovieCardActions
+            movie={movie}
+            state={state}
+            press={press}
+            save={save}
+            listControl={listControl}
+          />
         </Box>
       )}
       {/* Fixed title, year, score and stars block */}
@@ -437,6 +451,10 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
       nextProps.movie.user_movie_data?.user_watched &&
     prevProps.movie.user_movie_data?.user_liked ===
       nextProps.movie.user_movie_data?.user_liked &&
+    prevProps.movie.user_movie_data?.user_next_up ===
+      nextProps.movie.user_movie_data?.user_next_up &&
+    prevProps.movie.user_movie_data?.user_favorite ===
+      nextProps.movie.user_movie_data?.user_favorite &&
     prevProps.movie.user_movie_data?.user_rating ===
       nextProps.movie.user_movie_data?.user_rating &&
     prevProps.movie.user_movie_data?.has_entries ===
@@ -447,6 +465,7 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.posterLoading === nextProps.posterLoading &&
     prevProps.draggable === nextProps.draggable &&
     prevProps.posterOnly === nextProps.posterOnly &&
+    prevProps.listControl === nextProps.listControl &&
     prevProps.posterControl === nextProps.posterControl
   );
 });

@@ -193,6 +193,45 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
 );
 
 it.each([
+  ["user_next_up", "next_up", "Move Test Movie out of Next Up"],
+  ["user_favorite", "favorites", "Remove Test Movie from Favorites"],
+] as const)(
+  "refreshes the available list action when %s changes",
+  async (flag, list, name) => {
+    const record = createMockUserMovieData({
+      user_on_watchlist: true,
+      user_next_up: true,
+      user_liked: true,
+      user_favorite: true,
+    });
+    const movie = createMockMovieListItem({
+      tmdb_id: 550,
+      user_movie_data: record,
+    });
+    const cardProps = { listControl: { kind: "leave", list } } as const;
+    const view = render(
+      <Harness>
+        <MovieCard movie={movie} {...cardProps} />
+      </Harness>,
+    );
+    const user = userEvent.setup();
+    await user.hover(
+      await screen.findByRole("article", { name: "Test Movie" }),
+    );
+    expect(await screen.findByRole("button", { name })).toBeInTheDocument();
+    view.rerender(
+      <Harness>
+        <MovieCard
+          movie={{ ...movie, user_movie_data: { ...record, [flag]: false } }}
+          {...cardProps}
+        />
+      </Harness>,
+    );
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  },
+);
+
+it.each([
   ["Watched", "user_watched"],
   ["Like", "user_liked"],
   ["Watchlist", "user_on_watchlist"],

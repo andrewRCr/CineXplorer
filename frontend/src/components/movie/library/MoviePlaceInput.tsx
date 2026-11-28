@@ -12,7 +12,7 @@ interface MoviePlaceInputProps {
   title: string;
   listName: string;
   position: number | null;
-  maxPosition: number;
+  maxPosition?: number;
   rankedClassName?: string;
   onPlace: (position: number, trigger: "enter" | "blur") => void;
 }
@@ -65,7 +65,7 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   title,
   listName,
   position,
-  maxPosition,
+  maxPosition = Number.MAX_SAFE_INTEGER,
   rankedClassName,
   onPlace,
 }: MoviePlaceInputProps) {

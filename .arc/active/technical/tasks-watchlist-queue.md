@@ -936,29 +936,30 @@ pages and Home.
 _Exit criterion:_ `list-order.spec.ts` passes on the `local` target in Chromium and in WebKit, and Arrange works on an
 iPhone.
 
-- [ ] **5.1 The picker reads the visitor's own films, and search's with their marks — R39, R41**
+- [x] **5.1 The picker reads the visitor's own films, and search's with their marks — R39, R41**
 
     **Goal:** Whatever is typed, each film comes with the visitor's own state, and nothing the picker reads disturbs the
     catalog or the log dialog.
 
-    - [ ] **5.1.a Choose the source, and write its tests**
-        - If `main` has `GET /movies/suggestions`, bring `main` in and take the first arm; otherwise the second. Record
-          which
-        - Test, either way: under two characters, the pool's ten newest on the Watchlist and, on the Library, the ten
-          highest rated watched films not in Favorites; from two, after 300 ms, the source's first films in its order,
-          with the visitor's state; a read that fails says so
-        - Suggestions arm. Test: each film has `user_movie_data`, null signed out, read after the cache and never in it;
-          one account's answer is never another's, from one cached text. `GET /movies/suggestions` gains the field as
-          `search_movies` does, and its hook passes it through; regenerate the API types. `MoviePicker` goes on calling
-          the hook itself
-        - Search arm. Test: ten films, with the visitor's marks; the request carries a pagination context of its own,
-          neither the catalog's nor the log picker's. It has its own query, reading through `fetchSearchMoviesService`,
-          which search suggestions keeps: `moviePickerQuery` drops the marks and uses the log picker's context, and
-          `searchMovies`, which only that query calls, leaves with it
-        - Expect tests to FAIL initially
+    - [x] **5.1.a Choose the source, and write its tests**
+        - The search arm: `main` (`18d13250`, already merged in) has no `GET /movies/suggestions`
+        - `useOrderedListPickerItems.test.tsx`, eight cases, each failing first: under two characters (empty, one, one
+          with spaces around it), the pool's ten newest and the ten highest rated watched films not in Favorites, with
+          no search; from two, searching through the 300 ms pause and the read, then search's first ten with their
+          marks, and the own films again under two; the two pickers' separate requests, contexts and cached answers
+          for one text; the own films read again after a record save; each read's failure exposed and retried, with
+          no global toast. Handlers answer by the request's filters and sort. Seven narrow breaks, each seen failing
 
-    - [ ] **5.1.b Build the picker's reads, then run the tests - should now PASS**
-        - The own films are ordinary Library reads (`libraryQuery`), so saves refresh them
+    - [x] **5.1.b Build the picker's reads, then run the tests - should now PASS**
+        - `orderedListPickerSearchQuery` in `lib/queries.ts`: `GET /movies/search` through `fetchPaginatedMovies` and
+          `fetchSearchMoviesService`, with a key and a pagination context of its own (`paginationContext.ts`, after
+          Home's), the films as answered, ten at most. `moviePickerQuery`, `searchMovies` and the log picker's context
+          are untouched, the new lines kept apart from them
+        - `useOrderedListPickerItems(list, text)` reads the own films through `libraryQuery`, so saves refresh them,
+          and search by the text after the log picker's pause, keeping a search's films while the next text's pause
+          and read run, as the log picker does. It returns the films with their marks, whether it is searching, the
+          read's error and a retry. Neither read reports a server error globally; retries stay the query client's
+        - Checks: the whole frontend suite (3,884); ESLint, Prettier and the type-check clean
 
 - [ ] **5.2 One picker adds any film to either list — R39, R40**
 

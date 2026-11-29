@@ -34,3 +34,10 @@ const homePaginationContextId = crypto.randomUUID();
 export function getHomePaginationContextId(): string {
     return homePaginationContextId;
 }
+
+const orderedListPickerPaginationContextId = crypto.randomUUID();
+
+/** Ordered-list picker searches keep an independent pagination record. */
+export function getOrderedListPickerPaginationContextId(): string {
+    return orderedListPickerPaginationContextId;
+}

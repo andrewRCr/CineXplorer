@@ -1,3 +1,8 @@
+import {
+    fetchPaginatedMovies,
+    fetchSearchMoviesService,
+} from "@/services/movieService";
+import { getOrderedListPickerPaginationContextId } from "@/services/paginationContext";
 import type { ReadOptions } from "@/services/httpService";
 import { readSession, sessionKey, type FirstReadContext } from "@/lib/session";
 import {
@@ -79,6 +84,28 @@ export const orderedMovieListQuery = (list: OrderedMovieList) =>
         },
         { shouldReportServerError: () => false },
     );
+
+export const orderedListPickerSearchQuery = (text: string) =>
+    queryOptions({
+        queryKey: ["movies", "ordered-list-picker", text] as const,
+        queryFn: async ({ signal }) => {
+            const page = await readWithSignal(
+                signal,
+                fetchPaginatedMovies(
+                    fetchSearchMoviesService,
+                    { query: text, page: 1 },
+                    {
+                        headers: {
+                            "X-Pagination-Context":
+                                getOrderedListPickerPaginationContextId(),
+                        },
+                        shouldReportServerError: () => false,
+                    },
+                ),
+            );
+            return (page.results ?? []).slice(0, 10);
+        },
+    });
 
 export const libraryPagesQuery = (params: UserMoviesQueryParams) =>
     infiniteQueryOptions({

@@ -92,6 +92,56 @@ it.each(["unhighlighted Enter", "highlighted Enter", "click", "tap"])(
   },
 );
 
+it.each([
+  {
+    press: "click",
+    row: "Alien 1979",
+    location: `/movie/${alien.tmdb_id}?from=search&query=al`,
+  },
+  {
+    press: "tap",
+    row: "Alien 1979",
+    location: `/movie/${alien.tmdb_id}?from=search&query=al`,
+  },
+  { press: "click", row: 'Search for "al"', location: "/search?query=al" },
+  { press: "tap", row: 'Search for "al"', location: "/search?query=al" },
+])(
+  "a $press on $row opens it while the keyboard highlights another row",
+  async ({ press, row: name, location }) => {
+    const held = holdSuggestions("al", HttpResponse.json([alien, aliens]));
+    const user = userEvent.setup();
+    renderField();
+    try {
+      await user.type(searchField(), "al");
+      await held.requested;
+      held.release();
+      const list = await expectOpen();
+      const row = suggestionRow(list, name);
+      if (press === "click") {
+        // The pointer rests on the row it will press while the keys move the highlight away.
+        await user.hover(row);
+        expectHighlight(list, name);
+        await user.keyboard(
+          name === "Alien 1979" ? "{ArrowDown}" : "{ArrowUp}",
+        );
+      } else {
+        await user.keyboard("{ArrowDown}{ArrowDown}");
+      }
+      expectHighlight(list, "Aliens 1986");
+
+      await user.pointer({
+        keys: press === "click" ? "[MouseLeft]" : "[TouchA]",
+        target: row,
+      });
+
+      expect(screen.getByLabelText("Location").textContent).toBe(location);
+      expect(screen.getByLabelText("Submissions")).toHaveTextContent(/^1$/);
+    } finally {
+      held.release();
+    }
+  },
+);
+
 it.each(["Enter", "click", "tap"])(
   "stays closed after choosing a film with %s while fresh films are pending",
   async (method) => {

@@ -13,9 +13,11 @@ from uuid import uuid4
 import pytest
 import requests
 from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.test import Client, override_settings
+from ninja_jwt.tokens import AccessToken
 from redis import Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.typing import EncodableT, KeyT
@@ -34,6 +36,7 @@ from apps.movie.tests.tmdb_test_builders import (
     create_paginated_tmdb_response,
     create_tmdb_movie,
 )
+from apps.users.models import User
 
 pytestmark = pytest.mark.django_db
 
@@ -403,6 +406,28 @@ def test_cache_reuses_suggestions_across_casing_and_spacing(
     assert len(tmdb.requests) == 1
 
 
+@pytest.mark.parametrize("auth", ["bearer", "session"])
+def test_signed_in_visitor_gets_films_that_a_signed_out_visitor_then_reuses(
+    auth: str, user: User, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001, "The Iron Giant"), film(99002, "Iron Man"))
+    signed_in = Client()
+    # The installed auth stubs omit the project model's inheritance.
+    account = cast(AbstractBaseUser, user)
+    if auth == "bearer":
+        signed_in.defaults["HTTP_AUTHORIZATION"] = f"Bearer {AccessToken.for_user(account)}"
+    else:
+        signed_in.force_login(account)
+
+    first = signed_in.get(URL, {"query": "  ThE   iRon "})
+    repeat = Client().get(URL, {"query": "the iron"})
+
+    assert first.status_code == repeat.status_code == 200
+    assert [movie["tmdb_id"] for movie in first.json()] == [99001, 99002]
+    assert repeat.json() == first.json()
+    assert len(tmdb.requests) == 1
+
+
 def test_cache_keeps_separate_answers_for_titles_with_the_same_first_word(
     api_client: Client, tmdb: SearchPages
 ) -> None:
@@ -488,7 +513,12 @@ def test_short_query_skips_cache_but_longer_query_logs_failed_read(
         short = api_client.get(URL, {"query": "  A  "})
         assert short.status_code == 200
         assert short.json() == []
-        assert suggestion_cache_errors(caplog) == []
+        # Only the limit's counter may reach Redis for a text this short.
+        assert [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelno >= logging.ERROR and record.name != "apps.core.throttles"
+        ] == []
 
         longer = api_client.get(URL, {"query": TYPED_TEXT})
 

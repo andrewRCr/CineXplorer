@@ -85,8 +85,8 @@ films a catalog list has shown, which can then show one twice.
 - A visitor reaches a known film from the bar without a results page, signed in or out, by keyboard, pointer or
   touch, and a visitor who ignores the list searches as before.
 - A pause in typing costs one TMDB page at most, none while its text's films are kept, and no session.
-- What one visitor can ask of TMDB by typing is bounded while Redis answers, and a Redis error never takes
-  suggestions down.
+- What one visitor can ask of TMDB by typing is bounded while Redis answers and keeps the visitor's count, and a
+  Redis error never takes suggestions down.
 - A later limit on search, or a further film picker, can use the counter, the endpoint and the hook as they are.
 
 ### Negative

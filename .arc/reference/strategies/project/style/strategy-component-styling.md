@@ -1188,7 +1188,7 @@ It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus
 
 ### Drag and Drop Interactions
 
-**For watchlist reordering, favorites management:**
+**For Next Up and Favorites, reordered by number or by dragging**
 
 ```tsx
 // Item being actively dragged
@@ -1225,7 +1225,7 @@ It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus
     - Valid drop target - uses muted background with foreground text
     - Paired with success dashed border to indicate valid drop zone
 
-**Use cases:** Watchlist reordering, favorites organization, drag-and-drop interactions
+**Use cases:** Reordering Next Up and Favorites by number or by dragging
 
 **Pattern verified:** ThemeDebug CineXplorerExtensionsSection
 

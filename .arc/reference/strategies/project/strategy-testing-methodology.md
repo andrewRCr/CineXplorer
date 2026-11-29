@@ -843,11 +843,14 @@ import { createMockUser } from '@/test/helpers/mocks';
 
 ### E2E Test Coordination
 
-The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, filtered movie detail,
+The 15 browser specs in `frontend/e2e/` cover sign-up, sign-in and sign-out, browse pagination, filtered movie detail,
 Back to Results after reloading detail, the phone shell's drawer, search and account menu, and the signed-in
-Watchlist and Library journey in `library.spec.ts`.
+Watchlist, Library and History journey in `library.spec.ts`.
+`list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
+reversal, saved order after reload and Next Up's order on Home. It scans the pages it reaches, including open
+Arrange and picker states, and skips staging. Before merge, run it once in WebKit (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
-disabled, and mode and palette changes without reloading. They run in Chromium without test retries; navigation
+disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
 and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating.

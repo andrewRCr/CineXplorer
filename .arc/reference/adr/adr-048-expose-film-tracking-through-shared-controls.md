@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted (2026-11-15)
+Accepted (2026-11-15); Superseded in part by ADR-055 (the state an Undo compares, an entry's included; when a
+save or an Undo shows a toast; which toasts offer Undo) and ADR-056 (a card's controls, which gain the ordered lists'
+number, join and leave controls). The rule that an Undo offers no further Undo stands.
 
 Supersedes ADR-044 in part (adds Log to the wide bar and "Log a film" to the phone drawer), and ADR-046 in part
 (computed catalog row height and equal card heights for signed-in and signed-out visitors).

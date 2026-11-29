@@ -209,6 +209,9 @@ separate UUID once per page load (`getHomePaginationContextId` and `getMoviePick
 first-page reads and picker searches must not clear the catalog's returned-ID record. The picker sends its context
 through `searchMovies`' optional request options.
 
+The ordered-list picker sends its own context from `getOrderedListPickerPaginationContextId` with
+`GET /movies/search` to keep its searches independent of the catalog and the log picker.
+
 The interceptor preserves an explicit `X-Pagination-Context` and adds the tab's context only when none is supplied:
 
 ```typescript
@@ -464,7 +467,7 @@ Small pools are expected for:
 | `SequentialMovieGrid.tsx`   | `frontend/src/components/movie/collection/`        | Reference - button-based pagination        |
 | `scrollPersistence.ts`      | `frontend/src/components/movie/collection/shared/` | sessionStorage scroll position helpers     |
 | `gridConstants.ts`          | `frontend/src/components/movie/collection/shared/` | Shared grid configuration (row height, etc)|
-| `paginationContext.ts`      | `frontend/src/services/`                           | Multi-tab context ID                       |
+| `paginationContext.ts`      | `frontend/src/services/`                           | Tab, Home and picker context IDs |
 | `apiClient.ts`              | `frontend/src/services/`                           | X-Pagination-Context header                |
 
 ---

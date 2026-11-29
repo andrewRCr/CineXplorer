@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-15)
+Accepted (2026-11-15); Superseded in part by ADR-055 (that pressing a mark again records a new change and only an
+Undo removes recorded ones).
 
 Supersedes ADR-047 in part (which facts mark a film watched, and the date-added sort under combined filters).
 

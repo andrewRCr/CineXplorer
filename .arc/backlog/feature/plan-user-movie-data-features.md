@@ -4,10 +4,10 @@
 APIs but need frontend implementation or enhancement.
 
 **Status:** Mostly in the launch scope (2026-11-06; updated 2026-11-14). Launch builds watched, liked, rating and
-review controls on cards and the detail page, the Library with its History (the Journal, § 12), the watchlist as a
-poster grid, Log (§ 8) as the rating screen and the movie detail redesign (§ 9), on consolidated user-movie data, then
-the watchlist's drag-and-drop and Next Up (§ 2) with Favorites (§§ 3 and 10). Deferred until after launch: lists and
-collections (§ 11). `ROADMAP.md` lists the launch order.
+review controls on cards and the detail page, the Library, a separate History page (the Journal, § 12), the watchlist
+as a poster grid, Log (§ 8) as the rating screen and the movie detail redesign (§ 9), on consolidated user-movie data,
+then ordered Next Up (§ 2) and Favorites (§§ 3 and 10). Deferred until after launch: lists and collections (§ 11).
+`ROADMAP.md` lists the launch order.
 
 ---
 
@@ -23,24 +23,27 @@ ensuring we're building on solid technical foundations (service layer patterns, 
 
 ## Features Status Summary
 
-**Backend Complete, Frontend Missing** (5 features):
+**Backend Complete, Frontend Missing** (4 features):
 
 1. **Ratings UI** - star/numeric rating component, display on movie cards
 2. **Reviews UI** - text area, display with edit/delete, integration with movie details
-3. **Library/Watched Page** - movie grid, favorites section, filters/sorting
 4. **Liked Movies Filtering** - filter controls on library/watchlist pages
 5. **Log Modal** - quick-add functionality with fuzzy search, toggles, rating input
 
-**Rough Draft (needs enhancement)** (2 features):
+**Rough Draft (needs enhancement)** (1 feature):
 
-6. **Watchlist Page** - current is minimal text list, needs movie grid + drag-and-drop + "Next Up" queue
-7. **Movie Detail Page** - functional but rough layout, user action controls need proper integration
+5. **Movie Detail Page** - functional but rough layout, user action controls need proper integration
 
-**Not Yet Started** (3 features):
+**In Launch Scope**:
 
-8. **Favorites Subset** - in launch scope, designed and built with the watchlist's Next Up queue
-9. **Movie Lists/Collections** - user-created custom lists with backend models + API + frontend (has existing PRD)
-10. **Journal Timeline View** - in launch scope as the Library's History (§ 12)
+6. **Library/Watched Page** - Favorites above the watched film grid, with filters and sorting for the grid
+7. **Watchlist Page** - Next Up above the rest of the watchlist in the Later grid (§ 2)
+8. **Favorites Subset** - ordered liked films above the Library grid (§§ 3 and 10)
+9. **Journal Timeline View** - a separate History page (§ 12)
+
+**Not Yet Started** (1 feature):
+
+10. **Movie Lists/Collections** - user-created custom lists with backend models + API + frontend (has existing PRD)
 
 ---
 
@@ -98,69 +101,28 @@ those patterns, preventing ad-hoc implementations that would need refactoring la
 
 ### 2. Full Watchlist Implementation
 
-**Status:** Minimal MVP exists, needs enhancement
+**Status:** In launch scope
 
-**Current State:**
+- **Next Up** holds up to 100 ranked watchlist films in a sideways row. Enter a number or drag to reorder.
+  Arrange shows the whole list, with numbers, drag handles and remove buttons. On phones, dragging is in Arrange.
+- **Later** is the paginated grid of the rest of the watchlist. Its cards can add films to Next Up.
+- **Add a film** can add a search result to Next Up or to the watchlist. Home shows Next Up first, then Later
+  newest first.
 
-- Backend API complete (`/api/user-movie-data/movies?watchlist=true`)
-- Frontend page exists but shows simple text list only
-- Missing: movie grid display, drag-and-drop reordering, "Next Up" queue
-
-**What Needs Building:**
-
-- **Movie Grid Display**: Replace text list with visual movie cards (posters, titles, user data)
-- **Drag-and-Drop Reordering** (in launch scope, with the Next Up queue): Allow users to reorder watchlist priority
-- **"Next Up" Queue** (in launch scope): Feature top N watchlist items as prioritized viewing queue
-- **Integration with Pagination**: Use pagination from Feature #1
-
-**Technical Considerations:**
-
-- Drag-and-drop library: react-beautiful-dnd or @dnd-kit/core
-- Optimistic updates for reordering (instant UI feedback, rollback on error)
-- Backend API may need `order` field on UserMovieData model for persistent ordering
-- "Next Up" can be top 5-10 items by order field
-
-**Effort Estimate:** 8-12 hours
-
-- Movie grid layout: 2-3 hours
-- Drag-and-drop integration: 4-6 hours
-- "Next Up" queue component: 2-3 hours
+ADR-054 covers the ordered lists. ADR-056 covers the personal pages and the drag hook.
 
 ---
 
 ### 3. Favorites System - IN LAUNCH SCOPE
 
-**Status:** In launch scope (2026-11-14), designed and built with the watchlist's Next Up queue; that design replaces
-the notes below.
+**Status:** In launch scope (2026-11-14), designed and built with the watchlist's Next Up queue.
 
-**What Needs Building:**
+- **Favorites** holds up to 100 ranked liked films in a sideways row above the Library's watched grid. Drag in
+  the desktop row or use Arrange to enter a number, drag or remove a film.
+- **Add a film** adds a watched film or a search result. Favoriting a film likes it and marks it watched.
+- **Removal** keeps the like on an ordinary save. Unliking or unmarking Watched removes the favorite.
 
-**Backend:**
-
-- Add `user_favorited` boolean field to UserMovieData model (migration required)
-- Add favorites cap enforcement (e.g., max 50 favorites)
-- Update schemas to include `user_favorited` field
-- API endpoint for toggling favorite status
-
-**Frontend:**
-
-- Favorite toggle button/icon on movie cards
-- Favorites section on Library page (reorderable subset like watchlist)
-- Visual distinction for favorited movies
-- Cap enforcement UI (warning when approaching limit, prevent adding beyond cap)
-
-**Technical Considerations:**
-
-- Cap enforcement: backend validation + frontend pre-check
-- Reordering: same drag-and-drop pattern as watchlist
-- May want separate `/api/user-movie-data/favorites` endpoint or use `?favorited=true` filter
-
-**Effort Estimate:** 6-8 hours
-
-- Backend model + migration: 1 hour
-- Backend API: 1-2 hours
-- Frontend toggle + display: 2-3 hours
-- Favorites section with reordering: 2-3 hours
+ADR-054 covers list membership and order. ADR-055 covers reversing a mark.
 
 ---
 
@@ -418,7 +380,7 @@ library, favorites). Examples: "Summer 2024 Movies," "Nolan Films," "Comfort Foo
 
 **Frontend:**
 
-- Drag-and-drop: Same pattern as watchlist/favorites reordering
+- Drag-and-drop: Same pattern as Next Up and Favorites reordering
 - State management: TanStack Query for server state (after Frontend Modernization)
 - Optimistic updates: Instant UI feedback for add/remove/reorder
 - List picker UI: Checkbox list or searchable dropdown for selecting lists
@@ -490,11 +452,12 @@ because it's more complex and benefits from having established patterns for:
 
 ### 12. Journal Timeline View - IN LAUNCH SCOPE AS HISTORY
 
-**Status:** In launch scope (2026-11-14) as the Library's History (`prd-user-movie-library.md`)
+**Status:** In launch scope (2026-11-14) as History, a separate page (ADR-056).
 
 **What It Is:**
 
-A private timeline at `/library/history`, newest first by day:
+A private timeline at `/history`, newest first by day. The signed-in bar and phone menu link to Explore, Watchlist,
+Library and History.
 
 - every viewing and review, as logged;
 - the visitor's own changes outside logging (added to the watchlist, marked watched, liked, rated), each film once
@@ -542,7 +505,7 @@ A private timeline at `/library/history`, newest first by day:
 
 **E2E Tests** (Playwright):
 
-- Complete watchlist flow (add → reorder → mark watched → rate → review)
+- Complete watchlist flow (add → rank in Next Up → mark watched → rate → review)
 - Library page filtering and sorting
 - Favorites management (add → cap enforcement → reordering)
 - Log modal quick-add flow

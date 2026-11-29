@@ -227,8 +227,10 @@ cd frontend
 E2E_BASE_URL=https://localhost:{SITE_PORT} arc-offload npm run test:e2e -- e2e/browse.spec.ts
 ```
 
-The Chromium specs use catalogue fixtures locally and have no test retries. `library.spec.ts` covers the
-signed-in Watchlist and Library journey. `legal-pages.spec.ts` checks the public pages from the Home footer,
+The 15 Chromium specs use catalogue fixtures locally and have no test retries. `library.spec.ts` covers the
+signed-in Watchlist, Library and History journey. `list-order.spec.ts` covers Next Up and Favorites, mark reversal
+and order after reload and on Home. It skips staging and also runs once in WebKit before merge.
+`legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. Journeys scan reached pages with axe;
 tracking also scans entry-dialog and rating-sheet states. `scanPage` waits for finite motion inside dialogs and
 notification regions before its audit. `background.spec.ts` checks startup backgrounds, the CSS fallback without

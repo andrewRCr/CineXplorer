@@ -106,7 +106,7 @@ services:
       timeout: 5s
       retries: 5
     # Redis serves two purposes (both use same instance, different databases):
-    # 1. Django cache backend (DB 0) - Rate limiting for Django Ninja throttling (current)
+    # 1. Django cache backend (DB 0) - Django Ninja rate limiting and two-minute mark reversal state
     # 2. Celery broker (DB 1) - Background task processing (future: Backend Modernization PRD)
 
   caddy:

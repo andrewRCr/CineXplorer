@@ -1067,29 +1067,31 @@ iPhone.
         - Checks: the policy's tests with Home's (50); ESLint and Prettier clean; `legal-pages.spec.ts`, 19 (run
           `f04c2cfe`)
 
-- [ ] **5.6 ADR-056 records the pages and the drag hook, and the documents follow — R49, R50**
+- [x] **5.6 ADR-056 records the pages and the drag hook, and the documents follow — R49, R50**
 
     **Goal:** A later reader finds the decisions, and no living document describes what this work replaced.
 
-    - [ ] **5.6.a Write ADR-056, reading `Proposed`**
-        - D14 to D16 and D18 to D21, with the drag trial's evidence; it supersedes ADR-048 and ADR-050 in part
+    - [x] **5.6.a Write ADR-056, reading `Proposed`**
+        - `adr-056-rank-films-in-rows-on-the-personal-pages.md`: D14 to D16 and D18 to D21, with the drag trial's
+          evidence (four candidates over 17 cases); it supersedes ADR-048 and ADR-050 in part and keeps ADR-039's
+          Chromium-only tier
 
-    - [ ] **5.6.b Name the superseded parts in the Status of ADR-048, ADR-050 and ADR-051, as § 8 says**
+    - [x] **5.6.b Name the superseded parts in the Status of ADR-048, ADR-050 and ADR-051, as § 8 says**
+        - ADR-048 by ADR-055 (the Undo's state, toasts, which offer Undo) and ADR-056 (a card's controls); ADR-050 by
+          ADR-056 (the empty views, the links, the Library's two views, focus after logging, the browser journey);
+          ADR-051 by ADR-055 (a second press recording a new change)
 
-    - [ ] **5.6.c Correct the documents R50 names, and search for the rest**
-        - `META-PRD.md` § 2 and § 4, the README, the feature plan, the roadmap's launch entry, and
-          TECHNICAL-OVERVIEW's accounts of writes, of `user_movie_data` and of the browser specs. The service-layer
-          strategy's inventory gains the new modules
-        - The lists of specs (QUICK-REFERENCE, TECHNICAL-OVERVIEW, the testing and quality-gates strategies) gain
-          `list-order.spec.ts`, beside what `frontend/e2e/` holds then
-        - TECHNICAL-OVERVIEW's Redis passages, and the comments on Redis in `backend/config/settings.py` and
-          `infrastructure/docker-compose.yml`, which give the cache's DB 0 to rate limiting alone, gain the memory of a
-          mark (2.7)
-        - If 5.1 took the search arm, the pagination and service-layer strategies' accounts of pagination contexts gain
-          the picker's own, in a sentence of its own, apart from the log picker's, which search suggestions removes.
-          Read them again once search suggestions has merged
-        - Search for `library/history`, `LIBRARY_HISTORY`, "Films and History", the Library's History and the lists of
-          links. Dated records stay as written
+    - [x] **5.6.c Correct the documents R50 names, and search for the rest**
+        - `META-PRD.md` § 2 and § 4, the README, the feature plan, the roadmap's launch entries, TECHNICAL-OVERVIEW
+          (the four fields, list saves and the move endpoint with its limit, the reversal, Redis DB 0, routing, the
+          specs), QUICK-REFERENCE and the testing and quality-gates strategies (15 specs with `list-order.spec.ts` and
+          its WebKit run), the service-layer strategy's inventory, the pagination and service-layer strategies'
+          picker context, the styling strategy's two reordering lines, and the Redis comments in `settings.py` and
+          `docker-compose.yml`. A first pass reformatted whole files; a second put every line that wasn't a correction
+          back as it was
+        - The search for `library/history`, `LIBRARY_HISTORY` and "Films and History" leaves dated archives, this work
+          unit's own planning files, ADR-050's record of the old design, and three code hits that are right (the old
+          address's Not Found test, the bar's test, and the `library/historyTimeline` module)
 
 - [ ] **5.7 Check the journey in Chromium, in WebKit and on an iPhone — R37, R51**
 

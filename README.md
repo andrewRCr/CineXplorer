@@ -15,7 +15,7 @@ service architecture with dependency injection and shared ORM queries, running i
 with a Caddy reverse proxy and Redis caching. Type safety spans the full stack, from Pydantic
 schemas and Pyright strict mode to auto-generated TypeScript types.
 
-**Status: in progress.** Home, browsing, accounts, the Watchlist and Library work today.
+**Status: in progress.** Home, browsing, accounts, the Watchlist, Library and History work today.
 A redesigned movie page is in development ahead of the public launch.
 
 <p align="center">
@@ -30,9 +30,11 @@ A redesigned movie page is in development ahead of the public launch.
 
 - Explore (All films, In theaters and Coming soon) and search across TMDB's catalog, with category, filter and
   sort controls, infinite scroll, and scroll position kept on return
-- Home with a classic film, what's in theaters and coming soon, and the visitor's watchlist first once signed in
-- Movie detail pages, a Watchlist page, and a Library with Films and History views for watched films, viewings
-  and reviews
+- Home with a classic film, what's in theaters and coming soon, and the visitor's watchlist first once signed in,
+  led by Next Up
+- Movie detail pages, a Watchlist with Next Up above the rest of the watchlist, and a Library with Favorites above
+  watched films. Both lists can be ordered by number or by dragging
+- A private History page at `/history` for viewings, reviews and changes such as films added to the watchlist
 - Accounts: email sign-up with verification, and sign-in with Google or GitHub
 
 **In development, for launch:**

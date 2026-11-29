@@ -9,7 +9,7 @@ CineXplorer is a modern full-stack web application. The architecture is composed
 - A **React/TypeScript frontend** responsible for all UI and user interaction.
 - A **Django/Python backend** that serves a RESTful API.
 - A **PostgreSQL** database for data persistence.
-- A **Redis** cache for rate limiting and future background task processing.
+- A **Redis** cache for rate limiting, two-minute mark reversal state and future background task processing.
 - **Docker** for containerizing all services for consistent development and deployment.
 - **Caddy** as a reverse proxy to route traffic to the appropriate service.
 
@@ -60,7 +60,17 @@ The backend is a REST API built with Django and Django Ninja.
     - `movie`: Movie-related functionality and API endpoints
         - `movie/helpers.py`: Movie enrichment helpers for UserMovieData integration
     - `user_movie_data`: Film facts and list join times (`UserMovieData`), viewing/review history
-      (`UserMovieEntry`), the private record of changes (`UserMovieChange`), and their authenticated API
+      (`UserMovieEntry`), the private record of changes (`UserMovieChange`), and their authenticated API.
+      `UserMovieData` stores Next Up and Favorites membership in `user_next_up` and `user_favorite`, and their
+      ranks in `next_up_rank` and `favorite_rank` (ADR-054).
+    - **List reads and writes**: Joining or leaving Next Up or Favorites is a record save
+      (`PATCH /user-movie-data/{tmdb_id}`). `PUT /user-movie-data/{tmdb_id}/place` moves a film within one list
+      and has its own per-account rate limit (120 moves per minute). The Library endpoint filters by `next_up` and
+      `favorite` and supports `sort=place` for list order and `sort=queue` for Home's Next Up-first watchlist
+      (ADR-054).
+    - **Mark reversal**: A one-field record save with `press: true` can reverse the last mark by setting its field
+      to the previous value within two minutes. The server checks that the record is still at the mark's saved
+      state, restores the affected film state and removes the History changes the mark wrote (ADR-055).
 
 ## 3. Frontend
 
@@ -77,18 +87,21 @@ The frontend is a single-page application (SPA) built with React.
   and WCAG compliance. All components use semantic tokens exclusively
   (no hardcoded colors). See [Color Token System](../strategies/project/style/strategy-color-tokens.md) and
   [Component Styling Strategy](../strategies/project/style/strategy-component-styling.md) for implementation patterns.
-- **Routing**: `react-router-dom v7` is used for all client-side routing.
+- **Routing**: `react-router-dom v7` is used for all client-side routing. `/watchlist`, `/library` and `/history` are
+  separate signed-in pages. The signed-in bar and phone menu link to Explore, Watchlist, Library and History
+  (ADR-056).
 - **State Management**: Global state, such as the user's authentication status, is managed using React's built-in
   Context API (`AuthContext`). Component-level state is managed with standard React hooks (`useState`, `useReducer`).
   A more complex, unified state management system is in place for the movie filter controls, handling shared state
   between default, minimal, and advanced filter UIs.
 - **Data Fetching**: The `axios` service layer supplies TanStack Query reads. `src/lib/queries.ts` owns query keys
   and options; browse grids use its keys and retain their own fetchers. `useUserMovieState` shows the latest
-  confirmed record over each movie's payload, with pending record-save fields applied on top. Record saves and
-  entry creates, edits and deletes share the film's queue and retain confirmed records until the signed-in user
-  changes. Pending entries add no client-side effects; their returned record supplies the server's rules. Successful
-  writes invalidate Library queries, and entry writes also invalidate film history and activity queries, without
-  refetching movie lists.
+  confirmed record over each movie's payload, with pending record-save fields applied on top. Record saves,
+  list moves and entry creates, edits and deletes share the film's queue and retain confirmed records until the
+  signed-in user changes. Pending entries add no client-side effects; their returned record supplies the server's
+  rules. Successful record saves and entry writes invalidate Library queries, and entry writes also invalidate film
+  history and activity queries, without refetching catalog grids. After the last pending move, the ordered list is
+  read again, along with Home's watchlist for a Next Up move (ADR-054).
 - **Advanced Filtering Logic**: The filtering system is a hybrid model. While most filters map to TMDB API
   queries, it also applies custom client-side filtering to correct data inconsistencies from the API
   (e.g., movies with incorrect release dates). To prevent empty spaces in the UI from these removals,
@@ -119,7 +132,8 @@ The entire application is designed to be run and deployed using containers.
   (`backend`, `frontend`, `postgres`, `redis`, `caddy`). Separate `docker-compose.*.yml` files exist for
   different environments (dev, CI, prod).
 - **Cache & Task Queue**: **Redis 7.4** serves dual purposes using separate databases:
-    - **DB 0**: Django cache backend for rate limiting (Django Ninja throttling - current)
+    - **DB 0**: Django cache backend for rate limiting (Django Ninja throttling) and the state before the last mark,
+      kept for two minutes in one entry per film record (ADR-055)
     - **DB 1**: Future Celery broker for background task processing (Backend Modernization PRD - planned)
 - **Web Server / Reverse Proxy**: **Caddy** is used as the reverse proxy. It handles routing requests to the
   appropriate service (e.g., `/api/*` to the backend, all other requests to the frontend) and provides
@@ -181,12 +195,14 @@ The project checks backend behavior, frontend components, and complete browser j
 ### End-to-End Testing
 
 - **Framework**: Playwright in Chromium, with axe scans on every distinct page each journey spec reaches; no retries
-- **Structure**: `frontend/e2e/`, configured by `frontend/playwright.config.ts`
+- **Structure**: 15 specs in `frontend/e2e/`, configured by `frontend/playwright.config.ts`
 - **Coverage**: Journeys cover sign-up to the verification notice, sign-in/sign-out, browse pagination,
   filtered movie detail, Back to Results scroll restoration after reloading detail, and the phone shell's drawer,
-  search and account menu, plus `library.spec.ts` for the signed-in Watchlist and Library. `background.spec.ts`
+  search and account menu, plus `library.spec.ts` for the signed-in Watchlist, Library and History. `background.spec.ts`
   checks the page background in the first frame before React loads, the
   CSS fallback with JavaScript disabled, and mode and palette changes, scanning the pages it renders.
+  `list-order.spec.ts` covers adding and ordering films in Next Up and Favorites, reversing a mark, and the saved
+  order after reload and Next Up's order on Home (ADR-056). The spec also runs once in WebKit before merge.
   `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch at 390px;
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
@@ -194,7 +210,7 @@ The project checks backend behavior, frontend components, and complete browser j
   from Home, including the privacy policy at 360×800 and its in-page and direct section links
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
-  disables traces/screenshots; tracking, rating and card-layout fixtures also skip staging,
+  disables traces/screenshots; list ordering, tracking, rating and card-layout fixtures also skip staging,
   and uploads no artifacts. The reload scenario supplies its own catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and

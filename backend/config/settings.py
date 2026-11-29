@@ -163,7 +163,7 @@ DATABASES = {
 # Cache configuration
 # https://docs.djangoproject.com/en/5.2/ref/settings/#caches
 # Redis serves dual purposes (same instance, different databases):
-#   - DB 0: Django cache backend (rate limiting for Django Ninja throttling)
+#   - DB 0: Django cache backend (Django Ninja rate limiting and two-minute mark reversal state)
 #   - DB 1: Future Celery broker (Backend Modernization PRD - async task processing)
 CACHES = {
     "default": {

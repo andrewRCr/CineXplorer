@@ -245,6 +245,33 @@ for (const phone of [false, true]) {
     });
 }
 
+for (const press of ["tap", "click"] as const) {
+    test.describe(press, () => {
+        test.use({ hasTouch: press === "tap" });
+
+        test(`a ${press} on a film row opens it and keeps focus in the wide field`, async ({
+            page,
+        }) => {
+            await openBrowse(page);
+            const input = field(page);
+            await tabTo(page, input);
+            const answer = suggestionResponse(page, titlePart);
+            await page.keyboard.type(titlePart);
+            const film = await firstFilm(await answer);
+            const option = firstFilmRow(page);
+            await expect(option).toHaveAccessibleName(
+                `${film.title} ${film.year}`,
+            );
+            await (press === "tap" ? option.tap() : option.click());
+            await expect(page).toHaveURL(
+                `/movie/${film.tmdb_id}?from=search&query=${titlePart}`,
+            );
+            await expect(input).toHaveValue("");
+            await expect(input).toBeFocused();
+        });
+    });
+}
+
 test("Tab keeps focus on Search when the held suggestions arrive", async ({
     page,
 }) => {

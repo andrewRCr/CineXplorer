@@ -295,7 +295,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
           borderRadius="md"
           boxShadow="shadow-md"
           p="1"
-          onPointerDown={(event) => event.preventDefault()}
+          onMouseDown={(event) => event.preventDefault()}
           onPointerLeave={() => setHighlight(null)}
         >
           {items.map((film) => (

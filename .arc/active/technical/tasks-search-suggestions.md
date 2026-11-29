@@ -575,6 +575,22 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
       image (Implementation Notes, Browsers), and once more in each on the head that will merge, before the merge is
       asked for, if any commit since changed anything but Markdown. The runs are recorded in the pull request
 
+- [x] **4.2 A tap on a suggested film opens it in WebKit — D9**
+
+    **Goal:** A tap on a row opens it in each browser criterion 14 names, and a press on a row still keeps the focus
+    in the field.
+
+    - Verification found WebKit's phone journey failing twice: a tap on a film's row opened nothing, the list staying
+      open with the text. The list cancelled `pointerdown` to keep the focus in the field, and WebKit then sends no
+      click for the tap; with the cancel limited to mouse presses, the journey passed
+    - The list cancels `mousedown` instead, which keeps the focus for mouse and touch alike. The press-in-list unit
+      test checks that a press's `mousedown` is cancelled and its `pointerdown` isn't; it failed on the old handler
+    - The spec gains a tap and a mouse click on a film's row at desktop width: the film opens, and the field empties
+      and keeps the focus. In WebKit the tap failed on the old handler; in Chromium both failed with no cancel at all
+    - Then passed: the bar's and App's tests (165), the frontend suite (3,801), lint, type-check, format, every spec
+      in Chromium, and `search-suggestions.spec.ts` in Firefox and WebKit (seven each). The spec is 406 lines, past
+      the strategy's 400; it stays whole, since criteria 1 and 14 name it
+
 ## Implementation Notes
 
 **Grounding and pitfalls**

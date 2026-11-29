@@ -178,9 +178,13 @@ it("keeps the open list and field focus on a press in the list", async () => {
     held.release();
     const list = await expectOpen();
     const row = suggestionRow(list, "Alien 1979");
-    const press = createEvent.pointerDown(row);
-    fireEvent(row, press);
-    expect(press.defaultPrevented).toBe(true);
+    // A cancelled pointerdown stops WebKit sending the click a tap makes.
+    const pointer = createEvent.pointerDown(row);
+    fireEvent(row, pointer);
+    expect(pointer.defaultPrevented).toBe(false);
+    const mouse = createEvent.mouseDown(row);
+    fireEvent(row, mouse);
+    expect(mouse.defaultPrevented).toBe(true);
     expect(input).toHaveFocus();
     await expectOpen();
   } finally {

@@ -1025,21 +1025,28 @@ iPhone.
           films and with empty lists, and the picker opens 8px under its button at 1280px and settles full screen at
           390px (run `b7bef638`), with the number shown after an add and the toast's Undo leaving it open
 
-- [ ] **5.4 `list-order.spec.ts` covers the whole journey — R51**
+- [x] **5.4 `list-order.spec.ts` covers the whole journey — R51**
 
     **Goal:** One browser test shows every part of this work together, on the pages and on Home.
 
-    - [ ] **5.4.a Extend 3.8's spec to R51's steps**
-        - Both films are first saved watchlist-only through the API, so they start in the pool. They then join by the
-          grid's controls, one by its number and one by the button, in place of 3.8's ranking saves; Home's order; the
-          like and un-like; Favorites from the Library's picker without a search; Favorites' Arrange; and Next Up's
-          order unchanged after reloading each page
-        - Both films are marked watched through the API with `user_on_watchlist: true` in the same save, so they stay in
-          Next Up, and rated, so that they are among the ten highest rated and the picker lists them without a search
-        - Scans: every page reached, Home included, and Arrange and the picker while open
+    - [x] **5.4.a Extend 3.8's spec to R51's steps**
+        - Both films are saved watchlist-only through the API, then join Next Up from the pool's cards at 1280px, the
+          first by its number field and the second by "Add to Next Up". 3.8's ordering steps follow unchanged. Home
+          shows Next Up's order. The first film in Next Up's order is liked from its card, leaving the watchlist, and
+          un-liked at once from its Library card: the save reports a reversal, and the film is back at its number,
+          before and after a reload
+        - Both films are then saved watched and rated with `user_on_watchlist: true`, so they stay in Next Up. The
+          Library's picker lists both without a search; each joins Favorites by "Add to Favorites"; the second goes
+          first by its number in Favorites' Arrange; Favorites keeps that order after reloading the Library, and Next
+          Up's is unchanged after reloading the Watchlist
+        - Scans: login, the Watchlist, Home and the Library, and both Arrange dialogs and the picker while open. The
+          journey's timeout is 60 s; touch stays in Chromium, WebKit drags by mouse
 
-    - [ ] **5.4.b Run it with `library.spec.ts`, `sign-in.spec.ts` and `phone-width.spec.ts` - should PASS**
-        - Each new step is seen to fail against a narrow break, restored after
+    - [x] **5.4.b Run it with `library.spec.ts`, `sign-in.spec.ts` and `phone-width.spec.ts` - should PASS**
+        - Nine narrow breaks, each failing its step: a join by number saving the watchlist only, the button putting the
+          film first, Home reversed, a like keeping the watchlist, an un-like as an ordinary save, the picker listing
+          one film, a favorite saved false, Favorites' Arrange forcing place 2, and a Favorites move also moving Next Up
+        - Checks: ESLint, Prettier and the type-check clean; the four specs, 10 tests (run `9c05dfa5`)
 
 - [ ] **5.5 The privacy policy describes the lists and the reversal — R48**
 

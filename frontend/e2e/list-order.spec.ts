@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page, TestInfo } from "@playwright/test";
+import type { components } from "@/types/api";
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { listOrderAccount } from "./list-order-account";
@@ -13,21 +14,34 @@ const reversedOrder = [second, first] as const;
 type Film = (typeof initialOrder)[number];
 type Point = { x: number; y: number };
 
-function placeField(scope: Locator, film: Film) {
+function filmCard(scope: Locator | Page, film: Film) {
+    return scope.getByRole("article", { name: film.title, exact: true });
+}
+
+function placeField(scope: Locator, film: Film, listName = "Next Up") {
     return scope.getByRole("textbox", {
-        name: `Place of ${film.title} in Next Up`,
+        name: `Place of ${film.title} in ${listName}`,
         exact: true,
     });
 }
 
-async function expectOrder(list: Locator, order: readonly Film[]) {
+async function enterPlace(field: Locator, position: number) {
+    await field.fill(String(position));
+    await field.press("Enter");
+}
+
+async function expectOrder(
+    list: Locator,
+    order: readonly Film[],
+    listName = "Next Up",
+) {
     const items = list.getByRole("listitem");
     await expect(items).toHaveCount(order.length);
     for (const [index, film] of order.entries()) {
         const position = index + 1;
         await expect(
-            placeField(items.nth(index), film),
-            `Expected ${film.title} at place ${position}`,
+            placeField(items.nth(index), film, listName),
+            `Expected ${film.title} at place ${position} in ${listName}`,
         ).toHaveValue(String(position));
     }
 }
@@ -73,7 +87,7 @@ async function dragByTouch(page: Page, from: Point, to: Point) {
     }
 }
 
-async function addFilmsToNextUp(
+async function signIn(
     page: Page,
     info: TestInfo,
     username: string,
@@ -95,7 +109,15 @@ async function addFilmsToNextUp(
             .getByRole("banner")
             .getByRole("button", { name: username, exact: true }),
     ).toBeVisible();
+}
 
+async function saveFixtureFilms(
+    page: Page,
+    changes: (
+        film: Film,
+    ) => Partial<components["schemas"]["UserMovieDataPatchSchema"]>,
+    status: 200 | 201,
+) {
     const access = await page.evaluate(
         () =>
             localStorage.getItem("access_token") ??
@@ -116,14 +138,36 @@ async function addFilmsToNextUp(
             `/api/user-movie-data/${film.id}`,
             {
                 headers,
-                data: { user_next_up: true },
+                data: changes(film),
             },
         );
         expect(
             response.status(),
-            `Create a Next Up record for ${film.title}`,
-        ).toBe(201);
+            `Save the fixture record for ${film.title}`,
+        ).toBe(status);
     }
+}
+
+async function saveFromPage(
+    page: Page,
+    film: Film,
+    action: () => Promise<void>,
+) {
+    const [save] = await Promise.all([
+        page.waitForResponse(
+            (response) =>
+                new URL(response.url()).pathname ===
+                    `/api/user-movie-data/${film.id}` &&
+                response.request().method() === "PATCH",
+        ),
+        action(),
+    ]);
+    expect(save.ok(), `Save the change for ${film.title}`).toBe(true);
+    return save;
+}
+
+async function hoverCard(card: Locator, film: Film) {
+    await card.getByRole("img", { name: film.title, exact: true }).hover();
 }
 
 async function moveAndCheck(
@@ -132,6 +176,7 @@ async function moveAndCheck(
     move: () => Promise<void>,
     list: Locator,
     order: readonly Film[],
+    listName = "Next Up",
 ) {
     const [save] = await Promise.all([
         page.waitForResponse(
@@ -142,13 +187,13 @@ async function moveAndCheck(
         ),
         (async () => {
             await move();
-            await expectOrder(list, order);
+            await expectOrder(list, order, listName);
         })(),
     ]);
     expect(save.ok(), `Save the new place for ${film.title}`).toBe(true);
 }
 
-test("orders Next Up by number and drag and keeps each order after reload", async ({
+test("orders Next Up and Favorites and keeps those orders across pages", async ({
     page,
     browserName,
 }, info) => {
@@ -156,6 +201,7 @@ test("orders Next Up by number and drag and keeps each order after reload", asyn
         target.name === "staging",
         "This journey uses local database fixtures",
     );
+    test.setTimeout(60000);
     const suppliedAccount =
         process.env.E2E_USERNAME !== undefined ||
         process.env.E2E_PASSWORD !== undefined;
@@ -172,32 +218,56 @@ test("orders Next Up by number and drag and keeps each order after reload", asyn
     if (!suppliedAccount) listOrderAccount("create", account);
 
     try {
-        await addFilmsToNextUp(page, info, account.username, account.password);
-        await page.goto("/watchlist");
-        await expect(
-            page.getByRole("heading", {
-                level: 1,
-                name: "Watchlist",
-                exact: true,
-            }),
-        ).toBeVisible();
+        await signIn(page, info, account.username, account.password);
+        await saveFixtureFilms(page, () => ({ user_on_watchlist: true }), 201);
+        const banner = page.getByRole("banner");
+        const navigate = (name: string) =>
+            banner.getByRole("link", { name, exact: true }).click();
         const nextUp = page.getByRole("region", {
             name: "Next Up",
             exact: true,
         });
         const row = nextUp.getByRole("list");
-        await expectOrder(row, initialOrder);
-        await scanPage(page, info);
+        const pool = page.getByRole("region", {
+            name: "Rest of your watchlist",
+            exact: true,
+        });
+
+        await test.step("Join Next Up from the pool by number", async () => {
+            await page.goto("/watchlist");
+            const firstCard = filmCard(pool, first);
+            await expect(filmCard(pool, second)).toBeVisible();
+            await expect(row).toHaveCount(0);
+            await hoverCard(firstCard, first);
+            await saveFromPage(page, first, () =>
+                enterPlace(placeField(firstCard, first), 1),
+            );
+            await expectOrder(row, [first]);
+            await expect(firstCard).toHaveCount(0);
+        });
+
+        await test.step("Add the other pool card to the end of Next Up", async () => {
+            const secondCard = filmCard(pool, second);
+            await hoverCard(secondCard, second);
+            await saveFromPage(page, second, () =>
+                secondCard
+                    .getByRole("button", {
+                        name: `Add ${second.title} to Next Up`,
+                        exact: true,
+                    })
+                    .click(),
+            );
+            await expectOrder(row, initialOrder);
+            await expect(secondCard).toHaveCount(0);
+            await scanPage(page, info);
+        });
 
         await test.step("Number the second card first and reload", async () => {
             const field = placeField(row, second);
             await moveAndCheck(
                 page,
                 second,
-                async () => {
-                    await field.fill("1");
-                    await field.press("Enter");
-                },
+                () => enterPlace(field, 1),
                 row,
                 reversedOrder,
             );
@@ -207,8 +277,7 @@ test("orders Next Up by number and drag and keeps each order after reload", asyn
 
         await test.step("Drag the card back in the desktop row and reload", async () => {
             const poster = (film: Film) =>
-                row
-                    .getByRole("article", { name: film.title, exact: true })
+                filmCard(row, film)
                     .getByRole("link", { name: film.title, exact: true })
                     .first();
             const [from, to] = await Promise.all([
@@ -254,7 +323,7 @@ test("orders Next Up by number and drag and keeps each order after reload", asyn
                 return { x: box.x + box.width - 24, y: box.y + box.height / 2 };
             };
             const [from, to] = await Promise.all([grip(1), grip(0)]);
-            const drag = browserName === "webkit" ? dragByMouse : dragByTouch;
+            const drag = browserName !== "chromium" ? dragByMouse : dragByTouch;
             await moveAndCheck(
                 page,
                 second,
@@ -268,6 +337,157 @@ test("orders Next Up by number and drag and keeps each order after reload", asyn
                 .getByRole("button", { name: "Arrange", exact: true })
                 .click();
             await expectOrder(list, reversedOrder);
+            await dialog
+                .getByRole("button", { name: "Done", exact: true })
+                .click();
+            await expect(dialog).toBeHidden();
+        });
+
+        await test.step("See the saved Next Up order on Home", async () => {
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await navigate("CineXplorer");
+            const homeWatchlist = page.getByRole("region", {
+                name: "Your watchlist",
+                exact: true,
+            });
+            await expect(
+                homeWatchlist.getByRole("heading", {
+                    level: 3,
+                    name: second.title,
+                    exact: true,
+                }),
+            ).toBeVisible();
+            await expect(homeWatchlist.getByRole("article")).toHaveCount(1);
+            await expect(filmCard(homeWatchlist, first)).toBeVisible();
+            await scanPage(page, info);
+        });
+
+        await test.step("Like the first Next Up card and see it leave the watchlist", async () => {
+            await navigate("Watchlist");
+            await expectOrder(row, reversedOrder);
+            const card = filmCard(row, second);
+            await hoverCard(card, second);
+            await saveFromPage(page, second, () =>
+                card.getByRole("button", { name: "Like", exact: true }).click(),
+            );
+            await expectOrder(row, [first]);
+            await expect(filmCard(page, second)).toHaveCount(0);
+        });
+
+        await test.step("Un-like the film and find it back in its saved place", async () => {
+            // The film's card is now in the Library because the like marked it watched.
+            await navigate("Library");
+            const card = filmCard(page, second);
+            await expect(
+                card.getByRole("img", { name: "Watched", exact: true }),
+            ).toBeVisible();
+            await hoverCard(card, second);
+            const like = card.getByRole("button", {
+                name: "Like",
+                exact: true,
+                pressed: true,
+            });
+            const save = await saveFromPage(page, second, () => like.click());
+            await navigate("Watchlist");
+            await expectOrder(row, reversedOrder);
+            expect(await save.json()).toMatchObject({ reversed: true });
+            await page.reload();
+            await expectOrder(row, reversedOrder);
+        });
+
+        const favorites = page.getByRole("region", {
+            name: "Favorites",
+            exact: true,
+        });
+        const picker = page.getByRole("dialog", {
+            name: "Add a film",
+            exact: true,
+        });
+        await test.step("Find both rated films in the Favorites picker without searching", async () => {
+            await saveFixtureFilms(
+                page,
+                (film) => ({
+                    user_watched: true,
+                    user_on_watchlist: true,
+                    user_rating: film === first ? 5 : 4,
+                }),
+                200,
+            );
+            await page.goto("/library");
+            await expect(filmCard(page, first)).toBeVisible();
+            await expect(filmCard(page, second)).toBeVisible();
+            await scanPage(page, info);
+            await favorites
+                .getByRole("button", { name: "Add a film", exact: true })
+                .click();
+            await expect(
+                picker.getByRole("textbox", { name: "Film", exact: true }),
+            ).toHaveValue("");
+            await expect(
+                picker.getByRole("heading", {
+                    name: "Your highest rated",
+                    exact: true,
+                }),
+            ).toBeVisible();
+            for (const film of initialOrder) {
+                await expect(
+                    picker.getByRole("button", {
+                        name: `Add to Favorites, ${film.title}`,
+                        exact: true,
+                    }),
+                ).toBeVisible();
+            }
+            await scanPage(page, info);
+        });
+
+        await test.step("Add both suggested films to Favorites in order", async () => {
+            for (const [index, film] of initialOrder.entries()) {
+                const add = picker.getByRole("button", {
+                    name: `Add to Favorites, ${film.title}`,
+                    exact: true,
+                });
+                const item = picker
+                    .getByRole("listitem")
+                    .filter({ hasText: film.title });
+                await saveFromPage(page, film, () => add.click());
+                await expect(
+                    item.getByText(`In Favorites at #${index + 1}`, {
+                        exact: true,
+                    }),
+                ).toBeVisible();
+            }
+            await page.keyboard.press("Escape");
+            await expect(picker).toBeHidden();
+        });
+
+        await test.step("Arrange Favorites by number and reload both lists", async () => {
+            await favorites
+                .getByRole("button", { name: "Arrange", exact: true })
+                .click();
+            const dialog = page.getByRole("dialog", {
+                name: "Arrange Favorites",
+                exact: true,
+            });
+            const list = dialog.getByRole("list");
+            await expectOrder(list, initialOrder, "Favorites");
+            await scanPage(page, info);
+            await moveAndCheck(
+                page,
+                second,
+                () => enterPlace(placeField(list, second, "Favorites"), 1),
+                list,
+                reversedOrder,
+                "Favorites",
+            );
+            await page.reload();
+            const cards = favorites.getByRole("list").getByRole("article");
+            await expect(cards).toHaveCount(2);
+            await expect(cards.nth(0)).toHaveAccessibleName(second.title);
+            await expect(cards.nth(1)).toHaveAccessibleName(first.title);
+            await navigate("Watchlist");
+            await expect(page).toHaveURL(/\/watchlist$/);
+            await page.reload();
+            await expectOrder(row, reversedOrder);
         });
     } finally {
         if (!suppliedAccount) listOrderAccount("remove", account);

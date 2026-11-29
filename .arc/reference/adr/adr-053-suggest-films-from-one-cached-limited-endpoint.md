@@ -66,11 +66,12 @@ films (TMDB ID, title, year and poster path, none null), and feed both fields fr
   has a film. Escape, choosing, searching, leaving the field before the list opens, and, once it has opened, focus
   moving to another element or a press outside the form end that; dismissing a phone's keyboard or switching windows
   with it open doesn't. It never moves the focus or the caret. The arrow keys and a moving mouse highlight a row, touch
-  never does, and the highlight belongs to its film. A click or tap chooses its row. Choosing a film clears the field
-  and opens the film's page with the search's text, so "Back to Results" returns to it; the last row searches as Enter
-  does. The list is a listbox named "Suggestions" that announces how many films it shows, sits under its field inside
-  its own form, and uses semantic tokens. The phone bar leaves an Escape the list handled, or one an input method is
-  composing, to the list.
+  never does, and the highlight belongs to its film. Enter chooses the highlighted row, and with nothing highlighted
+  searches; a click or tap chooses its row. Choosing a film clears the field and opens the film's page with the
+  search's text, so "Back to Results" returns to it; choosing the last row searches as submitting the form does. The
+  list is a listbox named "Suggestions" that announces how many films it shows, sits under its field inside its own
+  form, and uses semantic tokens. The phone bar leaves an Escape the list handled, or one an input method is composing,
+  to the list.
 
 This extends ADR-043's counter and ADR-044's search field, and replaces neither. It supersedes ADR-026's "Redis keeps
 small caches only": an entry is eight films for one text, about a kilobyte, and lasts an hour. What a full Redis

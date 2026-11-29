@@ -59,54 +59,63 @@ it.each([
   },
 );
 
-it("leaves rows unselected under a resting mouse when the list opens or changes", async () => {
-  const first = holdSuggestions("al", films());
-  const next = holdSuggestions("ali", HttpResponse.json([aliens, alien]));
-  const user = userEvent.setup();
-  renderField();
-  try {
-    await user.type(searchField(), "al");
-    await first.requested;
-    expectClosed();
-    first.release();
-    const list = await expectOpen();
-    function enterAtRest(title: string) {
-      const input = searchField();
-      const row = suggestionRow(list, title);
-      const pointer = { pointerType: "mouse", relatedTarget: input };
-      // A stationary mouse can receive boundary events when rows appear under it.
-      fireEvent.pointerOut(input, { pointerType: "mouse", relatedTarget: row });
+it.each([
+  ["a film", firstTitle, secondTitle],
+  ["the last row", searchTitle, 'Search for "ali"'],
+] as const)(
+  "leaves %s unselected under a resting mouse when the list opens or changes",
+  async (_row, atOpen, atChange) => {
+    const first = holdSuggestions("al", films());
+    const next = holdSuggestions("ali", HttpResponse.json([aliens, alien]));
+    const user = userEvent.setup();
+    renderField();
+    try {
+      await user.type(searchField(), "al");
+      await first.requested;
+      expectClosed();
+      first.release();
+      const list = await expectOpen();
+      function enterAtRest(title: string) {
+        const input = searchField();
+        const row = suggestionRow(list, title);
+        const pointer = { pointerType: "mouse", relatedTarget: input };
+        // A stationary mouse can receive boundary events when rows appear under it.
+        fireEvent.pointerOut(input, {
+          pointerType: "mouse",
+          relatedTarget: row,
+        });
+        expectHighlight(list);
+        fireEvent.pointerOver(row, pointer);
+        expectHighlight(list);
+        fireEvent.pointerEnter(row, pointer);
+        expectHighlight(list);
+        fireEvent.mouseOut(input, { relatedTarget: row });
+        expectHighlight(list);
+        fireEvent.mouseOver(row, { relatedTarget: input });
+        expectHighlight(list);
+        fireEvent.mouseEnter(row, { relatedTarget: input });
+        expectHighlight(list);
+        fireEvent.pointerMove(row, { pointerType: "mouse" });
+        expectHighlight(list, title);
+      }
       expectHighlight(list);
-      fireEvent.pointerOver(row, pointer);
+      enterAtRest(atOpen);
+      await user.keyboard("i");
+      await next.requested;
       expectHighlight(list);
-      fireEvent.pointerEnter(row, pointer);
+      next.release();
+      await expectOpen(secondTitle);
       expectHighlight(list);
-      fireEvent.mouseOut(input, { relatedTarget: row });
-      expectHighlight(list);
-      fireEvent.mouseOver(row, { relatedTarget: input });
-      expectHighlight(list);
-      fireEvent.mouseEnter(row, { relatedTarget: input });
-      expectHighlight(list);
-      fireEvent.pointerMove(row, { pointerType: "mouse" });
-      expectHighlight(list, title);
+      enterAtRest(atChange);
+    } finally {
+      first.release();
+      next.release();
     }
-    expectHighlight(list);
-    enterAtRest(firstTitle);
-    await user.keyboard("i");
-    await next.requested;
-    expectHighlight(list);
-    next.release();
-    await expectOpen(secondTitle);
-    expectHighlight(list);
-    enterAtRest(secondTitle);
-  } finally {
-    first.release();
-    next.release();
-  }
-});
+  },
+);
 
 it.each(["touch", "pen"])(
-  "only mouse movement highlights a row, never %s movement",
+  "only mouse movement highlights each row, never %s movement",
   async (pointerType) => {
     const held = holdSuggestions("al", films());
     const user = userEvent.setup();
@@ -116,14 +125,15 @@ it.each(["touch", "pen"])(
       await held.requested;
       held.release();
       const list = await expectOpen();
-      const first = suggestionRow(list, firstTitle);
-      const second = suggestionRow(list, secondTitle);
-      fireEvent.pointerMove(first, { pointerType });
-      expectHighlight(list);
-      fireEvent.pointerMove(second, { pointerType: "mouse" });
-      expectHighlight(list, secondTitle);
-      fireEvent.pointerMove(first, { pointerType });
-      expectHighlight(list, secondTitle);
+      let highlighted: string | undefined;
+      for (const title of [firstTitle, secondTitle, searchTitle]) {
+        const row = suggestionRow(list, title);
+        fireEvent.pointerMove(row, { pointerType });
+        expectHighlight(list, highlighted);
+        fireEvent.pointerMove(row, { pointerType: "mouse" });
+        expectHighlight(list, title);
+        highlighted = title;
+      }
     } finally {
       held.release();
     }

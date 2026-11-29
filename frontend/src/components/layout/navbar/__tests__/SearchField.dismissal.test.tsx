@@ -67,9 +67,17 @@ it.each([
   }
 });
 
-it.each([
+const searches = [
   "Enter",
   "Search button activation",
+  "last row click",
+  "last row tap",
+  "Enter on the highlighted last row",
+];
+
+it.each([
+  "Escape",
+  ...searches,
   "Tab to Search",
   "outside focus",
   "outside press",
@@ -89,10 +97,23 @@ it.each([
       await expectOpen();
       await user.keyboard("i");
       await next.requested;
-      await expectOpen();
-      if (action === "Enter" || action === "Search button activation") {
+      const list = await expectOpen();
+      if (action === "Escape") {
+        expect(keyDown(input, "Escape").defaultPrevented).toBe(true);
+        expect(input).toHaveFocus();
+      } else if (searches.includes(action)) {
+        const last = suggestionRow(list, 'Search for "ali"');
         if (action === "Enter") await user.keyboard("{Enter}");
-        else fireEvent.click(searchButton());
+        else if (action === "Search button activation")
+          fireEvent.click(searchButton());
+        else if (action === "last row click") await user.click(last);
+        else if (action === "last row tap")
+          await user.pointer({ keys: "[TouchA]", target: last });
+        else {
+          await user.keyboard("{ArrowUp}");
+          expectHighlight(list, 'Search for "ali"');
+          await user.keyboard("{Enter}");
+        }
         expect(screen.getByLabelText("Location")).toHaveTextContent(
           /^\/search\?query=ali$/,
         );

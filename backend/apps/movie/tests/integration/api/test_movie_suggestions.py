@@ -231,6 +231,19 @@ def test_missing_query_names_query_in_validation_response(api_client: Client) ->
     assert response.json() == {"detail": "query: Field required", "code": "validation_error"}
 
 
+def assert_failure_left_nothing_cached(api_client: Client, tmdb: SearchPages, query: str) -> None:
+    """Check that the next request for the text asks TMDB again and is answered."""
+    assert cache.get(suggestion_key(query)) is None
+    requests_before = len(tmdb.requests)
+    tmdb.add(film(99001))
+
+    retry = api_client.get(URL, {"query": query})
+
+    assert retry.status_code == 200
+    assert [movie["tmdb_id"] for movie in retry.json()] == [99001]
+    assert len(tmdb.requests) == requests_before + 1
+
+
 @pytest.mark.parametrize(
     ("tmdb_status", "status", "detail"),
     [
@@ -242,7 +255,7 @@ def test_missing_query_names_query_in_validation_response(api_client: Client) ->
         (500, 502, "External API error"),
     ],
 )
-def test_tmdb_rejection_returns_a_fixed_error(
+def test_tmdb_rejection_returns_a_fixed_error_and_caches_nothing(
     api_client: Client, tmdb: SearchPages, tmdb_status: int, status: int, detail: str
 ) -> None:
     tmdb.pages[1] = ApiResponse(status_code=tmdb_status, error_message=UPSTREAM_MESSAGE)
@@ -251,6 +264,7 @@ def test_tmdb_rejection_returns_a_fixed_error(
 
     assert response.status_code == status
     assert response.json() == {"detail": detail}
+    assert_failure_left_nothing_cached(api_client, tmdb, "film")
 
 
 class StallingBody:
@@ -296,19 +310,24 @@ def broken_transport(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], list[ob
         ("body", 502, "External API error"),
     ],
 )
-def test_transport_timeout_status_depends_on_when_it_stalls(
+def test_transport_timeout_status_depends_on_when_it_stalls_and_caches_nothing(
     api_client: Client,
     broken_transport: Callable[[str], list[object]],
+    request: pytest.FixtureRequest,
     phase: str,
     status: int,
     detail: str,
 ) -> None:
-    broken_transport(phase)
+    timeouts = broken_transport(phase)
 
     response = api_client.get(URL, {"query": TYPED_TEXT})
 
     assert response.status_code == status
     assert response.json() == {"detail": detail}
+    assert len(timeouts) == 1
+    # The client's search is replaced only now, so the failed request went through the transport.
+    tmdb = cast("SearchPages", request.getfixturevalue("tmdb"))
+    assert_failure_left_nothing_cached(api_client, tmdb, TYPED_TEXT)
 
 
 def test_tmdb_request_has_three_second_timeout(
@@ -538,28 +557,23 @@ def test_cache_stores_a_list_of_plain_movie_dictionaries(
     assert type(movie["poster_path"]) is str
 
 
-@pytest.mark.parametrize("malformed_page", [False, True], ids=["tmdb-error", "malformed-page"])
-def test_upstream_failure_does_not_fill_cache(
-    api_client: Client, tmdb: SearchPages, malformed_page: bool
+@pytest.mark.parametrize(
+    "page",
+    [
+        {"page": 1, "total_pages": 1, "total_results": 1, "results": "wrong shape"},
+        ["not", "a", "page"],
+    ],
+    ids=["invalid-page", "not-an-object"],
+)
+def test_refused_tmdb_page_returns_502_and_caches_nothing(
+    api_client: Client, tmdb: SearchPages, page: dict[str, object] | list[object]
 ) -> None:
-    tmdb.pages[1] = (
-        ApiResponse(
-            status_code=200,
-            data={"page": 1, "total_pages": 1, "total_results": 1, "results": "wrong shape"},
-        )
-        if malformed_page
-        else ApiResponse(status_code=500, error_message=UPSTREAM_MESSAGE)
-    )
-    failed = api_client.get(URL, {"query": "film"})
-    assert failed.status_code == 502
-    assert cache.get(suggestion_key("film")) is None
-    tmdb.add(film(99001))
+    tmdb.pages[1] = ApiResponse(status_code=200, data=page)
 
-    retry = api_client.get(URL, {"query": "film"})
+    response = api_client.get(URL, {"query": "film"})
 
-    assert retry.status_code == 200
-    assert [movie["tmdb_id"] for movie in retry.json()] == [99001]
-    assert len(tmdb.requests) == 2
+    assert response.status_code == 502
+    assert_failure_left_nothing_cached(api_client, tmdb, "film")
 
 
 def test_valid_page_without_results_is_an_empty_list(

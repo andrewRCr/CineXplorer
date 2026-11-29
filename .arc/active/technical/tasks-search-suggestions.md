@@ -591,6 +591,28 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
       in Chromium, and `search-suggestions.spec.ts` in Firefox and WebKit (seven each). The spec is 406 lines, past
       the strategy's 400; it stays whole, since criteria 1 and 14 name it
 
+- [x] **4.3 Verification's first pass finds no untested case — D3, D8, D9, D13**
+
+    **Goal:** Each rule the pass found tested on some of its cases is tested on all of them, and ADR-053 says what
+    Enter does.
+
+    - The status and transport tests check, through one helper, that every failure they use caches nothing and that
+      a second request reaches TMDB and is answered; the refused-page test covers both ways search's validator
+      refuses a page (one that fails validation, and one that isn't an object). The new cases failed against an empty
+      list cached on every failure but a 502 (six cases, at the cache check; the old tests passed against it) and
+      against a failure kept under another key (all eleven, at the second request)
+    - The dismissal table gains Escape, and the last row chosen by click, tap and highlighted Enter: each closes an
+      open list that stays closed through the next answer. Each failed against Escape, or that choice, dismissing only
+      the rows on display, which the bar's other 78 tests passed
+    - The touch and pen test moves over every row, and the resting-pointer test runs for a film and for the last
+      row, each checked by the row's selected state and the field's active descendant. They failed against the last
+      row's handler removed, the last row highlighted by any pointer, and the last row highlighted by a boundary
+      event; the other tests passed against each
+    - ADR-053 says Enter chooses the highlighted row and with nothing highlighted searches, and that the last row
+      searches as submitting the form does; every sentence of its bar passage traced to the field's code
+    - Then passed: the bar's tests (83), lint, type-check, format, the movie app's backend tests (678), ruff, pyright,
+      markdown lint and the ADR record check
+
 ## Implementation Notes
 
 **Grounding and pitfalls**

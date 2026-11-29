@@ -1048,17 +1048,24 @@ iPhone.
           one film, a favorite saved false, Favorites' Arrange forcing place 2, and a Favorites move also moving Next Up
         - Checks: ESLint, Prettier and the type-check clean; the four specs, 10 tests (run `9c05dfa5`)
 
-- [ ] **5.5 The privacy policy describes the lists and the reversal — R48**
+- [x] **5.5 The privacy policy describes the lists and the reversal — R48**
 
     **Goal:** A reader of the policy learns what the lists keep, what reversing a mark removes, and what is kept for two
     minutes.
 
-    - [ ] 5.5.a Write tests in `PrivacyPolicy.test.tsx` for each of R48's statements. Expect them to FAIL initially
+    - [x] 5.5.a Five tests in `PrivacyPolicy.test.tsx`, one per statement, each seen failing on the old text: Next Up
+      and Favorites with their order and a film's last number; the admin area's view of them; History as its own page;
+      the reversal and the two minutes, in both places; moves counted by account
 
-    - [ ] **5.5.b Change `PrivacyPolicy.tsx`, then run the tests and `legal-pages.spec.ts` - should now PASS**
-        - Both statements about Undo change: under "Your movie lists" and under "How long we keep things"
-        - `HomeBand`'s disclosure is checked against the text and changed only if it disagrees. The effective date is
-          the merge's, set in the pull request's last commit
+    - [x] **5.5.b Change `PrivacyPolicy.tsx`, then run the tests and `legal-pages.spec.ts` - should now PASS**
+        - "Your movie lists" gains the two lists; the change record's Undo sentence and the retention list's both add
+          that pressing a mark again within two minutes takes it back, and that the state before it is kept that long;
+          the Library's paragraph names the Watchlist, the Library and History as pages, and the admin area's view
+          gains each film's list and place; "Abuse limits" counts moves by account
+        - `HomeBand`'s disclosure ("An account keeps your lists.") agrees with the text, so it stays. The effective date
+          is still to set, in the pull request's last commit
+        - Checks: the policy's tests with Home's (50); ESLint and Prettier clean; `legal-pages.spec.ts`, 19 (run
+          `f04c2cfe`)
 
 - [ ] **5.6 ADR-056 records the pages and the drag hook, and the documents follow — R49, R50**
 

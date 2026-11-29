@@ -88,3 +88,62 @@ it("describes the three public-site cookies in a focusable table region", () => 
     expect(within(table).getByRole("cell", { name: cookie })).toBeVisible();
   }
 });
+
+function listItems() {
+  return screen
+    .getAllByRole("listitem")
+    .map((item) => item.textContent?.replace(/\s+/g, " ") ?? "");
+}
+
+it("lists Next Up and Favorites, their order and a film's last number in each", () => {
+  renderPolicy();
+
+  const items = listItems();
+  expect(items).toContainEqual(
+    expect.stringMatching(
+      /Next Up and Favorites lists, in the order you put their films, and the number a film last had in each/,
+    ),
+  );
+});
+
+it("says the admin area shows each film's place in Next Up or Favorites", () => {
+  renderPolicy();
+
+  expect(screen.getByRole("main")).toHaveTextContent(
+    /The site operator can view the films you track, their watchlist, watched and liked marks and associated dates, whether each is in Next Up or Favorites and the place it holds or last held there, and your current ratings in the admin area\./,
+  );
+});
+
+it("describes History as a page of its own", () => {
+  renderPolicy();
+
+  const main = screen.getByRole("main");
+  expect(main).toHaveTextContent(
+    /Your Watchlist and Library show your lists, and your History shows your viewings, reviews and additions from the record\. The site limits access to these pages to your account\./,
+  );
+  expect(main).not.toHaveTextContent(/its History/);
+});
+
+it("says pressing a mark again soon removes its change, and how long the state before it is kept, in both places", () => {
+  renderPolicy();
+
+  const items = listItems();
+  expect(items).toContainEqual(
+    expect.stringMatching(
+      /Undo can remove the film's latest recorded change to the mark or rating you restore, and so can pressing a mark again within two minutes of making it, which takes the mark back\. For that, the server keeps the film's marks, list places and their dates from before the mark for two minutes\./,
+    ),
+  );
+  expect(items).toContainEqual(
+    expect.stringMatching(
+      /Undo can remove the film's latest recorded change to the mark or rating you restore, and pressing a mark again within two minutes of making it removes the change that mark recorded\. The server keeps the film's state from before a mark for up to two minutes for that\./,
+    ),
+  );
+});
+
+it("counts moves within the lists by account among the abuse limits", () => {
+  renderPolicy();
+
+  expect(screen.getByRole("main")).toHaveTextContent(
+    /It counts saves to your lists, and moves within Next Up and Favorites, by account\./,
+  );
+});

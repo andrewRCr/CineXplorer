@@ -2,9 +2,10 @@
 
 **PRD:** `prd-search-suggestions.md`
 **Created:** 2026-11-25
+**Completed:** 2026-11-29
 **Branch:** `technical/search-suggestions`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
 
 ## Overview
 
@@ -564,16 +565,23 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
 
 ### **Phase 4:** Verification
 
-- [ ] **4.1 Verify the work** (load `archive-completed.md` § 1; criteria 1 to 14 are marked here, and 15 to 17 are
+- [x] **4.1 Verify the work** (load `archive-completed.md` § 1; criteria 1 to 14 are marked here, and 15 to 17 are
   proven after the merge, under § 9)
 
-    - ADR-053 is set `Accepted` with its date, as § 1 says
+    - Criteria 1 to 14 are met, with the evidence under Success Criteria, Verification evidence. The verification run
+      passed: the backend suite (1,822), the frontend suite (3,801), every browser spec in Chromium, lint, type-check,
+      format, ruff, pyright, markdown lint and the contrast check, and a fresh schema export matched the committed one
+    - The independent pass found six gaps: four fixed in 4.3, two rejected. Two fix checks followed, and the look
+      closed once the second's one minor gap was fixed
+    - ADR-053 is set `Accepted (2026-11-28)`
+    - On the browsable stack with real TMDB, signed out, a film opened and a search ran from the bar's list, by keyboard
+      at desktop width and by touch at phone width
     - If the site has visitors when this merges, the Development Rules on telling people first apply before the merge
     - The pull request's last commit sets the policy's effective date to the merge's. If the merge slips a day, it is
       set again
-    - `search-suggestions.spec.ts` runs once in Firefox and once in WebKit (criterion 14), in Playwright's container
-      image (Implementation Notes, Browsers), and once more in each on the head that will merge, before the merge is
-      asked for, if any commit since changed anything but Markdown. The runs are recorded in the pull request
+    - `search-suggestions.spec.ts` passed once in Firefox and once in WebKit (criterion 14), in Playwright's container
+      image (Implementation Notes, Browsers). It runs once more in each on the head that will merge, before the merge
+      is asked for, since 4.3 changed tests after those runs. The runs are recorded in the pull request
 
 - [x] **4.2 A tap on a suggested film opens it in WebKit — D9**
 
@@ -660,49 +668,49 @@ with its evidence recorded before the work is archived.
 
 ### Implemented
 
-- [ ] 1. **Both journeys.** `search-suggestions.spec.ts` passes on the `local` target. Signed out, at desktop width by
+- [x] 1. **Both journeys.** `search-suggestions.spec.ts` passes on the `local` target. Signed out, at desktop width by
   keyboard and at 360×800 by touch, a visitor types part of a title, opens a film from the list, returns to the
   results for that text, and searches by Enter with nothing highlighted or by the last row. The open list, the film's
   page and the results pass their axe scans. At desktop width, D11's caret, focus and scrolling checks pass. (D8 to
   D11)
-- [ ] 2. **One page, no session.** A backend test shows a signed-out request answering 200 with at most eight films in
+- [x] 2. **One page, no session.** A backend test shows a signed-out request answering 200 with at most eight films in
   TMDB's order, one TMDB request made even when the filters leave fewer than eight, no session row created and no
   session cookie set. A second request for the same text in other letter case and spacing makes no TMDB request. (D1
   to D3, D5)
-- [ ] 3. **What is suggested.** Tests show a recording, a blacklisted film, a film with no poster or no release date,
+- [x] 3. **What is suggested.** Tests show a recording, a blacklisted film, a film with no poster or no release date,
   and a repeat each left out; a film with no votes kept; and search's own results unchanged. (D1, D2)
-- [ ] 4. **Short and failed texts.** Under two characters once normalized answers an empty list with no TMDB request.
+- [x] 4. **Short and failed texts.** Under two characters once normalized answers an empty list with no TMDB request.
   Each failure the TMDB client reports answers its status (400, 502, 503, 504), and neither it nor an answer search's
   handling refuses stores anything, so the next request asks TMDB again. (D1, D3)
-- [ ] 5. **The cache.** Tests show: an empty list is kept; a value that doesn't fit the schema is read as missing and
+- [x] 5. **The cache.** Tests show: an empty list is kept; a value that doesn't fit the schema is read as missing and
   replaced; a film blacklisted after its list was kept is left out; an entry's expiry is an hour; no key holds the
   typed text; with Redis unreachable the request answers from TMDB and the log holds the error's type without the
   text; and with only the write failing, the films are answered after one TMDB request. (D3)
-- [ ] 6. **The limit.** The sixty-first request in a minute answers 429 with `Retry-After` and makes no TMDB request.
+- [x] 6. **The limit.** The sixty-first request in a minute answers 429 with `Retry-After` and makes no TMDB request.
   Two accounts at one address, by bearer token and by provider session, count apart, and apart from a signed-out
   visitor there; two signed-out addresses behind the configured proxy count apart. Cached and short requests count.
   With Redis unreachable requests are let through. An invalid token with no session answers 401. (D5)
-- [ ] 7. **The counter.** The existing save-limit tests pass unchanged. A test shows a key that expires between
+- [x] 7. **The counter.** The existing save-limit tests pass unchanged. A test shows a key that expires between
   `incr`'s two commands is left with an expiry. (D4)
-- [ ] 8. **The hook.** Tests show: no request under two characters or within the pause; one request for texts that
+- [x] 8. **The hook.** Tests show: no request under two characters or within the pause; one request for texts that
   normalize alike; films kept for a text that extends or shortens the last, and none for an unrelated one, the pause
   included; none after a failed read, whether a text's first or a refetch of one that already has an answer; under the
   app's own retry defaults, one request for a 5xx, with no toast; the older request aborted when the new one begins;
   when both fields wait for one text and one moves on, the other still gets its films; and `isLimited` on 429 alone.
   (D6)
-- [ ] 9. **The picker.** Tests show eight films from the endpoint, each message in its state, and the limit's message.
+- [x] 9. **The picker.** Tests show eight films from the endpoint, each message in its state, and the limit's message.
   No code calls `GET /movies/search` for suggestions, and `getMoviePickerPaginationContextId` is gone. (D6, D7)
-- [ ] 10. **Opening and closing.** Tests show each way D8 says the list opens, closes, stays open or stays closed,
+- [x] 10. **Opening and closing.** Tests show each way D8 says the list opens, closes, stays open or stays closed,
   with films arriving before and after. (D8)
-- [ ] 11. **Keys, highlight and choosing.** Tests show each rule of D9, among them a caret mid-text unmoved when the
+- [x] 11. **Keys, highlight and choosing.** Tests show each rule of D9, among them a caret mid-text unmoved when the
   list opens, the highlight following its film, and Enter during composition left alone. On the phone bar the first
   Escape closes the list and the second the search. (D9)
-- [ ] 12. **What assistive technology gets.** Tests show the roles, names and states of D10, and the announcement on
+- [x] 12. **What assistive technology gets.** Tests show the roles, names and states of D10, and the announcement on
   opening and on new films. (D10)
-- [ ] 13. **The documents and policy.** The policy makes D12's three statements. ADR-053 reads `Accepted` with its
+- [x] 13. **The documents and policy.** The policy makes D12's three statements. ADR-053 reads `Accepted` with its
   date, ADR-026's Status names the supersession, and the documents D13 lists say what it says. The schema has no drift
   from the API. (D12, D13)
-- [ ] 14. **Outside Chromium.** `search-suggestions.spec.ts` passes once on the `local` target in Firefox and once in
+- [x] 14. **Outside Chromium.** `search-suggestions.spec.ts` passes once on the `local` target in Firefox and once in
   WebKit, on the branch as it will merge, with the runs recorded. (D8 to D10)
 
 ### Proven after merge
@@ -712,3 +720,58 @@ with its evidence recorded before the work is archived.
 - [ ] 16. **On a phone.** On staging, the Owner opens a film and searches from the list on a real phone: typing,
   tapping a row, dismissing the keyboard with the list open, and closing the search. (D8 to D10)
 - [ ] 17. **The policy's date.** The published policy's effective date is the day of the merge. (D12)
+
+### Verification evidence
+
+The author walk covers the complete diff from `main` (`18d13250`) through `9255ca8f`, the resulting tree and ADR-053's
+acceptance. A search of the source located each criterion's tests, and every clause it reported unfound was checked
+against the source. Criteria 4, 10, 11 and 13 were walked again with 4.3's fixes, trying each case of the rules they
+name. Independent verification is recorded separately in the work unit's review log.
+
+1. `search-suggestions.spec.ts` passes on the `local` target in Chromium with every other spec (59 tests at
+   `04456902`): both journeys, the axe scans of the open list, the film's page and the results, and at desktop width
+   the caret, Tab, short-window and shrinking-window checks.
+2. `test_movie_suggestions.py`: `test_signed_out_receives_first_eight_films_in_tmdb_order`,
+   `test_short_first_page_is_filtered_without_fetching_another` (one TMDB page), `test_request_creates_no_session`
+   (no row, no cookie) and `test_cache_reuses_suggestions_across_casing_and_spacing`.
+3. `test_short_first_page_is_filtered_without_fetching_another` leaves out a recording, a blacklisted film, one with
+   no poster, one with no release date and a repeat, and keeps one with no votes. Search's tests are unchanged, and
+   `test_browse_pagination.py::test_search_movies_keeps_first_occurrence_of_a_film_on_one_page` was added before the
+   move.
+4. `test_under_two_normalized_characters_skips_tmdb`; `test_tmdb_rejection_returns_a_fixed_error_and_caches_nothing`
+   and `test_transport_timeout_status_depends_on_when_it_stalls_and_caches_nothing` (400, 502, 503, 504); and
+   `test_refused_tmdb_page_returns_502_and_caches_nothing`. Each failure makes one TMDB request and leaves no key for its
+   text, and a second request reaches TMDB and is answered.
+5. `test_cache_reuses_an_empty_list`, `test_cache_replaces_data_that_does_not_fit_the_schema`,
+   `test_cached_films_are_filtered_against_the_current_blacklist`,
+   `test_cache_expires_in_an_hour_from_the_initial_write`, `test_cache_keys_only_identify_text_by_hash`,
+   `test_unreachable_cache_returns_tmdb_films_and_logs_error_types` and
+   `test_cache_write_failure_returns_films_without_another_tmdb_request`.
+6. `test_suggestion_limits.py`: the sixty-first request (429, `Retry-After`, no TMDB search); accounts by bearer token
+   and by session counted apart, and apart from a visitor at one address; two addresses behind one proxy; cached,
+   short and refused requests counted; Redis unreachable; and an invalid bearer with no session refused with 401.
+7. `test_save_limits.py` is the file on `main`, and passes; `test_fixed_window_throttle.py`'s
+   `test_counter_recreated_by_increment_expires`.
+8. `useMovieSuggestions`'s timing, network and shared tests: the short text and the pause, one request for texts that
+   normalize alike, kept films for a related text and none for an unrelated one, none after a failed first read or
+   refetch, one request and no toast for a 5xx under the app's defaults, the abort, the shared read finishing for the
+   other field, and `isLimited` on 429 alone.
+9. `MoviePicker.test.tsx` (eight films in answer order) and `MoviePicker.requests.test.tsx` (searching, each outcome
+   and the limit's message). In the source, only the results page's route calls `/movies/search`, and
+   `getMoviePickerPaginationContextId` is gone.
+10. `SearchField.test.tsx`, `SearchField.dismissal.test.tsx`, `SearchField.highlight.test.tsx` and
+    `SearchField.choosing.test.tsx` cover each way D8 opens, closes, keeps open or keeps closed the list, with films
+    arriving before and after: Escape, opening a film and every way of searching, the last row's included, close an
+    open list that stays closed through the next answer.
+11. The same files, `PhoneNavBar.test.tsx` and `App.test.tsx` cover each rule of D9: the caret mid-text, Home and End,
+    the highlight following its film, the mouse, resting-pointer, touch and pen rules on every row, composition,
+    choosing, the sign-in pages and the phone's two Escapes.
+12. `SearchField.accessibility.test.tsx`: the roles, names, states and active descendant, the count on opening and on
+    replacement films, and silence for kept films.
+13. The policy makes D12's three statements; ADR-053 reads `Accepted (2026-11-28)`, and each sentence of its bar
+    passage matches the field's code, Enter's two outcomes among them; ADR-026's Status names the supersession; each
+    document D13 lists says what it says; regeneration from this worktree's backend leaves `openapi.json` and `api.ts`
+    unchanged.
+14. In Playwright's `v1.64.1-noble` container on the `local` target, at `04456902`'s code: seven tests passed in
+    Firefox and seven in WebKit. WebKit first failed the phone journey (a tap on a row opened nothing), fixed in 4.2.
+    They run again on the head that merges if a later commit changes anything but Markdown (4.1).

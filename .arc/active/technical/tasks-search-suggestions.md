@@ -617,8 +617,10 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
 - **Browsers:** criterion 14's runs use `mcr.microsoft.com/playwright:v1.64.1-noble`, matching the installed
   `@playwright/test` and pulled by digest, since only Chromium is installed here and the host can't take WebKit's
   libraries. Mount only the worktree, use its `node_modules`, cap its memory, and map only the stack's port into the
-  container (`--network pasta:-T,{SITE_PORT}`). The mapping was seen to work from a plain container; neither this stack
-  nor Playwright has been tried in it. `--browser=firefox` and `--browser=webkit` override `browserName` in
+  container (`--network pasta:-4,-T,{SITE_PORT}`): inside it `localhost` resolves to `::1` first and the worktree's
+  Caddy listens on `127.0.0.1` only, so without `-4` the TLS handshake is reset. Another worktree's stack has run
+  Playwright in it this way. Stopping the browsable stack needs `--profile browser`. `--browser=firefox` and
+  `--browser=webkit` override `browserName` in
   `playwright.config.ts`, and the `local` target needs no TMDB. WebKit here is Playwright's Linux build, not Safari,
   and its Firefox is patched. Remove the image after the last run
 

@@ -596,22 +596,27 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
     **Goal:** Each rule the pass found tested on some of its cases is tested on all of them, and ADR-053 says what
     Enter does.
 
-    - The status and transport tests check, through one helper, that every failure they use caches nothing and that
-      a second request reaches TMDB and is answered; the refused-page test covers both ways search's validator
-      refuses a page (one that fails validation, and one that isn't an object). The new cases failed against an empty
-      list cached on every failure but a 502 (six cases, at the cache check; the old tests passed against it) and
-      against a failure kept under another key (all eleven, at the second request)
+    - The status and transport tests check, through one helper, that every failure they use leaves no key for its
+      text and that a second request reaches TMDB and is answered. The status and refused-page tests also check that
+      the failure made one TMDB request, and the transport tests one transport request. The refused-page test covers
+      both ways search's validator refuses a page (one that fails validation, and one that isn't an object). The new
+      cases failed against an empty list cached on every failure but a 502 (six cases, at the cache check; the old
+      tests passed against it), against a failure kept under another key (all eleven, at the second request), against
+      `None` stored on every failure (all eleven, at the key check; reading the key had passed it) and against a second
+      TMDB request on every failure (the eight status and refused-page cases, at the new count; the transport cases
+      already failed at theirs)
     - The dismissal table gains Escape, and the last row chosen by click, tap and highlighted Enter: each closes an
       open list that stays closed through the next answer. Each failed against Escape, or that choice, dismissing only
       the rows on display, which the bar's other 78 tests passed
-    - The touch and pen test moves over every row, and the resting-pointer test runs for a film and for the last
-      row, each checked by the row's selected state and the field's active descendant. They failed against the last
-      row's handler removed, the last row highlighted by any pointer, and the last row highlighted by a boundary
-      event; the other tests passed against each
+    - The touch and pen test moves forward over every row, then over the highlighted last row and back over each row
+      before it, and the resting-pointer test runs for a film and for the last row, each checked by the row's selected
+      state and the field's active descendant. They failed against the last row's handler removed, the last row
+      highlighted by any pointer, the last row highlighted by a boundary event, and a touch or pen move back over a row
+      clearing the highlight; the other tests passed against each
     - ADR-053 says Enter chooses the highlighted row and with nothing highlighted searches, and that the last row
       searches as submitting the form does; every sentence of its bar passage traced to the field's code
-    - Then passed: the bar's tests (83), lint, type-check, format, the movie app's backend tests (678), ruff, pyright,
-      markdown lint and the ADR record check
+    - Then passed: the bar's tests (139 across the navbar's files), lint, type-check, format, the movie app's backend
+      tests (678), ruff, pyright and markdown lint, and with ADR-053's change the ADR record check
 
 ## Implementation Notes
 

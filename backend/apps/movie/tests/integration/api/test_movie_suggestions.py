@@ -232,8 +232,8 @@ def test_missing_query_names_query_in_validation_response(api_client: Client) ->
 
 
 def assert_failure_left_nothing_cached(api_client: Client, tmdb: SearchPages, query: str) -> None:
-    """Check that the next request for the text asks TMDB again and is answered."""
-    assert cache.get(suggestion_key(query)) is None
+    """Check that no entry is left for the text and the next request asks TMDB again."""
+    assert not cache.has_key(suggestion_key(query))
     requests_before = len(tmdb.requests)
     tmdb.add(film(99001))
 
@@ -264,6 +264,7 @@ def test_tmdb_rejection_returns_a_fixed_error_and_caches_nothing(
 
     assert response.status_code == status
     assert response.json() == {"detail": detail}
+    assert len(tmdb.requests) == 1
     assert_failure_left_nothing_cached(api_client, tmdb, "film")
 
 
@@ -573,6 +574,7 @@ def test_refused_tmdb_page_returns_502_and_caches_nothing(
     response = api_client.get(URL, {"query": "film"})
 
     assert response.status_code == 502
+    assert len(tmdb.requests) == 1
     assert_failure_left_nothing_cached(api_client, tmdb, "film")
 
 

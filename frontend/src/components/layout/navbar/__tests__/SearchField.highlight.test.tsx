@@ -134,6 +134,10 @@ it.each(["touch", "pen"])(
         expectHighlight(list, title);
         highlighted = title;
       }
+      for (const title of [searchTitle, secondTitle, firstTitle]) {
+        fireEvent.pointerMove(suggestionRow(list, title), { pointerType });
+        expectHighlight(list, searchTitle);
+      }
     } finally {
       held.release();
     }

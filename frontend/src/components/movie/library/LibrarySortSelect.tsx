@@ -1,5 +1,5 @@
 import { Select, createListCollection } from "@chakra-ui/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   BROWSE_SELECT_TRIGGER_BASE_PROPS,
   BROWSE_SELECT_TRIGGER_CSS,
@@ -12,6 +12,7 @@ interface Props {
   onChange: (value: string) => void;
 }
 export default function LibrarySortSelect({ options, value, onChange }: Props) {
+  const [hasOpened, setHasOpened] = useState(false);
   const collection = useMemo(
     () =>
       createListCollection({
@@ -33,6 +34,9 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
       gap={2}
       w="auto"
       minW={0}
+      onOpenChange={({ open }) => {
+        if (open) setHasOpened(true);
+      }}
       onValueChange={({ value: values }) => {
         if (values[0]) onChange(values[0]);
       }}
@@ -57,12 +61,14 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
       </Select.Trigger>
       <Select.Positioner>
         <Select.Content minW="52">
-          {collection.items.map((item) => (
-            <Select.Item key={item.value} item={item}>
-              {item.label}
-              <Select.ItemIndicator />
-            </Select.Item>
-          ))}
+          {/* Keep the trigger's listbox target and preserve the closing animation. */}
+          {hasOpened &&
+            collection.items.map((item) => (
+              <Select.Item key={item.value} item={item}>
+                {item.label}
+                <Select.ItemIndicator />
+              </Select.Item>
+            ))}
         </Select.Content>
       </Select.Positioner>
     </Select.Root>

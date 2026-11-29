@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Box, Button, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import LibraryGrid, {
@@ -8,7 +9,7 @@ import { filmSorts } from "@/components/movie/library/librarySort";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import type { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 
-export default function LibraryFilms({
+const LibraryFilms = memo(function LibraryFilms({
   read,
   params,
   sorting: { value, onChange },
@@ -109,4 +110,6 @@ export default function LibraryFilms({
       />
     </Box>
   );
-}
+});
+
+export default LibraryFilms;

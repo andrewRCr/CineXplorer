@@ -899,6 +899,33 @@ pages and Home.
       whole frontend suite (3,870); `tracking-journey`, which found a regression from 4.4 (the card's actions group
       had lost its popover background), fixed by this session (`bb0877d6`)
 
+- [ ] **4.10 The pages' first draw and moves are measured again, and made cheaper — R38**
+
+    **Goal:** The row and Arrange are back within R38's limits, or measured for the Owner to set them, before Phase 5
+    builds on these pages.
+
+    - [x] 4.10.a Measure Phase 4's head
+        - The kit's row first draw now waits for the pool's read, since the grid waits for the list's first read
+          (3.7), so the row and the pool's grid draw in one span. On desktop-wsl (run `a5aa977a`, no overlap, worst of
+          3 at 4x, 100 films, 20 in the pool): row first draw 933 ms and Arrange's move 209 ms, over 400 and 200;
+          Arrange's first draw 399, the row's move 194, drags 16.8
+        - An A/B of 3.7's build against this head, one stack and the same kit (run `1f9667b3`; medians): the row's
+          first draw was already 789 ms at 3.7 with 20 in the pool, 448 with none, so `f271e1cc`'s 323 predates the
+          grid waiting and isn't this figure's baseline. Phase 4 adds about 135 ms with the pool (924) and 100 without
+          (555). Arrange's move sits near 200 at both
+        - The Owner chose render work that changes no behavior now, with the same limits, then a counted re-measure
+
+    - [ ] 4.10.b Make render work that changes no behavior, and measure again
+        - A closed tooltip mounts no portal: the wrapper's portal sits inside the positioner's presence check, so the
+          row's span with 20 pool films mounts 0 tooltip portals, from 135. The sort select mounts its options on first
+          open. The pool's section is memoized, with its read, sort and params kept stable, so a change of order alone
+          doesn't draw the grid again (1 render per move to 0, in the row, in Arrange and in Favorites' Arrange)
+        - `FilmPageRendering.test.tsx`, five cases, each failing first and against a narrow break; no existing
+          assertion or setup changed. Left, as product questions: the grid drawn a frame after the row, and pool cards
+          with poster-only views or later controls
+        - Checks: the whole frontend suite (3,876); ESLint, Prettier and the type-check clean; every browser spec, 54
+          in 15 files (run `fbacc6fb`)
+
 ### **Phase 5:** Any film is added from the picker, and the journey holds
 
 _Exit criterion:_ `list-order.spec.ts` passes on the `local` target in Chromium and in WebKit, and Arrange works on an

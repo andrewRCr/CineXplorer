@@ -25,6 +25,19 @@ export interface TooltipProps extends ChakraTooltip.RootProps {
   disabled?: boolean;
 }
 
+function PortalledPositioner({
+  container,
+  ...props
+}: React.ComponentProps<"div"> & {
+  container?: TooltipProps["portalRef"];
+}) {
+  return (
+    <Portal container={container}>
+      <div {...props} />
+    </Portal>
+  );
+}
+
 export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
   function Tooltip(props, ref) {
     const {
@@ -40,21 +53,30 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
 
     if (disabled) return children;
 
+    const overlay = (
+      <ChakraTooltip.Content ref={ref} {...contentProps}>
+        {showArrow && (
+          <ChakraTooltip.Arrow>
+            <ChakraTooltip.ArrowTip />
+          </ChakraTooltip.Arrow>
+        )}
+        {content}
+      </ChakraTooltip.Content>
+    );
+
     return (
       <ChakraTooltip.Root {...rest}>
         <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
-        <Portal disabled={!portalled} container={portalRef}>
-          <ChakraTooltip.Positioner>
-            <ChakraTooltip.Content ref={ref} {...contentProps}>
-              {showArrow && (
-                <ChakraTooltip.Arrow>
-                  <ChakraTooltip.ArrowTip />
-                </ChakraTooltip.Arrow>
-              )}
-              {content}
-            </ChakraTooltip.Content>
-          </ChakraTooltip.Positioner>
-        </Portal>
+        {/* The positioner's presence check also gates the portal. */}
+        <ChakraTooltip.Positioner asChild={portalled}>
+          {portalled ? (
+            <PortalledPositioner container={portalRef}>
+              {overlay}
+            </PortalledPositioner>
+          ) : (
+            overlay
+          )}
+        </ChakraTooltip.Positioner>
       </ChakraTooltip.Root>
     );
   },

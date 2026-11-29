@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Box } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
@@ -24,13 +24,17 @@ export default function Library() {
   const liked = searchParams.get("liked") === "true";
   const rated = searchParams.get("rated") === "true";
   const sorting = useLibrarySort(filmSorts);
-  const params = {
-    watched: true,
-    liked: liked || undefined,
-    rated: rated || undefined,
-    sort: sorting.sort,
-    direction: sorting.direction,
-  };
+  const { sort, direction } = sorting;
+  const params = useMemo(
+    () => ({
+      watched: true,
+      liked: liked || undefined,
+      rated: rated || undefined,
+      sort,
+      direction,
+    }),
+    [direction, liked, rated, sort],
+  );
   const watched = useLibraryGridRead(params);
   const showEmpty = useEmptyFilmPage(
     authenticated && !liked && !rated,

@@ -125,18 +125,20 @@ it.each(["touch", "pen"])(
       await held.requested;
       held.release();
       const list = await expectOpen();
-      let highlighted: string | undefined;
-      for (const title of [firstTitle, secondTitle, searchTitle]) {
-        const row = suggestionRow(list, title);
-        fireEvent.pointerMove(row, { pointerType });
-        expectHighlight(list, highlighted);
-        fireEvent.pointerMove(row, { pointerType: "mouse" });
-        expectHighlight(list, title);
-        highlighted = title;
-      }
-      for (const title of [searchTitle, secondTitle, firstTitle]) {
+      const titles = [firstTitle, secondTitle, searchTitle];
+      for (const title of titles) {
         fireEvent.pointerMove(suggestionRow(list, title), { pointerType });
-        expectHighlight(list, searchTitle);
+        expectHighlight(list);
+      }
+      for (const highlighted of titles) {
+        fireEvent.pointerMove(suggestionRow(list, highlighted), {
+          pointerType: "mouse",
+        });
+        expectHighlight(list, highlighted);
+        for (const title of titles) {
+          fireEvent.pointerMove(suggestionRow(list, title), { pointerType });
+          expectHighlight(list, highlighted);
+        }
       }
     } finally {
       held.release();

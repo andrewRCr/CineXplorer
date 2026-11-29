@@ -608,11 +608,11 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
     - The dismissal table gains Escape, and the last row chosen by click, tap and highlighted Enter: each closes an
       open list that stays closed through the next answer. Each failed against Escape, or that choice, dismissing only
       the rows on display, which the bar's other 78 tests passed
-    - The touch and pen test moves forward over every row, then over the highlighted last row and back over each row
-      before it, and the resting-pointer test runs for a film and for the last row, each checked by the row's selected
-      state and the field's active descendant. They failed against the last row's handler removed, the last row
-      highlighted by any pointer, the last row highlighted by a boundary event, and a touch or pen move back over a row
-      clearing the highlight; the other tests passed against each
+    - The touch and pen test moves over every row with nothing highlighted, then with each row highlighted by the
+      mouse in turn, and the resting-pointer test runs for a film and for the last row, each checked by the row's
+      selected state and the field's active descendant. They failed against the last row's handler removed, the last
+      row highlighted by any pointer, the last row highlighted by a boundary event, and a touch or pen move back over a
+      row clearing the highlight, the last row's or a film's; the other tests passed against each
     - ADR-053 says Enter chooses the highlighted row and with nothing highlighted searches, and that the last row
       searches as submitting the form does; every sentence of its bar passage traced to the field's code
     - Then passed: the bar's tests (139 across the navbar's files), lint, type-check, format, the movie app's backend

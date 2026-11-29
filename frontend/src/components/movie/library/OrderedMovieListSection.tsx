@@ -1,15 +1,9 @@
-import { useId, useMemo, useRef, useState } from "react";
-import {
-  Box,
-  Button,
-  Heading,
-  HStack,
-  Separator,
-  Text,
-} from "@chakra-ui/react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { Box, Button, Flex, Separator, Text } from "@chakra-ui/react";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import type { useOrderedMovieList } from "@/hooks/movie/useListMove";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
+import type { MovieListItem } from "@/types/movie";
 import {
   ArrangeMovieListDialog,
   OrderedMovieListError,
@@ -30,6 +24,8 @@ const stripCopy = {
   },
 } satisfies Record<OrderedMovieList, { title: string; description: string }>;
 
+const noFilms: MovieListItem[] = [];
+
 export function OrderedMovieListSection({
   list,
   title,
@@ -37,7 +33,8 @@ export function OrderedMovieListSection({
   source,
   skipTargetId,
   skipLabel,
-  returnFocus,
+  addAction,
+  getAddButton,
 }: {
   list: OrderedMovieList;
   title: string;
@@ -45,10 +42,11 @@ export function OrderedMovieListSection({
   source: string;
   skipTargetId: string;
   skipLabel: string;
-  returnFocus: () => HTMLElement | null;
+  addAction: ReactNode;
+  getAddButton: () => HTMLButtonElement | null;
 }) {
-  const films = read.data?.results ?? [];
-  const headingId = useId();
+  const films = read.data?.results ?? noFilms;
+  const hasFilms = films.length > 0;
   const strip = stripCopy[list];
   const [arranging, setArranging] = useState(false);
   const arrangeButton = useRef<HTMLButtonElement>(null);
@@ -56,24 +54,25 @@ export function OrderedMovieListSection({
     () => ({ kind: "leave", list }),
     [list],
   );
-  const feedback = <OrderedMovieListError list={list} read={read} />;
 
   return (
     <>
-      {films.length > 0 ? (
-        <>
-          <MovieListSkipLink targetId={skipTargetId}>
-            {skipLabel}
-          </MovieListSkipLink>
-          <OrderedMovieRow
-            title={title}
-            films={films}
-            source={source}
-            editNextUpPlaces={list === "next_up"}
-            listControl={leaveControl}
-            feedback={feedback}
-            headerAction={
-              films.length >= 2 && (
+      {hasFilms && (
+        <MovieListSkipLink targetId={skipTargetId}>
+          {skipLabel}
+        </MovieListSkipLink>
+      )}
+      {(hasFilms || read.isFetched) && (
+        <OrderedMovieRow
+          title={title}
+          films={films}
+          source={source}
+          editNextUpPlaces={list === "next_up"}
+          listControl={leaveControl}
+          feedback={<OrderedMovieListError list={list} read={read} />}
+          headerAction={
+            <>
+              {films.length >= 2 && (
                 <Button
                   ref={arrangeButton}
                   variant="outline"
@@ -83,44 +82,47 @@ export function OrderedMovieListSection({
                 >
                   Arrange
                 </Button>
-              )
-            }
-          />
-        </>
-      ) : read.isFetched ? (
-        <Box as="section" aria-labelledby={headingId}>
-          <HStack mb={3} minH="8">
-            <Heading as="h2" size={{ base: "lg", lg: "xl" }} id={headingId}>
-              {title}
-            </Heading>
-          </HStack>
-          {read.isError ? (
-            feedback
-          ) : (
-            <HStack
-              bg="layer-01"
-              borderRadius="md"
-              minH={{ base: "28", sm: "24", md: "20" }}
-              px={4}
-              py={3}
-              wrap="wrap"
-              justify="space-between"
-            >
-              <Box fontSize="sm">
-                <Text as="strong">{strip.title}</Text>
-                <Text color="on-muted">{strip.description}</Text>
-              </Box>
-            </HStack>
-          )}
-        </Box>
-      ) : null}
+              )}
+              {(hasFilms || read.isError) && addAction}
+            </>
+          }
+          empty={
+            !hasFilms &&
+            !read.isError && (
+              <Flex
+                bg="layer-01"
+                borderRadius="md"
+                minH={{ base: "28", sm: "24", md: "20" }}
+                px={{ base: "3", sm: "4" }}
+                py={{ base: "0.5", sm: "2" }}
+                gap="1"
+                direction={{ base: "column", sm: "row" }}
+                align={{ base: "stretch", sm: "center" }}
+                justify={{ base: "center", sm: "space-between" }}
+              >
+                <Box
+                  fontSize="sm"
+                  lineHeight={{ base: "shorter", sm: "moderate" }}
+                >
+                  <Text as="strong">{strip.title}</Text>
+                  <Text color="on-muted">{strip.description}</Text>
+                </Box>
+                <Flex justify="end" flexShrink="0">
+                  {addAction}
+                </Flex>
+              </Flex>
+            )
+          }
+          emptyFocusEl={getAddButton}
+        />
+      )}
       {read.isFetched && <Separator my={4} borderColor="border-subtle-01" />}
       <ArrangeMovieListDialog
         list={list}
         read={read}
         open={arranging}
         onOpenChange={setArranging}
-        finalFocusEl={() => arrangeButton.current ?? returnFocus()}
+        finalFocusEl={() => arrangeButton.current ?? getAddButton()}
       />
     </>
   );

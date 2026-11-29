@@ -143,6 +143,8 @@ export function OrderedMovieRow({
   editNextUpPlaces = false,
   headerAction,
   feedback,
+  empty,
+  emptyFocusEl,
   listControl,
 }: {
   title: string;
@@ -151,6 +153,8 @@ export function OrderedMovieRow({
   editNextUpPlaces?: boolean;
   headerAction?: ReactNode;
   feedback?: ReactNode;
+  empty?: ReactNode;
+  emptyFocusEl?: () => HTMLElement | null;
   listControl?: MovieCardListControl;
 }) {
   const headingId = useId();
@@ -198,6 +202,7 @@ export function OrderedMovieRow({
     films,
     listRef,
     keepFocusVisible,
+    emptyFocusEl,
   );
   const move = useListMove();
   const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
@@ -207,6 +212,77 @@ export function OrderedMovieRow({
     enabled: desktop && editNextUpPlaces,
     itemIds,
   });
+  const filmRow = (
+    <Box position="relative" isolation="isolate">
+      {desktop && !atStart && (
+        <IconButton
+          aria-label="Previous films"
+          variant="solid"
+          size="xl"
+          rounded="full"
+          position="absolute"
+          insetInlineStart={2}
+          top="50%"
+          transform="translateY(-50%)"
+          zIndex="docked"
+          onClick={previous}
+        >
+          <LuChevronLeft />
+        </IconButton>
+      )}
+      {desktop && !atEnd && (
+        <IconButton
+          aria-label="Next films"
+          variant="solid"
+          size="xl"
+          rounded="full"
+          position="absolute"
+          insetInlineEnd={2}
+          top="50%"
+          transform="translateY(-50%)"
+          zIndex="docked"
+          onClick={next}
+        >
+          <LuChevronRight />
+        </IconButton>
+      )}
+      <Box
+        as="ul"
+        role="list"
+        ref={attachList}
+        display="flex"
+        gap={`${GAP}px`}
+        overflowX="auto"
+        scrollSnapType="x mandatory"
+        scrollbarWidth="none"
+        css={rowStyles}
+        data-editable={editNextUpPlaces ? "" : undefined}
+        data-measuring={measured ? undefined : ""}
+        listStyleType="none"
+        p={0}
+        m={0}
+        minW="0"
+      >
+        {films.map((movie, index) => (
+          <OrderedMovie
+            key={movie.tmdb_id}
+            movie={movie}
+            index={index}
+            length={films.length}
+            source={source}
+            editable={editNextUpPlaces}
+            reveal={reveal}
+            itemProps={itemProps}
+            measured={measured}
+            whole={isWhole(movie.tmdb_id)}
+            focusProps={focusProps}
+            move={move}
+            listControl={listControl}
+          />
+        ))}
+      </Box>
+    </Box>
+  );
   return (
     <Box as="section" aria-labelledby={headingId}>
       <HStack mb={3} minH="8">
@@ -215,75 +291,7 @@ export function OrderedMovieRow({
         </Heading>
         {headerAction}
       </HStack>
-      <Box position="relative" isolation="isolate">
-        {desktop && !atStart && (
-          <IconButton
-            aria-label="Previous films"
-            variant="solid"
-            size="xl"
-            rounded="full"
-            position="absolute"
-            insetInlineStart={2}
-            top="50%"
-            transform="translateY(-50%)"
-            zIndex="docked"
-            onClick={previous}
-          >
-            <LuChevronLeft />
-          </IconButton>
-        )}
-        {desktop && !atEnd && (
-          <IconButton
-            aria-label="Next films"
-            variant="solid"
-            size="xl"
-            rounded="full"
-            position="absolute"
-            insetInlineEnd={2}
-            top="50%"
-            transform="translateY(-50%)"
-            zIndex="docked"
-            onClick={next}
-          >
-            <LuChevronRight />
-          </IconButton>
-        )}
-        <Box
-          as="ul"
-          role="list"
-          ref={attachList}
-          display="flex"
-          gap={`${GAP}px`}
-          overflowX="auto"
-          scrollSnapType="x mandatory"
-          scrollbarWidth="none"
-          css={rowStyles}
-          data-editable={editNextUpPlaces ? "" : undefined}
-          data-measuring={measured ? undefined : ""}
-          listStyleType="none"
-          p={0}
-          m={0}
-          minW="0"
-        >
-          {films.map((movie, index) => (
-            <OrderedMovie
-              key={movie.tmdb_id}
-              movie={movie}
-              index={index}
-              length={films.length}
-              source={source}
-              editable={editNextUpPlaces}
-              reveal={reveal}
-              itemProps={itemProps}
-              measured={measured}
-              whole={isWhole(movie.tmdb_id)}
-              focusProps={focusProps}
-              move={move}
-              listControl={listControl}
-            />
-          ))}
-        </Box>
-      </Box>
+      {films.length > 0 ? filmRow : empty}
       {feedback}
     </Box>
   );

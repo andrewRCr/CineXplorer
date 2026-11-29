@@ -34,6 +34,7 @@ export function useMovieListVisibility(
     films: readonly MovieListItem[],
     listRef: RefObject<HTMLUListElement | HTMLOListElement | null>,
     keepFocusVisible?: (element: HTMLElement, index: number) => void,
+    emptyFocusEl?: () => HTMLElement | null,
 ) {
     const [visibleIds, setVisibleIds] = useState<Set<number> | null>(null);
     const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -47,15 +48,8 @@ export function useMovieListVisibility(
 
     useLayoutEffect(() => {
         const list = listRef.current;
-        if (!list) return;
-
         const ids = films.map((film) => film.tmdb_id);
-        const items = Array.from(list.children);
-        const idsByItem = new Map<Element, number>();
-        ids.forEach((id, index) => {
-            const item = items[index];
-            if (item) idsByItem.set(item, id);
-        });
+        const items = list ? Array.from(list.children) : [];
         const previous = previousIds.current;
         previousIds.current = ids;
 
@@ -82,20 +76,33 @@ export function useMovieListVisibility(
                     next === undefined ? undefined : items[ids.indexOf(next)];
                 focus.current = null;
                 if (
-                    next !== undefined &&
-                    item &&
-                    (document.activeElement === document.body ||
-                        document.activeElement === current.element)
+                    document.activeElement === document.body ||
+                    document.activeElement === current.element
                 ) {
-                    pendingFocus.current = {
-                        id: next,
-                        item,
-                        control: current.control,
-                    };
+                    if (next !== undefined && item) {
+                        pendingFocus.current = {
+                            id: next,
+                            item,
+                            control: current.control,
+                        };
+                    } else if (ids.length === 0) {
+                        emptyFocusEl?.()?.focus();
+                    }
                 }
                 setFocusedId(pendingFocus.current?.id ?? null);
             }
         }
+
+        if (!list) {
+            setVisibleIds(null);
+            return;
+        }
+
+        const idsByItem = new Map<Element, number>();
+        ids.forEach((id, index) => {
+            const item = items[index];
+            if (item) idsByItem.set(item, id);
+        });
 
         // The item shells establish geometry before the films are drawn.
         const bounds = list.getBoundingClientRect();
@@ -152,7 +159,7 @@ export function useMovieListVisibility(
             observer.disconnect();
             observer.takeRecords();
         };
-    }, [films, keepFocusVisible, listRef]);
+    }, [emptyFocusEl, films, keepFocusVisible, listRef]);
 
     useLayoutEffect(() => {
         const pending = pendingFocus.current;

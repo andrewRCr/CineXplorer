@@ -5,6 +5,10 @@ import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
 import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
+import {
+  AddFilmButton,
+  OrderedListPicker,
+} from "@/components/movie/library/OrderedListPicker";
 import { OrderedMovieListSection } from "@/components/movie/library/OrderedMovieListSection";
 import { watchlistSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -13,6 +17,7 @@ import { useLibrarySort } from "@/hooks/movie/useLibrarySort";
 import { useOrderedMovieList } from "@/hooks/movie/useListMove";
 import { FilmPageContent, FilmPageEmpty } from "./FilmPageContent";
 import { useEmptyFilmPage } from "./useEmptyFilmPage";
+import { useFilmPagePicker } from "./useFilmPagePicker";
 
 const joinNextUp = { kind: "join-next-up" } satisfies MovieCardListControl;
 const poolId = "watchlist-pool";
@@ -31,42 +36,48 @@ export default function Watchlist() {
   );
   const later = useLibraryGridRead(params);
   const showEmpty = useEmptyFilmPage(authenticated, nextUp, later);
+  const { getAddButton, trigger, picker } = useFilmPagePicker();
+  const addFilm = <AddFilmButton {...trigger} size="xs" />;
 
   return (
-    <FilmPageContent
-      title="Watchlist"
-      heading={heading}
-      showEmpty={showEmpty}
-      empty={
-        <FilmPageEmpty title="Your watchlist is empty">
-          Add a film you want to see, or explore films to find one.
-        </FilmPageEmpty>
-      }
-    >
-      <Box ref={aboveRef}>
-        {authenticated && (
-          <OrderedMovieListSection
-            list="next_up"
-            title="Next Up"
-            read={nextUp}
-            source="watchlist"
-            skipTargetId={poolId}
-            skipLabel="Skip to the rest of your watchlist"
-            returnFocus={() => heading.current}
-          />
-        )}
-      </Box>
-      <WatchlistPool
-        params={params}
-        read={later}
-        sorting={sorting}
-        aboveRef={aboveRef}
-        waitForFirstLoad={
-          status === "resolving" || (authenticated && !nextUp.isFetched)
+    <>
+      <FilmPageContent
+        title="Watchlist"
+        heading={heading}
+        showEmpty={showEmpty}
+        empty={
+          <FilmPageEmpty title="Your watchlist is empty" action={addFilm}>
+            Add a film you want to see, or explore films to find one.
+          </FilmPageEmpty>
         }
-        hasNextUp={!!nextUp.data?.results?.length}
-      />
-    </FilmPageContent>
+      >
+        <Box ref={aboveRef}>
+          {authenticated && (
+            <OrderedMovieListSection
+              list="next_up"
+              title="Next Up"
+              read={nextUp}
+              source="watchlist"
+              skipTargetId={poolId}
+              skipLabel="Skip to the rest of your watchlist"
+              addAction={addFilm}
+              getAddButton={getAddButton}
+            />
+          )}
+        </Box>
+        <WatchlistPool
+          params={params}
+          read={later}
+          sorting={sorting}
+          aboveRef={aboveRef}
+          waitForFirstLoad={
+            status === "resolving" || (authenticated && !nextUp.isFetched)
+          }
+          hasNextUp={!!nextUp.data?.results?.length}
+        />
+      </FilmPageContent>
+      <OrderedListPicker list="next_up" {...picker} />
+    </>
   );
 }
 

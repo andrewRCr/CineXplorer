@@ -998,20 +998,32 @@ iPhone.
         - Checks: the whole frontend suite (3,903); ESLint, Prettier and the type-check clean; every browser spec, 54 in
           15 files (run `038b2ec7`), since the save hook and the number field are shared
 
-- [ ] **5.3 The add button stands in each header, strip and empty page — R34, R35, R40, R42, R43, R44**
+- [x] **5.3 The add button stands in each header, strip and empty page — R34, R35, R40, R42, R43, R44**
 
     **Goal:** "Add a film" is wherever a visitor would look for it, and focus returns to the one then shown.
 
-    - [ ] **5.3.a Write the tests**
-        - Test: the button in each header, strip and empty page's message, with that message's links; the picker stays
-          open as a first film replaces the message, and closing it returns focus to the button then shown
-        - Test: when a list's last card leaves, focus goes to the add button; when Arrange closes with one film left or
-          none, the same. The empty page's rule (4.8) decides over both
-        - This replaces 4.8's stand-in, which sends focus to the page's `h1` when Arrange closes with its button gone
-        - Expect tests to FAIL initially
+    - [x] **5.3.a Write the tests**
+        - `FilmPagePicker.test.tsx`, 20 cases on both pages, each failing first: the button in the header with films
+          and with the list's read failing, in the empty list's strip and in the empty page's message, each opening the
+          page's picker; focus kept in the picker as a first film replaces the message, closing to the header, or to
+          the strip when the add went to the pool only; the same picker closing to the message when an Undo empties the
+          page; focus to the strip when the last card leaves, to the add button when Arrange closes with one film or
+          none, and to the `h1` when the page empties instead. The swap cases were seen to fail against a page rule
+          that counted focus in any dialog as the outgoing part's
+        - `FilmPageRendering.test.tsx`'s sort case tabs once more, past the strip's button; no assertion changed
 
-    - [ ] **5.3.b Place the button and the picker, then run the pages' tests and `library.spec.ts` - should now PASS**
-        - The picker belongs to the page, above what swaps
+    - [x] **5.3.b Place the button and the picker, then run the pages' tests and `library.spec.ts` - should now PASS**
+        - One `AddFilmButton` shows on a page at a time: in the list's header beside "Arrange" while the row or its read
+          error shows, at the end of the empty list's strip (below its words on a phone), and in the empty page's
+          message beside its links. `useFilmPagePicker` holds the picker's open state and the button then shown, and
+          each page renders `OrderedListPicker` as a sibling of `FilmPageContent`, outside the part that swaps
+        - `OrderedMovieRow` now draws the empty list's strip under its own header, so its focus rule hands focus to the
+          strip's button when the last card leaves; Arrange's final focus falls back to the add button, in place of the
+          `h1` stand-in. The strip keeps its heights
+        - Checks: the whole frontend suite (3,923); ESLint, Prettier and the type-check clean; every browser spec, 54 in
+          15 files, with two one-off checks (run `49c66056`): the pages still line up within 1px at 1280 and 390px with
+          films and with empty lists, and the picker opens 8px under its button at 1280px and settles full screen at
+          390px (run `b7bef638`), with the number shown after an add and the toast's Undo leaving it open
 
 - [ ] **5.4 `list-order.spec.ts` covers the whole journey — R51**
 

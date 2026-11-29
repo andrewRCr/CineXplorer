@@ -173,6 +173,8 @@ it("mounts the sort options when the sort control opens by keyboard", async () =
   expect(screen.queryAllByRole("option", { hidden: true })).toHaveLength(0);
 
   const user = userEvent.setup();
+  // Tab past the add button in the strip before reaching the sort control.
+  await user.tab();
   await user.tab();
   expect(sort).toHaveFocus();
   await user.keyboard("{Enter}");

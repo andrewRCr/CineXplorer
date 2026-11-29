@@ -18,7 +18,7 @@ import {
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
-import { libraryKey } from "@/lib/queries";
+import { libraryKey, orderedMovieListQuery } from "@/lib/queries";
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
@@ -71,6 +71,17 @@ export const saveMutationOptions = (
         onMutate: ({ change }) => change,
         onSuccess: (record, variables, change, { client }) => {
             if (change !== getChangeCount()) return;
+            for (const [list, joining] of [
+                ["next_up", variables.changes.user_next_up],
+                ["favorites", variables.changes.user_favorite],
+            ] as const) {
+                if (!joining) continue;
+                const { queryKey } = orderedMovieListQuery(list);
+                const read = client.getQueryState(queryKey);
+                // Invalidation reuses an in-flight first read when there is no cached page.
+                if (read?.fetchStatus === "fetching" && !read.data)
+                    void client.cancelQueries({ queryKey, exact: true });
+            }
             void client.invalidateQueries({ queryKey: libraryKey });
             if (variables.silent) return;
             if (variables.undo) {
@@ -216,6 +227,7 @@ export function useUserMovieState(
     const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {
         state,
+        saveStatus: mutation.status,
         save: (changes: UserMovieDataPatchSchema) => write(changes),
         press,
     };

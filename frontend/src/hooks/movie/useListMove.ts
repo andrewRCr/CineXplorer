@@ -97,6 +97,16 @@ export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
         isLoading,
         isSuccess,
         fetchStatus,
+        isCurrent: () => {
+            // A save can notify its observer before this observer sees the refetch.
+            const latest = client.getQueryState(listFilter(list).queryKey);
+            return (
+                latest?.fetchStatus === "idle" &&
+                latest.data === data &&
+                ((isSuccess && !latest.isInvalidated) ||
+                    (isError && latest.status === "error"))
+            );
+        },
         // A direct refetch bypasses the pending-move check.
         retry: () => client.invalidateQueries(listFilter(list)),
     };

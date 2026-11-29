@@ -88,6 +88,7 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     autoComplete: "off",
     "aria-label": `Place of ${title} in ${listName}`,
     value: draft ?? position?.toString() ?? "",
+    "data-place-draft": draft !== null ? "" : undefined,
     onFocus: (event) => event.currentTarget.select(),
     onChange: (event) => setDraft(event.currentTarget.value),
     onBlur: () => commit("blur"),
@@ -102,7 +103,7 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
         setDraft(null);
       }
     },
-  } satisfies ComponentProps<"input">;
+  } satisfies ComponentProps<"input"> & { "data-place-draft"?: string };
 
   return ranked && rankedClassName ? (
     <input {...inputProps} className={rankedClassName} />

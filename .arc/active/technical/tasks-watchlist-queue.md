@@ -961,33 +961,42 @@ iPhone.
           read's error and a retry. Neither read reports a server error globally; retries stay the query client's
         - Checks: the whole frontend suite (3,884); ESLint, Prettier and the type-check clean
 
-- [ ] **5.2 One picker adds any film to either list — R39, R40**
+- [x] **5.2 One picker adds any film to either list — R39, R40**
 
     **Goal:** A film just heard of joins a list, at any number, without leaving the page.
 
-    - [ ] **5.2.a Write the tests for what it offers**
-        - Test: each of R39's actions for a film not on the watchlist, in the pool, in Next Up, not a favorite and a
-          favorite; the note on an unwatched film on the Library; its messages, with Retry
-        - Test: a dropdown under its button at `md` and up, full screen below; the search field is named, and the list
-          is plain, with no combobox
-        - Expect tests to FAIL initially
+    - [x] **5.2.a Write the tests for what it offers**
+        - `OrderedListPicker.integration.test.tsx`: nothing mounted or read while closed; each list's offers and lines
+          (in Next Up at #N, in the pool, off the watchlist; a favorite, a watched film, an unwatched one with and
+          without the watchlist); the headings, searching and no match; a failed read with Retry; a dropdown at `md`
+          and up, full screen below with "Done"; Escape and a press outside close it and clear its text, and focus
+          returns to the button that opened it, or to one that replaced it while open, at both widths
 
-    - [ ] **5.2.b Write the tests for what follows an add**
-        - Test: it stays open, and the film's row keeps its place until the text changes or it closes. A join to Next
-          Up says it was added, then shows an editable number once the add is saved and the list read, or the add
-          again if the list lacks the film; a watchlist-only add leaves the film offering "Add to Next Up"; a favorite
-          says it is one. A list that can't be read shows R30's message and Retry in the number's place
-        - Test: "Add to Favorites" is a press; both of the Watchlist's actions are ordinary saves, whose toast's Undo
-          takes the whole add back; a full list shows the server's message and the add again
-        - Test: after a watchlist-only add, closing the picker and reopening the same text, while its results are still
-          cached, offers "Add to Next Up", not the add again
-        - Expect tests to FAIL initially
+    - [x] **5.2.b Write the tests for what follows an add**
+        - `OrderedListPicker.add.integration.test.tsx`: an added row kept in place as the refresh brings the next film,
+          and let go when the text changes; a join's "Added to Next Up", then its number, moved on Enter and on leaving,
+          Escape discarding the draft; the add again when the refreshed list lacks the film; the list's error and Retry
+          in the number's place; Favorites by press, its number after the read; a watchlist save leaving "Add to Next
+          Up" with focus on it, and shown over cached search after reopening; the save's toast alone, and its Undo
+          leaving the picker open at both widths; the full list's refusal and the add again; the list read after a join
+          even while its first read is pending. Each failed first; five narrow breaks, each seen failing
 
-    - [ ] **5.2.c Build the picker, then run the tests - should now PASS**
-        - In the suggestions arm it shares the hook with `MoviePicker`, and nothing else; in the search arm it shares
-          nothing. Its rows hold up to two buttons, so they aren't options. Retry is 3.1's for the list's read
-        - Each row takes its marks through `useUserMovieState`, as a card does, so this tab's saves show over cached
-          results
+    - [x] **5.2.c Build the picker, then run the tests - should now PASS**
+        - `OrderedListPicker.tsx`: `AddFilmButton`, and `OrderedListPicker` (`list`, `open`, `onOpenChange`, `anchor`),
+          which the page holds; closed, it renders nothing. A Popover under the anchor at `md` and up, placed again
+          when the anchor changes; a full-screen Drawer with "Done" below. Toasts are persistent elements, so a press
+          on one keeps it open; Escape in an edited number discards the number first. A kept row holds its film and
+          index for the current text. A resize across `md` while open remounts the panel, clearing its text
+        - `OrderedListPickerRow.tsx`: marks through `useUserMovieState`; "Add to watchlist" and "Add to Next Up" as
+          saves and "Add to Favorites" as a press, each named by its words and then the title; a film just added gets
+          its number, editable in Next Up, once the save and the list's read are both done, and a film already there
+          reads "In Next Up at #N"; Arrange's list error and Retry in the number's place; focus to the remaining
+          button, or to the row's line
+        - Shared: `useUserMovieState` gives the save's status, and a join cancels its list's in-flight first read so
+          the refetch includes the film; `useOrderedMovieList` says whether its answer is current; `MoviePlaceInput`
+          marks a draft, for Escape
+        - Checks: the whole frontend suite (3,903); ESLint, Prettier and the type-check clean; every browser spec, 54 in
+          15 files (run `038b2ec7`), since the save hook and the number field are shared
 
 - [ ] **5.3 The add button stands in each header, strip and empty page — R34, R35, R40, R42, R43, R44**
 

@@ -899,7 +899,7 @@ pages and Home.
       whole frontend suite (3,870); `tracking-journey`, which found a regression from 4.4 (the card's actions group
       had lost its popover background), fixed by this session (`bb0877d6`)
 
-- [ ] **4.10 The pages' first draw and moves are measured again, and made cheaper — R38**
+- [x] **4.10 The pages' first draw and moves are measured again, and made cheaper — R38**
 
     **Goal:** The row and Arrange are back within R38's limits, or measured for the Owner to set them, before Phase 5
     builds on these pages.
@@ -915,7 +915,7 @@ pages and Home.
           (555). Arrange's move sits near 200 at both
         - The Owner chose render work that changes no behavior now, with the same limits, then a counted re-measure
 
-    - [ ] 4.10.b Make render work that changes no behavior, and measure again
+    - [x] 4.10.b Make render work that changes no behavior, and measure again
         - A closed tooltip mounts no portal: the wrapper's portal sits inside the positioner's presence check, so the
           row's span with 20 pool films mounts 0 tooltip portals, from 135. The sort select mounts its options on first
           open. The pool's section is memoized, with its read, sort and params kept stable, so a change of order alone
@@ -925,6 +925,11 @@ pages and Home.
           with poster-only views or later controls
         - Checks: the whole frontend suite (3,876); ESLint, Prettier and the type-check clean; every browser spec, 54
           in 15 files (run `fbacc6fb`)
+        - Measured again on desktop-wsl (run `92de9d00`, no overlap, worst of 3 at 4x, 100 films, 20 in the pool):
+          row first draw 916 ms, Arrange's 395, moves 179 and 190, drags 16.8; positions OK (row 9, Arrange 14). The
+          moves came under their limit; the first draw didn't move, its time mostly the pool's cards drawing in the
+          row's span (795 ms at 16 films). The Owner set the first draws' limits from these figures, 1,000 ms for the
+          row and 450 for Arrange (R38 amended), so every figure is within its limit
 
 ### **Phase 5:** Any film is added from the picker, and the journey holds
 

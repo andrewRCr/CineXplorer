@@ -77,8 +77,10 @@ the visitor's own marked. On the Watchlist a row offers "Add to Next Up" and "Ad
 on the Library, "Add to Favorites", a press. After an add the picker stays open and the row shows the film's new
 state, and in Next Up its number, editable. The picker belongs to the page, so it stays open as the page's empty
 message gives way to the lists, and it mounts nothing while closed. It shares nothing with the log dialog's
-`MoviePicker`; its search reads `GET /movies/search` under a pagination context of its own until a suggestions
-endpoint can feed it. Where its films come from is tactical.
+`MoviePicker`, which reads `GET /movies/suggestions`
+([ADR-053](adr-053-suggest-films-from-one-cached-limited-endpoint.md)); its search reads `GET /movies/search`, which
+carries the visitor's own marks, under a pagination context of its own. Moving it to suggestions, whose films carry no
+marks, is later work. Where its films come from is tactical.
 
 **Headers and one empty message.** Each page keeps one `h1`, for screen readers only where the bar shows the page links
 (`lg` and up). The list's header is an `h2` with "Arrange" and the add button; the grid has a smaller `h2` on its sort

@@ -3,7 +3,7 @@
 **Purpose:** The order of the work remaining before launch, and what is in and out of launch scope. Subject to change
 as we learn.
 
-**Last Updated:** 2026-11-20
+**Last Updated:** 2026-11-30
 
 ---
 
@@ -129,6 +129,9 @@ later work unit keeps them green.
   `reference/archive/2026-q4/technical/16_user-movie-changes/`,
   `reference/archive/2026-q4/technical/17_user-movie-controls/` and
   `reference/archive/2026-q4/technical/18_user-movie-library/`
+- **Search suggestions** ✅ (2026-11-30): films suggested as a visitor types a title, in the top bar's search field and
+  Log's film picker, from one cached, limited endpoint.
+  Archive: `reference/archive/2026-q4/technical/20_search-suggestions/`
 - **Watchlist queue** (in progress): Next Up on the Watchlist and Favorites on the Library, each holding up to 100
   films, ordered by number or by dragging
 - **Responsive and global finish:** a mobile pass, page titles, Open Graph tags, a favicon, the footer and an
@@ -184,6 +187,8 @@ Each goes back in, in this order, as progress shows room:
 
 ## Change Log
 
+- **2026-11-30**: Search suggestions marked complete with their archive; they joined launch scope with the
+  watchlist queue's draft (2026-11-19)
 - **2026-11-14**: The Journal joins launch scope as the Library's History; the watchlist queue (drag-and-drop ordering
   and Next Up, from the top of Not Committed) joins Stage 4 with Favorites, leaving Cut
 - **2026-11-07**: E2E smoke tier marked complete with its archive

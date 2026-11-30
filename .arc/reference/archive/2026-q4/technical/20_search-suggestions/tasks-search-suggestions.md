@@ -715,11 +715,23 @@ with its evidence recorded before the work is archived.
 
 ### Proven after merge
 
-- [ ] 15. **On staging.** The smoke run that follows the merge's deploy passes with `search-suggestions.spec.ts` in
+- [x] 15. **On staging.** The smoke run that follows the merge's deploy passes with `search-suggestions.spec.ts` in
   it, which reads live TMDB data there. (D1 to D11)
-- [ ] 16. **On a phone.** On staging, the Owner opens a film and searches from the list on a real phone: typing,
+
+    The merge's run 46509776971 deployed `06de6e75` to staging, and its staging smoke passed 41 tests with 18 skipped
+    (2026-11-30). All seven `search-suggestions.spec.ts` tests ran and passed, none skipped: the desktop and phone
+    journeys, a tap and a click on a film row, Tab with held suggestions, ArrowUp in a short list, and a shrinking
+    window.
+- [x] 16. **On a phone.** On staging, the Owner opens a film and searches from the list on a real phone: typing,
   tapping a row, dismissing the keyboard with the list open, and closing the search. (D8 to D10)
-- [ ] 17. **The policy's date.** The published policy's effective date is the day of the merge. (D12)
+
+    The Owner's check on an iPhone passed (2026-11-30). Two observations went to the inbox: Safari zooms in when the
+    search field takes focus, as it does on the sign-in form, and the year shown after each title in the same style
+    reads as noise.
+- [x] 17. **The policy's date.** The published policy's effective date is the day of the merge. (D12)
+
+    Staging answered `/privacy` with 200, and the privacy policy's served bundle carries "November 30, 2026", the
+    merge date, as the effective date (checked 2026-11-30, 3:00 pm CT).
 
 ### Verification evidence
 

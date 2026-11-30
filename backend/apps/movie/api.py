@@ -12,8 +12,12 @@ for user-specific data population.
 
 from __future__ import annotations
 
+from math import ceil
+from typing import TYPE_CHECKING
+
 from django.http import HttpRequest
 from ninja import Query, Router
+from ninja.errors import Throttled
 
 from apps.authentication.auth_ninja import get_current_user_optional, optional_session_auth
 
@@ -45,7 +49,10 @@ from .services.service_factory import (
     get_movie_suggestion_service,
     get_people_service,
 )
-from .throttles import MovieSuggestionThrottle
+from .throttles import MovieReadThrottle, MovieSuggestionThrottle
+
+if TYPE_CHECKING:
+    from django.contrib.auth.models import AbstractUser
 
 # Module-level service instances (singleton pattern for request handling)
 _movie_service = get_movie_service()
@@ -53,11 +60,27 @@ _movie_suggestion_service = get_movie_suggestion_service()
 _keyword_service = get_keyword_service()
 _people_service = get_people_service()
 
+_search_throttle = MovieReadThrottle("movie-search")
+_browse_throttle = MovieReadThrottle("movie-browse")
+_now_playing_throttle = MovieReadThrottle("movie-now-playing")
+_upcoming_throttle = MovieReadThrottle("movie-upcoming")
+
 # Create separate router instances for logical grouping
 movies_router = Router(tags=["movies"])
 genres_router = Router(tags=["genres"])
 keywords_router = Router(tags=["keywords"])
 people_router = Router(tags=["people"])
+
+
+def _get_throttled_catalog_user(
+    request: HttpRequest, throttle: MovieReadThrottle
+) -> AbstractUser | None:
+    # Resolve sign-in after Ninja validates the query, preserving the order of errors.
+    user = get_current_user_optional(request)
+    request.auth = user  # pyright: ignore[reportAttributeAccessIssue] - Ninja adds auth at runtime
+    if not throttle.allow_request(request):
+        raise Throttled(wait=ceil(throttle.wait()))
+    return user
 
 
 def _create_dedup_tracker(request: HttpRequest) -> DeduplicationTracker:
@@ -166,7 +189,7 @@ def get_now_playing_movies(
         HttpError: 400 for invalid parameters, or 502, 503 or 504 when TMDB fails,
             is busy or times out
     """
-    user = get_current_user_optional(request)
+    user = _get_throttled_catalog_user(request, _now_playing_throttle)
 
     # Create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
@@ -203,7 +226,7 @@ def get_upcoming_movies(
         HttpError: 400 for invalid parameters, or 502, 503 or 504 when TMDB fails,
             is busy or times out
     """
-    user = get_current_user_optional(request)
+    user = _get_throttled_catalog_user(request, _upcoming_throttle)
 
     # Create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
@@ -229,7 +252,7 @@ def search_movies(
     Uses MovieSearchParamsSchema to handle Django Ninja 1.4.3 +
     Pydantic 2.12.0 empty string validation issue with optional parameters.
     """
-    user = get_current_user_optional(request)
+    user = _get_throttled_catalog_user(request, _search_throttle)
 
     # Create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
@@ -297,7 +320,7 @@ def browse_movies(
         HttpError: 400 for invalid parameters, or 502, 503 or 504 when TMDB fails,
             is busy or times out
     """
-    user = get_current_user_optional(request)
+    user = _get_throttled_catalog_user(request, _browse_throttle)
 
     # Create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)

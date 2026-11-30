@@ -9,11 +9,12 @@ and keep doing so; services that raise `HttpError` move to the domain exceptions
 from __future__ import annotations
 
 import logging
+from math import ceil
 
 from django.core.exceptions import RequestDataTooBig
 from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI
-from ninja.errors import ValidationError
+from ninja.errors import Throttled, ValidationError
 
 from apps.authentication.auth_ninja import InvalidBearerTokenError
 from apps.core.exceptions import DomainError
@@ -29,6 +30,13 @@ def register_error_handlers(api: NinjaAPI) -> None:
     def invalid_bearer_token(request: HttpRequest, exc: InvalidBearerTokenError) -> HttpResponse:
         response = api.create_response(request, error_body(exc.message), status=exc.status_code)
         response["WWW-Authenticate"] = 'Bearer error="invalid_token"'
+        return response
+
+    @api.exception_handler(Throttled)
+    def throttled(request: HttpRequest, exc: Throttled) -> HttpResponse:
+        response = api.create_response(request, error_body(exc.message), status=exc.status_code)
+        if exc.wait is not None:
+            response["Retry-After"] = str(ceil(exc.wait))
         return response
 
     @api.exception_handler(DomainError)

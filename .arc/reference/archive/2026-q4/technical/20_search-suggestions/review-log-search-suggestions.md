@@ -651,8 +651,8 @@
   PRD, the committed task list (no criterion marks) and `18d13250...9255ca8f`, never the author's walk. The Owner's
   settled points were listed as not criterion gaps. Cap 2 (`Heavy`).
 - **Verified:** 6 minor; the reviewer graded all six critical. None refuted. The reviewer's two probes confirmed on
-  the target in my own runs: the escape break passes the bar's 78 tests (`00d16340`), and so does the last row's
-  handler removed (`9f5c2914`).
+  the target in my own runs: the escape break passes the bar's 78 tests, and so does the last row's
+  handler removed.
 - **Approved dispositions (the Owner, 9:12 am CT):**
   - F3 minor, FIX (author): criterion 4. Only a 500 and a malformed page were followed by the cache check and a second
     request; every failure the status and transport tests use now is.
@@ -680,8 +680,8 @@
 - **Checked:** `9255ca8f..fd2b29fc` (pass 1's repairs), with `18d13250...fd2b29fc` as context, against criteria 1 to
   14.
 - **Result:** F4, F5 and F6 closed; F3 open, through F1 below. Verified: 3 minor, at the reviewer's grade. The
-  reviewer's break clearing the highlight on a backward touch or pen move passed the bar's 139 tests (`d5dbe3ef`);
-  with the old assertion restored, both cases failed (`bdef1cbe`).
+  reviewer's break clearing the highlight on a backward touch or pen move passed the bar's 139 tests;
+  with the old assertion restored, both cases failed.
 - **Reading:** two of the three (F2, F3) are assertions my repair dropped when it folded and rewrote the old tests.
   F1 is the absence check itself: `get` returns `None` for a stored `None` and for a missing key alike.
 - **Approved dispositions (the Owner, 12:44 pm CT):**
@@ -705,7 +705,7 @@
 - **Result:** round 1's F1 and F2 closed, F3 closed for the moves it made; pass 1's F3 closed, F4 to F6 still closed.
   The reviewer's four breaks of the new loop each failed at its assertions. Verified: 1 minor, at the reviewer's grade.
   Its break (a highlighted film cleared by a backward touch or pen move) passed the bar's 139 tests in its run
-  (`e1d1d083`) and mine (`74987635`).
+  and in mine.
 - **Reading:** the third look in a row where my repair of this test took the reviewer's instance (here, the last row
   highlighted) for the rule (any row highlighted, or none, and touch over every row).
 - **Approved disposition (the Owner, 1:30 pm CT):**
@@ -734,7 +734,7 @@
   - F1 minor, FIX (author): D9, "a click or tap opens its row". A click with the pointer held still and a tap on a
     row while the keyboard highlights another open the pressed row: a film while another film is highlighted, and the
     last row while a film is highlighted, each checked by where it goes. The reviewer's break (a press opens the
-    highlighted row) passed the 49 choosing, dismissal and phone-bar tests (`1f6dc96f`).
+    highlighted row) passed the 49 choosing, dismissal and phone-bar tests.
   - F2 minor, FIX (author): Goal 1, "signed in or out". A signed-in visitor, by bearer token and by session, gets an
     eligible title's films; a signed-out visitor then gets the same films for its normalized equivalent with no
     second TMDB request.
@@ -759,10 +759,10 @@
 - **Result:** F3 closed; F1, F2 and F4 reported open. 4 findings (FC1 graded major, FC2 to FC4 minor). Verified: 3
   minor, 1 not supported.
   - FC1 (taps pass a break that opens the highlighted row): not supported. A touch leaves the list on release, and
-    the list clears the highlight before the click arrives (the reviewer's own trace, `44dc09cd`), so that break can't
-    change what a tap opens. Against a break that keeps the highlight through a tap, the tap cases fail (`27397e1a`).
+    the list clears the highlight before the click arrives (the reviewer's own trace), so that break can't
+    change what a tap opens. Against a break that keeps the highlight through a tap, the tap cases fail.
   - FC2 (no film pressed while the last row is highlighted): real. The reviewer's break, a film's row searching
-    whenever the last row is highlighted, passed the 174 navbar and App tests (`6d2b34c4`).
+    whenever the last row is highlighted, passed the 174 navbar and App tests.
   - FC3 (the signed-in film requests don't show the account recognised): the account is resolved by the optional
     sign-in and the limit before the handler, which takes only the text; the limit tests show each credential and the
     invalid-token fallback counted against the account.
@@ -777,9 +777,9 @@
   - FC3 minor, REJECT: covered by the limit tests and F2's test.
   - FC4 minor, REJECT: the Decision and Consequences already state it; the Goal line stays.
   - FC1 not supported, REJECT.
-- **Fixed:** `b5ac05f1`. The two new cases passed on the code (the bar's 145, `5ae5c5f4`) and failed at the page they
-  open against the reviewer's break with the list's leave limited to a mouse, the other 143 passing (`9af65989`). Lint
-  (`8fa4ced6`), type-check (`6c0c9449`) and format passed.
+- **Fixed:** `b5ac05f1`. The two new cases passed on the code (the bar's 145) and failed at the page they
+  open against the reviewer's break with the list's leave limited to a mouse, the other 143 passing. Lint, type-check
+  and format passed.
 - **Next looks:** none, as recommended. The fix is minor and completes the pairs; the review closes.
 - **Code review closed.**
 - **Trend:** Code pass 1: 0 → round 1: 1 minor (3 rejected) → closed. No critical or major finding at any look.

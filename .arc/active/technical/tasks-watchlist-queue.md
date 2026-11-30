@@ -1097,16 +1097,22 @@ iPhone.
 
     **Goal:** The segment's exit criterion is shown to hold on the implementation that ships, with the outcome recorded.
 
-    - [ ] **5.7.a Run `list-order.spec.ts` on the `local` target in Chromium, with `stack-check` and on this worktree's
+    - [x] **5.7.a Run `list-order.spec.ts` on the `local` target in Chromium, with `stack-check` and on this worktree's
       browsable stack, which criterion 1 names, then once in WebKit in its container**
         - In WebKit, Arrange's step drags by mouse (3.8); 5.7.b is touch's check there
+        - On `98bbd16e` (11-29), each passed: Chromium by `stack-check` (run `4ab703f6`), Chromium on the browsable
+          stack (23.5 s), and WebKit in Playwright's container (19.4 s), with its account made from the host and
+          removed. A first pair, run together, failed on a trace file's `ENOENT`: the routed run had been placed on this
+          machine, and both wrote to `frontend/test-results`. Run one Playwright run at a time in this checkout
 
     - [ ] **5.7.b Try dragging, numbering and removing in Arrange on the Owner's iPhone**
         - Publish this worktree's browsable stack on the host's private-network address with an uncommitted Compose
           override and a copy of the Caddyfile: the published port, the site's address in Caddy, and every origin that
           names `localhost` (`FRONTEND_URL`, `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS`, `VITE_BASE_URL`,
           `VITE_BASE_API_URL`, and `DJANGO_ALLOWED_HOSTS`, whose value replaces the default hosts, so it repeats them).
-          None of it has been tried
+          Tried 11-29: published on the host's tailnet address alone, with Caddy's own certificate for that address
+          (`tls internal`, `default_sni`); the journey passed in Chromium against it (21.9 s). The Owner hasn't tried it
+          yet; it was taken down for ARC's flip window
         - The Owner accepts its certificate on the phone, tries both lists, and reports. Take it down afterwards, and
           start the stack again as it was
         - A drag that fails goes to the fallback, on the Owner's decision, and 3.6's measurement and 5.7 run again;

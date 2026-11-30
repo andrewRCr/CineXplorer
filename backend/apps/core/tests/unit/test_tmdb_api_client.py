@@ -22,7 +22,7 @@ class TestTMDBApiClientInit:
 
     def test_init_sets_default_timeout(self) -> None:
         client = TMDBApiClient()
-        assert client.timeout == 30
+        assert client.timeout == 10
 
     def test_init_accepts_custom_timeout(self) -> None:
         client = TMDBApiClient(timeout=60)

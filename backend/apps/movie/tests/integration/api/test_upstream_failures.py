@@ -56,3 +56,34 @@ def test_unreachable_tmdb_returns_a_fixed_bad_gateway(api_client: Client, path: 
     assert READ_TOKEN not in body
     assert "Max retries" not in body
     assert response.json() == {"detail": "External API error"}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/genres",
+        "/api/movies/now-playing",
+        "/api/movies/search?query=heat",
+        "/api/movies/550",
+        "/api/people/search?query=mann",
+        "/api/keywords/search?query=heist",
+    ],
+)
+def test_catalog_reads_give_up_on_a_silent_tmdb_after_ten_seconds(
+    api_client: Client, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    timeouts: list[object] = []
+
+    def stall(
+        _adapter: HTTPAdapter, request: requests.PreparedRequest, **options: object
+    ) -> requests.Response:
+        timeouts.append(options["timeout"])
+        raise requests.ReadTimeout(f"no answer from {request.url}")
+
+    monkeypatch.setattr(HTTPAdapter, "send", stall)
+
+    response = api_client.get(path)
+
+    assert response.status_code == 504
+    assert timeouts == [10]

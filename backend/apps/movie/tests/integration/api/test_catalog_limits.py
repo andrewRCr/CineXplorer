@@ -46,9 +46,12 @@ def isolated_counters() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
-def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    calls: list[str] = []
+
     def respond(_client: TMDBApiClient, endpoint: str, params: dict[str, object]) -> ApiResponse:
         assert endpoint in {"search/movie", "discover/movie"}
+        calls.append(endpoint)
         # Put the film inside the requested release window, including upcoming releases.
         release_date = str(params.get("primary_release_date.gte", "2026-11-10"))
         movie = create_tmdb_movie(MOVIE_ID, "The Crossing", release_date, 8.0, vote_count=500)
@@ -56,6 +59,7 @@ def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
         return ApiResponse(status_code=200, data=payload)
 
     monkeypatch.setattr(TMDBApiClient, "get", respond)
+    return calls
 
 
 def read_params(endpoint: str) -> dict[str, str]:
@@ -72,16 +76,20 @@ def make_reads(client: Client, endpoint: str, count: int) -> None:
 
 
 @pytest.mark.parametrize("endpoint", CATALOG_READS)
-def test_address_is_limited_on_the_61st_request_until_the_next_minute(endpoint: str) -> None:
+def test_address_is_limited_on_the_61st_request_until_the_next_minute(
+    endpoint: str, tmdb_catalog: list[str]
+) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
     same_address = Client(REMOTE_ADDR=ADDRESS)
     other = Client(REMOTE_ADDR=OTHER_ADDRESS)
     url = f"/api/movies/{endpoint}"
     with freeze_time("2026-11-10 12:00:43") as clock:
         make_reads(client, endpoint, 60)
+        tmdb_calls = len(tmdb_catalog)
         refused = same_address.get(url, read_params(endpoint))
 
         assert refused.status_code == 429
+        assert len(tmdb_catalog) == tmdb_calls
         assert refused.json() == {"detail": "Too many requests."}
         assert refused["Retry-After"] == "17"
         assert other.get(url, read_params(endpoint)).status_code == 200

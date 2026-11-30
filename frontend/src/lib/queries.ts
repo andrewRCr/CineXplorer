@@ -1,7 +1,3 @@
-import {
-    fetchPaginatedMovies,
-    fetchSearchMoviesService,
-} from "@/services/movieService";
 import { getOrderedListPickerPaginationContextId } from "@/services/paginationContext";
 import type { ReadOptions } from "@/services/httpService";
 import { readSession, sessionKey, type FirstReadContext } from "@/lib/session";
@@ -21,6 +17,8 @@ import {
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
     fetchMovieDetail,
+    fetchPaginatedMovies,
+    fetchSearchMoviesService,
     getFeaturedMovie,
     getMovieSuggestions,
     getNowPlayingMovies,

@@ -299,9 +299,11 @@ describe("Login email links", () => {
     const first = within(
       await screen.findByRole("dialog", { name: "Set New Password" }),
     );
-    expect(
-      screen.queryByRole("dialog", { name: "Verify Your Email" }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Verify Your Email" }),
+      ).not.toBeInTheDocument(),
+    );
     await user.type(first.getByLabelText("New Password"), "short");
     await user.click(first.getByRole("button", { name: "Reset Password" }));
     expect(

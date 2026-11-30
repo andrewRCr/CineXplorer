@@ -96,18 +96,48 @@ it.each([
   {
     press: "click",
     row: "Alien 1979",
+    keys: "{ArrowDown}",
+    highlighted: "Aliens 1986",
     location: `/movie/${alien.tmdb_id}?from=search&query=al`,
   },
   {
     press: "tap",
     row: "Alien 1979",
+    keys: "{ArrowDown}{ArrowDown}",
+    highlighted: "Aliens 1986",
     location: `/movie/${alien.tmdb_id}?from=search&query=al`,
   },
-  { press: "click", row: 'Search for "al"', location: "/search?query=al" },
-  { press: "tap", row: 'Search for "al"', location: "/search?query=al" },
+  {
+    press: "click",
+    row: "Alien 1979",
+    keys: "{ArrowUp}",
+    highlighted: 'Search for "al"',
+    location: `/movie/${alien.tmdb_id}?from=search&query=al`,
+  },
+  {
+    press: "tap",
+    row: "Alien 1979",
+    keys: "{ArrowUp}",
+    highlighted: 'Search for "al"',
+    location: `/movie/${alien.tmdb_id}?from=search&query=al`,
+  },
+  {
+    press: "click",
+    row: 'Search for "al"',
+    keys: "{ArrowUp}",
+    highlighted: "Aliens 1986",
+    location: "/search?query=al",
+  },
+  {
+    press: "tap",
+    row: 'Search for "al"',
+    keys: "{ArrowDown}{ArrowDown}",
+    highlighted: "Aliens 1986",
+    location: "/search?query=al",
+  },
 ])(
-  "a $press on $row opens it while the keyboard highlights another row",
-  async ({ press, row: name, location }) => {
+  "a $press on $row opens it while the keyboard highlights $highlighted",
+  async ({ press, row: name, keys, highlighted, location }) => {
     const held = holdSuggestions("al", HttpResponse.json([alien, aliens]));
     const user = userEvent.setup();
     renderField();
@@ -121,13 +151,9 @@ it.each([
         // The pointer rests on the row it will press while the keys move the highlight away.
         await user.hover(row);
         expectHighlight(list, name);
-        await user.keyboard(
-          name === "Alien 1979" ? "{ArrowDown}" : "{ArrowUp}",
-        );
-      } else {
-        await user.keyboard("{ArrowDown}{ArrowDown}");
       }
-      expectHighlight(list, "Aliens 1986");
+      await user.keyboard(keys);
+      expectHighlight(list, highlighted);
 
       await user.pointer({
         keys: press === "click" ? "[MouseLeft]" : "[TouchA]",

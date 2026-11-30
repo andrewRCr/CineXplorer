@@ -123,3 +123,6 @@ class User(AbstractUser):
 
     # Manager (UserManager with create_user method)
     objects: ClassVar[UserManager]
+
+class AnonymousUser:
+    """Django's user object for a request without an authenticated account."""

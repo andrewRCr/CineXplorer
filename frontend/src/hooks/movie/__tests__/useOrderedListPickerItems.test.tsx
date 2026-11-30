@@ -23,17 +23,19 @@ import { gate } from "@tests/helpers/web-locks";
 import {
   createMockMovieListItem,
   createMockMoviePage,
+  createMockMovieSuggestion,
   createMockUserMovieData,
   mockMovieSave,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
-import { useMoviePickerItems } from "../useMoviePickerItems";
+import { useMovieSuggestions } from "../useMovieSuggestions";
 import { useOrderedListPickerItems } from "../useOrderedListPickerItems";
 import { saveMutationOptions } from "../useUserMovieState";
 
 const recordsUrl = `${apiBaseUrl}/user-movie-data`;
 const libraryUrl = `${recordsUrl}/movies`;
 const searchUrl = `${apiBaseUrl}/movies/search`;
+const suggestionsUrl = `${apiBaseUrl}/movies/suggestions`;
 
 const watchlistParams = {
   watchlist: "true",
@@ -336,44 +338,53 @@ it("waits 300 ms, shows search progress and ten marked results, then returns to 
   }
 });
 
-it("gives the two pickers separate requests, pagination contexts and cached answers for the same text", async () => {
+it("keeps its search apart from the log picker's suggestions for the same text", async () => {
   mockLibrary();
   const search = mockSearch();
+  const suggestionTexts: string[] = [];
+  const suggested = searchFilms
+    .slice(0, 3)
+    .map((movie) =>
+      createMockMovieSuggestion({ tmdb_id: movie.tmdb_id, title: movie.title }),
+    );
+  server.use(
+    http.get(suggestionsUrl, ({ request }) => {
+      suggestionTexts.push(
+        new URL(request.url).searchParams.get("query") ?? "",
+      );
+      return HttpResponse.json(suggested);
+    }),
+  );
+  const logItems = suggested.map((film) => ({
+    tmdbId: film.tmdb_id,
+    title: film.title,
+    year: String(film.year),
+    posterPath: film.poster_path,
+  }));
   const mountLog = () =>
-    renderHook(() => useMoviePickerItems("ab"), { wrapper: Wrapper });
+    renderHook(() => useMovieSuggestions("ab"), { wrapper: Wrapper });
   const { result: picker, unmount: unmountPicker } = mount("favorites", "ab");
   await waitFor(() => expect(picker.current.isSearching).toBe(false));
   expect(picker.current.items).toEqual(searchFilms.slice(0, 10));
 
   const { result: log, unmount: unmountLog } = mountLog();
-  await waitFor(() => expect(log.current.isSearching).toBe(false));
-  const logItems = searchFilms.slice(0, 10).map((movie) => ({
-    tmdbId: movie.tmdb_id,
-    title: movie.title,
-    year: "2024",
-    posterPath: "/test-poster.jpg",
-  }));
-  expect({ requests: search.map(paramsOf), items: log.current.items }).toEqual({
-    requests: [
-      { query: "ab", page: "1" },
-      { query: "ab", page: "1" },
-    ],
-    items: logItems,
-  });
-  expect(contextOf(search[1])).toBeTruthy();
-  expect(contextOf(search[0])).not.toBe(contextOf(search[1]));
+  await waitFor(() => expect(log.current.items).toEqual(logItems));
+  expect({
+    searches: search.map(paramsOf),
+    suggestions: suggestionTexts,
+  }).toEqual({ searches: [{ query: "ab", page: "1" }], suggestions: ["ab"] });
+  expect(contextOf(search[0])).not.toBe(getPaginationContextId());
 
   unmountLog();
   unmountPicker();
   const { result: secondLog } = mountLog();
   const { result: secondPicker } = mount("favorites", "ab");
   await waitFor(() => {
-    expect(secondLog.current.isSearching).toBe(false);
+    expect(secondLog.current.items).toEqual(logItems);
     expect(secondPicker.current.isSearching).toBe(false);
   });
-  expect(secondLog.current.items).toEqual(logItems);
   expect(secondPicker.current.items).toEqual(searchFilms.slice(0, 10));
-  expect(search).toHaveLength(2);
+  expect(search).toHaveLength(1);
 });
 
 it("refreshes own candidates after a record save adds a film to Next Up", async () => {

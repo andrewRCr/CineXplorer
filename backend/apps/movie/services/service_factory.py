@@ -12,6 +12,7 @@ from __future__ import annotations
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie.services.keyword_service import KeywordService
 from apps.movie.services.movie_service import MovieService
+from apps.movie.services.movie_suggestion_service import MovieSuggestionService
 from apps.movie.services.people_service import PeopleService
 
 
@@ -39,6 +40,11 @@ def get_movie_service() -> MovieService:
     """
     tmdb_client = TMDBApiClient()
     return MovieService(tmdb_client=tmdb_client)
+
+
+def get_movie_suggestion_service() -> MovieSuggestionService:
+    """Create a suggestions service with a short TMDB connection and read timeout."""
+    return MovieSuggestionService(tmdb_client=TMDBApiClient(timeout=3))
 
 
 def get_keyword_service() -> KeywordService:
@@ -93,4 +99,9 @@ def get_people_service() -> PeopleService:
     return PeopleService(tmdb_client=tmdb_client)
 
 
-__all__ = ["get_keyword_service", "get_movie_service", "get_people_service"]
+__all__ = [
+    "get_keyword_service",
+    "get_movie_service",
+    "get_movie_suggestion_service",
+    "get_people_service",
+]

@@ -662,6 +662,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/movies/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Movie Suggestions
+         * @description Suggest films for a partial title.
+         */
+        get: operations["apps_movie_api_get_movie_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/movies/{tmdb_id}": {
         parameters: {
             query?: never;
@@ -1533,10 +1553,9 @@ export interface components {
         };
         /**
          * MovieListResponseSchema
-         * @description Response envelope for movie collection endpoints.
+         * @description Response envelope for paginated film collections.
          *
-         *     Used for all endpoints returning multiple movies: browse, search, discover,
-         *     user collections, etc. Supports optional pagination via page/total_pages fields.
+         *     Used by browse, search, discover, and paginated user collections.
          *
          *     The next_tmdb_page_start field enables cursor-based pagination for TMDB-backed
          *     endpoints with the smart buffer mechanism; null signals their exhaustion.
@@ -1648,6 +1667,20 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /**
+         * MovieSuggestionSchema
+         * @description A film returned by title autocomplete.
+         */
+        MovieSuggestionSchema: {
+            /** Tmdb Id */
+            tmdb_id: number;
+            /** Title */
+            title: string;
+            /** Year */
+            year: number;
+            /** Poster Path */
+            poster_path: string;
         };
         /** CastMemberSchema */
         CastMemberSchema: {
@@ -3045,6 +3078,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeaturedMovieSchema"];
+                };
+            };
+        };
+    };
+    apps_movie_api_get_movie_suggestions: {
+        parameters: {
+            query: {
+                query: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovieSuggestionSchema"][];
                 };
             };
         };

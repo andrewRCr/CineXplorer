@@ -147,11 +147,12 @@ They take seconds. Skipping them lets type errors and lint violations accumulate
 Not naming the broader checks that have not run. The report says what ran and what did not.
 
 **❌ The full E2E suite for one component:**
-Run the files that drive the change; CI and verification run all 15 specs, including the 360×800 phone shell and
+Run the files that drive the change; CI and verification run every spec, including the 360×800 phone shell and
 tracking/rating cases at desktop and touch widths.
 `library.spec.ts` covers the signed-in Watchlist, Library and History journey. `list-order.spec.ts` checks Next Up
 and Favorites across pages and also runs once in WebKit before merge (ADR-056). `legal-pages.spec.ts` covers the
-public legal pages from Home, privacy section links, and phone-width overflow.
+public legal pages from Home, privacy section links, and phone-width overflow. `search-suggestions.spec.ts` covers
+finding a film from the bar's suggestions at desktop and phone width.
 
 **❌ Merging on red:**
 A failing CI check is resolved before merge, never overridden.

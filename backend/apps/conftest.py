@@ -32,12 +32,17 @@ Type Safety:
 
 from __future__ import annotations
 
+from logging.config import DictConfigurator
 from typing import TYPE_CHECKING, cast
 
 import pytest
 from freezegun import configure
 
+from config.logging import get_logging_config
+
 if TYPE_CHECKING:
+    from logging import Formatter
+
     from django.test import Client
 
     from apps.users.models import User
@@ -45,6 +50,13 @@ if TYPE_CHECKING:
 
 # Pytest measures setup/call/teardown here; keep its clock real across frozen fixtures.
 configure(extend_ignore_list=["_pytest.timing"])
+
+
+@pytest.fixture
+def production_formatter() -> Formatter:
+    config = get_logging_config(environment="production")
+    formatters = cast("dict[str, dict[str, object]]", config["formatters"])
+    return DictConfigurator(config).configure_formatter(formatters["production"].copy())
 
 
 @pytest.fixture

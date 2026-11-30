@@ -7,21 +7,28 @@ export const styleSystem = createSystem(defaultSystem._config, {
     disableLayers: true,
 });
 
-/** Resolve a token beside the element, preserving its inherited theme and mode. */
-export function resolveTokenColor(
-    element: HTMLElement,
+/** Resolve a token beside the element, preserving its inherited styles. */
+export function resolveTokenStyle(
+    element: Element,
     property: string,
     expression: string,
 ): string {
     const reference = document.createElement("span");
     reference.style.setProperty(property, expression, "important");
     element.after(reference);
-    let expected: string;
     try {
-        expected = getComputedStyle(reference).getPropertyValue(property);
+        return getComputedStyle(reference).getPropertyValue(property);
     } finally {
         reference.remove();
     }
+}
+
+export function resolveTokenColor(
+    element: HTMLElement,
+    property: string,
+    expression: string,
+): string {
+    const expected = resolveTokenStyle(element, property, expression);
     expect(expected).not.toBe("");
     expect(expected).not.toBe("transparent");
     expect(expected).not.toBe("rgba(0, 0, 0, 0)");

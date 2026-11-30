@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("cinexplorer.tmdb")
 
 
-def _deduplicate_movies(
+def deduplicate_movies(
     movies: list[MovieListItemSchema], seen_ids: set[int]
 ) -> list[MovieListItemSchema]:
     """Preserve the first occurrence and record IDs seen across buffer pages."""
@@ -91,7 +91,7 @@ def apply_buffer_if_needed(
     seen_ids: set[int] = set(session_ids)
 
     # Filter out movies already returned in this session from initial results
-    deduplicated_initial = _deduplicate_movies(filtered_movies, seen_ids)
+    deduplicated_initial = deduplicate_movies(filtered_movies, seen_ids)
 
     # Full page achieved - no top-up needed
     if len(deduplicated_initial) >= 20:
@@ -134,7 +134,7 @@ def apply_buffer_if_needed(
         )
 
         # Add buffer movies, deduplicating against seen_ids (includes session + this request)
-        combined_movies.extend(_deduplicate_movies(buffer_movies, seen_ids))
+        combined_movies.extend(deduplicate_movies(buffer_movies, seen_ids))
 
         next_page += 1
         pages_fetched += 1

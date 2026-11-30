@@ -2880,6 +2880,43 @@
         ]
       }
     },
+    "/api/movies/suggestions": {
+      "get": {
+        "operationId": "apps_movie_api_get_movie_suggestions",
+        "summary": "Get Movie Suggestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "title": "Query",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MovieSuggestionSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Suggest films for a partial title.",
+        "tags": [
+          "movies"
+        ]
+      }
+    },
     "/api/movies/{tmdb_id}": {
       "get": {
         "operationId": "apps_movie_api_get_movie_detail",
@@ -5685,7 +5722,7 @@
         "type": "object"
       },
       "MovieListResponseSchema": {
-        "description": "Response envelope for movie collection endpoints.\n\nUsed for all endpoints returning multiple movies: browse, search, discover,\nuser collections, etc. Supports optional pagination via page/total_pages fields.\n\nThe next_tmdb_page_start field enables cursor-based pagination for TMDB-backed\nendpoints with the smart buffer mechanism; null signals their exhaustion.\nDatabase-served collections always leave it null and use page < total_pages\nto indicate another page.",
+        "description": "Response envelope for paginated film collections.\n\nUsed by browse, search, discover, and paginated user collections.\n\nThe next_tmdb_page_start field enables cursor-based pagination for TMDB-backed\nendpoints with the smart buffer mechanism; null signals their exhaustion.\nDatabase-served collections always leave it null and use page < total_pages\nto indicate another page.",
         "properties": {
           "page": {
             "default": 1,
@@ -5935,6 +5972,35 @@
           "y"
         ],
         "title": "FilmFocusPoint",
+        "type": "object"
+      },
+      "MovieSuggestionSchema": {
+        "description": "A film returned by title autocomplete.",
+        "properties": {
+          "tmdb_id": {
+            "title": "Tmdb Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          },
+          "poster_path": {
+            "title": "Poster Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tmdb_id",
+          "title",
+          "year",
+          "poster_path"
+        ],
+        "title": "MovieSuggestionSchema",
         "type": "object"
       },
       "CastMemberSchema": {

@@ -137,12 +137,12 @@ Use this guide when deciding whether to implement as a class-based service or st
 
 **Use standalone function when:**
 
-| Criterion                                       | Example                                   |
-| ----------------------------------------------- | ----------------------------------------- |
-| Pure transformation, no external dependencies   | `merge_with_preset()` filter merging      |
-| Single-purpose utility                          | `paginate_queryset()` pagination helper   |
-| No need for mocking (logic is deterministic)    | Data quality filter functions             |
-| Called from within services (helper role)       | `_filter_non_visual_content()`            |
+| Criterion                                       | Example                                                  |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| Pure transformation, no external dependencies   | `merge_with_preset()` filter merging                     |
+| Single-purpose utility                          | `paginate_queryset()` pagination helper                  |
+| No need for mocking (logic is deterministic)    | Data quality filter functions                            |
+| Called from within services (helper role)       | `filter_non_visual_content` in `data_quality/filters.py` |
 
 **Rule of thumb:** If it wraps an external client, use a class and inject the client. If the logic is pure and
 deterministic, a function is fine.
@@ -217,6 +217,7 @@ def get_movie_service() -> MovieService:
 | MovieService           | `movie/services/movie_service.py`                      | Class + DI, inherits BaseTMDBService | TMDB integration for discovery, search, details |
 | KeywordService         | `movie/services/keyword_service.py`                    | Class + DI, inherits BaseTMDBService | TMDB keyword operations                         |
 | PeopleService          | `movie/services/people_service.py`                     | Class + DI, inherits BaseTMDBService | TMDB people/cast operations                     |
+| MovieSuggestionService | `movie/services/movie_suggestion_service.py`           | Class + DI, inherits BaseTMDBService | Cached title suggestions from TMDB              |
 | UserMovieDataService   | `user_movie_data/services/user_movie_data_service.py`  | Class + DI + ORM                     | CRUD with TMDB integration                      |
 | UserMovieEntryService  | `user_movie_data/services/user_movie_entry_service.py` | Class + DI + ORM                     | Viewing and review history                      |
 | MovieEnrichmentService | `user_movie_data/services/movie_enrichment_service.py` | Class + ORM                          | Enriches movies with user data                  |
@@ -239,7 +240,7 @@ services/
 ├── authService.ts        # Authentication operations
 ├── userMovieDataService.ts  # User movie data operations
 ├── userMovieService.ts   # User-specific movie operations
-├── paginationContext.ts  # Catalog, Home and picker pagination isolation
+├── paginationContext.ts  # Catalog and Home pagination isolation
 ├── homeRequests.ts       # Home’s quiet reads and separate section context
 ├── consoleCapture.ts     # Development logging
 └── logger.ts             # Application logging
@@ -270,7 +271,7 @@ apiClient.interceptors.request.use((config) => {
         config.headers["X-CSRFToken"] = getCsrfToken();
     }
 
-    // Catalog lists share the tab context; Home and the picker supply their own.
+    // Catalog lists share the tab context; Home supplies its own.
     if (isMovieEndpoint(config.url) && !config.headers.has("X-Pagination-Context")) {
         config.headers["X-Pagination-Context"] = getPaginationContextId();
     }
@@ -291,23 +292,24 @@ apiClient.interceptors.response.use(
 ```
 
 Home’s section reads pass `homeSectionOptions`: no global server-error toast and a second pagination context,
-so they never reset the catalog’s record. Its Library read passes `homeReadOptions`, the toast opt-out alone.
-Readers without request options keep the tab’s context and the global toast.
+so they never reset the catalog’s record. Its watchlist, activity and featured-film reads pass `homeReadOptions`, the
+toast opt-out alone, and suggestion reads pass the same opt-out. Other reads show the global toast unless they pass
+their own `shouldReportServerError`, and the interceptor gives the tab’s context only to the catalog’s list routes:
+browse, now playing, upcoming and search.
 
 **Key features:**
 
 - Centralized auth header injection
 - Automatic CSRF token attachment
 - Token refresh with request queuing
-- Pagination context for deduplication: catalog lists share the tab context; Home and the film picker each carry their own
+- Pagination context for deduplication: catalog lists share the tab context; Home carries its own
 
 ### httpService Pattern
 
 Paginated reads accept optional `ReadOptions` (`headers` and `shouldReportServerError`) alongside query parameters.
-`fetchPaginatedMovies` and `searchMovies` carry those options through unchanged; the service still owns its abort
-controller. Home and the picker use them for their pagination contexts, independently of the catalog's lists.
-The ordered-list picker sends its own context from `getOrderedListPickerPaginationContextId` with
-`GET /movies/search` to keep its searches independent of the catalog and the log picker.
+`fetchPaginatedMovies` carries those options through unchanged; the service still owns its abort controller. Home
+and the ordered-list picker use them for their pagination contexts, independently of the catalog's lists. The picker
+sends its own context from `getOrderedListPickerPaginationContextId` with `GET /movies/search`.
 
 Generic HTTP service factory for RESTful resources.
 
@@ -371,10 +373,6 @@ export const browseMovies = (params?: MovieQueryParams) => {
     return fetchPaginatedMovies(fetchBrowseMoviesService, params);
 };
 
-export const searchMovies = (params?: MovieQueryParams) => {
-    return fetchPaginatedMovies(fetchSearchMoviesService, params);
-};
-
 export const getMovieDetail = (tmdb_id: string | number) => {
     return fetchSingleMovie(fetchMovieDetail(), tmdb_id);
 };
@@ -430,7 +428,7 @@ export const getMovieDetail = (tmdb_id: string | number) => {
 Ordered-list hooks in `frontend/src/hooks/movie/`:
 
 - `useListMove.ts` queues a move with the film's writes and updates the list while the move is pending.
-- `useOrderedListPickerItems.ts` reads picker suggestions from the user's films or catalog search.
+- `useOrderedListPickerItems.ts` reads the picker's films from the user's own films or catalog search.
 - `useDragOrder.ts` handles pointer dragging in the desktop row and in Arrange.
 
 Ordered-list components in `frontend/src/components/movie/library/`:

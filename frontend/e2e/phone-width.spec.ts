@@ -143,12 +143,14 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
     await banner
         .getByRole("button", { name: "Search films", exact: true })
         .click();
-    const input = banner.getByRole("textbox", {
+    const input = banner.getByRole("combobox", {
         name: "Search films",
         exact: true,
     });
     await expect(input).toBeFocused();
     await input.fill("Alien");
+    if (target.name === "local")
+        await expect(banner.getByRole("listbox")).toBeVisible();
     for (const control of ["Search", "Close search"]) {
         await input.press("Tab");
         if (control === "Close search") await page.keyboard.press("Tab");

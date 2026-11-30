@@ -1,0 +1,697 @@
+"""Exercise the public film suggestions endpoint through Django and TMDB's client."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+from collections.abc import Callable, Iterator
+from copy import deepcopy
+from typing import cast
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import pytest
+import requests
+from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.sessions.models import Session
+from django.core.cache import cache
+from django.test import Client, override_settings
+from ninja_jwt.tokens import AccessToken
+from redis import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.typing import EncodableT, KeyT
+from requests.adapters import HTTPAdapter
+from urllib3 import HTTPConnectionPool
+from urllib3.exceptions import ReadTimeoutError
+
+from apps.core.services.api_response import ApiResponse
+from apps.core.services.tmdb_api_client import TMDBApiClient
+from apps.core.tests.test_helpers import closed_local_port
+from apps.core.tmdb_models.tmdb_responses import TMDBMovieBase
+from apps.movie.models import BlacklistedMovie
+from apps.movie.schemas import MovieSuggestionSchema
+from apps.movie.services.data_quality.filters import BLACKLIST_CACHE_KEY
+from apps.movie.tests.tmdb_test_builders import (
+    create_paginated_tmdb_response,
+    create_tmdb_movie,
+)
+from apps.users.models import User
+
+pytestmark = pytest.mark.django_db
+
+URL = "/api/movies/suggestions"
+TYPED_TEXT = "indistinctive-title-fragment"
+UPSTREAM_MESSAGE = "Private TMDB diagnostics"
+REDIS_READ_MESSAGE = "Private Redis read diagnostics"
+
+
+class SearchPages:
+    """Supply a TMDB response per page and capture the requests made to the client."""
+
+    def __init__(self) -> None:
+        self.pages: dict[int, ApiResponse] = {}
+        self.requests: list[tuple[str, int, dict[str, object]]] = []
+
+    def add(self, *movies: TMDBMovieBase, page: int = 1, total_pages: int = 1) -> None:
+        payload = create_paginated_tmdb_response(
+            list(movies), page=page, total_pages=total_pages
+        ).model_dump(mode="json")
+        self.pages[page] = ApiResponse(status_code=200, data=payload)
+
+
+@pytest.fixture(autouse=True)
+def isolated_cache() -> Iterator[None]:
+    config = deepcopy(settings.CACHES)
+    config["default"]["KEY_PREFIX"] = uuid4().hex
+    with override_settings(CACHES=config):
+        yield
+
+
+@pytest.fixture
+def tmdb(monkeypatch: pytest.MonkeyPatch) -> SearchPages:
+    search = SearchPages()
+    search.add()
+
+    def respond(
+        _client: TMDBApiClient, query: str, page: int = 1, **params: object
+    ) -> ApiResponse:
+        search.requests.append((query, page, params))
+        return search.pages[page]
+
+    monkeypatch.setattr(TMDBApiClient, "search_movies", respond)
+    return search
+
+
+def film(tmdb_id: int, title: str = "A film") -> TMDBMovieBase:
+    return create_tmdb_movie(tmdb_id, title, "2001-08-02", 7.5, vote_count=50)
+
+
+def test_signed_out_receives_first_eight_films_in_tmdb_order(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    catalog = [
+        (99009, 1998, 6.0),
+        (99008, 2001, 8.5),
+        (99007, 1987, 7.3),
+        (99006, 2011, 5.0),
+        (99005, 2016, 7.4),
+        (99004, 1974, 9.6),
+        (99003, 1993, 6.0),
+        (99002, 2023, 6.7),
+        (99001, 2005, 9.1),
+    ]
+    films = [
+        create_tmdb_movie(tmdb_id, f"Film {tmdb_id}", f"{year}-08-02", rating, vote_count=50)
+        for tmdb_id, year, rating in catalog
+    ]
+    tmdb.add(
+        films[0],
+        film(99000, "Original Soundtrack for a Film"),
+        films[0].model_copy(update={"title": "An alternate title"}),
+        *films[1:],
+    )
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 200
+    suggestions = response.json()
+    assert suggestions == [
+        {
+            "tmdb_id": tmdb_id,
+            "title": f"Film {tmdb_id}",
+            "year": year,
+            "poster_path": f"/poster_{tmdb_id}.jpg",
+        }
+        for tmdb_id, year, _ in catalog[:8]
+    ]
+    assert all(type(item["tmdb_id"]) is int and type(item["year"]) is int for item in suggestions)
+
+
+def test_short_first_page_is_filtered_without_fetching_another(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    unvoted = create_tmdb_movie(99001, "A film with no votes", "2001-08-02", 0.0, vote_count=0)
+    BlacklistedMovie.objects.create(tmdb_id=99002, reason="Excluded from the catalog")
+    tmdb.add(
+        unvoted,
+        film(99002),
+        film(99003, "Original Soundtrack for a Film"),
+        film(99004).model_copy(update={"poster_path": None}),
+        film(99005).model_copy(update={"release_date": ""}),
+        film(99001, "A duplicate title"),
+        film(99006, "Another film"),
+        film(99006, "Another title"),
+        *(film(tmdb_id) for tmdb_id in range(99008, 99013)),
+        total_pages=2,
+    )
+    tmdb.add(film(99007), page=2, total_pages=2)
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 200
+    assert [(item["tmdb_id"], item["title"]) for item in response.json()] == [
+        (99001, "A film with no votes"),
+        (99006, "Another film"),
+        *((tmdb_id, "A film") for tmdb_id in range(99008, 99013)),
+    ]
+    assert [page for _, page, _ in tmdb.requests] == [1]
+
+
+def test_request_creates_no_session(api_client: Client, tmdb: SearchPages) -> None:
+    tmdb.add(film(99001), total_pages=2)
+    tmdb.add(film(99007), page=2, total_pages=2)
+    before = Session.objects.count()
+
+    response = api_client.get(URL, {"query": "film"}, HTTP_X_PAGINATION_CONTEXT="catalog")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert (Session.objects.count(), settings.SESSION_COOKIE_NAME in response.cookies) == (
+        before,
+        False,
+    )
+
+
+def test_suggestions_leave_existing_catalog_session_alone(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    first_page = [film(tmdb_id) for tmdb_id in range(99100, 99120)]
+    later_film = film(99200)
+    tmdb.add(*first_page, total_pages=2)
+    tmdb.add(first_page[0], later_film, page=2, total_pages=2)
+    headers = {"X-Pagination-Context": "catalog"}
+    search_url = "/api/movies/search"
+
+    first = api_client.get(search_url, {"query": "film", "page": 1}, headers=headers)
+    assert first.status_code == 200
+    assert [item["tmdb_id"] for item in first.json()["results"]] == list(range(99100, 99120))
+    assert settings.SESSION_COOKIE_NAME in api_client.cookies
+
+    # TMDB's first page can change between the search and the suggestions request.
+    tmdb.add(first_page[0], later_film, total_pages=2)
+    suggestions = api_client.get(URL, {"query": "film"}, headers=headers)
+    assert suggestions.status_code == 200
+    assert [item["tmdb_id"] for item in suggestions.json()] == [99100, 99200]
+
+    second = api_client.get(
+        search_url,
+        {"query": "film", "page": 2, "tmdb_page_start": first.json()["next_tmdb_page_start"]},
+        headers=headers,
+    )
+
+    assert second.status_code == 200
+    assert [item["tmdb_id"] for item in second.json()["results"]] == [99200]
+
+
+def test_search_uses_normalized_text_and_search_parameters(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    response = api_client.get(URL, {"query": "  tHe   IrOn  "})
+
+    assert response.status_code == 200
+    assert tmdb.requests == [("the iron", 1, {"include_adult": False, "language": "en-US"})]
+
+
+@pytest.mark.parametrize("query", ["   ", "  A  ", "  🎬  "])
+def test_under_two_normalized_characters_skips_tmdb(
+    api_client: Client, tmdb: SearchPages, query: str
+) -> None:
+    tmdb.add(film(99001))
+
+    response = api_client.get(URL, {"query": query})
+
+    assert response.status_code == 200
+    assert tmdb.requests == []
+    assert response.json() == []
+
+
+@pytest.mark.usefixtures("tmdb")
+def test_missing_query_names_query_in_validation_response(api_client: Client) -> None:
+    response = api_client.get(URL)
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "query: Field required", "code": "validation_error"}
+
+
+def assert_failure_left_nothing_cached(api_client: Client, tmdb: SearchPages, query: str) -> None:
+    """Check that no entry is left for the text and the next request asks TMDB again."""
+    assert not cache.has_key(suggestion_key(query))
+    requests_before = len(tmdb.requests)
+    tmdb.add(film(99001))
+
+    retry = api_client.get(URL, {"query": query})
+
+    assert retry.status_code == 200
+    assert [movie["tmdb_id"] for movie in retry.json()] == [99001]
+    assert len(tmdb.requests) == requests_before + 1
+
+
+@pytest.mark.parametrize(
+    ("tmdb_status", "status", "detail"),
+    [
+        (400, 400, "Invalid request"),
+        (422, 400, "Invalid request"),
+        (429, 503, "External API is busy, please try again later"),
+        (504, 504, "External API timed out"),
+        (401, 502, "External API error"),
+        (500, 502, "External API error"),
+    ],
+)
+def test_tmdb_rejection_returns_a_fixed_error_and_caches_nothing(
+    api_client: Client, tmdb: SearchPages, tmdb_status: int, status: int, detail: str
+) -> None:
+    tmdb.pages[1] = ApiResponse(status_code=tmdb_status, error_message=UPSTREAM_MESSAGE)
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == status
+    assert response.json() == {"detail": detail}
+    assert len(tmdb.requests) == 1
+    assert_failure_left_nothing_cached(api_client, tmdb, "film")
+
+
+class StallingBody:
+    """Return the start of a response before raising urllib3's body read timeout."""
+
+    def stream(self, _chunk_size: int, *, decode_content: bool) -> Iterator[bytes]:
+        yield b'{"page":'
+        raise ReadTimeoutError(HTTPConnectionPool("api.themoviedb.org"), "", UPSTREAM_MESSAGE)
+
+
+@pytest.fixture
+def broken_transport(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], list[object]]:
+    def install(phase: str) -> list[object]:
+        timeouts: list[object] = []
+
+        def send(
+            _adapter: HTTPAdapter, request: requests.PreparedRequest, **options: object
+        ) -> requests.Response:
+            assert request.url is not None
+            assert urlsplit(request.url).path == "/3/search/movie"
+            timeouts.append(options["timeout"])
+            if phase == "connect":
+                raise requests.ConnectTimeout(f"{UPSTREAM_MESSAGE}: {request.url}")
+            if phase == "headers":
+                raise requests.ReadTimeout(f"{UPSTREAM_MESSAGE}: {request.url}")
+            response = requests.Response()
+            response.status_code = 200
+            response.raw = StallingBody()
+            response.url = request.url
+            return response
+
+        monkeypatch.setattr(HTTPAdapter, "send", send)
+        return timeouts
+
+    return install
+
+
+@pytest.mark.parametrize(
+    ("phase", "status", "detail"),
+    [
+        ("connect", 504, "External API timed out"),
+        ("headers", 504, "External API timed out"),
+        ("body", 502, "External API error"),
+    ],
+)
+def test_transport_timeout_status_depends_on_when_it_stalls_and_caches_nothing(
+    api_client: Client,
+    broken_transport: Callable[[str], list[object]],
+    request: pytest.FixtureRequest,
+    phase: str,
+    status: int,
+    detail: str,
+) -> None:
+    timeouts = broken_transport(phase)
+
+    response = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert response.status_code == status
+    assert response.json() == {"detail": detail}
+    assert len(timeouts) == 1
+    # The client's search is replaced only now, so the failed request went through the transport.
+    tmdb = cast("SearchPages", request.getfixturevalue("tmdb"))
+    assert_failure_left_nothing_cached(api_client, tmdb, TYPED_TEXT)
+
+
+def test_tmdb_request_has_three_second_timeout(
+    api_client: Client, broken_transport: Callable[[str], list[object]]
+) -> None:
+    timeouts = broken_transport("headers")
+
+    api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert timeouts == [3]
+
+
+def test_tmdb_failure_log_omits_typed_text(
+    api_client: Client,
+    broken_transport: Callable[[str], list[object]],
+    caplog: pytest.LogCaptureFixture,
+    production_formatter: logging.Formatter,
+) -> None:
+    broken_transport("headers")
+
+    with caplog.at_level(logging.INFO, logger="cinexplorer.tmdb"):
+        response = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert response.status_code == 504
+    assert any(
+        record.name == "cinexplorer.tmdb" and record.levelno == logging.ERROR
+        for record in caplog.records
+    )
+    for record in caplog.records:
+        assert TYPED_TEXT not in production_formatter.format(record)
+
+
+def suggestion_key(normalized_query: str) -> str:
+    return f"movie-suggestions:{hashlib.sha256(normalized_query.encode()).hexdigest()}"
+
+
+@pytest.fixture
+def redis_client() -> Iterator[Redis]:
+    location = str(settings.CACHES["default"]["LOCATION"])
+    with Redis.from_url(location, decode_responses=True) as connection:  # pyright: ignore[reportUnknownMemberType]
+        yield connection
+
+
+@pytest.fixture
+def unreachable_redis() -> Iterator[str]:
+    config = deepcopy(settings.CACHES)
+    address = f"127.0.0.1:{closed_local_port()}"
+    config["default"]["LOCATION"] = f"redis://{address}/0"
+    with override_settings(CACHES=config):
+        yield address
+
+
+def suggestion_cache_errors(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [
+        record
+        for record in caplog.records
+        if record.levelno == logging.ERROR
+        and record.getMessage().startswith("Movie suggestions cache ")
+    ]
+
+
+def test_cache_reuses_suggestions_across_casing_and_spacing(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001))
+
+    first = api_client.get(URL, {"query": "  ThE   iRon "})
+    repeat = api_client.get(URL, {"query": "the iron"})
+
+    assert first.status_code == repeat.status_code == 200
+    assert repeat.json() == first.json()
+    assert len(tmdb.requests) == 1
+
+
+@pytest.mark.parametrize("auth", ["bearer", "session"])
+def test_signed_in_visitor_gets_films_that_a_signed_out_visitor_then_reuses(
+    auth: str, user: User, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001, "The Iron Giant"), film(99002, "Iron Man"))
+    signed_in = Client()
+    # The installed auth stubs omit the project model's inheritance.
+    account = cast(AbstractBaseUser, user)
+    if auth == "bearer":
+        signed_in.defaults["HTTP_AUTHORIZATION"] = f"Bearer {AccessToken.for_user(account)}"
+    else:
+        signed_in.force_login(account)
+
+    first = signed_in.get(URL, {"query": "  ThE   iRon "})
+    repeat = Client().get(URL, {"query": "the iron"})
+
+    assert first.status_code == repeat.status_code == 200
+    assert [movie["tmdb_id"] for movie in first.json()] == [99001, 99002]
+    assert repeat.json() == first.json()
+    assert len(tmdb.requests) == 1
+
+
+def test_cache_keeps_separate_answers_for_titles_with_the_same_first_word(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001, "The Iron Giant"))
+    iron = api_client.get(URL, {"query": "the iron"})
+    tmdb.add(film(99002, "The Lion King"))
+    lion = api_client.get(URL, {"query": "the lion"})
+
+    iron_again = api_client.get(URL, {"query": "the iron"})
+    lion_again = api_client.get(URL, {"query": "the lion"})
+
+    assert [response.status_code for response in (iron, lion, iron_again, lion_again)] == [200] * 4
+    assert [item["tmdb_id"] for item in iron.json()] == [99001]
+    assert [item["tmdb_id"] for item in lion.json()] == [99002]
+    assert iron_again.json() == iron.json()
+    assert lion_again.json() == lion.json()
+    assert [query for query, _, _ in tmdb.requests] == ["the iron", "the lion"]
+
+
+def test_cache_reuses_an_empty_list(api_client: Client, tmdb: SearchPages) -> None:
+    first = api_client.get(URL, {"query": "film"})
+    tmdb.add(film(99001))
+
+    repeat = api_client.get(URL, {"query": "film"})
+
+    assert first.status_code == repeat.status_code == 200
+    assert len(tmdb.requests) == 1
+    assert first.json() == repeat.json() == []
+
+
+@pytest.mark.parametrize(
+    "stale_value",
+    [
+        [{"tmdb_id": "99002", "title": "Stale entry", "year": 2001, "poster_path": "/old.jpg"}],
+        [
+            MovieSuggestionSchema(
+                tmdb_id=99002, title="Stale entry", year=2001, poster_path="/old.jpg"
+            )
+        ],
+    ],
+    ids=["string-id", "schema-instance"],
+)
+def test_cache_replaces_data_that_does_not_fit_the_schema(
+    api_client: Client, tmdb: SearchPages, stale_value: list[object]
+) -> None:
+    key = suggestion_key("film")
+    cache.set(key, stale_value)
+    tmdb.add(film(99001))
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 200
+    assert cache.get(key) == response.json()
+    assert [movie["tmdb_id"] for movie in response.json()] == [99001]
+    assert len(tmdb.requests) == 1
+
+
+def test_cached_films_are_filtered_against_the_current_blacklist(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001), film(99002))
+    first = api_client.get(URL, {"query": "film"})
+    assert first.status_code == 200
+    assert [movie["tmdb_id"] for movie in first.json()] == [99001, 99002]
+    BlacklistedMovie.objects.create(tmdb_id=99001, reason="Excluded from the catalog")
+    cache.delete(BLACKLIST_CACHE_KEY)
+
+    repeat = api_client.get(URL, {"query": "film"})
+
+    assert repeat.status_code == 200
+    assert [movie["tmdb_id"] for movie in repeat.json()] == [99002]
+    assert len(tmdb.requests) == 1
+
+
+def test_short_query_skips_cache_but_longer_query_logs_failed_read(
+    api_client: Client,
+    tmdb: SearchPages,
+    caplog: pytest.LogCaptureFixture,
+    production_formatter: logging.Formatter,
+    unreachable_redis: str,
+) -> None:
+    with caplog.at_level(logging.INFO), caplog.at_level(logging.INFO, "cinexplorer.tmdb"):
+        short = api_client.get(URL, {"query": "  A  "})
+        assert short.status_code == 200
+        assert short.json() == []
+        # Only the limit's counter may reach Redis for a text this short.
+        assert [
+            record.getMessage()
+            for record in caplog.records
+            if record.levelno >= logging.ERROR and record.name != "apps.core.throttles"
+        ] == []
+
+        longer = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert longer.status_code == 200
+    records = suggestion_cache_errors(caplog)
+    assert any("read" in record.getMessage() for record in records)
+    assert all(record.exc_info is None for record in records)
+    for record in caplog.records:
+        rendered = production_formatter.format(record)
+        assert TYPED_TEXT not in rendered
+        assert unreachable_redis not in rendered
+
+
+def test_cache_expires_in_an_hour_from_the_initial_write(
+    api_client: Client, tmdb: SearchPages, redis_client: Redis
+) -> None:
+    tmdb.add(film(99001))
+    first = api_client.get(URL, {"query": TYPED_TEXT})
+    assert first.status_code == 200
+    key = cache.make_key(suggestion_key(TYPED_TEXT))
+    initial_ttl = redis_client.ttl(key)
+    assert isinstance(initial_ttl, int)
+    assert 3595 <= initial_ttl <= 3600
+    assert redis_client.expire(key, 30)
+
+    repeat = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert repeat.status_code == 200
+    ttl = redis_client.ttl(key)
+    assert isinstance(ttl, int)
+    assert 25 <= ttl <= 30
+
+
+def test_cache_keys_only_identify_text_by_hash(
+    api_client: Client, tmdb: SearchPages, redis_client: Redis
+) -> None:
+    response = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert response.status_code == 200
+    # The Redis fixture's decoded connection yields text keys.
+    keys = set(
+        cast(
+            "Iterator[str]",
+            redis_client.scan_iter(match=f"{cache.make_key('')}*"),  # pyright: ignore[reportUnknownMemberType]
+        )
+    )
+    assert all(TYPED_TEXT not in key for key in keys)
+    assert cache.make_key(suggestion_key(TYPED_TEXT)) in keys
+
+
+def test_cache_stores_a_list_of_plain_movie_dictionaries(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001))
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 200
+    stored = cache.get(suggestion_key("film"))
+    assert type(stored) is list
+    [entry] = cast("list[object]", stored)
+    assert type(entry) is dict
+    movie = cast("dict[str, object]", entry)
+    assert movie == response.json()[0]
+    assert type(movie["tmdb_id"]) is int
+    assert type(movie["year"]) is int
+    assert type(movie["title"]) is str
+    assert type(movie["poster_path"]) is str
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        {"page": 1, "total_pages": 1, "total_results": 1, "results": "wrong shape"},
+        ["not", "a", "page"],
+    ],
+    ids=["invalid-page", "not-an-object"],
+)
+def test_refused_tmdb_page_returns_502_and_caches_nothing(
+    api_client: Client, tmdb: SearchPages, page: dict[str, object] | list[object]
+) -> None:
+    tmdb.pages[1] = ApiResponse(status_code=200, data=page)
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 502
+    assert len(tmdb.requests) == 1
+    assert_failure_left_nothing_cached(api_client, tmdb, "film")
+
+
+def test_valid_page_without_results_is_an_empty_list(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.pages[1] = ApiResponse(
+        status_code=200, data={"page": 1, "total_pages": 1, "total_results": 0}
+    )
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_unreachable_cache_returns_tmdb_films_and_logs_error_types(
+    api_client: Client,
+    tmdb: SearchPages,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    production_formatter: logging.Formatter,
+    unreachable_redis: str,
+) -> None:
+    tmdb.add(film(99001))
+    redis_key = cache.make_key(suggestion_key(TYPED_TEXT))
+    get_value = Redis.get
+
+    def refuse_suggestion_read(client: Redis, name: KeyT) -> object:
+        if name == redis_key:
+            raise RedisConnectionError(REDIS_READ_MESSAGE)
+        return get_value(client, name)
+
+    monkeypatch.setattr(Redis, "get", refuse_suggestion_read)
+
+    with caplog.at_level(logging.INFO), caplog.at_level(logging.INFO, "cinexplorer.tmdb"):
+        response = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert response.status_code == 200
+    assert [movie["tmdb_id"] for movie in response.json()] == [99001]
+    assert len(tmdb.requests) == 1
+    records = suggestion_cache_errors(caplog)
+    assert [getattr(record, "error_type", None) for record in records] == [
+        "ConnectionError",
+        "ConnectionError",
+    ]
+    assert all(record.exc_info is None for record in records)
+    for record in caplog.records:
+        rendered = production_formatter.format(record)
+        assert TYPED_TEXT not in rendered
+        assert REDIS_READ_MESSAGE not in rendered
+        assert unreachable_redis not in rendered
+
+
+def test_cache_write_failure_returns_films_without_another_tmdb_request(
+    api_client: Client,
+    tmdb: SearchPages,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    production_formatter: logging.Formatter,
+) -> None:
+    tmdb.add(film(99001))
+    redis_key = cache.make_key(suggestion_key(TYPED_TEXT))
+    set_value = Redis.set
+
+    def refuse_suggestion_write(
+        client: Redis, name: KeyT, value: EncodableT, *, ex: int | None = None
+    ) -> object:
+        if name == redis_key:
+            raise RedisConnectionError(TYPED_TEXT)
+        return set_value(client, name, value, ex=ex)
+
+    monkeypatch.setattr(Redis, "set", refuse_suggestion_write)
+
+    with caplog.at_level(logging.INFO), caplog.at_level(logging.INFO, "cinexplorer.tmdb"):
+        response = api_client.get(URL, {"query": TYPED_TEXT})
+
+    assert response.status_code == 200
+    assert [movie["tmdb_id"] for movie in response.json()] == [99001]
+    assert len(tmdb.requests) == 1
+    records = suggestion_cache_errors(caplog)
+    assert [getattr(record, "error_type", None) for record in records] == ["ConnectionError"]
+    assert "write" in records[0].getMessage()
+    assert records[0].exc_info is None
+    location = urlsplit(str(settings.CACHES["default"]["LOCATION"]))
+    redis_address = f"{location.hostname}:{location.port or 6379}"
+    for record in caplog.records:
+        rendered = production_formatter.format(record)
+        assert TYPED_TEXT not in rendered
+        assert redis_address not in rendered

@@ -18,6 +18,7 @@ import { gate } from "@tests/helpers/web-locks";
 import {
   mockEntryCreate,
   createMockMovieListItem,
+  createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -50,11 +51,15 @@ for (const page of ["Library", "History"]) {
         has_entries: true,
         last_logged_on: today,
       };
-      const film = createMockMovieListItem({
-        tmdb_id: 1,
+      const suggestion = createMockMovieSuggestion({
         title: "Film 1",
+        year: 2020,
+      });
+      const film = createMockMovieListItem({
+        tmdb_id: suggestion.tmdb_id,
+        title: suggestion.title,
         release_date: "2020-01-01",
-        poster_path: null,
+        poster_path: suggestion.poster_path,
       });
       const entry = {
         id: 1,
@@ -95,14 +100,8 @@ for (const page of ["Library", "History"]) {
             ),
           );
         }),
-        http.get(`${apiBaseUrl}/movies/search`, () =>
-          HttpResponse.json({
-            page: 1,
-            total_pages: 1,
-            total_results: 1,
-            next_tmdb_page_start: null,
-            results: [film],
-          }),
+        http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+          HttpResponse.json([suggestion]),
         ),
         http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
           HttpResponse.json({

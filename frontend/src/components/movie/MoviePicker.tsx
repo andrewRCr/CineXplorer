@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
-import { Combobox, Image, Text, createListCollection } from "@chakra-ui/react";
+import { Combobox, Text, createListCollection } from "@chakra-ui/react";
 import { LuCheck } from "react-icons/lu";
-import PosterPlaceholder from "@/assets/PosterPlaceholder";
-import { useMoviePickerItems } from "@/hooks/movie/useMoviePickerItems";
+import {
+  normalizeMovieSuggestionText,
+  useMovieSuggestions,
+} from "@/hooks/movie/useMovieSuggestions";
 import type { MoviePickerItem } from "@/types/movie";
+import { MovieSuggestionRow } from "./MovieSuggestionRow";
 
 export function MoviePicker({
   onSelect,
@@ -15,7 +18,7 @@ export function MoviePicker({
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<string[]>([]);
-  const { items, isSearching, isError } = useMoviePickerItems(text);
+  const { items, isSearching, isError, isLimited } = useMovieSuggestions(text);
   const collection = useMemo(
     () =>
       createListCollection({
@@ -27,11 +30,13 @@ export function MoviePicker({
   );
   const message = isSearching
     ? "Searching…"
-    : isError
-      ? "Search failed. Keep typing to try again."
-      : items.length === 0
-        ? `No films match "${text.trim()}".`
-        : undefined;
+    : isLimited
+      ? "Too many searches. Wait a moment, then keep typing."
+      : isError
+        ? "Search failed. Keep typing to try again."
+        : items.length === 0
+          ? `No films match "${text.trim()}".`
+          : undefined;
   return (
     <Combobox.Root
       collection={collection}
@@ -39,7 +44,7 @@ export function MoviePicker({
       loading={isSearching}
       inputValue={text}
       value={value}
-      open={open && text.trim().length >= 2}
+      open={open && normalizeMovieSuggestionText(text).length >= 2}
       openOnClick
       onOpenChange={({ open }) => setOpen(open)}
       onInputValueChange={({ inputValue }) => setText(inputValue)}
@@ -68,26 +73,10 @@ export function MoviePicker({
             <Combobox.Item
               key={item.tmdbId}
               item={item}
-              aria-label={`${item.title} ${item.year ?? "Year unknown"}`}
+              aria-label={`${item.title} ${item.year}`}
             >
-              {item.posterPath ? (
-                <Image
-                  src={`https://image.tmdb.org/t/p/w92${item.posterPath}`}
-                  alt=""
-                  w="8"
-                  h="12"
-                  objectFit="cover"
-                />
-              ) : (
-                <PosterPlaceholder
-                  aria-label="Poster unavailable"
-                  w="8"
-                  h="12"
-                />
-              )}
               <Combobox.ItemText>
-                {item.title}{" "}
-                <Text as="span">{item.year ?? "Year unknown"}</Text>
+                <MovieSuggestionRow film={item} />
               </Combobox.ItemText>
               <Combobox.ItemIndicator>
                 <LuCheck role="img" aria-label="Selected" />

@@ -17,7 +17,7 @@ import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   mockMovieSave,
   mockEntryCreate,
-  createMockMovieListItem,
+  createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
@@ -410,15 +410,10 @@ it("changing films keeps date and review and resets rating, Liked and Rewatch", 
   log();
   const other = createMockUserMovieData({ tmdb_id: 2 });
   server.use(
-    http.get(`${apiBaseUrl}/movies/search`, () =>
-      HttpResponse.json({
-        page: 1,
-        total_pages: 1,
-        total_results: 1,
-        results: [
-          createMockMovieListItem({ tmdb_id: 2, title: "Second film" }),
-        ],
-      }),
+    http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+      HttpResponse.json([
+        createMockMovieSuggestion({ tmdb_id: 2, title: "Second film" }),
+      ]),
     ),
     http.get(`${apiBaseUrl}/user-movie-data/2/entries`, () =>
       HttpResponse.json({ record: other, entries: [] }),

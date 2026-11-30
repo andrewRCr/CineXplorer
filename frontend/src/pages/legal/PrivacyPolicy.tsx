@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="November 24, 2026"
+      effectiveDate="November 30, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -251,11 +251,12 @@ export default function PrivacyPolicy() {
           uses a scrambled form of the address Google supplies to limit the
           existing-account notice described under Email. The attempt counts even
           if delivery fails. It counts saves to your lists, and moves within
-          Next Up and Favorites, by account. For password session renewal, the
-          server counts by the account tied to a valid signed-in session cookie
-          when one is present, and by IP address otherwise. Each count ends
-          within a minute to a day of the last request it counted, depending on
-          the limit.
+          Next Up and Favorites, by account. It counts requests for film
+          suggestions by account when you're signed in and by IP address when
+          you're signed out. For password session renewal, the server counts by
+          the account tied to a valid signed-in session cookie when one is
+          present, and by IP address otherwise. Each count ends within a minute
+          to a day of the last request it counted, depending on the limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>
@@ -385,11 +386,11 @@ export default function PrivacyPolicy() {
         </List.Item>
         <List.Item>
           <strong>The Movie Database (TMDB)</strong> provides the film
-          information and images. Our server asks TMDB for movie data, including
-          the text you search for, but sends nothing that identifies you. Your
-          browser loads posters and backdrops directly from TMDB's image
-          servers, so TMDB receives your IP address and browser details, as any
-          website hosting an image does.
+          information and images. Our server sends TMDB the text as you type it
+          into a film search and when you submit a search. It sends nothing that
+          identifies you. Your browser loads posters and backdrops directly from
+          TMDB's image servers, so TMDB receives your IP address and browser
+          details, as any website hosting an image does.
         </List.Item>
         <List.Item>
           <strong>API documentation.</strong> If you open the site's API
@@ -477,6 +478,11 @@ export default function PrivacyPolicy() {
         <List.Item>
           <strong>Abuse-limit counts:</strong> up to a day after the last
           request they count.
+        </List.Item>
+        <List.Item>
+          <strong>Film suggestions:</strong> We keep the films found for a
+          search text for an hour, under a scrambled form of that text. We keep
+          nothing about who typed it in that cache.
         </List.Item>
         <List.Item>
           <strong>Emails we send:</strong> Zoho CPaaS keeps a log and a copy of

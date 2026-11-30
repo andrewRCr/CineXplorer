@@ -1,149 +1,115 @@
-import { useState } from "react";
 import { beforeEach, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { apiBaseUrl } from "@/config/baseUrls";
-import type { MoviePickerItem } from "@/types/movie";
 import { clearBrowserAuth } from "@tests/helpers/auth";
-import { createMockMovieListItem } from "@tests/mocks/movieData";
-import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
-import { MoviePicker } from "../MoviePicker";
+import { endpoint, movies, Probe } from "./MoviePicker.helpers";
 
-function Probe() {
-  const [selected, setSelected] = useState<MoviePickerItem | null>(null);
-  return (
-    <>
-      <MoviePicker onSelect={setSelected} />
-      <output aria-label="Chosen film">{JSON.stringify(selected)}</output>
-    </>
-  );
-}
-const movies = [
-  createMockMovieListItem({ title: "Alpha" }),
-  createMockMovieListItem({
-    tmdb_id: 2,
-    title: "Alpine",
-    poster_path: null,
-    release_date: null,
-  }),
-];
 beforeEach(clearBrowserAuth);
 
-it.each(["keyboard", "pointer"])(
-  "finds films and chooses one by %s",
-  async (input) => {
+it.each([
+  {
+    input: "keyboard",
+    selected: {
+      tmdbId: 2,
+      title: "Alpine",
+      year: "2023",
+      posterPath: "/poster-ba.jpg",
+    },
+  },
+  {
+    input: "pointer",
+    selected: {
+      tmdbId: 5,
+      title: "Alley",
+      year: "2020",
+      posterPath: "/poster-mi.jpg",
+    },
+  },
+])(
+  "shows all eight suggestions in response order and chooses a film by $input",
+  async ({ input, selected }) => {
     server.use(
-      http.get(`${apiBaseUrl}/movies/search`, () =>
-        HttpResponse.json({
-          page: 1,
-          total_pages: 1,
-          total_results: 2,
-          results: movies,
-          next_tmdb_page_start: null,
-        }),
+      http.get(endpoint, ({ request }) =>
+        HttpResponse.json(
+          new URL(request.url).searchParams.get("query") === "al" ? movies : [],
+        ),
       ),
     );
     const user = userEvent.setup();
     render(<Probe />);
     const field = screen.getByRole("combobox", { name: "Film" });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    await user.type(field, "a");
+    await user.type(field, "A");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    await user.type(field, "l");
-    const first = await screen.findByRole("option", { name: "Alpha 2024" });
-    expect(
-      screen.getByRole("option", { name: "Alpine Year unknown" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("img", { name: "Poster unavailable" }),
-    ).toBeVisible();
-    if (input === "keyboard") await user.keyboard("{ArrowDown}{Enter}");
-    else await user.click(first);
+    await user.type(field, "L");
+    const selectedName = `${selected.title} ${selected.year}`;
+    const selectedOption = await screen.findByRole("option", {
+      name: selectedName,
+    });
+    const list = within(screen.getByRole("listbox"));
+    const options = list.getAllByRole("option");
+    expect(options).toHaveLength(8);
+    for (const [index, movie] of movies.entries()) {
+      expect(options[index]).toHaveAccessibleName(
+        `${movie.title} ${movie.year}`,
+      );
+      const option = list.getByRole("option", {
+        name: `${movie.title} ${movie.year}`,
+      });
+      expect(option).toBeVisible();
+      expect(within(option).getByText(movie.title)).toBeVisible();
+      expect(within(option).getByText(String(movie.year))).toBeVisible();
+      const poster = within(option).getByRole("presentation");
+      expect(poster).toBeVisible();
+      expect(poster).toHaveAttribute(
+        "src",
+        `https://image.tmdb.org/t/p/w92${movie.poster_path}`,
+      );
+    }
+    if (input === "keyboard")
+      await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    else await user.click(selectedOption);
     await waitFor(() =>
       expect(
         screen.getByRole("status", { name: "Chosen film" }),
-      ).toHaveTextContent(
-        JSON.stringify({
-          tmdbId: 1,
-          title: "Alpha",
-          year: "2024",
-          posterPath: "/test-poster.jpg",
-        }),
-      ),
+      ).toHaveTextContent(JSON.stringify(selected)),
     );
     await waitFor(() =>
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
     );
     await user.click(field);
-    const chosen = await screen.findByRole("option", { name: "Alpha 2024" });
+    const chosen = await screen.findByRole("option", { name: selectedName });
+    expect(screen.getByRole("option", { name: "Alpha 2024" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     expect(chosen).toHaveAttribute("aria-selected", "true");
     expect(within(chosen).getByLabelText("Selected")).toBeVisible();
   },
 );
 
-it("shows searching until a response arrives", async () => {
-  const held = gate();
-  server.use(
-    http.get(`${apiBaseUrl}/movies/search`, async () => {
-      await held.wait;
-      return HttpResponse.json({
-        page: 1,
-        total_pages: 1,
-        total_results: 2,
-        results: movies,
-        next_tmdb_page_start: null,
-      });
-    }),
-  );
+it("keeps the list closed below the normalized minimum", async () => {
+  server.use(http.get(endpoint, () => HttpResponse.json(movies)));
   const user = userEvent.setup();
-  const view = render(<Probe />);
-  try {
-    await user.type(screen.getByRole("combobox", { name: "Film" }), "al");
-    expect(await screen.findByText("Searching…")).toBeVisible();
-    held.release();
-    expect(
-      await screen.findByRole("option", { name: "Alpha 2024" }),
-    ).toBeVisible();
-    expect(screen.queryByText("Searching…")).not.toBeInTheDocument();
-  } finally {
-    held.release();
-    view.unmount();
-  }
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  await user.click(field);
+  await user.paste("\u0085A\u0085");
+  expect(field).toHaveValue("\u0085A\u0085");
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  await user.clear(field);
+  await user.type(field, "AL");
+  expect(
+    await screen.findByRole("option", { name: "Alpha 2024" }),
+  ).toBeVisible();
+  await user.keyboard("{Backspace}");
+  expect(field).toHaveValue("A");
+  expect(field).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryAllByRole("option")).toHaveLength(0);
+  await user.type(field, "L");
+  expect(
+    await screen.findByRole("option", { name: "Alpha 2024" }),
+  ).toBeVisible();
 });
-
-it.each(["empty", "error"])(
-  "shows the %s result and recovers on another search",
-  async (kind) => {
-    server.use(
-      http.get(`${apiBaseUrl}/movies/search`, ({ request }) => {
-        const query = new URL(request.url).searchParams.get("query");
-        if (query === "al" && kind === "error")
-          return HttpResponse.json({ detail: "Unavailable" }, { status: 429 });
-        return HttpResponse.json({
-          page: 1,
-          total_pages: 1,
-          total_results: query === "al" ? 0 : 2,
-          results: query === "al" ? [] : movies,
-          next_tmdb_page_start: null,
-        });
-      }),
-    );
-    const user = userEvent.setup();
-    render(<Probe />);
-    const field = screen.getByRole("combobox", { name: "Film" });
-    await user.type(field, "al");
-    expect(
-      await screen.findByText(
-        kind === "empty"
-          ? 'No films match "al".'
-          : "Search failed. Keep typing to try again.",
-      ),
-    ).toBeVisible();
-    await user.type(field, "p");
-    expect(
-      await screen.findByRole("option", { name: "Alpha 2024" }),
-    ).toBeVisible();
-  },
-);

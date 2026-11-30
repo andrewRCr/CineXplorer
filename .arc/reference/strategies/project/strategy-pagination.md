@@ -204,13 +204,11 @@ export function getPaginationContextId(): string {
 }
 ```
 
-The catalog's movie lists share the tab context. Home's section requests and the film picker each generate a
-separate UUID once per page load (`getHomePaginationContextId` and `getMoviePickerPaginationContextId`). Home's
-first-page reads and picker searches must not clear the catalog's returned-ID record. The picker sends its context
-through `searchMovies`' optional request options.
+The catalog's movie lists share the tab context. Home's section requests generate a separate UUID once per page load
+(`getHomePaginationContextId`), since Home's first-page reads must not clear the catalog's returned-ID record.
 
 The ordered-list picker sends its own context from `getOrderedListPickerPaginationContextId` with
-`GET /movies/search` to keep its searches independent of the catalog and the log picker.
+`GET /movies/search` to keep its searches independent of the catalog's.
 
 The interceptor preserves an explicit `X-Pagination-Context` and adds the tab's context only when none is supplied:
 

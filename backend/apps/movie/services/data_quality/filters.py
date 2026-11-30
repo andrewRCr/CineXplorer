@@ -49,6 +49,7 @@ __all__ = [
     "filter_movies_by_language_script",
     "filter_movies_by_rating",
     "filter_movies_by_year",
+    "filter_non_visual_content",
     "get_blacklisted_ids",
 ]
 
@@ -214,6 +215,54 @@ def apply_data_quality_filters(
     return filter_movies_by_rating(
         movie_schemas, rating_min, rating_max, min_vote_count=min_vote_count
     )
+
+
+def filter_non_visual_content(movies: list[TMDBMovieBase]) -> list[TMDBMovieBase]:
+    """Filter out non-visual content from movie search results.
+
+    This filters out recordings, such as soundtrack albums and scores, that
+    sometimes appear in TMDB search results despite being irrelevant to
+    visual movie discovery.
+
+    Args:
+        movies: List of TMDB movie objects to filter
+
+    Returns:
+        Filtered list with non-visual content removed
+
+    Note:
+        Matches phrases that name a recording, never a bare word: many films
+        have "score", "soundtrack" or "music from" in their titles.
+    """
+    # Phrases that mark a recording's title
+    skip_terms = [
+        "original soundtrack",
+        "original score",
+        "motion picture soundtrack",
+        "motion picture score",
+        "music from the motion picture",
+    ]
+
+    filtered: list[TMDBMovieBase] = []
+    for movie in movies:
+        title = movie.title or ""
+        title_lower = title.lower()
+
+        # Skip if title contains non-visual indicators
+        if any(skip_term in title_lower for skip_term in skip_terms):
+            logger.debug(
+                "Filtering out non-visual content",
+                extra={
+                    "operation": "filter_non_visual",
+                    "title": title,
+                    "reason": "non_visual_content",
+                },
+            )
+            continue
+
+        filtered.append(movie)
+
+    return filtered
 
 
 # ============================================================================

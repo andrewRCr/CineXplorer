@@ -158,7 +158,7 @@ for (const rememberMe of [false, true]) {
             banner.getByRole("link", { name: "Explore", exact: true }),
         ).toBeVisible();
         await expect(
-            banner.getByRole("textbox", { name: "Search films", exact: true }),
+            banner.getByRole("combobox", { name: "Search films", exact: true }),
         ).toBeVisible();
         await expect(
             banner.getByRole("link", { name: "Sign in", exact: true }),

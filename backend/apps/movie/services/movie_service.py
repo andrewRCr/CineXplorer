@@ -19,7 +19,6 @@ from apps.core.services.validators import (
 )
 from apps.core.tmdb_models.tmdb_responses import (
     TMDBGenreListResponse,
-    TMDBMovieBase,
     TMDBPaginatedMovieResponse,
 )
 from apps.core.types.api_types import TMDBParams
@@ -38,6 +37,7 @@ from ..schemas import (
 )
 from .api_boundary import BrowseServiceParams, SearchServiceParams
 from .base_service import BaseTMDBService
+from .data_quality.filters import filter_non_visual_content
 from .data_quality.policy import VoteCountPolicy
 from .deduplication_tracker import DeduplicationTracker
 from .pipelines.paginated import fetch_with_filters_and_buffer
@@ -400,7 +400,7 @@ class MovieService(BaseTMDBService):
             fetch_search_page,
             page,
             params,
-            pre_filter_func=self._filter_non_visual_content,
+            pre_filter_func=filter_non_visual_content,
             dedup_tracker=dedup_tracker,
         )
 
@@ -534,50 +534,3 @@ class MovieService(BaseTMDBService):
             "release_date_lte": end_date,
             "with_release_type": "2|3",  # Theatrical releases only
         }
-
-    def _filter_non_visual_content(self, movies: list[TMDBMovieBase]) -> list[TMDBMovieBase]:
-        """Filter out non-visual content from movie search results.
-
-        This filters out recordings, such as soundtrack albums and scores, that
-        sometimes appear in TMDB search results despite being irrelevant to
-        visual movie discovery.
-
-        Args:
-            movies: List of TMDB movie objects to filter
-
-        Returns:
-            Filtered list with non-visual content removed
-
-        Note:
-            Matches phrases that name a recording, never a bare word: many films
-            have "score", "soundtrack" or "music from" in their titles.
-        """
-        # Phrases that mark a recording's title
-        skip_terms = [
-            "original soundtrack",
-            "original score",
-            "motion picture soundtrack",
-            "motion picture score",
-            "music from the motion picture",
-        ]
-
-        filtered: list[TMDBMovieBase] = []
-        for movie in movies:
-            title = movie.title or ""
-            title_lower = title.lower()
-
-            # Skip if title contains non-visual indicators
-            if any(skip_term in title_lower for skip_term in skip_terms):
-                logger.debug(
-                    "Filtering out non-visual content",
-                    extra={
-                        "operation": "filter_non_visual",
-                        "title": title,
-                        "reason": "non_visual_content",
-                    },
-                )
-                continue
-
-            filtered.append(movie)
-
-        return filtered

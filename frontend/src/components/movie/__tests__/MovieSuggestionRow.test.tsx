@@ -1,0 +1,49 @@
+import { expect, it } from "vitest";
+import { render, screen } from "@tests/helpers/test-renderer";
+import { resolveTokenStyle, styleSystem } from "@tests/helpers/theme-styles";
+import { MovieSuggestionRow } from "../MovieSuggestionRow";
+
+const film = {
+  tmdbId: 1,
+  title: "Alien",
+  year: "1979",
+  posterPath: "/alien.jpg",
+};
+
+function expectThumbnailSize(thumbnail: Element) {
+  for (const [property, token] of [
+    ["width", "var(--chakra-sizes-8)"],
+    ["height", "var(--chakra-sizes-12)"],
+  ] as const) {
+    const expected = resolveTokenStyle(thumbnail, property, token);
+    expect(expected).toMatch(/^\d+(?:\.\d+)?(?:rem|px)$/);
+    expect(getComputedStyle(thumbnail).getPropertyValue(property)).toBe(
+      expected,
+    );
+  }
+}
+
+it("shows the film title, year and small poster outside a combobox", () => {
+  render(<MovieSuggestionRow film={film} />, { system: styleSystem });
+  expect(screen.getByText("Alien")).toBeVisible();
+  expect(screen.getByText("1979")).toBeVisible();
+  const poster = screen.getByRole("presentation");
+  expect(poster).toBeVisible();
+  expect(poster).toHaveAttribute(
+    "src",
+    "https://image.tmdb.org/t/p/w92/alien.jpg",
+  );
+  expectThumbnailSize(poster);
+});
+
+it("shows a poster-sized placeholder and the film's text when the poster is missing", () => {
+  render(<MovieSuggestionRow film={{ ...film, posterPath: null }} />, {
+    system: styleSystem,
+  });
+  const placeholder = screen.getByRole("img", { name: "Poster unavailable" });
+  expect(placeholder).toBeVisible();
+  expectThumbnailSize(placeholder);
+  expect(screen.getByText("Alien")).toBeVisible();
+  expect(screen.getByText("1979")).toBeVisible();
+  expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+});

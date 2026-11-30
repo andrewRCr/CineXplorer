@@ -378,8 +378,10 @@ const apiClient = axios.create({
 **API level**:
 
 - Django Ninja authentication required on protected endpoints
-- `JWTSessionAuth` is the API-wide default (`NinjaAPI(auth=jwt_session_auth)` in `backend/config/api.py`); public
-  operations opt out with `auth=None`
+- `JWTSessionAuth` is the API-wide default (`NinjaAPI(auth=jwt_session_auth)` in `backend/config/api.py`). Public
+  operations opt out with `auth=None`. The exception is `GET /movies/suggestions`, whose optional sign-in
+  (`optional_session_auth`) lets its limit count by account, or by address when signed out: an invalid Bearer token
+  falls back to the provider session, and without one the request answers `401`.
 - Automatic 401 response if unauthenticated
 
 **Example**:

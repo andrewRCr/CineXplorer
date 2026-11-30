@@ -183,7 +183,7 @@ test("an encoded fragment for the navbar opens the legal document at the top", a
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeGreaterThan(0);
 
-    const search = page.getByRole("textbox", {
+    const search = page.getByRole("combobox", {
         name: "Search films",
         exact: true,
     });

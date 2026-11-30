@@ -21,7 +21,14 @@ export default function PhoneNavBar() {
       gap="1"
       justifyContent="space-between"
       onKeyDown={(event) => {
-        if (searchOpen && event.key === "Escape") {
+        const { isComposing, keyCode } = event.nativeEvent;
+        // Safari can send the IME confirmation after composition ends.
+        if (
+          searchOpen &&
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          !(isComposing || keyCode === 229)
+        ) {
           event.preventDefault();
           setSearchOpen(false);
         }

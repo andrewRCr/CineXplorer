@@ -63,7 +63,7 @@ it("places signed-in Log after search and before the account, and opens on the p
   renderWide();
   const account = await screen.findByRole("button", { name: profile.username });
   const log = screen.getByRole("button", { name: "Log" });
-  const search = screen.getByRole("textbox", { name: "Search films" });
+  const search = screen.getByRole("combobox", { name: "Search films" });
   expect(
     search.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();

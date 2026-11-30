@@ -9,7 +9,8 @@ CineXplorer is a modern full-stack web application. The architecture is composed
 - A **React/TypeScript frontend** responsible for all UI and user interaction.
 - A **Django/Python backend** that serves a RESTful API.
 - A **PostgreSQL** database for data persistence.
-- A **Redis** cache for rate limiting and future background task processing.
+- A **Redis** instance for rate-limit counts and small caches, including movie suggestions, with a separate
+  database reserved for future background task processing.
 - **Docker** for containerizing all services for consistent development and deployment.
 - **Caddy** as a reverse proxy to route traffic to the appropriate service.
 
@@ -119,7 +120,8 @@ The entire application is designed to be run and deployed using containers.
   (`backend`, `frontend`, `postgres`, `redis`, `caddy`). Separate `docker-compose.*.yml` files exist for
   different environments (dev, CI, prod).
 - **Cache & Task Queue**: **Redis 7.4** serves dual purposes using separate databases:
-    - **DB 0**: Django cache backend for rate limiting (Django Ninja throttling - current)
+    - **DB 0**: Django cache database for rate-limit counts, verification-resend state, cached movie suggestions,
+      a copy of the movie blacklist, and the IDs of films already shown in a catalog list.
     - **DB 1**: Future Celery broker for background task processing (Backend Modernization PRD - planned)
 - **Web Server / Reverse Proxy**: **Caddy** is used as the reverse proxy. It handles routing requests to the
   appropriate service (e.g., `/api/*` to the backend, all other requests to the frontend) and provides
@@ -191,7 +193,11 @@ The project checks backend behavior, frontend components, and complete browser j
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
-  from Home, including the privacy policy at 360×800 and its in-page and direct section links
+  from Home, including the privacy policy at 360×800 and its in-page and direct section links.
+  `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
+  width and by touch at 360×800, with the list's placement, caret, focus and scrolling checked at desktop width.
+  `page-width.spec.ts` checks that pages fit beside the scrollbar and share an edge, and `axe-motion.spec.ts` that
+  an audit interrupted by finite motion is run again
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
   disables traces/screenshots; tracking, rating and card-layout fixtures also skip staging,

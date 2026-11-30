@@ -252,8 +252,9 @@ Tokens](./strategy-color-tokens.md#chakras-own-tokens)); name the role directly.
 
 ### Interaction States on Surfaces
 
-The menu, select and combobox recipes give the highlighted item a solid `tertiary` fill with `on-tertiary` text.
-Menu and Select keep focus on their list; Combobox keeps input focus and identifies the active option. The highlight
+The menu, select and combobox recipes, and the search bar's suggestion list, give the highlighted item a solid
+`tertiary` fill with `on-tertiary` text. Menu and Select keep focus on their list; Combobox and the bar's list keep
+input focus and identify the active option. The highlight
 marks keyboard and pointer navigation. A chosen option shows its check mark (`Menu.ItemIndicator` inside a
 `Menu.RadioItem`, `Select.ItemIndicator` or `Combobox.ItemIndicator`), never a fill, so the choice stays distinguishable
 from the highlight.

@@ -15,7 +15,7 @@ from __future__ import annotations
 from django.http import HttpRequest
 from ninja import Query, Router
 
-from apps.authentication.auth_ninja import get_current_user_optional
+from apps.authentication.auth_ninja import get_current_user_optional, optional_session_auth
 
 from .helpers import (
     enrich_response_with_user_movie_data,
@@ -29,6 +29,7 @@ from .schemas import (
     MovieDiscoverFilterSchema,
     MovieListResponseSchema,
     MovieSearchParamsSchema,
+    MovieSuggestionSchema,
     PaginationParamsSchema,
     PersonListResponseSchema,
 )
@@ -41,11 +42,14 @@ from .services.deduplication_tracker import DeduplicationTracker
 from .services.service_factory import (
     get_keyword_service,
     get_movie_service,
+    get_movie_suggestion_service,
     get_people_service,
 )
+from .throttles import MovieSuggestionThrottle
 
 # Module-level service instances (singleton pattern for request handling)
 _movie_service = get_movie_service()
+_movie_suggestion_service = get_movie_suggestion_service()
 _keyword_service = get_keyword_service()
 _people_service = get_people_service()
 
@@ -318,6 +322,17 @@ def browse_movies(
 def get_featured_movie(request: HttpRequest, film: int | None = None) -> FeaturedMovieSchema:
     """Serve one classic film for the homepage."""
     return _movie_service.get_featured_movie(film)
+
+
+@movies_router.get(
+    "/suggestions",
+    response=list[MovieSuggestionSchema],
+    auth=optional_session_auth,
+    throttle=MovieSuggestionThrottle(limit=60, window_seconds=60),
+)
+def get_movie_suggestions(request: HttpRequest, query: str) -> list[MovieSuggestionSchema]:
+    """Suggest films for a partial title."""
+    return _movie_suggestion_service.suggest_movies(query)
 
 
 @movies_router.get("/{tmdb_id}", response=MovieDetailSchema, auth=None)

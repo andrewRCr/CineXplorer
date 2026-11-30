@@ -327,16 +327,17 @@ with `sortable` is the fallback; any other failure is corrected where it is.
 are measured in a production build in Chromium with the CPU slowed 4 times, on desktop-wsl, CineXplorer's timing
 machine, with 20 films in the pool, about as many cards as the grid draws at 1280 px. The row's first draw runs from
 Next Up's answer until the row is drawn with its films in view whole, and holds the pool's grid, which waits for the
-list and draws with it; Arrange's runs from its button's press until it is drawn the same way. It is slow if the row's
-first draw takes over 1,000 ms, Arrange's over 450 ms, a move until its next frame over 200 ms, or a drag's frames over
-50 ms at the 95th percentile. The first draws' limits guard against the pages getting slower: the Owner set them from
-measurements, with room for their spread. The moves' and drags' were fixed before anything was measured. Films out of
-view show only their poster: a card in the row keeps its poster's link, so its place in the tab order; an Arrange row,
-whose poster has no link, keeps its poster, title and number. Either gets its other controls back when any part of it
-comes into view, or when it takes focus. Render work that changes no behavior keeps films out of view from being drawn
-again by a drag or a move, a poster-only film from running the card's own data, the pool's grid from being drawn again
-by a move, and the first draw cheap. A figure measured over its limit after that work has its limit set by the Owner
-from the measurement, as the first draws' were.
+list and draws with it; Arrange's runs from its button's press until it is drawn the same way. Each figure is the
+median of five runs, each in a fresh browser context, on a desktop-wsl that runs nothing else meanwhile. It is slow if
+the row's first draw takes over 1,000 ms, Arrange's over 450 ms, a move until its next frame over 200 ms, or a drag's
+frames over 50 ms at the 95th percentile. The first draws' limits guard against the pages getting slower: the Owner set
+them from measurements, with room for their spread. The moves' and drags' were fixed before anything was measured.
+Films out of view show only their poster: a card in the row keeps its poster's link, so its place in the tab order; an
+Arrange row, whose poster has no link, keeps its poster, title and number. Either gets its other controls back when any
+part of it comes into view, or when it takes focus. Render work that changes no behavior keeps films out of view from
+being drawn again by a drag or a move, a poster-only film from running the card's own data, the pool's grid from being
+drawn again by a move, and the first draw cheap. A figure measured over its limit after that work has its limit set by
+the Owner from the measurement, as the first draws' were.
 
 ### The picker
 
@@ -734,3 +735,8 @@ None.
   916 ms for the row and 395 for Arrange, which read 402 once in a diagnostic run. The Owner set the row's first draw's
   limit at 1,000 ms and Arrange's at 450, as guards against regressions with room for their spread, and R38 now states
   each first draw's span and the pool's size (Owner). _ADR:_ `none`, tactical.
+- **2026-11-30, how a figure is counted (R38):** each figure had been the worst of three runs, a rule set in 3.6 before
+  any figure was seen. On a desktop-wsl held for the runs alone, the same build's worst row first draw read 920 to
+  1,153 ms from one run of three to the next, while its median stayed between 927 and 975, so the worst of three
+  passed or failed the 1,000 ms limit by chance, as it did Arrange's move against 200. Each figure is now the median
+  of five runs, every limit unchanged, and R38 states it (Owner). _ADR:_ `none`, tactical.

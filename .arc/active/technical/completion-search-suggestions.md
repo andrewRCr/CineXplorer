@@ -55,8 +55,10 @@ can ask, in place of the results-page search the picker called before.
 
 ## Follow-Up Work
 
-- Success Criteria 15 to 17 are proven after the merge: the staging smoke run, the Owner's check on a real phone, and
-  the published policy's effective date.
+- Success Criteria 15 to 17 were proven after the merge (#272, `06de6e75`, 2026-11-30): CI run 46509776971 passed
+  through Deploy staging and Staging smoke, with all seven suggestion journeys; the Owner's check on an iPhone passed;
+  and staging's privacy policy carries November 30, 2026 as its effective date. The phone check found Safari zooming
+  in when the search field takes focus, and the year after each title reading as noise; both went to the inbox.
 - The watchlist queue reuses the endpoint and the hook in its last build phase.
 - Captured during this work: keeping the list's highlight, and the theme's menu, select and combobox recipes, visible
   in forced colors; stopping the movie service unit tests from stubbing the blacklist read; and making the email-link

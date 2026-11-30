@@ -520,7 +520,7 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
         - The effective date becomes the merge's, set in the pull request's last commit
         - Check `HomeBand`'s signed-out disclosure against the changed policy, and change it only if it disagrees
         - Done; `HomeBand` describes what sign-in supplies and links the policy, and agrees with it unchanged. The
-          effective date is still November 24, 2026, for the pull request's last commit
+          pull request's last commit sets the effective date to November 30, 2026, the merge's
 
     - [x] **3.7.c Run the related tests and `legal-pages.spec.ts` - should PASS**
         - The policy's and `HomeBand`'s tests (11), the related runs, lint and type-check passed; `legal-pages.spec.ts`
@@ -580,8 +580,8 @@ _Exit criterion:_ `search-suggestions.spec.ts` passes on the `local` target.
     - The pull request's last commit sets the policy's effective date to the merge's. If the merge slips a day, it is
       set again
     - `search-suggestions.spec.ts` passed once in Firefox and once in WebKit (criterion 14), in Playwright's container
-      image (Implementation Notes, Browsers). It runs once more in each on the head that will merge, before the merge
-      is asked for, since 4.3 changed tests after those runs. The runs are recorded in the pull request
+      image (Implementation Notes, Browsers). Since 4.3 changed tests after those runs, it ran once more in each on the
+      head that will merge, with the policy's date set: seven passed in each. The runs are recorded in the pull request
 
 - [x] **4.2 A tap on a suggested film opens it in WebKit — D9**
 

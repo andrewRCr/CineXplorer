@@ -27,10 +27,10 @@ it("describes keeping suggested films for an hour under scrambled text without a
   expect(item).toHaveTextContent("We keep nothing about who typed it");
 });
 
-it("discloses suggestion counts by signed-in account or signed-out IP address", () => {
+it("discloses film request counts by signed-in account or signed-out IP address", () => {
   renderPolicy();
   expect(policyItem("Abuse limits.")).toHaveTextContent(
-    /counts requests for film suggestions by account when you're signed in and by IP address when you're signed out/,
+    "counts requests for film suggestions, searches and film lists (browse, now playing and upcoming) by account when you're signed in and by IP address when you're signed out.",
   );
 });
 

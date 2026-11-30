@@ -465,7 +465,7 @@ Small pools are expected for:
 | `SequentialMovieGrid.tsx`   | `frontend/src/components/movie/collection/`        | Reference - button-based pagination        |
 | `scrollPersistence.ts`      | `frontend/src/components/movie/collection/shared/` | sessionStorage scroll position helpers     |
 | `gridConstants.ts`          | `frontend/src/components/movie/collection/shared/` | Shared grid configuration (row height, etc)|
-| `paginationContext.ts`      | `frontend/src/services/`                           | Tab, Home and picker context IDs |
+| `paginationContext.ts`      | `frontend/src/services/`                           | Tab, Home and picker context IDs           |
 | `apiClient.ts`              | `frontend/src/services/`                           | X-Pagination-Context header                |
 
 ---

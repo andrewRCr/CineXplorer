@@ -242,8 +242,9 @@ export default function PrivacyPolicy() {
           uses a scrambled form of the address Google supplies to limit the
           existing-account notice described under Email. The attempt counts even
           if delivery fails. It counts saves to your lists by account. It counts
-          requests for film suggestions by account when you're signed in and by
-          IP address when you're signed out. For password session renewal, the
+          requests for film suggestions, searches and film lists (browse, now
+          playing and upcoming) by account when you're signed in and by IP
+          address when you're signed out. For password session renewal, the
           server counts by the account tied to a valid signed-in session cookie
           when one is present, and by IP address otherwise. Each count ends
           within a minute to a day of the last request it counted, depending on

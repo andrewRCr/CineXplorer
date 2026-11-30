@@ -27,11 +27,12 @@ class TMDBApiClient(BaseApiClient):
     - Enhanced logging for movie-related operations
     """
 
-    def __init__(self, timeout: int = 30, max_retries: int = 0):
+    def __init__(self, timeout: int = 10, max_retries: int = 0):
         """Initialize the TMDB API client.
 
         Args:
-            timeout: Request timeout in seconds
+            timeout: Seconds to wait for a connection and for each read. A stalled TMDB
+                holds a server thread this long, so it stays short.
             max_retries: Maximum number of retries for failed requests
         """
         super().__init__(

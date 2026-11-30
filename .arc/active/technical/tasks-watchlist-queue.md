@@ -1093,7 +1093,7 @@ iPhone.
           unit's own planning files, ADR-050's record of the old design, and three code hits that are right (the old
           address's Not Found test, the bar's test, and the `library/historyTimeline` module)
 
-- [ ] **5.7 Check the journey in Chromium, in WebKit and on an iPhone — R37, R51**
+- [x] **5.7 Check the journey in Chromium, in WebKit and on an iPhone — R37, R51**
 
     **Goal:** The segment's exit criterion is shown to hold on the implementation that ships, with the outcome recorded.
 
@@ -1105,14 +1105,18 @@ iPhone.
           removed. A first pair, run together, failed on a trace file's `ENOENT`: the routed run had been placed on this
           machine, and both wrote to `frontend/test-results`. Run one Playwright run at a time in this checkout
 
-    - [ ] **5.7.b Try dragging, numbering and removing in Arrange on the Owner's iPhone**
+    - [x] **5.7.b Try dragging, numbering and removing in Arrange on the Owner's iPhone**
         - Publish this worktree's browsable stack on the host's private-network address with an uncommitted Compose
           override and a copy of the Caddyfile: the published port, the site's address in Caddy, and every origin that
           names `localhost` (`FRONTEND_URL`, `CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS`, `VITE_BASE_URL`,
           `VITE_BASE_API_URL`, and `DJANGO_ALLOWED_HOSTS`, whose value replaces the default hosts, so it repeats them).
           Tried 11-29: published on the host's tailnet address alone, with Caddy's own certificate for that address
-          (`tls internal`, `default_sni`); the journey passed in Chromium against it (21.9 s). The Owner hasn't tried it
-          yet; it was taken down for ARC's flip window
+          (`tls internal`, `default_sni`); the journey passed in Chromium against it (21.9 s). Down for ARC's flip
+          window and up again after it
+        - The Owner dragged, numbered and removed films in both lists' Arrange on the iPhone: "works" (11-30, 12:53 pm
+          CT). Taken down, and the stack started again on its loopback port and answered. The Owner's other phone
+          observations (zoom after sign-in, the sign-in button over the scrollbar, the cards' controls over the
+          poster and their empty space) aren't this work's, by the Owner's word, and went to the inbox
         - The Owner accepts its certificate on the phone, tries both lists, and reports. Take it down afterwards, and
           start the stack again as it was
         - A drag that fails goes to the fallback, on the Owner's decision, and 3.6's measurement and 5.7 run again;

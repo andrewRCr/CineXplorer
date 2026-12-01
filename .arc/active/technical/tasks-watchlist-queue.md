@@ -1195,6 +1195,21 @@ iPhone.
         - Checks on the tree: the whole frontend suite (4,094), lint, type-check; `list-order`, `library`, `sign-in`
           and `phone-width` in Chromium (run `648bae02`)
 
+- [x] **6.4 Arrange shows a move by Enter before it scrolls to the number — R31, R38**
+
+    **Goal:** Arrange's move is back within R38's 200 ms. Measured on 6.2's code, its median read 211 ms: Enter's
+    scroll measured the moved number in the move's own frame, laying out the whole list first. Deferring that a frame
+    read 195 ms in a diagnostic, and the Owner chose it (11-30 7:14 pm CT) over raising the limit.
+
+    - [x] **6.4.a Write the test - should FAIL:** a move by Enter in Arrange changes the order with the list where it
+      was, then scrolls to the number
+        - Failed first: the list had already scrolled 632 px when its films changed order
+    - [x] **6.4.b Scroll a frame after the move, then run the tests - should now PASS**
+        - The reveal measures and scrolls in the next animation frame, if the number is still in the page; 6.2's
+          Enter test waits for the scroll rather than reading it at once
+        - Checks on the tree: the whole frontend suite (4,095), lint, type-check; `list-order`, `library` and
+          `card-layout` in Chromium (run `99c75eec`). R38's count is criterion 15's, in 6.1
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

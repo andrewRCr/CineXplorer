@@ -328,16 +328,53 @@ it.each([
     ]);
     if (reveal) {
       expect(first).toHaveFocus();
-      const field = first.getBoundingClientRect();
-      const view = list.getBoundingClientRect();
-      expect(field.top).toBeGreaterThanOrEqual(view.top);
-      expect(field.bottom).toBeLessThanOrEqual(view.bottom);
+      await waitFor(() => {
+        const field = first.getBoundingClientRect();
+        const view = list.getBoundingClientRect();
+        expect(field.top).toBeGreaterThanOrEqual(view.top);
+        expect(field.bottom).toBeLessThanOrEqual(view.bottom);
+      });
     } else {
       expect(done).toHaveFocus();
       expect(list.scrollTop).toBe(0);
     }
   },
 );
+
+it("shows a move by Enter before scrolling Arrange to its number", async () => {
+  const api = answerLibrary(nextUp, 8);
+  const { dialog, user } = await openArrange(nextUp, 120);
+  const list = within(dialog).getByRole("list");
+  const [firstRow] = within(list).getAllByRole("listitem");
+  if (!firstRow) throw new Error("Missing first film");
+  const first = within(firstRow).getByRole("textbox", place(1, nextUp));
+  first.getBoundingClientRect = () => {
+    const row = firstRow.getBoundingClientRect();
+    return new DOMRect(row.left, row.top + 20, 44, 32);
+  };
+  // Where the list stood when its films first changed order.
+  const scrollAtMove: number[] = [];
+  const observer = new MutationObserver(() => {
+    if (!scrollAtMove.length) scrollAtMove.push(list.scrollTop);
+  });
+  observer.observe(list, { childList: true });
+
+  await user.clear(first);
+  await user.type(first, "8");
+  await user.keyboard("{Enter}");
+
+  await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
+  observer.disconnect();
+  expect(scrollAtMove).toEqual([0]);
+  await waitFor(() => {
+    const field = first.getBoundingClientRect();
+    const view = list.getBoundingClientRect();
+    expect(field.bottom).toBeLessThanOrEqual(view.bottom);
+    expect(field.top).toBeGreaterThanOrEqual(view.top);
+  });
+  expect(first).toHaveFocus();
+  await waitFor(() => expect(api.orderedReads()).toBe(2));
+});
 
 it("keeps Arrange open after one removal and closes it after the last", async () => {
   const api = answerLibrary(nextUp, 2);

@@ -1,10 +1,10 @@
-"""Regenerate the rule-based rows of the tracked blacklist file from TMDB.
+"""regenerate the rule-based rows of the tracked blacklist file from TMDB.
 
-Each rule in `blacklist_rules.RULES` rewrites its own rows; hand picks are left as they are. The
-file is written only when every rule's TMDB queries succeed. Review the diff, then run
+each rule in `blacklist_rules.RULES` rewrites its own rows; hand picks are left as they are. the
+file is written only when every rule's TMDB queries succeed. review the diff, then run
 `sync_blacklist`.
 
-Usage:
+usage:
     python manage.py regenerate_blacklist
     python manage.py regenerate_blacklist --file path/to/blacklist.csv
 """
@@ -33,12 +33,12 @@ from apps.movie.services.data_quality.blacklist_rules import (
 
 
 class Command(BaseCommand):
-    """Query TMDB for each rule and rewrite that rule's rows in the blacklist file."""
+    """query TMDB for each rule and rewrite that rule's rows in the blacklist file"""
 
     help = "Regenerate the rule-based rows of the blacklist file from TMDB"
 
     def add_arguments(self, parser: ArgumentParser) -> None:
-        """Add command-line arguments."""
+        """add command-line arguments"""
         parser.add_argument(
             "--file",
             default=str(BLACKLIST_FILE),
@@ -46,7 +46,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: object, **options: object) -> None:
-        """Fetch every rule, then apply them together and write the file once."""
+        """fetch every rule, then apply them together and write the file once"""
         path = Path(str(options["file"]))
         try:
             entries = read_blacklist(path)

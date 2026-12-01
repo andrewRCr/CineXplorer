@@ -1,9 +1,9 @@
-"""Service factory functions for movie domain.
+"""service factory functions for movie domain.
 
-This module provides factory functions that create service instances with
+this module provides factory functions that create service instances with
 appropriate dependencies injected, following the dependency injection pattern.
 
-Factory functions simplify service instantiation in production code while
+factory functions simplify service instantiation in production code while
 maintaining testability through constructor injection.
 """
 
@@ -17,13 +17,13 @@ from apps.movie.services.people_service import PeopleService
 
 
 def get_movie_service() -> MovieService:
-    """Create a MovieService with default dependencies.
+    """create a MovieService with default dependencies.
 
-    This factory function instantiates the service with a default
+    this factory function instantiates the service with a default
     TMDBApiClient, providing a convenient way to obtain a fully-configured
     service instance for production use.
 
-    For testing, bypass this factory and inject mock dependencies directly
+    for testing, bypass this factory and inject mock dependencies directly
     into the service constructor.
 
     Returns:
@@ -43,18 +43,18 @@ def get_movie_service() -> MovieService:
 
 
 def get_movie_suggestion_service() -> MovieSuggestionService:
-    """Create a suggestions service with a short TMDB connection and read timeout."""
+    """create a suggestions service with a short TMDB connection and read timeout"""
     return MovieSuggestionService(tmdb_client=TMDBApiClient(timeout=3))
 
 
 def get_keyword_service() -> KeywordService:
-    """Create a KeywordService with default dependencies.
+    """create a KeywordService with default dependencies.
 
-    This factory function instantiates the service with a default
+    this factory function instantiates the service with a default
     TMDBApiClient, providing a convenient way to obtain a fully-configured
     service instance for production use.
 
-    For testing, bypass this factory and inject mock dependencies directly
+    for testing, bypass this factory and inject mock dependencies directly
     into the service constructor.
 
     Returns:
@@ -74,13 +74,13 @@ def get_keyword_service() -> KeywordService:
 
 
 def get_people_service() -> PeopleService:
-    """Create a PeopleService with default dependencies.
+    """create a PeopleService with default dependencies.
 
-    This factory function instantiates the service with a default
+    this factory function instantiates the service with a default
     TMDBApiClient, providing a convenient way to obtain a fully-configured
     service instance for production use.
 
-    For testing, bypass this factory and inject mock dependencies directly
+    for testing, bypass this factory and inject mock dependencies directly
     into the service constructor.
 
     Returns:

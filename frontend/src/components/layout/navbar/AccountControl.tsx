@@ -27,6 +27,7 @@ export default function AccountControl() {
         asChild
         color="foreground"
         whiteSpace="nowrap"
+        px={{ base: "2", lg: "0" }}
         _focusVisible={{
           outlineWidth: "2px",
           outlineStyle: "solid",

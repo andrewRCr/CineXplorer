@@ -2,7 +2,7 @@
  * Chakra's own color and shadow names, pointed at theme roles.
  *
  * Chakra's recipes and global styles draw `bg`, `fg`, `border`, the `gray` palette (the default `colorPalette`)
- * and the `xs`–`2xl` shadows wherever a component does not set its own color. Redefining those names makes every
+ * and the `xs`–`2xl` shadows wherever a component does not set its own color. redefining those names makes every
  * such default render a theme role, in every theme and color mode, instead of Chakra's own grays.
  *
  * `border` is the accessible default for interactive edges on the page and on cards; inputs on overlays keep

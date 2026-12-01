@@ -121,7 +121,7 @@ it("switches a rejected stored sign-in to the pitch", async () => {
   setAuthTokens(token());
   server.use(
     http.get(`${apiBaseUrl}/profile/`, () =>
-      HttpResponse.json({ detail: "Unavailable" }, { status: 500 }),
+      HttpResponse.json({ detail: "Forbidden" }, { status: 403 }),
     ),
   );
   render(

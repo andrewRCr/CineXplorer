@@ -1,12 +1,12 @@
 """KeywordService - TMDB keyword integration service.
 
-This service provides keyword-related operations with dependency injection pattern,
+this service provides keyword-related operations with dependency injection pattern,
 encapsulating TMDB API interactions for keyword discovery and search.
 
-Architecture:
-- Constructor injection of TMDBApiClient for testability
-- Methods return Pydantic schemas for type safety
-- Error handling via HttpError for API layer consistency
+architecture:
+- constructor injection of TMDBApiClient for testability
+- methods return Pydantic schemas for type safety
+- error handling via HttpError for API layer consistency.
 """
 
 from __future__ import annotations
@@ -22,12 +22,12 @@ from apps.movie.services.tmdb_api_boundary.response_factories import (
 
 
 class KeywordService(BaseTMDBService):
-    """Service for TMDB keyword operations with dependency injection.
+    """service for TMDB keyword operations with dependency injection.
 
-    This service handles keyword-related TMDB API interactions, providing
+    this service handles keyword-related TMDB API interactions, providing
     methods for discovering popular keywords and searching for keywords by query.
 
-    Inherits from BaseTMDBService for common DI pattern and logging.
+    inherits from BaseTMDBService for common DI pattern and logging.
 
     Example:
         # Production usage with factory
@@ -42,16 +42,16 @@ class KeywordService(BaseTMDBService):
     """
 
     def get_popular_keywords(self, page: int = 1) -> KeywordListResponseSchema:
-        """Retrieve popular keywords from TMDB.
+        """retrieve popular keywords from TMDB
 
         Args:
-            page: Page number for pagination (default: 1)
+            page: page number for pagination (default: 1)
 
         Returns:
             KeywordListResponseSchema with popular keywords
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
 
         Example:
             service = KeywordService()
@@ -67,19 +67,19 @@ class KeywordService(BaseTMDBService):
         return create_paginated_keyword_response_from_tmdb(result)
 
     def search_keywords(self, query: str) -> KeywordListResponseSchema:
-        """Search for keywords by query string.
+        """search for keywords by query string.
 
-        For queries that are empty or less than 2 characters, returns an empty
+        for queries that are empty or less than 2 characters, returns an empty
         response without making an API call (TMDB API requirement).
 
         Args:
-            query: Search query string (minimum 2 characters for API call)
+            query: search query string (minimum 2 characters for API call)
 
         Returns:
             KeywordListResponseSchema with keyword search results
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
 
         Example:
             service = KeywordService()
@@ -92,14 +92,14 @@ class KeywordService(BaseTMDBService):
             result = service.search_keywords("")
             assert result.total_results == 0
         """
-        # Return empty response for invalid queries (TMDB API requirement)
+        # return empty response for invalid queries (TMDB API requirement)
         if not query or len(query.strip()) < 2:
             return KeywordListResponseSchema(page=1, total_pages=0, total_results=0, results=[])
 
         response = self._tmdb_client.get("search/keyword", {"query": query})
         result = self._get_validated_response(response, operation="search_keywords")
 
-        # Ensure we have results key for proper processing
+        # ensure we have results key for proper processing
         if "results" not in result:
             result["results"] = []
 

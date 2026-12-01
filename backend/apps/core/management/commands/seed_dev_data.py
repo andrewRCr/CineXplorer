@@ -1,4 +1,4 @@
-"""Create the development sign-in and sync the tracked movie blacklist."""
+"""create the development sign-in and sync the tracked movie blacklist"""
 
 from datetime import date
 
@@ -15,7 +15,7 @@ FIXTURE_FILMS = ((2000000001, "Library fixture one"), (2000000002, "Library fixt
 
 
 class Command(BaseCommand):
-    """Seed a fresh development database without changing an existing dev account."""
+    """seed a fresh development database without changing an existing dev account"""
 
     help = "Create the development account and sync the tracked blacklist"
 
@@ -36,7 +36,7 @@ class Command(BaseCommand):
                 username="dev", defaults={"email": "dev@example.com"}
             )
             if created:
-                # This fixed credential is documented for development databases only.
+                # this fixed credential is documented for development databases only
                 user.set_password("cinexplorer-dev")
                 user.save(update_fields=["password"])
                 EmailAddress.objects.create(

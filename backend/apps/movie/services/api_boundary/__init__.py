@@ -1,10 +1,10 @@
 """API boundary layer for HTTP parameter handling.
 
-This package handles the transformation of HTTP request parameters into
-service layer data structures. It mirrors tmdb_api_boundary/ which handles
+this package handles the transformation of HTTP request parameters into
+service layer data structures. it mirrors tmdb_api_boundary/ which handles
 the outbound transformation to TMDB API parameters.
 
-Modules:
+modules:
     browse_service_params: BrowseServiceParams model (data contract for browse-family endpoints)
     search_service_params: SearchServiceParams model (data contract for search endpoint)
     param_transformer: HTTP → BrowseServiceParams transformation logic

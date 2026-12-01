@@ -58,6 +58,13 @@ class PermissionDeniedError(DomainError):
     default_detail = "Permission denied"
 
 
+class ServiceUnavailableError(DomainError):
+    """The server temporarily cannot complete the request."""
+
+    status_code = 503
+    default_detail = "Service temporarily unavailable"
+
+
 class UpstreamError(DomainError):
     """An external service failed, was busy or timed out.
 
@@ -88,5 +95,6 @@ __all__ = [
     "InvalidInputError",
     "NotFoundError",
     "PermissionDeniedError",
+    "ServiceUnavailableError",
     "UpstreamError",
 ]

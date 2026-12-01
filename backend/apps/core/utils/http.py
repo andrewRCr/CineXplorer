@@ -1,6 +1,6 @@
 """HTTP utilities for request/response handling.
 
-This module provides helper functions for extracting client information,
+this module provides helper functions for extracting client information,
 building error responses, and other HTTP-related operations used across
 the API layer.
 """
@@ -10,13 +10,13 @@ from django.http import HttpRequest
 
 
 def get_client_info(request: HttpRequest) -> tuple[str, str]:
-    """Extract client IP and user agent from request for logging.
+    """extract client IP and user agent from request for logging
 
     Args:
-        request: The Django HTTP request object
+        request: the Django HTTP request object
 
     Returns:
-        Tuple of (client_ip, user_agent) where unknown values default to 'unknown'
+        tuple of (client_ip, user_agent) where unknown values default to 'unknown'
 
     Example:
         >>> client_ip, user_agent = get_client_info(request)
@@ -32,24 +32,24 @@ def build_error_response(
     *,
     debug_detail: str | None = None,
 ) -> dict[str, object]:
-    """Build standardized error response with optional DEBUG detail.
+    """build standardized error response with optional DEBUG detail.
 
-    Creates a consistent error response structure that includes debug
+    creates a consistent error response structure that includes debug
     information only when DEBUG mode is enabled.
 
     Args:
-        error: The user-facing error message
-        debug_detail: Additional technical detail (only included if DEBUG=True)
+        error: the user-facing error message
+        debug_detail: additional technical detail (only included if DEBUG=True)
 
     Returns:
-        Dictionary with error message and optional debug detail
+        dictionary with error message and optional debug detail
 
     Example:
         >>> response = build_error_response(
         ...     "Token has been revoked", debug_detail="Token blacklisted at 2025-10-20 14:30:00"
         ... )
-        >>> # In production (DEBUG=False): {"error": "Token has been revoked"}
-        >>> # In dev (DEBUG=True): {"error": "...", "detail": "Token blacklisted..."}
+        >>> # in production (DEBUG=False): {"error": "Token has been revoked"}
+        >>> # in dev (DEBUG=True): {"error": "...", "detail": "Token blacklisted..."}
     """
     error_response: dict[str, object] = {"error": error}
     if settings.DEBUG and debug_detail is not None:

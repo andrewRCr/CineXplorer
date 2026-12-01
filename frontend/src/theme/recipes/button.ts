@@ -1,22 +1,22 @@
 import { defineRecipe } from "@chakra-ui/react";
 
 /**
- * Button recipe implementing all codified button patterns
+ * button recipe implementing all codified button patterns
  *
  * 5 finalized variants optimized for cross-theme consistency and semantic clarity:
  *
- * Variants:
- * - solid: Primary action button (12% hover for improved visibility)
- * - secondary: Form pair secondary action (primary text + grey border)
- * - outline: Standalone utility action (grey text + primary hover)
- * - subtle: Low-emphasis button with optional selection state
- * - ghost: Minimal button for tertiary actions
+ * variants:
+ * - solid: primary action button (12% hover for improved visibility)
+ * - secondary: form pair secondary action (primary text + grey border)
+ * - outline: standalone utility action (grey text + primary hover)
+ * - subtle: low-emphasis button with optional selection state
+ * - ghost: minimal button for tertiary actions
  */
 export const buttonRecipe = defineRecipe({
     className: "button",
 
     base: {
-        // Foundation styles shared by all variants
+        // foundation styles shared by all variants
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -34,10 +34,10 @@ export const buttonRecipe = defineRecipe({
     variants: {
         variant: {
             /**
-             * Solid variant: Primary action button
-             * - Primary background with on-primary text
-             * - Hover: primary-hover (12% foreground overlay)
-             * - Active: primary-active (16% foreground overlay)
+             * solid variant: primary action button
+             * - primary background with on-primary text
+             * - hover: primary-hover (12% foreground overlay)
+             * - active: primary-active (16% foreground overlay)
              */
             solid: {
                 _expanded: { bg: "primary-active", color: "on-primary" },
@@ -61,24 +61,24 @@ export const buttonRecipe = defineRecipe({
             },
 
             /**
-             * Secondary variant: Secondary action when paired with primary
-             * - Neutral border (button-outline) with PRIMARY text color
-             * - Hover uses primary/8 background + stronger grey border (NOT primary border)
-             * - Active uses primary/12 background
+             * secondary variant: secondary action when paired with primary
+             * - neutral border (button-outline) with PRIMARY text color
+             * - hover uses primary/8 background + stronger grey border (NOT primary border)
+             * - active uses primary/12 background
              *
-             * Use when button is PAIRED with a primary action (e.g., Save + Cancel forms)
-             * For standalone utility buttons, use 'outline' variant instead
+             * use when button is PAIRED with a primary action (e.g., Save + Cancel forms)
+             * for standalone utility buttons, use 'outline' variant instead
              *
-             * Key difference from 'outline': Primary TEXT creates visual tie to primary button
+             * key difference from 'outline': primary TEXT creates visual tie to primary button
              */
             secondary: {
                 borderWidth: "1px",
                 borderColor: "button-outline",
-                color: "primary", // Primary text creates visual tie to primary button
+                color: "primary", // primary text creates visual tie to primary button
                 bg: "transparent",
                 _hover: {
-                    bg: "primary/8", // Same hover bg as neutral-outline-alt
-                    borderColor: "border-strong-01", // Stronger grey border (NOT primary)
+                    bg: "primary/8", // same hover bg as neutral-outline-alt
+                    borderColor: "border-strong-01", // stronger grey border (NOT primary)
                     _disabled: {
                         bg: "transparent",
                         borderColor: "button-outline",
@@ -97,13 +97,13 @@ export const buttonRecipe = defineRecipe({
             },
 
             /**
-             * Outline variant: Default outline button for standalone utility actions
-             * - Neutral border and text (button-outline, on-button-outline)
-             * - Hover adds primary background (primary/8) and border
-             * - Active increases primary background opacity (primary/12)
+             * outline variant: default outline button for standalone utility actions
+             * - neutral border and text (button-outline, on-button-outline)
+             * - hover adds primary background (primary/8) and border
+             * - active increases primary background opacity (primary/12)
              *
-             * Use for: Standalone utility actions (Back, Cancel, OAuth, filters)
-             * For form pairs: Use 'secondary' variant instead
+             * use for: standalone utility actions (Back, Cancel, OAuth, filters)
+             * for form pairs: use 'secondary' variant instead
              */
             outline: {
                 _expanded: {
@@ -136,11 +136,11 @@ export const buttonRecipe = defineRecipe({
             },
 
             /**
-             * Subtle variant: Low-emphasis button with optional selection state
-             * - Uses button-subtle background (layer-appropriate)
-             * - Hover: secondary-hover (12% foreground overlay)
-             * - Selected state uses button-subtle-selected tokens
-             * - Compound variants handle selection state
+             * subtle variant: low-emphasis button with optional selection state
+             * - uses button-subtle background (layer-appropriate)
+             * - hover: secondary-hover (12% foreground overlay)
+             * - selected state uses button-subtle-selected tokens
+             * - compound variants handle selection state
              */
             subtle: {
                 _expanded: { bg: "secondary-hover", color: "on-button-subtle" },
@@ -161,10 +161,10 @@ export const buttonRecipe = defineRecipe({
             },
 
             /**
-             * Ghost variant: Minimal button for tertiary actions
-             * - No background, only tertiary text
-             * - Hover adds subtle background (8% opacity) and darkens text
-             * - Active darkens text further
+             * ghost variant: minimal button for tertiary actions
+             * - no background, only tertiary text
+             * - hover adds subtle background (8% opacity) and darkens text
+             * - active darkens text further
              */
             ghost: {
                 _expanded: { bg: "transparent", color: "tertiary-active" },
@@ -191,8 +191,8 @@ export const buttonRecipe = defineRecipe({
         },
 
         /**
-         * Selected state for subtle button variant
-         * Used with compound variants to control selection styling
+         * selected state for subtle button variant
+         * used with compound variants to control selection styling
          */
         selected: {
             true: {},
@@ -201,12 +201,12 @@ export const buttonRecipe = defineRecipe({
     },
 
     /**
-     * Compound variants for context-specific styling
+     * compound variants for context-specific styling
      *
-     * Selected subtle button:
-     * - Uses button-subtle-selected background
-     * - Uses on-button-subtle-selected text color
-     * - No hover state change (maintains selected appearance)
+     * selected subtle button:
+     * - uses button-subtle-selected background
+     * - uses on-button-subtle-selected text color
+     * - no hover state change (maintains selected appearance)
      */
     compoundVariants: [
         {

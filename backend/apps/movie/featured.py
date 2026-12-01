@@ -28,7 +28,7 @@ class FeaturedFilm:
     mirrored: bool = False
 
 
-# Add only films approved through artwork and credit review.
+# add only films approved through artwork and credit review
 FEATURED_FILMS = (
     # Casablanca — 1943
     FeaturedFilm(289, backdrop_path="/87wqeMeUeMRLjsE1IWNKJcPlpuC.jpg"),

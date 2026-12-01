@@ -1,13 +1,13 @@
-"""Integration tests for date-constrained movie endpoints.
+"""integration tests for date-constrained movie endpoints.
 
-Tests the thin wrapper pattern for now-playing and upcoming endpoints,
+tests the thin wrapper pattern for now-playing and upcoming endpoints,
 verifying filter support and preset enforcement per ADR-002.
 
-**Test Organization:**
-- Preset Verification: Verify presets are applied correctly (date ranges, release_type)
-- Protected Key Tests: Verify user cannot override protected params
-- Filter Passthrough: Verify non-protected filters work alongside presets
-- Browse Endpoint: Verify browse has full user control (no presets)
+**test organization:**
+- preset verification: verify presets are applied correctly (date ranges, release_type)
+- protected key tests: verify user cannot override protected params
+- filter passthrough: verify non-protected filters work alongside presets
+- browse endpoint: verify browse has full user control (no presets).
 
 """
 
@@ -32,15 +32,15 @@ pytestmark = pytest.mark.django_db
 
 
 # =============================================================================
-# Preset Verification Tests
+# preset verification tests
 # =============================================================================
 
 
 @patch(TMDB_CLIENT_GET)
 def test_now_playing_preset_includes_release_type(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Now-playing preset includes with_release_type for theatrical releases.
+    """now-playing preset includes with_release_type for theatrical releases.
 
-    The now-playing preset should filter for theatrical releases (types 2|3)
+    the now-playing preset should filter for theatrical releases (types 2|3)
     to exclude digital-only premieres and limited releases.
     """
     movies = [
@@ -63,21 +63,21 @@ def test_now_playing_preset_includes_release_type(mock_tmdb_get: Mock, api_clien
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB received with_release_type param
+    # verify TMDB received with_release_type param
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
     assert "with_release_type" in params
-    # Types 2|3 = Theatrical + Theatrical (limited)
+    # types 2|3 = Theatrical + Theatrical (limited)
     assert params["with_release_type"] == "2|3"
 
 
 @patch(TMDB_CLIENT_GET)
 def test_upcoming_preset_includes_release_type(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Upcoming preset includes with_release_type for theatrical releases.
+    """upcoming preset includes with_release_type for theatrical releases.
 
-    The upcoming preset should filter for theatrical releases (types 2|3)
+    the upcoming preset should filter for theatrical releases (types 2|3)
     to exclude digital-only premieres and limited releases.
     """
     movies = [
@@ -100,13 +100,13 @@ def test_upcoming_preset_includes_release_type(mock_tmdb_get: Mock, api_client: 
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB received with_release_type param
+    # verify TMDB received with_release_type param
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
     assert "with_release_type" in params
-    # Types 2|3 = Theatrical + Theatrical (limited)
+    # types 2|3 = Theatrical + Theatrical (limited)
     assert params["with_release_type"] == "2|3"
 
 
@@ -116,11 +116,11 @@ def test_now_playing_preset_date_range_correct(
     api_client: Client,
     expected_date_ranges: dict[str, tuple[date, date]],
 ) -> None:
-    """Now-playing preset uses correct date range (today-30 to today+5).
+    """now-playing preset uses correct date range (today-30 to today+5).
 
-    Date range captures movies currently in theaters:
-    - Start: 30 days ago (recent releases still showing)
-    - End: 5 days in future (accounts for timezone and early screenings)
+    date range captures movies currently in theaters:
+    - start: 30 days ago (recent releases still showing)
+    - end: 5 days in future (accounts for timezone and early screenings).
     """
     movies = [
         create_tmdb_movie(
@@ -142,10 +142,10 @@ def test_now_playing_preset_date_range_correct(
 
     assert response.status_code == HTTPStatus.OK
 
-    # Get expected date range from centralized fixture
+    # get expected date range from centralized fixture
     expected_min, expected_max = expected_date_ranges["now-playing"]
 
-    # Verify TMDB received correct date range
+    # verify TMDB received correct date range
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -160,11 +160,11 @@ def test_upcoming_preset_date_range_correct(
     api_client: Client,
     expected_date_ranges: dict[str, tuple[date, date]],
 ) -> None:
-    """Upcoming preset uses correct date range (today+5 to today+65).
+    """upcoming preset uses correct date range (today+5 to today+65).
 
-    Date range captures upcoming theatrical releases:
-    - Start: 5 days from now (where now-playing ends)
-    - End: 65 days from now (captures ~2 months of upcoming releases)
+    date range captures upcoming theatrical releases:
+    - start: 5 days from now (where now-playing ends)
+    - end: 65 days from now (captures ~2 months of upcoming releases).
     """
     movies = [
         create_tmdb_movie(
@@ -186,10 +186,10 @@ def test_upcoming_preset_date_range_correct(
 
     assert response.status_code == HTTPStatus.OK
 
-    # Get expected date range from centralized fixture
+    # get expected date range from centralized fixture
     expected_min, expected_max = expected_date_ranges["upcoming"]
 
-    # Verify TMDB received correct date range
+    # verify TMDB received correct date range
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -199,7 +199,7 @@ def test_upcoming_preset_date_range_correct(
 
 
 # =============================================================================
-# Protected Key Tests
+# protected key tests
 # =============================================================================
 
 
@@ -207,9 +207,9 @@ def test_upcoming_preset_date_range_correct(
 def test_now_playing_release_type_cannot_be_overridden(
     mock_tmdb_get: Mock, api_client: Client
 ) -> None:
-    """Protected key: user cannot override with_release_type on now-playing.
+    """protected key: user cannot override with_release_type on now-playing.
 
-    Even if user provides with_release_type in query params, the preset
+    even if user provides with_release_type in query params, the preset
     value should be used instead.
     """
     movies = [
@@ -228,17 +228,17 @@ def test_now_playing_release_type_cannot_be_overridden(
         total_results=1,
     )
 
-    # Try to override with_release_type (should be ignored)
+    # try to override with_release_type (should be ignored)
     response = api_client.get("/api/movies/now-playing?page=1&with_release_type=1")
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB received preset value, NOT user value
+    # verify TMDB received preset value, NOT user value
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
-    # Should be preset "2|3", not user-provided "1"
+    # should be preset "2|3", not user-provided "1"
     assert params["with_release_type"] == "2|3"
 
 
@@ -246,9 +246,9 @@ def test_now_playing_release_type_cannot_be_overridden(
 def test_upcoming_release_type_cannot_be_overridden(
     mock_tmdb_get: Mock, api_client: Client
 ) -> None:
-    """Protected key: user cannot override with_release_type on upcoming.
+    """protected key: user cannot override with_release_type on upcoming.
 
-    Even if user provides with_release_type in query params, the preset
+    even if user provides with_release_type in query params, the preset
     value should be used instead.
     """
     movies = [
@@ -267,17 +267,17 @@ def test_upcoming_release_type_cannot_be_overridden(
         total_results=1,
     )
 
-    # Try to override with_release_type (should be ignored)
+    # try to override with_release_type (should be ignored)
     response = api_client.get("/api/movies/upcoming?page=1&with_release_type=4")
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB received preset value, NOT user value
+    # verify TMDB received preset value, NOT user value
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
-    # Should be preset "2|3", not user-provided "4"
+    # should be preset "2|3", not user-provided "4"
     assert params["with_release_type"] == "2|3"
 
 
@@ -285,7 +285,7 @@ def test_upcoming_release_type_cannot_be_overridden(
 def test_now_playing_date_preset_cannot_be_overridden(
     mock_tmdb_get: Mock, api_client: Client
 ) -> None:
-    """Protected key: user cannot override date range on now-playing."""
+    """protected key: user cannot override date range on now-playing"""
     movies = [
         create_tmdb_movie(
             tmdb_id=800,
@@ -302,23 +302,23 @@ def test_now_playing_date_preset_cannot_be_overridden(
         total_results=1,
     )
 
-    # Try to override date range (should be ignored)
+    # try to override date range (should be ignored)
     response = api_client.get(
         "/api/movies/now-playing?page=1&release_date_gte=2020-01-01&release_date_lte=2020-12-31"
     )
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB was called with preset dates, NOT user-provided dates
+    # verify TMDB was called with preset dates, NOT user-provided dates
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
-    # The preset dates should be recent (today - 30 days to today + 5 days)
+    # the preset dates should be recent (today - 30 days to today + 5 days)
     # NOT the 2020 dates the user tried to provide
     assert "primary_release_date.gte" in params
     assert "primary_release_date.lte" in params
-    # Verify dates are NOT 2020 (protected keys worked)
+    # verify dates are NOT 2020 (protected keys worked)
     assert not params["primary_release_date.gte"].startswith("2020")
     assert not params["primary_release_date.lte"].startswith("2020")
 
@@ -327,7 +327,7 @@ def test_now_playing_date_preset_cannot_be_overridden(
 def test_upcoming_date_preset_cannot_be_overridden(
     mock_tmdb_get: Mock, api_client: Client
 ) -> None:
-    """Protected key: user cannot override date range on upcoming."""
+    """protected key: user cannot override date range on upcoming"""
     movies = [
         create_tmdb_movie(
             tmdb_id=900,
@@ -344,35 +344,35 @@ def test_upcoming_date_preset_cannot_be_overridden(
         total_results=1,
     )
 
-    # Try to override date range (should be ignored)
+    # try to override date range (should be ignored)
     response = api_client.get(
         "/api/movies/upcoming?page=1&release_date_gte=2020-01-01&release_date_lte=2020-12-31"
     )
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB was called with preset dates, NOT user-provided dates
+    # verify TMDB was called with preset dates, NOT user-provided dates
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
-    # The preset dates should be future (today + 5 days to today + 65 days)
+    # the preset dates should be future (today + 5 days to today + 65 days)
     # NOT the 2020 dates the user tried to provide
     assert "primary_release_date.gte" in params
     assert "primary_release_date.lte" in params
-    # Verify dates are NOT 2020 (protected keys worked)
+    # verify dates are NOT 2020 (protected keys worked)
     assert not params["primary_release_date.gte"].startswith("2020")
     assert not params["primary_release_date.lte"].startswith("2020")
 
 
 # =============================================================================
-# Filter Passthrough Tests
+# filter passthrough tests
 # =============================================================================
 
 
 @patch(TMDB_CLIENT_GET)
 def test_now_playing_accepts_genre_filter(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Now-playing endpoint accepts genre filter alongside presets."""
+    """now-playing endpoint accepts genre filter alongside presets"""
     movies = [
         create_tmdb_movie(
             tmdb_id=550,
@@ -404,19 +404,19 @@ def test_now_playing_accepts_genre_filter(mock_tmdb_get: Mock, api_client: Clien
     data = response.json()
     assert len(data["results"]) == 2
 
-    # Verify TMDB received genre filter AND preset params
+    # verify TMDB received genre filter AND preset params
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
     assert params["with_genres"] == "28"
-    assert "primary_release_date.gte" in params  # Preset still applied
-    assert "with_release_type" in params  # Preset still applied
+    assert "primary_release_date.gte" in params  # preset still applied
+    assert "with_release_type" in params  # preset still applied
 
 
 @patch(TMDB_CLIENT_GET)
 def test_upcoming_accepts_rating_filter(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Upcoming endpoint accepts rating filter alongside presets."""
+    """upcoming endpoint accepts rating filter alongside presets"""
     movies = [
         create_tmdb_movie(
             tmdb_id=600,
@@ -446,24 +446,24 @@ def test_upcoming_accepts_rating_filter(mock_tmdb_get: Mock, api_client: Client)
     data = response.json()
     assert len(data["results"]) == 2
 
-    # Verify TMDB received rating filter AND preset params
+    # verify TMDB received rating filter AND preset params
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
     assert params["vote_average.gte"] == 7.5
-    assert "primary_release_date.gte" in params  # Preset still applied
-    assert "with_release_type" in params  # Preset still applied
+    assert "primary_release_date.gte" in params  # preset still applied
+    assert "with_release_type" in params  # preset still applied
 
 
 # =============================================================================
-# Browse Endpoint Tests
+# browse endpoint tests
 # =============================================================================
 
 
 @patch(TMDB_CLIENT_GET)
 def test_browse_accepts_all_filters(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Browse endpoint accepts all filter types (no presets)."""
+    """browse endpoint accepts all filter types (no presets)"""
     movies = [
         create_tmdb_movie(
             tmdb_id=700,
@@ -488,7 +488,7 @@ def test_browse_accepts_all_filters(mock_tmdb_get: Mock, api_client: Client) -> 
     assert len(data["results"]) == 1
     assert data["results"][0]["title"] == "Classic Movie"
 
-    # Verify TMDB received all filter params
+    # verify TMDB received all filter params
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -499,7 +499,7 @@ def test_browse_accepts_all_filters(mock_tmdb_get: Mock, api_client: Client) -> 
 
 @patch(TMDB_CLIENT_GET)
 def test_browse_allows_full_date_control(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Browse endpoint: user has full control over date filters (no presets)."""
+    """browse endpoint: user has full control over date filters (no presets)"""
     movies = [
         create_tmdb_movie(
             tmdb_id=1000,
@@ -517,18 +517,18 @@ def test_browse_allows_full_date_control(mock_tmdb_get: Mock, api_client: Client
         total_results=1,
     )
 
-    # User provides date range - should be respected (no presets)
+    # user provides date range - should be respected (no presets)
     response = api_client.get(
         "/api/movies/browse?page=1&release_date_gte=2020-01-01&release_date_lte=2020-12-31"
     )
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify TMDB was called with USER-PROVIDED dates
+    # verify TMDB was called with USER-PROVIDED dates
     assert mock_tmdb_get.call_count >= 1
     call_args = mock_tmdb_get.call_args_list[0]
     params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
-    # Browse has no protected keys, so user dates should be used
+    # browse has no protected keys, so user dates should be used
     assert params["primary_release_date.gte"] == "2020-01-01"
     assert params["primary_release_date.lte"] == "2020-12-31"

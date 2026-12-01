@@ -1,8 +1,8 @@
-# A linked worktree's test or browsable stack, beside the main checkout's stack.
-# Test mode starts dev-db, redis and the HTTPS backend without publishing any ports.
-# The browser profile adds the frontend and Caddy, publishing only the worktree's loopback port.
+# a linked worktree's test or browsable stack, beside the main checkout's stack.
+# test mode starts dev-db, redis and the HTTPS backend without publishing any ports.
+# the browser profile adds the frontend and Caddy, publishing only the worktree's loopback port.
 #
-# From the checkout's root, after node scripts/worktree.mjs provision:
+# from the checkout's root, after node scripts/worktree.mjs provision:
 #   docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.worktree.yml \
 #     up -d dev-db redis backend
 #   docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.worktree.yml \
@@ -11,8 +11,8 @@
 #   docker compose -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.worktree.yml \
 #     --profile browser down  # keeps volumes; down -v deletes the database and Redis volumes
 #
-# Required project, port and key values keep a worktree's resources and tokens apart.
-# Runtime memory limits are inherited from docker-compose.yml.
+# required project, port and key values keep a worktree's resources and tokens apart.
+# runtime memory limits are inherited from docker-compose.yml.
 
 name: ${COMPOSE_PROJECT_NAME:?set COMPOSE_PROJECT_NAME in infrastructure/.env}
 

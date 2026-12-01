@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare a fresh Ubuntu 24.04 server. Run as root, or with sudo as deploy.
+# prepare a fresh Ubuntu 24.04 server. run as root, or with sudo as deploy.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export LC_ALL=C
@@ -17,7 +17,7 @@ unchanged() { printf 'UNCHANGED: %s\n' "$*"; }
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
-# Read desired contents from stdin; preserve timestamps when contents and metadata match.
+# read desired contents from stdin; preserve timestamps when contents and metadata match
 write_file() {
     local path=$1 mode=$2 owner=${3:-root} group=${4:-root}
     last_file_changed=false
@@ -405,7 +405,7 @@ else
     changed 'swap active'
 fi
 
-# Ubuntu includes these files first and uses the first value for each SSH keyword.
+# Ubuntu includes these files first and uses the first value for each SSH keyword
 ssh_file=/etc/ssh/sshd_config.d/00-cinexplorer.conf
 ensure_dir /etc/ssh/sshd_config.d 755
 cat > "$scratch/ssh-desired" <<'SSH'
@@ -439,8 +439,8 @@ else
     unchanged 'SSH configuration; root password unchanged for provider console'
 fi
 
-# Refuse to silently preserve extra firewall rules on a previously customized host.
-# No reset: existing SSH connections must remain usable while configuring access.
+# refuse to silently preserve extra firewall rules on a previously customized host.
+# no reset: existing SSH connections must remain usable while configuring access.
 ufw show added > "$scratch/ufw-added"
 if grep '^ufw ' "$scratch/ufw-added" | grep -Ev '^ufw allow (22/tcp|80/tcp|443/tcp|443/udp)$'; then
     fail 'Unexpected UFW rules; use a fresh server or reconcile them before retrying.'

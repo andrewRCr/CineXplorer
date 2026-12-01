@@ -1,4 +1,4 @@
-"""The hero focus is a paired, bounded percentage value."""
+"""the hero focus is a paired, bounded percentage value"""
 
 import pytest
 from pydantic import ValidationError

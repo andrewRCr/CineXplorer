@@ -1,4 +1,4 @@
-"""The deploy entry point enforces CI authority and survives its follower's session."""
+"""the deploy entry point enforces CI authority and survives its follower's session"""
 
 from __future__ import annotations
 

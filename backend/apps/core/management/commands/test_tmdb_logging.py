@@ -1,6 +1,6 @@
 """Django management command to test TMDB API logging functionality.
 
-This command exercises various TMDB API operations to verify that logging
+this command exercises various TMDB API operations to verify that logging
 is working correctly and producing expected output.
 """
 
@@ -41,7 +41,7 @@ class Command(BaseCommand):
         operations: str = cast(str, options.get("operations", "all"))
         delay: float = cast(float, options.get("delay", 0.5))
 
-        # Test operations mapping
+        # test operations mapping
         test_operations = {
             "discover": self.test_discover_movies,
             "search": self.test_search_movies,
@@ -82,7 +82,7 @@ class Command(BaseCommand):
         self.stdout.write("  - backend/logs/django.log")
 
     def test_discover_movies(self) -> None:
-        """Test discover movies API call."""
+        """test discover movies API call"""
         self.stdout.write("  📊 Discover popular movies...")
         try:
             params = BrowseServiceParams(sort_by="popularity.desc")
@@ -92,7 +92,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  ❌ Error: {type(e).__name__}")
 
     def test_search_movies(self) -> None:
-        """Test search movies API call."""
+        """test search movies API call"""
         self.stdout.write("  🔍 Searching for 'Inception'...")
         try:
             params = SearchServiceParams(query="Inception")
@@ -102,7 +102,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  ❌ Error: {type(e).__name__}")
 
     def test_movie_details(self) -> None:
-        """Test movie details API call."""
+        """test movie details API call"""
         self.stdout.write("  📄 Getting details for movie ID 27205 (Inception)...")
         try:
             result = self.movie_service.get_movie_by_id(27205)
@@ -113,7 +113,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  ❌ Error: {type(e).__name__}")
 
     def test_popular_movies(self) -> None:
-        """Test popular movies API call."""
+        """test popular movies API call"""
         self.stdout.write("  🌟 Getting popular movies...")
         try:
             params = BrowseServiceParams(sort_by="popularity.desc")
@@ -123,7 +123,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  ❌ Error: {type(e).__name__}")
 
     def test_now_playing(self) -> None:
-        """Test now playing movies API call."""
+        """test now playing movies API call"""
         self.stdout.write("  🎪 Getting now playing movies...")
         try:
             result = self.movie_service.get_now_playing_movies(page=1)
@@ -132,7 +132,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  ❌ Error: {type(e).__name__}")
 
     def test_upcoming_movies(self) -> None:
-        """Test upcoming movies API call."""
+        """test upcoming movies API call"""
         self.stdout.write("  🔮 Getting upcoming movies...")
         try:
             result = self.movie_service.get_upcoming_movies(page=1)

@@ -1,4 +1,4 @@
-"""Browse pagination ends at the last page TMDB serves."""
+"""browse pagination ends at the last page TMDB serves"""
 
 from collections.abc import Iterator
 from unittest.mock import patch

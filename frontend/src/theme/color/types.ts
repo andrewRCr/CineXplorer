@@ -1,30 +1,30 @@
 /**
- * Unified Theme Adapter - Type Definitions
+ * unified theme adapter - type definitions
  *
- * Defines the UnifiedTheme interface that provides consistent cross-theme vocabulary
- * for CineXplorer's component layer. This adapter layer sits between official design
+ * defines the UnifiedTheme interface that provides consistent cross-theme vocabulary
+ * for CineXplorer's component layer. this adapter layer sits between official design
  * system tokens (GitHub Primer, IBM Carbon, GitLab Pajamas, Material Design 3),
  * CineXplorer's own Marquee palette, and application components.
  *
  * **ARCHITECTURAL DECISION (ADR-005):**
- * This interface uses CANONICAL token names only. Semantic aliases like "card",
+ * this interface uses CANONICAL token names only. semantic aliases like "card",
  * "surface-elevated", and "surface-highest" are documentation concepts, NOT tokens
- * that components can use. This enforces consistent vocabulary across all themes.
+ * that components can use. this enforces consistent vocabulary across all themes.
  *
  * **TOKEN NAMING:**
- * - All tokens use flat kebab-case structure (e.g., "layer-01", "border-strong-02")
- * - Components reference tokens directly: `bg="layer-01"` (not `bg="card"`)
+ * - all tokens use flat kebab-case structure (e.g., "layer-01", "border-strong-02")
+ * - components reference tokens directly: `bg="layer-01"` (not `bg="card"`)
  * - TypeScript enforces canonical names - non-canonical names produce compile errors
  *
  * **TOKEN CATEGORIES:**
- * 1. **Official Mappings**: Direct mappings from design system tokens
- * 2. **Derived Tokens**: Unofficial tokens generated for cross-theme consistency
- * 3. **CineXplorer Extensions**: App-specific tokens (ratings, custom semantic colors)
+ * 1. **official mappings**: direct mappings from design system tokens
+ * 2. **derived tokens**: unofficial tokens generated for cross-theme consistency
+ * 3. **CineXplorer extensions**: app-specific tokens (ratings, custom semantic colors)
  *
  */
 
 /**
- * Unified theme interface providing ~40 consistent tokens across all design systems.
+ * unified theme interface providing ~40 consistent tokens across all design systems
  *
  * **USAGE IN COMPONENTS:**
  * ```tsx
@@ -37,46 +37,46 @@
  * <Box bg="surface-elevated">  // TypeScript error
  * ```
  *
- * **SEMANTIC MEANINGS (Documentation Only):**
- * - `layer-01`: Card surfaces, first elevation level
- * - `layer-02`: Elevated surfaces, modals
- * - `layer-03`: Highest elevation, dropdowns over modals
- * - `popover`: Overlay surfaces (tooltips, popovers) - uses layer-02 or layer-03 depending on context
+ * **SEMANTIC MEANINGS (documentation only):**
+ * - `layer-01`: card surfaces, first elevation level
+ * - `layer-02`: elevated surfaces, modals
+ * - `layer-03`: highest elevation, dropdowns over modals
+ * - `popover`: overlay surfaces (tooltips, popovers) - uses layer-02 or layer-03 depending on context
  */
 export interface UnifiedTheme {
     // ===================================================================
-    // CORE STRUCTURE TOKENS (Base Surfaces)
+    // CORE STRUCTURE TOKENS (base surfaces)
     // ===================================================================
 
     /**
-     * Default page background color (base canvas).
-     * Lowest elevation level in the visual hierarchy.
+     * default page background color (base canvas).
+     * lowest elevation level in the visual hierarchy.
      *
-     * **Usage:** Body backgrounds, main page containers
+     * **usage:** body backgrounds, main page containers
      */
     background: string;
 
     /**
-     * Default text color on background surfaces.
+     * default text color on background surfaces
      *
-     * **Usage:** Primary text, body copy, main headings
+     * **usage:** primary text, body copy, main headings
      */
     foreground: string;
 
     /**
-     * First elevation level (card surfaces).
+     * first elevation level (card surfaces).
      *
-     * **Semantic meaning:** Card containers, content panels, first elevated surface.
-     * This replaces the old `card` token - components should use `layer-01` directly.
+     * **semantic meaning:** card containers, content panels, first elevated surface.
+     * this replaces the old `card` token - components should use `layer-01` directly.
      *
-     * **Usage:**
-     * - Movie cards, content cards
-     * - Panel backgrounds
-     * - First-level elevated containers
+     * **usage:**
+     * - movie cards, content cards
+     * - panel backgrounds
+     * - first-level elevated containers
      *
-     * **Text color:** Use `foreground` for text on layer-01 surfaces
+     * **text color:** use `foreground` for text on layer-01 surfaces
      *
-     * **Design system sources:**
+     * **design system sources:**
      * - GitHub Primer: bgColor-muted (with shadow for differentiation)
      * - IBM Carbon: layer-01
      * - GitLab Pajamas: background.color.section (neutral-50)
@@ -84,19 +84,19 @@ export interface UnifiedTheme {
     "layer-01": string;
 
     /**
-     * Second elevation level (elevated surfaces, modals).
+     * second elevation level (elevated surfaces, modals).
      *
-     * **Semantic meaning:** Modals, dialogs, elevated panels.
-     * This replaces the old `surface-elevated` token.
+     * **semantic meaning:** modals, dialogs, elevated panels.
+     * this replaces the old `surface-elevated` token.
      *
-     * **Usage:**
-     * - Modal dialogs
-     * - Elevated panels over cards
-     * - Feature highlights
+     * **usage:**
+     * - modal dialogs
+     * - elevated panels over cards
+     * - feature highlights
      *
-     * **Text color:** Use `foreground` for text on layer-02 surfaces
+     * **text color:** use `foreground` for text on layer-02 surfaces
      *
-     * **Design system sources:**
+     * **design system sources:**
      * - GitHub Primer: bgColor-default (with shadow-lg for elevation)
      * - IBM Carbon: layer-02
      * - GitLab Pajamas: background.color.default (with shadow)
@@ -104,45 +104,45 @@ export interface UnifiedTheme {
     "layer-02": string;
 
     /**
-     * Third elevation level (highest elevation - dropdowns over modals).
+     * third elevation level (highest elevation - dropdowns over modals).
      *
-     * **Semantic meaning:** Dropdowns appearing over modals, highest z-index surfaces.
+     * **semantic meaning:** dropdowns appearing over modals, highest z-index surfaces.
      *
-     * **Usage:**
-     * - Dropdown menus over modal dialogs
-     * - Tooltips over elevated surfaces
-     * - Context menus in complex UIs
+     * **usage:**
+     * - dropdown menus over modal dialogs
+     * - tooltips over elevated surfaces
+     * - context menus in complex UIs
      *
-     * **Text color:** Use `foreground` for text on layer-03 surfaces
+     * **text color:** use `foreground` for text on layer-03 surfaces
      *
-     * **Design system sources:**
-     * - GitHub Primer: Derived from bgColor-default (with shadow-lg)
+     * **design system sources:**
+     * - GitHub Primer: derived from bgColor-default (with shadow-lg)
      * - IBM Carbon: layer-03 (official token)
-     * - GitLab Pajamas: Derived from background.color.default (with shadow-lg)
+     * - GitLab Pajamas: derived from background.color.default (with shadow-lg)
      */
     "layer-03": string;
 
     /**
-     * Overlay surfaces (tooltips, popovers, dropdowns).
+     * overlay surfaces (tooltips, popovers, dropdowns).
      *
-     * **Mapping:** Typically maps to layer-02 or layer-03 depending on elevation context.
-     * Popovers over base content use layer-02; popovers over modals use layer-03.
+     * **mapping:** typically maps to layer-02 or layer-03 depending on elevation context.
+     * popovers over base content use layer-02; popovers over modals use layer-03.
      *
-     * **Usage:** Tooltips, dropdown menus, popovers, context menus
-     * **Text color:** Use `on-popover`
+     * **usage:** tooltips, dropdown menus, popovers, context menus
+     * **text color:** use `on-popover`
      */
     popover: string;
 
     /**
-     * Text color on popover backgrounds (ADR-011 canonical naming).
+     * text color on popover backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text in tooltips, dropdown menus, popovers
-     * - Any content overlaid on `popover` background
+     * **usage:**
+     * - text in tooltips, dropdown menus, popovers
+     * - any content overlaid on `popover` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Tooltip>
      *   <Tooltip.Content bg="popover">
@@ -156,53 +156,53 @@ export interface UnifiedTheme {
     "on-popover": string;
 
     // ===================================================================
-    // BORDER HIERARCHY (Per-Layer Border System)
+    // BORDER HIERARCHY (per-layer border system)
     // ===================================================================
-    // Inspired by IBM Carbon's per-layer border strategy, extended to all themes
-    // for consistent visibility across elevation levels.
+    // inspired by IBM Carbon's per-layer border strategy, extended to all themes
+    // for consistent visibility across elevation levels
 
     /**
-     * Subtle border on background or layer-01 surfaces.
+     * subtle border on background or layer-01 surfaces
      *
-     * **Contrast:** May not meet WCAG 3:1 (design system intentional choice)
-     * **Usage:** Aesthetic borders, non-critical dividers on base/card surfaces
-     * **Fallback:** Use border-strong-01 for accessibility-critical contexts
+     * **contrast:** may not meet WCAG 3:1 (design system intentional choice)
+     * **usage:** aesthetic borders, non-critical dividers on base/card surfaces
+     * **fallback:** use border-strong-01 for accessibility-critical contexts
      *
-     * **Design system sources:**
+     * **design system sources:**
      * - GitHub Primer: borderColor-default (#d1d9e0 light, #3d444d dark)
      * - IBM Carbon: border-subtle-00 (#e0e0e0 light, #393939 dark)
-     * - GitLab Pajamas: Derived from neutral-100 light, neutral-700 dark
+     * - GitLab Pajamas: derived from neutral-100 light, neutral-700 dark
      */
     "border-subtle-00": string;
 
     /**
-     * Subtle border on layer-01 surfaces.
+     * subtle border on layer-01 surfaces
      *
-     * **Purpose:** Decorative borders for cards and panels on layer-01
-     * **Usage:** Separators, dividers within cards on layer-01
-     * **Note:** Derived as midpoint between subtle-00 and subtle-02
+     * **purpose:** decorative borders for cards and panels on layer-01
+     * **usage:** separators, dividers within cards on layer-01
+     * **note:** derived as midpoint between subtle-00 and subtle-02
      */
     "border-subtle-01": string;
 
     /**
-     * Subtle border on layer-02 surfaces.
+     * subtle border on layer-02 surfaces
      *
-     * **Purpose:** Maintains consistent subtle aesthetic on elevated surfaces
-     * **Usage:** Dividers within modals, panel separators on layer-02
-     * **Note:** Carbon provides this officially; derived for Primer/Pajamas
+     * **purpose:** maintains consistent subtle aesthetic on elevated surfaces
+     * **usage:** dividers within modals, panel separators on layer-02
+     * **note:** Carbon provides this officially; derived for Primer/Pajamas
      */
     "border-subtle-02": string;
 
     /**
-     * Accessible border for background/layer-01 surfaces.
+     * accessible border for background/layer-01 surfaces
      *
-     * **Contrast:** Meets WCAG 3:1 minimum for non-text elements
-     * **Usage:**
-     * - Accessibility-critical borders
-     * - Card outlines, button borders
-     * - Default border choice for interactive elements
+     * **contrast:** meets WCAG 3:1 minimum for non-text elements
+     * **usage:**
+     * - accessibility-critical borders
+     * - card outlines, button borders
+     * - default border choice for interactive elements
      *
-     * **Design system sources:**
+     * **design system sources:**
      * - GitHub Primer: borderColor-emphasis (#818b98 light, #656c76 dark)
      * - IBM Carbon: border-strong-01 (#8d8d8d light, #6f6f6f dark)
      * - GitLab Pajamas: neutral-300 light, neutral-600 dark
@@ -210,50 +210,50 @@ export interface UnifiedTheme {
     "border-strong-01": string;
 
     /**
-     * Accessible border for layer-02 surfaces.
+     * accessible border for layer-02 surfaces
      *
-     * **Purpose:** Ensures border visibility on elevated surfaces (modals)
-     * **Usage:** Modal borders, panel outlines on layer-02
-     * **Contrast:** Higher contrast than border-strong-01 for layer-02 backgrounds
+     * **purpose:** ensures border visibility on elevated surfaces (modals)
+     * **usage:** modal borders, panel outlines on layer-02
+     * **contrast:** higher contrast than border-strong-01 for layer-02 backgrounds
      */
     "border-strong-02": string;
 
     /**
-     * Accessible border for layer-03 surfaces.
+     * accessible border for layer-03 surfaces
      *
-     * **Purpose:** Ensures border visibility on highest elevation surfaces
-     * **Usage:** Dropdown borders over modals, tooltip borders on layer-03
-     * **Contrast:** Highest contrast for layer-03 backgrounds
+     * **purpose:** ensures border visibility on highest elevation surfaces
+     * **usage:** dropdown borders over modals, tooltip borders on layer-03
+     * **contrast:** highest contrast for layer-03 backgrounds
      */
     "border-strong-03": string;
 
     // ===================================================================
-    // SHADOW SYSTEM (Elevation Differentiation)
+    // SHADOW SYSTEM (elevation differentiation)
     // ===================================================================
-    // Provides visual depth cues across all themes. Official for Primer/Pajamas,
+    // provides visual depth cues across all themes. official for Primer/Pajamas,
     // optional/minimal for Carbon (which prefers layer color changes).
 
     /**
-     * Small shadow for subtle elevation (cards).
+     * small shadow for subtle elevation (cards)
      *
-     * **Usage:** Card containers, subtle hover states
-     * **Value example:** "0 1px 2px rgba(0, 0, 0, 0.12)"
+     * **usage:** card containers, subtle hover states
+     * **value example:** "0 1px 2px rgba(0, 0, 0, 0.12)"
      */
     "shadow-sm": string;
 
     /**
-     * Medium shadow for moderate elevation (popovers, dropdowns).
+     * medium shadow for moderate elevation (popovers, dropdowns)
      *
-     * **Usage:** Dropdown menus, popovers, tooltips
-     * **Value example:** "0 3px 6px rgba(0, 0, 0, 0.15)"
+     * **usage:** dropdown menus, popovers, tooltips
+     * **value example:** "0 3px 6px rgba(0, 0, 0, 0.15)"
      */
     "shadow-md": string;
 
     /**
-     * Large shadow for high elevation (modals).
+     * large shadow for high elevation (modals)
      *
-     * **Usage:** Modal dialogs, overlays, drawer panels
-     * **Value example:** "0 8px 24px rgba(0, 0, 0, 0.2)"
+     * **usage:** modal dialogs, overlays, drawer panels
+     * **value example:** "0 8px 24px rgba(0, 0, 0, 0.2)"
      */
     "shadow-lg": string;
 
@@ -262,109 +262,109 @@ export interface UnifiedTheme {
     // ===================================================================
 
     /**
-     * Modal/dialog backdrop overlay.
+     * modal/dialog backdrop overlay
      *
-     * **Usage:** Semi-transparent overlay behind modals, dialogs, drawers
-     * **Value:** rgba with ~70% opacity black for consistent darkening
-     * **Note:** Same value for light and dark modes (overlay dims content equally)
+     * **usage:** semi-transparent overlay behind modals, dialogs, drawers
+     * **value:** rgba with ~70% opacity black for consistent darkening
+     * **note:** same value for light and dark modes (overlay dims content equally)
      */
     backdrop: string;
 
     // ===================================================================
-    // INTERACTION STATES (Per-Layer Interactive Feedback)
+    // INTERACTION STATES (per-layer interactive feedback)
     // ===================================================================
-    // Provides hover, selected, and active states that adapt to layer context.
+    // provides hover, selected, and active states that adapt to layer context
 
     /**
-     * Hover state background for layer-01 surfaces.
+     * hover state background for layer-01 surfaces
      *
-     * **Usage:** Card hover effects, interactive list items on layer-01
-     * **Implementation:** Typically slight darkening/lightening of layer-01
+     * **usage:** card hover effects, interactive list items on layer-01
+     * **implementation:** typically slight darkening/lightening of layer-01
      */
     "layer-hover-01": string;
 
     /**
-     * Hover state background for layer-02 surfaces.
+     * hover state background for layer-02 surfaces
      *
-     * **Usage:** Interactive elements within modals, hover on layer-02
+     * **usage:** interactive elements within modals, hover on layer-02
      */
     "layer-hover-02": string;
 
     /**
-     * Selected state background for layer-01 surfaces.
+     * selected state background for layer-01 surfaces
      *
-     * **Usage:** Selected list items, active navigation items on layer-01
-     * **Note:** More pronounced than hover, indicates current selection
+     * **usage:** selected list items, active navigation items on layer-01
+     * **note:** more pronounced than hover, indicates current selection
      */
     "layer-selected-01": string;
 
     /**
-     * Selected state background for layer-02 surfaces.
+     * selected state background for layer-02 surfaces
      *
-     * **Usage:** Selected items within modals, active tabs on layer-02
+     * **usage:** selected items within modals, active tabs on layer-02
      */
     "layer-selected-02": string;
 
     /**
-     * Active/pressed state background for layer-01 surfaces.
+     * active/pressed state background for layer-01 surfaces
      *
-     * **Usage:** Button press feedback, active click state on layer-01
-     * **Note:** Most pronounced interactive state
+     * **usage:** button press feedback, active click state on layer-01
+     * **note:** most pronounced interactive state
      */
     "layer-active-01": string;
 
     /**
-     * Active/pressed state background for layer-02 surfaces.
+     * active/pressed state background for layer-02 surfaces
      *
-     * **Usage:** Button press in modals, active state on layer-02
+     * **usage:** button press in modals, active state on layer-02
      */
     "layer-active-02": string;
 
     // ===================================================================
-    // SEMANTIC COLORS (Status, Brand, Interactive)
+    // SEMANTIC COLORS (status, brand, interactive)
     // ===================================================================
-    // Per ADR-010: Primary/Secondary/Tertiary hierarchy with optional brand separation.
-    // Per ADR-011: Standardized on `on-*` prefix for ALL foreground tokens.
-    // Token types match usage: background tokens for fills, foreground tokens for text.
-    // The old `-foreground` suffix tokens were removed; use the `on-*` prefix.
+    // per ADR-010: primary/Secondary/Tertiary hierarchy with optional brand separation.
+    // per ADR-011: standardized on `on-*` prefix for ALL foreground tokens.
+    // token types match usage: background tokens for fills, foreground tokens for text.
+    // the old `-foreground` suffix tokens were removed; use the `on-*` prefix.
 
     /**
-     * Primary action button background color.
+     * primary action button background color
      *
-     * **Token Type:** BACKGROUND (for filled buttons, large color areas)
+     * **token type:** BACKGROUND (for filled buttons, large color areas)
      *
-     * **Semantic Meaning:** Primary action buttons, submit buttons, key CTAs
+     * **semantic meaning:** primary action buttons, submit buttons, key CTAs
      *
-     * **Usage:**
-     * - Submit buttons, "Save" buttons, primary CTAs
-     * - Always use with `on-primary` for text
-     * - Mandatory for all filled primary buttons
+     * **usage:**
+     * - submit buttons, "Save" buttons, primary CTAs
+     * - always use with `on-primary` for text
+     * - mandatory for all filled primary buttons
      *
-     * **Design System Mappings (ADR-010):**
+     * **design system mappings (ADR-010):**
      * - GitHub Primer: GREEN (bg_success, #1f883d) - actions use green
      * - IBM Carbon: BLUE (fg_accent, #0f62fe used as bg) - unified blue
      * - GitLab Pajamas: ORANGE (#fca326) - actions use brand orange (Orange 01p)
      *
-     * **Distinction from `tertiary`:**
-     * - Primary: Background token for button fills
-     * - Tertiary: Foreground token for links/interactive text
+     * **distinction from `tertiary`:**
+     * - primary: background token for button fills
+     * - tertiary: foreground token for links/interactive text
      *
      * @see ADR-010 for full rationale on Primary/Secondary/Tertiary hierarchy
      */
     primary: string;
 
     /**
-     * Text color on primary button backgrounds (ADR-011 canonical naming).
+     * text color on primary button backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix to clearly indicate
+     * **naming convention:** uses industry-standard `on-*` prefix to clearly indicate
      * "text that goes ON a primary background" (Material Design 3 pattern).
      *
-     * **Usage:**
-     * - Text on primary buttons
-     * - Icons on primary surfaces
-     * - Any content overlaid on `primary` background
+     * **usage:**
+     * - text on primary buttons
+     * - icons on primary surfaces
+     * - any content overlaid on `primary` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="primary" color="on-primary">Submit</Button>
      * ```
@@ -374,18 +374,18 @@ export interface UnifiedTheme {
     "on-primary": string;
 
     /**
-     * Secondary action button background color.
+     * secondary action button background color
      *
-     * **Token Type:** BACKGROUND + BORDER (outline pattern mandatory)
+     * **token type:** BACKGROUND + BORDER (outline pattern mandatory)
      *
-     * **Semantic Meaning:** Secondary actions, less prominent buttons
+     * **semantic meaning:** secondary actions, less prominent buttons
      *
-     * **Usage:**
+     * **usage:**
      * - "Cancel", "Back", "Skip" buttons
-     * - REQUIRED: Use with `borderWidth="1px"` + `borderColor="border-strong-01"`
-     * - Industry standard: outline style with 1px border
+     * - REQUIRED: use with `borderWidth="1px"` + `borderColor="border-strong-01"`
+     * - industry standard: outline style with 1px border
      *
-     * **Pattern Example:**
+     * **pattern example:**
      * ```tsx
      * <Button
      *   bg="secondary"
@@ -402,16 +402,16 @@ export interface UnifiedTheme {
     secondary: string;
 
     /**
-     * Text color on secondary button backgrounds (ADR-011 canonical naming).
+     * text color on secondary button backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text on secondary buttons
-     * - Icons on secondary surfaces
-     * - Any content overlaid on `secondary` background
+     * **usage:**
+     * - text on secondary buttons
+     * - icons on secondary surfaces
+     * - any content overlaid on `secondary` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="secondary" color="on-secondary" borderWidth="1px" borderColor="border-strong-01">
      *   Cancel
@@ -423,37 +423,37 @@ export interface UnifiedTheme {
     "on-secondary": string;
 
     /**
-     * Deemphasized, non-interactive background color.
+     * deemphasized, non-interactive background color
      *
-     * **Token Type:** BACKGROUND (non-interactive)
+     * **token type:** BACKGROUND (non-interactive)
      *
-     * **Semantic Meaning:** Disabled states, subtle backgrounds, deemphasized content
+     * **semantic meaning:** disabled states, subtle backgrounds, deemphasized content
      *
-     * **Usage:**
-     * - Disabled buttons, inactive states
-     * - Subtle backgrounds for non-critical content
-     * - Deemphasized surfaces
+     * **usage:**
+     * - disabled buttons, inactive states
+     * - subtle backgrounds for non-critical content
+     * - deemphasized surfaces
      *
-     * **Distinction from `secondary`:**
-     * - Muted: Non-interactive, disabled, deemphasized
-     * - Secondary: Interactive, clickable, actionable
+     * **distinction from `secondary`:**
+     * - muted: non-interactive, disabled, deemphasized
+     * - secondary: interactive, clickable, actionable
      *
      * @see ADR-010 for muted vs secondary distinction
      */
     muted: string;
 
     /**
-     * Text color for deemphasized, secondary text (ADR-011 canonical naming).
+     * text color for deemphasized, secondary text (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Help text, labels, captions
-     * - Timestamps, metadata
-     * - Secondary information that should be less prominent
-     * - Text on `muted` backgrounds
+     * **usage:**
+     * - help text, labels, captions
+     * - timestamps, metadata
+     * - secondary information that should be less prominent
+     * - text on `muted` backgrounds
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Text color="on-muted" fontSize="sm">Last updated 2 hours ago</Text>
      * <Box bg="muted"><Text color="on-muted">Disabled content</Text></Box>
@@ -464,60 +464,60 @@ export interface UnifiedTheme {
     "on-muted": string;
 
     /**
-     * Interactive text, links, and accent highlights.
+     * interactive text, links, and accent highlights
      *
-     * **Token Type:** FOREGROUND (for text, links, icons)
+     * **token type:** FOREGROUND (for text, links, icons)
      *
-     * **Semantic Meaning:** Hyperlinks, interactive text, focus states, highlights
+     * **semantic meaning:** hyperlinks, interactive text, focus states, highlights
      *
-     * **Usage:**
-     * - Hyperlinks, clickable text
-     * - Focus indicators, active tab highlights
-     * - Interactive text elements
+     * **usage:**
+     * - hyperlinks, clickable text
+     * - focus indicators, active tab highlights
+     * - interactive text elements
      *
-     * **Design System Mappings (ADR-010):**
+     * **design system mappings (ADR-010):**
      * - GitHub Primer: BLUE (fg_accent, #0969da) - links use blue
      * - IBM Carbon: BLUE (fg_accent, #0f62fe) - same as primary, semantically distinct
      * - GitLab Pajamas: PURPLE (#7759c2) - links use purple (UI accent, not brand)
      *
-     * **Distinction from `primary`:**
-     * - Tertiary: Foreground token for links/text
-     * - Primary: Background token for button fills
+     * **distinction from `primary`:**
+     * - tertiary: foreground token for links/text
+     * - primary: background token for button fills
      *
-     * **Replaces:** the removed `accent` name; use `tertiary`
+     * **replaces:** the removed `accent` name; use `tertiary`
      *
      * @see ADR-010 for Primary/Secondary/Tertiary hierarchy rationale
      */
     tertiary: string;
 
     /**
-     * Text color on tertiary backgrounds (ADR-011 canonical naming).
+     * text color on tertiary backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text on tertiary-colored backgrounds (e.g., tertiary badges)
-     * - Rarely used since tertiary is primarily a foreground token for links
+     * **usage:**
+     * - text on tertiary-colored backgrounds (e.g., tertiary badges)
+     * - rarely used since tertiary is primarily a foreground token for links
      *
-     * **Note:** Optional token - most tertiary usage is foreground-only (links)
+     * **note:** optional token - most tertiary usage is foreground-only (links)
      *
      * @see ADR-011 for on-* naming convention rationale
      */
     "on-tertiary"?: string;
 
     // ===================================================================
-    // INTERACTION STATE TOKENS (Color-Based)
+    // INTERACTION STATE TOKENS (color-based)
     // ===================================================================
-    // Per ADR-009: Material Design opacity overlays (8% hover, 12% active)
-    // These tokens provide pre-calculated interaction states for semantic colors.
+    // per ADR-009: Material Design opacity overlays (8% hover, 12% active)
+    // these tokens provide pre-calculated interaction states for semantic colors
 
     /**
-     * Hover state for primary action buttons (ADR-009).
+     * hover state for primary action buttons (ADR-009)
      *
-     * **Implementation:** Primary color + 8% foreground opacity overlay
-     * **Usage:** Solid button hover effects
+     * **implementation:** primary color + 8% foreground opacity overlay
+     * **usage:** solid button hover effects
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="primary" color="on-primary" _hover={{ bg: "primary-hover" }}>
      *   Save
@@ -529,12 +529,12 @@ export interface UnifiedTheme {
     "primary-hover": string;
 
     /**
-     * Active/pressed state for primary action buttons (ADR-009).
+     * active/pressed state for primary action buttons (ADR-009)
      *
-     * **Implementation:** Primary color + 12% foreground opacity overlay
-     * **Usage:** Solid button active/pressed effects
+     * **implementation:** primary color + 12% foreground opacity overlay
+     * **usage:** solid button active/pressed effects
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="primary" _active={{ bg: "primary-active" }}>Save</Button>
      * ```
@@ -544,12 +544,12 @@ export interface UnifiedTheme {
     "primary-active": string;
 
     /**
-     * Hover state for secondary/subtle buttons (ADR-009).
+     * hover state for secondary/subtle buttons (ADR-009)
      *
-     * **Implementation:** Secondary color + 8% foreground opacity overlay
-     * **Usage:** Subtle button hover effects (via button-subtle token)
+     * **implementation:** secondary color + 8% foreground opacity overlay
+     * **usage:** subtle button hover effects (via button-subtle token)
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="button-subtle" _hover={{ bg: "secondary-hover" }}>Options</Button>
      * ```
@@ -560,12 +560,12 @@ export interface UnifiedTheme {
     "secondary-hover": string;
 
     /**
-     * Active/pressed state for secondary/subtle buttons (ADR-009).
+     * active/pressed state for secondary/subtle buttons (ADR-009)
      *
-     * **Implementation:** Secondary color + 12% foreground opacity overlay
-     * **Usage:** Subtle button active/pressed effects
+     * **implementation:** secondary color + 12% foreground opacity overlay
+     * **usage:** subtle button active/pressed effects
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="button-subtle" _active={{ bg: "secondary-active" }}>Options</Button>
      * ```
@@ -575,12 +575,12 @@ export interface UnifiedTheme {
     "secondary-active": string;
 
     /**
-     * Hover state for tertiary/interactive text (ADR-009).
+     * hover state for tertiary/interactive text (ADR-009)
      *
-     * **Implementation:** Tertiary color brightened/saturated
-     * **Usage:** Link hover states, interactive text
+     * **implementation:** tertiary color brightened/saturated
+     * **usage:** link hover states, interactive text
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Link color="tertiary" _hover={{ color: "tertiary-hover" }}>Learn more</Link>
      * ```
@@ -590,12 +590,12 @@ export interface UnifiedTheme {
     "tertiary-hover": string;
 
     /**
-     * Active/pressed state for tertiary/interactive text (ADR-009).
+     * active/pressed state for tertiary/interactive text (ADR-009)
      *
-     * **Implementation:** Tertiary color darkened/desaturated
-     * **Usage:** Link active/pressed states
+     * **implementation:** tertiary color darkened/desaturated
+     * **usage:** link active/pressed states
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Link color="tertiary" _active={{ color: "tertiary-active" }}>Learn more</Link>
      * ```
@@ -605,48 +605,48 @@ export interface UnifiedTheme {
     "tertiary-active": string;
 
     /**
-     * Logo and brand identity color (optional - not all themes have brand colors).
+     * logo and brand identity color (optional - not all themes have brand colors)
      *
-     * **Token Type:** EITHER (context-dependent - can be background or foreground)
+     * **token type:** EITHER (context-dependent - can be background or foreground)
      *
-     * **Semantic Meaning:** Brand identity, logo color, special brand moments
+     * **semantic meaning:** brand identity, logo color, special brand moments
      *
-     * **Usage:**
-     * - Logo sections, brand identity elements
-     * - Special brand moments (hero sections, marketing pages)
-     * - Company-specific UI elements
+     * **usage:**
+     * - logo sections, brand identity elements
+     * - special brand moments (hero sections, marketing pages)
+     * - company-specific UI elements
      *
-     * **NOT for general component use** - Use `primary`/`secondary`/`tertiary` for UI actions
+     * **NOT for general component use** - use `primary`/`secondary`/`tertiary` for UI actions
      *
-     * **Design System Mappings (ADR-010):**
+     * **design system mappings (ADR-010):**
      * - GitHub Primer: `undefined` (no brand color - black/white logo)
      * - IBM Carbon: BLUE (#0f62fe) - IBM brand blue
      * - GitLab Pajamas: ORANGE (#fca326) - GitLab brand orange (Orange 01p from tanuki logo)
      *
-     * **Example - GitLab:**
-     * - Logo: Uses `brand` (orange 01p) + `brandSecondary` (orange 02p) + `brandTertiary` (orange 03p/tanuki red)
-     * - Primary button: Uses `primary` (orange 01p, same as brand)
-     * - Links: Use `tertiary` (purple, UI accent not brand)
+     * **example - GitLab:**
+     * - logo: uses `brand` (orange 01p) + `brandSecondary` (orange 02p) + `brandTertiary` (orange 03p/tanuki red)
+     * - primary button: uses `primary` (orange 01p, same as brand)
+     * - links: use `tertiary` (purple, UI accent not brand)
      *
      * @see ADR-010 for brand vs primary distinction and usage guidelines
      */
     brand?: string;
 
     /**
-     * Secondary brand color (optional - for systems with multiple brand colors).
+     * secondary brand color (optional - for systems with multiple brand colors)
      *
-     * **Token Type:** EITHER (context-dependent)
+     * **token type:** EITHER (context-dependent)
      *
-     * **Semantic Meaning:** Secondary brand accents, additional brand colors
+     * **semantic meaning:** secondary brand accents, additional brand colors
      *
-     * **Usage:**
-     * - Additional brand accents (e.g., GitLab orange)
-     * - Secondary brand moments
-     * - Complementary brand elements
+     * **usage:**
+     * - additional brand accents (e.g., GitLab orange)
+     * - secondary brand moments
+     * - complementary brand elements
      *
-     * **NOT for general component use** - Use functional tokens for UI
+     * **NOT for general component use** - use functional tokens for UI
      *
-     * **Design System Mappings (ADR-010):**
+     * **design system mappings (ADR-010):**
      * - GitHub Primer: `undefined`
      * - IBM Carbon: `undefined`
      * - GitLab Pajamas: ORANGE (#fc6d26) - medium orange (Orange 02p, middle of tanuki logo gradient)
@@ -656,22 +656,22 @@ export interface UnifiedTheme {
     brandSecondary?: string;
 
     /**
-     * Text color on brand backgrounds (ADR-011 canonical naming, optional).
+     * text color on brand backgrounds (ADR-011 canonical naming, optional).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text on brand-colored backgrounds
-     * - Logo text overlays
-     * - Brand moment text content
+     * **usage:**
+     * - text on brand-colored backgrounds
+     * - logo text overlays
+     * - brand moment text content
      *
-     * **Design System Mappings (ADR-011):**
+     * **design system mappings (ADR-011):**
      * - GitHub Primer: `undefined` (no brand token)
-     * - IBM Carbon: Maps to `on-primary` (brand IS primary blue)
-     * - GitLab Pajamas: Maps to `on-primary` (white text on brand orange)
-     * - Material Design 3: Maps to `on-primary` (brand IS primary purple)
+     * - IBM Carbon: maps to `on-primary` (brand IS primary blue)
+     * - GitLab Pajamas: maps to `on-primary` (white text on brand orange)
+     * - Material Design 3: maps to `on-primary` (brand IS primary purple)
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Box bg="brand" color="on-brand">Brand Section</Box>
      * ```
@@ -681,21 +681,21 @@ export interface UnifiedTheme {
     "on-brand"?: string;
 
     /**
-     * Text color on secondary brand backgrounds (ADR-011 canonical naming, optional).
+     * text color on secondary brand backgrounds (ADR-011 canonical naming, optional).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text on brandSecondary-colored backgrounds
-     * - Secondary brand moment text content
+     * **usage:**
+     * - text on brandSecondary-colored backgrounds
+     * - secondary brand moment text content
      *
-     * **Design System Mappings (ADR-011):**
+     * **design system mappings (ADR-011):**
      * - GitHub Primer: `undefined` (no brandSecondary token)
      * - IBM Carbon: `undefined` (no brandSecondary token)
-     * - GitLab Pajamas: Maps to `on-primary` (works well on orange)
+     * - GitLab Pajamas: maps to `on-primary` (works well on orange)
      * - Material Design 3: `undefined` (no brandSecondary token)
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Box bg="brandSecondary" color="on-brandSecondary">Secondary Brand</Box>
      * ```
@@ -705,24 +705,24 @@ export interface UnifiedTheme {
     "on-brandSecondary"?: string;
 
     /**
-     * Tertiary brand color (optional - for systems with three distinct brand colors).
+     * tertiary brand color (optional - for systems with three distinct brand colors).
      *
-     * **Purpose:** Tertiary brand identity color (rare - only for multi-color brand identities)
+     * **purpose:** tertiary brand identity color (rare - only for multi-color brand identities)
      *
-     * **Usage:**
-     * - Logo elements with 3+ colors
-     * - Tertiary brand accents
-     * - Brand gradient endpoints
+     * **usage:**
+     * - logo elements with 3+ colors
+     * - tertiary brand accents
+     * - brand gradient endpoints
      *
      * **NOT for general component use** - use semantic tokens (primary/secondary/tertiary) instead.
      *
-     * **Design System Mappings:**
+     * **design system mappings:**
      * - GitHub Primer: `undefined`
      * - IBM Carbon: `undefined`
      * - GitLab Pajamas: ORANGE (#e24329) - tanuki red (Orange 03p, darkest in logo gradient)
      * - Material Design 3: `undefined`
      *
-     * **Example - GitLab logo gradient:**
+     * **example - GitLab logo gradient:**
      * GitLab's tanuki logo uses 3 oranges: bright (#fca326) → medium (#fc6d26) → red (#e24329)
      *
      * @see ADR-010 for optional brand token usage guidelines
@@ -730,21 +730,21 @@ export interface UnifiedTheme {
     brandTertiary?: string;
 
     /**
-     * Text color on tertiary brand backgrounds (ADR-011 canonical naming, optional).
+     * text color on tertiary brand backgrounds (ADR-011 canonical naming, optional).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text on brandTertiary-colored backgrounds
-     * - Tertiary brand moment text content
+     * **usage:**
+     * - text on brandTertiary-colored backgrounds
+     * - tertiary brand moment text content
      *
-     * **Design System Mappings (ADR-011):**
+     * **design system mappings (ADR-011):**
      * - GitHub Primer: `undefined` (no brandTertiary token)
      * - IBM Carbon: `undefined` (no brandTertiary token)
-     * - GitLab Pajamas: Maps to `on-primary` (white text on tanuki red)
+     * - GitLab Pajamas: maps to `on-primary` (white text on tanuki red)
      * - Material Design 3: `undefined` (no brandTertiary token)
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Box bg="brandTertiary" color="on-brandTertiary">Tertiary Brand</Box>
      * ```
@@ -756,23 +756,23 @@ export interface UnifiedTheme {
     // ===================================================================
     // BUTTON PATTERN TOKENS (ADR-012)
     // ===================================================================
-    // Separate button pattern semantics from color semantics.
-    // These tokens map consistently across all themes to avoid confusion.
+    // separate button pattern semantics from color semantics.
+    // these tokens map consistently across all themes to avoid confusion.
 
     /**
-     * Border/text color for neutral outline buttons - DEFAULT (ADR-012).
+     * border/text color for neutral outline buttons - DEFAULT (ADR-012).
      *
-     * **Pattern:** Transparent background with neutral gray border
-     * **Mapping:** Always maps to `border-strong-01` (neutral) across all themes
+     * **pattern:** transparent background with neutral gray border
+     * **mapping:** always maps to `border-strong-01` (neutral) across all themes
      *
-     * **Usage:**
-     * - Utility actions: OAuth buttons, navigation (Back/Cancel), filter toggles
-     * - Most common outline button type
-     * - Use with Chakra's `variant="outline"`
+     * **usage:**
+     * - utility actions: OAuth buttons, navigation (Back/Cancel), filter toggles
+     * - most common outline button type
+     * - use with Chakra's `variant="outline"`
      *
-     * **Hover behavior:** Shifts to tertiary/accent to signal interactivity
+     * **hover behavior:** shifts to tertiary/accent to signal interactivity
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button
      *   variant="outline"
@@ -784,36 +784,36 @@ export interface UnifiedTheme {
      * </Button>
      * ```
      *
-     * **Rationale:** Most outline buttons are neutral utility actions, not branded.
-     * Default name (`button-outline`) is the most common use case.
+     * **rationale:** most outline buttons are neutral utility actions, not branded.
+     * default name (`button-outline`) is the most common use case.
      *
      * @see ADR-012 for button pattern semantics and neutral vs primary distinction
      */
     "button-outline": string;
 
     /**
-     * Text color on neutral outline button backgrounds (ADR-012).
+     * text color on neutral outline button backgrounds (ADR-012)
      *
-     * **Mapping:** Always maps to `foreground` across all themes
+     * **mapping:** always maps to `foreground` across all themes
      *
      * @see ADR-012 for button pattern semantics rationale
      */
     "on-button-outline": string;
 
     /**
-     * Border/text color for primary outline buttons - EXPLICIT (ADR-012).
+     * border/text color for primary outline buttons - EXPLICIT (ADR-012).
      *
-     * **Pattern:** Transparent background with primary brand color border
-     * **Mapping:** Always maps to `primary` across all themes
+     * **pattern:** transparent background with primary brand color border
+     * **mapping:** always maps to `primary` across all themes
      *
-     * **Usage:**
-     * - Branded actions in outline style (less common than neutral)
-     * - High emphasis but less visual weight than solid primary
-     * - Use with Chakra's `variant="outline"`
+     * **usage:**
+     * - branded actions in outline style (less common than neutral)
+     * - high emphasis but less visual weight than solid primary
+     * - use with Chakra's `variant="outline"`
      *
-     * **Hover behavior:** Stays in primary color family (bg overlay)
+     * **hover behavior:** stays in primary color family (bg overlay)
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button
      *   variant="outline"
@@ -825,7 +825,7 @@ export interface UnifiedTheme {
      * </Button>
      * ```
      *
-     * **Rationale:** Explicit name signals special case - when you want brand color
+     * **rationale:** explicit name signals special case - when you want brand color
      * in outline style (GitHub green, Carbon blue, GitLab orange, Material purple).
      *
      * @see ADR-012 for button pattern semantics and neutral vs primary distinction
@@ -833,32 +833,32 @@ export interface UnifiedTheme {
     "button-outline-primary": string;
 
     /**
-     * Text color on primary outline button backgrounds (ADR-012).
+     * text color on primary outline button backgrounds (ADR-012)
      *
-     * **Mapping:** Always maps to `on-primary` across all themes
+     * **mapping:** always maps to `on-primary` across all themes
      *
      * @see ADR-012 for button pattern semantics rationale
      */
     "on-button-outline-primary": string;
 
     /**
-     * Background color for subtle filled buttons (ADR-012).
+     * background color for subtle filled buttons (ADR-012).
      *
-     * **Pattern:** Filled background with muted color
-     * **Mapping:** Always maps to `secondary` color across all themes
+     * **pattern:** filled background with muted color
+     * **mapping:** always maps to `secondary` color across all themes
      *
-     * **Usage:**
-     * - Medium-emphasis actions (between primary and ghost)
-     * - Use with Chakra's `variant="subtle"`
+     * **usage:**
+     * - medium-emphasis actions (between primary and ghost)
+     * - use with Chakra's `variant="subtle"`
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button variant="subtle" bg="button-subtle" color="on-button-subtle">
      *   Options
      * </Button>
      * ```
      *
-     * **Rationale:** Subtle buttons use the secondary (gray-ish) color for
+     * **rationale:** subtle buttons use the secondary (gray-ish) color for
      * medium emphasis without competing with primary action buttons.
      *
      * @see ADR-012 for button pattern semantics rationale
@@ -866,30 +866,30 @@ export interface UnifiedTheme {
     "button-subtle": string;
 
     /**
-     * Text color on subtle button backgrounds (ADR-012).
+     * text color on subtle button backgrounds (ADR-012)
      *
-     * **Mapping:** Always maps to `on-secondary` across all themes
+     * **mapping:** always maps to `on-secondary` across all themes
      *
      * @see ADR-012 for button pattern semantics rationale
      */
     "on-button-subtle": string;
 
     /**
-     * Background color for selected state of subtle buttons (ADR-012 extension).
+     * background color for selected state of subtle buttons (ADR-012 extension).
      *
-     * **Pattern:** Selected state for subtle filled buttons
-     * **Mapping:** Always maps to `layer-selected-02` across all themes
+     * **pattern:** selected state for subtle filled buttons
+     * **mapping:** always maps to `layer-selected-02` across all themes
      *
-     * **Usage:**
-     * - Selected subtle buttons (e.g., theme selector, filter toggles)
-     * - Use when subtle button represents a selectable option
-     * - Transitions from "filled button" to "selected surface" semantics
+     * **usage:**
+     * - selected subtle buttons (e.g., theme selector, filter toggles)
+     * - use when subtle button represents a selectable option
+     * - transitions from "filled button" to "selected surface" semantics
      *
-     * **Rationale:** When a subtle button is selected, it shifts from button
+     * **rationale:** when a subtle button is selected, it shifts from button
      * semantics (secondary color) to surface semantics (layer-selected-*).
-     * This requires different foreground color for proper contrast across themes.
+     * this requires different foreground color for proper contrast across themes.
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button
      *   bg={isSelected ? "button-subtle-selected" : "button-subtle"}
@@ -904,11 +904,11 @@ export interface UnifiedTheme {
     "button-subtle-selected": string;
 
     /**
-     * Text color on selected subtle button backgrounds (ADR-012 extension).
+     * text color on selected subtle button backgrounds (ADR-012 extension).
      *
-     * **Mapping:** Always maps to `foreground` across all themes
+     * **mapping:** always maps to `foreground` across all themes
      *
-     * **Rationale:** Selected subtle buttons use layer-selected-02 which pairs
+     * **rationale:** selected subtle buttons use layer-selected-02 which pairs
      * with foreground (not on-secondary), ensuring proper contrast in all themes.
      *
      * @see ADR-012 for button pattern semantics rationale
@@ -916,29 +916,29 @@ export interface UnifiedTheme {
     "on-button-subtle-selected": string;
 
     // ===================================================================
-    // STATUS COLORS (Semantic Feedback)
+    // STATUS COLORS (semantic feedback)
     // ===================================================================
-    // Per ADR-011: All foreground tokens use `on-*` prefix for consistency.
-    // The `-foreground` suffix variants were removed; use `on-*` roles.
+    // per ADR-011: all foreground tokens use `on-*` prefix for consistency.
+    // the `-foreground` suffix variants were removed; use `on-*` roles.
 
     /**
-     * Danger, error, and delete action background color.
+     * danger, error, and delete action background color
      *
-     * **Usage:** Delete buttons, error alerts, destructive actions
+     * **usage:** delete buttons, error alerts, destructive actions
      */
     destructive: string;
 
     /**
-     * Text color on destructive backgrounds (ADR-011 canonical naming).
+     * text color on destructive backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix.
+     * **naming convention:** uses industry-standard `on-*` prefix.
      *
-     * **Usage:**
-     * - Text on destructive buttons
-     * - Text in error alerts
-     * - Any content overlaid on `destructive` background
+     * **usage:**
+     * - text on destructive buttons
+     * - text in error alerts
+     * - any content overlaid on `destructive` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Button bg="destructive" color="on-destructive">Delete</Button>
      * <Alert bg="destructive/10"><Text color="on-destructive">Error occurred</Text></Alert>
@@ -949,23 +949,23 @@ export interface UnifiedTheme {
     "on-destructive": string;
 
     /**
-     * Success, confirmation, and positive feedback background color.
+     * success, confirmation, and positive feedback background color
      *
-     * **Usage:** Success alerts, confirmation messages, high ratings
+     * **usage:** success alerts, confirmation messages, high ratings
      */
     success: string;
 
     /**
-     * Text color on success backgrounds (ADR-011 canonical naming).
+     * text color on success backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix.
+     * **naming convention:** uses industry-standard `on-*` prefix.
      *
-     * **Usage:**
-     * - Text in success alerts
-     * - Text on success badges
-     * - Any content overlaid on `success` background
+     * **usage:**
+     * - text in success alerts
+     * - text on success badges
+     * - any content overlaid on `success` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Alert bg="success/10"><Text color="on-success">Action completed</Text></Alert>
      * <Badge bg="success" color="on-success">Active</Badge>
@@ -976,23 +976,23 @@ export interface UnifiedTheme {
     "on-success": string;
 
     /**
-     * Warning, caution, and validation warning background color.
+     * warning, caution, and validation warning background color
      *
-     * **Usage:** Warning alerts, validation messages, caution states
+     * **usage:** warning alerts, validation messages, caution states
      */
     warning: string;
 
     /**
-     * Text color on warning backgrounds (ADR-011 canonical naming).
+     * text color on warning backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix.
+     * **naming convention:** uses industry-standard `on-*` prefix.
      *
-     * **Usage:**
-     * - Text in warning alerts
-     * - Text on warning badges
-     * - Any content overlaid on `warning` background
+     * **usage:**
+     * - text in warning alerts
+     * - text on warning badges
+     * - any content overlaid on `warning` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Alert bg="warning/10"><Text color="on-warning">Please verify</Text></Alert>
      * <Badge bg="warning" color="on-warning">Pending</Badge>
@@ -1003,23 +1003,23 @@ export interface UnifiedTheme {
     "on-warning": string;
 
     /**
-     * Informational message background color.
+     * informational message background color
      *
-     * **Usage:** Info alerts, help text, neutral information
+     * **usage:** info alerts, help text, neutral information
      */
     info: string;
 
     /**
-     * Text color on info backgrounds (ADR-011 canonical naming).
+     * text color on info backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix.
+     * **naming convention:** uses industry-standard `on-*` prefix.
      *
-     * **Usage:**
-     * - Text in info alerts
-     * - Text on info badges
-     * - Any content overlaid on `info` background
+     * **usage:**
+     * - text in info alerts
+     * - text on info badges
+     * - any content overlaid on `info` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Alert bg="info/10"><Text color="on-info">Helpful tip</Text></Alert>
      * <Badge bg="info" color="on-info">New</Badge>
@@ -1030,16 +1030,16 @@ export interface UnifiedTheme {
     "on-info": string;
 
     // ===================================================================
-    // CINEXPLORER EXTENSIONS (App-Specific Semantic Tokens)
+    // CINEXPLORER EXTENSIONS (app-specific semantic tokens)
     // ===================================================================
-    // Movie app-specific tokens centralized from palette files.
+    // movie app-specific tokens centralized from palette files
 
     /**
      * IMDb gold color for rating star icons.
      *
-     * **Standard:** Each theme sets its own accessible gold in both modes.
-     * **Usage:** RatingStars shows earned gold half stars for a user rating.
-     * Numeric TMDB ratings use an outlined dot chip with neutral text;
+     * **standard:** each theme sets its own accessible gold in both modes.
+     * **usage:** RatingStars shows earned gold half stars for a user rating.
+     * numeric TMDB ratings use an outlined dot chip with neutral text;
      * fewer than 10 TMDB votes use the filled `badge` / `on-badge` pair.
      *
      * ```tsx
@@ -1049,23 +1049,23 @@ export interface UnifiedTheme {
     "imdb-gold": string;
 
     /**
-     * Badge background (genre tags, neutral labels).
+     * badge background (genre tags, neutral labels)
      *
-     * **Usage:** Genre tags, content ratings, TMDB scores below 10 votes, non-semantic badges
-     * **Text color:** Use `on-badge`
+     * **usage:** genre tags, content ratings, TMDB scores below 10 votes, non-semantic badges
+     * **text color:** use `on-badge`
      */
     badge: string;
 
     /**
-     * Text color on badge backgrounds (ADR-011 canonical naming).
+     * text color on badge backgrounds (ADR-011 canonical naming).
      *
-     * **Naming Convention:** Uses industry-standard `on-*` prefix for consistency.
+     * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
-     * **Usage:**
-     * - Text in genre tags, content rating badges
-     * - Any content overlaid on `badge` background
+     * **usage:**
+     * - text in genre tags, content rating badges
+     * - any content overlaid on `badge` background
      *
-     * **Example:**
+     * **example:**
      * ```tsx
      * <Badge bg="badge" color="on-badge">Action</Badge>
      * <Badge bg="badge" color="on-badge">PG-13</Badge>
@@ -1076,28 +1076,28 @@ export interface UnifiedTheme {
     "on-badge": string;
 
     /**
-     * Active drag state background (item being dragged).
+     * active drag state background (item being dragged)
      *
-     * **Usage:** Watchlist reordering, drag-and-drop interactions
+     * **usage:** watchlist reordering, drag-and-drop interactions
      */
     "drag-active": string;
 
     /**
-     * Valid drop zone indicator.
+     * valid drop zone indicator
      *
-     * **Usage:** Drop target highlighting during drag operations
+     * **usage:** drop target highlighting during drag operations
      */
     "drop-zone": string;
 
     // ===================================================================
-    // UI ELEMENT TOKENS (Borders, Inputs, Focus)
+    // UI ELEMENT TOKENS (borders, inputs, focus)
     // ===================================================================
 
     /**
-     * Focus ring color (keyboard navigation indicator).
+     * focus ring color (keyboard navigation indicator)
      *
-     * **Accessibility:** Must meet WCAG contrast requirements
-     * **Usage:** Focus indicators, keyboard navigation
+     * **accessibility:** must meet WCAG contrast requirements
+     * **usage:** focus indicators, keyboard navigation
      */
     ring: string;
 }

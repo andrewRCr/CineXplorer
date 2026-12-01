@@ -1,10 +1,10 @@
 """Pydantic models for TMDB API response structures.
 
-This module defines typed response models for The Movie Database (TMDB) API
+this module defines typed response models for The Movie Database (TMDB) API
 to replace generic dict[str, object] usage and provide complete type safety
 throughout the application.
 
-These models are used internally for parsing TMDB responses before converting
+these models are used internally for parsing TMDB responses before converting
 them to our application schemas (MovieDetailSchema, MovieListItemSchema, etc.).
 """
 
@@ -16,14 +16,14 @@ from pydantic import BaseModel
 
 
 class TMDBGenre(BaseModel):
-    """TMDB genre response structure."""
+    """TMDB genre response structure"""
 
     id: int
     name: str
 
 
 class TMDBProductionCompany(BaseModel):
-    """TMDB production company response structure."""
+    """TMDB production company response structure"""
 
     id: int
     name: str
@@ -32,7 +32,7 @@ class TMDBProductionCompany(BaseModel):
 
 
 class TMDBCastMember(BaseModel):
-    """TMDB cast member response structure."""
+    """TMDB cast member response structure"""
 
     id: int
     name: str
@@ -46,7 +46,7 @@ class TMDBCastMember(BaseModel):
 
 
 class TMDBCrewMember(BaseModel):
-    """TMDB crew member response structure."""
+    """TMDB crew member response structure"""
 
     id: int
     name: str
@@ -59,7 +59,7 @@ class TMDBCrewMember(BaseModel):
 
 
 class TMDBCreditsResponse(BaseModel):
-    """TMDB movie credits response structure."""
+    """TMDB movie credits response structure"""
 
     id: int | None = None
     cast: list[TMDBCastMember] = []
@@ -67,15 +67,15 @@ class TMDBCreditsResponse(BaseModel):
 
 
 class TMDBMovieBase(BaseModel):
-    """Base TMDB movie response structure (shared fields)."""
+    """base TMDB movie response structure (shared fields)"""
 
     id: int
     title: str
     overview: str | None = None
     poster_path: str | None = None
     backdrop_path: str | None = None
-    # Keep as string to match TMDB API format (ISO 8601 YYYY-MM-DD)
-    # Parsing to date is deferred - conversion handled at application layer if needed
+    # keep as string to match TMDB API format (ISO 8601 YYYY-MM-DD)
+    # parsing to date is deferred - conversion handled at application layer if needed
     release_date: str | None = None
     vote_average: float | None = None
     vote_count: int | None = None
@@ -91,7 +91,7 @@ class TMDBSpokenLanguage(BaseModel):
     """TMDB spoken language response structure.
 
     TMDB returns both 'name' (native) and 'english_name' fields.
-    We use english_name for consistent display. The 'name' field is
+    we use english_name for consistent display. the 'name' field is
     inconsistently populated per TMDB docs, so we skip it.
     """
 
@@ -100,7 +100,7 @@ class TMDBSpokenLanguage(BaseModel):
 
 
 class TMDBMovieDetail(TMDBMovieBase):
-    """TMDB movie detail response structure (extends base with detail fields)."""
+    """TMDB movie detail response structure (extends base with detail fields)"""
 
     runtime: int | None = None
     genres: list[TMDBGenre] = []
@@ -112,16 +112,16 @@ class TMDBMovieDetail(TMDBMovieBase):
     homepage: str | None = None
     imdb_id: str | None = None
     # Any: TMDB /movie/{id} - collection structure rarely used, fields vary by collection type
-    # TODO: Create TMDBCollectionModel if collection features are implemented
+    # TODO: create TMDBCollectionModel if collection features are implemented
     belongs_to_collection: dict[str, Any] | None = None
     # Any: TMDB /movie/{id} - production_countries structure unused in current codebase
-    # TODO: Create TMDBCountryModel if needed for internationalization
+    # TODO: create TMDBCountryModel if needed for internationalization
     production_countries: list[dict[str, Any]] = []
     spoken_languages: list[TMDBSpokenLanguage] = []
 
 
 class TMDBPaginatedResponse(BaseModel):
-    """Base TMDB paginated response structure."""
+    """base TMDB paginated response structure"""
 
     page: int
     total_pages: int
@@ -129,26 +129,26 @@ class TMDBPaginatedResponse(BaseModel):
 
 
 class TMDBPaginatedMovieResponse(TMDBPaginatedResponse):
-    """TMDB paginated movie response for search, discover, and browse endpoints."""
+    """TMDB paginated movie response for search, discover, and browse endpoints"""
 
     results: list[TMDBMovieBase] = []
 
 
 class TMDBKeyword(BaseModel):
-    """TMDB keyword response structure."""
+    """TMDB keyword response structure"""
 
     id: int
     name: str
 
 
 class TMDBPaginatedKeywordResponse(TMDBPaginatedResponse):
-    """TMDB paginated keyword response for search endpoints."""
+    """TMDB paginated keyword response for search endpoints"""
 
     results: list[TMDBKeyword] = []
 
 
 class TMDBPerson(BaseModel):
-    """TMDB person response structure."""
+    """TMDB person response structure"""
 
     id: int
     name: str
@@ -158,29 +158,29 @@ class TMDBPerson(BaseModel):
     known_for_department: str | None = None
     gender: int | None = None
     # Any: TMDB /search/person - known_for contains mixed movie/TV show structures
-    # TODO: Create TMDBKnownForModel with discriminated union if person search features expand
+    # TODO: create TMDBKnownForModel with discriminated union if person search features expand
     known_for: list[dict[str, Any]] = []
 
 
 class TMDBPaginatedPersonResponse(TMDBPaginatedResponse):
-    """TMDB paginated person response for search endpoints."""
+    """TMDB paginated person response for search endpoints"""
 
     results: list[TMDBPerson] = []
 
 
 class TMDBGenreListResponse(BaseModel):
-    """TMDB genre list response structure."""
+    """TMDB genre list response structure"""
 
     genres: list[TMDBGenre] = []
 
 
 # =========================
-# Release Dates Models (for certification extraction)
+# release dates models (for certification extraction)
 # =========================
 
 
 class TMDBReleaseDate(BaseModel):
-    """Individual release entry within a country's releases.
+    """individual release entry within a country's releases.
 
     TMDB release types:
     1 = Premiere, 2 = Theatrical (limited), 3 = Theatrical,
@@ -194,13 +194,13 @@ class TMDBReleaseDate(BaseModel):
 
 
 class TMDBCountryReleases(BaseModel):
-    """Per-country release information with certification data."""
+    """per-country release information with certification data"""
 
     iso_3166_1: str
     release_dates: list[TMDBReleaseDate] = []
 
 
 class TMDBReleaseDatesResponse(BaseModel):
-    """TMDB release_dates append_to_response structure."""
+    """TMDB release_dates append_to_response structure"""
 
     results: list[TMDBCountryReleases] = []

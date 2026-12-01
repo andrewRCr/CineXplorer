@@ -1,6 +1,6 @@
-"""Movie domain helper functions for common operations.
+"""movie domain helper functions for common operations.
 
-This module provides reusable helper functions for movie API endpoints,
+this module provides reusable helper functions for movie API endpoints,
 reducing code duplication and centralizing common patterns.
 """
 
@@ -16,12 +16,12 @@ from apps.user_movie_data.services.movie_enrichment_service import MovieEnrichme
 if TYPE_CHECKING:
     from django.contrib.auth.models import AbstractBaseUser
 
-# Singleton enrichment service instance
+# singleton enrichment service instance
 _enrichment_service = MovieEnrichmentService()
 
 
-# Protected keys for endpoint presets
-# These parameters define the semantic identity of each curated endpoint
+# protected keys for endpoint presets
+# these parameters define the semantic identity of each curated endpoint
 # and cannot be overridden by user filters to preserve endpoint meaning.
 
 NOW_PLAYING_PROTECTED_KEYS: Sequence[str] = [
@@ -90,7 +90,7 @@ def enrich_response_with_user_movie_data(
     response: MovieListResponseSchema,
     user: AbstractBaseUser | None,
 ) -> MovieListResponseSchema:
-    """Enrich a response using the user resolved before pagination and fetching."""
+    """enrich a response using the user resolved before pagination and fetching"""
     response.results = _enrichment_service.enrich_movies_with_user_movie_data(
         response.results, user
     )
@@ -101,7 +101,7 @@ def enrich_single_movie_with_user_movie_data(
     movie: MovieListItemSchema,
     user: AbstractBaseUser | None,
 ) -> MovieListItemSchema:
-    """Enrich a movie using the user resolved before fetching its details."""
+    """enrich a movie using the user resolved before fetching its details"""
     enriched_list = _enrichment_service.enrich_movies_with_user_movie_data([movie], user)
     return enriched_list[0]
 
@@ -111,30 +111,30 @@ def merge_with_preset(
     preset: TMDBParams,
     protected_keys: Sequence[str] | None = None,
 ) -> dict[str, str | int | float | bool | None]:
-    """Merge user filters with endpoint preset, respecting protected keys.
+    """merge user filters with endpoint preset, respecting protected keys.
 
-    Creates a merged parameter dictionary by combining user-provided filters
-    with endpoint-specific preset values. Protected keys ensure that certain
+    creates a merged parameter dictionary by combining user-provided filters
+    with endpoint-specific preset values. protected keys ensure that certain
     parameters (like date ranges for time-constrained endpoints) cannot be
     overridden by user input, preserving the semantic identity of the endpoint.
 
-    Merge behavior:
-    - Protected keys: Preset value always wins (user value ignored)
-    - Non-protected preset keys: Added only if not present in user filters
-    - User-only keys: Preserved in result (allows additive filtering)
+    merge behavior:
+    - protected keys: preset value always wins (user value ignored)
+    - non-protected preset keys: added only if not present in user filters
+    - user-only keys: preserved in result (allows additive filtering)
 
-    This enables the thin wrapper pattern where curated endpoints (now-playing,
+    this enables the thin wrapper pattern where curated endpoints (now-playing,
     upcoming) call discover with specific presets while still allowing users to
     apply additional filters like genres or ratings.
 
     Args:
-        user_filters: Filter parameters from user request (e.g., genres, ratings)
-        preset: Endpoint's default filter values (e.g., date range, release type)
-        protected_keys: List of parameter keys where preset must override user input.
-            Common examples: ['sort_by'], ['primary_release_date.gte', 'primary_release_date.lte']
+        user_filters: filter parameters from user request (e.g., genres, ratings)
+        preset: endpoint's default filter values (e.g., date range, release type)
+        protected_keys: list of parameter keys where preset must override user input.
+            common examples: ['sort_by'], ['primary_release_date.gte', 'primary_release_date.lte'].
 
     Returns:
-        Merged parameter dictionary with preset taking precedence for protected keys
+        merged parameter dictionary with preset taking precedence for protected keys
 
     Example:
         >>> # Now Playing endpoint: date range is protected, but genre filtering allowed
@@ -157,21 +157,21 @@ def merge_with_preset(
             "with_release_type": "2|3"  # Preset wins (protected)
         }
     """
-    # Start with all user filters
+    # start with all user filters
     merged: dict[str, str | int | float | bool | None] = dict(user_filters)
 
-    # Protected keys: preset controls these parameters completely
-    # - If protected key is in preset → use preset value (overwrite user)
-    # - If protected key is NOT in preset → remove it (user cannot set it)
+    # protected keys: preset controls these parameters completely
+    # - if protected key is in preset → use preset value (overwrite user)
+    # - if protected key is NOT in preset → remove it (user cannot set it)
     protected_set: set[str] = set(protected_keys) if protected_keys else set()
     for key in protected_set:
         if key in preset:
             merged[key] = preset[key]
         elif key in merged:
-            # Remove user's value for protected key not in preset
+            # remove user's value for protected key not in preset
             del merged[key]
 
-    # Non-protected preset keys: add only if not present in user filters
+    # non-protected preset keys: add only if not present in user filters
     for key, value in preset.items():
         if key not in protected_set and key not in user_filters:
             merged[key] = value

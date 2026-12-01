@@ -1,24 +1,24 @@
 import { isRecord } from "@/utilities/typeGuards";
 /**
- * Utility functions for authentication token management.
+ * utility functions for authentication token management.
  *
- * Supports hybrid authentication architecture:
- * - Access tokens: localStorage (5-min lifetime, readable by JavaScript)
- * - Refresh tokens: HTTP-only cookies (14-day lifetime, unavailable to JavaScript)
+ * supports hybrid authentication architecture:
+ * - access tokens: localStorage (5-min lifetime, readable by JavaScript)
+ * - refresh tokens: HTTP-only cookies (14-day lifetime, unavailable to JavaScript)
  *
- * This balances security with UX - access tokens allow instant auth checks
+ * this balances security with UX - access tokens allow instant auth checks
  * and session warnings, while refresh tokens stay outside browser storage.
  */
 
 /**
- * Storage type for authentication tokens
+ * storage type for authentication tokens
  */
 export type TokenStorage = "localStorage" | "sessionStorage";
 
 /**
- * Gets a specific cookie value by name
- * @param name - Cookie name to retrieve
- * @returns Cookie value or null if not found
+ * gets a specific cookie value by name
+ * @param name - cookie name to retrieve
+ * @returns cookie value or null if not found
  */
 export function getTokenFromCookie(name: string): string | null {
     const value = `; ${document.cookie}`;
@@ -33,9 +33,9 @@ export function getTokenFromCookie(name: string): string | null {
 }
 
 /**
- * Decodes JWT payload and extracts expiration timestamp
+ * decodes JWT payload and extracts expiration timestamp
  * @param token - JWT token string
- * @returns Expiration Date or null if token is invalid
+ * @returns expiration Date or null if token is invalid
  */
 export function getTokenExpiration(token: string): Date | null {
     try {
@@ -43,7 +43,7 @@ export function getTokenExpiration(token: string): Date | null {
         const parts = token.split(".");
         if (parts.length !== 3) return null;
 
-        // Decode base64url payload (middle part)
+        // decode base64url payload (middle part)
         const payload = parts[1];
         if (payload === undefined) return null;
         const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
@@ -70,13 +70,13 @@ export function getTokenExpiration(token: string): Date | null {
 
         return null;
     } catch {
-        // Invalid JWT format
+        // invalid JWT format
         return null;
     }
 }
 
 /**
- * Returns whether the user is initially authenticated based on storage.
+ * returns whether the user is initially authenticated based on storage
  */
 export function getInitialAuthenticatedValue(): boolean {
     const authenticated =
@@ -86,7 +86,7 @@ export function getInitialAuthenticatedValue(): boolean {
 }
 
 /**
- * Returns the storage type currently being used for authentication
+ * returns the storage type currently being used for authentication
  */
 export function getCurrentStorageType(): TokenStorage {
     if (localStorage.getItem("isAuthenticated") === "true") {
@@ -100,22 +100,22 @@ export function getCurrentStorageType(): TokenStorage {
     return "localStorage"; // default
 }
 
-/** Remove refresh-token copies left in browser storage by earlier clients. */
+/** remove refresh-token copies left in browser storage by earlier clients */
 const clearLegacyRefreshTokens = () => {
     localStorage.removeItem("refresh_token");
     sessionStorage.removeItem("refresh_token");
 };
 
 /**
- * Sets authentication tokens in the specified storage.
+ * sets authentication tokens in the specified storage
  *
- * For hybrid authentication (default):
- * - Access token stored in localStorage for instant auth checks
- * - Refresh token managed by backend in HTTP-only cookie (not set here)
+ * for hybrid authentication (default):
+ * - access token stored in localStorage for instant auth checks
+ * - refresh token managed by backend in HTTP-only cookie (not set here)
  * - isAuthenticated flag for quick boolean checks
  *
  * @param accessToken - JWT access token
- * @param storage - Storage type (default: localStorage for hybrid auth)
+ * @param storage - storage type (default: localStorage for hybrid auth)
  */
 export const setAuthTokens = (
     accessToken: string,
@@ -125,11 +125,11 @@ export const setAuthTokens = (
     const storageObj =
         storage === "localStorage" ? localStorage : sessionStorage;
 
-    // Store the access token under the shared browser-storage key.
+    // store the access token under the shared browser-storage key
     storageObj.setItem("access_token", accessToken);
     storageObj.setItem("isAuthenticated", "true");
 
-    // Store actual JWT expiration time for quick checks
+    // store actual JWT expiration time for quick checks
     const expiration = getTokenExpiration(accessToken);
     if (expiration) {
         storageObj.setItem("token_expiration", expiration.getTime().toString());
@@ -137,19 +137,19 @@ export const setAuthTokens = (
 };
 
 /**
- * Gets the access token and removes obsolete refresh-token storage copies.
+ * gets the access token and removes obsolete refresh-token storage copies
  *
- * Priority order (hybrid authentication):
+ * priority order (hybrid authentication):
  * 1. localStorage (remember-me=true)
  * 2. sessionStorage (remember-me=false)
  *
- * Note: Refresh token is always in HTTP-only cookie (not accessible here)
+ * note: refresh token is always in HTTP-only cookie (not accessible here)
  *
- * @returns Object with access_token and storage source
+ * @returns object with access_token and storage source
  */
 export const getAuthTokens = () => {
     clearLegacyRefreshTokens();
-    // Prefer local storage, then the remember-me=false session storage.
+    // prefer local storage, then the remember-me=false session storage
     let accessToken = localStorage.getItem("access_token");
 
     if (accessToken) {
@@ -159,7 +159,7 @@ export const getAuthTokens = () => {
         };
     }
 
-    // Check sessionStorage (fallback for remember-me=false)
+    // check sessionStorage (fallback for remember-me=false)
     accessToken = sessionStorage.getItem("access_token");
 
     return {
@@ -169,40 +169,40 @@ export const getAuthTokens = () => {
 };
 
 /**
- * Checks if stored tokens are expired.
+ * checks if stored tokens are expired
  *
- * For hybrid authentication:
- * - Decodes JWT and checks actual expiration timestamp
- * - Fallback to localStorage timestamp if JWT parsing fails
- * - Returns true if expired or unparseable (defensive approach)
+ * for hybrid authentication:
+ * - decodes JWT and checks actual expiration timestamp
+ * - fallback to localStorage timestamp if JWT parsing fails
+ * - returns true if expired or unparseable (defensive approach)
  *
  * @returns true if tokens are expired or invalid
  */
 export const areTokensExpired = (): boolean => {
     const { access_token } = getAuthTokens();
 
-    // No token = considered expired
+    // no token = considered expired
     if (!access_token) return true;
 
-    // Try to get actual JWT expiration
+    // try to get actual JWT expiration
     const jwtExpiration = getTokenExpiration(access_token);
     if (jwtExpiration) {
         return Date.now() > jwtExpiration.getTime();
     }
 
-    // Fallback to localStorage expiration timestamp
+    // fallback to localStorage expiration timestamp
     const expirationTime = localStorage.getItem("token_expiration");
     if (expirationTime) {
         return Date.now() > parseInt(expirationTime);
     }
 
-    // Can't determine expiration - treat as not expired (allow backend to validate)
+    // can't determine expiration - treat as not expired (allow backend to validate)
     return false;
 };
 
 /**
- * Removes authentication tokens from both storages.
- * Note: HTTP-only refresh token cookie must be cleared by backend.
+ * removes authentication tokens from both storages.
+ * note: HTTP-only refresh token cookie must be cleared by backend.
  */
 export const clearAuthTokens = () => {
     localStorage.removeItem("access_token");

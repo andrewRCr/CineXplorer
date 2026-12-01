@@ -256,9 +256,9 @@ def test_database_error_during_authentication_returns_500() -> None:
 def test_token_refresh_with_blacklist_unavailable() -> None:
     """Verify token refresh handles blacklist check failures.
 
-    Token rotation uses blacklist to invalidate old refresh tokens.
-    Test error handling when blacklist check fails.
-    Backend returns 400 with proper error logging (graceful degradation).
+    Token rotation uses blacklist to invalidate old refresh tokens. When the
+    check fails, the server answers 503 with a fixed message and issues no new
+    cookie, so the app keeps the sign-in and tries again.
     """
     user = create_user(username="testuser", email_verified=True)
     refresh = RefreshToken.for_user(cast(AbstractBaseUser, user))
@@ -271,12 +271,10 @@ def test_token_refresh_with_blacklist_unavailable() -> None:
 
         response = client.post("/api/auth/refresh")
 
-        # Backend returns 400 (Bad Request) with proper error logging
-        # This is better than 500 - frontend can handle 400 gracefully
-        assert response.status_code == HTTPStatus.BAD_REQUEST
+        assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
         response_data: dict[str, object] = json.loads(response.content.decode())
-        # Should indicate error (not expose blacklist details)
-        assert "error" in response_data or "detail" in response_data
+        assert response_data == {"detail": "Couldn't renew your session. Try again shortly."}
+        assert "refresh_token" not in response.cookies
 
 
 @pytest.mark.django_db

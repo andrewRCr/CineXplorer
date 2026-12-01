@@ -1,11 +1,11 @@
 /**
- * Tests for browseUrlSync URL parsing utilities.
+ * tests for browseUrlSync URL parsing utilities
  *
- * Tests cover:
+ * tests cover:
  * - parseBrowseParamsFromUrl: extracting browse state from URL query strings
- *   - Valid URL parsing (all params, partial params, defaults)
- *   - Invalid/malformed URL handling (graceful degradation)
- *   - Edge cases (empty values, encoding, whitespace)
+ *   - valid URL parsing (all params, partial params, defaults)
+ *   - invalid/malformed URL handling (graceful degradation)
+ *   - edge cases (empty values, encoding, whitespace)
  */
 
 import { describe, it, expect } from "vitest";
@@ -17,9 +17,9 @@ import {
 
 describe("parseBrowseParamsFromUrl", () => {
     /**
-     * Valid URL parsing scenarios
+     * valid URL parsing scenarios
      *
-     * Tests that well-formed URL parameters are correctly parsed into BrowseParams.
+     * tests that well-formed URL parameters are correctly parsed into BrowseParams
      */
     describe("valid URL parsing", () => {
         it("returns all defaults for empty search string", () => {
@@ -103,7 +103,7 @@ describe("parseBrowseParamsFromUrl", () => {
             const result = parseBrowseParamsFromUrl("?genres=28");
 
             expect(result.genres).toEqual([28]);
-            // All other fields should be defaults
+            // all other fields should be defaults
             expect(result.sortBy).toBe(DEFAULT_SORT);
             expect(result.minYear).toBe("");
             expect(result.maxYear).toBe("");
@@ -115,10 +115,10 @@ describe("parseBrowseParamsFromUrl", () => {
     });
 
     /**
-     * Invalid/malformed URL handling
+     * invalid/malformed URL handling
      *
-     * Tests graceful degradation when URL parameters contain invalid values.
-     * The parser should not throw and should return sensible defaults for invalid input.
+     * tests graceful degradation when URL parameters contain invalid values.
+     * the parser should not throw and should return sensible defaults for invalid input.
      */
     describe("invalid/malformed URL handling", () => {
         it("filters invalid genre IDs from mixed valid/invalid input", () => {
@@ -138,14 +138,14 @@ describe("parseBrowseParamsFromUrl", () => {
         });
 
         it("passes through non-numeric year values as-is", () => {
-            // Current behavior: no validation on year strings
+            // current behavior: no validation on year strings
             const result = parseBrowseParamsFromUrl("?minYear=abc&maxYear=xyz");
             expect(result.minYear).toBe("abc");
             expect(result.maxYear).toBe("xyz");
         });
 
         it("passes through non-numeric rating values as-is", () => {
-            // Current behavior: no validation on rating strings
+            // current behavior: no validation on rating strings
             const result = parseBrowseParamsFromUrl(
                 "?minRating=high&maxRating=low",
             );
@@ -175,16 +175,16 @@ describe("parseBrowseParamsFromUrl", () => {
                 "?genres=28&unknownParam=value&anotherUnknown=123",
             );
             expect(result.genres).toEqual([28]);
-            // Unknown params should not appear in result
+            // unknown params should not appear in result
             expect(result).not.toHaveProperty("unknownParam");
             expect(result).not.toHaveProperty("anotherUnknown");
         });
     });
 
     /**
-     * Edge cases
+     * edge cases
      *
-     * Tests boundary conditions and special handling for unusual but valid inputs.
+     * tests boundary conditions and special handling for unusual but valid inputs
      */
     describe("edge cases", () => {
         it("treats empty param value as missing (genres=)", () => {
@@ -237,7 +237,7 @@ describe("parseBrowseParamsFromUrl", () => {
         });
 
         it("ignores query parameter (handled separately via searchQuery path)", () => {
-            // Query param is parsed separately in MovieCollectionLayout, not via browseParams
+            // query param is parsed separately in MovieCollectionLayout, not via browseParams
             const result = parseBrowseParamsFromUrl("?query=batman&genres=28");
             expect(result).not.toHaveProperty("query");
             expect(result.genres).toEqual([28]);

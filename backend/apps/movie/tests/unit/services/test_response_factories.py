@@ -1,11 +1,11 @@
-"""Unit tests for TMDB response factory functions.
+"""unit tests for TMDB response factory functions.
 
-Tests the data extraction and transformation logic in response_factories.py:
-- Error handling functions (handle_tmdb_api_error, get_validated_response)
-- Movie schema factories (create_movie_base_from_tmdb, create_movie_detail_from_tmdb)
-- Paginated response factories
-- Genre list factory
-- Certification extraction helper
+tests the data extraction and transformation logic in response_factories.py:
+- error handling functions (handle_tmdb_api_error, get_validated_response)
+- movie schema factories (create_movie_base_from_tmdb, create_movie_detail_from_tmdb)
+- paginated response factories
+- genre list factory
+- certification extraction helper.
 """
 
 from __future__ import annotations
@@ -43,26 +43,26 @@ from apps.movie.services.tmdb_api_boundary.response_factories import (
 )
 
 # ============================================================================
-# extract_us_certification Tests
+# extract_us_certification tests
 # ============================================================================
 
 
 class TestExtractUsCertification:
-    """Tests for US certification extraction from TMDB release_dates."""
+    """tests for US certification extraction from TMDB release_dates"""
 
     def test_returns_none_when_release_dates_is_none(self) -> None:
-        """Should return None when no release_dates provided."""
+        """should return None when no release_dates provided"""
         result = extract_us_certification(None)
         assert result is None
 
     def test_returns_none_when_no_results(self) -> None:
-        """Should return None when results array is empty."""
+        """should return None when results array is empty"""
         release_dates = TMDBReleaseDatesResponse(results=[])
         result = extract_us_certification(release_dates)
         assert result is None
 
     def test_returns_none_when_no_us_entry(self) -> None:
-        """Should return None when no US country entry exists."""
+        """should return None when no US country entry exists"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
@@ -77,15 +77,15 @@ class TestExtractUsCertification:
         assert result is None
 
     def test_returns_theatrical_certification_when_available(self) -> None:
-        """Should return theatrical (type 3) certification when present."""
+        """should return theatrical (type 3) certification when present"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
                     iso_3166_1="US",
                     release_dates=[
-                        TMDBReleaseDate(certification="PG", type=2),  # Limited theatrical
-                        TMDBReleaseDate(certification="PG-13", type=3),  # Theatrical
-                        TMDBReleaseDate(certification="R", type=4),  # Digital
+                        TMDBReleaseDate(certification="PG", type=2),  # limited theatrical
+                        TMDBReleaseDate(certification="PG-13", type=3),  # theatrical
+                        TMDBReleaseDate(certification="R", type=4),  # digital
                     ],
                 )
             ]
@@ -94,14 +94,14 @@ class TestExtractUsCertification:
         assert result == "PG-13"
 
     def test_prefers_theatrical_over_other_types(self) -> None:
-        """Should prefer type 3 (theatrical) even if other types come first."""
+        """should prefer type 3 (theatrical) even if other types come first"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
                     iso_3166_1="US",
                     release_dates=[
-                        TMDBReleaseDate(certification="R", type=1),  # Premiere
-                        TMDBReleaseDate(certification="PG-13", type=3),  # Theatrical
+                        TMDBReleaseDate(certification="R", type=1),  # premiere
+                        TMDBReleaseDate(certification="PG-13", type=3),  # theatrical
                     ],
                 )
             ]
@@ -110,15 +110,15 @@ class TestExtractUsCertification:
         assert result == "PG-13"
 
     def test_falls_back_to_first_valid_cert_when_no_theatrical(self) -> None:
-        """Should return first valid certification when no theatrical exists."""
+        """should return first valid certification when no theatrical exists"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
                     iso_3166_1="US",
                     release_dates=[
-                        TMDBReleaseDate(certification="", type=1),  # Empty
-                        TMDBReleaseDate(certification="R", type=4),  # Digital
-                        TMDBReleaseDate(certification="PG-13", type=5),  # Physical
+                        TMDBReleaseDate(certification="", type=1),  # empty
+                        TMDBReleaseDate(certification="R", type=4),  # digital
+                        TMDBReleaseDate(certification="PG-13", type=5),  # physical
                     ],
                 )
             ]
@@ -127,7 +127,7 @@ class TestExtractUsCertification:
         assert result == "R"
 
     def test_returns_none_when_all_certifications_empty(self) -> None:
-        """Should return None when all certification strings are empty."""
+        """should return None when all certification strings are empty"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
@@ -143,7 +143,7 @@ class TestExtractUsCertification:
         assert result is None
 
     def test_returns_none_when_us_entry_has_no_releases(self) -> None:
-        """Should return None when US entry exists but has no release_dates."""
+        """should return None when US entry exists but has no release_dates"""
         release_dates = TMDBReleaseDatesResponse(
             results=[TMDBCountryReleases(iso_3166_1="US", release_dates=[])]
         )
@@ -151,7 +151,7 @@ class TestExtractUsCertification:
         assert result is None
 
     def test_finds_us_entry_among_multiple_countries(self) -> None:
-        """Should correctly find US entry when mixed with other countries."""
+        """should correctly find US entry when mixed with other countries"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
@@ -170,7 +170,7 @@ class TestExtractUsCertification:
 
     @pytest.mark.parametrize("rating", ["G", "PG", "PG-13", "R", "NC-17", "NR"])
     def test_returns_all_mpaa_ratings_correctly(self, rating: str) -> None:
-        """Should correctly return all standard MPAA ratings."""
+        """should correctly return all standard MPAA ratings"""
         release_dates = TMDBReleaseDatesResponse(
             results=[
                 TMDBCountryReleases(
@@ -183,15 +183,15 @@ class TestExtractUsCertification:
 
 
 # ============================================================================
-# Error Handling Tests
+# error handling tests
 # ============================================================================
 
 
 class TestHandleTmdbApiError:
-    """Tests for TMDB API error handling and HTTP status code mapping."""
+    """tests for TMDB API error handling and HTTP status code mapping"""
 
     def test_raises_404_for_not_found_on_a_lookup(self) -> None:
-        """Should raise NotFoundError (404) for a TMDB 404 when looking up one resource."""
+        """should raise NotFoundError (404) for a TMDB 404 when looking up one resource"""
         api_response = ApiResponse(status_code=404, data=None, error_message="Not found")
 
         with pytest.raises(NotFoundError) as exc_info:
@@ -201,7 +201,7 @@ class TestHandleTmdbApiError:
         assert "not found" in exc_info.value.detail.lower()
 
     def test_raises_502_for_not_found_outside_a_lookup(self) -> None:
-        """Should raise UpstreamError (502) for a TMDB 404 on a list or search request."""
+        """should raise UpstreamError (502) for a TMDB 404 on a list or search request"""
         api_response = ApiResponse(status_code=404, data=None, error_message="Not found")
 
         with pytest.raises(UpstreamError) as exc_info:
@@ -210,7 +210,7 @@ class TestHandleTmdbApiError:
         assert exc_info.value.status_code == 502
 
     def test_raises_503_for_rate_limit(self) -> None:
-        """Should raise UpstreamError (503) when TMDB rate limits the server's key."""
+        """should raise UpstreamError (503) when TMDB rate limits the server's key"""
         api_response = ApiResponse(status_code=429, data=None, error_message="Rate limited")
 
         with pytest.raises(UpstreamError) as exc_info:
@@ -221,7 +221,7 @@ class TestHandleTmdbApiError:
 
     @pytest.mark.parametrize("status_code", [400, 422])
     def test_raises_400_for_rejected_parameters(self, status_code: int) -> None:
-        """Should raise a fixed InvalidInputError (400) when TMDB rejects the parameters."""
+        """should raise a fixed InvalidInputError (400) when TMDB rejects the parameters"""
         api_response = ApiResponse(
             status_code=status_code, data=None, error_message="Invalid page"
         )
@@ -234,7 +234,7 @@ class TestHandleTmdbApiError:
 
     @pytest.mark.parametrize("status_code", [401, 403, 500, 502, 503])
     def test_raises_502_for_other_upstream_failures(self, status_code: int) -> None:
-        """Should raise a fixed UpstreamError (502) for any other failed TMDB response."""
+        """should raise a fixed UpstreamError (502) for any other failed TMDB response"""
         api_response = ApiResponse(
             status_code=status_code, data=None, error_message="api_key=SECRET rejected"
         )
@@ -246,7 +246,7 @@ class TestHandleTmdbApiError:
         assert exc_info.value.detail == "External API error"
 
     def test_raises_504_for_timeouts(self) -> None:
-        """Should raise UpstreamError (504) when the request to TMDB timed out."""
+        """should raise UpstreamError (504) when the request to TMDB timed out"""
         api_response = ApiResponse(status_code=504, data=None, error_message="timed out")
 
         with pytest.raises(UpstreamError) as exc_info:
@@ -257,10 +257,10 @@ class TestHandleTmdbApiError:
 
 
 class TestGetValidatedResponse:
-    """Tests for API response validation and data extraction."""
+    """tests for API response validation and data extraction"""
 
     def test_returns_data_on_success(self) -> None:
-        """Should return JSON data when API response is successful."""
+        """should return JSON data when API response is successful"""
         expected_data = {"id": 123, "title": "Test Movie"}
         api_response = ApiResponse(status_code=200, data=expected_data)
 
@@ -269,7 +269,7 @@ class TestGetValidatedResponse:
         assert result == expected_data
 
     def test_raises_error_on_api_failure(self) -> None:
-        """Should raise a gateway error when a list request fails upstream, even with a 404."""
+        """should raise a gateway error when a list request fails upstream, even with a 404"""
         api_response = ApiResponse(status_code=404, data=None, error_message="Not found")
 
         with pytest.raises(UpstreamError) as exc_info:
@@ -278,8 +278,8 @@ class TestGetValidatedResponse:
         assert exc_info.value.status_code == 502
 
     def test_raises_502_when_data_is_empty(self) -> None:
-        """Should raise UpstreamError (502) when successful response has no data."""
-        # Mock a response that is_success() but returns None from get_json_data()
+        """should raise UpstreamError (502) when successful response has no data"""
+        # mock a response that is_success() but returns None from get_json_data()
         api_response = Mock(spec=ApiResponse)
         api_response.is_success.return_value = True
         api_response.get_json_data.return_value = None
@@ -292,15 +292,15 @@ class TestGetValidatedResponse:
 
 
 # ============================================================================
-# Movie Schema Factory Tests
+# movie schema factory tests
 # ============================================================================
 
 
 class TestCreateMovieBaseFromTmdb:
-    """Tests for MovieListItemSchema creation from TMDB data."""
+    """tests for MovieListItemSchema creation from TMDB data"""
 
     def test_creates_schema_with_valid_data(self) -> None:
-        """Should create MovieListItemSchema from valid TMDB movie data."""
+        """should create MovieListItemSchema from valid TMDB movie data"""
         from datetime import date
 
         tmdb_data = {
@@ -323,12 +323,12 @@ class TestCreateMovieBaseFromTmdb:
         assert result.vote_average == 8.4
 
     def test_normalizes_empty_string_release_date_to_none(self) -> None:
-        """Should convert empty string release_date to None (TMDB API quirk)."""
+        """should convert empty string release_date to None (TMDB API quirk)"""
         tmdb_data = {
             "id": 999,
             "title": "Unreleased Movie",
             "poster_path": "/poster.jpg",
-            "release_date": "",  # Empty string from TMDB
+            "release_date": "",  # empty string from TMDB
             "vote_average": 0.0,
             "vote_count": 0,
             "genre_ids": [28],
@@ -340,11 +340,11 @@ class TestCreateMovieBaseFromTmdb:
         assert result.release_date is None
 
     def test_normalizes_whitespace_release_date_to_none(self) -> None:
-        """Should convert whitespace-only release_date to None."""
+        """should convert whitespace-only release_date to None"""
         tmdb_data = {
             "id": 998,
             "title": "Another Movie",
-            "release_date": "   ",  # Whitespace only
+            "release_date": "   ",  # whitespace only
             "vote_average": 5.0,
         }
 
@@ -353,11 +353,11 @@ class TestCreateMovieBaseFromTmdb:
         assert result.release_date is None
 
     def test_handles_missing_optional_fields(self) -> None:
-        """Should handle missing optional fields gracefully."""
+        """should handle missing optional fields gracefully"""
         tmdb_data = {
             "id": 100,
             "title": "Minimal Movie",
-            # No poster_path, release_date, overview, etc.
+            # no poster_path, release_date, overview, etc
         }
 
         result = create_movie_base_from_tmdb(tmdb_data)
@@ -366,9 +366,9 @@ class TestCreateMovieBaseFromTmdb:
         assert result.title == "Minimal Movie"
 
     def test_reraises_validation_error_on_invalid_data(self) -> None:
-        """Should log and re-raise the validation error when data validation fails."""
+        """should log and re-raise the validation error when data validation fails"""
         tmdb_data = {
-            # Missing required 'id' field
+            # missing required 'id' field
             "title": "Invalid Movie",
         }
 
@@ -379,10 +379,10 @@ class TestCreateMovieBaseFromTmdb:
 
 
 class TestCreateMovieDetailFromTmdb:
-    """Tests for MovieDetailSchema creation from TMDB data."""
+    """tests for MovieDetailSchema creation from TMDB data"""
 
     def test_creates_schema_with_movie_data_only(self) -> None:
-        """Should create MovieDetailSchema from movie data without credits."""
+        """should create MovieDetailSchema from movie data without credits"""
         movie_data = {
             "id": 550,
             "title": "Fight Club",
@@ -410,7 +410,7 @@ class TestCreateMovieDetailFromTmdb:
         assert len(result.production_companies) == 1
 
     def test_creates_schema_with_credits_data(self) -> None:
-        """Should create MovieDetailSchema including cast and crew."""
+        """should create MovieDetailSchema including cast and crew"""
         movie_data: dict[str, object] = {
             "id": 550,
             "title": "Fight Club",
@@ -455,7 +455,7 @@ class TestCreateMovieDetailFromTmdb:
         assert result.crew[0].job == "Director"
 
     def test_normalizes_empty_release_date(self) -> None:
-        """Should convert empty string release_date to None."""
+        """should convert empty string release_date to None"""
         movie_data: dict[str, object] = {
             "id": 999,
             "title": "Upcoming Film",
@@ -472,7 +472,7 @@ class TestCreateMovieDetailFromTmdb:
         assert result.release_date is None
 
     def test_handles_null_runtime(self) -> None:
-        """Should default runtime to 0 when null."""
+        """should default runtime to 0 when null"""
         movie_data: dict[str, object] = {
             "id": 100,
             "title": "No Runtime",
@@ -489,7 +489,7 @@ class TestCreateMovieDetailFromTmdb:
         assert result.runtime == 0
 
     def test_extracts_us_certification_from_release_dates(self) -> None:
-        """Should extract US certification when release_dates included."""
+        """should extract US certification when release_dates included"""
         movie_data: dict[str, object] = {
             "id": 550,
             "title": "Fight Club",
@@ -517,15 +517,15 @@ class TestCreateMovieDetailFromTmdb:
 
 
 # ============================================================================
-# Paginated Response Factory Tests
+# paginated response factory tests
 # ============================================================================
 
 
 class TestCreatePaginatedMovieResponseFromTmdb:
-    """Tests for paginated movie response creation."""
+    """tests for paginated movie response creation"""
 
     def test_creates_paginated_response(self) -> None:
-        """Should create MovieListResponseSchema from TMDB response."""
+        """should create MovieListResponseSchema from TMDB response"""
         tmdb_response: dict[str, object] = {
             "page": 1,
             "total_pages": 5,
@@ -565,7 +565,7 @@ class TestCreatePaginatedMovieResponseFromTmdb:
         assert result.results[1].tmdb_id == 680
 
     def test_handles_empty_results(self) -> None:
-        """Should handle empty results array gracefully."""
+        """should handle empty results array gracefully"""
         tmdb_response: dict[str, object] = {
             "page": 1,
             "total_pages": 0,
@@ -581,10 +581,10 @@ class TestCreatePaginatedMovieResponseFromTmdb:
 
 
 class TestCreatePaginatedKeywordResponseFromTmdb:
-    """Tests for paginated keyword response creation."""
+    """tests for paginated keyword response creation"""
 
     def test_creates_paginated_keyword_response(self) -> None:
-        """Should create KeywordListResponseSchema from TMDB response."""
+        """should create KeywordListResponseSchema from TMDB response"""
         tmdb_response: dict[str, object] = {
             "page": 1,
             "total_pages": 1,
@@ -603,10 +603,10 @@ class TestCreatePaginatedKeywordResponseFromTmdb:
 
 
 class TestCreatePaginatedPersonResponseFromTmdb:
-    """Tests for paginated person response creation."""
+    """tests for paginated person response creation"""
 
     def test_creates_paginated_person_response(self) -> None:
-        """Should create PersonListResponseSchema from TMDB response."""
+        """should create PersonListResponseSchema from TMDB response"""
         tmdb_response: dict[str, object] = {
             "page": 1,
             "total_pages": 1,
@@ -629,20 +629,20 @@ class TestCreatePaginatedPersonResponseFromTmdb:
 
 
 # ============================================================================
-# Genre List Factory Tests
+# genre list factory tests
 # ============================================================================
 
 
 # ============================================================================
-# Spoken Languages in MovieDetail Tests
+# spoken languages in MovieDetail tests
 # ============================================================================
 
 
 class TestMovieDetailSpokenLanguages:
-    """Tests for spoken_languages extraction in MovieDetailSchema."""
+    """tests for spoken_languages extraction in MovieDetailSchema"""
 
     def test_extracts_spoken_languages_from_tmdb_data(self) -> None:
-        """Should extract spoken_languages with english_name from TMDB data."""
+        """should extract spoken_languages with english_name from TMDB data"""
         movie_data: dict[str, object] = {
             "id": 550,
             "title": "Fight Club",
@@ -667,7 +667,7 @@ class TestMovieDetailSpokenLanguages:
         assert result.spoken_languages[1].english_name == "Japanese"
 
     def test_handles_empty_spoken_languages_array(self) -> None:
-        """Should return empty list when spoken_languages is empty array."""
+        """should return empty list when spoken_languages is empty array"""
         movie_data: dict[str, object] = {
             "id": 550,
             "title": "Silent Film",
@@ -685,7 +685,7 @@ class TestMovieDetailSpokenLanguages:
         assert result.spoken_languages == []
 
     def test_handles_missing_spoken_languages_field(self) -> None:
-        """Should return empty list when spoken_languages field is missing."""
+        """should return empty list when spoken_languages field is missing"""
         movie_data: dict[str, object] = {
             "id": 550,
             "title": "Old Movie",
@@ -695,7 +695,7 @@ class TestMovieDetailSpokenLanguages:
             "overview": "Test",
             "genres": [],
             "production_companies": [],
-            # No spoken_languages field
+            # no spoken_languages field
         }
 
         result = create_movie_detail_from_tmdb(movie_data)
@@ -703,7 +703,7 @@ class TestMovieDetailSpokenLanguages:
         assert result.spoken_languages == []
 
     def test_handles_single_spoken_language(self) -> None:
-        """Should correctly handle movies with single spoken language."""
+        """should correctly handle movies with single spoken language"""
         movie_data: dict[str, object] = {
             "id": 100,
             "title": "French Film",
@@ -726,10 +726,10 @@ class TestMovieDetailSpokenLanguages:
 
 
 class TestCreateGenreListFromTmdb:
-    """Tests for genre list creation."""
+    """tests for genre list creation"""
 
     def test_creates_genre_list(self) -> None:
-        """Should create list of GenreSchema from TMDB genre response."""
+        """should create list of GenreSchema from TMDB genre response"""
         tmdb_response: dict[str, object] = {
             "genres": [
                 {"id": 28, "name": "Action"},
@@ -746,7 +746,7 @@ class TestCreateGenreListFromTmdb:
         assert result[0].name == "Action"
 
     def test_handles_empty_genres(self) -> None:
-        """Should return empty list when no genres."""
+        """should return empty list when no genres"""
         tmdb_response: dict[str, object] = {"genres": []}
 
         result = create_genre_list_from_tmdb(tmdb_response)

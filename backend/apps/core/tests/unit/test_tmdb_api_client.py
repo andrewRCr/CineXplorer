@@ -1,11 +1,11 @@
-"""Unit tests for TMDBApiClient.
+"""unit tests for TMDBApiClient.
 
-Tests the TMDB-specific functionality including convenience methods,
+tests the TMDB-specific functionality including convenience methods,
 error processing, and metadata extraction.
 """
 
 # pyright: reportPrivateUsage=false
-# Testing protected methods (_extract_*) is intentional in unit tests
+# testing protected methods (_extract_*) is intentional in unit tests
 
 from unittest.mock import Mock, patch
 
@@ -14,7 +14,7 @@ from apps.core.services.tmdb_api_client import TMDBApiClient
 
 
 class TestTMDBApiClientInit:
-    """Tests for TMDBApiClient initialization."""
+    """tests for TMDBApiClient initialization"""
 
     def test_init_sets_tmdb_base_url(self) -> None:
         client = TMDBApiClient()
@@ -34,7 +34,7 @@ class TestTMDBApiClientInit:
 
 
 class TestTMDBApiClientHeaders:
-    """Tests for header preparation."""
+    """tests for header preparation"""
 
     def test_prepare_headers_includes_standard_headers(self) -> None:
         client = TMDBApiClient()
@@ -53,7 +53,7 @@ class TestTMDBApiClientHeaders:
 
 
 class TestTMDBApiClientParamSanitization:
-    """Tests for parameter sanitization."""
+    """tests for parameter sanitization"""
 
     def test_get_sanitized_params_removes_api_key(self) -> None:
         client = TMDBApiClient()
@@ -75,7 +75,7 @@ class TestTMDBApiClientParamSanitization:
 
 
 class TestTMDBApiClientErrorDetails:
-    """Tests for TMDB-specific error details."""
+    """tests for TMDB-specific error details"""
 
     def test_get_error_details_for_401(self) -> None:
         client = TMDBApiClient()
@@ -101,7 +101,7 @@ class TestTMDBApiClientErrorDetails:
 
 
 class TestTMDBApiClientResponseMetadata:
-    """Tests for TMDB response metadata extraction."""
+    """tests for TMDB response metadata extraction"""
 
     def test_extract_tmdb_response_metadata_for_paginated(self) -> None:
         client = TMDBApiClient()
@@ -137,18 +137,18 @@ class TestTMDBApiClientResponseMetadata:
 
     def test_extract_tmdb_response_metadata_handles_non_list_results(self) -> None:
         client = TMDBApiClient()
-        # Some endpoints might return results as something without __len__
+        # some endpoints might return results as something without __len__
         data: dict[str, object] = {"page": 1, "results": iter([1, 2, 3])}
 
         metadata = client._extract_tmdb_response_metadata(data)
 
         assert metadata is not None
         assert metadata["page"] == 1
-        assert metadata["results_count"] == 0  # Can't count iterator
+        assert metadata["results_count"] == 0  # can't count iterator
 
 
 class TestTMDBApiClientRateLimitExtraction:
-    """Tests for rate limit header extraction."""
+    """tests for rate limit header extraction"""
 
     def test_extract_rate_limit_headers_returns_none_for_empty(self) -> None:
         client = TMDBApiClient()
@@ -198,7 +198,7 @@ class TestTMDBApiClientRateLimitExtraction:
 
 
 class TestTMDBApiClientConvenienceMethods:
-    """Tests for convenience wrapper methods."""
+    """tests for convenience wrapper methods"""
 
     def test_search_movies_calls_correct_endpoint(self) -> None:
         client = TMDBApiClient()
@@ -264,7 +264,7 @@ class TestTMDBApiClientConvenienceMethods:
 
 
 class TestTMDBApiClientResponseProcessing:
-    """Tests for TMDB response processing."""
+    """tests for TMDB response processing"""
 
     def test_process_successful_response_handles_invalid_json(self) -> None:
         client = TMDBApiClient()
@@ -299,7 +299,7 @@ class TestTMDBApiClientResponseProcessing:
                     response=response, correlation_id="test", endpoint="/api", duration_ms=100
                 )
 
-                # Verify appropriate log method was called
+                # verify appropriate log method was called
                 if status_code >= 500:
                     assert mock_logger.error.called
                 else:

@@ -1,11 +1,11 @@
 /**
- * Chakra UI v3 Recipe Exports
+ * Chakra UI v3 recipe exports
  *
- * Central export point for all theme recipes. Recipes define reusable
+ * central export point for all theme recipes. recipes define reusable
  * multi-variant component styles that reference semantic tokens.
  *
- * - Single-part recipes (defineRecipe): button, badge
- * - Multi-part recipes (defineSlotRecipe): select, alert, checkbox, radio, switch, tooltip, toast,
+ * - single-part recipes (defineRecipe): button, badge
+ * - multi-part recipes (defineSlotRecipe): select, alert, checkbox, radio, switch, tooltip, toast,
  *   menu, dialog, drawer
  */
 

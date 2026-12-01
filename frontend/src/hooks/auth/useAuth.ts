@@ -7,6 +7,7 @@ import {
     resetUserQueries,
     changeOfUser,
     getChangeCount,
+    RetryableSessionReadError,
 } from "@/lib/session";
 /**
  * useAuth
@@ -50,6 +51,7 @@ import {
     canHandlePasswordFailure,
     invalidateAuthSession,
     refreshAccessToken,
+    isRenewalRefusal,
 } from "@/services/apiClient";
 import { isCancel } from "axios";
 import logger from "@/services/logger";
@@ -145,6 +147,7 @@ export function useAuth(): AuthStateProps {
                 } catch (error) {
                     if (
                         isCancel(error) ||
+                        !isRenewalRefusal(error) ||
                         !canHandlePasswordFailure(sessionVersion) ||
                         change !== getChangeCount()
                     )
@@ -321,10 +324,21 @@ export function useAuth(): AuthStateProps {
                 setAuthTokens(accessToken, storage);
                 beginUserChange(client);
                 await client.cancelQueries({ queryKey: sessionKey });
-                await client.fetchQuery({ ...sessionQuery(), staleTime: 0 });
+                const user = await client.fetchQuery({
+                    ...sessionQuery(),
+                    staleTime: 0,
+                    // The form answers at once, online or not; the visitor can sign in again.
+                    networkMode: "always",
+                    retry: false,
+                });
+                // Other queries read again for whoever the session read found.
                 void resetUserQueries(client);
-
-                return { success: true, data: undefined };
+                // A refused read has already cleared the new token.
+                if (user) return { success: true, data: undefined };
+                return {
+                    success: false,
+                    error: { status: 500, message: "Login failed" },
+                };
             }
 
             // Login response missing required credentials
@@ -347,7 +361,13 @@ export function useAuth(): AuthStateProps {
                 message: "Login failed",
             };
 
-            if (isAxiosError(error) && error.response) {
+            if (error instanceof RetryableSessionReadError) {
+                // A sign-in whose session can't be read leaves nothing stored or cached.
+                clearAuthTokens();
+                // A failed read keeps any profile an earlier read cached.
+                client.setQueryData(sessionQuery().queryKey, null);
+                void resetUserQueries(client);
+            } else if (isAxiosError(error) && error.response) {
                 const { status, data } = error.response;
                 const responseData = data;
                 authError.status = status || 500;

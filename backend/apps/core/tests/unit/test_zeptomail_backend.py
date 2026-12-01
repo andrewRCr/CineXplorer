@@ -1,7 +1,7 @@
-"""Unit tests for the configured ZeptoMail email backend.
+"""unit tests for the configured ZeptoMail email backend.
 
-Tests name the ZeptoMail backend explicitly so development mail overrides cannot
-replace the transport under test. A stand-in for the ZeptoMail API at requests' transport
+tests name the ZeptoMail backend explicitly so development mail overrides cannot
+replace the transport under test. a stand-in for the ZeptoMail API at requests' transport
 layer receives each prepared request and answers as the real API does, so the
 tests check the HTTP request that would go on the wire.
 """

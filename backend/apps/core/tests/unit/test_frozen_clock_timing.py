@@ -1,4 +1,4 @@
-"""Frozen application time must not change pytest's elapsed-time clock."""
+"""frozen application time must not change pytest's elapsed-time clock"""
 
 from datetime import UTC, datetime, timedelta
 from time import perf_counter
@@ -8,7 +8,7 @@ from freezegun import freeze_time
 
 
 def test_pytest_durations_use_real_time_across_nested_freezes() -> None:
-    # A local reference keeps the observation clock outside Freezegun's module patches.
+    # a local reference keeps the observation clock outside Freezegun's module patches
     real_counter = perf_counter
     real_start = real_counter()
     started = Instant()

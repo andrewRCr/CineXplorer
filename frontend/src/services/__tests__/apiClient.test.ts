@@ -212,9 +212,13 @@ describe("concurrent token refresh", () => {
             ]);
             expect(refreshes).toBe(1);
             expect(requests.sort()).toEqual(["first", "second"]);
-            expect(localStorage.getItem("access_token")).toBeNull();
+            expect(localStorage.getItem("access_token")).toBe(
+                scenario === "rejected refresh" ? null : oldToken,
+            );
             expect(window.location.href).toBe(
-                "/login?next=%2F&session_expired=true",
+                scenario === "rejected refresh"
+                    ? "/login?next=%2F&session_expired=true"
+                    : "http://localhost:3000",
             );
         },
     );

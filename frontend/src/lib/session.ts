@@ -1,5 +1,5 @@
 import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScrollMemory";
-import { isCancel, CanceledError } from "axios";
+import { isAxiosError, isCancel, CanceledError } from "axios";
 import { siteOrigin } from "@/config/baseUrls";
 import { isRecord } from "@/utilities/typeGuards";
 import {
@@ -12,6 +12,8 @@ import {
     beginSessionResolution,
     invalidateAuthSession,
     refreshAccessToken,
+    isRenewalRefusal,
+    isRenewalResponse,
 } from "@/services/apiClient";
 import * as authService from "@/services/authService";
 import type { components } from "@/types/api";
@@ -120,12 +122,28 @@ export interface FirstReadContext {
     requireConfirmedProviderSignOut?: boolean;
 }
 
+export class RetryableSessionReadError extends Error {
+    constructor(cause: unknown) {
+        super("Could not read the password session", { cause });
+    }
+}
+
+// Each query fetch reuses its signal across attempts.
+const retryVersions = new WeakMap<AbortSignal, number>();
+
+function isPasswordSessionRefusal(error: unknown): boolean {
+    if (isRenewalResponse(error)) return isRenewalRefusal(error);
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    return status === 401 || status === 403;
+}
+
 export async function readSession(
     client: QueryClient,
     firstRead?: FirstReadContext,
     signal?: AbortSignal,
 ): Promise<UserProfile | null> {
-    const version = getAuthSessionVersion();
+    const version =
+        (signal && retryVersions.get(signal)) ?? getAuthSessionVersion();
     const assertCurrent = () => {
         if (signal?.aborted || version !== getAuthSessionVersion())
             throw new CanceledError("Authentication session read changed");
@@ -158,6 +176,13 @@ export async function readSession(
             } catch (error) {
                 assertCurrent();
                 if (isCancel(error)) throw error;
+                if (
+                    !firstRead?.providerReturn &&
+                    !isPasswordSessionRefusal(error)
+                ) {
+                    if (signal) retryVersions.set(signal, version);
+                    throw new RetryableSessionReadError(error);
+                }
                 clearAuthTokens();
                 if (firstRead) void changeOfUser(client);
             }

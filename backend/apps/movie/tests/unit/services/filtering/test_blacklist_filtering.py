@@ -1,16 +1,16 @@
-"""Unit tests for blacklist filtering in data quality pipeline.
+"""unit tests for blacklist filtering in data quality pipeline.
 
-Tests the movie blacklist functionality that excludes specific TMDB IDs
-from results based on the BlacklistedMovie database table. This is a
+tests the movie blacklist functionality that excludes specific TMDB IDs
+from results based on the BlacklistedMovie database table. this is a
 content policy filter for problematic TMDB content (mislabeled adult
 material, exploitation films) that slips through automated filters.
 
-Test Organization:
-- get_blacklisted_ids(): Database lookup and caching behavior
-- filter_movies_by_blacklist(): Filtering logic on MovieListItemSchema lists
-- apply_data_quality_filters(): Integration with full pipeline
+test organization:
+- get_blacklisted_ids(): database lookup and caching behavior
+- filter_movies_by_blacklist(): filtering logic on MovieListItemSchema lists
+- apply_data_quality_filters(): integration with full pipeline
 
-DRY Note: The create_movie_schema() helper is designed to be reusable
+DRY note: the create_movie_schema() helper is designed to be reusable
 for other filter tests that need MovieListItemSchema instances.
 """
 
@@ -34,7 +34,7 @@ from apps.movie.tests.mock_paths import BLACKLIST_CACHE
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie
 
 # ============================================================================
-# Test Helpers
+# test helpers
 # ============================================================================
 
 
@@ -48,21 +48,21 @@ def create_movie_schema(
     genre_ids: list[int] | None = None,
     overview: str | None = None,
 ) -> MovieListItemSchema:
-    """Create a MovieListItemSchema instance for filtering tests.
+    """create a MovieListItemSchema instance for filtering tests.
 
-    This helper creates MovieListItemSchema objects directly (not TMDBMovieBase),
+    this helper creates MovieListItemSchema objects directly (not TMDBMovieBase),
     matching the input type of filter_movies_by_blacklist() and other
     data quality filter functions.
 
     Args:
         tmdb_id: TMDB movie ID
-        title: Movie title (default: "Test Movie")
-        release_date: Release date (default: 2022-01-15)
-        vote_average: Rating 0.0-10.0 (default: 7.5)
-        vote_count: Number of votes (default: 100)
-        poster_path: Poster path (default: generated from tmdb_id)
-        genre_ids: Genre IDs (default: [18, 28])
-        overview: Movie overview (default: generated)
+        title: movie title (default: "Test Movie")
+        release_date: release date (default: 2022-01-15)
+        vote_average: rating 0.0-10.0 (default: 7.5)
+        vote_count: number of votes (default: 100)
+        poster_path: poster path (default: generated from tmdb_id)
+        genre_ids: genre IDs (default: [18, 28])
+        overview: movie overview (default: generated)
 
     Returns:
         MovieListItemSchema instance ready for filter testing
@@ -76,7 +76,7 @@ def create_movie_schema(
     if poster_path is None:
         poster_path = f"/poster_{tmdb_id}.jpg"
     if genre_ids is None:
-        genre_ids = [18, 28]  # Drama, Action
+        genre_ids = [18, 28]  # drama, Action
     if overview is None:
         overview = f"A compelling story about {title}."
 
@@ -93,44 +93,44 @@ def create_movie_schema(
 
 
 def blacklist(tmdb_ids: set[int]) -> None:
-    """Add the given TMDB IDs to the blacklist table."""
+    """add the given TMDB IDs to the blacklist table"""
     BlacklistedMovie.objects.bulk_create(
         BlacklistedMovie(tmdb_id=tmdb_id, reason="Test entry") for tmdb_id in tmdb_ids
     )
 
 
 # ============================================================================
-# get_blacklisted_ids() Tests
+# get_blacklisted_ids() tests
 # ============================================================================
 
 
 @pytest.mark.django_db
 class TestGetBlacklistedIds:
-    """Tests for get_blacklisted_ids() database lookup and caching."""
+    """tests for get_blacklisted_ids() database lookup and caching"""
 
     def test_returns_empty_set_when_no_blacklist_entries(self) -> None:
-        """Returns empty set when BlacklistedMovie table is empty."""
-        # Clear cache to ensure fresh lookup
+        """returns empty set when BlacklistedMovie table is empty"""
+        # clear cache to ensure fresh lookup
         with patch(BLACKLIST_CACHE) as mock_cache:
             mock_cache.get.return_value = None
 
             result = get_blacklisted_ids()
 
             assert result == set()
-            # Verify cache was checked and set
+            # verify cache was checked and set
             mock_cache.get.assert_called_once_with(BLACKLIST_CACHE_KEY)
             mock_cache.set.assert_called_once_with(
                 BLACKLIST_CACHE_KEY, set(), BLACKLIST_CACHE_TIMEOUT
             )
 
     def test_returns_correct_ids_from_database(self) -> None:
-        """Returns set of TMDB IDs from BlacklistedMovie entries."""
-        # Create blacklist entries
+        """returns set of TMDB IDs from BlacklistedMovie entries"""
+        # create blacklist entries
         BlacklistedMovie.objects.create(tmdb_id=12345, reason="Mislabeled adult content")
         BlacklistedMovie.objects.create(tmdb_id=67890, reason="Exploitation film")
         BlacklistedMovie.objects.create(tmdb_id=11111, reason="Non-movie entry")
 
-        # Clear cache to force database lookup
+        # clear cache to force database lookup
         with patch(BLACKLIST_CACHE) as mock_cache:
             mock_cache.get.return_value = None
 
@@ -139,7 +139,7 @@ class TestGetBlacklistedIds:
             assert result == {12345, 67890, 11111}
 
     def test_returns_cached_value_when_available(self) -> None:
-        """Returns cached set without database query when cache hit."""
+        """returns cached set without database query when cache hit"""
         cached_ids = {99999, 88888}
 
         with patch(BLACKLIST_CACHE) as mock_cache:
@@ -153,7 +153,7 @@ class TestGetBlacklistedIds:
             mock_cache.set.assert_not_called()
 
     def test_caches_result_with_correct_timeout(self) -> None:
-        """Caches database result with 5-minute TTL."""
+        """caches database result with 5-minute TTL"""
         BlacklistedMovie.objects.create(tmdb_id=55555, reason="Test entry")
 
         with patch(BLACKLIST_CACHE) as mock_cache:
@@ -161,7 +161,7 @@ class TestGetBlacklistedIds:
 
             get_blacklisted_ids()
 
-            # Verify cache.set called with correct timeout (300 seconds)
+            # verify cache.set called with correct timeout (300 seconds)
             mock_cache.set.assert_called_once()
             call_args = mock_cache.set.call_args
             assert call_args[0][0] == BLACKLIST_CACHE_KEY
@@ -170,16 +170,16 @@ class TestGetBlacklistedIds:
 
 
 # ============================================================================
-# filter_movies_by_blacklist() Tests
+# filter_movies_by_blacklist() tests
 # ============================================================================
 
 
 @pytest.mark.django_db
 class TestFilterMoviesByBlacklist:
-    """Tests for filter_movies_by_blacklist() filtering logic."""
+    """tests for filter_movies_by_blacklist() filtering logic"""
 
     def test_excludes_blacklisted_movies(self) -> None:
-        """Movies with blacklisted IDs are excluded from results."""
+        """movies with blacklisted IDs are excluded from results"""
         movies = [
             create_movie_schema(1, "Safe Movie 1"),
             create_movie_schema(12345, "Blacklisted Movie"),
@@ -196,7 +196,7 @@ class TestFilterMoviesByBlacklist:
         assert result_ids == {1, 3}
 
     def test_returns_all_movies_when_blacklist_empty(self) -> None:
-        """All movies pass through when blacklist is empty."""
+        """all movies pass through when blacklist is empty"""
         movies = [
             create_movie_schema(1, "Movie 1"),
             create_movie_schema(2, "Movie 2"),
@@ -211,7 +211,7 @@ class TestFilterMoviesByBlacklist:
         assert result == movies
 
     def test_returns_empty_list_when_all_blacklisted(self) -> None:
-        """Returns empty list when all input movies are blacklisted."""
+        """returns empty list when all input movies are blacklisted"""
         movies = [
             create_movie_schema(100, "All Blacklisted 1"),
             create_movie_schema(200, "All Blacklisted 2"),
@@ -224,7 +224,7 @@ class TestFilterMoviesByBlacklist:
         assert result == []
 
     def test_handles_empty_input_list(self) -> None:
-        """Handles empty input list gracefully."""
+        """handles empty input list gracefully"""
         blacklist({12345})
 
         result = filter_movies_by_blacklist([])
@@ -232,7 +232,7 @@ class TestFilterMoviesByBlacklist:
         assert result == []
 
     def test_preserves_movie_order(self) -> None:
-        """Maintains original order of non-blacklisted movies."""
+        """maintains original order of non-blacklisted movies"""
         movies = [
             create_movie_schema(5, "Fifth"),
             create_movie_schema(999, "Blacklisted"),
@@ -248,17 +248,17 @@ class TestFilterMoviesByBlacklist:
 
 
 # ============================================================================
-# Integration: Blacklist in Data Quality Pipeline
+# integration: blacklist in data quality pipeline
 # ============================================================================
 
 
 @pytest.mark.django_db
 class TestBlacklistInPipeline:
-    """Integration tests for blacklist filtering in apply_data_quality_filters()."""
+    """integration tests for blacklist filtering in apply_data_quality_filters()"""
 
     def test_blacklist_applied_in_pipeline(self) -> None:
-        """Blacklisted movies excluded from apply_data_quality_filters() output."""
-        # Create TMDB movies (input to pipeline)
+        """blacklisted movies excluded from apply_data_quality_filters() output"""
+        # create TMDB movies (input to pipeline)
         tmdb_movies = [
             create_tmdb_movie(1, "Safe Movie", "2022-01-15", 8.0),
             create_tmdb_movie(12345, "Blacklisted Movie", "2022-01-15", 9.0),
@@ -275,19 +275,19 @@ class TestBlacklistInPipeline:
         assert result_ids == {1, 3}
 
     def test_blacklist_runs_before_other_filters(self) -> None:
-        """Blacklist filtering happens first (efficiency - exclude early).
+        """blacklist filtering happens first (efficiency - exclude early).
 
-        A movie that would fail other filters (e.g., no poster) but is also
+        a movie that would fail other filters (e.g., no poster) but is also
         blacklisted should be excluded by the blacklist filter, not the
-        completeness filter. This test verifies ordering by checking that
+        completeness filter. this test verifies ordering by checking that
         blacklisted movies are excluded even if they have other issues.
         """
-        # Movie with multiple issues: blacklisted AND missing poster
+        # movie with multiple issues: blacklisted AND missing poster
         tmdb_movies = [
             create_tmdb_movie(1, "Good Movie", "2022-01-15", 8.0),
-            # Blacklisted movie with valid data - should be excluded by blacklist
+            # blacklisted movie with valid data - should be excluded by blacklist
             create_tmdb_movie(12345, "Blacklisted Valid", "2022-01-15", 9.0),
-            # Non-blacklisted movie with missing poster - excluded by completeness
+            # non-blacklisted movie with missing poster - excluded by completeness
             create_tmdb_movie(2, "No Poster", "2022-01-15", 8.0, poster_path=""),
         ]
 
@@ -295,22 +295,22 @@ class TestBlacklistInPipeline:
 
         result = apply_data_quality_filters(tmdb_movies)
 
-        # Only movie 1 should pass (12345 blacklisted, 2 missing poster)
+        # only movie 1 should pass (12345 blacklisted, 2 missing poster)
         assert len(result) == 1
         assert result[0].tmdb_id == 1
 
     def test_blacklist_combined_with_year_and_rating_filters(self) -> None:
-        """Blacklist works correctly alongside year and rating filters."""
+        """blacklist works correctly alongside year and rating filters"""
         tmdb_movies = [
-            # Passes all: not blacklisted, 2022, rating 8.0
+            # passes all: not blacklisted, 2022, rating 8.0
             create_tmdb_movie(1, "Perfect", "2022-06-15", 8.0),
-            # Blacklisted (should be excluded regardless of other criteria)
+            # blacklisted (should be excluded regardless of other criteria)
             create_tmdb_movie(12345, "Blacklisted", "2022-06-15", 9.0),
-            # Not blacklisted but wrong year
+            # not blacklisted but wrong year
             create_tmdb_movie(3, "Wrong Year", "2020-01-15", 8.5),
-            # Not blacklisted but low rating
+            # not blacklisted but low rating
             create_tmdb_movie(4, "Low Rating", "2022-06-15", 5.0),
-            # Passes all filters
+            # passes all filters
             create_tmdb_movie(5, "Also Good", "2022-03-15", 7.8),
         ]
 
@@ -324,8 +324,8 @@ class TestBlacklistInPipeline:
         )
 
         result_ids = {m.tmdb_id for m in result}
-        # Movie 1 and 5 pass all filters
-        # Movie 12345 excluded by blacklist
-        # Movie 3 excluded by year filter
-        # Movie 4 excluded by rating filter
+        # movie 1 and 5 pass all filters
+        # movie 12345 excluded by blacklist
+        # movie 3 excluded by year filter
+        # movie 4 excluded by rating filter
         assert result_ids == {1, 5}

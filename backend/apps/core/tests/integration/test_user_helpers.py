@@ -1,4 +1,4 @@
-"""Test-user helpers create fresh database records."""
+"""test-user helpers create fresh database records"""
 
 import pytest
 from allauth.account.models import EmailAddress

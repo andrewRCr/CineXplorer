@@ -199,7 +199,7 @@ it.each([403, 500])(
   },
 );
 
-it("protects held password fallback, then restores ordinary renewal failure handling", async () => {
+it("protects held password fallback, then signs out only on a renewal refusal", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   setAuthTokens(token());
   const provider = holdSession(() =>
@@ -209,6 +209,7 @@ it("protects held password fallback, then restores ordinary renewal failure hand
   const fallback = gate();
   const entered = gate();
   let renewals = 0;
+  let status = 401;
   server.use(
     http.get(`${apiBaseUrl}/profile/`, async () => {
       entered.release();
@@ -217,7 +218,7 @@ it("protects held password fallback, then restores ordinary renewal failure hand
     }),
     http.post(`${apiBaseUrl}/auth/refresh`, () => {
       renewals++;
-      return HttpResponse.json({ detail: "Unavailable" }, { status: 500 });
+      return HttpResponse.json({ error: "Renewal failed" }, { status });
     }),
   );
   const view = await mountResolution();
@@ -232,18 +233,30 @@ it("protects held password fallback, then restores ordinary renewal failure hand
     await act(async () => {
       await expect(
         apiClient.get("/user-movie-data/movies"),
-      ).rejects.toMatchObject({ response: { status: 500 } });
+      ).rejects.toMatchObject({ response: { status: 401 } });
     });
     expect(localStorage.getItem("access_token")).toBe(expired);
     expect(window.location.href).toBe("http://localhost:3000/browse");
     await act(async () => fallback.release());
     await waitFor(() => expect(view.result.current.user).toEqual(profile));
+    status = 500;
     await act(async () => {
       await expect(
         apiClient.get("/user-movie-data/movies"),
       ).rejects.toMatchObject({ response: { status: 500 } });
     });
     expect(renewals).toBe(2);
+    expect(localStorage.getItem("access_token")).toBe(expired);
+    expect(window.location.href).toBe("http://localhost:3000/browse");
+    status = 401;
+    await act(async () => {
+      await expect(
+        apiClient.get("/user-movie-data/movies"),
+      ).rejects.toMatchObject({
+        response: { status: 401 },
+      });
+    });
+    expect(renewals).toBe(3);
     expect(localStorage.getItem("access_token")).toBeNull();
     expect(window.location.href).toContain("session_expired=true");
   } finally {
@@ -615,6 +628,7 @@ it.each([401, 500])(
       HttpResponse.json({ status: 401 }, { status: 401 }),
     );
     provider.release();
+    let status = renewalStatus;
     const renewal = gate();
     const entered = gate();
     server.use(
@@ -624,10 +638,7 @@ it.each([401, 500])(
       http.post(`${apiBaseUrl}/auth/refresh`, async () => {
         entered.release();
         await renewal.wait;
-        return HttpResponse.json(
-          { detail: "Renewal refused" },
-          { status: renewalStatus },
-        );
+        return HttpResponse.json({ error: "Renewal failed" }, { status });
       }),
     );
     const view = await mountResolution();
@@ -647,12 +658,23 @@ it.each([401, 500])(
       expect(
         view.result.current.client.getQueryData(sessionKey),
       ).toBeUndefined();
-      setAuthTokens(token(1));
+      const expired = token(1);
+      setAuthTokens(expired);
       await act(async () => {
         await expect(
           apiClient.get("/user-movie-data/movies"),
         ).rejects.toMatchObject({ response: { status: renewalStatus } });
       });
+      if (renewalStatus === 500) {
+        expect(localStorage.getItem("access_token")).toBe(expired);
+        expect(window.location.href).toBe("http://localhost:3000/browse");
+        status = 401;
+        await act(async () => {
+          await expect(
+            apiClient.get("/user-movie-data/movies"),
+          ).rejects.toMatchObject({ response: { status: 401 } });
+        });
+      }
       expect(localStorage.getItem("access_token")).toBeNull();
       expect(window.location.href).toContain("session_expired=true");
     } finally {

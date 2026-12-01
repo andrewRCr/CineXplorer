@@ -1,4 +1,4 @@
-"""Django admin interface for movie app models."""
+"""Django admin interface for movie app models"""
 
 from django.contrib import admin
 from django.db.models import Model
@@ -9,9 +9,9 @@ from .models import BlacklistedMovie
 
 @admin.register(BlacklistedMovie)
 class BlacklistedMovieAdmin(admin.ModelAdmin):
-    """Read-only view of the blacklist.
+    """read-only view of the blacklist.
 
-    The tracked file `apps/movie/data/blacklist.csv` is its source: change the file in a pull
+    the tracked file `apps/movie/data/blacklist.csv` is its source: change the file in a pull
     request, and `sync_blacklist` loads it.
     """
 

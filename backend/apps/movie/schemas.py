@@ -300,7 +300,7 @@ class MovieDiscoverFilterSchema(Schema):
     See: External research on Django Ninja optional parameter handling (2025-10-09)
     """
 
-    # Pagination
+    # pagination
     page: Annotated[
         int | None, Field(ge=1, le=TMDB_MAX_PAGE, description="Page number for pagination")
     ] = None
@@ -313,39 +313,39 @@ class MovieDiscoverFilterSchema(Schema):
         ),
     ] = None
 
-    # Genre/Keyword filters
+    # genre/keyword filters
     with_genres: Annotated[str | None, Field(description="Comma-separated genre IDs")] = None
     with_keywords: Annotated[str | None, Field(description="Comma-separated keyword IDs")] = None
     without_genres: str | None = None
     without_keywords: str | None = None
 
-    # Cast/Crew filters
+    # cast/crew filters
     with_cast: Annotated[str | None, Field(description="Comma-separated person IDs")] = None
     with_crew: str | None = None
     with_people: str | None = None
 
-    # Company/Network filters
+    # company/network filters
     with_companies: str | None = None
     with_networks: str | None = None
     without_companies: str | None = None
     without_networks: str | None = None
 
-    # Watch provider filters
+    # watch provider filters
     with_watch_providers: str | None = None
     without_watch_providers: str | None = None
     with_watch_monetization_types: str | None = None
 
-    # Boolean filters
+    # boolean filters
     include_adult: bool | None = None
     include_video: bool | None = None
 
-    # Language/Region filters
+    # language/region filters
     language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None
     region: Annotated[str | None, Field(description="ISO 3166-1 country code")] = None
     with_original_language: str | None = None
     without_original_language: str | None = None
 
-    # Release date filters
+    # release date filters
     primary_release_year: int | None = None
     year: int | None = None
     primary_release_date_gte: str | None = None
@@ -354,28 +354,28 @@ class MovieDiscoverFilterSchema(Schema):
     release_date_lte: str | None = None
     with_release_type: str | None = None
 
-    # Rating filters
+    # rating filters
     vote_count_gte: int | None = None
     vote_count_lte: int | None = None
     vote_average_gte: float | None = None
     vote_average_lte: float | None = None
 
-    # Runtime filters
+    # runtime filters
     with_runtime_gte: int | None = None
     with_runtime_lte: int | None = None
 
-    # Certification filters
+    # certification filters
     certification_country: str | None = None
     certification: str | None = None
     certification_lte: str | None = None
     certification_gte: str | None = None
 
-    # Sorting
+    # sorting
     sort_by: Annotated[
         str | None, Field(description="Sort by field (e.g., popularity.desc, vote_average.desc)")
     ] = None
 
-    # Frontend convenience aliases
+    # frontend convenience aliases
     decade: Annotated[str | None, Field(description="Decade filter (e.g., '1990s')")] = None
     genres: Annotated[str | None, Field(description="Alias for with_genres")] = None
 

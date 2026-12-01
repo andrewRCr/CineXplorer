@@ -9,7 +9,7 @@ const windows: { path: string; window: CatalogWindow }[] = [
     { path: ROUTES.UPCOMING, window: "upcoming" },
 ];
 
-/** Use the router's decoding, case and trailing-slash rules to identify a catalog window. */
+/** use the router's decoding, case and trailing-slash rules to identify a catalog window */
 export function catalogWindow(pathname: string): CatalogWindow | null {
     return matchRoutes(windows, { pathname })?.[0]?.route.window ?? null;
 }

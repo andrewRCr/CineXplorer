@@ -1,4 +1,4 @@
-"""Exercise public catalog limits through the API and Redis."""
+"""exercise public catalog limits through the API and Redis"""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ MOVIE_ID = 99001
 
 @pytest.fixture(autouse=True)
 def isolated_counters() -> Iterator[None]:
-    # Build Pydantic date schemas before freezegun replaces the date class.
+    # build Pydantic date schemas before freezegun replaces the date class
     get_resolver().resolve("/api/csrf/")
     config = deepcopy(settings.CACHES)
     config["default"]["KEY_PREFIX"] = f"movie-catalog-test-{uuid4().hex}"
@@ -52,7 +52,7 @@ def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     def respond(_client: TMDBApiClient, endpoint: str, params: dict[str, object]) -> ApiResponse:
         assert endpoint in {"search/movie", "discover/movie"}
         calls.append(endpoint)
-        # Put the film inside the requested release window, including upcoming releases.
+        # put the film inside the requested release window, including upcoming releases
         release_date = str(params.get("primary_release_date.gte", "2026-11-10"))
         movie = create_tmdb_movie(MOVIE_ID, "The Crossing", release_date, 8.0, vote_count=500)
         payload = create_paginated_tmdb_response([movie]).model_dump(mode="json")
@@ -118,7 +118,7 @@ def test_accounts_at_one_address_have_separate_limits(
 
     url = f"/api/movies/{endpoint}"
     params = read_params(endpoint)
-    # The same account remains limited even if its address changes.
+    # the same account remains limited even if its address changes
     assert first.get(url, params, REMOTE_ADDR=OTHER_ADDRESS).status_code == 429
     assert second.get(url, params).status_code == 200
     assert Client(REMOTE_ADDR=ADDRESS).get(url, params).status_code == 200

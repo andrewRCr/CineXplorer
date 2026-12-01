@@ -1,4 +1,4 @@
-/** Color pairs and validation shared by the CLI and theme contract tests. */
+/** color pairs and validation shared by the CLI and theme contract tests */
 import { rgb as getContrast } from "wcag-contrast";
 import { resolveColorStack } from "./contrast";
 import type { UnifiedTheme } from "./types";
@@ -9,13 +9,13 @@ import type { ThemeName } from "./index";
 // ============================================================================
 
 export interface TokenPair {
-    /** Limit this pair to the named themes; omitted means every theme. */
+    /** limit this pair to the named themes; omitted means every theme */
     themes?: readonly ThemeName[];
     fg: string;
     bg: string;
-    backdrop?: readonly string[]; // Bottom-to-top layers below bg
-    optional?: boolean; // Skip if token undefined
-    threshold?: "text" | "ui" | "decorative"; // Default: 'text'
+    backdrop?: readonly string[]; // bottom-to-top layers below bg
+    optional?: boolean; // skip if token undefined
+    threshold?: "text" | "ui" | "decorative"; // default: 'text'
 }
 
 export interface ValidationResult {
@@ -37,73 +37,73 @@ export interface ValidationResult {
 export const THRESHOLDS = {
     text: 4.5, // WCAG AA - Normal text minimum
     ui: 3.0, // WCAG AA - UI components (borders, focus rings)
-    decorative: 1.3, // Visibility minimum (not WCAG standard)
+    decorative: 1.3, // visibility minimum (not WCAG standard)
 } as const;
 
 // ============================================================================
-// WHITELIST: Valid Token Combinations
+// WHITELIST: valid token combinations
 // ============================================================================
 
 const STATUS_COLORS = ["success", "destructive", "warning", "info"] as const;
 const SURFACES = ["background", "layer-01", "layer-02", "layer-03"] as const;
 
 /**
- * Category 1: Semantic Pairs (on-* Convention)
+ * category 1: semantic pairs (on-* convention)
  *
- * Pattern: on-{color} text on {color} background
- * Source: Color Token System strategy, UnifiedTheme interface
+ * pattern: on-{color} text on {color} background
+ * source: Color Token System strategy, UnifiedTheme interface
  */
 const semanticPairs: TokenPair[] = [
-    // Action colors
+    // action colors
     { fg: "on-primary", bg: "primary" },
     { fg: "on-secondary", bg: "secondary" },
     { fg: "on-tertiary", bg: "tertiary" },
 
-    // Status colors
+    // status colors
     { fg: "on-success", bg: "success" },
     { fg: "on-warning", bg: "warning" },
     { fg: "on-destructive", bg: "destructive" },
     { fg: "on-info", bg: "info" },
 
-    // Helper colors
+    // helper colors
     { fg: "on-badge", bg: "badge" },
 
     { fg: "on-muted", bg: "muted" },
     { fg: "on-popover", bg: "popover" },
 
-    // Button pattern tokens
+    // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
     { fg: "on-button-subtle-selected", bg: "button-subtle-selected" },
 
-    // Brand (skipped - brand colors are reference-only, not used in app UI)
-    // Brand colors preserve official design system values and are not validated for WCAG compliance
+    // brand (skipped - brand colors are reference-only, not used in app UI)
+    // brand colors preserve official design system values and are not validated for WCAG compliance
     // { fg: "on-brand", bg: "brand", optional: true },
     // { fg: "on-brandSecondary", bg: "brandSecondary", optional: true },
     // { fg: "on-brandTertiary", bg: "brandTertiary", optional: true },
 ];
 
 /**
- * Category 2: Text on Structural Surfaces
+ * category 2: text on structural surfaces
  *
- * Pattern: Primary/secondary text on layer backgrounds
- * Source: Component Styling Strategy - Building Surfaces section
+ * pattern: primary/secondary text on layer backgrounds
+ * source: Component Styling Strategy - Building Surfaces section
  */
 const textOnSurfaces: TokenPair[] = [
-    // Primary text on all surfaces
+    // primary text on all surfaces
     { fg: "foreground", bg: "background" },
     { fg: "foreground", bg: "layer-01" },
     { fg: "foreground", bg: "layer-02" },
     { fg: "foreground", bg: "layer-03" },
     { fg: "foreground", bg: "popover" },
 
-    // Secondary/muted text on surfaces
+    // secondary/muted text on surfaces
     { fg: "on-muted", bg: "background" },
     { fg: "on-muted", bg: "layer-01" },
     { fg: "on-muted", bg: "layer-02" },
     // Chakra's muted text (fg.muted) on overlay panels
     { fg: "on-muted", bg: "popover" },
 
-    // Selected text (global text-selection colors) on each surface that carries text
+    // selected text (global text-selection colors) on each surface that carries text
     { fg: "foreground", bg: "tertiary/20" },
     { fg: "foreground", bg: "tertiary/20", backdrop: ["layer-01"] },
     { fg: "foreground", bg: "tertiary/20", backdrop: ["layer-02"] },
@@ -112,28 +112,28 @@ const textOnSurfaces: TokenPair[] = [
 ];
 
 /**
- * Category 3: Interactive Text on Surfaces
+ * category 3: interactive text on surfaces
  *
- * Pattern: Links, tertiary buttons, ghost buttons, outline buttons on surfaces
- * Source: Component Styling Strategy - Interactive Elements, Button patterns
+ * pattern: links, tertiary buttons, ghost buttons, outline buttons on surfaces
+ * source: Component Styling Strategy - Interactive Elements, Button patterns
  */
 const interactiveOnSurfaces: TokenPair[] = [
-    // Default interactive text
+    // default interactive text
     { fg: "tertiary", bg: "background" },
     { fg: "tertiary", bg: "layer-01" },
     { fg: "tertiary", bg: "layer-02" },
 
-    // Hover states
+    // hover states
     { fg: "tertiary-hover", bg: "background" },
     { fg: "tertiary-hover", bg: "layer-01" },
     { fg: "tertiary-hover", bg: "layer-02" },
 
-    // Active/pressed states
+    // active/pressed states
     { fg: "tertiary-active", bg: "background" },
     { fg: "tertiary-active", bg: "layer-01" },
     { fg: "tertiary-active", bg: "layer-02" },
 
-    // Outline buttons (transparent background - text on actual surface)
+    // outline buttons (transparent background - text on actual surface)
     { fg: "on-button-outline", bg: "background" },
     { fg: "on-button-outline", bg: "layer-01" },
     { fg: "on-button-outline-primary", bg: "background" },
@@ -141,13 +141,13 @@ const interactiveOnSurfaces: TokenPair[] = [
 ];
 
 /**
- * Category 4: Borders on Surfaces (Layer-Aware)
+ * category 4: borders on surfaces (layer-aware)
  *
- * Pattern: Form controls and structural borders
- * Source: Component Styling Strategy - Layer-Aware Border Tokens, Form Inputs
+ * pattern: form controls and structural borders
+ * source: Component Styling Strategy - Layer-Aware Border Tokens, Form Inputs
  */
 const bordersOnSurfaces: TokenPair[] = [
-    // Layer-aware borders (form controls, structural containers)
+    // layer-aware borders (form controls, structural containers)
     { fg: "border-strong-01", bg: "layer-01", threshold: "ui" },
     { fg: "border-strong-02", bg: "layer-02", threshold: "ui" },
     { fg: "border-strong-03", bg: "layer-03", threshold: "ui" },
@@ -157,38 +157,38 @@ const bordersOnSurfaces: TokenPair[] = [
     { fg: "border-strong-02", bg: "background", threshold: "ui" },
     { fg: "border-strong-02", bg: "popover", threshold: "ui" },
 
-    // Subtle borders (decorative only - visibility check, not WCAG)
+    // subtle borders (decorative only - visibility check, not WCAG)
     { fg: "border-subtle-00", bg: "background", threshold: "decorative" },
     { fg: "border-subtle-02", bg: "layer-02", threshold: "decorative" },
 ];
 
 /**
- * Category 5: Interaction States on Surfaces
+ * category 5: interaction states on surfaces
  *
- * Pattern: Hover, selected, active states on interactive surfaces
- * Source: Component Styling Strategy - Interaction State Philosophy
+ * pattern: hover, selected, active states on interactive surfaces
+ * source: Component Styling Strategy - Interaction State Philosophy
  */
 const interactionStates: TokenPair[] = [
-    // Hover states
+    // hover states
     { fg: "foreground", bg: "layer-hover-01" },
     { fg: "foreground", bg: "layer-hover-02" },
     { fg: "on-muted", bg: "layer-hover-01" },
 
-    // Selected states
+    // selected states
     { fg: "foreground", bg: "layer-selected-01" },
     { fg: "foreground", bg: "layer-selected-02" },
     { fg: "on-button-subtle-selected", bg: "button-subtle-selected" },
 
-    // Active/pressed states
+    // active/pressed states
     { fg: "foreground", bg: "layer-active-01" },
     { fg: "foreground", bg: "layer-active-02" },
 ];
 
 /**
- * Category 6: Focus Indicators
+ * category 6: focus indicators
  *
- * Pattern: Focus rings and focused borders
- * Source: Component Styling Strategy - Focus Indicators (ADR-015)
+ * pattern: focus rings and focused borders
+ * source: Component Styling Strategy - Focus Indicators (ADR-015)
  */
 const focusIndicators: TokenPair[] = [
     {
@@ -198,29 +198,29 @@ const focusIndicators: TokenPair[] = [
         threshold: "ui",
     },
     { fg: "tertiary", bg: "popover", threshold: "ui" },
-    // Focus rings on surfaces (outline with offset, not direct contact)
+    // focus rings on surfaces (outline with offset, not direct contact)
     { fg: "ring", bg: "background", threshold: "ui" },
     { fg: "ring", bg: "layer-01", threshold: "ui" },
     { fg: "ring", bg: "layer-02", threshold: "ui" },
     { fg: "ring", bg: "popover", threshold: "ui" },
 
-    // Highlighted menu items and select options (solid tertiary fill against the list)
+    // highlighted menu items and select options (solid tertiary fill against the list)
     { fg: "tertiary", bg: "muted", threshold: "ui" },
 
-    // Focus border on inputs (tertiary border color change)
+    // focus border on inputs (tertiary border color change)
     { fg: "tertiary", bg: "background", threshold: "ui" },
     { fg: "tertiary", bg: "layer-01", threshold: "ui" },
     { fg: "tertiary", bg: "layer-02", threshold: "ui" },
 ];
 
 /**
- * Category 7: Alert/Status Titles and Descriptions
+ * category 7: alert/status titles and descriptions
  *
- * Pattern: Alert title and description text on translucent status backgrounds
- * Source: Alert recipe implementation, Component Styling Strategy
+ * pattern: alert title and description text on translucent status backgrounds
+ * source: Alert recipe implementation, Component Styling Strategy
  *
- * NOTE: These use 10% opacity backgrounds that need special handling.
- * The validation script resolves opacity tokens before checking contrast.
+ * NOTE: these use 10% opacity backgrounds that need special handling.
+ * the validation script resolves opacity tokens before checking contrast.
  */
 const alertDescriptions: TokenPair[] = STATUS_COLORS.flatMap((status) =>
     SURFACES.flatMap((surface) => [
@@ -230,10 +230,10 @@ const alertDescriptions: TokenPair[] = STATUS_COLORS.flatMap((status) =>
 );
 
 /**
- * Category 8: Movie-Specific UI Elements
+ * category 8: movie-specific UI elements
  *
- * Pattern: Rating stars and drag-drop interactions
- * Source: ThemeDebug CineXplorerExtensionsSection, Component Styling Strategy
+ * pattern: rating stars and drag-drop interactions
+ * source: ThemeDebug CineXplorerExtensionsSection, Component Styling Strategy
  */
 const movieSpecific: TokenPair[] = [
     // IMDb-gold rating stars on surfaces
@@ -241,17 +241,17 @@ const movieSpecific: TokenPair[] = [
     { fg: "imdb-gold", bg: "layer-01" },
     { fg: "imdb-gold", bg: "layer-02" },
 
-    // Drag-and-drop states
+    // drag-and-drop states
     { fg: "on-secondary", bg: "drag-active" },
     { fg: "foreground", bg: "drop-zone" },
 ];
 
-/** Status text on supported surfaces, including layer-03 toast titles. */
+/** status text on supported surfaces, including layer-03 toast titles */
 const statusTextOnSurfaces: TokenPair[] = STATUS_COLORS.flatMap((status) =>
     SURFACES.map((surface) => ({ fg: status, bg: surface })),
 );
 
-/** Status-colored controls and technical details with their actual backing layers. */
+/** status-colored controls and technical details with their actual backing layers */
 const statusInteractions: TokenPair[] = [
     { fg: "destructive", bg: "destructive/12", backdrop: ["layer-01"] },
     {
@@ -269,7 +269,7 @@ const statusInteractions: TokenPair[] = [
     { fg: "destructive", bg: "layer-hover-02" },
 ];
 
-/** Score dots, chip/toast edges, and controls on status-tinted alerts. */
+/** score dots, chip/toast edges, and controls on status-tinted alerts */
 const restyledElements: TokenPair[] = [
     { fg: "success", bg: "layer-hover-01", threshold: "ui" },
     { fg: "success", bg: "layer-hover-02", threshold: "ui" },
@@ -312,7 +312,7 @@ const restyledElements: TokenPair[] = [
     ),
 ];
 
-// Combine all categories
+// combine all categories
 export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...semanticPairs,
     ...textOnSurfaces,
@@ -332,7 +332,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
 // ============================================================================
 
 /**
- * Validate a single token pair
+ * validate a single token pair
  */
 function validatePair(
     pair: TokenPair,
@@ -362,7 +362,7 @@ function validatePair(
     const fgValue = fg ? `rgb(${fg.join(", ")})` : undefined;
     const bgValue = bg ? `rgb(${bg.join(", ")})` : undefined;
 
-    // Handle optional tokens
+    // handle optional tokens
     if (pair.optional && (!fg || !bg)) {
         return {
             themeName,
@@ -377,7 +377,7 @@ function validatePair(
         };
     }
 
-    // Handle missing required tokens
+    // handle missing required tokens
     if (!fg || !bg) {
         return {
             themeName,
@@ -391,7 +391,7 @@ function validatePair(
         };
     }
 
-    // Calculate contrast ratio
+    // calculate contrast ratio
     const ratio = getContrast(fg, bg);
     const thresholdType = pair.threshold || "text";
     const threshold = THRESHOLDS[thresholdType];
@@ -408,7 +408,7 @@ function validatePair(
     };
 }
 
-/** Validate each declared pair for a theme variant. */
+/** validate each declared pair for a theme variant */
 export function validateTheme(
     theme: UnifiedTheme,
     themeName: string,

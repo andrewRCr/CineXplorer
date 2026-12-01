@@ -1,4 +1,4 @@
-"""Exercise the deployment script in a disposable filesystem with command boundaries."""
+"""exercise the deployment script in a disposable filesystem with command boundaries"""
 
 from __future__ import annotations
 

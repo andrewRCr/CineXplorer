@@ -1,6 +1,6 @@
-"""Unit tests for completeness filtering in TMDB result processing.
+"""unit tests for completeness filtering in TMDB result processing.
 
-Tests the data completeness validation that ensures movies have required fields
+tests the data completeness validation that ensures movies have required fields
 for proper display (poster, title, overview). TMDB data quality issues often
 result in incomplete movie entries that should be filtered out.
 """
@@ -20,13 +20,13 @@ from apps.movie.tests.tmdb_test_builders import (
     create_tmdb_movie,
 )
 
-# The data-quality filters read the blacklist from the database.
+# the data-quality filters read the blacklist from the database
 pytestmark = pytest.mark.django_db
 
 
 def test_filter_movies_excludes_missing_poster() -> None:
-    """Test that movies without poster_path are excluded for display quality."""
-    # Arrange: Mock movies with and without posters
+    """test that movies without poster_path are excluded for display quality"""
+    # arrange: mock movies with and without posters
     movies_with_data = [
         create_tmdb_movie(1, "Has Poster", "2022-01-01", 7.5),
         create_tmdb_movie(2, "Missing Poster", "2022-01-01", 8.0, poster_path=""),
@@ -40,28 +40,28 @@ def test_filter_movies_excludes_missing_poster() -> None:
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request movies
+    # act: request movies
     result = service.discover_movies(page=1)
 
-    # Assert: Only movies with posters returned
+    # assert: only movies with posters returned
     assert len(result.results) == 2
     returned_ids = {movie.tmdb_id for movie in result.results}
     assert returned_ids == {1, 3}
 
-    # Verify all returned movies have posters
+    # verify all returned movies have posters
     for movie in result.results:
         assert movie.poster_path is not None
         assert movie.poster_path != ""
 
 
 def test_filter_movies_excludes_empty_title() -> None:
-    """Test that movies with empty or whitespace-only titles are excluded."""
-    # Arrange: Mock movies with various title states
-    # Raw payloads deliberately contain incomplete values.
+    """test that movies with empty or whitespace-only titles are excluded"""
+    # arrange: mock movies with various title states
+    # raw payloads deliberately contain incomplete values
 
     tmdb_movies: list[dict[str, object]] = [
         create_tmdb_movie(1, "Valid Title", "2022-01-01", 7.5).model_dump(),
-        {  # Empty title
+        {  # empty title
             "id": 2,
             "title": "",
             "poster_path": "/poster_2.jpg",
@@ -71,7 +71,7 @@ def test_filter_movies_excludes_empty_title() -> None:
             "runtime": None,
         },
         create_tmdb_movie(3, "Another Valid", "2022-01-01", 7.8).model_dump(),
-        {  # Whitespace-only title
+        {  # whitespace-only title
             "id": 4,
             "title": "   ",
             "poster_path": "/poster_4.jpg",
@@ -82,7 +82,7 @@ def test_filter_movies_excludes_empty_title() -> None:
         },
     ]
 
-    # Pattern 2: Testing intentionally invalid data
+    # pattern 2: testing intentionally invalid data
     tmdb_response = create_paginated_tmdb_response(tmdb_movies, page=1, total_pages=1)  # pyright: ignore[reportArgumentType]
     mock_response = ApiResponse(200, data=tmdb_response.model_dump())
     mock_client = Mock(spec=["get"])
@@ -90,23 +90,23 @@ def test_filter_movies_excludes_empty_title() -> None:
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request movies
+    # act: request movies
     result = service.discover_movies(page=1)
 
-    # Assert: Only movies with valid titles returned
+    # assert: only movies with valid titles returned
     assert len(result.results) == 2
     returned_ids = {movie.tmdb_id for movie in result.results}
     assert returned_ids == {1, 3}
 
-    # Verify all returned movies have valid titles
+    # verify all returned movies have valid titles
     for movie in result.results:
         assert movie.title is not None
         assert movie.title.strip() != ""
 
 
 def test_filter_movies_completeness_with_all_valid() -> None:
-    """Test that completeness filter doesn't exclude valid movies."""
-    # Arrange: All movies have complete data
+    """test that completeness filter doesn't exclude valid movies"""
+    # arrange: all movies have complete data
     movies_with_data = [
         create_tmdb_movie(i, f"Complete Movie {i}", "2022-01-01", 7.5 + (i * 0.1))
         for i in range(1, 21)
@@ -118,28 +118,28 @@ def test_filter_movies_completeness_with_all_valid() -> None:
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request movies
+    # act: request movies
     result = service.discover_movies(page=1)
 
-    # Assert: All movies returned (none excluded)
+    # assert: all movies returned (none excluded)
     assert len(result.results) == 20
 
 
 def test_completeness_filter_applies_with_other_filters() -> None:
-    """Test that completeness filter works in combination with year/rating filters."""
-    # Arrange: Mix of complete/incomplete movies with year/rating variations
+    """test that completeness filter works in combination with year/rating filters"""
+    # arrange: mix of complete/incomplete movies with year/rating variations
     tmdb_movies: list[dict[str, object]] = [
-        # Complete, matching all filters
+        # complete, matching all filters
         create_tmdb_movie(1, "Perfect Movie", "2022-01-01", 8.0).model_dump(),
-        # Missing poster, matches year/rating (should be excluded)
+        # missing poster, matches year/rating (should be excluded)
         create_tmdb_movie(2, "No Poster", "2022-01-01", 8.0, poster_path="").model_dump(),
-        # Complete, wrong year (should be excluded)
+        # complete, wrong year (should be excluded)
         create_tmdb_movie(3, "Wrong Year", "2019-01-01", 8.0).model_dump(),
-        # Complete, low rating (should be excluded)
+        # complete, low rating (should be excluded)
         create_tmdb_movie(4, "Low Rating", "2022-01-01", 6.0).model_dump(),
-        # Complete, matching all filters
+        # complete, matching all filters
         create_tmdb_movie(5, "Another Perfect", "2022-01-01", 8.5).model_dump(),
-        # Empty title, matches year/rating (should be excluded)
+        # empty title, matches year/rating (should be excluded)
         {
             "id": 6,
             "title": "",
@@ -151,7 +151,7 @@ def test_completeness_filter_applies_with_other_filters() -> None:
         },
     ]
 
-    # Pattern 2: Testing intentionally invalid data
+    # pattern 2: testing intentionally invalid data
     tmdb_response = create_paginated_tmdb_response(tmdb_movies, page=1, total_pages=1)  # pyright: ignore[reportArgumentType]
     mock_response = ApiResponse(200, data=tmdb_response.model_dump())
     mock_client = Mock(spec=["get"])
@@ -159,17 +159,17 @@ def test_completeness_filter_applies_with_other_filters() -> None:
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request with year and rating filters
+    # act: request with year and rating filters
     result = service.discover_movies(
         page=1, params=BrowseServiceParams(year_min=2022, year_max=2022, rating_min=7.5)
     )
 
-    # Assert: Only complete movies matching all filters returned
+    # assert: only complete movies matching all filters returned
     assert len(result.results) == 2
     returned_ids = {movie.tmdb_id for movie in result.results}
     assert returned_ids == {1, 5}
 
-    # Verify all movies have complete data and match filters
+    # verify all movies have complete data and match filters
     for movie in result.results:
         assert movie.poster_path is not None
         assert movie.poster_path != ""
@@ -182,17 +182,17 @@ def test_completeness_filter_applies_with_other_filters() -> None:
 
 
 def test_filter_movies_excludes_empty_overview() -> None:
-    """Test that movies with empty or whitespace-only overview are excluded.
+    """test that movies with empty or whitespace-only overview are excluded.
 
-    TMDB data quality issue: Some movies (especially unreleased or low-quality
+    TMDB data quality issue: some movies (especially unreleased or low-quality
     entries) have empty overview fields, providing no description to users.
-    These should be filtered out for display quality.
+    these should be filtered out for display quality.
     """
-    # Arrange: Mock movies with various overview states
+    # arrange: mock movies with various overview states
     tmdb_movies: list[dict[str, object]] = [
-        # Valid overview - should pass
+        # valid overview - should pass
         create_tmdb_movie(1, "Valid Overview", "2022-01-01", 7.5).model_dump(),
-        # Empty overview - should be filtered
+        # empty overview - should be filtered
         {
             "id": 2,
             "title": "Empty Overview",
@@ -203,7 +203,7 @@ def test_filter_movies_excludes_empty_overview() -> None:
             "overview": "",
             "genre_ids": [18, 28],
         },
-        # Whitespace-only overview - should be filtered
+        # whitespace-only overview - should be filtered
         {
             "id": 3,
             "title": "Whitespace Overview",
@@ -214,11 +214,11 @@ def test_filter_movies_excludes_empty_overview() -> None:
             "overview": "   ",
             "genre_ids": [18, 28],
         },
-        # Another valid overview - should pass
+        # another valid overview - should pass
         create_tmdb_movie(4, "Another Valid", "2022-01-01", 8.2).model_dump(),
     ]
 
-    # Pattern 2: Testing intentionally invalid data
+    # pattern 2: testing intentionally invalid data
     tmdb_response = create_paginated_tmdb_response(tmdb_movies, page=1, total_pages=1)  # pyright: ignore[reportArgumentType]
     mock_response = ApiResponse(200, data=tmdb_response.model_dump())
     mock_client = Mock(spec=["get"])
@@ -226,33 +226,33 @@ def test_filter_movies_excludes_empty_overview() -> None:
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request movies
+    # act: request movies
     result = service.discover_movies(page=1)
 
-    # Assert: Only movies with valid overviews returned
+    # assert: only movies with valid overviews returned
     assert len(result.results) == 2
     returned_ids = {movie.tmdb_id for movie in result.results}
     assert returned_ids == {1, 4}
 
-    # Verify all returned movies have non-empty overviews
+    # verify all returned movies have non-empty overviews
     for movie in result.results:
         assert movie.overview is not None
         assert movie.overview.strip() != ""
 
 
 def test_filter_movies_excludes_placeholder_overview() -> None:
-    """Test that movies with placeholder overview 'details here' are excluded.
+    """test that movies with placeholder overview 'details here' are excluded.
 
-    TMDB data quality issue: Some movies have the literal placeholder text
-    'Details Here' (case-insensitive) instead of actual descriptions. Based on
+    TMDB data quality issue: some movies have the literal placeholder text
+    'Details Here' (case-insensitive) instead of actual descriptions. based on
     analysis of 100 upcoming movies, this is the only text placeholder pattern
     TMDB actually uses (empty strings being the majority).
     """
-    # Arrange: Mock movies with placeholder and valid overviews
+    # arrange: mock movies with placeholder and valid overviews
     tmdb_movies: list[dict[str, object]] = [
-        # Valid overview - should pass
+        # valid overview - should pass
         create_tmdb_movie(1, "Valid Overview", "2022-01-01", 7.5).model_dump(),
-        # Placeholder "Details Here" - should be filtered
+        # placeholder "Details Here" - should be filtered
         {
             "id": 2,
             "title": "Cat's Hair",
@@ -263,7 +263,7 @@ def test_filter_movies_excludes_placeholder_overview() -> None:
             "overview": "Details Here",
             "genre_ids": [18, 10749],
         },
-        # Lowercase placeholder "details here" - should be filtered (case-insensitive)
+        # lowercase placeholder "details here" - should be filtered (case-insensitive)
         {
             "id": 3,
             "title": "Nympho",
@@ -274,7 +274,7 @@ def test_filter_movies_excludes_placeholder_overview() -> None:
             "overview": "details here",
             "genre_ids": [18],
         },
-        # Mixed case "Details here" - should be filtered (case-insensitive)
+        # mixed case "Details here" - should be filtered (case-insensitive)
         {
             "id": 4,
             "title": "Mixed Case Placeholder",
@@ -285,11 +285,11 @@ def test_filter_movies_excludes_placeholder_overview() -> None:
             "overview": "Details here",
             "genre_ids": [28],
         },
-        # Another valid overview - should pass
+        # another valid overview - should pass
         create_tmdb_movie(5, "Another Valid", "2022-01-01", 8.2).model_dump(),
     ]
 
-    # Pattern 2: Testing intentionally invalid data
+    # pattern 2: testing intentionally invalid data
     tmdb_response = create_paginated_tmdb_response(tmdb_movies, page=1, total_pages=1)  # pyright: ignore[reportArgumentType]
     mock_response = ApiResponse(200, data=tmdb_response.model_dump())
     mock_client = Mock(spec=["get"])
@@ -297,37 +297,37 @@ def test_filter_movies_excludes_placeholder_overview() -> None:
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request movies
+    # act: request movies
     result = service.discover_movies(page=1)
 
-    # Assert: Only movies with real overviews returned (placeholders filtered)
+    # assert: only movies with real overviews returned (placeholders filtered)
     assert len(result.results) == 2
     returned_ids = {movie.tmdb_id for movie in result.results}
     assert returned_ids == {1, 5}
 
-    # Verify no placeholder overviews in results
+    # verify no placeholder overviews in results
     for movie in result.results:
         assert movie.overview is not None
         assert movie.overview.strip().lower() != "details here"
 
 
 def test_overview_filter_works_with_other_completeness_checks() -> None:
-    """Test that overview filtering works alongside poster/title/genre checks.
+    """test that overview filtering works alongside poster/title/genre checks.
 
-    Overview check is part of completeness filtering (like poster/title/genre checks).
-    All completeness filters should work together consistently.
+    overview check is part of completeness filtering (like poster/title/genre checks).
+    all completeness filters should work together consistently.
     """
-    # Arrange: Mix of complete/incomplete movies with various issues
+    # arrange: mix of complete/incomplete movies with various issues
     mock_client = Mock(spec=["get"])
 
     tmdb_movies: list[dict[str, object]] = [
-        # Complete movie (has poster, title, genres, overview) - should pass
+        # complete movie (has poster, title, genres, overview) - should pass
         create_tmdb_movie(1, "Complete Movie", "2022-01-01", 7.5, vote_count=100).model_dump(),
-        # Missing poster - should be filtered
+        # missing poster - should be filtered
         create_tmdb_movie(
             2, "No Poster", "2022-01-01", 8.0, vote_count=150, poster_path=""
         ).model_dump(),
-        # Empty overview - should be filtered
+        # empty overview - should be filtered
         {
             "id": 3,
             "title": "No Overview",
@@ -338,7 +338,7 @@ def test_overview_filter_works_with_other_completeness_checks() -> None:
             "overview": "",
             "genre_ids": [18, 28],
         },
-        # Placeholder overview - should be filtered
+        # placeholder overview - should be filtered
         {
             "id": 4,
             "title": "Placeholder Overview",
@@ -349,30 +349,30 @@ def test_overview_filter_works_with_other_completeness_checks() -> None:
             "overview": "Details Here",
             "genre_ids": [18],
         },
-        # Missing genres - should be filtered
+        # missing genres - should be filtered
         create_tmdb_movie(
             5, "No Genres", "2022-01-01", 8.0, vote_count=100, genre_ids=[]
         ).model_dump(),
-        # Another complete movie - should pass
+        # another complete movie - should pass
         create_tmdb_movie(6, "Another Complete", "2022-01-01", 7.8, vote_count=120).model_dump(),
     ]
 
-    # Pattern 2: Testing intentionally invalid data
+    # pattern 2: testing intentionally invalid data
     tmdb_response = create_paginated_tmdb_response(tmdb_movies, page=1, total_pages=1)  # pyright: ignore[reportArgumentType]
     mock_response = ApiResponse(200, data=tmdb_response.model_dump())
     mock_client.get.return_value = mock_response
 
     service = MovieService(tmdb_client=mock_client)
 
-    # Act: Request movies
+    # act: request movies
     result = service.discover_movies(page=1)
 
-    # Assert: Only complete movies returned (all completeness checks applied)
+    # assert: only complete movies returned (all completeness checks applied)
     assert len(result.results) == 2, "Expected 2 complete movies"
     returned_ids = {movie.tmdb_id for movie in result.results}
     assert returned_ids == {1, 6}, "Incomplete movies should be filtered"
 
-    # Verify all returned movies have complete data
+    # verify all returned movies have complete data
     for movie in result.results:
         assert movie.poster_path is not None
         assert movie.poster_path != ""

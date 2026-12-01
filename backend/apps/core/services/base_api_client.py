@@ -1,6 +1,6 @@
-"""Base API Client for consistent HTTP request handling.
+"""base API client for consistent HTTP request handling.
 
-This module provides a reusable base class for HTTP API clients with
+this module provides a reusable base class for HTTP API clients with
 standardized logging, error handling, timing, correlation IDs, and
 response processing across the application.
 """
@@ -23,19 +23,19 @@ _PRIVATE_URL_PARAM = re.compile(r"((?:api_key|query)=)[^&\s'\"()]+", re.IGNORECA
 
 
 def redact_url_params(text: str) -> str:
-    """Mask credentials and search text in request URLs quoted by exceptions."""
+    """mask credentials and search text in request URLs quoted by exceptions"""
     return _PRIVATE_URL_PARAM.sub(r"\1[REDACTED]", text)
 
 
 class BaseApiClient(ABC):
-    """Abstract base class for HTTP API clients.
+    """abstract base class for HTTP API clients.
 
-    Provides common functionality for HTTP requests including:
-    - Correlation ID generation and tracking
-    - Request/response logging with timing
-    - Standardized error handling and classification
-    - Response wrapper with consistent interface
-    - Configurable timeouts and retry logic
+    provides common functionality for HTTP requests including:
+    - correlation ID generation and tracking
+    - request/response logging with timing
+    - standardized error handling and classification
+    - response wrapper with consistent interface
+    - configurable timeouts and retry logic.
     """
 
     def __init__(
@@ -45,78 +45,78 @@ class BaseApiClient(ABC):
         timeout: int = 30,
         max_retries: int = 0,
     ) -> None:
-        """Initialize the base API client.
+        """initialize the base API client
 
         Args:
-            base_url: Base URL for API endpoints
-            logger_name: Name for the logger (defaults to class name)
-            timeout: Request timeout in seconds
-            max_retries: Maximum number of retries for failed requests
+            base_url: base URL for API endpoints
+            logger_name: name for the logger (defaults to class name)
+            timeout: request timeout in seconds
+            max_retries: maximum number of retries for failed requests
         """
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
 
-        # Set up logging
+        # set up logging
         if logger_name:
             self.logger = logging.getLogger(logger_name)
         else:
             self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
 
-        # Set up session with retry logic if max_retries > 0
+        # set up session with retry logic if max_retries > 0
         self.session = requests.Session()
         if max_retries > 0:
             retry_strategy = Retry(
                 total=max_retries,
-                backoff_factor=1,  # Wait 1s, 2s, 4s, 8s between retries
-                status_forcelist=[429, 500, 502, 503, 504],  # Retry on these status codes
-                allowed_methods=["HEAD", "GET", "OPTIONS"],  # Safe methods only
+                backoff_factor=1,  # wait 1s, 2s, 4s, 8s between retries
+                status_forcelist=[429, 500, 502, 503, 504],  # retry on these status codes
+                allowed_methods=["HEAD", "GET", "OPTIONS"],  # safe methods only
             )
             adapter = HTTPAdapter(max_retries=retry_strategy)
             self.session.mount("https://", adapter)
             self.session.mount("http://", adapter)
 
     def generate_correlation_id(self) -> str:
-        """Generate a unique correlation ID for request tracking."""
+        """generate a unique correlation ID for request tracking"""
         return str(uuid.uuid4())
 
     def build_url(self, endpoint: str) -> str:
-        """Build the full URL from base URL and endpoint."""
+        """build the full URL from base URL and endpoint"""
         endpoint = endpoint.lstrip("/")
         return f"{self.base_url}/{endpoint}"
 
     @abstractmethod
     def prepare_headers(self, headers: dict[str, str] | None = None) -> dict[str, str]:
-        """Prepare headers for the request.
+        """prepare headers for the request.
 
-        Subclasses should implement this to add authentication, API keys, etc.
+        subclasses should implement this to add authentication, API keys, etc.
 
         Args:
-            headers: Additional headers to include
+            headers: additional headers to include
 
         Returns:
-            Complete headers dictionary for the request
+            complete headers dictionary for the request
         """
 
     @abstractmethod
     def get_sanitized_params(self, params: dict[str, object] | None = None) -> dict[str, object]:
-        """Get sanitized parameters for logging (remove sensitive data).
+        """get sanitized parameters for logging (remove sensitive data)
 
         Args:
-            params: Original parameters dictionary
+            params: original parameters dictionary
 
         Returns:
-            Sanitized parameters safe for logging
+            sanitized parameters safe for logging
         """
 
     def classify_error(self, status_code: int) -> str:
-        """Classify error based on HTTP status code.
+        """classify error based on HTTP status code
 
         Args:
             status_code: HTTP status code
 
         Returns:
-            Error category string
+            error category string
         """
         if status_code >= 500:
             return "server_error"
@@ -128,35 +128,35 @@ class BaseApiClient(ABC):
 
     @staticmethod
     def _safe_headers_dict(response: requests.Response) -> dict[str, str]:
-        """Safely extract headers as a dictionary from a response object.
+        """safely extract headers as a dictionary from a response object.
 
-        Handles both real Response objects and mock objects in tests,
+        handles both real Response objects and mock objects in tests,
         returning an empty dict if headers cannot be extracted.
 
         Args:
             response: Requests response object (or mock)
 
         Returns:
-            Headers as a dictionary, or empty dict if extraction fails
+            headers as a dictionary, or empty dict if extraction fails
         """
         try:
             if hasattr(response.headers, "items"):
                 return dict(response.headers)
             return {}
         except (TypeError, AttributeError):
-            # Handle Mock objects or other non-dict-like headers
+            # handle Mock objects or other non-dict-like headers
             return {}
 
     def get_error_details(self, status_code: int) -> str:
-        """Get human-readable error details for status code.
+        """get human-readable error details for status code.
 
-        Subclasses can override for API-specific error messages.
+        subclasses can override for API-specific error messages.
 
         Args:
             status_code: HTTP status code
 
         Returns:
-            Human-readable error description
+            human-readable error description
         """
         error_details = {
             400: "Bad Request - The request was invalid or malformed",
@@ -176,13 +176,13 @@ class BaseApiClient(ABC):
     def process_successful_response(
         self, response: requests.Response, correlation_id: str, endpoint: str, duration_ms: int
     ) -> ApiResponse:
-        """Process a successful HTTP response.
+        """process a successful HTTP response
 
         Args:
             response: Requests response object
-            correlation_id: Correlation ID for this request
+            correlation_id: correlation ID for this request
             endpoint: API endpoint that was called
-            duration_ms: Request duration in milliseconds
+            duration_ms: request duration in milliseconds
 
         Returns:
             ApiResponse object with parsed data
@@ -190,7 +190,7 @@ class BaseApiClient(ABC):
         try:
             data = response.json()
         except ValueError as json_error:
-            # Handle invalid JSON responses
+            # handle invalid JSON responses
             error_message = f"Invalid JSON in response: {json_error}"
 
             self.logger.error(
@@ -210,7 +210,7 @@ class BaseApiClient(ABC):
             )
 
             return ApiResponse(
-                status_code=500,  # Treat as server error
+                status_code=500,  # treat as server error
                 error_message=error_message,
                 error_details="The API returned an invalid JSON response",
                 error_category="json_parsing_error",
@@ -221,7 +221,7 @@ class BaseApiClient(ABC):
                 raw_response=response,
             )
 
-        # Log successful response
+        # log successful response
         self.logger.info(
             "API request successful",
             extra={
@@ -241,7 +241,7 @@ class BaseApiClient(ABC):
             headers=self._safe_headers_dict(response),
             correlation_id=correlation_id,
             endpoint=endpoint,
-            method="GET",  # Default, subclasses can override
+            method="GET",  # default, subclasses can override
             duration_ms=duration_ms,
             raw_response=response,
         )
@@ -249,13 +249,13 @@ class BaseApiClient(ABC):
     def process_error_response(
         self, response: requests.Response, correlation_id: str, endpoint: str, duration_ms: int
     ) -> ApiResponse:
-        """Process an error HTTP response.
+        """process an error HTTP response
 
         Args:
             response: Requests response object with error status
-            correlation_id: Correlation ID for this request
+            correlation_id: correlation ID for this request
             endpoint: API endpoint that was called
-            duration_ms: Request duration in milliseconds
+            duration_ms: request duration in milliseconds
 
         Returns:
             ApiResponse object with error information
@@ -264,8 +264,8 @@ class BaseApiClient(ABC):
         error_details = self.get_error_details(response.status_code)
         error_message = f"API request failed with status {response.status_code}"
 
-        # Log error with appropriate level based on status code
-        # Upstream bodies can echo credentials; retain only response metadata.
+        # log error with appropriate level based on status code.
+        # upstream bodies can echo credentials; retain only response metadata.
         log_data = {
             "correlation_id": correlation_id,
             "endpoint": endpoint,
@@ -293,7 +293,7 @@ class BaseApiClient(ABC):
             error_category=error_category,
             correlation_id=correlation_id,
             endpoint=endpoint,
-            method="GET",  # Default, subclasses can override
+            method="GET",  # default, subclasses can override
             duration_ms=duration_ms,
             headers=self._safe_headers_dict(response),
             raw_response=response,
@@ -308,26 +308,26 @@ class BaseApiClient(ABC):
         url: str,
         params: dict[str, object] | None = None,
     ) -> ApiResponse:
-        """Handle request exceptions (network errors, timeouts, etc.).
+        """handle request exceptions (network errors, timeouts, etc.).
 
-        The exception text can quote the request URL, query string included, so it
-        goes only to the log, with API keys and search text redacted. The response carries
+        the exception text can quote the request URL, query string included, so it
+        goes only to the log, with API keys and search text redacted. the response carries
         a fixed message and a gateway status: 504 for a timeout, 502 for any other failure.
 
         Args:
-            error: The exception that occurred
-            correlation_id: Correlation ID for this request
+            error: the exception that occurred
+            correlation_id: correlation ID for this request
             endpoint: API endpoint that was called
-            duration_ms: Request duration in milliseconds
-            url: Full URL that was requested
-            params: Request parameters (will be sanitized for logging)
+            duration_ms: request duration in milliseconds
+            url: full URL that was requested
+            params: request parameters (will be sanitized for logging)
 
         Returns:
             ApiResponse object with error information
         """
         sanitized_params = self.get_sanitized_params(params)
 
-        # Add performance warning for slow exceptions (>1000ms)
+        # add performance warning for slow exceptions (>1000ms)
         if duration_ms > 1000:
             self.logger.warning(
                 "API request exception slow performance",
@@ -403,7 +403,7 @@ class BaseApiClient(ABC):
                 duration_ms=duration_ms,
             )
 
-        # Generic request exception
+        # generic request exception
         self.logger.error(
             "API request exception",
             extra={
@@ -412,7 +412,7 @@ class BaseApiClient(ABC):
                 "duration_ms": duration_ms,
                 "error_type": type(error).__name__,
                 "error_category": "request_error",
-                # InvalidHeader quotes its value, which can contain a credential.
+                # InvalidHeader quotes its value, which can contain a credential
                 "request_error": (
                     "Invalid request header"
                     if isinstance(error, requests.exceptions.InvalidHeader)
@@ -442,13 +442,13 @@ class BaseApiClient(ABC):
         headers: dict[str, str] | None = None,
         **kwargs: object,
     ) -> ApiResponse:
-        """Make a GET request to the API.
+        """make a GET request to the API
 
         Args:
             endpoint: API endpoint (relative to base_url)
-            params: Query parameters
-            headers: Additional headers
-            **kwargs: Additional arguments passed to requests.get
+            params: query parameters
+            headers: additional headers
+            **kwargs: additional arguments passed to requests.get
 
         Returns:
             ApiResponse object with response data or error information
@@ -456,11 +456,11 @@ class BaseApiClient(ABC):
         correlation_id = self.generate_correlation_id()
         url = self.build_url(endpoint)
 
-        # Prepare headers and parameters
+        # prepare headers and parameters
         prepared_headers = self.prepare_headers(headers)
         sanitized_params = self.get_sanitized_params(params)
 
-        # Log request start
+        # log request start
         self.logger.info(
             "API request started",
             extra={
@@ -473,14 +473,14 @@ class BaseApiClient(ABC):
             },
         )
 
-        # DEBUG-level: Log full request parameters for debugging
+        # DEBUG-level: log full request parameters for debugging
         if self.logger.isEnabledFor(logging.DEBUG) and params:
             self.logger.debug(f"API request params: {sanitized_params}")
 
         start_time = time.time()
 
         try:
-            # Filter out None values; requests library handles native types correctly
+            # filter out None values; requests library handles native types correctly
             request_params = {}
             if params:
                 for key, value in params.items():
@@ -492,7 +492,7 @@ class BaseApiClient(ABC):
                 params=request_params or None,  # pyright: ignore[reportUnknownArgumentType]
                 headers=prepared_headers,
                 timeout=self.timeout,
-                # Note: **kwargs ignored to avoid type errors - requests has
+                # note: **kwargs ignored to avoid type errors - requests has
                 # very specific parameter types
             )
             duration_ms = int((time.time() - start_time) * 1000)

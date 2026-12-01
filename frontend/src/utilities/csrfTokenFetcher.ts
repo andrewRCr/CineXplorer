@@ -1,24 +1,24 @@
 import logger from "@/services/logger";
 /**
- * Utility functions for CSRF token management.
+ * utility functions for CSRF token management.
  *
- * Helpers to retrieve the CSRF token from cookies and ensure the token is set before making unsafe API requests.
- * Intended for use in services and interceptors that require CSRF protection.
+ * helpers to retrieve the CSRF token from cookies and ensure the token is set before making unsafe API requests.
+ * intended for use in services and interceptors that require CSRF protection.
  */
 
 import { getTokenFromCookie } from "./tokenUtils";
 
 /**
- * Gets the CSRF token from the browser cookie.
+ * gets the CSRF token from the browser cookie
  */
 export function getCsrfToken(): string | null {
     return getTokenFromCookie("csrftoken");
 }
 
 /**
- * Ensures the CSRF token cookie is present.
- * If not, fetches it from the backend and waits briefly for the cookie to be set.
- * @param baseUrl - The base API URL to use for fetching the CSRF token.
+ * ensures the CSRF token cookie is present.
+ * if not, fetches it from the backend and waits briefly for the cookie to be set.
+ * @param baseUrl - the base API URL to use for fetching the CSRF token
  * @throws Error if CSRF token fetch fails or returns non-2xx status
  */
 export async function ensureCsrfTokenCookie(baseUrl: string): Promise<void> {
@@ -34,10 +34,10 @@ export async function ensureCsrfTokenCookie(baseUrl: string): Promise<void> {
                 );
             }
 
-            // Wait briefly for cookie to be set by browser
+            // wait briefly for cookie to be set by browser
             await new Promise((resolve) => setTimeout(resolve, 100));
         } catch (error) {
-            // Log error and rethrow so callers can handle appropriately
+            // log error and rethrow so callers can handle appropriately
             logger.error("Failed to initialize CSRF token:", {
                 errorType: error instanceof Error ? error.name : "unknown",
             });

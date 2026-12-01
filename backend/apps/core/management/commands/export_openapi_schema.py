@@ -1,6 +1,6 @@
 """Django management command to export OpenAPI schema for CI/CD workflows.
 
-This command provides a reliable way to export the OpenAPI schema in CI environments
+this command provides a reliable way to export the OpenAPI schema in CI environments
 where direct Python imports might have Django settings configuration issues.
 """
 
@@ -18,23 +18,23 @@ class LazyTranslationEncoder(json.JSONEncoder):
     """JSON encoder that handles Django's lazy translation proxies.
 
     Django's gettext_lazy() returns __proxy__ objects that aren't directly
-    JSON serializable. This encoder converts them to strings before serialization.
+    JSON serializable. this encoder converts them to strings before serialization.
     """
 
     def default(self, o: Any) -> Any:
-        """Convert Django Promise (lazy translation) objects to strings."""
+        """convert Django Promise (lazy translation) objects to strings"""
         if isinstance(o, Promise):
             return str(o)
         return super().default(o)
 
 
 class Command(BaseCommand):
-    """Export OpenAPI schema to stdout for CI/CD type generation workflows."""
+    """export OpenAPI schema to stdout for CI/CD type generation workflows"""
 
     help = "Export the OpenAPI schema as JSON to stdout"
 
     def add_arguments(self, parser: Any) -> None:  # Any: Django ArgumentParser not typed
-        """Add command arguments."""
+        """add command arguments"""
         parser.add_argument(
             "--indent", type=int, default=2, help="JSON indentation level (default: 2)"
         )
@@ -43,10 +43,10 @@ class Command(BaseCommand):
         )
 
     def execute(self, *args: Any, **options: Any) -> str | None:  # Any: Django command signature
-        """Run the command with logging off, so stdout carries only the schema.
+        """run the command with logging off, so stdout carries only the schema.
 
-        Logging is off from before the system checks: they load the URLconf, and with it the
-        API, whose setup logs. A console handler on stdout would put those lines in the schema.
+        logging is off from before the system checks: they load the URLconf, and with it the
+        API, whose setup logs. a console handler on stdout would put those lines in the schema.
         """
         logging.disable(logging.CRITICAL)
         try:
@@ -55,19 +55,19 @@ class Command(BaseCommand):
             logging.disable(logging.NOTSET)
 
     def handle(self, *args: Any, **options: Any) -> None:  # Any: Django command signature
-        """Export the OpenAPI schema."""
-        # Imported here, not at module level: loading this command must not build the API
-        # before execute() has turned logging off.
+        """export the OpenAPI schema"""
+        # imported here, not at module level: loading this command must not build the API
+        # before execute() has turned logging off
         from config.api import api
 
-        # Disable Django warnings that might corrupt JSON output
+        # disable Django warnings that might corrupt JSON output
         warnings.filterwarnings("ignore")
 
         try:
-            # Get the OpenAPI schema from the Django Ninja API instance
+            # get the OpenAPI schema from the Django Ninja API instance
             schema = api.get_openapi_schema()
 
-            # Format JSON output based on options
+            # format JSON output based on options
             if options["minify"]:
                 output = json.dumps(
                     schema, separators=(",", ":"), ensure_ascii=False, cls=LazyTranslationEncoder
@@ -78,8 +78,8 @@ class Command(BaseCommand):
                     schema, indent=indent, ensure_ascii=False, cls=LazyTranslationEncoder
                 )
 
-            # Output ONLY the JSON directly to stdout
-            # Use sys.stdout.write to bypass any Django management command formatting
+            # output ONLY the JSON directly to stdout
+            # use sys.stdout.write to bypass any Django management command formatting
             sys.stdout.write(output)
             sys.stdout.flush()
 

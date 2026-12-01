@@ -1,4 +1,4 @@
-"""Logging configuration, validation and environment contracts."""
+"""logging configuration, validation and environment contracts"""
 
 from typing import cast
 
@@ -117,7 +117,7 @@ def test_test_environment_logging() -> None:
 def _development_access_log(
     path: str, status: int, *, version: str = "HTTP/1.1", server: str = "werkzeug"
 ) -> str:
-    """Render one development access record through the development logging configuration.
+    """render one development access record through the development logging configuration.
 
     runserver_plus replaces Werkzeug's log method with one that formats the line itself.
     """
@@ -166,7 +166,7 @@ captured = stdout.getvalue() + extra.getvalue()
     [
         "q=private-search",
         "q=private-search&_changelist_filters=q%3Dprivate-nested&page=2",
-        # Werkzeug decodes non-ASCII characters first, so a query can hold a Unicode space.
+        # Werkzeug decodes non-ASCII characters first, so a query can hold a Unicode space
         "q=private-search%E3%80%80private-tail",
         "next=/admin/?q=private-search",
     ],
@@ -175,7 +175,7 @@ def test_development_access_log_omits_the_query(status: int, query: str, server:
     output = _development_access_log(f"/admin/auth/user/?{query}", status, server=server)
 
     assert "private-" not in output
-    # Both the configured handlers and one added later get the cut record.
+    # both the configured handlers and one added later get the cut record
     lines = [line for line in output.splitlines() if "/admin/auth/user/" in line]
     assert len(lines) == 2
     for line in lines:

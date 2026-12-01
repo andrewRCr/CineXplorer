@@ -1,13 +1,13 @@
 /**
- * Tests for routeConfigHelper - Pagination Metadata Support
+ * tests for routeConfigHelper - pagination metadata support
  *
- * This test suite verifies that route config fetchers correctly accept and pass
+ * this test suite verifies that route config fetchers correctly accept and pass
  * through tmdb_page_start parameter for smart buffer pagination.
  *
- * Test coverage:
- * - Fetchers accept tmdb_page_start as optional third parameter
- * - Parameter is included in API request params when provided
- * - Parameter is omitted when undefined (backward compatibility)
+ * test coverage:
+ * - fetchers accept tmdb_page_start as optional third parameter
+ * - parameter is included in API request params when provided
+ * - parameter is omitted when undefined (backward compatibility).
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -15,7 +15,7 @@ import { getFetcherAndSource } from "../routeConfigResolver";
 import * as movieService from "@/services/movieService";
 
 /**
- * Helper to create mock service with getPaginated method
+ * helper to create mock service with getPaginated method
  */
 function createMockService() {
     return {
@@ -39,14 +39,14 @@ describe("routeConfigHelper - pagination metadata support", () => {
     });
 
     /**
-     * Test: Browse endpoint fetcher accepts tmdb_page_start parameter
+     * test: browse endpoint fetcher accepts tmdb_page_start parameter
      *
-     * Scenario: General browse route (replaced popular/top-rated per ADR-002)
-     * Expected: Fetcher signature accepts optional third parameter
+     * scenario: general browse route (replaced popular/top-rated per ADR-002)
+     * expected: fetcher signature accepts optional third parameter
      */
     describe("browse endpoint fetcher", () => {
         it("should accept tmdb_page_start parameter for browse route", () => {
-            // Arrange
+            // arrange
             const mockService = createMockService();
             vi.spyOn(
                 movieService,
@@ -58,10 +58,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/browse");
 
-            // Act: Call fetcher with tmdb_page_start
+            // act: call fetcher with tmdb_page_start
             config.fetcher(2, { with_genres: "28" }, 5);
 
-            // Assert: Service receives parameter
+            // assert: service receives parameter
             expect(mockService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     page: 2,
@@ -72,7 +72,7 @@ describe("routeConfigHelper - pagination metadata support", () => {
         });
 
         it("should omit tmdb_page_start when undefined", () => {
-            // Arrange
+            // arrange
             const mockService = createMockService();
             vi.spyOn(
                 movieService,
@@ -84,10 +84,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/browse");
 
-            // Act: Call fetcher without tmdb_page_start
+            // act: call fetcher without tmdb_page_start
             config.fetcher(1, {});
 
-            // Assert: Parameter not in request
+            // assert: parameter not in request
             expect(mockService.getPaginated).toHaveBeenCalledWith(
                 expect.not.objectContaining({
                     tmdb_page_start: expect.anything(),
@@ -97,14 +97,14 @@ describe("routeConfigHelper - pagination metadata support", () => {
     });
 
     /**
-     * Test: Now Playing and Upcoming endpoints accept tmdb_page_start
+     * test: Now Playing and Upcoming endpoints accept tmdb_page_start
      *
-     * Scenario: Date-constrained list endpoints
-     * Expected: Parameter passes through to service
+     * scenario: date-constrained list endpoints
+     * expected: parameter passes through to service
      */
     describe("date-constrained endpoints", () => {
         it("should accept tmdb_page_start parameter for now-playing route", () => {
-            // Arrange
+            // arrange
             const mockService = createMockService();
             vi.spyOn(
                 movieService,
@@ -116,10 +116,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/browse/now-playing");
 
-            // Act
+            // act
             config.fetcher(2, { vote_average_gte: 7.0 }, 4);
 
-            // Assert
+            // assert
             expect(mockService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     page: 2,
@@ -130,7 +130,7 @@ describe("routeConfigHelper - pagination metadata support", () => {
         });
 
         it("should accept tmdb_page_start parameter for upcoming route", () => {
-            // Arrange
+            // arrange
             const mockUpcomingService = createMockService();
             vi.spyOn(movieService, "fetchUpcomingMovies").mockReturnValue(
                 mockUpcomingService as unknown as ReturnType<
@@ -140,10 +140,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/browse/upcoming");
 
-            // Act
+            // act
             config.fetcher(1, {}, 3);
 
-            // Assert
+            // assert
             expect(mockUpcomingService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     page: 1,
@@ -154,14 +154,14 @@ describe("routeConfigHelper - pagination metadata support", () => {
     });
 
     /**
-     * Test: Search endpoint accepts tmdb_page_start
+     * test: search endpoint accepts tmdb_page_start
      *
-     * Scenario: User has active search query
-     * Expected: Parameter included in search params
+     * scenario: user has active search query
+     * expected: parameter included in search params
      */
     describe("search endpoint", () => {
         it("should accept tmdb_page_start parameter for search route", () => {
-            // Arrange
+            // arrange
             const mockService = createMockService();
             vi.spyOn(
                 movieService,
@@ -171,7 +171,7 @@ describe("routeConfigHelper - pagination metadata support", () => {
                 mockService as unknown as typeof movieService.fetchSearchMoviesService,
             );
 
-            // Mock window.location.search for query param
+            // mock window.location.search for query param
             Object.defineProperty(window, "location", {
                 value: {
                     search: "?query=avatar",
@@ -181,10 +181,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/search");
 
-            // Act
+            // act
             config.fetcher(2, { with_genres: "28" }, 6);
 
-            // Assert
+            // assert
             expect(mockService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     page: 2,
@@ -197,14 +197,14 @@ describe("routeConfigHelper - pagination metadata support", () => {
     });
 
     /**
-     * Test: Default route (fallback) accepts tmdb_page_start
+     * test: default route (fallback) accepts tmdb_page_start
      *
-     * Scenario: Unknown route falls back to browse
-     * Expected: Parameter passes through
+     * scenario: unknown route falls back to browse
+     * expected: parameter passes through
      */
     describe("default route (fallback)", () => {
         it("should accept tmdb_page_start parameter for default route", () => {
-            // Arrange
+            // arrange
             const mockService = createMockService();
             vi.spyOn(
                 movieService,
@@ -216,10 +216,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/unknown-route");
 
-            // Act
+            // act
             config.fetcher(1, {}, 2);
 
-            // Assert
+            // assert
             expect(mockService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     page: 1,
@@ -230,14 +230,14 @@ describe("routeConfigHelper - pagination metadata support", () => {
     });
 
     /**
-     * Test: Backward compatibility - works without parameter
+     * test: backward compatibility - works without parameter
      *
-     * Scenario: Existing code doesn't pass tmdb_page_start
-     * Expected: Functions normally, parameter not in request
+     * scenario: existing code doesn't pass tmdb_page_start
+     * expected: functions normally, parameter not in request
      */
     describe("backward compatibility", () => {
         it("should work without tmdb_page_start parameter", () => {
-            // Arrange
+            // arrange
             const mockService = createMockService();
             vi.spyOn(
                 movieService,
@@ -249,10 +249,10 @@ describe("routeConfigHelper - pagination metadata support", () => {
 
             const config = getFetcherAndSource("/browse");
 
-            // Act: Call with old signature (page, filters)
+            // act: call with old signature (page, filters)
             config.fetcher(1, { vote_average_gte: 8.0 });
 
-            // Assert: Works normally, no tmdb_page_start in params
+            // assert: works normally, no tmdb_page_start in params
             expect(mockService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     page: 1,

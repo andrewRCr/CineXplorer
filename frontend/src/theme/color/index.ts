@@ -1,46 +1,46 @@
 /**
- * Unified Theme Adapter - Public API
+ * unified theme adapter - public API
  *
- * Central export point for the theme adapter system. Provides factory function
+ * central export point for the theme adapter system. provides factory function
  * to create UnifiedTheme instances from design system themes.
  *
- * **Architecture:**
+ * **architecture:**
  * ```
- * Design System Palettes → Adapters → UnifiedTheme → Components
+ * design system palettes → adapters → UnifiedTheme → components
  *                           (this layer)
  * ```
  *
- * **Usage in Theme System:**
+ * **usage in theme system:**
  * ```typescript
  * import { createUnifiedTheme } from "./color";
  *
- * // Create adapted theme
+ * // create adapted theme
  * const unifiedTheme = createUnifiedTheme("github", "light");
  *
- * // Use in Chakra system creation
+ * // use in Chakra system creation
  * const system = createThemeSystem(unifiedTheme);
  * ```
  */
 
-// Type exports
+// type exports
 export type { UnifiedTheme } from "./types";
 import type { UnifiedTheme } from "./types";
 
-// Adapter function exports
+// adapter function exports
 export { createMarqueeAdapter } from "./adapters/marquee";
 export { createGithubAdapter } from "./adapters/github-primer";
 export { createCarbonAdapter } from "./adapters/ibm-carbon";
 export { createPajamasAdapter } from "./adapters/gitlab-pajamas";
 export { createMaterialAdapter } from "./adapters/material-design-3";
 
-// Import for use within this module
+// import for use within this module
 import { createMarqueeAdapter } from "./adapters/marquee";
 import { createGithubAdapter } from "./adapters/github-primer";
 import { createCarbonAdapter } from "./adapters/ibm-carbon";
 import { createPajamasAdapter } from "./adapters/gitlab-pajamas";
 import { createMaterialAdapter } from "./adapters/material-design-3";
 
-// Utility exports (for adapter implementations)
+// utility exports (for adapter implementations)
 export {
     adjustColor,
     deriveBorderHierarchy,
@@ -49,14 +49,14 @@ export {
     isLightColor,
 } from "./utils";
 
-// Shadow value exports
+// shadow value exports
 export { getShadowValues } from "./shadows";
 
-// Extension exports
+// extension exports
 export { createExtensions } from "./extensions";
 
 /**
- * Supported design system theme names.
+ * supported design system theme names
  */
 export type ThemeName =
     | "marquee"
@@ -66,20 +66,20 @@ export type ThemeName =
     | "material-design-3";
 
 /**
- * Factory function to create a UnifiedTheme from design system identifier.
+ * factory function to create a UnifiedTheme from design system identifier
  *
- * @param themeName - Design system identifier (marquee, github-primer, ibm-carbon, gitlab-pajamas, material-design-3)
- * @param mode - Color mode (light or dark)
+ * @param themeName - design system identifier (marquee, github-primer, ibm-carbon, gitlab-pajamas, material-design-3)
+ * @param mode - color mode (light or dark)
  * @returns UnifiedTheme with ~47 tokens adapted to design system
  *
- * @throws {Error} If theme name is invalid or adapter not yet implemented
+ * @throws {Error} if theme name is invalid or adapter not yet implemented
  *
  * @example
  * ```typescript
- * // Create GitHub Primer light mode theme
+ * // create GitHub Primer light mode theme
  * const githubLight = createUnifiedTheme("github-primer", "light");
  *
- * // Create IBM Carbon dark mode theme
+ * // create IBM Carbon dark mode theme
  * const carbonDark = createUnifiedTheme("ibm-carbon", "dark");
  * ```
  */

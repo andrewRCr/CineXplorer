@@ -1,4 +1,4 @@
-"""Real test-settings logging configuration and emitted output."""
+"""real test-settings logging configuration and emitted output"""
 
 import pytest
 

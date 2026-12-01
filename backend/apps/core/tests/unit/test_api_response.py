@@ -1,6 +1,6 @@
-"""Unit tests for ApiResponse utility methods.
+"""unit tests for ApiResponse utility methods.
 
-Tests the helper methods on ApiResponse dataclass that provide
+tests the helper methods on ApiResponse dataclass that provide
 convenient access to response data, headers, and error information.
 """
 
@@ -8,7 +8,7 @@ from apps.core.services.api_response import RATE_LIMIT_HEADER_MAPPING, ApiRespon
 
 
 class TestApiResponseStatusChecks:
-    """Tests for status code classification methods."""
+    """tests for status code classification methods"""
 
     def test_is_success_returns_true_for_200(self) -> None:
         response = ApiResponse(status_code=200)
@@ -77,7 +77,7 @@ class TestApiResponseStatusChecks:
 
 
 class TestApiResponseDataAccess:
-    """Tests for data access methods."""
+    """tests for data access methods"""
 
     def test_has_data_returns_true_when_data_present(self) -> None:
         response = ApiResponse(status_code=200, data={"key": "value"})
@@ -110,7 +110,7 @@ class TestApiResponseDataAccess:
 
 
 class TestApiResponseHeaderAccess:
-    """Tests for header access methods."""
+    """tests for header access methods"""
 
     def test_get_header_returns_value_for_exact_match(self) -> None:
         response = ApiResponse(status_code=200, headers={"Content-Type": "application/json"})
@@ -134,7 +134,7 @@ class TestApiResponseHeaderAccess:
 
 
 class TestApiResponseRateLimitInfo:
-    """Tests for rate limit header extraction."""
+    """tests for rate limit header extraction"""
 
     def test_get_rate_limit_info_returns_none_when_no_headers(self) -> None:
         response = ApiResponse(status_code=200, headers=None)
@@ -193,7 +193,7 @@ class TestApiResponseRateLimitInfo:
 
 
 class TestApiResponseContentInfo:
-    """Tests for content information extraction."""
+    """tests for content information extraction"""
 
     def test_get_content_info_extracts_content_type(self) -> None:
         response = ApiResponse(status_code=200, headers={"content-type": "application/json"})
@@ -225,7 +225,7 @@ class TestApiResponseContentInfo:
 
 
 class TestApiResponseErrorSummary:
-    """Tests for error summary generation."""
+    """tests for error summary generation"""
 
     def test_get_error_summary_returns_none_for_success(self) -> None:
         response = ApiResponse(status_code=200)
@@ -263,7 +263,7 @@ class TestApiResponseErrorSummary:
         assert rate_limit_info["retry_after"] == 60
 
     def test_get_error_summary_includes_rate_limit_info_when_retry_after_present(self) -> None:
-        # Some servers return 503 with Retry-After for throttling
+        # some servers return 503 with Retry-After for throttling
         response = ApiResponse(
             status_code=503, error_message="Service unavailable", headers={"retry-after": "120"}
         )
@@ -275,13 +275,13 @@ class TestApiResponseErrorSummary:
         response = ApiResponse(status_code=400, error_message="Bad request")
         summary = response.get_error_summary()
         assert summary is not None
-        # Should not contain None-valued keys
+        # should not contain None-valued keys
         for value in summary.values():
             assert value is not None
 
 
 class TestApiResponseLegacyDict:
-    """Tests for legacy dictionary format conversion."""
+    """tests for legacy dictionary format conversion"""
 
     def test_to_legacy_dict_returns_data_for_success(self) -> None:
         data = {"results": [1, 2, 3], "total": 3}
@@ -324,7 +324,7 @@ class TestApiResponseLegacyDict:
 
 
 class TestApiResponseStringRepresentation:
-    """Tests for string representation."""
+    """tests for string representation"""
 
     def test_str_includes_success_for_200(self) -> None:
         response = ApiResponse(status_code=200, correlation_id="abc-123", duration_ms=150)
@@ -342,7 +342,7 @@ class TestApiResponseStringRepresentation:
 
 
 class TestRateLimitHeaderMappingConstant:
-    """Tests for the shared rate limit header mapping constant."""
+    """tests for the shared rate limit header mapping constant"""
 
     def test_mapping_contains_expected_keys(self) -> None:
         expected_keys = {

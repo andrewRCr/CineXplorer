@@ -1,4 +1,4 @@
-"""Tests for mapping failed TMDB responses to client-facing errors."""
+"""tests for mapping failed TMDB responses to client-facing errors"""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from apps.core.services.validators import (
 
 
 class Item(BaseModel):
-    """Minimal model for the validators' success type."""
+    """minimal model for the validators' success type"""
 
     id: int
 

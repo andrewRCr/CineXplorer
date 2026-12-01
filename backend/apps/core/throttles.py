@@ -1,4 +1,4 @@
-"""Rate limits for API requests."""
+"""rate limits for API requests"""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class _FixedWindowRequestState(local):
 
 
 class FixedWindowThrottle(BaseThrottle, ABC):
-    """Count attempts in the shared cache and allow requests through on cache errors."""
+    """count attempts in the shared cache and allow requests through on cache errors"""
 
     def __init__(self, limit: int, window_seconds: int) -> None:
         self.limit = limit
@@ -32,7 +32,7 @@ class FixedWindowThrottle(BaseThrottle, ABC):
 
     @abstractmethod
     def get_cache_key(self, request: HttpRequest, window_start: int) -> str | None:
-        """Return a key for the request's subject and window, or None to skip counting."""
+        """return a key for the request's subject and window, or None to skip counting"""
 
     def allow_request(self, request: HttpRequest) -> bool:
         if getattr(settings, "TESTING", False) and not getattr(
@@ -52,16 +52,16 @@ class FixedWindowThrottle(BaseThrottle, ABC):
                 try:
                     count = cache.incr(key)
                 except ValueError:
-                    # Expiry or eviction can remove a key after add and before incr.
+                    # expiry or eviction can remove a key after add and before incr
                     if attempt:
                         raise
                     continue
                 if count == 1:
-                    # Redis can recreate a key without expiry after Django checks it exists.
+                    # Redis can recreate a key without expiry after Django checks it exists
                     cache.touch(key, timeout=remaining)
                 return count <= self.limit
         except Exception as error:  # noqa: BLE001 - this boundary must never raise
-            # Throttle evaluation is outside Ninja's error handler. Cache errors must
+            # throttle evaluation is outside Ninja's error handler. cache errors must
             # never escape; their text can contain connection credentials.
             logger.error(  # noqa: TRY400
                 "Fixed-window counter unavailable for %s: %s",
@@ -75,9 +75,9 @@ class FixedWindowThrottle(BaseThrottle, ABC):
 
 
 class FrontendLogThrottle(TestAwareAnonThrottle):
-    """Keep frontend log history separate from authentication attempts.
+    """keep frontend log history separate from authentication attempts.
 
-    Reports are accepted while Redis is unavailable, when they matter most.
+    reports are accepted while Redis is unavailable, when they matter most.
     """
 
     scope = "frontend_logs"

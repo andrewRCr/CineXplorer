@@ -1,4 +1,4 @@
-"""The public readiness endpoint checks a real database connection."""
+"""the public readiness endpoint checks a real database connection"""
 
 import pytest
 from django.db import connection

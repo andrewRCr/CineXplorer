@@ -1,4 +1,4 @@
-"""Tests for custom Django admin interface."""
+"""tests for custom Django admin interface"""
 
 from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
@@ -17,7 +17,7 @@ User = get_user_model()
 
 @pytest.fixture
 def admin_client(db: None) -> tuple[Client, "UserType", "UserType"]:
-    """Create admin client with logged-in superuser and a regular test user.
+    """create admin client with logged-in superuser and a regular test user
 
     Returns:
         tuple: (client, admin_user, regular_user)
@@ -52,12 +52,12 @@ def admin_client(db: None) -> tuple[Client, "UserType", "UserType"]:
 
 
 # ============================================================================
-# Admin Interface Tests
+# admin interface tests
 # ============================================================================
 
 
 def test_users_list(admin_client: tuple[Client, "UserType", "UserType"]) -> None:
-    """Tests that created test users are listed on the page."""
+    """tests that created test users are listed on the page"""
     client, _admin_user, user = admin_client
 
     url = reverse("admin:users_user_changelist")
@@ -70,7 +70,7 @@ def test_users_list(admin_client: tuple[Client, "UserType", "UserType"]) -> None
 
 
 def test_edit_user_page(admin_client: tuple[Client, "UserType", "UserType"]) -> None:
-    """Tests that the user edit page works as expected."""
+    """tests that the user edit page works as expected"""
     client, _admin_user, user = admin_client
 
     url = reverse("admin:users_user_change", args=[user.id])
@@ -80,7 +80,7 @@ def test_edit_user_page(admin_client: tuple[Client, "UserType", "UserType"]) -> 
 
 
 def test_create_user_page(admin_client: tuple[Client, "UserType", "UserType"]) -> None:
-    """Tests that the create user page works as expected."""
+    """tests that the create user page works as expected"""
     client, _admin_user, _user = admin_client
 
     url = reverse("admin:users_user_add")

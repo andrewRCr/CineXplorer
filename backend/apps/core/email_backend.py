@@ -1,4 +1,4 @@
-"""Bounded ZeptoMail delivery using the pinned package's message conversion."""
+"""bounded ZeptoMail delivery using the pinned package's message conversion"""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _response_identifiers(response: requests.Response) -> tuple[str | None, str 
 
 
 class ZeptoMailEmailBackend(BaseEmailBackend):
-    """Count accepted messages and report delivery failures without exposing mail data."""
+    """count accepted messages and report delivery failures without exposing mail data"""
 
     def send_messages(self, email_messages: Iterable[EmailMessage]) -> int:
         messages = list(email_messages)
@@ -49,11 +49,11 @@ class ZeptoMailEmailBackend(BaseEmailBackend):
         try:
             region = getattr(settings, "ZOHO_ZEPTOMAIL_HOSTED_REGION", None)
             client = SendEmail(key, region) if region else SendEmail(key)
-            # The package initializes a client in this class's body, so import only
-            # once a key exists. Its converter has no public payload accessor.
+            # the package initializes a client in this class's body, so import only
+            # once a key exists. its converter has no public payload accessor.
             from zoho_zeptomail.backend.message import ZeptoMailEmailMessage
         except Exception as exc:
-            # Conversion/configuration errors can contain mail data; log only the type.
+            # conversion/configuration errors can contain mail data; log only the type
             logger.warning("ZeptoMail delivery failed exception=%s", type(exc).__name__)
             return 0
 
@@ -80,7 +80,7 @@ class ZeptoMailEmailBackend(BaseEmailBackend):
                 )
                 sent += int(accepted)
             except Exception as exc:
-                # Mail conversion and transport failures degrade to unsent. Their text
+                # mail conversion and transport failures degrade to unsent. their text
                 # can quote recipients, headers or content, so never attach a traceback.
                 logger.warning("ZeptoMail delivery failed exception=%s", type(exc).__name__)
         return sent

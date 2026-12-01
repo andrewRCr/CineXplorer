@@ -1,4 +1,4 @@
-"""Disposable Ubuntu host with real parsers and inert host-operation boundaries."""
+"""disposable Ubuntu host with real parsers and inert host-operation boundaries"""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ esac
 
 
 class UbuntuFixture:
-    """Keep every server path inside a container without host privileges or a Docker socket."""
+    """keep every server path inside a container without host privileges or a Docker socket"""
 
     def __init__(self) -> None:
         self.name = f"cx-bootstrap-test-{uuid.uuid4().hex[:10]}"

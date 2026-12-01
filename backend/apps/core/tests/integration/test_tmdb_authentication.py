@@ -1,4 +1,4 @@
-"""TMDB authentication stays in prepared request headers."""
+"""TMDB authentication stays in prepared request headers"""
 
 from __future__ import annotations
 

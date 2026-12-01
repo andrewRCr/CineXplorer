@@ -1,10 +1,10 @@
 /**
- * Utilities for conditional sort option filtering based on language selection.
+ * utilities for conditional sort option filtering based on language selection.
  *
- * Alphabetical title sort only makes sense for Latin-script languages where
+ * alphabetical title sort only makes sense for Latin-script languages where
  * alphabetical ordering is meaningful and consistent.
  *
- * Note: Z-A (descending) sort was removed entirely due to TMDB data quality issues.
+ * note: Z-A (descending) sort was removed entirely due to TMDB data quality issues.
  * Unicode ordering causes non-Latin mislabeled movies to cluster at the front of Z-A
  * results, making the sort unusable for Latin languages.
  */
@@ -14,7 +14,7 @@ import { sortOptions } from "@/constants/browseOptions";
 
 /**
  * ISO 639-1 codes for languages that use Latin script.
- * These languages support meaningful alphabetical sorting.
+ * these languages support meaningful alphabetical sorting.
  */
 const LATIN_SCRIPT_LANGUAGES = new Set([
     "en", // English
@@ -34,12 +34,12 @@ const LATIN_SCRIPT_LANGUAGES = new Set([
 ]);
 
 /**
- * Title sort option value that should be hidden for non-Latin languages.
+ * title sort option value that should be hidden for non-Latin languages
  */
 const TITLE_SORT_VALUE = "original_title.asc";
 
 /**
- * Determines if a language code represents a Latin-script language.
+ * determines if a language code represents a Latin-script language
  *
  * @param language - ISO 639-1 language code (e.g., "en", "ja") or empty string for "All Languages"
  * @returns true if the language uses Latin script, false otherwise
@@ -50,13 +50,13 @@ export function isLatinScriptLanguage(language: string): boolean {
 }
 
 /**
- * Returns available sort options based on the selected language.
+ * returns available sort options based on the selected language
  *
- * - For Latin-script languages: all 5 options including Alphabetical
- * - For non-Latin or "All Languages": 4 options without title sort
+ * - for Latin-script languages: all 5 options including Alphabetical
+ * - for non-Latin or "All Languages": 4 options without title sort
  *
  * @param language - ISO 639-1 language code or empty string
- * @returns Filtered array of sort options
+ * @returns filtered array of sort options
  */
 export function getAvailableSortOptions(language: string): SortOption[] {
     if (isLatinScriptLanguage(language)) {
@@ -66,9 +66,9 @@ export function getAvailableSortOptions(language: string): SortOption[] {
 }
 
 /**
- * Checks if a sort value is the alphabetical title sort.
+ * checks if a sort value is the alphabetical title sort
  *
- * @param sortBy - The sort option value
+ * @param sortBy - the sort option value
  * @returns true if it's the alphabetical title sort
  */
 export function isTitleSort(sortBy: string): boolean {

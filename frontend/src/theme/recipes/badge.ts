@@ -1,20 +1,20 @@
 import { defineRecipe } from "@chakra-ui/react";
 
 /**
- * Badge recipe implementing semantic status and categorization patterns
+ * badge recipe implementing semantic status and categorization patterns
  *
- * Single-part component with semantic color pairs for solid backgrounds.
+ * single-part component with semantic color pairs for solid backgrounds.
  *
- * Variants:
- * - success: Positive status (green) - bg: success, text: on-success
- * - warning: Caution status (amber/yellow) - bg: warning, text: on-warning
- * - error: Danger/error status (red) - bg: destructive, text: on-destructive
- * - info: Informational status (blue) - bg: info, text: on-info
- * - neutral: Non-semantic categorization (gray) - bg: badge, text: on-badge
+ * variants:
+ * - success: positive status (green) - bg: success, text: on-success
+ * - warning: caution status (amber/yellow) - bg: warning, text: on-warning
+ * - error: danger/error status (red) - bg: destructive, text: on-destructive
+ * - info: informational status (blue) - bg: info, text: on-info
+ * - neutral: non-semantic categorization (gray) - bg: badge, text: on-badge
  *
- * Pattern: Solid fill badges with on-* color pairs for high contrast
- * - Status badges use semantic colors (success, warning, destructive, info)
- * - Neutral badges use badge token for genre tags, content ratings, etc.
+ * pattern: solid fill badges with on-* color pairs for high contrast
+ * - status badges use semantic colors (success, warning, destructive, info)
+ * - neutral badges use badge token for genre tags, content ratings, etc.
  *
  * TMDB scores use MovieUserScore's outlined dot chip; only fewer than 10 TMDB votes
  * use the filled neutral badge, with a placeholder or vote-counted average.
@@ -23,7 +23,7 @@ export const badgeRecipe = defineRecipe({
     className: "badge",
 
     base: {
-        // Foundation styles for all badges
+        // foundation styles for all badges
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -39,9 +39,9 @@ export const badgeRecipe = defineRecipe({
     variants: {
         variant: {
             /**
-             * Success variant: Positive outcomes, active status
-             * - Solid green background
-             * - High contrast text (on-success)
+             * success variant: positive outcomes, active status
+             * - solid green background
+             * - high contrast text (on-success)
              */
             success: {
                 bg: "success",
@@ -49,9 +49,9 @@ export const badgeRecipe = defineRecipe({
             },
 
             /**
-             * Warning variant: Caution states, pending status
-             * - Solid amber/yellow background
-             * - High contrast text (on-warning)
+             * warning variant: caution states, pending status
+             * - solid amber/yellow background
+             * - high contrast text (on-warning)
              */
             warning: {
                 bg: "warning",
@@ -59,11 +59,11 @@ export const badgeRecipe = defineRecipe({
             },
 
             /**
-             * Error variant: Danger, deleted, error states
-             * - Solid red background (destructive token)
-             * - High contrast text (on-destructive)
+             * error variant: danger, deleted, error states
+             * - solid red background (destructive token)
+             * - high contrast text (on-destructive)
              *
-             * Note: Uses "destructive" semantic token (matches our color system)
+             * note: uses "destructive" semantic token (matches our color system)
              * while exposing "error" variant name (matches Chakra conventions)
              */
             error: {
@@ -72,9 +72,9 @@ export const badgeRecipe = defineRecipe({
             },
 
             /**
-             * Info variant: Informational, new, neutral status
-             * - Solid blue background
-             * - High contrast text (on-info)
+             * info variant: informational, new, neutral status
+             * - solid blue background
+             * - high contrast text (on-info)
              */
             info: {
                 bg: "info",
@@ -82,13 +82,13 @@ export const badgeRecipe = defineRecipe({
             },
 
             /**
-             * Neutral variant: Non-semantic categorization
-             * - Neutral gray background (badge token)
-             * - High contrast text (on-badge - ADR-011 canonical naming)
+             * neutral variant: non-semantic categorization
+             * - neutral gray background (badge token)
+             * - high contrast text (on-badge - ADR-011 canonical naming)
              *
-             * Use cases: Genre tags, content ratings (PG-13), years, TMDB scores below 10 votes,
+             * use cases: genre tags, content ratings (PG-13), years, TMDB scores below 10 votes,
              * non-semantic labels
-             * Distinct from status colors which convey semantic meaning
+             * distinct from status colors which convey semantic meaning
              */
             neutral: {
                 bg: "badge",

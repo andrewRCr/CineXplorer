@@ -1,11 +1,11 @@
 import type { BrowseParams } from "@/types/browseTypes";
 
 /**
- * Converts browse parameter state to API parameters for TMDB discover/search endpoints.
+ * converts browse parameter state to API parameters for TMDB discover/search endpoints.
  *
- * Maps filter values directly to API parameters - no knowledge of UI layout needed.
+ * maps filter values directly to API parameters - no knowledge of UI layout needed.
  *
- * @param browseParams - Current browse state (genres, year range, rating, sort, etc.)
+ * @param browseParams - current browse state (genres, year range, rating, sort, etc.)
  * @returns API parameters object ready to pass to TMDB endpoints
  *
  * @example
@@ -15,7 +15,7 @@ import type { BrowseParams } from "@/types/browseTypes";
  *   minYear: "2020",
  *   minRating: "7.0"
  * });
- * // Returns: {
+ * // returns: {
  * //   genres: "28,12",
  * //   release_date_gte: "2020-01-01",
  * //   release_date_lte: "2025-12-31",
@@ -24,7 +24,7 @@ import type { BrowseParams } from "@/types/browseTypes";
  * ```
  */
 
-// Helper: Add genres filter if present
+// helper: add genres filter if present
 function addGenres(
     params: Record<string, string | number | number[]>,
     browseParams: BrowseParams,
@@ -34,7 +34,7 @@ function addGenres(
     }
 }
 
-// Helper: Add language filter if present
+// helper: add language filter if present
 function addLanguage(
     params: Record<string, string | number | number[]>,
     browseParams: BrowseParams,
@@ -44,7 +44,7 @@ function addLanguage(
     }
 }
 
-// Helper: Add certification filter if present
+// helper: add certification filter if present
 function addCertifications(
     params: Record<string, string | number | number[]>,
     browseParams: BrowseParams,
@@ -52,12 +52,12 @@ function addCertifications(
     if (browseParams.certifications && browseParams.certifications.length > 0) {
         // TMDB uses pipe (|) for OR logic between certifications
         params.certification = browseParams.certifications.join("|");
-        // Always include US as certification country (MPAA ratings)
+        // always include US as certification country (MPAA ratings)
         params.certification_country = "US";
     }
 }
 
-// Helper: Add rating filters
+// helper: add rating filters
 function addRatings(
     params: Record<string, string | number | number[]>,
     browseParams: BrowseParams,
@@ -70,7 +70,7 @@ function addRatings(
     }
 }
 
-/** Parse the user-supplied bounds without inventing an upper bound for an open-ended range. */
+/** parse the user-supplied bounds without inventing an upper bound for an open-ended range */
 export function readYearBounds({
     minYear,
     maxYear,
@@ -105,14 +105,14 @@ export function mapBrowseParamsToApi(
 ): Record<string, string | number | number[]> {
     const apiParams: Record<string, string | number | number[]> = {};
 
-    // Apply all filter params
+    // apply all filter params
     addGenres(apiParams, browseParams);
     addLanguage(apiParams, browseParams);
     addCertifications(apiParams, browseParams);
     addRatings(apiParams, browseParams);
     addReleaseDateRange(apiParams, browseParams);
 
-    // Handle sort - pass through directly
+    // handle sort - pass through directly
     if (browseParams.sortBy) {
         apiParams.sort_by = browseParams.sortBy;
     }

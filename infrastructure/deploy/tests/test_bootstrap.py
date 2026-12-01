@@ -1,4 +1,4 @@
-"""Bootstrap additions stay private, preserve owner keys and remain idempotent."""
+"""bootstrap additions stay private, preserve owner keys and remain idempotent"""
 
 import unittest
 

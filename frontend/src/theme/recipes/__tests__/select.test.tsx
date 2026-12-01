@@ -73,7 +73,7 @@ function Picker() {
   );
 }
 
-/** The two trigger border roles differ only in dark mode, so border tests render there. */
+/** the two trigger border roles differ only in dark mode, so border tests render there */
 function renderDark(ui: ReactElement) {
   return render(<div className="dark">{ui}</div>, { system: styleSystem });
 }
@@ -101,7 +101,7 @@ async function openPicker({ dark = false } = {}) {
   const trigger = screen.getByRole("combobox", { name: "Pick" });
   await user.click(trigger);
   const list = await screen.findByRole("listbox");
-  // The open list takes focus a frame later; keys pressed before then reach the trigger instead.
+  // the open list takes focus a frame later; keys pressed before then reach the trigger instead
   await waitFor(() => expect(list).toHaveFocus());
   return { user, trigger, list };
 }

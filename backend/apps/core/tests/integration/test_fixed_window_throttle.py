@@ -1,4 +1,4 @@
-"""Fixed-window counters keep an expiry when Redis recreates a key."""
+"""fixed-window counters keep an expiry when Redis recreates a key"""
 
 from __future__ import annotations
 
@@ -47,14 +47,14 @@ def test_counter_recreated_by_increment_expires(monkeypatch: pytest.MonkeyPatch)
                 deleted = client.delete(redis_key) == 1
             return found
 
-        # Django creates a new client for each cache operation.
+        # Django creates a new client for each cache operation
         monkeypatch.setattr(Redis, "exists", delete_after_exists)
         redis_url = str(cache_settings["default"]["LOCATION"])
         try:
             assert throttle.allow_request(request) is True
             assert deleted
             assert cache_backend.get(key) == 1
-            # redis-py leaves from_url's optional keyword arguments untyped.
+            # redis-py leaves from_url's optional keyword arguments untyped
             with Redis.from_url(redis_url) as redis_client:  # pyright: ignore[reportUnknownMemberType]
                 ttl = redis_client.ttl(redis_key)
             assert isinstance(ttl, int)

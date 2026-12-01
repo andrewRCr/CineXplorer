@@ -1,17 +1,17 @@
 /**
- * Deep equality comparison for flat objects with primitive or array values
+ * deep equality comparison for flat objects with primitive or array values
  *
- * Compares two objects checking:
- * - Same keys exist in both
- * - Primitive values are strictly equal
- * - Arrays have same length and elements (order-sensitive)
+ * compares two objects checking:
+ * - same keys exist in both
+ * - primitive values are strictly equal
+ * - arrays have same length and elements (order-sensitive)
  *
- * Note: Does not handle nested objects, functions, or other complex types.
- * Designed for simple state objects like BrowseParams.
+ * note: does not handle nested objects, functions, or other complex types.
+ * designed for simple state objects like BrowseParams.
  *
- * @param obj1 - First object to compare
- * @param obj2 - Second object to compare
- * @returns True if objects are deeply equal
+ * @param obj1 - first object to compare
+ * @param obj2 - second object to compare
+ * @returns true if objects are deeply equal
  */
 export function deepEqual<T extends object>(obj1: T, obj2: T): boolean {
     const keys1 = Object.keys(obj1) as (keyof T)[];

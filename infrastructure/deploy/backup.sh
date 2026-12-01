@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The service holds the operations lock and supplies ops.env as the environment.
+# the service holds the operations lock and supplies ops.env as the environment
 set -euo pipefail
 umask 077
 output=$(mktemp /tmp/cinexplorer-backup.XXXXXX)
@@ -33,7 +33,7 @@ dump=$(mktemp "/opt/cinexplorer/backups/$archive.XXXXXX")
 
 printf 'Dumping the application database.\n'
 printf 'Database dump:\n' > "$output"
-# Expand credentials inside the db container, whose environment supplies them.
+# expand credentials inside the db container, whose environment supplies them
 # shellcheck disable=SC2016
 compose exec -T db sh -c \
     'exec pg_dump --format=custom --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"' \

@@ -23,25 +23,25 @@ export interface RouteConfig {
 }
 
 /**
- * Get fetcher and source configuration based on route
+ * get fetcher and source configuration based on route
  *
- * @param pathname - The current route pathname (e.g., '/search', '/browse')
- * @param search - Optional URL search string from React Router location.
- *                 If provided, used to extract query param for search route.
- *                 If omitted, falls back to window.location.search (backward compatibility).
+ * @param pathname - the current route pathname (e.g., '/search', '/browse')
+ * @param search - optional URL search string from React Router location.
+ *                 if provided, used to extract query param for search route.
+ *                 if omitted, falls back to window.location.search (backward compatibility).
  * @returns RouteConfig with fetcher, source identifier, and title
  */
 export const getFetcherAndSource = (
     pathname: string,
     search?: string,
 ): RouteConfig => {
-    // Get query parameter for search - prefer provided search string over window.location
+    // get query parameter for search - prefer provided search string over window.location
     const getQueryParam = () => {
-        // Use provided search string if available (from React Router)
+        // use provided search string if available (from React Router)
         if (search !== undefined) {
             return parseSearchParamsFromUrl(search).query;
         }
-        // Fallback to window.location for backward compatibility
+        // fallback to window.location for backward compatibility
         if (typeof window === "undefined") return "";
         return parseSearchParamsFromUrl(window.location.search).query;
     };
@@ -79,7 +79,7 @@ export const getFetcherAndSource = (
             title: "Upcoming",
         };
     }
-    // Browse route - exact match for /browse path
+    // browse route - exact match for /browse path
     // (not /browse/now-playing or /browse/upcoming which are handled above)
     if (currentWindow === "browse") {
         return {
@@ -108,8 +108,8 @@ export const getFetcherAndSource = (
                 fetchSearchMoviesService.getPaginated<MovieListResponse>({
                     page,
                     ...filters,
-                    // Query from search param takes precedence over filters.query
-                    // This ensures the URL is the source of truth for search queries
+                    // query from search param takes precedence over filters.query.
+                    // this ensures the URL is the source of truth for search queries.
                     query,
                     ...(tmdb_page_start !== undefined && { tmdb_page_start }),
                 }),
@@ -120,7 +120,7 @@ export const getFetcherAndSource = (
             },
         };
     }
-    // Default fallback - use browse endpoint
+    // default fallback - use browse endpoint
     return {
         fetcher: (
             page: number,

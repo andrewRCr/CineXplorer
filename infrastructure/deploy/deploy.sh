@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy a published commit. The entry point holds the operations lock for this run.
+# deploy a published commit. the entry point holds the operations lock for this run.
 set -euo pipefail
 umask 077
 

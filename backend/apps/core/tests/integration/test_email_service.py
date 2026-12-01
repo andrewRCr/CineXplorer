@@ -1,4 +1,4 @@
-"""Tests for the welcome email's delivery result."""
+"""tests for the welcome email's delivery result"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from apps.core.tests.test_helpers import create_user
 
 
 class RefusingEmailBackend(BaseEmailBackend):
-    """Sends nothing, as when the email provider declines a message."""
+    """sends nothing, as when the email provider declines a message"""
 
     def send_messages(self, email_messages: Iterable[EmailMessage]) -> int:
         return 0
@@ -25,7 +25,7 @@ class RefusingEmailBackend(BaseEmailBackend):
 def test_welcome_email_the_backend_declines_reports_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A mail backend that sends nothing is a failed delivery, logged as an error by user ID."""
+    """a mail backend that sends nothing is a failed delivery, logged as an error by user ID"""
     user = create_user(username="newcomer", email="newcomer@example.com")
 
     with (

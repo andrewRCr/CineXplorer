@@ -1,4 +1,4 @@
-"""A requests transport boundary for transactional email tests."""
+"""a requests transport boundary for transactional email tests"""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ ACCEPTED_RESPONSE_BODY = json.dumps(
         "object": "email",
     }
 )
-# Error envelope documented at https://www.zoho.com.cn/zeptomail/help/api/email-sending.html.
+# error envelope documented at https://www.zoho.com.cn/zeptomail/help/api/email-sending.html
 ERROR_RESPONSE_BODY = json.dumps(
     {
         "error": {

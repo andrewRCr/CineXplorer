@@ -1,4 +1,4 @@
-"""Check the idle-connection contract between the two production images."""
+"""check the idle-connection contract between the two production images"""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class HttpTransportTests(unittest.TestCase):
                 keep_alive = proxy.get("transport", {}).get("keep_alive", {})
                 if keep_alive.get("enabled") is False:
                     continue
-                # Caddy's documented HTTP transport default is two minutes, in nanoseconds.
+                # Caddy's documented HTTP transport default is two minutes, in nanoseconds
                 # https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#transports
                 proxy_idle = keep_alive.get("idle_timeout", 120_000_000_000) / 1e9
                 assert gunicorn["keepalive"] > 0
@@ -83,7 +83,7 @@ class HttpTransportTests(unittest.TestCase):
 
 
 def backend_proxies(value: object):
-    """Find every route to the backend, including the separately protected admin route."""
+    """find every route to the backend, including the separately protected admin route"""
     if isinstance(value, dict):
         if value.get("handler") == "reverse_proxy" and any(
             upstream.get("dial") == "backend:8000"

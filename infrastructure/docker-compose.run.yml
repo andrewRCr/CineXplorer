@@ -1,14 +1,14 @@
-# A throwaway stack for one backend or end-to-end check, layered on docker-compose.yml and
+# a throwaway stack for one backend or end-to-end check, layered on docker-compose.yml and
 # docker-compose.worktree.yml. scripts/stack-check.mjs sets every variable below, runs the check and removes the stack;
 # run that script rather than this file:
 #   node scripts/stack-check.mjs backend [pytest argument...]
 #   node scripts/stack-check.mjs e2e [Playwright argument...]
 #
-# The backend takes its settings from a throwaway env file, and the services mount throwaway certificates and log
-# folders, so a check never writes the checkout's .env files, certificates or logs. The backend and Vite still read any
+# the backend takes its settings from a throwaway env file, and the services mount throwaway certificates and log
+# folders, so a check never writes the checkout's .env files, certificates or logs. the backend and Vite still read any
 # other keys from the checkout's own env files, as a worktree stack does; the throwaway values take precedence, and a
-# runner's checkout has no such files. Every container, volume, network and built image carries its run's owner and
-# project, so a later run can remove what a killed run left behind. Builds get both as build arguments too, which no
+# runner's checkout has no such files. every container, volume, network and built image carries its run's owner and
+# project, so a later run can remove what a killed run left behind. builds get both as build arguments too, which no
 # Dockerfile reads: podman records them with a build's working containers, so a run can stop its own build.
 
 x-run: &run

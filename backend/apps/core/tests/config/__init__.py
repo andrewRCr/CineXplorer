@@ -1,1 +1,1 @@
-"""Tests for configuration modules."""
+"""tests for configuration modules"""

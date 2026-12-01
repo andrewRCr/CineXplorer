@@ -7,7 +7,7 @@ export interface OpeningWeek {
     remaining: number;
 }
 
-/** Group calendar dates in UTC, retaining the incoming popularity order within a week. */
+/** group calendar dates in UTC, retaining the incoming popularity order within a week */
 export function groupByOpeningWeek(
     films: MovieListItem[],
     perWeek: number,

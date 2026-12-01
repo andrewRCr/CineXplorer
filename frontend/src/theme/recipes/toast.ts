@@ -2,27 +2,27 @@ import { defineSlotRecipe } from "@chakra-ui/react";
 import { toastAnatomy } from "@chakra-ui/react/anatomy";
 
 /**
- * Toast slot recipe implementing semantic status feedback patterns
+ * toast slot recipe implementing semantic status feedback patterns
  *
- * Multi-part component with slots:
- * - root: Container with layer background, border, and shadow
- * - indicator: Status icon with semantic color
- * - title: Emphasized text with semantic color
- * - description: Body text with foreground color for readability
- * - actionTrigger: Action button (e.g., "Undo") with tertiary styling
- * - closeTrigger: Dismiss button with subtle styling
+ * multi-part component with slots:
+ * - root: container with layer background, border, and shadow
+ * - indicator: status icon with semantic color
+ * - title: emphasized text with semantic color
+ * - description: body text with foreground color for readability
+ * - actionTrigger: action button (e.g., "Undo") with tertiary styling
+ * - closeTrigger: dismiss button with subtle styling
  *
- * Status variants:
- * - success: Positive outcomes, confirmations (green)
- * - warning: Caution states, validation warnings (amber/yellow)
- * - error: Errors, critical alerts (red)
- * - info: Informational messages, neutral status (blue)
- * - loading: Async operations in progress (uses info styling)
+ * status variants:
+ * - success: positive outcomes, confirmations (green)
+ * - warning: caution states, validation warnings (amber/yellow)
+ * - error: errors, critical alerts (red)
+ * - info: informational messages, neutral status (blue)
+ * - loading: async operations in progress (uses info styling)
  *
- * Pattern: 10% opacity backgrounds with semantic borders (matches alert recipe)
- * - Title uses semantic color for emphasis
- * - Description uses foreground for maximum readability on subtle backgrounds
- * - Indicator uses semantic color for visual emphasis
+ * pattern: 10% opacity backgrounds with semantic borders (matches alert recipe)
+ * - title uses semantic color for emphasis
+ * - description uses foreground for maximum readability on subtle backgrounds
+ * - indicator uses semantic color for visual emphasis
  */
 export const toastRecipe = defineSlotRecipe({
     className: "toast",
@@ -31,7 +31,7 @@ export const toastRecipe = defineSlotRecipe({
 
     base: {
         root: {
-            // Foundation styles for all toast containers
+            // foundation styles for all toast containers
             display: "flex",
             alignItems: "flex-start",
             gap: "3",
@@ -39,39 +39,39 @@ export const toastRecipe = defineSlotRecipe({
             borderRadius: "md",
             borderWidth: "1px",
             boxShadow: "shadow-md",
-            // Layer-02 background for elevation (toasts float above content)
+            // layer-02 background for elevation (toasts float above content)
             bg: "layer-02",
             borderColor: "border-strong-02",
             minW: "xs",
             maxW: "sm",
             // Chakra gives these types a solid status fill with white text, action border and action hover;
-            // they stay on the toast's surface, so they draw what an info toast does.
+            // they stay on the toast's surface, so they draw what an info toast does
             "&[data-type=warning], &[data-type=success], &[data-type=error]": {
                 color: "foreground",
                 "--toast-trigger-bg": "colors.muted",
-                // Unset, so the action button falls back to the toast's own border color
+                // unset, so the action button falls back to the toast's own border color
                 "--toast-border-color": "initial",
             },
         },
         indicator: {
-            // Icon/indicator sizing and alignment
+            // icon/indicator sizing and alignment
             flexShrink: 0,
-            mt: "0.5", // Align with first line of text
+            mt: "0.5", // align with first line of text
         },
         title: {
-            // Title emphasis
+            // title emphasis
             fontWeight: "semibold",
             fontSize: "sm",
             lineHeight: "short",
         },
         description: {
-            // Description readability
+            // description readability
             fontSize: "sm",
             lineHeight: "normal",
             color: "foreground",
         },
         actionTrigger: {
-            // Action button (e.g., "Undo")
+            // action button (e.g., "Undo")
             flexShrink: 0,
             color: "tertiary",
             fontWeight: "medium",
@@ -82,7 +82,7 @@ export const toastRecipe = defineSlotRecipe({
             },
         },
         closeTrigger: {
-            // Dismiss button
+            // dismiss button
             flexShrink: 0,
             color: "on-muted",
             cursor: "pointer",
@@ -98,10 +98,10 @@ export const toastRecipe = defineSlotRecipe({
     variants: {
         status: {
             /**
-             * Success variant: Positive outcomes, confirmations
+             * success variant: positive outcomes, confirmations
              * - 10% green background with green border
-             * - Indicator and title: success color (emphasis)
-             * - Description: foreground (readability on subtle background)
+             * - indicator and title: success color (emphasis)
+             * - description: foreground (readability on subtle background)
              */
             success: {
                 root: {
@@ -117,10 +117,10 @@ export const toastRecipe = defineSlotRecipe({
             },
 
             /**
-             * Warning variant: Caution states, validation warnings
+             * warning variant: caution states, validation warnings
              * - 10% amber/yellow background with warning border
-             * - Indicator and title: warning color (emphasis)
-             * - Description: foreground (readability on subtle background)
+             * - indicator and title: warning color (emphasis)
+             * - description: foreground (readability on subtle background)
              */
             warning: {
                 root: {
@@ -136,12 +136,12 @@ export const toastRecipe = defineSlotRecipe({
             },
 
             /**
-             * Error variant: Errors, critical alerts
+             * error variant: errors, critical alerts
              * - 10% red background with destructive border
-             * - Indicator and title: destructive color (emphasis)
-             * - Description: foreground (readability on subtle background)
+             * - indicator and title: destructive color (emphasis)
+             * - description: foreground (readability on subtle background)
              *
-             * Note: Uses "destructive" semantic token (matches our color system)
+             * note: uses "destructive" semantic token (matches our color system)
              * while exposing "error" variant name (matches Chakra's toast type prop)
              */
             error: {
@@ -158,10 +158,10 @@ export const toastRecipe = defineSlotRecipe({
             },
 
             /**
-             * Info variant: Informational messages, neutral status
+             * info variant: informational messages, neutral status
              * - 10% blue background with info border
-             * - Indicator and title: info color (emphasis)
-             * - Description: foreground (readability on subtle background)
+             * - indicator and title: info color (emphasis)
+             * - description: foreground (readability on subtle background)
              */
             info: {
                 root: {
@@ -177,9 +177,9 @@ export const toastRecipe = defineSlotRecipe({
             },
 
             /**
-             * Loading variant: Async operations in progress
-             * - Uses info styling for consistency
-             * - Spinner replaces indicator in toaster composition
+             * loading variant: async operations in progress
+             * - uses info styling for consistency
+             * - spinner replaces indicator in toaster composition
              */
             loading: {
                 root: {

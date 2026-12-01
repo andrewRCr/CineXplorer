@@ -1,46 +1,46 @@
 /**
- * Shadow Value Definitions Per Design System
+ * shadow value definitions per design system
  *
- * Provides shadow values for the three elevation levels (sm, md, lg) based on
- * each design system's official tokens or recommended values.
+ * provides shadow values for the three elevation levels (sm, md, lg) based on
+ * each design system's official tokens or recommended values
  *
- * **Design System Strategies:**
- * - **GitHub Primer:** Heavy shadow usage for elevation (official shadow tokens)
+ * **design system strategies:**
+ * - **GitHub Primer:** heavy shadow usage for elevation (official shadow tokens)
  * - **Marquee:** Carbon's conservative shadows
- * - **IBM Carbon:** Minimal shadow usage, prefers layer color changes (light shadows optional)
- * - **GitLab Pajamas:** Shadow-based elevation (official gl-shadow utilities)
+ * - **IBM Carbon:** minimal shadow usage, prefers layer color changes (light shadows optional)
+ * - **GitLab Pajamas:** shadow-based elevation (official gl-shadow utilities)
  *
- * **Source Documentation:**
+ * **source documentation:**
  * - GitHub Primer: @primer/primitives v8.x shadow tokens
  * - IBM Carbon: Carbon Design System elevation guidance
  * - GitLab Pajamas: design.gitlab.com elevation system
  */
 
 /**
- * Shadow values for a single theme/mode combination.
+ * shadow values for a single theme/mode combination
  */
 export interface ShadowValues {
-    /** Small shadow for subtle elevation (cards) */
+    /** small shadow for subtle elevation (cards) */
     sm: string;
-    /** Medium shadow for moderate elevation (popovers, dropdowns) */
+    /** medium shadow for moderate elevation (popovers, dropdowns) */
     md: string;
-    /** Large shadow for high elevation (modals, overlays) */
+    /** large shadow for high elevation (modals, overlays) */
     lg: string;
 }
 
 /**
  * GitHub Primer shadow values (official tokens from @primer/primitives v8.x).
  *
- * Primer uses shadows heavily for elevation differentiation. All surfaces typically
+ * Primer uses shadows heavily for elevation differentiation. all surfaces typically
  * use bgColor-default with varying shadow levels for depth.
  *
- * **Light Mode:**
- * - Shadows use gray-ish rgba values with low opacity
- * - Progressive depth: subtle → card → modal
+ * **light mode:**
+ * - shadows use gray-ish rgba values with low opacity
+ * - progressive depth: subtle → card → modal
  *
- * **Dark Mode:**
- * - Similar shadow structure adapted for dark backgrounds
- * - Slightly higher opacity for visibility
+ * **dark mode:**
+ * - similar shadow structure adapted for dark backgrounds
+ * - slightly higher opacity for visibility
  */
 export const primerShadows = {
     light: {
@@ -59,19 +59,19 @@ export const primerShadows = {
  * IBM Carbon shadow values (minimal, optional usage).
  *
  * Carbon prefers layer color progression (layer-01 → layer-02 → layer-03) over shadows.
- * Shadows are used sparingly, mainly for tooltips and floating elements.
+ * shadows are used sparingly, mainly for tooltips and floating elements.
  *
- * **Philosophy:** "Let the layers do the work" - color changes indicate elevation.
+ * **philosophy:** "let the layers do the work" - color changes indicate elevation.
  *
- * **Light Mode:**
- * - Very subtle shadows if used
- * - Most elevation communicated through background color changes
+ * **light mode:**
+ * - very subtle shadows if used
+ * - most elevation communicated through background color changes
  *
- * **Dark Mode:**
- * - Extremely subtle or no shadows
- * - Layer progression provides sufficient visual hierarchy
+ * **dark mode:**
+ * - extremely subtle or no shadows
+ * - layer progression provides sufficient visual hierarchy
  *
- * **Note:** These values are conservative. Carbon components often use no shadow at all,
+ * **note:** these values are conservative. Carbon components often use no shadow at all,
  * relying entirely on layer color differentiation.
  */
 export const carbonShadows = {
@@ -90,18 +90,18 @@ export const carbonShadows = {
 /**
  * GitLab Pajamas shadow values (official gl-shadow utilities).
  *
- * Pajamas uses shadows for elevation similar to Primer. Components like cards use
+ * Pajamas uses shadows for elevation similar to Primer. components like cards use
  * gl-shadow-sm, modals use gl-shadow-lg.
  *
- * **Light Mode:**
- * - Clean, subtle shadows
- * - Balanced depth without being too heavy
+ * **light mode:**
+ * - clean, subtle shadows
+ * - balanced depth without being too heavy
  *
- * **Dark Mode:**
- * - Increased opacity for visibility against dark backgrounds
- * - Similar structure to light mode with adjusted values
+ * **dark mode:**
+ * - increased opacity for visibility against dark backgrounds
+ * - similar structure to light mode with adjusted values
  *
- * **Source:** design.gitlab.com elevation documentation, gitlab-ui component library
+ * **source:** design.gitlab.com elevation documentation, gitlab-ui component library
  */
 export const pajamasShadows = {
     light: {
@@ -117,14 +117,14 @@ export const pajamasShadows = {
 } as const;
 
 /**
- * Get shadow values for a specific design system.
+ * get shadow values for a specific design system.
  *
- * @param designSystem - Design system identifier (uses ThemeName from index.ts)
- * @param mode - Color mode (light or dark)
- * @returns Shadow values for the specified system and mode
+ * @param designSystem - design system identifier (uses ThemeName from index.ts)
+ * @param mode - color mode (light or dark)
+ * @returns shadow values for the specified system and mode
  * @throws Error if designSystem is not recognized (exhaustiveness check)
  *
- * **Note:** Material Design 3 shadows not yet implemented - falls back to GitHub Primer.
+ * **note:** Material Design 3 shadows not yet implemented - falls back to GitHub Primer.
  */
 export function getShadowValues(
     designSystem:
@@ -148,7 +148,7 @@ export function getShadowValues(
             // Material's native elevation system intentionally not implemented
             return primerShadows[mode];
         default: {
-            // Exhaustiveness check: TypeScript will error if a case is missing
+            // exhaustiveness check: TypeScript will error if a case is missing
             const _exhaustiveCheck: never = designSystem;
             throw new Error(
                 `Unhandled design system: ${String(_exhaustiveCheck)}`,

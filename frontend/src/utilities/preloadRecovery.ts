@@ -4,10 +4,10 @@ export function registerPreloadRecovery(buildUrl: string): () => void {
         try {
             const storage = window.sessionStorage;
             if (storage.getItem(storageKey) !== null) return;
-            // Keep this marker across reloads so a persistently missing asset cannot loop.
+            // keep this marker across reloads so a persistently missing asset cannot loop
             storage.setItem(storageKey, "1");
         } catch {
-            // Without a persistent guard, let Vite propagate the original error.
+            // without a persistent guard, let Vite propagate the original error
             return;
         }
         event.preventDefault();

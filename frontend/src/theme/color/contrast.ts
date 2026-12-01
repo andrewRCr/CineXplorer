@@ -15,7 +15,7 @@ function parseHex(value: unknown): RGB | undefined {
     ];
 }
 
-/** Resolve opaque and translucent semantic colors in bottom-to-top painting order. */
+/** resolve opaque and translucent semantic colors in bottom-to-top painting order */
 export function resolveColorStack(
     tokens: readonly string[],
     theme: object,
@@ -31,7 +31,7 @@ export function resolveColorStack(
         } else {
             const opacity = Number(match[2]) / 100;
             if (!background || opacity > 1) return undefined;
-            // Keep fractional channels: rounding can turn a contrast failure into a pass.
+            // keep fractional channels: rounding can turn a contrast failure into a pass
             background = [
                 color[0] * opacity + background[0] * (1 - opacity),
                 color[1] * opacity + background[1] * (1 - opacity),

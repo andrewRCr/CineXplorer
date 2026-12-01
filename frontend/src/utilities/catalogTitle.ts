@@ -95,7 +95,7 @@ function yearDescription(params: BrowseParams): string {
     return "";
 }
 
-/** Name the window, ordering and labelled selection using the same year bounds as its request. */
+/** name the window, ordering and labelled selection using the same year bounds as its request */
 export function catalogTitle(
     window: CatalogWindow,
     params: BrowseParams,

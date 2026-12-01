@@ -1,6 +1,6 @@
 """Django management command to verify TMDB API logging captures all expected metadata.
 
-This command makes a single TMDB API call and then examines the log output
+this command makes a single TMDB API call and then examines the log output
 to verify that all structured logging data is being captured correctly.
 """
 
@@ -17,13 +17,13 @@ class Command(BaseCommand):
     help = "Verify TMDB API logging captures all expected metadata"
 
     def handle(self, *args: object, **options: object) -> None:
-        """Capture and report TMDB response logging metadata."""
+        """capture and report TMDB response logging metadata"""
         self.stdout.write("🔍 Verifying TMDB API logging metadata...")
 
-        # Create a logger to capture the structured logging
+        # create a logger to capture the structured logging
         logger = logging.getLogger("cinexplorer.tmdb")
 
-        # Create a custom handler to capture log records
+        # create a custom handler to capture log records
         log_records: list[logging.LogRecord] = []
 
         class LogRecordCapture(logging.Handler):
@@ -35,15 +35,15 @@ class Command(BaseCommand):
         logger.addHandler(capture_handler)
 
         try:
-            # Make a TMDB API call
+            # make a TMDB API call
             self.stdout.write("📡 Making TMDB API call...")
             client = TMDBApiClient()
             api_response = client.get_popular_movies(page=1)
 
-            # Give logging a moment to complete
+            # give logging a moment to complete
             time.sleep(0.1)
 
-            # Analyze captured log records
+            # analyze captured log records
             self.stdout.write(f"📋 Captured {len(log_records)} log records")
 
             for i, record in enumerate(log_records):
@@ -58,7 +58,7 @@ class Command(BaseCommand):
                 if extra_fields:
                     self.stdout.write("Extra fields:")
                     for key, value in extra_fields.items():
-                        # Pretty print complex objects
+                        # pretty print complex objects
                         if isinstance(value, (dict, list)):
                             self.stdout.write(f"  {key}: {json.dumps(value, indent=2)}")
                         else:
@@ -66,13 +66,13 @@ class Command(BaseCommand):
                 else:
                     self.stdout.write("❌ No extra fields found")
 
-            # Check API call result
+            # check API call result
             if not api_response.is_success():
                 self.stdout.write(f"\n❌ API Error: {api_response.error_message}")
             elif api_response.data is not None and isinstance(api_response.data, dict):
                 results = api_response.data.get("results", [])
                 if hasattr(results, "__len__"):
-                    movies_count = len(results)  # pyright: ignore[reportArgumentType]  # Runtime validation via hasattr
+                    movies_count = len(results)  # pyright: ignore[reportArgumentType]  # runtime validation via hasattr
                     self.stdout.write(f"\n✅ API Success: Found {movies_count} movies")
                 else:
                     self.stdout.write("\n✅ API Success: Results returned")
@@ -82,15 +82,15 @@ class Command(BaseCommand):
         except Exception as e:
             self.stdout.write(f"\n❌ Test failed: {type(e).__name__}")
         finally:
-            # Clean up the handler
+            # clean up the handler
             logger.removeHandler(capture_handler)
 
         self.stdout.write("\n🎯 TMDB logging verification completed!")
 
     @staticmethod
     def _get_extra_fields(record: logging.LogRecord) -> dict[str, object]:
-        """Read nonstandard fields in their original attribute order."""
-        # Check for extra fields
+        """read nonstandard fields in their original attribute order"""
+        # check for extra fields
         extra_fields: dict[str, object] = {}
         for attr in dir(record):
             if not attr.startswith("_") and attr not in [

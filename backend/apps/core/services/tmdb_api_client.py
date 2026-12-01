@@ -1,6 +1,6 @@
-"""TMDB API Client for movie database interactions.
+"""TMDB API client for movie database interactions.
 
-This module provides a specialized HTTP client for The Movie Database (TMDB) API
+this module provides a specialized HTTP client for The Movie Database (TMDB) API
 with TMDB-specific authentication, rate limiting, error handling, and response
 processing built on top of the BaseApiClient infrastructure.
 """
@@ -18,22 +18,22 @@ from .base_api_client import BaseApiClient
 
 
 class TMDBApiClient(BaseApiClient):
-    """Specialized API client for TMDB (The Movie Database) interactions.
+    """specialized API client for TMDB (The Movie Database) interactions.
 
-    Extends BaseApiClient with TMDB-specific functionality:
+    extends BaseApiClient with TMDB-specific functionality:
     - Bearer authentication with the configured read access token
     - TMDB rate limit header processing
     - TMDB-specific error code interpretation
-    - Enhanced logging for movie-related operations
+    - enhanced logging for movie-related operations.
     """
 
     def __init__(self, timeout: int = 10, max_retries: int = 0):
-        """Initialize the TMDB API client.
+        """initialize the TMDB API client
 
         Args:
-            timeout: Seconds to wait for a connection and for each read. A stalled TMDB
+            timeout: seconds to wait for a connection and for each read. a stalled TMDB
                 holds a server thread this long, so it stays short.
-            max_retries: Maximum number of retries for failed requests
+            max_retries: maximum number of retries for failed requests
         """
         super().__init__(
             base_url="https://api.themoviedb.org/3",
@@ -43,13 +43,13 @@ class TMDBApiClient(BaseApiClient):
         )
 
     def prepare_headers(self, headers: dict[str, str] | None = None) -> dict[str, str]:
-        """Prepare headers for TMDB API requests.
+        """prepare headers for TMDB API requests
 
         Args:
-            headers: Additional headers to include
+            headers: additional headers to include
 
         Returns:
-            Complete headers dictionary with standard TMDB headers
+            complete headers dictionary with standard TMDB headers
         """
         token = getattr(settings, "TMDB_READ_ACCESS_TOKEN", None)
         if not token:
@@ -71,18 +71,18 @@ class TMDBApiClient(BaseApiClient):
 
     @staticmethod
     def _without_credential_params(params: dict[str, object] | None) -> dict[str, object]:
-        """Keep search/filter parameters while excluding URL credentials."""
+        """keep search/filter parameters while excluding URL credentials"""
         return {k: v for k, v in (params or {}).items() if k not in {"api_key", "access_token"}}
 
     def get_sanitized_params(self, params: dict[str, object] | None = None) -> dict[str, object]:
-        """Return logging metadata without credentials or search text."""
+        """return logging metadata without credentials or search text"""
         return {
             k: "[REDACTED]" if k.lower() == "query" else v
             for k, v in self._without_credential_params(params).items()
         }
 
     def get_error_details(self, status_code: int) -> str:
-        """Get TMDB-specific error details for status codes.
+        """get TMDB-specific error details for status codes
 
         Args:
             status_code: HTTP status code
@@ -110,13 +110,13 @@ class TMDBApiClient(BaseApiClient):
     def process_successful_response(
         self, response: requests.Response, correlation_id: str, endpoint: str, duration_ms: int
     ) -> ApiResponse:
-        """Process successful TMDB API response with enhanced metadata extraction.
+        """process successful TMDB API response with enhanced metadata extraction
 
         Args:
             response: Requests response object
-            correlation_id: Correlation ID for this request
+            correlation_id: correlation ID for this request
             endpoint: TMDB API endpoint that was called
-            duration_ms: Request duration in milliseconds
+            duration_ms: request duration in milliseconds
 
         Returns:
             ApiResponse with TMDB-specific metadata extraction
@@ -124,7 +124,7 @@ class TMDBApiClient(BaseApiClient):
         try:
             data = response.json()
         except ValueError as json_error:
-            # Handle invalid JSON responses
+            # handle invalid JSON responses
             self.logger.error(
                 "TMDB API returned invalid JSON | error_type=%s",
                 type(json_error).__name__,
@@ -153,10 +153,10 @@ class TMDBApiClient(BaseApiClient):
                 raw_response=response,
             )
 
-        # Extract TMDB-specific response metadata
+        # extract TMDB-specific response metadata
         response_metadata = self._extract_tmdb_response_metadata(data)
 
-        # Enhanced logging for TMDB responses
+        # enhanced logging for TMDB responses
         log_data: dict[str, object] = {
             "correlation_id": correlation_id,
             "endpoint": endpoint,
@@ -167,18 +167,18 @@ class TMDBApiClient(BaseApiClient):
             ),
         }
 
-        # Add TMDB metadata to logs if available
+        # add TMDB metadata to logs if available
         if response_metadata:
             log_data["response_metadata"] = response_metadata
 
-        # Add rate limit info if available
+        # add rate limit info if available
         rate_limit_info = self._extract_rate_limit_headers(response.headers)
         if rate_limit_info:
             log_data["rate_limit"] = rate_limit_info
 
-        # Add performance warning for slow requests (>1000ms)
+        # add performance warning for slow requests (>1000ms)
         if duration_ms > 1000:
-            performance_log_data: dict[str, object] = dict(log_data)  # Copy the log data
+            performance_log_data: dict[str, object] = dict(log_data)  # copy the log data
             performance_log_data["performance_warning"] = True
             performance_log_data["threshold_exceeded"] = "1000ms"
             performance_log_data["performance_ratio"] = round(duration_ms / 1000.0, 2)
@@ -200,11 +200,11 @@ class TMDBApiClient(BaseApiClient):
             raw_response=response,
         )
 
-    # Any is confined to the external JSON payload, before its schema validation.
+    # Any is confined to the external JSON payload, before its schema validation
     def _log_response_results(self, data: dict[str, Any]) -> None:
-        """Log detailed movie metadata after successful response processing."""
-        # DEBUG-level detailed logging: Log first few results for debugging
-        # This helps diagnose TMDB filtering behavior and data quality issues
+        """log detailed movie metadata after successful response processing"""
+        # DEBUG-level detailed logging: log first few results for debugging.
+        # this helps diagnose TMDB filtering behavior and data quality issues.
         has_results = "results" in data and hasattr(data["results"], "__iter__")
         if self.logger.isEnabledFor(logging.DEBUG) and has_results:
             results = data["results"]
@@ -214,7 +214,7 @@ class TMDBApiClient(BaseApiClient):
                 for i in range(sample_count):
                     try:
                         movie = results[i]
-                        # Extract key fields for debugging (title, year, ID)
+                        # extract key fields for debugging (title, year, ID)
                         release = movie.get("release_date") if hasattr(movie, "get") else None
                         vote_avg = movie.get("vote_average") if hasattr(movie, "get") else None
                         sample_results.append(
@@ -228,7 +228,7 @@ class TMDBApiClient(BaseApiClient):
                     except (IndexError, TypeError, AttributeError):
                         continue
 
-                # Log ALL results for complete debugging visibility
+                # log ALL results for complete debugging visibility
                 all_results: list[dict[str, object]] = []
                 for i in range(len(results)):
                     try:
@@ -251,13 +251,13 @@ class TMDBApiClient(BaseApiClient):
     def process_error_response(
         self, response: requests.Response, correlation_id: str, endpoint: str, duration_ms: int
     ) -> ApiResponse:
-        """Process TMDB API error response with enhanced error information.
+        """process TMDB API error response with enhanced error information
 
         Args:
             response: Requests response object with error status
-            correlation_id: Correlation ID for this request
+            correlation_id: correlation ID for this request
             endpoint: TMDB API endpoint that was called
-            duration_ms: Request duration in milliseconds
+            duration_ms: request duration in milliseconds
 
         Returns:
             ApiResponse with TMDB-specific error information
@@ -266,8 +266,8 @@ class TMDBApiClient(BaseApiClient):
         error_details = self.get_error_details(response.status_code)
         error_message = f"TMDB request failed: {response.status_code}"
 
-        # Enhanced logging for TMDB errors
-        # Upstream bodies can echo credentials; retain only response metadata.
+        # enhanced logging for TMDB errors.
+        # upstream bodies can echo credentials; retain only response metadata.
         log_data: dict[str, object] = {
             "correlation_id": correlation_id,
             "endpoint": endpoint,
@@ -279,14 +279,14 @@ class TMDBApiClient(BaseApiClient):
             ),
         }
 
-        # Add TMDB rate limit info for debugging
+        # add TMDB rate limit info for debugging
         rate_limit_info = self._extract_rate_limit_headers(response.headers)
         if rate_limit_info:
             log_data["rate_limit"] = rate_limit_info
 
-        # Add performance warning for slow error responses (>1000ms)
+        # add performance warning for slow error responses (>1000ms)
         if duration_ms > 1000:
-            performance_log_data: dict[str, object] = dict(log_data)  # Copy the log data
+            performance_log_data: dict[str, object] = dict(log_data)  # copy the log data
             performance_log_data["performance_warning"] = True
             performance_log_data["threshold_exceeded"] = "1000ms"
             performance_log_data["performance_ratio"] = round(duration_ms / 1000.0, 2)
@@ -297,7 +297,7 @@ class TMDBApiClient(BaseApiClient):
                 "TMDB API error response slow performance", extra=performance_log_data
             )
 
-        # Log with appropriate level based on status code
+        # log with appropriate level based on status code
         if response.status_code >= 500:
             self.logger.error("TMDB API server error", extra=log_data)
         elif response.status_code == 429:
@@ -321,17 +321,17 @@ class TMDBApiClient(BaseApiClient):
         )
 
     def _extract_tmdb_response_metadata(self, data: dict[str, object]) -> dict[str, object] | None:
-        """Extract TMDB-specific metadata from response data.
+        """extract TMDB-specific metadata from response data
 
         Args:
-            data: Parsed JSON response data
+            data: parsed JSON response data
 
         Returns:
-            Dictionary with TMDB metadata or None if not applicable
+            dictionary with TMDB metadata or None if not applicable
         """
         metadata: dict[str, object] = {}
 
-        # Common TMDB pagination fields
+        # common TMDB pagination fields
         if "page" in data:
             metadata["page"] = data["page"]
         if "total_pages" in data:
@@ -340,52 +340,52 @@ class TMDBApiClient(BaseApiClient):
             metadata["total_results"] = data["total_results"]
         if "results" in data:
             results = data["results"]
-            # Type-safe length check with hasattr
-            # Note: hasattr check doesn't narrow object to Sized protocol in Pyright
+            # type-safe length check with hasattr
+            # note: hasattr check doesn't narrow object to Sized protocol in Pyright
             if hasattr(results, "__len__"):
-                metadata["results_count"] = len(results)  # pyright: ignore[reportArgumentType]  # Runtime-validated by hasattr
+                metadata["results_count"] = len(results)  # pyright: ignore[reportArgumentType]  # runtime-validated by hasattr
             else:
                 metadata["results_count"] = 0
 
-        # Movie-specific fields
+        # movie-specific fields
         if "id" in data and isinstance(data["id"], int):
             metadata["movie_id"] = data["id"]
         if "title" in data:
             metadata["movie_title"] = data["title"]
 
-        # Remove None values for cleaner logs
+        # remove None values for cleaner logs
         metadata = {k: v for k, v in metadata.items() if v is not None}
 
         return metadata if metadata else None
 
     def _extract_rate_limit_headers(self, headers: object) -> dict[str, object] | None:
-        """Extract TMDB rate limiting headers from response.
+        """extract TMDB rate limiting headers from response
 
         Args:
-            headers: Response headers object
+            headers: response headers object
 
         Returns:
-            Dictionary with rate limit info or None if not available
+            dictionary with rate limit info or None if not available
         """
-        # Handle test mocks and empty headers safely
+        # handle test mocks and empty headers safely
         if not headers or not hasattr(headers, "__contains__"):
             return None
 
         rate_limit_info: dict[str, object] = {}
 
-        # Headers typed as object to support mock objects in tests
-        # Use try/except for safe access to non-dict or mock header objects
+        # headers typed as object to support mock objects in tests
+        # use try/except for safe access to non-dict or mock header objects
         for header_name, key in RATE_LIMIT_HEADER_MAPPING.items():
             try:
                 value = headers[header_name]  # pyright: ignore[reportIndexIssue, reportUnknownVariableType]  # Mock object support
             except (TypeError, KeyError, IndexError):
-                # Skip non-subscriptable or missing headers
+                # skip non-subscriptable or missing headers
                 continue
 
-            # Convert numeric values to integers
+            # convert numeric values to integers
             if key in ["limit", "remaining", "retry_after", "reset"]:
                 try:
-                    rate_limit_info[key] = int(value)  # pyright: ignore[reportUnknownArgumentType]  # Runtime-validated in try/except
+                    rate_limit_info[key] = int(value)  # pyright: ignore[reportUnknownArgumentType]  # runtime-validated in try/except
                 except (ValueError, TypeError):
                     rate_limit_info[key] = value
             else:
@@ -400,27 +400,27 @@ class TMDBApiClient(BaseApiClient):
         headers: dict[str, str] | None = None,
         **kwargs: object,
     ) -> ApiResponse:
-        """Make a GET request to TMDB without credential query parameters.
+        """make a GET request to TMDB without credential query parameters
 
         Args:
             endpoint: TMDB API endpoint (relative to base URL)
-            params: Query parameters
-            headers: Additional headers
-            **kwargs: Additional arguments passed to requests.get
+            params: query parameters
+            headers: additional headers
+            **kwargs: additional arguments passed to requests.get
 
         Returns:
             ApiResponse object with TMDB response data or error information
         """
         return super().get(endpoint, self._without_credential_params(params), headers, **kwargs)
 
-    # Convenience methods for common TMDB operations
+    # convenience methods for common TMDB operations
     def search_movies(self, query: str, page: int = 1, **kwargs: object) -> ApiResponse:
-        """Search for movies by title.
+        """search for movies by title
 
         Args:
-            query: Movie title to search for
-            page: Page number for pagination
-            **kwargs: Additional search parameters
+            query: movie title to search for
+            page: page number for pagination
+            **kwargs: additional search parameters
 
         Returns:
             ApiResponse with search results
@@ -429,11 +429,11 @@ class TMDBApiClient(BaseApiClient):
         return self.get("search/movie", params)
 
     def get_movie_details(self, movie_id: int, **kwargs: object) -> ApiResponse:
-        """Get detailed information for a specific movie.
+        """get detailed information for a specific movie
 
         Args:
             movie_id: TMDB movie ID
-            **kwargs: Additional parameters
+            **kwargs: additional parameters
 
         Returns:
             ApiResponse with movie details
@@ -441,10 +441,10 @@ class TMDBApiClient(BaseApiClient):
         return self.get(f"movie/{movie_id}", params=kwargs)
 
     def discover_movies(self, **kwargs: object) -> ApiResponse:
-        """Discover movies using TMDB's discover endpoint.
+        """discover movies using TMDB's discover endpoint
 
         Args:
-            **kwargs: Discovery parameters (genre, year, etc.)
+            **kwargs: discovery parameters (genre, year, etc.)
 
         Returns:
             ApiResponse with discovered movies
@@ -452,11 +452,11 @@ class TMDBApiClient(BaseApiClient):
         return self.get("discover/movie", params=kwargs)
 
     def get_popular_movies(self, page: int = 1, **kwargs: object) -> ApiResponse:
-        """Get popular movies from TMDB.
+        """get popular movies from TMDB
 
         Args:
-            page: Page number for pagination
-            **kwargs: Additional parameters
+            page: page number for pagination
+            **kwargs: additional parameters
 
         Returns:
             ApiResponse with popular movies
@@ -465,11 +465,11 @@ class TMDBApiClient(BaseApiClient):
         return self.get("movie/popular", params)
 
     def get_top_rated_movies(self, page: int = 1, **kwargs: object) -> ApiResponse:
-        """Get top rated movies from TMDB.
+        """get top rated movies from TMDB
 
         Args:
-            page: Page number for pagination
-            **kwargs: Additional parameters
+            page: page number for pagination
+            **kwargs: additional parameters
 
         Returns:
             ApiResponse with top rated movies
@@ -478,11 +478,11 @@ class TMDBApiClient(BaseApiClient):
         return self.get("movie/top_rated", params)
 
     def get_now_playing_movies(self, page: int = 1, **kwargs: object) -> ApiResponse:
-        """Get now playing movies from TMDB.
+        """get now playing movies from TMDB
 
         Args:
-            page: Page number for pagination
-            **kwargs: Additional parameters
+            page: page number for pagination
+            **kwargs: additional parameters
 
         Returns:
             ApiResponse with now playing movies

@@ -1,4 +1,4 @@
-"""Production log records remain structured and safe at their output boundary."""
+"""production log records remain structured and safe at their output boundary"""
 
 from __future__ import annotations
 
@@ -266,7 +266,7 @@ def test_frontend_url_context_omits_credentials(environment: str, url: str, expe
 
 @pytest.mark.parametrize("environment", ["production", "staging"])
 def test_frontend_errors_omit_serialized_request_bodies(environment: str) -> None:
-    # AxiosError.toJSON serializes config.data as a JSON string, not an object.
+    # AxiosError.toJSON serializes config.data as a JSON string, not an object
     error = {
         "message": "Request failed with status code 500",
         "name": "AxiosError",
@@ -295,7 +295,7 @@ def test_frontend_errors_omit_serialized_request_bodies(environment: str) -> Non
 
 
 def test_frontend_truncated_data_omits_opaque_serialized_content() -> None:
-    # Oversized frontend diagnostics arrive as a truncated serialized data string.
+    # oversized frontend diagnostics arrive as a truncated serialized data string
     output = _render_frontend(
         {
             **_frontend_payload(),

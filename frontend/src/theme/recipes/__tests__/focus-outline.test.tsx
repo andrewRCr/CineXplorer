@@ -44,7 +44,7 @@ it.each(["solid", "outline"] as const)(
     await user.tab();
     const input = screen.getByRole("checkbox", { name: "Choice" });
     expect(input).toHaveFocus();
-    // The hidden native input owns focus; its sibling control draws the outline.
+    // the hidden native input owns focus; its sibling control draws the outline
     // eslint-disable-next-line testing-library/no-node-access
     const control = input.nextElementSibling;
     if (!(control instanceof HTMLElement))
@@ -68,7 +68,7 @@ it("draws the switch's keyboard outline in ring", async () => {
   await user.tab();
   const input = screen.getByRole("checkbox", { name: "Enabled" });
   expect(input).toHaveFocus();
-  // The hidden native input owns focus; its sibling track draws the outline.
+  // the hidden native input owns focus; its sibling track draws the outline
   // eslint-disable-next-line testing-library/no-node-access
   const control = input.nextElementSibling;
   if (!(control instanceof HTMLElement))

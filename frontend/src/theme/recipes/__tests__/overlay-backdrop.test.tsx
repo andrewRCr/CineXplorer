@@ -37,7 +37,7 @@ it.each([
   async (_name, Overlay) => {
     render(<Overlay />, { system: styleSystem });
     const dialog = await screen.findByRole("dialog", { name: "Notice" });
-    // The backdrop is the positioner's preceding sibling and has no role or name.
+    // the backdrop is the positioner's preceding sibling and has no role or name
     // eslint-disable-next-line testing-library/no-node-access
     const backdrop = dialog.parentElement?.previousElementSibling;
     if (!(backdrop instanceof HTMLElement)) throw new Error("Missing backdrop");

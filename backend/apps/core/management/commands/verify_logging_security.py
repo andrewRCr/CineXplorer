@@ -1,6 +1,6 @@
 """Django management command to verify sensitive data is excluded from log output.
 
-This command tests that read access tokens and other sensitive information are properly
+this command tests that read access tokens and other sensitive information are properly
 sanitized from log files and console output for security compliance.
 """
 
@@ -23,7 +23,7 @@ class Command(BaseCommand):
     def handle(self, *args: object, **options: object) -> None:
         self.stdout.write("🔐 Starting sensitive data exclusion verification...")
 
-        # Get the configured read access token to search for
+        # get the configured read access token to search for
         access_token = settings.TMDB_READ_ACCESS_TOKEN
         if not access_token:
             self.stdout.write("❌ No TMDB_READ_ACCESS_TOKEN found in settings")
@@ -33,15 +33,15 @@ class Command(BaseCommand):
         self._run_security_test(access_token)
 
     def _run_security_test(self, access_token: str) -> None:
-        """Capture API diagnostics and report sensitive-data violations."""
-        # Capture log records
+        """capture API diagnostics and report sensitive-data violations"""
+        # capture log records
         log_records: list[logging.LogRecord] = []
 
         class SecurityLogCapture(logging.Handler):
             def emit(self, record: logging.LogRecord) -> None:
                 log_records.append(record)
 
-        # Set up log capture on multiple loggers (including upstream libraries)
+        # set up log capture on multiple loggers (including upstream libraries)
         loggers_to_test = [
             "cinexplorer.tmdb",
             "cinexplorer",
@@ -55,38 +55,38 @@ class Command(BaseCommand):
 
         for logger_name in loggers_to_test:
             logger = logging.getLogger(logger_name)
-            original_level = logger.level  # Save original level
+            original_level = logger.level  # save original level
             handler = SecurityLogCapture()
             handler.setLevel(logging.DEBUG)
-            logger.setLevel(logging.DEBUG)  # Ensure DEBUG messages are captured
+            logger.setLevel(logging.DEBUG)  # ensure DEBUG messages are captured
             logger.addHandler(handler)
             capture_handlers.append((logger, handler, original_level))
 
         try:
             self.stdout.write("📡 Making TMDB API calls with security monitoring...")
 
-            # Initialize TMDB client
+            # initialize TMDB client
             client = TMDBApiClient()
 
-            # Test 1: Get popular movies
+            # test 1: get popular movies
             self.stdout.write("  🎬 Testing get_popular_movies...")
             result1 = client.get_popular_movies(page=1)
 
-            # Test 2: Search movies
+            # test 2: search movies
             self.stdout.write("  🔍 Testing search_movies...")
             result2 = client.search_movies(query="Inception", page=1)
 
-            # Test 3: Movie details
+            # test 3: movie details
             self.stdout.write("  📄 Testing get_movie_details...")
             result3 = client.get_movie_details(movie_id=550)  # Fight Club
 
-            # Give logging time to complete
+            # give logging time to complete
             time.sleep(0.2)
 
             self.stdout.write("\n🔍 Security Analysis Results")
             self.stdout.write("=" * 50)
 
-            # Analyze all captured log records
+            # analyze all captured log records
             security_violations: list[dict[str, object]] = []
             total_records_checked = len(log_records)
 
@@ -96,7 +96,7 @@ class Command(BaseCommand):
                 security_violations.extend(violations)
                 violation_found = bool(violations)
 
-                # Show progress for detailed records
+                # show progress for detailed records
                 if i < 5 or violation_found:
                     self.stdout.write(f"\n  📋 Record {i + 1}: {record.levelname} - {record.name}")
                     safe_message = message.replace(access_token, "[REDACTED]")
@@ -108,7 +108,7 @@ class Command(BaseCommand):
 
             self._report_security_violations(security_violations, total_records_checked)
 
-            # Verify API calls succeeded
+            # verify API calls succeeded
             self.stdout.write("\n📊 API Call Results:")
             api_results: list[tuple[str, ApiResponse]] = [
                 ("get_popular_movies", result1),
@@ -119,7 +119,7 @@ class Command(BaseCommand):
             for endpoint, api_response in api_results:
                 self._report_api_result(endpoint, api_response)
 
-            # Check log files for read access token presence
+            # check log files for read access token presence
             self.stdout.write("\n📁 Log File Security Check:")
             self._check_log_files_security(access_token)
 
@@ -127,7 +127,7 @@ class Command(BaseCommand):
             self.stdout.write(f"\n❌ Security test failed: {type(e).__name__}")
 
         finally:
-            # Clean up handlers and restore original logger levels
+            # clean up handlers and restore original logger levels
             for logger, handler, original_level in capture_handlers:
                 logger.removeHandler(handler)
                 logger.setLevel(original_level)
@@ -141,11 +141,11 @@ class Command(BaseCommand):
         access_token: str,
         message: str,
     ) -> list[dict[str, object]]:
-        """Collect message and attribute violations without discarding duplicates."""
-        # Check all attributes of the record
+        """collect message and attribute violations without discarding duplicates"""
+        # check all attributes of the record
         violations: list[dict[str, object]] = []
 
-        # Check main message for read access token
+        # check main message for read access token
         if access_token in message:
             violations.append(
                 {
@@ -157,7 +157,7 @@ class Command(BaseCommand):
                 }
             )
 
-        # Check extra fields
+        # check extra fields
         for attr_name in dir(record):
             if attr_name.startswith("_"):
                 continue
@@ -167,13 +167,13 @@ class Command(BaseCommand):
                 if attr_value is None:
                     continue
 
-                # Convert to string for searching
+                # convert to string for searching
                 if isinstance(attr_value, (dict, list)):
                     attr_str = json.dumps(attr_value)
                 else:
                     attr_str = str(attr_value)
 
-                # Search for read access token in attribute
+                # search for read access token in attribute
                 if access_token in attr_str:
                     violations.append(
                         {
@@ -196,8 +196,8 @@ class Command(BaseCommand):
         security_violations: list[dict[str, object]],
         total_records_checked: int,
     ) -> None:
-        """Report counts and each detected log-field violation."""
-        # Report results
+        """report counts and each detected log-field violation"""
+        # report results
         self.stdout.write("\n🎯 Security Verification Results")
         self.stdout.write("=" * 50)
         self.stdout.write(f"Total log records analyzed: {total_records_checked}")
@@ -221,29 +221,29 @@ class Command(BaseCommand):
             self.stdout.write("✅ Sensitive data properly excluded from logging")
 
     def _report_api_result(self, endpoint: str, api_response: ApiResponse) -> None:
-        """Report one endpoint result without altering the captured response."""
+        """report one endpoint result without altering the captured response"""
         if not api_response.is_success():
             self.stdout.write(f"  ❌ {endpoint}: {api_response.error_message}")
         elif api_response.data is not None and isinstance(api_response.data, Mapping):
-            # For list endpoints (popular, search), check 'results' array
+            # for list endpoints (popular, search), check 'results' array
             if "results" in api_response.data:
                 results = api_response.data["results"]
-                # Use isinstance(Sized) for type narrowing
+                # use isinstance(Sized) for type narrowing
                 if isinstance(results, Sized):
                     count = len(results)
                     self.stdout.write(f"  ✅ {endpoint}: {count} item(s) returned")
                 else:
                     self.stdout.write(f"  ✅ {endpoint}: Results returned (count unknown)")
             else:
-                # For detail endpoints (get_movie_details), single item
+                # for detail endpoints (get_movie_details), single item
                 self.stdout.write(f"  ✅ {endpoint}: 1 item returned")
         else:
             status = api_response.status_code
             self.stdout.write(f"  ⚠️ {endpoint}: No data returned (status {status})")
 
     def _check_log_files_security(self, access_token: str) -> None:
-        """Check actual log files for read access token presence."""
-        # Get log directory from settings, with fallback to BASE_DIR / "logs"
+        """check actual log files for read access token presence"""
+        # get log directory from settings, with fallback to BASE_DIR / "logs"
         log_dir = getattr(settings, "LOG_DIR", None)
         log_dir = Path(settings.BASE_DIR) / "logs" if log_dir is None else Path(log_dir)
 
@@ -254,7 +254,7 @@ class Command(BaseCommand):
             try:
                 if file_path.exists():
                     with open(file_path, encoding="utf-8") as f:
-                        # Read last 100 lines to check recent entries
+                        # read last 100 lines to check recent entries
                         lines = f.readlines()[-100:]
                         content = "".join(lines)
 

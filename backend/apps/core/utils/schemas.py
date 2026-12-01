@@ -1,6 +1,6 @@
-"""Generic schema definitions for cross-domain use.
+"""generic schema definitions for cross-domain use.
 
-This module provides reusable Pydantic schemas that can be used across
+this module provides reusable Pydantic schemas that can be used across
 different API endpoints in the application.
 """
 
@@ -8,19 +8,19 @@ from ninja import Schema
 
 
 class PaginatedResponse[T](Schema):
-    """Generic paginated response schema for list endpoints.
+    """generic paginated response schema for list endpoints.
 
-    This schema provides a consistent structure for paginated API responses
-    across all domains. It includes pagination metadata and results.
+    this schema provides a consistent structure for paginated API responses
+    across all domains. it includes pagination metadata and results.
 
     Type Parameters:
-        T: The type of items in the results list
+        T: the type of items in the results list
 
     Attributes:
-        page: Current page number (1-indexed)
-        total_pages: Total number of pages available
-        total_results: Total number of items across all pages
-        results: List of items for the current page
+        page: current page number (1-indexed)
+        total_pages: total number of pages available
+        total_results: total number of items across all pages
+        results: list of items for the current page
 
     Example:
         >>> from apps.core.utils.schemas import PaginatedResponse

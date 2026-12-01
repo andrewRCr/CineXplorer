@@ -1,20 +1,20 @@
 /**
- * Tests for routeConfigHelper - Search Query Consistency
+ * tests for routeConfigHelper - search query consistency
  *
- * This test suite verifies that the search route correctly uses the query
+ * this test suite verifies that the search route correctly uses the query
  * parameter from the provided search string, NOT from window.location.
  *
- * Background: A bug was discovered where backward navigation to search results
+ * background: a bug was discovered where backward navigation to search results
  * could show different results due to a race condition between window.location
- * and React Router's location object. The fix is to pass the search string
+ * and React Router's location object. the fix is to pass the search string
  * explicitly to getFetcherAndSource.
  *
- * Test coverage:
- * - Search query extracted from provided search parameter
- * - Query consistent across multiple fetcher calls
- * - Empty query handled correctly
- * - Query with special characters handled correctly
- * - filters.query does not override search string query
+ * test coverage:
+ * - search query extracted from provided search parameter
+ * - query consistent across multiple fetcher calls
+ * - empty query handled correctly
+ * - query with special characters handled correctly
+ * - filters.query does not override search string query.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -22,7 +22,7 @@ import { getFetcherAndSource } from "../routeConfigResolver";
 import * as movieService from "@/services/movieService";
 
 /**
- * Helper to create mock service with getPaginated method
+ * helper to create mock service with getPaginated method
  */
 function createMockService() {
     return {
@@ -55,12 +55,12 @@ describe("routeConfigHelper - search query consistency", () => {
             mockSearchService as unknown as typeof movieService.fetchSearchMoviesService,
         );
 
-        // Store original location for restoration
+        // store original location for restoration
         originalLocation = window.location;
     });
 
     afterEach(() => {
-        // Restore original location
+        // restore original location
         Object.defineProperty(window, "location", {
             value: originalLocation,
             writable: true,
@@ -69,25 +69,25 @@ describe("routeConfigHelper - search query consistency", () => {
 
     describe("query extraction from search parameter", () => {
         /**
-         * Test: Query is extracted from the search parameter, not window.location
+         * test: query is extracted from the search parameter, not window.location.
          *
-         * This is the core test for the backward navigation bug fix.
-         * The function should use the provided search string, enabling
+         * this is the core test for the backward navigation bug fix.
+         * the function should use the provided search string, enabling
          * React Router to control the location state.
          */
         it("should extract query from provided search parameter", () => {
-            // Arrange: Set window.location to DIFFERENT value than search param
-            // This simulates the race condition where window.location differs
+            // arrange: set window.location to DIFFERENT value than search param.
+            // this simulates the race condition where window.location differs.
             Object.defineProperty(window, "location", {
                 value: { search: "?query=stale_value" },
                 writable: true,
             });
 
-            // Act: Call with explicit search parameter
+            // act: call with explicit search parameter
             const config = getFetcherAndSource("/search", "?query=batman");
             config.fetcher(1, {});
 
-            // Assert: Should use 'batman' from search param, NOT 'stale_value'
+            // assert: should use 'batman' from search param, NOT 'stale_value'
             expect(mockSearchService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     query: "batman",
@@ -145,20 +145,20 @@ describe("routeConfigHelper - search query consistency", () => {
 
     describe("query consistency across fetcher calls", () => {
         /**
-         * Test: Multiple calls to the same fetcher use consistent query
+         * test: multiple calls to the same fetcher use consistent query.
          *
-         * The query captured at getFetcherAndSource time should be used
-         * for all subsequent fetcher calls (pagination, etc.)
+         * the query captured at getFetcherAndSource time should be used
+         * for all subsequent fetcher calls (pagination, etc.).
          */
         it("should use consistent query across multiple fetcher calls", () => {
             const config = getFetcherAndSource("/search", "?query=avatar");
 
-            // Simulate pagination - multiple calls
+            // simulate pagination - multiple calls
             config.fetcher(1, {});
             config.fetcher(2, {});
             config.fetcher(3, {});
 
-            // All calls should have same query
+            // all calls should have same query
             expect(mockSearchService.getPaginated).toHaveBeenCalledTimes(3);
             expect(mockSearchService.getPaginated).toHaveBeenNthCalledWith(
                 1,
@@ -175,16 +175,16 @@ describe("routeConfigHelper - search query consistency", () => {
         });
 
         it("should not be affected by window.location changes after creation", () => {
-            // Create config with initial search
+            // create config with initial search
             const config = getFetcherAndSource("/search", "?query=inception");
 
-            // Simulate window.location changing (e.g., user types in address bar)
+            // simulate window.location changing (e.g., user types in address bar)
             Object.defineProperty(window, "location", {
                 value: { search: "?query=different_movie" },
                 writable: true,
             });
 
-            // Fetcher should still use original query
+            // fetcher should still use original query
             config.fetcher(1, {});
 
             expect(mockSearchService.getPaginated).toHaveBeenCalledWith(
@@ -197,18 +197,18 @@ describe("routeConfigHelper - search query consistency", () => {
 
     describe("filter.query interaction", () => {
         /**
-         * Test: filters.query should not override search string query
+         * test: filters.query should not override search string query.
          *
-         * When both search string query AND filters.query exist, the search
+         * when both search string query AND filters.query exist, the search
          * string query should take precedence (it's the source of truth from URL).
          */
         it("should prefer search string query over filters.query", () => {
             const config = getFetcherAndSource("/search", "?query=batman");
 
-            // Call with filters that also include query
+            // call with filters that also include query
             config.fetcher(1, { query: "superman" });
 
-            // Search string query should win
+            // search string query should win
             expect(mockSearchService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     query: "batman", // NOT 'superman'
@@ -239,26 +239,26 @@ describe("routeConfigHelper - search query consistency", () => {
 
     describe("backward compatibility", () => {
         /**
-         * Test: Function works when search parameter is not provided
+         * test: function works when search parameter is not provided.
          *
-         * During transition, callers may not pass search parameter.
-         * Function should fall back to window.location for compatibility.
+         * during transition, callers may not pass search parameter.
+         * function should fall back to window.location for compatibility.
          *
-         * NOTE: This test documents transitional behavior. Once all callers
+         * NOTE: this test documents transitional behavior. once all callers
          * are updated, this fallback can be removed.
          */
         it("should fall back to window.location when search not provided", () => {
-            // Arrange
+            // arrange
             Object.defineProperty(window, "location", {
                 value: { search: "?query=fallback_test" },
                 writable: true,
             });
 
-            // Act: Call without search parameter (old API)
+            // act: call without search parameter (old API)
             const config = getFetcherAndSource("/search");
             config.fetcher(1, {});
 
-            // Assert: Should use window.location as fallback
+            // assert: should use window.location as fallback
             expect(mockSearchService.getPaginated).toHaveBeenCalledWith(
                 expect.objectContaining({
                     query: "fallback_test",

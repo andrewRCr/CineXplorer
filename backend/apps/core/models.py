@@ -1,11 +1,11 @@
-"""Core database models."""
+"""core database models"""
 
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 
 class Movie(models.Model):
-    """Stored card data for a movie and an anchor for user-specific state."""
+    """stored card data for a movie and an anchor for user-specific state"""
 
     tmdb_id = models.PositiveIntegerField(primary_key=True)
     title = models.CharField(max_length=255)

@@ -1,7 +1,7 @@
 /**
- * Tests for browse parameter utility functions.
+ * tests for browse parameter utility functions
  *
- * Tests cover:
+ * tests cover:
  * - hasActiveFilters: detecting active FILTER parameters (excludes sort)
  * - hasActiveBrowseParams: detecting any active parameters (includes sort)
  * - countActiveParams: counting active FILTER groups (excludes sort)
@@ -21,7 +21,7 @@ import {
 } from "@/constants/browseDefaults";
 import type { BrowseParams } from "@/types/browseTypes";
 
-/** Helper to create params with specific overrides */
+/** helper to create params with specific overrides */
 const createParams = (overrides: Partial<BrowseParams> = {}): BrowseParams => ({
     ...DEFAULT_BROWSE_PARAMS,
     ...overrides,
@@ -29,10 +29,10 @@ const createParams = (overrides: Partial<BrowseParams> = {}): BrowseParams => ({
 
 describe("browseParamUtils", () => {
     /**
-     * hasActiveFilters - Core filter detection (EXCLUDES sort)
+     * hasActiveFilters - core filter detection (EXCLUDES sort)
      *
-     * This is the base function used by "Clear Filters" button visibility.
-     * Sort is NOT a filter - it's a user preference that should persist.
+     * this is the base function used by "Clear Filters" button visibility.
+     * sort is NOT a filter - it's a user preference that should persist.
      */
     describe("hasActiveFilters", () => {
         it("returns false for default params", () => {
@@ -76,7 +76,7 @@ describe("browseParamUtils", () => {
             );
         });
 
-        // KEY TEST: Sort should NOT trigger hasActiveFilters
+        // KEY TEST: sort should NOT trigger hasActiveFilters
         it("returns false when ONLY sortBy differs from default", () => {
             expect(
                 hasActiveFilters(createParams({ sortBy: "vote_average.desc" })),
@@ -106,17 +106,17 @@ describe("browseParamUtils", () => {
     });
 
     /**
-     * hasActiveBrowseParams - Full param detection (INCLUDES sort)
+     * hasActiveBrowseParams - full param detection (INCLUDES sort)
      *
-     * Builds on hasActiveFilters + adds sort check.
-     * Used where we need to know if ANY param differs from default.
+     * builds on hasActiveFilters + adds sort check.
+     * used where we need to know if ANY param differs from default.
      */
     describe("hasActiveBrowseParams", () => {
         it("returns false for default params", () => {
             expect(hasActiveBrowseParams(DEFAULT_BROWSE_PARAMS)).toBe(false);
         });
 
-        // Filter checks delegate to hasActiveFilters - spot check a few
+        // filter checks delegate to hasActiveFilters - spot check a few
         it("returns true when filters are active", () => {
             expect(hasActiveBrowseParams(createParams({ genres: [28] }))).toBe(
                 true,
@@ -126,7 +126,7 @@ describe("browseParamUtils", () => {
             ).toBe(true);
         });
 
-        // Sort-specific tests for hasActiveBrowseParams
+        // sort-specific tests for hasActiveBrowseParams
         it("returns true when sortBy differs from default", () => {
             expect(
                 hasActiveBrowseParams(
@@ -162,10 +162,10 @@ describe("browseParamUtils", () => {
     });
 
     /**
-     * countActiveParams - Count active FILTER groups (EXCLUDES sort)
+     * countActiveParams - count active FILTER groups (EXCLUDES sort)
      *
-     * Sort is not counted because it's not a filter - it's a user preference.
-     * Maximum count: 5 (genres, year, rating, language, certifications)
+     * sort is not counted because it's not a filter - it's a user preference.
+     * maximum count: 5 (genres, year, rating, language, certifications)
      */
     describe("countActiveParams", () => {
         it("returns 0 for default params", () => {
@@ -215,7 +215,7 @@ describe("browseParamUtils", () => {
             ).toBe(1);
         });
 
-        // KEY TEST: Sort should NOT be counted
+        // KEY TEST: sort should NOT be counted
         it("does NOT count non-default sort", () => {
             expect(
                 countActiveParams(
@@ -229,14 +229,14 @@ describe("browseParamUtils", () => {
         });
 
         it("correctly counts all 5 filter groups (excludes sort)", () => {
-            // All 5 filter groups active + sort (sort not counted)
+            // all 5 filter groups active + sort (sort not counted)
             expect(
                 countActiveParams(
                     createParams({
                         genres: [28],
                         minYear: "2020",
                         minRating: "7",
-                        sortBy: "vote_average.desc", // Not counted
+                        sortBy: "vote_average.desc", // not counted
                         language: "en",
                         certifications: ["PG-13"],
                     }),

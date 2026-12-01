@@ -21,7 +21,7 @@ it.each(["success", "warning", "error", "info"] as const)(
       });
     });
     const undo = await screen.findByRole("button", { name: "Undo" });
-    // The action's border and hover fill come from custom properties on the toast's root.
+    // the action's border and hover fill come from custom properties on the toast's root
     // eslint-disable-next-line testing-library/no-node-access
     const toast = undo.closest("[data-part=root]");
     if (!(toast instanceof HTMLElement)) throw new Error("Missing toast root");

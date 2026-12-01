@@ -1,41 +1,41 @@
 /**
- * Layout Semantic Tokens
+ * layout semantic tokens
  *
- * Responsive layout tokens that adapt based on viewport size.
- * Uses Chakra UI v3 token reference syntax to reference foundation values.
+ * responsive layout tokens that adapt based on viewport size.
+ * uses Chakra UI v3 token reference syntax to reference foundation values.
  *
- * Token Reference Syntax: {sizes.token-name}
- * Mode-aware Syntax: { base: value, _dark: value }
- * Breakpoint Syntax: { base: mobileValue, lg: desktopValue }
+ * token reference syntax: {sizes.token-name}
+ * mode-aware syntax: { base: value, _dark: value }
+ * breakpoint syntax: { base: mobileValue, lg: desktopValue }.
  */
 
 export const layoutSemanticTokens = {
     sizes: {
         /**
-         * Layout tokens for major structural components
-         * These use the 'layout.' namespace for clarity
+         * layout tokens for major structural components
+         * these use the 'layout.' namespace for clarity
          */
 
         /**
-         * Navbar layout token
-         * One row, including its bottom border, at every breakpoint.
+         * navbar layout token
+         * one row, including its bottom border, at every breakpoint
          */
         "layout-navbar": { value: "65px" },
 
         /**
-         * Footer layout token
-         * References foundation token - same on all breakpoints
+         * footer layout token
+         * references foundation token - same on all breakpoints
          */
         "layout-footer": {
             value: "{sizes.footer-height}",
         },
 
         /**
-         * Sub-nav layout token (QuickBrowseBar height)
-         * References foundation token - same on all breakpoints
-         * Used for top offset on pages with browse controls
+         * sub-nav layout token (QuickBrowseBar height)
+         * references foundation token - same on all breakpoints
+         * used for top offset on pages with browse controls
          *
-         * When advanced drawer is open, add subnav-advanced-drawer-height:
+         * when advanced drawer is open, add subnav-advanced-drawer-height:
          * calc(var(--chakra-sizes-layout-subnav) + var(--chakra-sizes-subnav-advanced-drawer-height))
          */
         "layout-subnav": {

@@ -21,7 +21,7 @@ describe("preload error recovery", () => {
         markersBeforeNavigation = [];
         previousUrl = window.location.href;
         window.location.href = currentUrl;
-        // Navigation is a browser boundary; jsdom cannot reload a document.
+        // navigation is a browser boundary; jsdom cannot reload a document
         vi.mocked(window.location.reload).mockImplementation(() => {
             markersBeforeNavigation.push(window.sessionStorage.length);
             navigations.push(window.location.href);

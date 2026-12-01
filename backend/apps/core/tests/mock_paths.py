@@ -1,16 +1,16 @@
-"""Centralized mock target paths for core app tests.
+"""centralized mock target paths for core app tests.
 
-This module provides constants for commonly-mocked module paths,
+this module provides constants for commonly-mocked module paths,
 eliminating string duplication across test files and ensuring
 path updates only need to happen in one place.
 
 """
 
 # =============================================================================
-# API Client Paths
+# API client paths
 # =============================================================================
 
-# Base API client session (for mocking HTTP requests)
+# base API client session (for mocking HTTP requests)
 BASE_API_CLIENT_SESSION = "apps.core.services.base_api_client.BaseApiClient.session"
 
 # TMDB client session
@@ -20,8 +20,8 @@ TMDB_CLIENT_SESSION = "apps.core.services.tmdb_api_client.TMDBApiClient.session"
 TMDB_CLIENT_GET = "apps.core.services.tmdb_api_client.TMDBApiClient.get"
 
 # =============================================================================
-# Management Command Paths
+# management command paths
 # =============================================================================
 
-# Database connection check (wait_for_db command)
+# database connection check (wait_for_db command)
 WAIT_FOR_DB_CONNECTIONS = "apps.core.management.commands.wait_for_db.connections"

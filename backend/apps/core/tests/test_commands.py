@@ -1,4 +1,4 @@
-"""Tests for the custom Django management commands module."""
+"""tests for the custom Django management commands module"""
 
 import json
 import os
@@ -19,23 +19,23 @@ from django.test import override_settings
 from apps.core.tests.mock_paths import WAIT_FOR_DB_CONNECTIONS
 
 # ============================================================================
-# Management Command Tests
+# management command tests
 # ============================================================================
 
 
 @pytest.mark.django_db
 @patch(WAIT_FOR_DB_CONNECTIONS)
 def test_wait_for_db_ready(patched_connections: MagicMock) -> None:
-    """Tests waiting for the database.
+    """tests waiting for the database.
 
-    Case: database is ready.
+    case: database is ready.
     """
-    # Mock the default connection's ensure_connection to succeed immediately
+    # mock the default connection's ensure_connection to succeed immediately
     patched_connections.__getitem__.return_value.ensure_connection = MagicMock()
 
     call_command("wait_for_db")
 
-    # Verify ensure_connection was called
+    # verify ensure_connection was called
     patched_connections.__getitem__.assert_called_with("default")
     patched_connections.__getitem__.return_value.ensure_connection.assert_called_once()
 
@@ -47,30 +47,30 @@ def test_wait_for_db_delay(
     patched_connections: MagicMock,
     patched_sleep: MagicMock,
 ) -> None:
-    """Tests waiting for the database.
+    """tests waiting for the database.
 
-    Case: receiving an OperationalError.
+    case: receiving an OperationalError.
     """
-    # Mock to raise OperationalError 5 times, then succeed
+    # mock to raise OperationalError 5 times, then succeed
     patched_connections.__getitem__.return_value.ensure_connection.side_effect = (
-        [OperationalError] * 5 + [None]  # Success on 6th attempt
+        [OperationalError] * 5 + [None]  # success on 6th attempt
     )
 
     call_command("wait_for_db")
 
-    # Verify ensure_connection was called 6 times
+    # verify ensure_connection was called 6 times
     assert patched_connections.__getitem__.return_value.ensure_connection.call_count == 6
-    # Verify sleep was called 5 times (once per OperationalError retry)
+    # verify sleep was called 5 times (once per OperationalError retry)
     assert patched_sleep.call_count == 5
 
 
 @pytest.mark.parametrize("log_level", ["DEBUG", "INVALID_LEVEL"])
 def test_export_openapi_schema_writes_only_json_to_stdout(log_level: str) -> None:
-    """The schema export's stdout is the schema alone, even with debug logging on stdout.
+    """the schema export's stdout is the schema alone, even with debug logging on stdout.
 
-    The development stack runs with DEBUG on and a DEBUG console handler writing to stdout,
+    the development stack runs with DEBUG on and a DEBUG console handler writing to stdout,
     and building the API logs while the command loads, so anything logged then would
-    corrupt the schema that type generation reads. A fresh interpreter loads the API the
+    corrupt the schema that type generation reads. a fresh interpreter loads the API the
     way a real invocation does; inside this test process it is already imported.
     """
     env = {

@@ -413,6 +413,78 @@ it("brings the whole number into view on Enter while Arrange is scaled", async (
   );
 });
 
+it("brings the whole number into view on a long Enter move when the list's height isn't whole", async () => {
+  const api = answerLibrary(nextUp, 20);
+  const height = 120.4;
+  const { dialog, user } = await openArrange(nextUp, 120);
+  const list = within(dialog).getByRole("list");
+  const [firstRow] = within(list).getAllByRole("listitem");
+  if (!firstRow) throw new Error("Missing first film");
+  const first = within(firstRow).getByRole("textbox", place(1, nextUp));
+  // The browser rounds the layout height; the drawn list keeps its fraction.
+  vi.spyOn(list, "offsetHeight", "get").mockReturnValue(Math.round(height));
+  list.getBoundingClientRect = () => new DOMRect(10, 10, 80, height);
+  const rowRect = firstRow.getBoundingClientRect.bind(firstRow);
+  const fieldLayoutTop = () => rowRect().top - 10 + 20;
+  first.getBoundingClientRect = () =>
+    new DOMRect(10, 10 + fieldLayoutTop(), 44, 32);
+
+  await user.clear(first);
+  await user.type(first, "20{Enter}");
+
+  await waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+  await waitFor(() => {
+    expect(fieldLayoutTop()).toBeGreaterThanOrEqual(0);
+    expect(fieldLayoutTop() + 32).toBeLessThanOrEqual(height);
+  });
+  expect(first).toHaveFocus();
+  await waitFor(() =>
+    expect(api.moveWrites).toEqual([
+      { id: 1, body: { list: "next_up", position: 20 } },
+    ]),
+  );
+});
+
+it("leaves Arrange's list where it is when focus moves on before Enter's scroll", async () => {
+  const api = answerLibrary(nextUp, 8);
+  const { dialog, user } = await openArrange(nextUp, 120);
+  const list = within(dialog).getByRole("list");
+  const [firstRow, secondRow] = within(list).getAllByRole("listitem");
+  if (!firstRow || !secondRow) throw new Error("Missing films");
+  const first = within(firstRow).getByRole("textbox", place(1, nextUp));
+  const second = within(secondRow).getByRole("textbox", place(2, nextUp));
+  first.getBoundingClientRect = () => {
+    const row = firstRow.getBoundingClientRect();
+    return new DOMRect(row.left, row.top + 20, 44, 32);
+  };
+  // In the frame that first shows the move, focus moves to the film now first.
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    requestAnimationFrame(() => second.focus());
+  });
+  observer.observe(list, { childList: true });
+  onTestFinished(() => observer.disconnect());
+
+  await user.clear(first);
+  await user.type(first, "8{Enter}");
+
+  await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
+  await waitFor(() => expect(second).toHaveFocus());
+  await act(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+  expect(list.scrollTop).toBe(0);
+  expect(second).toHaveFocus();
+  await waitFor(() =>
+    expect(api.moveWrites).toEqual([
+      { id: 1, body: { list: "next_up", position: 8 } },
+    ]),
+  );
+});
+
 it("keeps Arrange open after one removal and closes it after the last", async () => {
   const api = answerLibrary(nextUp, 2);
   const { dialog, opener, user } = await openArrange(nextUp);

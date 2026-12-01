@@ -1242,6 +1242,22 @@ iPhone.
     Not built: the Owner accepted it as a limit in the PRD's § 6 over adding that bookkeeping (11-30 8:23 pm CT). 6.5
     keeps both lists' tests of a film added from the picker whose refresh fails.
 
+- [x] **6.7 Enter's scroll in Arrange follows focus and a fractional list height — R31, R34, R35**
+
+    **Goal:** fix check round 2 found 6.5's scroll still at fault in two cases, and the Owner approved closing both
+    (11-30 8:32 pm CT): two frames after Enter it scrolls to the moved number even if focus has moved on, and its scale
+    from a layout height rounded to a whole pixel leaves a long move a few pixels short.
+
+    - [x] **6.7.a Write the tests - should FAIL:** focus moved to another number in the frame that shows the move
+      leaves the list where it is; a long move in a list 120.4 px tall brings the whole number into view
+        - Failed first: the list scrolled 632 px from the newly focused number; the moved number's bottom ended at
+          126 px in a 120.4 px list
+    - [x] **6.7.b Scroll only while the moved number has focus, measuring again for the remainder - should now PASS**
+        - The reveal's second frame scrolls only if the moved number still has focus, and measures once more to take
+          what a rounded layout height left
+        - Checks on the tree: the whole frontend suite (4,102), lint, type-check; `list-order`, `library` and
+          `card-layout` in Chromium (run `9db9ff3f`); WebKit follows on the commit
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

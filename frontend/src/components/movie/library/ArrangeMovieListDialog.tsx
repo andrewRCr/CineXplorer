@@ -318,17 +318,22 @@ function ArrangeFilmList({
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const list = listRef.current;
-        if (!list || !field.isConnected) return;
-        const view = list.getBoundingClientRect();
-        const bounds = field.getBoundingClientRect();
-        if (!view.height || !bounds.height) return;
+        // Focus that has moved on keeps its own place in view.
+        if (!list || document.activeElement !== field) return;
         // Opening scales the rectangles; scrollTop uses the list's own pixels.
-        const height = list.offsetHeight;
-        const scale = height ? view.height / height : 1;
-        if (bounds.top < view.top)
-          list.scrollTop += Math.floor((bounds.top - view.top) / scale);
-        else if (bounds.bottom > view.bottom)
-          list.scrollTop += Math.ceil((bounds.bottom - view.bottom) / scale);
+        // A rounded layout height leaves a remainder; the second pass takes it.
+        for (let pass = 0; pass < 2; pass++) {
+          const view = list.getBoundingClientRect();
+          const bounds = field.getBoundingClientRect();
+          if (!view.height || !bounds.height) return;
+          const height = list.offsetHeight;
+          const scale = height ? view.height / height : 1;
+          if (bounds.top < view.top)
+            list.scrollTop += Math.floor((bounds.top - view.top) / scale);
+          else if (bounds.bottom > view.bottom)
+            list.scrollTop += Math.ceil((bounds.bottom - view.bottom) / scale);
+          else return;
+        }
       });
     });
   }, []);

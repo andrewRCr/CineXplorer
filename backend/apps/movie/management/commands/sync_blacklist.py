@@ -1,6 +1,6 @@
-"""Make the blacklist table match the tracked blacklist file.
+"""make the blacklist table match the tracked blacklist file
 
-Usage:
+usage:
     python manage.py sync_blacklist
     python manage.py sync_blacklist --file path/to/blacklist.csv
 """
@@ -21,12 +21,12 @@ from apps.movie.services.data_quality.blacklist_file import (
 
 
 class Command(BaseCommand):
-    """Add, remove and re-word blacklist rows to match the file; safe to run repeatedly."""
+    """add, remove and re-word blacklist rows to match the file; safe to run repeatedly"""
 
     help = "Make the blacklist table match the tracked blacklist file"
 
     def add_arguments(self, parser: ArgumentParser) -> None:
-        """Add command-line arguments."""
+        """add command-line arguments"""
         parser.add_argument(
             "--file",
             default=str(BLACKLIST_FILE),
@@ -34,7 +34,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: object, **options: object) -> None:
-        """Validate the file, then sync the table to it."""
+        """validate the file, then sync the table to it"""
         path = Path(str(options["file"]))
         try:
             entries = read_blacklist(path)

@@ -147,6 +147,8 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 # arguments are passed without a shell and never come from an application request.
 "apps/core/tests/test_commands.py" = ["S603"]
 "apps/core/tests/test_helpers.py" = ["S603"]
+# comments and docstrings here are lowercase, and a one-sentence docstring has no final period
+"apps/movie/**/*.py" = ["D403", "D415"]
 
 [tool.ruff.format]
 # Use double quotes (Python default)

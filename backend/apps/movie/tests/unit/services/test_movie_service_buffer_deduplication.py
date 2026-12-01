@@ -1,12 +1,12 @@
-"""Unit tests for pagination module's buffer deduplication logic.
+"""unit tests for pagination module's buffer deduplication logic.
 
-Tests the apply_buffer_if_needed function to verify:
-- Buffer correctly deduplicates movies by tmdb_id
-- Buffer continues fetching to reach at least 20 unique movies when duplicates present
-- Buffer returns every unique movie it read, not only the first 20
-- Buffer respects max_buffer_pages safety limit
-- Deduplication preserves first occurrence order
-- Empty results after deduplication handled correctly
+tests the apply_buffer_if_needed function to verify:
+- buffer correctly deduplicates movies by tmdb_id
+- buffer continues fetching to reach at least 20 unique movies when duplicates present
+- buffer returns every unique movie it read, not only the first 20
+- buffer respects max_buffer_pages safety limit
+- deduplication preserves first occurrence order
+- empty results after deduplication handled correctly.
 
 """
 
@@ -25,42 +25,42 @@ from apps.movie.tests.tmdb_test_builders import (
     create_tmdb_movie,
 )
 
-# The data-quality filters read the blacklist from the database.
+# the data-quality filters read the blacklist from the database
 pytestmark = pytest.mark.django_db
 
 # ============================================================================
-# Test Fixtures and Helpers
+# test fixtures and helpers
 # ============================================================================
 
 
 def convert_to_schema(tmdb_movie: TMDBMovieBase) -> MovieListItemSchema:
-    """Convert TMDBMovieBase Pydantic model to MovieListItemSchema.
+    """convert TMDBMovieBase Pydantic model to MovieListItemSchema.
 
-    Mirrors the transformation done in pagination module (id → tmdb_id mapping).
+    mirrors the transformation done in pagination module (id → tmdb_id mapping).
 
     Args:
-        tmdb_movie: Validated TMDBMovieBase Pydantic model
+        tmdb_movie: validated TMDBMovieBase Pydantic model
 
     Returns:
         MovieListItemSchema with tmdb_id field
     """
     movie_dict = tmdb_movie.model_dump()
-    # Rename id to tmdb_id for MovieListItemSchema
+    # rename id to tmdb_id for MovieListItemSchema
     movie_dict["tmdb_id"] = movie_dict.pop("id")
-    # Normalize empty string dates to None (TMDB API quirk)
+    # normalize empty string dates to None (TMDB API quirk)
     if movie_dict.get("release_date") == "":
         movie_dict["release_date"] = None
     return MovieListItemSchema.model_validate(movie_dict)
 
 
 def create_mock_fetch_func(page_responses: dict[int, TMDBPaginatedMovieResponse]) -> Mock:
-    """Create mock fetch function that returns TMDBPaginatedMovieResponse for each page.
+    """create mock fetch function that returns TMDBPaginatedMovieResponse for each page.
 
-    The buffer method expects fetch_func to return a TMDBPaginatedMovieResponse
+    the buffer method expects fetch_func to return a TMDBPaginatedMovieResponse
     (Pydantic BaseModel with 'results', 'page', etc. attributes).
 
     Args:
-        page_responses: Mapping of page number to TMDBPaginatedMovieResponse Pydantic model
+        page_responses: mapping of page number to TMDBPaginatedMovieResponse Pydantic model
 
     Returns:
         Mock function that returns TMDBPaginatedMovieResponse for given page number
@@ -68,7 +68,7 @@ def create_mock_fetch_func(page_responses: dict[int, TMDBPaginatedMovieResponse]
 
     def fetch_page(page: int) -> TMDBPaginatedMovieResponse:
         if page not in page_responses:
-            # Return empty response for pages beyond what we defined
+            # return empty response for pages beyond what we defined
             return create_paginated_tmdb_response(
                 movies=[],
                 page=page,
@@ -80,17 +80,17 @@ def create_mock_fetch_func(page_responses: dict[int, TMDBPaginatedMovieResponse]
 
 
 # ============================================================================
-# Buffer Deduplication Tests
+# buffer deduplication tests
 # ============================================================================
 
 
 def test_buffer_no_duplicates_returns_first_20() -> None:
-    """Test buffer with no duplicates returns first 20 movies unchanged.
+    """test buffer with no duplicates returns first 20 movies unchanged.
 
-    Scenario: Page 1 has 20 unique movies, no buffering needed.
-    Expected: Return first 20 movies, pages_consumed=1, no additional fetches.
+    scenario: page 1 has 20 unique movies, no buffering needed.
+    expected: return first 20 movies, pages_consumed=1, no additional fetches.
     """
-    # Arrange: Create 20 unique movies for page 1
+    # arrange: create 20 unique movies for page 1
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -99,10 +99,10 @@ def test_buffer_no_duplicates_returns_first_20() -> None:
     ]
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Create mock fetch function (should not be called)
+    # create mock fetch function (should not be called)
     mock_fetch = Mock()
 
-    # Call buffer function directly from pagination module
+    # call buffer function directly from pagination module
     result_movies, pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -111,7 +111,7 @@ def test_buffer_no_duplicates_returns_first_20() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Return first 20, no additional fetches
+    # assert: return first 20, no additional fetches
     assert len(result_movies) == 20
     assert pages_consumed == 1
     assert result_movies[0].tmdb_id == 1
@@ -120,12 +120,12 @@ def test_buffer_no_duplicates_returns_first_20() -> None:
 
 
 def test_buffer_with_one_duplicate_fetches_additional_page() -> None:
-    """Test buffer with 1 duplicate fetches additional page to reach 20 unique.
+    """test buffer with 1 duplicate fetches additional page to reach 20 unique.
 
-    Scenario: Page 1 has 19 movies, page 2 has movie ID 19 (duplicate) + 20 new movies.
-    Expected: Deduplication removes duplicate, fetches page 2, returns all 39 unique.
+    scenario: page 1 has 19 movies, page 2 has movie ID 19 (duplicate) + 20 new movies.
+    expected: deduplication removes duplicate, fetches page 2, returns all 39 unique.
     """
-    # Arrange: Create page 1 with 19 movies (IDs 1-19)
+    # arrange: create page 1 with 19 movies (IDs 1-19)
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -133,7 +133,7 @@ def test_buffer_with_one_duplicate_fetches_additional_page() -> None:
         for i in range(1, 20)  # 1-19
     ]
 
-    # Create page 2: Duplicate ID 19 at start + new movies 20-39
+    # create page 2: duplicate ID 19 at start + new movies 20-39
     page2_movies = [
         create_tmdb_movie(
             tmdb_id=19,  # DUPLICATE from page 1
@@ -148,14 +148,14 @@ def test_buffer_with_one_duplicate_fetches_additional_page() -> None:
         for i in range(20, 40)  # 20-39 (20 new movies)
     ]
 
-    # Setup page responses
+    # setup page responses
     page_responses = {2: create_paginated_tmdb_response(page2_movies, page=2, total_pages=5)}
     mock_fetch = create_mock_fetch_func(page_responses)
 
-    # Convert page 1 to schemas
+    # convert page 1 to schemas
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Act: Call buffer method
+    # act: call buffer method
     result_movies, pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -164,26 +164,26 @@ def test_buffer_with_one_duplicate_fetches_additional_page() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Should deduplicate ID 19 and fetch page 2, keeping every unique movie read
+    # assert: should deduplicate ID 19 and fetch page 2, keeping every unique movie read
     assert len(result_movies) == 39, "Should return 39 unique movies"
     assert pages_consumed == 2, "Should consume page 1 + page 2"
 
-    # Verify IDs are unique and in order (1-39)
+    # verify IDs are unique and in order (1-39)
     result_ids = [movie.tmdb_id for movie in result_movies]
     assert result_ids == list(range(1, 40)), "Should have movies 1-39 without duplicate"
     assert result_ids.count(19) == 1, "ID 19 should appear exactly once"
 
-    # Verify page 2 was fetched
+    # verify page 2 was fetched
     mock_fetch.assert_called_once_with(2)
 
 
 def test_buffer_with_multiple_duplicates_continues_until_20_unique() -> None:
-    """Test buffer with duplicates across multiple pages continues until 20 unique.
+    """test buffer with duplicates across multiple pages continues until 20 unique.
 
-    Scenario: Page 1 has 17 movies, pages 2-3 each have heavy duplicates.
-    Expected: Continue fetching pages, deduplicating, until 20 unique movies achieved.
+    scenario: page 1 has 17 movies, pages 2-3 each have heavy duplicates.
+    expected: continue fetching pages, deduplicating, until 20 unique movies achieved.
     """
-    # Arrange: Page 1 with 17 movies (IDs 1-17)
+    # arrange: page 1 with 17 movies (IDs 1-17)
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -191,8 +191,8 @@ def test_buffer_with_multiple_duplicates_continues_until_20_unique() -> None:
         for i in range(1, 18)  # 1-17
     ]
 
-    # Page 2: Heavy duplicates (15-17 repeated) + only 1 new (18) = 4 total
-    # After dedup: Just ID 18 is new → Total unique so far: 18
+    # page 2: heavy duplicates (15-17 repeated) + only 1 new (18) = 4 total
+    # after dedup: just ID 18 is new → Total unique so far: 18
     page2_movies = [
         create_tmdb_movie(
             tmdb_id=15, title="Movie 15", release_date="2023-01-01", vote_average=7.0
@@ -208,8 +208,8 @@ def test_buffer_with_multiple_duplicates_continues_until_20_unique() -> None:
         ),
     ]
 
-    # Page 3: More duplicates (17, 18) + new 19-21 = 5 total
-    # After dedup: IDs 19, 20, 21 are new → Total unique: 21 (finally >= 20)
+    # page 3: more duplicates (17, 18) + new 19-21 = 5 total
+    # after dedup: IDs 19, 20, 21 are new → Total unique: 21 (finally >= 20)
     page3_movies = [
         create_tmdb_movie(
             tmdb_id=17, title="Movie 17", release_date="2023-01-01", vote_average=7.0
@@ -228,17 +228,17 @@ def test_buffer_with_multiple_duplicates_continues_until_20_unique() -> None:
         ),
     ]
 
-    # Setup page responses
+    # setup page responses
     page_responses = {
         2: create_paginated_tmdb_response(page2_movies, page=2, total_pages=5),
         3: create_paginated_tmdb_response(page3_movies, page=3, total_pages=5),
     }
     mock_fetch = create_mock_fetch_func(page_responses)
 
-    # Convert page 1 to schemas
+    # convert page 1 to schemas
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Act: Call buffer method
+    # act: call buffer method
     result_movies, pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -247,30 +247,30 @@ def test_buffer_with_multiple_duplicates_continues_until_20_unique() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Should fetch pages 2 and 3, deduplicate, return all 21 unique
+    # assert: should fetch pages 2 and 3, deduplicate, return all 21 unique
     assert len(result_movies) == 21, "Should return 21 unique movies"
     assert pages_consumed == 3, "Should consume pages 1, 2, and 3"
 
-    # Verify IDs are unique and in order (1-21)
+    # verify IDs are unique and in order (1-21)
     result_ids = [movie.tmdb_id for movie in result_movies]
     assert result_ids == list(range(1, 22)), "Should have movies 1-21 without duplicates"
 
-    # Verify all IDs are unique
+    # verify all IDs are unique
     assert len(set(result_ids)) == 21, "All IDs should be unique"
 
-    # Verify both pages were fetched
+    # verify both pages were fetched
     assert mock_fetch.call_count == 2
     mock_fetch.assert_any_call(2)
     mock_fetch.assert_any_call(3)
 
 
 def test_buffer_respects_max_buffer_pages_limit() -> None:
-    """Test buffer respects max_buffer_pages safety limit even with duplicates.
+    """test buffer respects max_buffer_pages safety limit even with duplicates.
 
-    Scenario: Heavy duplication causes buffer to hit 5-page limit before reaching 20 unique.
-    Expected: Stop at max_buffer_pages=5, return whatever unique movies collected.
+    scenario: heavy duplication causes buffer to hit 5-page limit before reaching 20 unique.
+    expected: stop at max_buffer_pages=5, return whatever unique movies collected.
     """
-    # Arrange: Page 1 with 10 movies (IDs 1-10)
+    # arrange: page 1 with 10 movies (IDs 1-10)
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -278,18 +278,18 @@ def test_buffer_respects_max_buffer_pages_limit() -> None:
         for i in range(1, 11)  # 1-10
     ]
 
-    # Create pages 2-6 each with heavy duplication (only 1 new movie per page)
+    # create pages 2-6 each with heavy duplication (only 1 new movie per page)
     page_responses: dict[int, TMDBPaginatedMovieResponse] = {}
-    for page_num in range(2, 7):  # Pages 2-6 (5 buffer pages)
-        # Each page has 9 duplicates + 1 new movie
+    for page_num in range(2, 7):  # pages 2-6 (5 buffer pages)
+        # each page has 9 duplicates + 1 new movie
         page_movies = [
             create_tmdb_movie(
                 tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
             )
-            for i in range(1, 10)  # Duplicates 1-9
+            for i in range(1, 10)  # duplicates 1-9
         ] + [
             create_tmdb_movie(
-                tmdb_id=10 + page_num - 1,  # One new movie per page
+                tmdb_id=10 + page_num - 1,  # one new movie per page
                 title=f"Movie {10 + page_num - 1}",
                 release_date="2023-01-01",
                 vote_average=7.0,
@@ -301,10 +301,10 @@ def test_buffer_respects_max_buffer_pages_limit() -> None:
 
     mock_fetch = create_mock_fetch_func(page_responses)
 
-    # Convert page 1 to schemas
+    # convert page 1 to schemas
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Act: Call buffer method
+    # act: call buffer method
     result_movies, pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -313,40 +313,40 @@ def test_buffer_respects_max_buffer_pages_limit() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Should stop at max_buffer_pages=5 with only 15 unique movies (10 + 5 new)
+    # assert: should stop at max_buffer_pages=5 with only 15 unique movies (10 + 5 new)
     assert len(result_movies) == 15, (
         "Should return 15 unique movies (10 initial + 5 from buffer pages)"
     )
     assert pages_consumed == 6, "Should consume page 1 + 5 buffer pages (max limit)"
 
-    # Verify fetched exactly 5 buffer pages (pages 2-6)
+    # verify fetched exactly 5 buffer pages (pages 2-6)
     assert mock_fetch.call_count == 5, "Should fetch exactly 5 buffer pages (max limit)"
 
-    # Verify IDs are unique and in order (1-15)
+    # verify IDs are unique and in order (1-15)
     result_ids = [movie.tmdb_id for movie in result_movies]
     assert result_ids == list(range(1, 16)), "Should have movies 1-15"
     assert len(set(result_ids)) == 15, "All IDs should be unique"
 
 
 def test_buffer_deduplication_preserves_first_occurrence_order() -> None:
-    """Test deduplication keeps first occurrence and maintains order.
+    """test deduplication keeps first occurrence and maintains order.
 
-    Scenario: Same movie appears on page 1 position 5 and page 2 position 1.
-    Expected: Keep page 1 occurrence (first seen), maintain original ordering.
+    scenario: same movie appears on page 1 position 5 and page 2 position 1.
+    expected: keep page 1 occurrence (first seen), maintain original ordering.
     """
-    # Arrange: Page 1 with movies 1-19 (Spirited Away at position 19)
+    # arrange: page 1 with movies 1-19 (Spirited Away at position 19)
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
         )
         for i in range(1, 20)  # 1-19
     ]
-    # Make ID 19 "Spirited Away" for clarity
+    # make ID 19 "Spirited Away" for clarity
     page1_movies[-1] = create_tmdb_movie(
         tmdb_id=129, title="Spirited Away", release_date="2001-07-20", vote_average=8.5
     )
 
-    # Page 2: Spirited Away appears FIRST (duplicate) + new movies 20-39
+    # page 2: Spirited Away appears FIRST (duplicate) + new movies 20-39
     page2_movies = [
         create_tmdb_movie(
             tmdb_id=129,  # DUPLICATE - Spirited Away
@@ -361,14 +361,14 @@ def test_buffer_deduplication_preserves_first_occurrence_order() -> None:
         for i in range(20, 40)  # 20-39
     ]
 
-    # Setup page responses
+    # setup page responses
     page_responses = {2: create_paginated_tmdb_response(page2_movies, page=2, total_pages=5)}
     mock_fetch = create_mock_fetch_func(page_responses)
 
-    # Convert page 1 to schemas
+    # convert page 1 to schemas
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Act: Call buffer method
+    # act: call buffer method
     result_movies, _pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -377,28 +377,28 @@ def test_buffer_deduplication_preserves_first_occurrence_order() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Spirited Away should appear at position 19 (from page 1), not moved
+    # assert: Spirited Away should appear at position 19 (from page 1), not moved
     assert len(result_movies) == 39
     assert result_movies[18].tmdb_id == 129, "Spirited Away should be at position 19 (index 18)"
     assert result_movies[18].title == "Spirited Away"
 
-    # Verify first 18 are IDs 1-18, position 19 is Spirited Away (129), then IDs 20-39
+    # verify first 18 are IDs 1-18, position 19 is Spirited Away (129), then IDs 20-39
     result_ids = [movie.tmdb_id for movie in result_movies]
     assert result_ids[:18] == list(range(1, 19)), "First 18 should be movies 1-18"
     assert result_ids[18] == 129, "Position 19 should be Spirited Away (first occurrence)"
     assert result_ids[19:] == list(range(20, 40)), "Then movies 20-39 (page 2 after duplicate)"
 
-    # Verify no duplicate of ID 129
+    # verify no duplicate of ID 129
     assert result_ids.count(129) == 1, "Spirited Away should appear exactly once"
 
 
 def test_buffer_empty_results_after_deduplication() -> None:
-    """Test buffer handles edge case of empty results after deduplication.
+    """test buffer handles edge case of empty results after deduplication.
 
-    Scenario: Page 1 has 10 movies, page 2 returns only duplicates (all 10 seen before).
-    Expected: Continue past the all-duplicate page 2 to page 3 and return all 30 unique.
+    scenario: page 1 has 10 movies, page 2 returns only duplicates (all 10 seen before).
+    expected: continue past the all-duplicate page 2 to page 3 and return all 30 unique.
     """
-    # Arrange: Page 1 with 10 movies (IDs 1-10)
+    # arrange: page 1 with 10 movies (IDs 1-10)
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -406,15 +406,15 @@ def test_buffer_empty_results_after_deduplication() -> None:
         for i in range(1, 11)  # 1-10
     ]
 
-    # Page 2: All duplicates (IDs 1-10 again)
+    # page 2: all duplicates (IDs 1-10 again)
     page2_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
         )
-        for i in range(1, 11)  # Same IDs 1-10
+        for i in range(1, 11)  # same IDs 1-10
     ]
 
-    # Page 3: New movies 11-30
+    # page 3: new movies 11-30
     page3_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -422,17 +422,17 @@ def test_buffer_empty_results_after_deduplication() -> None:
         for i in range(11, 31)  # 11-30 (20 new)
     ]
 
-    # Setup page responses
+    # setup page responses
     page_responses = {
         2: create_paginated_tmdb_response(page2_movies, page=2, total_pages=5),
         3: create_paginated_tmdb_response(page3_movies, page=3, total_pages=5),
     }
     mock_fetch = create_mock_fetch_func(page_responses)
 
-    # Convert page 1 to schemas
+    # convert page 1 to schemas
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Act: Call buffer method
+    # act: call buffer method
     result_movies, pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -441,28 +441,28 @@ def test_buffer_empty_results_after_deduplication() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Should continue past empty page 2 to page 3, return 30 unique
+    # assert: should continue past empty page 2 to page 3, return 30 unique
     assert len(result_movies) == 30, "Should return 30 unique movies"
     assert pages_consumed == 3, "Should consume pages 1, 2 (all dupes), and 3"
 
-    # Verify IDs are 1-30 (10 from page 1, 0 new from page 2, 20 from page 3)
+    # verify IDs are 1-30 (10 from page 1, 0 new from page 2, 20 from page 3)
     result_ids = [movie.tmdb_id for movie in result_movies]
     assert result_ids == list(range(1, 31)), "Should have movies 1-30"
     assert len(set(result_ids)) == 30, "All IDs should be unique"
 
-    # Verify both buffer pages were fetched
+    # verify both buffer pages were fetched
     assert mock_fetch.call_count == 2
     mock_fetch.assert_any_call(2)
     mock_fetch.assert_any_call(3)
 
 
 def test_buffer_deduplication_with_filters_applied_to_buffer_pages() -> None:
-    """Test buffer applies same filters to buffer pages during deduplication.
+    """test buffer applies same filters to buffer pages during deduplication.
 
-    Scenario: Year filter 2020-2024 active, buffer pages should respect this filter.
-    Expected: Buffer pages filtered correctly, deduplication still works.
+    scenario: year filter 2020-2024 active, buffer pages should respect this filter.
+    expected: buffer pages filtered correctly, deduplication still works.
     """
-    # Arrange: Page 1 with 15 movies from 2020-2024 (IDs 1-15)
+    # arrange: page 1 with 15 movies from 2020-2024 (IDs 1-15)
     page1_movies = [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -470,18 +470,18 @@ def test_buffer_deduplication_with_filters_applied_to_buffer_pages() -> None:
         for i in range(1, 16)  # 1-15
     ]
 
-    # Page 2: Mix of old movies (filtered out) and new movies (2020-2024)
-    # Include duplicate ID 15 + movies from 2019 (filtered) + new 2023 movies
+    # page 2: mix of old movies (filtered out) and new movies (2020-2024)
+    # include duplicate ID 15 + movies from 2019 (filtered) + new 2023 movies
     page2_movies = [
         create_tmdb_movie(
             tmdb_id=15, title="Movie 15", release_date="2023-01-01", vote_average=7.0
-        ),  # Duplicate
+        ),  # duplicate
         create_tmdb_movie(
             tmdb_id=100, title="Old Movie 1", release_date="2019-01-01", vote_average=7.0
-        ),  # Filtered
+        ),  # filtered
         create_tmdb_movie(
             tmdb_id=101, title="Old Movie 2", release_date="2018-01-01", vote_average=7.0
-        ),  # Filtered
+        ),  # filtered
     ] + [
         create_tmdb_movie(
             tmdb_id=i, title=f"Movie {i}", release_date="2023-01-01", vote_average=7.0
@@ -489,14 +489,14 @@ def test_buffer_deduplication_with_filters_applied_to_buffer_pages() -> None:
         for i in range(16, 36)  # 16-35 (20 new movies from 2023)
     ]
 
-    # Setup page responses
+    # setup page responses
     page_responses = {2: create_paginated_tmdb_response(page2_movies, page=2, total_pages=5)}
     mock_fetch = create_mock_fetch_func(page_responses)
 
-    # Convert page 1 to schemas
+    # convert page 1 to schemas
     filtered_movies = [convert_to_schema(movie) for movie in page1_movies]
 
-    # Act: Call buffer method with year filter
+    # act: call buffer method with year filter
     result_movies, pages_consumed = apply_buffer_if_needed(
         filtered_movies=filtered_movies,
         current_page=1,
@@ -505,19 +505,19 @@ def test_buffer_deduplication_with_filters_applied_to_buffer_pages() -> None:
         fetch_next_page_func=mock_fetch,
     )
 
-    # Assert: Should deduplicate ID 15, filter out 2019/2018 movies,
+    # assert: should deduplicate ID 15, filter out 2019/2018 movies,
     # return all 35 unique from 2020-2024
     assert len(result_movies) == 35, "Should return 35 unique movies"
     assert pages_consumed == 2, "Should consume pages 1 and 2"
 
-    # Verify IDs are 1-35 (no old movie IDs 100, 101)
+    # verify IDs are 1-35 (no old movie IDs 100, 101)
     result_ids = [movie.tmdb_id for movie in result_movies]
     assert result_ids == list(range(1, 36)), "Should have movies 1-35"
     assert 100 not in result_ids, "Old movie 100 should be filtered out"
     assert 101 not in result_ids, "Old movie 101 should be filtered out"
     assert result_ids.count(15) == 1, "ID 15 should appear exactly once (deduplicated)"
 
-    # Verify all movies are from 2020-2024
+    # verify all movies are from 2020-2024
     for movie in result_movies:
         assert movie.release_date is not None, f"Movie {movie.tmdb_id} should have release_date"
         year = movie.release_date.year
@@ -525,11 +525,11 @@ def test_buffer_deduplication_with_filters_applied_to_buffer_pages() -> None:
 
 
 def test_buffer_keeps_every_title_from_the_page_it_tops_up_from() -> None:
-    """A top-up returns every unique title it read, not only the first 20.
+    """a top-up returns every unique title it read, not only the first 20.
 
-    The next request starts after the last page read, so a title held back here would never
+    the next request starts after the last page read, so a title held back here would never
     be shown.
-    Scenario: page 1 has 19 qualifying movies and page 2 has 20 more.
+    scenario: page 1 has 19 qualifying movies and page 2 has 20 more.
     """
     page1_movies = [
         create_tmdb_movie(

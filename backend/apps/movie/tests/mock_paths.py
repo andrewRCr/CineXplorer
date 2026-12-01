@@ -1,10 +1,10 @@
-"""Centralized mock target paths for movie app tests.
+"""centralized mock target paths for movie app tests.
 
-This module provides constants for commonly-mocked module paths,
+this module provides constants for commonly-mocked module paths,
 eliminating string duplication across test files and ensuring
 path updates only need to happen in one place.
 
-Usage:
+usage:
     from apps.movie.tests.mock_paths import TMDB_CLIENT_GET
 
     @patch(TMDB_CLIENT_GET)
@@ -13,21 +13,21 @@ Usage:
 """
 
 # =============================================================================
-# TMDB API Client Paths
+# TMDB API client paths
 # =============================================================================
 
-# Core TMDB client methods (used by movie service layer)
+# core TMDB client methods (used by movie service layer)
 TMDB_CLIENT_GET = "apps.core.services.tmdb_api_client.TMDBApiClient.get"
 TMDB_CLIENT_GET_MOVIE_DETAILS = (
     "apps.core.services.tmdb_api_client.TMDBApiClient.get_movie_details"
 )
 
 # =============================================================================
-# Data Quality / Filtering Paths
+# data quality / filtering paths
 # =============================================================================
 
-# Blacklist filtering
+# blacklist filtering
 BLACKLIST_CACHE = "apps.movie.services.data_quality.filters.cache"
 
-# Deduplication tracker
+# deduplication tracker
 DEDUP_GET_CLIENT = "apps.movie.services.deduplication_tracker.get_atomic_set_client"

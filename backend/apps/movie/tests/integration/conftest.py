@@ -1,10 +1,10 @@
-"""Integration test fixtures for movie app.
+"""integration test fixtures for movie app.
 
-Provides fixtures for integration tests that interact with the movie API endpoints.
+provides fixtures for integration tests that interact with the movie API endpoints.
 
 Note:
-    For creating mock TMDB responses, use create_mock_paginated_response() from
-    movie.tests.test_helpers directly rather than fixtures. Direct function calls
+    for creating mock TMDB responses, use create_mock_paginated_response() from
+    movie.tests.test_helpers directly rather than fixtures. direct function calls
     are more explicit and available to both unit and integration tests.
 """
 
@@ -21,17 +21,17 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def expected_date_ranges() -> dict[str, tuple[date, date]]:
-    """Expected date ranges for date-constrained endpoints.
+    """expected date ranges for date-constrained endpoints.
 
-    Centralizes date calculation logic for date correctness tests.
-    Keys match endpoint names in EndpointConfig.
+    centralizes date calculation logic for date correctness tests.
+    keys match endpoint names in EndpointConfig.
 
-    Date windows:
+    date windows:
         - now-playing: today-30 to today+5 (currently in theaters)
-        - upcoming: today+5 to today+65 (future releases)
+        - upcoming: today+5 to today+65 (future releases).
 
     Returns:
-        Dict mapping endpoint name to (min_date, max_date) tuple
+        dict mapping endpoint name to (min_date, max_date) tuple
     """
     today = datetime.now(tz=UTC).date()
     return {

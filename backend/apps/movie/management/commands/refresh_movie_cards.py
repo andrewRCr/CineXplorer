@@ -1,4 +1,4 @@
-"""Refresh stored movie cards within a bounded nightly run."""
+"""refresh stored movie cards within a bounded nightly run"""
 
 from __future__ import annotations
 

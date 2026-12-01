@@ -1,4 +1,4 @@
-"""Searches keep what a visitor typed out of the logs when TMDB fails."""
+"""searches keep what a visitor typed out of the logs when TMDB fails"""
 
 from __future__ import annotations
 

@@ -1,8 +1,8 @@
-"""The tracked blacklist file and its sync into the database.
+"""the tracked blacklist file and its sync into the database.
 
 `apps/movie/data/blacklist.csv` is the blacklist's source of truth: one row per TMDB movie ID,
-with the reason it is excluded and the source that put it there. A source is either a rule in
-`blacklist_rules`, which rewrites its own rows, or a reviewed hand pick. The file holds IDs, never
+with the reason it is excluded and the source that put it there. a source is either a rule in
+`blacklist_rules`, which rewrites its own rows, or a reviewed hand pick. the file holds IDs, never
 TMDB's titles or other content, so it can be kept indefinitely. `sync_blacklist` makes the
 `BlacklistedMovie` table match the file.
 """
@@ -29,12 +29,12 @@ REASON_MAX_LENGTH = 255
 
 
 class BlacklistFileError(ValueError):
-    """The blacklist file is malformed."""
+    """the blacklist file is malformed"""
 
 
 @dataclass(frozen=True)
 class BlacklistEntry:
-    """One blacklisted TMDB movie: why it is excluded, and the source that listed it."""
+    """one blacklisted TMDB movie: why it is excluded, and the source that listed it"""
 
     tmdb_id: int
     reason: str
@@ -43,7 +43,7 @@ class BlacklistEntry:
 
 @dataclass(frozen=True)
 class SyncResult:
-    """How many table rows a sync added, removed and re-worded."""
+    """how many table rows a sync added, removed and re-worded"""
 
     added: int
     removed: int
@@ -51,11 +51,11 @@ class SyncResult:
 
 
 def read_blacklist(path: Path = BLACKLIST_FILE) -> list[BlacklistEntry]:
-    """Read and validate the blacklist file.
+    """read and validate the blacklist file
 
     Raises:
-        BlacklistFileError: The header is wrong, or a row has a bad ID, an empty or over-long
-            reason, no source, or an ID already listed.
+        BlacklistFileError: the header is wrong, or a row has a bad ID, an empty or over-long
+            reason, no source, or an ID already listed
     """
     entries: list[BlacklistEntry] = []
     seen: set[int] = set()
@@ -87,7 +87,7 @@ def read_blacklist(path: Path = BLACKLIST_FILE) -> list[BlacklistEntry]:
 
 
 def write_blacklist(entries: Iterable[BlacklistEntry], path: Path = BLACKLIST_FILE) -> None:
-    """Write the blacklist file, sorted by TMDB ID so each change reads as a small diff."""
+    """write the blacklist file, sorted by TMDB ID so each change reads as a small diff"""
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(FIELDS)
@@ -96,7 +96,7 @@ def write_blacklist(entries: Iterable[BlacklistEntry], path: Path = BLACKLIST_FI
 
 
 def sync_blacklist(entries: Iterable[BlacklistEntry]) -> SyncResult:
-    """Make the blacklist table match the given entries, then drop the old cached copy."""
+    """make the blacklist table match the given entries, then drop the old cached copy"""
     wanted = {entry.tmdb_id: entry.reason for entry in entries}
     with transaction.atomic():
         existing = {row.tmdb_id: row for row in BlacklistedMovie.objects.all()}
@@ -120,7 +120,7 @@ def sync_blacklist(entries: Iterable[BlacklistEntry]) -> SyncResult:
     try:
         cache.delete(BLACKLIST_CACHE_KEY)
     except Exception:
-        # The table is synced; the cached copy expires on its own within its timeout.
+        # the table is synced; the cached copy expires on its own within its timeout
         logger.exception("Could not clear the cached blacklist after a sync")
 
     return SyncResult(added=len(missing), removed=len(stale), updated=len(reworded))

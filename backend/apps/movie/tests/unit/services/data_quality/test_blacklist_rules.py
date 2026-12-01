@@ -1,4 +1,4 @@
-"""Tests for the rules that regenerate their part of the blacklist file from TMDB."""
+"""tests for the rules that regenerate their part of the blacklist file from TMDB"""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ ERA = BlacklistRule(
 
 
 class FakeTMDB:
-    """Answers TMDB's discover endpoint from canned pages and records each request."""
+    """answers TMDB's discover endpoint from canned pages and records each request"""
 
     def __init__(
         self, pages: list[list[dict[str, object]]], fail_on_page: int | None = None
@@ -109,7 +109,7 @@ def test_a_failed_page_fails_the_whole_rule() -> None:
 
 
 class ScriptedTMDB:
-    """Answers each discover page successfully with the response body given for it."""
+    """answers each discover page successfully with the response body given for it"""
 
     def __init__(self, *bodies: dict[str, object]) -> None:
         self.bodies = bodies

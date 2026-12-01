@@ -1,16 +1,16 @@
-"""Parametrized integration tests for browse endpoints.
+"""parametrized integration tests for browse endpoints.
 
-Tests the three browse endpoints (browse, now-playing, upcoming) with DRY
-parametrized patterns organized by concern. All endpoints share core behaviors
+tests the three browse endpoints (browse, now-playing, upcoming) with DRY
+parametrized patterns organized by concern. all endpoints share core behaviors
 through the discover_movies service layer.
 
-**Test Organization by Concern:**
+**test organization by concern:**
 - TestResponseContract: API promises (status codes, response shape, pagination)
-- TestBusinessConstraints: Endpoint-specific rules (date ranges, vote counts)
-- TestDataQuality: Filtering and deduplication
+- TestBusinessConstraints: endpoint-specific rules (date ranges, vote counts)
+- TestDataQuality: filtering and deduplication
 
-**Testing Pattern:**
-Uses EndpointConfig to parametrize tests across all 3 endpoints. Config attributes
+**testing pattern:**
+uses EndpointConfig to parametrize tests across all 3 endpoints. config attributes
 drive endpoint-specific assertions without code duplication.
 """
 
@@ -43,11 +43,11 @@ pytestmark = pytest.mark.django_db
 class TestResponseContract:
     """API promises: status codes, response shape, pagination.
 
-    These tests verify the fundamental contract each endpoint promises:
-    - Returns 200 OK with valid response structure
-    - Buffer fills pages to expected result count
-    - Pagination metadata is correct and consistent
-    - Invalid parameters return appropriate errors
+    these tests verify the fundamental contract each endpoint promises:
+    - returns 200 OK with valid response structure
+    - buffer fills pages to expected result count
+    - pagination metadata is correct and consistent
+    - invalid parameters return appropriate errors.
     """
 
     @pytest.mark.parametrize("config", ALL_ENDPOINTS, ids=lambda c: c.name)
@@ -58,7 +58,7 @@ class TestResponseContract:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Each endpoint returns 200 status with expected response structure."""
+        """each endpoint returns 200 status with expected response structure"""
         movies = [
             create_tmdb_movie(
                 tmdb_id=1,
@@ -87,14 +87,14 @@ class TestResponseContract:
         assert response.status_code == HTTPStatus.OK
         data = response.json()
 
-        # Verify response structure matches MovieListResponseSchema
+        # verify response structure matches MovieListResponseSchema
         assert "results" in data
         assert "page" in data
         assert "total_results" in data
         assert "total_pages" in data
         assert "next_tmdb_page_start" in data
 
-        # Verify results returned
+        # verify results returned
         assert len(data["results"]) == 2
         assert data["page"] == 1
         assert data["results"][0]["title"] == "Test Movie 1"
@@ -107,12 +107,12 @@ class TestResponseContract:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Each endpoint returns up to 20 results per page when available.
+        """each endpoint returns up to 20 results per page when available.
 
-        The buffer mechanism fetches multiple TMDB pages if needed to fill
+        the buffer mechanism fetches multiple TMDB pages if needed to fill
         the target page size of 20 results (after filtering).
         """
-        # Create 20 valid movies
+        # create 20 valid movies
         movies = [
             create_tmdb_movie(
                 tmdb_id=i,
@@ -135,9 +135,9 @@ class TestResponseContract:
         assert response.status_code == HTTPStatus.OK
         data = response.json()
 
-        # Buffer should fill to 20 results
+        # buffer should fill to 20 results
         assert len(data["results"]) == 20
-        # More pages available (total_pages > current page)
+        # more pages available (total_pages > current page)
         assert data["total_pages"] > data["page"]
 
     @pytest.mark.parametrize("config", ALL_ENDPOINTS, ids=lambda c: c.name)
@@ -148,13 +148,13 @@ class TestResponseContract:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Pagination metadata accurately reflects response state.
+        """pagination metadata accurately reflects response state.
 
-        Verifies:
-        - page: Current page number matches request
-        - total_results: Total count from TMDB
-        - total_pages: Total page count for client pagination
-        - next_tmdb_page_start: Smart buffer tracking for continuation
+        verifies:
+        - page: current page number matches request
+        - total_results: total count from TMDB
+        - total_pages: total page count for client pagination
+        - next_tmdb_page_start: smart buffer tracking for continuation.
         """
         movies = [
             create_tmdb_movie(
@@ -167,7 +167,7 @@ class TestResponseContract:
             for i in range(1, 11)
         ]
 
-        # Test page 1 of 3 (more pages available)
+        # test page 1 of 3 (more pages available)
         mock_tmdb_get.return_value = create_mock_paginated_response(
             movies=movies,
             page=1,
@@ -181,10 +181,10 @@ class TestResponseContract:
         assert data["page"] == 1
         assert data["total_results"] == 50
         assert data["total_pages"] == 3
-        # More pages available when total_pages > page
+        # more pages available when total_pages > page
         assert data["total_pages"] > data["page"]
 
-        # Test last page scenario
+        # test last page scenario
         mock_tmdb_get.return_value = create_mock_paginated_response(
             movies=movies[:5],
             page=3,
@@ -197,7 +197,7 @@ class TestResponseContract:
 
         assert data["page"] == 3
         assert data["total_pages"] == 3
-        # On last page, page == total_pages
+        # on last page, page == total_pages
         assert data["page"] == data["total_pages"]
 
     @pytest.mark.parametrize("config", ALL_ENDPOINTS, ids=lambda c: c.name)
@@ -206,18 +206,18 @@ class TestResponseContract:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Invalid page parameter returns appropriate error response.
+        """invalid page parameter returns appropriate error response.
 
-        Tests that malformed parameters are rejected with clear error messages.
+        tests that malformed parameters are rejected with clear error messages.
         """
-        # Invalid page value (non-numeric)
+        # invalid page value (non-numeric)
         response = api_client.get(f"{config.url}?page=invalid")
 
         # Django Ninja returns 422 for validation errors
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
         data = response.json()
 
-        # Should contain error details
+        # should contain error details
         assert "detail" in data
 
     @pytest.mark.parametrize(
@@ -234,29 +234,29 @@ class TestResponseContract:
         invalid_param: str,
         invalid_value: str,
     ) -> None:
-        """Invalid filter parameters return appropriate error response.
+        """invalid filter parameters return appropriate error response.
 
-        Tests that Pydantic validation errors are properly returned for
+        tests that Pydantic validation errors are properly returned for
         malformed filter values (year, vote_average, etc.).
         """
-        # Use browse endpoint as it accepts all filter params
+        # use browse endpoint as it accepts all filter params
         response = api_client.get(f"/api/movies/browse?{invalid_param}={invalid_value}")
 
         # Django Ninja returns 422 for validation errors
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
         data = response.json()
 
-        # Should contain error details
+        # should contain error details
         assert "detail" in data
 
 
 class TestBusinessConstraints:
-    """Endpoint-specific rules that must be enforced.
+    """endpoint-specific rules that must be enforced.
 
-    These tests verify business constraints unique to each endpoint:
-    - Date ranges: now-playing and upcoming have fixed date windows (via TMDB params)
-    - Vote counts: browse filters low-vote movies; now-playing/upcoming don't
-      (new/upcoming releases may have few votes)
+    these tests verify business constraints unique to each endpoint:
+    - date ranges: now-playing and upcoming have fixed date windows (via TMDB params)
+    - vote counts: browse filters low-vote movies; now-playing/upcoming don't
+      (new/upcoming releases may have few votes).
     """
 
     @pytest.mark.parametrize("config", DATE_CONSTRAINED_ENDPOINTS, ids=lambda c: c.name)
@@ -268,13 +268,13 @@ class TestBusinessConstraints:
         config: EndpointConfig,
         expected_date_ranges: dict[str, tuple[date, date]],
     ) -> None:
-        """Date-constrained endpoints send correct date params to TMDB.
+        """date-constrained endpoints send correct date params to TMDB.
 
-        Verifies that the endpoint presets are applied:
-        - Now-playing: today-30 to today+5 (currently in theaters)
-        - Upcoming: today+5 to today+65 (future releases)
+        verifies that the endpoint presets are applied:
+        - now-playing: today-30 to today+5 (currently in theaters)
+        - upcoming: today+5 to today+65 (future releases)
 
-        Date filtering is done by TMDB, so we verify the params sent.
+        date filtering is done by TMDB, so we verify the params sent.
         """
         expected_min, expected_max = expected_date_ranges[config.name]
 
@@ -298,16 +298,16 @@ class TestBusinessConstraints:
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB was called with correct date range params
+        # verify TMDB was called with correct date range params
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
 
-        # Date range preset params must be present
+        # date range preset params must be present
         assert "primary_release_date.gte" in params
         assert "primary_release_date.lte" in params
 
-        # Verify dates match expected range
+        # verify dates match expected range
         assert params["primary_release_date.gte"] == expected_min.isoformat()
         assert params["primary_release_date.lte"] == expected_max.isoformat()
 
@@ -319,34 +319,34 @@ class TestBusinessConstraints:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Each endpoint applies min_vote_count correctly per its configuration.
+        """each endpoint applies min_vote_count correctly per its configuration.
 
-        - Browse: Applied (filters movies with < VOTE_COUNT_THRESHOLD votes)
-        - Now-playing: NOT applied (new releases may have low vote counts)
-        - Upcoming: NOT applied (unreleased movies have 0 votes)
+        - browse: applied (filters movies with < VOTE_COUNT_THRESHOLD votes)
+        - now-playing: NOT applied (new releases may have low vote counts)
+        - upcoming: NOT applied (unreleased movies have 0 votes).
         """
-        # Create movies with varying vote counts
+        # create movies with varying vote counts
         movies = [
             create_tmdb_movie(
                 tmdb_id=1,
                 title="High Votes",
                 release_date="2025-10-15",
                 vote_average=7.5,
-                vote_count=5000,  # Well above threshold
+                vote_count=5000,  # well above threshold
             ),
             create_tmdb_movie(
                 tmdb_id=2,
                 title="Low Votes",
                 release_date="2025-10-15",
                 vote_average=7.5,
-                vote_count=2,  # Below MODERATE_VOTE_THRESHOLD (3) for browse
+                vote_count=2,  # below MODERATE_VOTE_THRESHOLD (3) for browse
             ),
             create_tmdb_movie(
                 tmdb_id=3,
                 title="Zero Votes",
                 release_date="2025-10-15",
                 vote_average=7.5,
-                vote_count=0,  # Unreleased movie scenario
+                vote_count=0,  # unreleased movie scenario
             ),
         ]
         mock_tmdb_get.return_value = create_mock_paginated_response(
@@ -362,13 +362,13 @@ class TestBusinessConstraints:
         data = response.json()
 
         if config.min_vote_count_applied:
-            # Browse: low/zero vote movies filtered out
+            # browse: low/zero vote movies filtered out
             assert len(data["results"]) == 1
             assert data["results"][0]["title"] == "High Votes"
-            # Verify the threshold behavior
+            # verify the threshold behavior
             assert all(movie["vote_count"] >= VOTE_COUNT_THRESHOLD for movie in data["results"])
         else:
-            # Now-playing and upcoming: all movies returned
+            # now-playing and upcoming: all movies returned
             # (new releases may have few votes, unreleased have 0)
             assert len(data["results"]) == 3
             titles = {movie["title"] for movie in data["results"]}
@@ -376,12 +376,12 @@ class TestBusinessConstraints:
 
 
 class TestDataQuality:
-    """Data quality tests: completeness, filtering, and deduplication.
+    """data quality tests: completeness, filtering, and deduplication.
 
-    These tests verify that all endpoints maintain data quality standards:
-    - Completeness filtering: Movies without required fields (poster, overview) filtered out
-    - Filter passthrough: User filters (genre, rating, year) work on all endpoints
-    - Deduplication: No duplicate movies appear in results
+    these tests verify that all endpoints maintain data quality standards:
+    - completeness filtering: movies without required fields (poster, overview) filtered out
+    - filter passthrough: user filters (genre, rating, year) work on all endpoints
+    - deduplication: no duplicate movies appear in results.
     """
 
     @pytest.mark.parametrize("config", ALL_ENDPOINTS, ids=lambda c: c.name)
@@ -392,10 +392,10 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """All endpoints filter out movies missing required fields.
+        """all endpoints filter out movies missing required fields.
 
-        Movies must have poster_path, title, and overview to be included.
-        This ensures UI can render movie cards without placeholder handling.
+        movies must have poster_path, title, and overview to be included.
+        this ensures UI can render movie cards without placeholder handling.
         """
         movies = [
             create_tmdb_movie(
@@ -413,7 +413,7 @@ class TestDataQuality:
                 release_date="2025-10-15",
                 vote_average=7.5,
                 vote_count=1000,
-                poster_path="",  # Empty string = missing poster
+                poster_path="",  # empty string = missing poster
                 overview="Movie missing poster path.",
             ),
             create_tmdb_movie(
@@ -423,7 +423,7 @@ class TestDataQuality:
                 vote_average=7.5,
                 vote_count=1000,
                 poster_path="/poster_3.jpg",
-                overview="",  # Empty string = missing overview
+                overview="",  # empty string = missing overview
             ),
         ]
         mock_tmdb_get.return_value = create_mock_paginated_response(
@@ -438,7 +438,7 @@ class TestDataQuality:
         assert response.status_code == HTTPStatus.OK
         data = response.json()
 
-        # Only complete movie should pass through
+        # only complete movie should pass through
         assert len(data["results"]) == 1
         assert data["results"][0]["title"] == "Complete Movie"
         assert data["results"][0]["poster_path"] == "/poster_1.jpg"
@@ -452,9 +452,9 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Genre filter param is passed through to TMDB API.
+        """genre filter param is passed through to TMDB API.
 
-        Verifies with_genres parameter reaches TMDB (filtering done by TMDB).
+        verifies with_genres parameter reaches TMDB (filtering done by TMDB).
         """
         movies = [
             create_tmdb_movie(
@@ -463,7 +463,7 @@ class TestDataQuality:
                 release_date="2025-10-15",
                 vote_average=7.5,
                 vote_count=1000,
-                genre_ids=[28],  # Action
+                genre_ids=[28],  # action
             ),
         ]
         mock_tmdb_get.return_value = create_mock_paginated_response(
@@ -473,12 +473,12 @@ class TestDataQuality:
             total_results=1,
         )
 
-        # Genre ID 28 = Action
+        # genre ID 28 = Action
         response = api_client.get(f"{config.url}?page=1&genres=28")
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB received genre filter
+        # verify TMDB received genre filter
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -494,9 +494,9 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Rating filter params are passed through to TMDB API.
+        """rating filter params are passed through to TMDB API.
 
-        Verifies vote_average.gte/lte parameters reach TMDB.
+        verifies vote_average.gte/lte parameters reach TMDB.
         API uses vote_average_gte/lte (HTTP params), service converts to TMDB format.
         """
         movies = [
@@ -520,7 +520,7 @@ class TestDataQuality:
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB received rating filters (converted to dot notation)
+        # verify TMDB received rating filters (converted to dot notation)
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -538,9 +538,9 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Multiple filters can be combined on all endpoints.
+        """multiple filters can be combined on all endpoints.
 
-        Verifies that genre + rating filters work together.
+        verifies that genre + rating filters work together.
         """
         movies = [
             create_tmdb_movie(
@@ -549,7 +549,7 @@ class TestDataQuality:
                 release_date="2025-10-15",
                 vote_average=8.0,
                 vote_count=1000,
-                genre_ids=[28, 53],  # Action, Thriller
+                genre_ids=[28, 53],  # action, Thriller
             ),
         ]
         mock_tmdb_get.return_value = create_mock_paginated_response(
@@ -559,12 +559,12 @@ class TestDataQuality:
             total_results=1,
         )
 
-        # Combine genre and rating filters (use vote_average_gte for HTTP param)
+        # combine genre and rating filters (use vote_average_gte for HTTP param)
         response = api_client.get(f"{config.url}?page=1&genres=28&vote_average_gte=7.0")
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB received both filters
+        # verify TMDB received both filters
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -582,16 +582,16 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """No duplicate movies appear in results when buffer fetches multiple pages.
+        """no duplicate movies appear in results when buffer fetches multiple pages.
 
-        The buffer mechanism fetches additional TMDB pages to fill page size.
-        When TMDB returns the same movie ID across page boundaries (a known
+        the buffer mechanism fetches additional TMDB pages to fill page size.
+        when TMDB returns the same movie ID across page boundaries (a known
         TMDB quirk), duplicates must be filtered out.
 
-        Scenario: TMDB page 1 has 18 movies, page 2 has 5 movies including
-        a duplicate (ID 18). Buffer should deduplicate and return all 22 unique.
+        scenario: TMDB page 1 has 18 movies, page 2 has 5 movies including
+        a duplicate (ID 18). buffer should deduplicate and return all 22 unique.
         """
-        # Page 1: 18 unique movies (not enough to fill 20-movie target)
+        # page 1: 18 unique movies (not enough to fill 20-movie target)
         page1_movies = [
             create_tmdb_movie(
                 tmdb_id=i,
@@ -603,10 +603,10 @@ class TestDataQuality:
             for i in range(1, 19)  # IDs 1-18
         ]
 
-        # Page 2: 5 movies including duplicate of ID 18
+        # page 2: 5 movies including duplicate of ID 18
         page2_movies = [
             create_tmdb_movie(
-                tmdb_id=18,  # Duplicate from page 1
+                tmdb_id=18,  # duplicate from page 1
                 title="Movie 18 (Duplicate)",
                 release_date="2025-10-15",
                 vote_average=7.5,
@@ -642,7 +642,7 @@ class TestDataQuality:
             ),
         ]
 
-        # Mock TMDB returning page 1, then page 2
+        # mock TMDB returning page 1, then page 2
         mock_tmdb_get.side_effect = [
             create_mock_paginated_response(
                 movies=page1_movies,
@@ -663,14 +663,14 @@ class TestDataQuality:
         assert response.status_code == HTTPStatus.OK
         data = response.json()
 
-        # Extract tmdb_id from results
+        # extract tmdb_id from results
         result_ids = [movie["tmdb_id"] for movie in data["results"]]
 
-        # Verify no duplicates
+        # verify no duplicates
         assert len(result_ids) == len(set(result_ids)), "Duplicate movie IDs found in results"
 
-        # Buffer returns every unique movie it read
-        # Page 1 had 18, page 2 added 4 new (19, 20, 21, 22) with 1 duplicate (18)
+        # buffer returns every unique movie it read.
+        # page 1 had 18, page 2 added 4 new (19, 20, 21, 22) with 1 duplicate (18).
         assert sorted(result_ids) == list(range(1, 23))
 
         # ID 18 should appear exactly once (first occurrence kept)
@@ -684,9 +684,9 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Language filter param is passed through to TMDB API.
+        """language filter param is passed through to TMDB API.
 
-        Verifies with_original_language parameter reaches TMDB when a specific
+        verifies with_original_language parameter reaches TMDB when a specific
         language is selected (filtering done by TMDB).
         """
         movies = [
@@ -705,12 +705,12 @@ class TestDataQuality:
             total_results=1,
         )
 
-        # Language code "en" = English
+        # language code "en" = English
         response = api_client.get(f"{config.url}?page=1&language=en")
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB received language filter
+        # verify TMDB received language filter
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -726,10 +726,10 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """No language param sent to TMDB when 'All Languages' is selected.
+        """no language param sent to TMDB when 'All Languages' is selected.
 
-        When user selects "All Languages" (empty/None), the with_original_language
-        parameter should NOT be included in TMDB request. This matches TMDB's
+        when user selects "All Languages" (empty/None), the with_original_language
+        parameter should NOT be included in TMDB request. this matches TMDB's
         default behavior of returning movies in all languages.
         """
         movies = [
@@ -748,12 +748,12 @@ class TestDataQuality:
             total_results=1,
         )
 
-        # No language param = all languages (default)
+        # no language param = all languages (default)
         response = api_client.get(f"{config.url}?page=1")
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB did NOT receive language filter
+        # verify TMDB did NOT receive language filter
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -768,9 +768,9 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Certification filter params are passed through to TMDB API.
+        """certification filter params are passed through to TMDB API.
 
-        Verifies certification and certification_country parameters reach TMDB.
+        verifies certification and certification_country parameters reach TMDB.
         TMDB requires certification_country (e.g., 'US') alongside certification
         (e.g., 'PG-13') to filter by MPAA rating.
         """
@@ -790,14 +790,14 @@ class TestDataQuality:
             total_results=1,
         )
 
-        # Single certification with country
+        # single certification with country
         response = api_client.get(
             f"{config.url}?page=1&certification=PG-13&certification_country=US"
         )
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB received certification params
+        # verify TMDB received certification params
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})
@@ -815,7 +815,7 @@ class TestDataQuality:
         api_client: Client,
         config: EndpointConfig,
     ) -> None:
-        """Multiple certifications passed through with pipe separator (OR logic).
+        """multiple certifications passed through with pipe separator (OR logic).
 
         TMDB accepts pipe-separated values for certification to filter by
         multiple ratings (e.g., 'G|PG' means G OR PG).
@@ -836,14 +836,14 @@ class TestDataQuality:
             total_results=1,
         )
 
-        # Multiple certifications with pipe separator
+        # multiple certifications with pipe separator
         response = api_client.get(
             f"{config.url}?page=1&certification=G|PG&certification_country=US"
         )
 
         assert response.status_code == HTTPStatus.OK
 
-        # Verify TMDB received multi-value certification
+        # verify TMDB received multi-value certification
         assert mock_tmdb_get.call_count >= 1
         call_args = mock_tmdb_get.call_args_list[0]
         params = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("params", {})

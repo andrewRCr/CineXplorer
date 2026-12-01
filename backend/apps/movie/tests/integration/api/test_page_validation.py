@@ -1,4 +1,4 @@
-"""Out-of-range requests fail validation before becoming TMDB requests."""
+"""out-of-range requests fail validation before becoming TMDB requests"""
 
 from unittest.mock import Mock, patch
 

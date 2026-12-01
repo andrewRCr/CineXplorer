@@ -1,7 +1,7 @@
-"""Rules that regenerate their part of the blacklist file from TMDB.
+"""rules that regenerate their part of the blacklist file from TMDB.
 
-Each rule covers a production company whose catalogue, or one era of it, is adult content that
-TMDB doesn't flag as adult. Regenerating replaces only rule rows: hand picks keep their IDs, and an
+each rule covers a production company whose catalogue, or one era of it, is adult content that
+TMDB doesn't flag as adult. regenerating replaces only rule rows: hand picks keep their IDs, and an
 ID two rules match goes to the rule listed first in `RULES`.
 """
 
@@ -16,25 +16,25 @@ from apps.core.services.api_response import ApiResponse
 from apps.movie.constants import TMDB_MAX_PAGE
 from apps.movie.services.data_quality.blacklist_file import BlacklistEntry
 
-# Conservative pacing between sequential TMDB page requests.
+# conservative pacing between sequential TMDB page requests
 PAGE_PAUSE_SECONDS = 0.3
 
 
 class DiscoverClient(Protocol):
-    """The part of the TMDB client a rule needs."""
+    """the part of the TMDB client a rule needs"""
 
     def discover_movies(self, **kwargs: object) -> ApiResponse:
-        """Query TMDB's discover endpoint."""
+        """query TMDB's discover endpoint"""
         ...
 
 
 class RuleFetchError(RuntimeError):
-    """TMDB's answer for a rule failed, was malformed or was incomplete."""
+    """TMDB's answer for a rule failed, was malformed or was incomplete"""
 
 
 @dataclass(frozen=True)
 class BlacklistRule:
-    """A production company's catalogue, optionally limited to a release-date range."""
+    """a production company's catalogue, optionally limited to a release-date range"""
 
     source: str
     company_id: int
@@ -53,7 +53,7 @@ def _studio(company_id: int, name: str, note: str) -> BlacklistRule:
 
 RULES: tuple[BlacklistRule, ...] = (
     # Pink Pineapple also has a duplicate TMDB company, 267239, whose titles TMDB already flags
-    # as adult.
+    # as adult
     _studio(80856, "Pink Pineapple", "100% hentai/adult anime studio"),
     _studio(174515, "Osu Production", "Adult/pink film studio (1986-era)"),
     _studio(142460, "Sekine Production", "Adult/pink film studio"),
@@ -77,17 +77,17 @@ RULES: tuple[BlacklistRule, ...] = (
 
 @dataclass(frozen=True)
 class _Page:
-    """One discover page's counts and titles."""
+    """one discover page's counts and titles"""
 
     total_pages: int
     total_results: int
     ids: set[int]
-    # Titles TMDB doesn't flag as adult: the ones a rule blacklists.
+    # titles TMDB doesn't flag as adult: the ones a rule blacklists
     unflagged: set[int]
 
 
 def _read_page(rule: BlacklistRule, page: int, response: ApiResponse) -> _Page:
-    """Check one discover page and return its counts and titles."""
+    """check one discover page and return its counts and titles"""
     data = response.get_json_data() if response.is_success() else None
     if data is None:
         raise RuleFetchError(
@@ -126,18 +126,18 @@ def fetch_rule_ids(
     rule: BlacklistRule,
     pause: Callable[[float], None] = time.sleep,
 ) -> set[int]:
-    """Return the rule's TMDB movie IDs, leaving out titles TMDB already flags as adult.
+    """return the rule's TMDB movie IDs, leaving out titles TMDB already flags as adult
 
     Raises:
-        RuleFetchError: A page failed or was malformed, TMDB reports more pages than it serves,
+        RuleFetchError: a page failed or was malformed, TMDB reports more pages than it serves,
             a later page's counts differ from the first page's, or the pages held fewer titles
-            than TMDB counts, so the result would be incomplete.
+            than TMDB counts, so the result would be incomplete
     """
     params: dict[str, object] = {
         "with_companies": str(rule.company_id),
         "include_adult": False,
         # TMDB's default order, popularity, shifts while the pages are read, so titles repeat
-        # on one page and go missing from another.
+        # on one page and go missing from another
         "sort_by": "primary_release_date.asc",
     }
     if rule.released_from:
@@ -151,7 +151,7 @@ def fetch_rule_ids(
     for page in range(2, first.total_pages + 1):
         pause(PAGE_PAUSE_SECONDS)
         current = _read_page(rule, page, client.discover_movies(page=page, **params))
-        # A later page from a changed catalogue could end the fetch early or hide a skip.
+        # a later page from a changed catalogue could end the fetch early or hide a skip
         if (current.total_pages, current.total_results) != (
             first.total_pages,
             first.total_results,
@@ -175,14 +175,14 @@ def apply_rules(
     entries: Iterable[BlacklistEntry],
     results: Sequence[tuple[BlacklistRule, set[int]]],
 ) -> tuple[list[BlacklistEntry], dict[str, tuple[int, int]]]:
-    """Replace the given rules' rows with their fetched IDs, all at once.
+    """replace the given rules' rows with their fetched IDs, all at once.
 
-    Rows from every other source keep their IDs. Of the given rules, the earlier one in `results`
+    rows from every other source keep their IDs. of the given rules, the earlier one in `results`
     holds an ID that several match, so the outcome doesn't depend on which rule held it before.
 
     Returns:
-        The new entries, and each rule's source mapped to how many of its rows were added and
-        removed.
+        the new entries, and each rule's source mapped to how many of its rows were added and
+        removed
     """
     entries = list(entries)
     regenerated = {rule.source for rule, _ids in results}

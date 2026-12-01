@@ -1,4 +1,4 @@
-"""Movie detail reads refresh existing cards and translate invalid upstream payloads."""
+"""movie detail reads refresh existing cards and translate invalid upstream payloads"""
 
 from datetime import UTC, datetime
 from unittest.mock import patch

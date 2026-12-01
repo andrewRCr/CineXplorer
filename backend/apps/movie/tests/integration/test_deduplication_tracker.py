@@ -1,4 +1,4 @@
-"""The record of films a list has shown keeps its expiry when Redis stops answering."""
+"""the record of films a list has shown keeps its expiry when Redis stops answering"""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from apps.movie.services.deduplication_tracker import SESSION_TTL_SECONDS, Dedup
 
 @contextmanager
 def relay_withholding_replies(target: tuple[str, int], command: bytes) -> Generator[int]:
-    """Relay a local port to target, passing back no replies once a client sends command."""
+    """relay a local port to target, passing back no replies once a client sends command"""
     with socket.create_server(("127.0.0.1", 0)) as listener:
 
         def relay() -> None:
@@ -30,7 +30,7 @@ def relay_withholding_replies(target: tuple[str, int], command: bytes) -> Genera
                 try:
                     client, _ = listener.accept()
                 except OSError:
-                    return  # The listener was shut down.
+                    return  # the listener was shut down
                 with client, socket.create_connection(target) as upstream:
                     withholding = False
                     while True:
@@ -70,12 +70,12 @@ def test_shown_films_expire_when_redis_stops_answering_mid_write() -> None:
         with override_settings(CACHES=caches):
             tracker.add_returned_ids(params, [1, 2, 3])
 
-    # redis-py leaves from_url's optional **kwargs untyped.
+    # redis-py leaves from_url's optional **kwargs untyped
     redis_client = Redis.from_url(redis_url, decode_responses=True)  # pyright: ignore[reportUnknownMemberType]
     try:
-        # Redis ran the write it never answered.
+        # Redis ran the write it never answered
         assert tracker.get_returned_ids(params) == {1, 2, 3}
-        # Redis leaves scan_iter's key type unspecified.
+        # Redis leaves scan_iter's key type unspecified
         scanned = cast(
             "Iterator[str]",
             redis_client.scan_iter(  # pyright: ignore[reportUnknownMemberType]

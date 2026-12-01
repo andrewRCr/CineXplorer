@@ -1,7 +1,7 @@
-"""Integration tests for reference data endpoints (genres, keywords, people).
+"""integration tests for reference data endpoints (genres, keywords, people).
 
-These endpoints provide lookup data for filtering and display purposes.
-They wrap TMDB API calls and return structured responses.
+these endpoints provide lookup data for filtering and display purposes.
+they wrap TMDB API calls and return structured responses.
 """
 
 from unittest.mock import Mock, patch
@@ -18,14 +18,14 @@ pytestmark = pytest.mark.django_db
 
 
 # =========================
-# Genres Endpoint Tests
+# genres endpoint tests
 # =========================
 
 
 @patch(TMDB_CLIENT_GET)
 def test_get_movie_genres(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Test retrieving the list of available movie genres from TMDB."""
-    # Arrange: Mock TMDB genres response
+    """test retrieving the list of available movie genres from TMDB"""
+    # arrange: mock TMDB genres response
     genres_data = {
         "genres": [
             {"id": 28, "name": "Action"},
@@ -36,10 +36,10 @@ def test_get_movie_genres(mock_tmdb_get: Mock, api_client: Client) -> None:
     mock_api_response = ApiResponse(status_code=200, data=genres_data)
     mock_tmdb_get.return_value = mock_api_response
 
-    # Act: Call the genres endpoint
+    # act: call the genres endpoint
     res = api_client.get("/api/genres")
 
-    # Assert: Check response structure
+    # assert: check response structure
     assert res.status_code == HTTPStatus.OK
     data: list[dict[str, object]] = res.json()
     assert isinstance(data, list)
@@ -49,14 +49,14 @@ def test_get_movie_genres(mock_tmdb_get: Mock, api_client: Client) -> None:
 
 
 # =========================
-# Keywords Endpoint Tests
+# keywords endpoint tests
 # =========================
 
 
 @patch(TMDB_CLIENT_GET)
 def test_get_popular_keywords(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Test retrieving popular keywords with pagination."""
-    # Arrange: Mock TMDB keywords response
+    """test retrieving popular keywords with pagination"""
+    # arrange: mock TMDB keywords response
     keywords_data: TMDBResponseData = {
         "results": [
             {"id": 1, "name": "superhero"},
@@ -69,10 +69,10 @@ def test_get_popular_keywords(mock_tmdb_get: Mock, api_client: Client) -> None:
     mock_api_response = ApiResponse(status_code=200, data=keywords_data)
     mock_tmdb_get.return_value = mock_api_response
 
-    # Act: Call the popular keywords endpoint
+    # act: call the popular keywords endpoint
     res = api_client.get("/api/keywords", {"page": 1})
 
-    # Assert: Check response structure
+    # assert: check response structure
     assert res.status_code == HTTPStatus.OK
     data = res.json()
     assert "results" in data
@@ -83,8 +83,8 @@ def test_get_popular_keywords(mock_tmdb_get: Mock, api_client: Client) -> None:
 
 @patch(TMDB_CLIENT_GET)
 def test_search_keywords(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Test searching for keywords by query string."""
-    # Arrange: Mock TMDB search keywords response
+    """test searching for keywords by query string"""
+    # arrange: mock TMDB search keywords response
     keywords_data: TMDBResponseData = {
         "results": [{"id": 5, "name": "superhero movie"}],
         "page": 1,
@@ -94,10 +94,10 @@ def test_search_keywords(mock_tmdb_get: Mock, api_client: Client) -> None:
     mock_api_response = ApiResponse(status_code=200, data=keywords_data)
     mock_tmdb_get.return_value = mock_api_response
 
-    # Act: Call the search keywords endpoint
+    # act: call the search keywords endpoint
     res = api_client.get("/api/keywords/search", {"query": "superhero"})
 
-    # Assert: Check response structure
+    # assert: check response structure
     assert res.status_code == HTTPStatus.OK
     data = res.json()
     assert "results" in data
@@ -106,14 +106,14 @@ def test_search_keywords(mock_tmdb_get: Mock, api_client: Client) -> None:
 
 
 # =========================
-# People Endpoint Tests
+# people endpoint tests
 # =========================
 
 
 @patch(TMDB_CLIENT_GET)
 def test_get_popular_people(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Test retrieving popular people (actors, directors, etc.) with pagination."""
-    # Arrange: Mock TMDB people response
+    """test retrieving popular people (actors, directors, etc.) with pagination"""
+    # arrange: mock TMDB people response
     people_data: TMDBResponseData = {
         "results": [
             {"id": 1, "name": "Tom Hanks", "known_for_department": "Acting"},
@@ -126,10 +126,10 @@ def test_get_popular_people(mock_tmdb_get: Mock, api_client: Client) -> None:
     mock_api_response = ApiResponse(status_code=200, data=people_data)
     mock_tmdb_get.return_value = mock_api_response
 
-    # Act: Call the popular people endpoint
+    # act: call the popular people endpoint
     res = api_client.get("/api/people", {"page": 1})
 
-    # Assert: Check response structure
+    # assert: check response structure
     assert res.status_code == HTTPStatus.OK
     data = res.json()
     assert "results" in data
@@ -140,8 +140,8 @@ def test_get_popular_people(mock_tmdb_get: Mock, api_client: Client) -> None:
 
 @patch(TMDB_CLIENT_GET)
 def test_search_people(mock_tmdb_get: Mock, api_client: Client) -> None:
-    """Test searching for people by query string."""
-    # Arrange: Mock TMDB search people response
+    """test searching for people by query string"""
+    # arrange: mock TMDB search people response
     people_data: TMDBResponseData = {
         "results": [{"id": 31, "name": "Tom Cruise", "known_for_department": "Acting"}],
         "page": 1,
@@ -151,10 +151,10 @@ def test_search_people(mock_tmdb_get: Mock, api_client: Client) -> None:
     mock_api_response = ApiResponse(status_code=200, data=people_data)
     mock_tmdb_get.return_value = mock_api_response
 
-    # Act: Call the search people endpoint
+    # act: call the search people endpoint
     res = api_client.get("/api/people/search", {"query": "Tom Cruise"})
 
-    # Assert: Check response structure
+    # assert: check response structure
     assert res.status_code == HTTPStatus.OK
     data = res.json()
     assert "results" in data

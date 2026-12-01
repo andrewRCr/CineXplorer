@@ -1,9 +1,9 @@
 """Pydantic model builders for TMDB API response mocking.
 
-These builders create validated Pydantic model instances representing TMDB API responses,
+these builders create validated Pydantic model instances representing TMDB API responses,
 used across service layer tests for consistent and type-safe mock data.
 
-Test data is validated at construction using the same Pydantic models as
+test data is validated at construction using the same Pydantic models as
 production code, eliminating
 the need for cast() and ensuring tests use realistic, validated data.
 
@@ -22,12 +22,12 @@ from apps.core.tmdb_models.tmdb_responses import (
 )
 
 # ============================================================================
-# Base Paginated Response Structure
+# base paginated response structure
 # ============================================================================
 
 
 class TMDBPaginatedResponse(TypedDict):
-    """Base paginated response structure from TMDB API."""
+    """base paginated response structure from TMDB API"""
 
     page: int
     total_pages: int
@@ -35,30 +35,30 @@ class TMDBPaginatedResponse(TypedDict):
 
 
 # ============================================================================
-# Keyword Response Structures
+# keyword response structures
 # ============================================================================
 
 
 class TMDBKeywordResult(TypedDict):
-    """Keyword result item from TMDB keyword endpoints."""
+    """keyword result item from TMDB keyword endpoints"""
 
     id: int
     name: str
 
 
 class TMDBKeywordResponse(TMDBPaginatedResponse):
-    """TMDB keyword list response (keyword/popular, search/keyword)."""
+    """TMDB keyword list response (keyword/popular, search/keyword)"""
 
     results: list[TMDBKeywordResult]
 
 
 # ============================================================================
-# Person Response Structures
+# person response structures
 # ============================================================================
 
 
 class TMDBPersonResult(TypedDict):
-    """Person result item from TMDB person endpoints."""
+    """person result item from TMDB person endpoints"""
 
     id: int
     name: str
@@ -67,25 +67,25 @@ class TMDBPersonResult(TypedDict):
 
 
 class TMDBPersonResponse(TMDBPaginatedResponse):
-    """TMDB person list response (person/popular, search/person)."""
+    """TMDB person list response (person/popular, search/person)"""
 
     results: list[TMDBPersonResult]
 
 
 # ============================================================================
-# Movie Response Structures
+# movie response structures
 # ============================================================================
 
 
 class TMDBGenreDict(TypedDict):
-    """Genre item from TMDB movie responses (TypedDict for raw API data)."""
+    """genre item from TMDB movie responses (TypedDict for raw API data)"""
 
     id: int
     name: str
 
 
 class TMDBProductionCompanyDict(TypedDict):
-    """Production company item from TMDB movie details (TypedDict for raw API data)."""
+    """production company item from TMDB movie details (TypedDict for raw API data)"""
 
     id: int
     name: str
@@ -94,57 +94,57 @@ class TMDBProductionCompanyDict(TypedDict):
 
 
 class TMDBMovieBaseRawDict(TypedDict):
-    """Base movie result structure from TMDB list endpoints.
+    """base movie result structure from TMDB list endpoints.
 
-    Used in search results, discover, now_playing, upcoming, etc.
+    used in search results, discover, now_playing, upcoming, etc.
 
     IMPORTANT: TMDB API data quality issues mean fields can be missing, null, or invalid:
-    - release_date: Can be None, empty string, or missing entirely (data hygiene issues)
-    - vote_average: Can be None or missing (placeholder ratings, unreleased movies)
-    - vote_count: Can be None or missing (unreleased or limited release movies)
-    - poster_path: Can be None or missing (no poster uploaded)
-    - runtime: Can be None or missing (not available for all movies)
-    - genre_ids: Can be empty list (data quality signal - misclassified/garbage content)
-    - overview: Can be None, empty string, or placeholder text "Details Here"
+    - release_date: can be None, empty string, or missing entirely (data hygiene issues)
+    - vote_average: can be None or missing (placeholder ratings, unreleased movies)
+    - vote_count: can be None or missing (unreleased or limited release movies)
+    - poster_path: can be None or missing (no poster uploaded)
+    - runtime: can be None or missing (not available for all movies)
+    - genre_ids: can be empty list (data quality signal - misclassified/garbage content)
+    - overview: can be None, empty string, or placeholder text "Details Here"
 
-    Fields marked NotRequired to explicitly show TMDB's actual response variability.
-    Application code must handle these edge cases defensively.
+    fields marked NotRequired to explicitly show TMDB's actual response variability.
+    application code must handle these edge cases defensively.
 
-    Related: test_result_filtering.py documents these TMDB quirks with real-world test cases.
+    related: test_result_filtering.py documents these TMDB quirks with real-world test cases.
     """
 
-    id: int  # Always present
-    title: str  # Always present
-    poster_path: NotRequired[str | None]  # May be missing or null
-    release_date: NotRequired[str | None]  # May be missing, null, or empty - data quality issue
-    vote_average: NotRequired[float | None]  # May be missing or null - placeholder/unreleased
-    vote_count: NotRequired[int | None]  # May be missing or null - unreleased/limited release
-    runtime: NotRequired[int | None]  # May be missing or null
-    genre_ids: NotRequired[list[int]]  # May be empty list - data quality signal
-    overview: NotRequired[str | None]  # May be missing, null, empty, or placeholder text
+    id: int  # always present
+    title: str  # always present
+    poster_path: NotRequired[str | None]  # may be missing or null
+    release_date: NotRequired[str | None]  # may be missing, null, or empty - data quality issue
+    vote_average: NotRequired[float | None]  # may be missing or null - placeholder/unreleased
+    vote_count: NotRequired[int | None]  # may be missing or null - unreleased/limited release
+    runtime: NotRequired[int | None]  # may be missing or null
+    genre_ids: NotRequired[list[int]]  # may be empty list - data quality signal
+    overview: NotRequired[str | None]  # may be missing, null, empty, or placeholder text
 
 
 class TMDBMovieResponse(TMDBPaginatedResponse):
-    """TMDB movie list response (search/movie, discover/movie, movie/now_playing, etc)."""
+    """TMDB movie list response (search/movie, discover/movie, movie/now_playing, etc)"""
 
     results: list[TMDBMovieBaseRawDict]
 
 
 class TMDBCreditsResponse(TypedDict):
-    """TMDB credits response from movie/{id}/credits endpoint."""
+    """TMDB credits response from movie/{id}/credits endpoint"""
 
-    cast: list[object]  # Cast member structure varies, use object for tests
-    crew: list[object]  # Crew member structure varies, use object for tests
+    cast: list[object]  # cast member structure varies, use object for tests
+    crew: list[object]  # crew member structure varies, use object for tests
 
 
 class TMDBGenreListResponse(TypedDict):
-    """TMDB genre list response from genre/movie/list endpoint (TypedDict for raw API data)."""
+    """TMDB genre list response from genre/movie/list endpoint (TypedDict for raw API data)"""
 
     genres: list[TMDBGenreDict]
 
 
 # ============================================================================
-# Test Helper Functions
+# test helper functions
 # ============================================================================
 
 
@@ -159,28 +159,28 @@ def create_tmdb_movie(
     genre_ids: list[int] | None = None,
     overview: str | None = None,
 ) -> TMDBMovieBase:
-    """Create a validated TMDB movie model for testing.
+    """create a validated TMDB movie model for testing.
 
-    Returns a Pydantic model instance with validated TMDB API response structure.
-    This ensures test data undergoes the same validation as production data,
+    returns a Pydantic model instance with validated TMDB API response structure.
+    this ensures test data undergoes the same validation as production data,
     catching invalid test data at construction time.
 
     Args:
         tmdb_id: TMDB movie ID
-        title: Movie title
-        release_date: Release date in YYYY-MM-DD format
-        vote_average: Rating (0.0-10.0 scale)
-        runtime: Optional runtime in minutes
-        vote_count: Number of votes (defaults to 100 for reliable rating)
-        poster_path: Poster path (defaults to '/poster_{tmdb_id}.jpg',
+        title: movie title
+        release_date: release date in YYYY-MM-DD format
+        vote_average: rating (0.0-10.0 scale)
+        runtime: optional runtime in minutes
+        vote_count: number of votes (defaults to 100 for reliable rating)
+        poster_path: poster path (defaults to '/poster_{tmdb_id}.jpg',
             pass empty string for missing)
-        genre_ids: Genre IDs (defaults to [18, 28] - Drama, Action).
-            Pass empty list [] for testing data quality filtering.
-        overview: Movie overview/description (defaults to valid overview text,
+        genre_ids: genre IDs (defaults to [18, 28] - Drama, Action).
+            pass empty list [] for testing data quality filtering.
+        overview: movie overview/description (defaults to valid overview text,
             pass empty string '' for missing overview)
 
     Returns:
-        Validated TMDBMovieBase Pydantic model
+        validated TMDBMovieBase Pydantic model
 
     Example:
         >>> # Standard valid movie
@@ -195,23 +195,23 @@ def create_tmdb_movie(
         >>> # Movie without overview (for completeness filter tests)
         >>> no_overview = create_tmdb_movie(4, "No Overview", "2022-01-01", 7.0, overview="")
     """
-    # Default vote_count to 100 (well above 50 threshold) for reliable ratings
-    # Tests specifically testing vote count behavior can override this
+    # default vote_count to 100 (well above 50 threshold) for reliable ratings.
+    # tests specifically testing vote count behavior can override this.
     if vote_count is None:
         vote_count = 100
 
-    # Default poster_path to valid path unless explicitly set
-    # Tests for completeness filter can explicitly pass empty string for missing poster
+    # default poster_path to valid path unless explicitly set.
+    # tests for completeness filter can explicitly pass empty string for missing poster.
     if poster_path is None:
         poster_path = f"/poster_{tmdb_id}.jpg"
 
-    # Default genre_ids to [18, 28] (Drama, Action) for legitimate movies
-    # Tests for data quality filtering can explicitly pass empty list []
+    # default genre_ids to [18, 28] (Drama, Action) for legitimate movies.
+    # tests for data quality filtering can explicitly pass empty list [].
     if genre_ids is None:
-        genre_ids = [18, 28]  # Drama, Action - common genres
+        genre_ids = [18, 28]  # drama, Action - common genres
 
-    # Default overview to valid description unless explicitly set
-    # Tests for completeness filter can explicitly pass empty string for missing overview
+    # default overview to valid description unless explicitly set.
+    # tests for completeness filter can explicitly pass empty string for missing overview.
     if overview is None:
         overview = (
             f"A compelling story about {title}. This film explores themes of drama and action."
@@ -235,19 +235,19 @@ def create_paginated_tmdb_response(
     total_pages: int = 1,
     total_results: int | None = None,
 ) -> TMDBPaginatedMovieResponse:
-    """Create a validated TMDB paginated response for testing.
+    """create a validated TMDB paginated response for testing.
 
-    Returns a Pydantic model instance with validated pagination structure.
-    This ensures test data undergoes the same validation as production data.
+    returns a Pydantic model instance with validated pagination structure.
+    this ensures test data undergoes the same validation as production data.
 
     Args:
-        movies: List of TMDBMovieBase models (use create_tmdb_movie() to create)
-        page: Current page number
-        total_pages: Total number of pages
-        total_results: Total number of results (defaults to len(movies))
+        movies: list of TMDBMovieBase models (use create_tmdb_movie() to create)
+        page: current page number
+        total_pages: total number of pages
+        total_results: total number of results (defaults to len(movies))
 
     Returns:
-        Validated TMDBPaginatedMovieResponse Pydantic model
+        validated TMDBPaginatedMovieResponse Pydantic model
 
     Example:
         >>> movies = [
@@ -282,28 +282,28 @@ def create_tmdb_movie_detail(
     backdrop_path: str | None = None,
     tagline: str | None = None,
 ) -> TMDBMovieDetail:
-    """Create a validated TMDB movie detail model for testing.
+    """create a validated TMDB movie detail model for testing.
 
-    Returns a Pydantic model instance with validated movie detail structure.
-    This ensures test data undergoes the same validation as production data.
+    returns a Pydantic model instance with validated movie detail structure.
+    this ensures test data undergoes the same validation as production data.
 
     Args:
         tmdb_id: TMDB movie ID
-        title: Movie title
-        release_date: Release date in YYYY-MM-DD format
-        vote_average: Rating (0.0-10.0 scale)
-        runtime: Runtime in minutes (defaults to 120)
-        overview: Movie overview/synopsis (defaults to "Test movie overview")
-        genres: List of genre objects (defaults to [])
-        production_companies: List of production company objects (defaults to [])
-        poster_path: Poster path (defaults to generated path)
-        vote_count: Number of votes (defaults to 100)
-        genre_ids: Genre IDs (defaults to [18, 28])
-        backdrop_path: Optional backdrop image path
-        tagline: Optional promotional line
+        title: movie title
+        release_date: release date in YYYY-MM-DD format
+        vote_average: rating (0.0-10.0 scale)
+        runtime: runtime in minutes (defaults to 120)
+        overview: movie overview/synopsis (defaults to "Test movie overview")
+        genres: list of genre objects (defaults to [])
+        production_companies: list of production company objects (defaults to [])
+        poster_path: poster path (defaults to generated path)
+        vote_count: number of votes (defaults to 100)
+        genre_ids: genre IDs (defaults to [18, 28])
+        backdrop_path: optional backdrop image path
+        tagline: optional promotional line
 
     Returns:
-        Validated TMDBMovieDetail Pydantic model
+        validated TMDBMovieDetail Pydantic model
 
     Example:
         >>> # Standard movie detail
@@ -326,13 +326,13 @@ def create_tmdb_movie_detail(
         ...     poster_path="/custom.jpg",
         ... )
     """
-    # Get base movie model for common fields
+    # get base movie model for common fields
     base_movie = create_tmdb_movie(
         tmdb_id,
         title,
         release_date,
         vote_average,
-        runtime=None,  # Not used in base model
+        runtime=None,  # not used in base model
         vote_count=vote_count,
         poster_path=poster_path,
         genre_ids=genre_ids,
@@ -340,7 +340,7 @@ def create_tmdb_movie_detail(
     )
 
     base_movie.backdrop_path = backdrop_path
-    # Create detail model with base fields + detail-specific fields
+    # create detail model with base fields + detail-specific fields
     return TMDBMovieDetail(
         **base_movie.model_dump(),
         tagline=tagline,

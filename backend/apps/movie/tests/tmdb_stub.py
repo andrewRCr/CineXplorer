@@ -1,4 +1,4 @@
-"""A configurable TMDB client that never makes network requests."""
+"""a configurable TMDB client that never makes network requests"""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from apps.movie.tests.test_helpers import create_mock_error_response
 
 
 class TMDBStub(TMDBApiClient):
-    """Serve explicit per-movie responses and record requested movie IDs.
+    """serve explicit per-movie responses and record requested movie IDs.
 
-    Unconfigured requests fail immediately, so a missing fixture cannot reach TMDB.
-    Credits default to a valid empty cast and crew for configured movies.
+    unconfigured requests fail immediately, so a missing fixture cannot reach TMDB.
+    credits default to a valid empty cast and crew for configured movies.
     """
 
     def __init__(self) -> None:

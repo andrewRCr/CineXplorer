@@ -293,8 +293,10 @@ place.
 
 **R31. Next Up's cards always carry an editable number,** in the row at every width. Enter, or leaving the field,
 moves the film; a number past the end puts it last; Escape restores it. Anything that isn't a whole number of at least
-1 (empty, zero, negative, not whole) restores it too, and nothing is saved. Enter scrolls the row to the film. Leaving
-the field doesn't, and what has focus stays in view. The page doesn't scroll. Favorites shows numbers only in Arrange.
+1 (empty, zero, negative, not whole) restores it too, and nothing is saved. Enter scrolls the row to the film, and so
+does leaving the field for no other control, as a phone's keyboard does when it closes without an Enter key. Leaving it
+for another control doesn't, and what has focus stays in view. The page doesn't scroll. Favorites shows numbers only in
+Arrange.
 
 **R32. Ranking from the grid.** Where the pointer can hover, a pool film's card shows on hover or focus a number
 field, empty, which ranks the film at the number entered, and a button that adds it last; a value that isn't a place
@@ -319,11 +321,12 @@ leaving the order as it was, and cancels when the films listed or their order ch
 The handle is out of the tab order, since the number does the same by keyboard, and the cards' links and posters don't
 drag natively. A press that doesn't move is still a click.
 
-**R37. A check in WebKit and on an iPhone before merge.** The ordering's browser test (R51) runs once in WebKit, in
-Playwright's container, and dragging, numbering and removing in Arrange are tried by hand on an iPhone. In WebKit the
-test's Arrange step drags the handle by mouse, since only Chromium lets a test drag by touch; touch in WebKit is the
-iPhone's. CI and `stack-check.mjs` stay on Chromium alone (ADR-039). If dragging itself fails in either, `@dnd-kit/core`
-with `sortable` is the fallback; any other failure is corrected where it is.
+**R37. A check in WebKit, in Firefox and on an iPhone before merge.** The ordering's browser test (R51) runs once in
+WebKit and once in Firefox, by `stack-check.mjs`'s browser option or in Playwright's container, and dragging,
+numbering and removing in Arrange are tried by hand on an iPhone. Outside Chromium the test's Arrange step drags the
+handle by mouse, since only Chromium lets a test drag by touch; touch in WebKit is the iPhone's. CI stays on Chromium
+alone (ADR-039). If dragging itself fails in any of them, `@dnd-kit/core` with `sortable` is the fallback; any other
+failure is corrected where it is.
 
 **R38. A hundred cards, measured first.** Before anything else is built on the row, a row of 100 films and its Arrange
 are measured in a production build in Chromium with the CPU slowed 4 times, on desktop-wsl, CineXplorer's timing
@@ -351,7 +354,8 @@ under its button on desktop and full screen on a phone. The button reads "Add a 
   suggestions endpoint feeds it, R41), with the visitor's own marked.
 - On the Watchlist, a film not on the watchlist offers both "Add to Next Up" and "Add to watchlist", one in the pool
   offers "Add to Next Up", and one in Next Up says so. On the Library, a film offers "Add to Favorites", and one there
-  already says so; a film not yet watched says that adding it marks it watched.
+  already says so. When a film listed isn't yet watched, one line above the films says that adding a film not yet
+  watched marks it watched, which takes it off the watchlist; its row doesn't repeat it.
 - When the films can't be read, a message and Retry show in their place.
 
 **R40. After an add** the picker stays open and the film's row shows its new state. In Next Up it says it was added,
@@ -690,9 +694,10 @@ superseding ADR-048 and ADR-050 in part.
 
 15. **A hundred cards.** The measurement R38 describes is recorded, and every figure is within its limit, with the
     posters-only rule in place if it was needed. (R38)
-16. **WebKit and an iPhone.** `list-order.spec.ts` passes once in WebKit, and dragging, numbering and removing in
+16. [~] **WebKit and an iPhone.** `list-order.spec.ts` passes once in WebKit, and dragging, numbering and removing in
     Arrange work on an iPhone, both on the implementation that ships, the hook or the fallback, with the outcome
     recorded. (R37)
+    _Replaced by 19, which adds Firefox (amendment of 2026-12-01)._
 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
     puts any of them at any number by typing and by dragging; adds a film just heard of from the picker and numbers it
     1 without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History;
@@ -708,6 +713,12 @@ superseding ADR-048 and ADR-050 in part.
     again" sending only the restore and staying until dismissed, except a refused un-mark of Watched, whose message
     gives the server's reason with no "Try again"; and a full list's message, after a reversal that restored nothing
     else included. (R19 to R22)
+
+### Proven before merge, replacing criterion 16
+
+19. **WebKit, Firefox and an iPhone.** `list-order.spec.ts` passes once in WebKit and once in Firefox, and dragging,
+    numbering and removing in Arrange work on an iPhone, all on the implementation that ships, the hook or the
+    fallback, with the outcome recorded. (R37)
 
 ## 10. Open Questions
 
@@ -767,3 +778,9 @@ None.
   left it out (R40's "the list decides" holds only while the list can be read). Telling a save of the film since that
   read from older state needs bookkeeping the code doesn't hold; the case needs another tab's change and a failed
   read, and the row shows the message and Retry. It is an accepted limit (Owner). _ADR:_ `none`, tactical.
+- **2026-12-01, the Owner's check by hand (R31, R37, R39):** in Firefox at 2048px and on an iPhone. The iPhone's number
+  pad has no Enter key, and its check key closes the keyboard by leaving the field, so a number typed there moved its
+  film without scrolling to it: leaving the field for no other control now scrolls as Enter does. In Firefox the row's
+  scroll after Enter stopped short of the moved film where Chromium's didn't, and no check ran in Firefox: R51's test
+  now runs once in Firefox too, and criterion 19 replaces 16. The Library's picker said on every film not yet watched
+  that adding it marks it watched: one line above the films says it now (Owner). _ADR:_ `none`, tactical.

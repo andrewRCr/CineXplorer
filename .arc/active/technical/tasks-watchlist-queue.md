@@ -1124,14 +1124,14 @@ iPhone.
 
 ### **Phase 6:** Verification
 
-- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 15 to 17 are proven before the merge, from
-  3.6, 5.7 and a check by hand)
+- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 15, 17 and 19 are proven before the merge,
+  from 3.6, a check by hand, and 5.7 with WebKit and Firefox)
 
     - The three ADRs are set `Accepted` with their date, as § 1 says
     - If anything that draws or moves a card in the row or Arrange changed after 3.6, 4.4's controls among them, 3.6's
       measurement runs again on the code that merges, and criterion 15 reads those figures
-    - A change to a dragging, numbering or Arrange file after 5.7 reruns WebKit, and the iPhone if it could matter
-      there. Criterion 17 is checked by hand on the local stack, at 1280px and 390px
+    - A change to a dragging, numbering or Arrange file after 5.7 reruns WebKit and Firefox, and the iPhone if it could
+      matter there. Criterion 17 is checked by hand on the local stack, at 1280px and 390px
     - `overlap` runs on the files named below before the merge, and whichever of this and search suggestions merges
       second brings the other in first. If this merges first in the search arm, its merge report to
       project-manager.CX names 5.6.c's sentence on the picker's context, which search suggestions keeps when it removes
@@ -1258,6 +1258,39 @@ iPhone.
         - Checks on the tree: the whole frontend suite (4,102), lint, type-check; `list-order`, `library` and
           `card-layout` in Chromium (run `9db9ff3f`); WebKit follows on the commit
 
+- [ ] **6.8 The drop, Enter's scroll in Firefox and on a phone, and the picker hold by hand — R31, R33, R34, R36, R37,
+  R39, R40**
+
+    **Goal:** the Owner's check by hand (12-01, Firefox at 2048px and an iPhone) found a drop showing the old order for
+    a frame, the row's scroll after Enter stopping short in Firefox, no scroll after a number typed on the iPhone,
+    whose number pad has no Enter key, the picker's number missing after an add on the iPhone, and picker lines
+    repeated on every row. A probe reproduced the first two in Firefox, the flash in Chromium too. The Owner approved
+    closing each, R31, R37 and R39 amended, and a row card's controls kept from showing for its number's focus alone
+    (12-01 1:18 pm CT).
+
+    - [ ] **6.8.a Write the tests - should FAIL**
+        - A drop by mouse in the row, and by the handle in Arrange, shows no frame with the old order between the
+          release and the new order (R36)
+        - Enter on a number that moves its film out of view scrolls the row to the film in Firefox as in Chromium, and
+          Arrange's list to its number (R31, R37)
+        - Leaving a number for no other control, as a phone's keyboard does when it closes, scrolls the row and
+          Arrange to the film; leaving it for another control doesn't (R31)
+        - On a phone, a film added to Next Up from the picker shows its number, editable, once the add is saved and
+          the list read; if WebKit at phone size, by touch, with slow answers, can't show the gap, the build reports
+          that with no code change (R40)
+        - The Watchlist's picker says nothing per row under its pool's heading; the Library's says once, above its
+          films, that adding a film not yet watched marks it watched, and no row repeats it (R39)
+        - A row card's controls don't show while only its number has focus; hovering the card or focusing one of its
+          controls shows them (R33, R34)
+        - A test that passes before its change goes back to this session, with no code change
+    - [ ] **6.8.b Close each, then run the tests - should now PASS**
+        - The drag keeps its preview until the new order renders
+        - Enter's scroll in the row lands on the film in Firefox
+        - A number left for no other control scrolls as Enter does, in the row and Arrange
+        - The picker shows a phone's number after an add, if 6.8.a showed the gap
+        - The picker's lines read as R39 states
+        - A row card shows its controls on hover or a control's focus, not for its number's
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when
@@ -1377,9 +1410,10 @@ measurement or by hand.
 
 - [ ] 15. **A hundred cards.** The measurement R38 describes is recorded, and every figure is within its limit, with the
   posters-only rule in place if it was needed. (R38)
-- [ ] 16. **WebKit and an iPhone.** `list-order.spec.ts` passes once in WebKit, and dragging, numbering and removing in
+- [~] 16. **WebKit and an iPhone.** `list-order.spec.ts` passes once in WebKit, and dragging, numbering and removing in
   Arrange work on an iPhone, both on the implementation that ships, the hook or the fallback, with the outcome recorded.
   (R37)
+  _Replaced by 19, which adds Firefox (amendment of 2026-12-01)._
 - [ ] 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
   puts any of them at any number by typing and by dragging; adds a film just heard of from the picker and numbers it 1
   without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History; sees the
@@ -1395,3 +1429,9 @@ measurement or by hand.
   again" sending only the restore and staying until dismissed, except a refused un-mark of Watched, whose message gives
   the server's reason with no "Try again"; and a full list's message, after a reversal that restored nothing else
   included. (R19 to R22)
+
+### Proven before merge, replacing criterion 16
+
+- [ ] 19. **WebKit, Firefox and an iPhone.** `list-order.spec.ts` passes once in WebKit and once in Firefox, and
+  dragging, numbering and removing in Arrange work on an iPhone, all on the implementation that ships, the hook or the
+  fallback, with the outcome recorded. (R37)

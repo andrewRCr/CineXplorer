@@ -15,6 +15,7 @@ export function usePosterScroll(
     columnLayout: typeof posterRowLayout = posterRowLayout,
 ) {
     const list = useRef<HTMLUListElement | null>(null);
+    const revealFrame = useRef(0);
     const layout = useRef<ReturnType<typeof posterRowLayout> | null>(null);
     const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
@@ -68,6 +69,7 @@ export function usePosterScroll(
             children.observe(element, { childList: true });
             element.addEventListener("scroll", measure, { passive: true });
             return () => {
+                window.cancelAnimationFrame(revealFrame.current);
                 observer.disconnect();
                 children.disconnect();
                 element.removeEventListener("scroll", measure);
@@ -88,17 +90,25 @@ export function usePosterScroll(
         );
         scrollRow(element, target * current.stride);
     };
-    const reveal = useCallback((index: number) => {
-        const element = list.current;
-        const current = layout.current;
-        if (!element || !current) return;
-        const left = index * current.stride;
-        if (
-            left >= element.scrollLeft &&
-            left + current.cardWidth <= element.scrollLeft + element.clientWidth
-        )
-            return;
-        scrollRow(element, left);
+    const reveal = useCallback((index: number, canReveal: () => boolean) => {
+        window.cancelAnimationFrame(revealFrame.current);
+        // Reordering replaces snap targets. Give the browser a frame to resnap
+        // before starting a scroll to the film's new place.
+        revealFrame.current = window.requestAnimationFrame(() => {
+            revealFrame.current = window.requestAnimationFrame(() => {
+                const element = list.current;
+                const current = layout.current;
+                if (!element || !current || !canReveal()) return;
+                const left = index * current.stride;
+                if (
+                    left >= element.scrollLeft &&
+                    left + current.cardWidth <=
+                        element.scrollLeft + element.clientWidth
+                )
+                    return;
+                scrollRow(element, left);
+            });
+        });
     }, []);
     return {
         ref,

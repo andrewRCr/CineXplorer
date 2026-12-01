@@ -26,6 +26,7 @@ import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
 import {
     movieWriteKey,
     movieWriteOptions,
+    movieWritesKey,
     type SaveVariables,
     type MovieWriteVariables,
     type MovieWriteResponse,
@@ -179,6 +180,30 @@ export const saveMutationOptions = (
         },
     });
 
+type MovieWriteState = MutationState<
+    MovieWriteResponse,
+    Error,
+    MovieWriteVariables,
+    number
+>;
+
+function movieWriteState({ state }: { state: unknown }) {
+    // Saves, moves and entry writes share this key and use these union types.
+    return state as MovieWriteState;
+}
+
+function confirmedMovieRecord({ status, data }: MovieWriteState) {
+    if (status !== "success" || !data) return;
+    return "record" in data ? data.record : data;
+}
+
+export function useConfirmedMovieRecords() {
+    return useMutationState({
+        filters: { mutationKey: movieWritesKey, status: "success" },
+        select: (item) => confirmedMovieRecord(movieWriteState(item)),
+    });
+}
+
 export function useUserMovieState(
     tmdbId: number | undefined,
     payload: UserMovieDataSchema | null | undefined,
@@ -186,14 +211,7 @@ export function useUserMovieState(
     const mutation = useMutation(saveMutationOptions(tmdbId ?? 0));
     const writes = useMutationState({
         filters: { mutationKey: movieWriteKey(tmdbId), exact: true },
-        // Saves, moves and entry writes share this key and use these union types.
-        select: (item) =>
-            item.state as MutationState<
-                MovieWriteResponse,
-                Error,
-                MovieWriteVariables,
-                number
-            >,
+        select: movieWriteState,
     });
     let state: UserMovieDataSchema = payload ?? {
         tmdb_id: tmdbId ?? 0,
@@ -208,8 +226,8 @@ export function useUserMovieState(
     };
     // The cache preserves insertion order even when submittedAt timestamps tie.
     for (const write of writes) {
-        if (write.status === "success" && write.data)
-            state = "record" in write.data ? write.data.record : write.data;
+        const record = confirmedMovieRecord(write);
+        if (record) state = record;
     }
     for (const write of writes) {
         if (write.status === "pending" && write.variables?.kind === "save")

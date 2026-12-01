@@ -13,19 +13,20 @@ import { MoviePlaceInput } from "./MoviePlaceInput";
 
 const listNames = { next_up: "Next Up", favorites: "Favorites" } as const;
 
-function filmStatus(state: UserMovieState, list: OrderedMovieList) {
-  if (list === "next_up" && state.user_on_watchlist) return "On your watchlist";
-  if (state.user_watched) return "Watched";
-  if (list === "favorites")
-    return state.user_on_watchlist
-      ? "Adding marks it watched and takes it off your watchlist"
-      : "Adding marks it watched";
-  return "";
+function filmStatus(
+  state: UserMovieState,
+  list: OrderedMovieList,
+  search: boolean,
+) {
+  if (list === "next_up" && state.user_on_watchlist)
+    return search ? "On your watchlist" : "";
+  return state.user_watched && (search || list === "next_up") ? "Watched" : "";
 }
 
 interface OrderedListPickerRowProps {
   film: MovieListItem;
   list: OrderedMovieList;
+  search: boolean;
   read: ReturnType<typeof useOrderedMovieList>;
   position: number | null;
   onPlace: (place: number) => void;
@@ -35,6 +36,7 @@ interface OrderedListPickerRowProps {
 export function OrderedListPickerRow({
   film,
   list,
+  search,
   read,
   position,
   onPlace,
@@ -78,7 +80,7 @@ export function OrderedListPickerRow({
         : editable
           ? `In ${name} at`
           : `In ${name} at #${position}`
-      : filmStatus(state, list);
+      : filmStatus(state, list, search);
 
   const addToWatchlist =
     nextUp && !joining && !member && !state.user_on_watchlist && !watchlistSave;

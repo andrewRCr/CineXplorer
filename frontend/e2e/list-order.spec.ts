@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import type { components } from "@/types/api";
+import {
+    createMockMovieListItem,
+    createMockMoviePage,
+    createMockUserMovieData,
+    mockMovieSave,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { listOrderAccount } from "./list-order-account";
@@ -11,7 +18,7 @@ const first = { id: 2000000001, title: "Library fixture one" };
 const second = { id: 2000000002, title: "Library fixture two" };
 const initialOrder = [first, second] as const;
 const reversedOrder = [second, first] as const;
-type Film = (typeof initialOrder)[number];
+type Film = { id: number; title: string };
 type Point = { x: number; y: number };
 
 function filmCard(scope: Locator | Page, film: Film) {
@@ -512,4 +519,504 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
     } finally {
         if (!suppliedAccount) listOrderAccount("remove", account);
     }
+});
+
+const listReadUrl = "**/api/user-movie-data/movies?*";
+const moveUrl = "**/api/user-movie-data/*/place";
+
+const longOrder = Array.from({ length: 14 }, (_, index) => ({
+    id: index + 1,
+    title: `Film ${index + 1}`,
+}));
+
+async function mockNextUp(page: Page, count = longOrder.length) {
+    const seed = longOrder.map(({ id, title }, index) =>
+        createMockMovieListItem({
+            tmdb_id: id,
+            title,
+            user_movie_data: createMockUserMovieData({
+                tmdb_id: id,
+                user_on_watchlist: true,
+                user_next_up: index < count,
+            }),
+        }),
+    );
+    const ordered = seed.slice(0, count);
+    const pool = seed.slice(count);
+    const moves: { id: number; body: unknown }[] = [];
+    await page.route(listReadUrl, (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const films = params.get("sort") === "place" ? ordered : pool;
+        const size = Number(params.get("page_size") ?? 20);
+        return route.fulfill({
+            json: {
+                ...createMockMoviePage(films.slice(0, size)),
+                total_results: films.length,
+                total_pages: Math.ceil(films.length / size),
+            },
+        });
+    });
+    await page.route(moveUrl, async (route) => {
+        expect(route.request().method()).toBe("PUT");
+        const pathname = new URL(route.request().url()).pathname;
+        const id = Number(pathname.split("/").at(-2));
+        const body = route.request().postDataJSON() as {
+            list: string;
+            position: number;
+        };
+        moves.push({ id, body });
+        const index = ordered.findIndex((film) => film.tmdb_id === id);
+        const film = ordered[index];
+        if (
+            !film ||
+            body.list !== "next_up" ||
+            !Number.isInteger(body.position)
+        )
+            return route.fulfill({
+                status: 400,
+                json: { detail: "Invalid move" },
+            });
+        ordered.splice(index, 1);
+        ordered.splice(body.position - 1, 0, film);
+        await route.fulfill({ json: film.user_movie_data });
+    });
+    return { moves, ordered, pool };
+}
+
+function nextUpRegion(page: Page) {
+    return page.getByRole("region", { name: "Next Up", exact: true });
+}
+
+async function openArrange(page: Page) {
+    await nextUpRegion(page)
+        .getByRole("button", { name: "Arrange", exact: true })
+        .click();
+    const dialog = page.getByRole("dialog", {
+        name: "Arrange Next Up",
+        exact: true,
+    });
+    await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+    return dialog;
+}
+
+async function watchDropFrames(
+    list: Locator,
+    from: number,
+    to: number,
+    axis: "x" | "y",
+) {
+    return list.evaluateHandle(
+        (element, { from, to, axis }) => {
+            const original = Array.from(element.children);
+            const dragged = original[from];
+            if (!dragged || !original[to])
+                throw new Error("Missing drag items");
+            const capture = {
+                preview: false,
+                settled: false,
+                oldOrderFrames: [] as number[],
+            };
+            const visuallyBefore = (a: Element, b: Element) =>
+                a.getBoundingClientRect()[axis] <
+                b.getBoundingClientRect()[axis];
+            const oldOrder = () =>
+                original
+                    .slice(1)
+                    .every((item, index) =>
+                        visuallyBefore(original[index], item),
+                    );
+
+            window.addEventListener(
+                "pointerup",
+                () => {
+                    capture.preview = !oldOrder();
+                    const released = performance.now();
+                    function sample(now: number) {
+                        if (oldOrder())
+                            capture.oldOrderFrames.push(now - released);
+                        capture.settled = element.children[to] === dragged;
+                        if (!capture.settled && now - released < 1000)
+                            requestAnimationFrame(sample);
+                    }
+                    requestAnimationFrame(sample);
+                },
+                { once: true, capture: true },
+            );
+            return capture;
+        },
+        { from, to, axis },
+    );
+}
+
+test("shows no frame of the old order after dropping in the row or Arrange", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "This check uses a controlled list");
+    const { moves } = await mockNextUp(page, 5);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+
+    const row = nextUpRegion(page).getByRole("list");
+    const order = longOrder.slice(0, 5);
+    await expectOrder(row, order);
+    for (const axis of ["x", "y"] as const) {
+        const list =
+            axis === "x" ? row : (await openArrange(page)).getByRole("list");
+        const items = list.getByRole("listitem");
+        const from = axis === "x" ? 1 : 3;
+        const to = axis === "x" ? 3 : 1;
+        const source = await bounds(items.nth(from));
+        const middle = await bounds(items.nth(to));
+        // Arrange's grip is 32px wide after 8px of end padding.
+        const x =
+            axis === "x"
+                ? source.x + source.width / 2
+                : source.x + source.width - 24;
+        const y = source.y + source.height * (axis === "x" ? 0.25 : 0.5);
+        const capture = await watchDropFrames(list, from, to, axis);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(
+            axis === "x" ? middle.x + middle.width / 2 : x,
+            axis === "y" ? middle.y + middle.height / 2 : y,
+            { steps: 8 },
+        );
+        await page.mouse.up();
+        order.splice(to, 0, ...order.splice(from, 1));
+        await expectOrder(list, order);
+        await expect
+            .poll(() => capture.evaluate((sample) => sample.settled))
+            .toBe(true);
+        const frames = await capture.jsonValue();
+        expect(frames.preview, `${axis} drag preview at release`).toBe(true);
+        expect
+            .soft(
+                frames.oldOrderFrames,
+                `${axis} old order frames after release (ms)`,
+            )
+            .toEqual([]);
+    }
+    expect(moves).toEqual(
+        [4, 2].map((position) => ({
+            id: 2,
+            body: { list: "next_up", position },
+        })),
+    );
+});
+
+async function expectWhollyInList(
+    list: Locator,
+    item: Locator,
+    axis: "x" | "y",
+) {
+    await expect.soft
+        .poll(async () => {
+            const [port, box] = await Promise.all([
+                list.boundingBox(),
+                item.boundingBox(),
+            ]);
+            if (!port || !box) return false;
+            const extent = axis === "x" ? "width" : "height";
+            return (
+                box[axis] >= port[axis] - 1 &&
+                box[axis] + box[extent] <= port[axis] + port[extent] + 1
+            );
+        })
+        .toBe(true);
+}
+
+test.describe("desktop list focus and scrolling", () => {
+    test.use({
+        viewport: { width: 2048, height: 1152 },
+        deviceScaleFactor: 1.25,
+    });
+
+    test("reveals a long Enter move in the row and Arrange", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name === "staging",
+            "This check uses a controlled list",
+        );
+        const { moves, ordered } = await mockNextUp(page);
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const [film] = longOrder;
+        const row = nextUpRegion(page).getByRole("list");
+        const card = filmCard(row, film);
+        for (const position of [12, 14]) {
+            const field = placeField(row, film);
+            await enterPlace(field, position);
+            await expect(
+                row
+                    .getByRole("listitem")
+                    .nth(position - 1)
+                    .getByRole("article"),
+            ).toHaveAccessibleName(film.title);
+            await expectWhollyInList(row, card, "x");
+            await expect(field).toBeFocused();
+            await expect
+                .poll(() => moves.at(-1))
+                .toEqual({
+                    id: film.id,
+                    body: { list: "next_up", position },
+                });
+            ordered.unshift(...ordered.splice(position - 1, 1));
+            await page.reload();
+        }
+
+        const dialog = await openArrange(page);
+        const list = dialog.getByRole("list");
+        const field = placeField(list, film);
+        await enterPlace(field, 14);
+        await expect(
+            list.getByRole("listitem").last().getByRole("textbox"),
+        ).toHaveAccessibleName(`Place of ${film.title} in Next Up`);
+        await expectWhollyInList(list, field, "y");
+        await expect(field).toBeFocused();
+        await expect.poll(() => moves).toHaveLength(3);
+        expect(moves.at(-1)).toEqual({
+            id: film.id,
+            body: { list: "next_up", position: 14 },
+        });
+    });
+
+    test("reveals a number left without focus and preserves another control's view", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name === "staging",
+            "This check uses a controlled list",
+        );
+        const { moves, ordered } = await mockNextUp(page);
+        await signIn(page, info, target.username, target.password);
+        const [film, next] = longOrder;
+        for (const axis of ["x", "y"] as const) {
+            for (const otherControl of [false, true]) {
+                await page.goto("/watchlist");
+                const scope =
+                    axis === "x" ? nextUpRegion(page) : await openArrange(page);
+                const list = scope.getByRole("list");
+                const field = placeField(list, film);
+                const focused =
+                    axis === "x"
+                        ? placeField(list, next)
+                        : scope.getByRole("button", { name: "Done" });
+                await field.fill("14");
+                if (otherControl) await focused.focus();
+                else {
+                    const focus = await field.evaluate((input) => {
+                        input.blur();
+                        return (
+                            document.activeElement?.getAttribute("role") ??
+                            document.activeElement?.tagName
+                        );
+                    });
+                    info.annotations.push({
+                        type: "blur focus",
+                        description: `${axis}: ${focus}`,
+                    });
+                    console.log(`${axis} blur focus: ${focus}`);
+                    expect(["BODY", "dialog"]).toContain(focus);
+                }
+                const item = list.getByRole("listitem").last();
+                if (axis === "x")
+                    await expect(filmCard(item, film)).toBeAttached();
+                else await expect(placeField(item, film)).toHaveValue("14");
+                await expect.poll(() => moves).toHaveLength(1);
+                expect(moves.pop()).toEqual({
+                    id: film.id,
+                    body: { list: "next_up", position: 14 },
+                });
+                if (otherControl) {
+                    await expect(focused).toBeFocused();
+                    const offset = await list.evaluate(async (element) => {
+                        await new Promise<void>((done) =>
+                            requestAnimationFrame(() =>
+                                requestAnimationFrame(() => done()),
+                            ),
+                        );
+                        return { x: element.scrollLeft, y: element.scrollTop };
+                    });
+                    expect(offset[axis]).toBe(0);
+                } else {
+                    await expectWhollyInList(
+                        list,
+                        axis === "x" ? item : field,
+                        axis,
+                    );
+                    await expect(field).not.toBeFocused();
+                }
+                ordered.unshift(...ordered.splice(13, 1));
+            }
+        }
+    });
+
+    test("shows card actions on hover or when Tab enters the controls", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name === "staging",
+            "This check uses a controlled list",
+        );
+        await mockNextUp(page, 2);
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const [film] = longOrder;
+        const card = filmCard(nextUpRegion(page), film);
+        const field = placeField(card, film);
+        const actions = card.getByRole("group", {
+            name: `Your actions for ${film.title}`,
+        });
+        await page.mouse.move(0, 0);
+        await enterPlace(field, 2);
+        await expect(field).toBeFocused();
+        await expect.soft(actions).toHaveCSS("opacity", "0");
+        await card.hover();
+        await expect(actions).toHaveCSS("opacity", "1");
+        await page.mouse.move(0, 0);
+        await field.press("Tab");
+        await expect(
+            actions.getByRole("button", {
+                name: `Move ${film.title} out of Next Up`,
+            }),
+        ).toBeFocused();
+        await expect(actions).toHaveCSS("opacity", "1");
+    });
+});
+
+async function mockSlowPickerAdd(page: Page, readFirst: boolean) {
+    const { ordered, pool } = await mockNextUp(page, 0);
+    const [film] = pool;
+    const saveUrl = `**/api/user-movie-data/${film.tmdb_id}`;
+    let patchSent = false;
+    let initialRead = true;
+    let retryStarted = false;
+    let releaseRead = () => {};
+    const resumeRead = new Promise<void>((resolve) => {
+        releaseRead = resolve;
+    });
+    const answers: string[] = [];
+
+    await page.route(saveUrl, async (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        expect(route.request().postDataJSON()).toMatchObject({
+            user_next_up: true,
+        });
+        patchSent = true;
+        pool.shift();
+        const record = createMockUserMovieData({
+            tmdb_id: film.tmdb_id,
+            user_next_up: true,
+            user_on_watchlist: true,
+        });
+        ordered.push({ ...film, user_movie_data: record });
+        await delay(readFirst ? 650 : 250);
+        await route.fulfill({
+            json: mockMovieSave(record, film.user_movie_data),
+        });
+        answers.push("save");
+    });
+    await page.route(listReadUrl, async (route) => {
+        if (new URL(route.request().url()).searchParams.get("sort") !== "place")
+            return route.fallback();
+        if (readFirst && initialRead) {
+            initialRead = false;
+            return route.fulfill({
+                status: 404,
+                json: { detail: "Unavailable" },
+            });
+        }
+        if (readFirst && !retryStarted) {
+            // Opening the picker retries the unsuccessful first list read.
+            retryStarted = true;
+            await resumeRead;
+            await delay(250);
+        } else if (patchSent) {
+            await delay(350);
+        }
+        await route.fulfill({ json: createMockMoviePage(ordered) });
+        if (patchSent) answers.push("read");
+    });
+    return {
+        film: { id: film.tmdb_id, title: film.title },
+        answers,
+        patchSent: () => patchSent,
+        retryStarted: () => retryStarted,
+        releaseRead,
+        async unroute() {
+            releaseRead();
+            await page.unroute(listReadUrl);
+            await page.unroute(moveUrl);
+            await page.unroute(saveUrl);
+        },
+    };
+}
+
+test.describe("phone picker", () => {
+    test.use({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+    });
+    test.skip(
+        ({ browserName }) =>
+            target.name === "staging" || browserName !== "webkit",
+        "Exercises phone-sized WebKit",
+    );
+
+    test("shows an editable place after tapping Add to Next Up with slow responses", async ({
+        page,
+    }, info) => {
+        test.setTimeout(60000);
+        await signIn(page, info, target.username, target.password);
+
+        for (const focused of [false, true]) {
+            for (const readFirst of [false, true]) {
+                await test.step(`Search ${focused ? "focused" : "unfocused"}, ${readFirst ? "read" : "save"} answers first`, async () => {
+                    const api = await mockSlowPickerAdd(page, readFirst);
+                    try {
+                        await page.goto("/watchlist");
+                        await nextUpRegion(page)
+                            .getByRole("button", { name: "Add a film" })
+                            .tap();
+                        const picker = page.getByRole("dialog", {
+                            name: "Add a film",
+                        });
+                        const search = picker.getByRole("textbox", {
+                            name: "Film",
+                            exact: true,
+                        });
+                        if (readFirst)
+                            await expect.poll(api.retryStarted).toBe(true);
+                        await expect(search).toBeFocused();
+                        if (focused) await search.tap();
+                        else {
+                            await search.blur();
+                            await expect(search).not.toBeFocused();
+                        }
+                        await picker
+                            .getByRole("button", {
+                                name: `Add to Next Up, ${api.film.title}`,
+                                exact: true,
+                            })
+                            .tap();
+                        await expect.poll(api.patchSent).toBe(true);
+                        api.releaseRead();
+                        const place = placeField(picker, api.film);
+                        await expect(place).toBeEditable();
+                        await expect(place).toHaveValue("1");
+                        expect(api.answers[0]).toBe(
+                            readFirst ? "read" : "save",
+                        );
+                        await picker
+                            .getByRole("button", { name: "Done" })
+                            .tap();
+                    } finally {
+                        await api.unroute();
+                    }
+                });
+            }
+        }
+    });
 });

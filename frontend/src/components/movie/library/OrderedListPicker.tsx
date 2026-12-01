@@ -19,6 +19,7 @@ import {
 import { StyledInput } from "@/components/common/StyledInput";
 import { useListMove, useOrderedMovieList } from "@/hooks/movie/useListMove";
 import { useOrderedListPickerItems } from "@/hooks/movie/useOrderedListPickerItems";
+import { useConfirmedMovieRecords } from "@/hooks/movie/useUserMovieState";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import { keepOverlayOpenForPlaceDraft } from "./movieListFocus";
@@ -272,6 +273,9 @@ function PickerBody({
           <Text role="status">No films match "{text.trim()}".</Text>
         ) : null}
 
+        {list === "favorites" && displayed.length > 0 && (
+          <FavoritesWatchNotice films={displayed} />
+        )}
         {displayed.length > 0 && (
           <Box
             as="ul"
@@ -287,6 +291,7 @@ function PickerBody({
                 key={film.tmdb_id}
                 film={film}
                 list={list}
+                search={search}
                 read={read}
                 position={
                   ordered.findIndex(({ tmdb_id }) => tmdb_id === film.tmdb_id) +
@@ -309,5 +314,25 @@ function PickerBody({
         )}
       </Box>
     </>
+  );
+}
+
+function FavoritesWatchNotice({ films }: { films: MovieListItem[] }) {
+  const records = useConfirmedMovieRecords();
+  const watched = new Map<number, boolean>();
+  for (const record of records) {
+    if (record) watched.set(record.tmdb_id, record.user_watched);
+  }
+  const hasUnwatched = films.some(
+    (film) =>
+      !(watched.get(film.tmdb_id) ?? film.user_movie_data?.user_watched),
+  );
+  if (!hasUnwatched) return null;
+
+  return (
+    <Text fontSize="sm" color="on-muted" mb="2">
+      Adding a film you haven't watched marks it watched and takes it off your
+      watchlist.
+    </Text>
   );
 }

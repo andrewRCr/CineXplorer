@@ -3,6 +3,7 @@ import {
     useLayoutEffect,
     useRef,
     type PointerEvent as ReactPointerEvent,
+    type RefObject,
 } from "react";
 
 interface DragOrderOptions {
@@ -24,6 +25,15 @@ interface Settle {
     after: readonly number[];
     item: HTMLElement;
     transform: string;
+    restore: () => void;
+}
+
+type DropMove = (place: number, onRefused: () => void) => void;
+
+function clearSettle(settle: RefObject<Settle | null>) {
+    const pending = settle.current;
+    settle.current = null;
+    pending?.restore();
 }
 
 const THRESHOLD = 6;
@@ -127,6 +137,7 @@ export function useDragOrder({
     const optionsRef = useRef({ axis, mode, enabled, itemIds });
 
     useLayoutEffect(() => {
+        const previous = optionsRef.current;
         optionsRef.current = { axis, mode, enabled, itemIds };
         const current = gesture.current;
         if (
@@ -140,9 +151,13 @@ export function useDragOrder({
         }
 
         const pending = settle.current;
-        if (!pending || sameOrder(pending.before, itemIds)) return;
-        settle.current = null;
+        if (!pending) return;
+        const compatible =
+            enabled && previous.axis === axis && previous.mode === mode;
+        if (compatible && sameOrder(pending.before, itemIds)) return;
+        clearSettle(settle);
         if (
+            compatible &&
             sameOrder(pending.after, itemIds) &&
             !window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ) {
@@ -157,6 +172,7 @@ export function useDragOrder({
     useLayoutEffect(
         () => () => {
             gesture.current?.stop();
+            clearSettle(settle);
             unguardClick.current?.();
             settleAnimation.current?.cancel();
         },
@@ -166,7 +182,7 @@ export function useDragOrder({
     const press = useCallback(function press(
         event: ReactPointerEvent<HTMLElement>,
         from: number,
-        onPlace: (place: number) => void,
+        onPlace: DropMove,
     ) {
         const { axis, mode, enabled, itemIds } = optionsRef.current;
         if (gesture.current || !enabled || event.button !== 0) return;
@@ -185,7 +201,7 @@ export function useDragOrder({
         const first = list.children.item(0);
         const second = list.children.item(1);
         if (!first || !second || list.children.item(from) !== item) return;
-        settle.current = null;
+        clearSettle(settle);
         settleAnimation.current?.cancel();
         const horizontal = axis === "x";
         const leading = horizontal ? "left" : "top";
@@ -295,16 +311,20 @@ export function useDragOrder({
             frame = window.requestAnimationFrame(scrollFrame);
         }
 
-        function stop() {
+        function restore() {
+            list.style.scrollSnapType = scrollSnapType;
+            list.style.scrollBehavior = scrollBehavior;
+            restorePreview?.();
+        }
+
+        function stop(keepPreview = false) {
             gesture.current = null;
             controller.abort();
             if (!active) return;
             window.cancelAnimationFrame(frame);
             if (list.hasPointerCapture(pointerId))
                 list.releasePointerCapture(pointerId);
-            list.style.scrollSnapType = scrollSnapType;
-            list.style.scrollBehavior = scrollBehavior;
-            restorePreview?.();
+            if (!keepPreview) restore();
         }
 
         function move(next: PointerEvent) {
@@ -334,19 +354,29 @@ export function useDragOrder({
                 active &&
                 to !== from &&
                 isInside(end, list.getBoundingClientRect());
-            if (moved && !reducedMotion) {
-                const after = [...itemIds];
-                const pickedItem = after.splice(from, 1);
-                after.splice(to, 0, ...pickedItem);
-                settle.current = {
-                    before: itemIds,
-                    after,
-                    item,
-                    transform: translate(axis, delta - (to - from) * stride),
-                };
+            if (!moved) {
+                stop();
+                return;
             }
-            stop();
-            if (moved) onPlace(to + 1);
+
+            point = end;
+            update();
+            const after = [...itemIds];
+            const pickedItem = after.splice(from, 1);
+            after.splice(to, 0, ...pickedItem);
+            const pending = {
+                before: itemIds,
+                after,
+                item,
+                transform: translate(axis, delta - (to - from) * stride),
+                restore,
+            };
+            // Keep the preview painted until the reordered items commit.
+            settle.current = pending;
+            stop(true);
+            onPlace(to + 1, () => {
+                if (settle.current === pending) clearSettle(settle);
+            });
         }
 
         function cancel(event: PointerEvent) {
@@ -385,7 +415,7 @@ export function useDragOrder({
     }, []);
 
     const itemProps = useCallback(
-        (index: number, onPlace: (place: number) => void) => ({
+        (index: number, onPlace: DropMove) => ({
             onPointerDown: (event: ReactPointerEvent<HTMLElement>) =>
                 press(event, index, onPlace),
         }),

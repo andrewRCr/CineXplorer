@@ -210,6 +210,15 @@ async function openArrange(list: List, viewport = 800) {
   return { dialog, opener, user, geometry };
 }
 
+async function afterRevealFrames() {
+  await act(
+    () =>
+      new Promise<void>((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => done())),
+      ),
+  );
+}
+
 function expectOrder(dialog: HTMLElement, list: List, ids: number[]) {
   const fields = within(dialog).getAllByRole("textbox");
   expect(fields).toHaveLength(ids.length);
@@ -301,7 +310,8 @@ it.each(lists)(
 
 it.each([
   { action: "Enter", key: "{Enter}", reveal: true },
-  { action: "leaving the field", key: "{Shift>}{Tab}{/Shift}", reveal: false },
+  { action: "blur without another control", key: null, reveal: true },
+  { action: "blur to Done", key: "{Shift>}{Tab}{/Shift}", reveal: false },
 ])(
   "moves a film to the end with $action and preserves the expected Arrange view",
   async ({ key, reveal }) => {
@@ -319,7 +329,8 @@ it.each([
 
     await user.clear(first);
     await user.type(first, "8");
-    await user.keyboard(key);
+    if (key) await user.keyboard(key);
+    else act(() => first.blur());
 
     await waitFor(() => expect(api.orderedReads()).toBe(2));
     await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
@@ -327,7 +338,8 @@ it.each([
       { id: 1, body: { list: "next_up", position: 8 } },
     ]);
     if (reveal) {
-      expect(first).toHaveFocus();
+      if (key) expect(first).toHaveFocus();
+      else expect(first).not.toHaveFocus();
       await waitFor(() => {
         const field = first.getBoundingClientRect();
         const view = list.getBoundingClientRect();
@@ -335,8 +347,80 @@ it.each([
         expect(field.bottom).toBeLessThanOrEqual(view.bottom);
       });
     } else {
+      await afterRevealFrames();
       expect(done).toHaveFocus();
       expect(list.scrollTop).toBe(0);
+    }
+  },
+);
+
+it.each([
+  { action: "blur without another control", toAnotherControl: false },
+  { action: "blur to another number", toAnotherControl: true },
+])(
+  "moves a row card on $action and preserves the expected view",
+  async ({ toAnotherControl }) => {
+    const api = answerLibrary(nextUp, 8);
+    const width = 800;
+    const stride = 272;
+    const geometry = supplyListGeometry({ x: width });
+    mockViewport(1024, 800);
+    renderLibrary(<Watchlist />);
+    const user = userEvent.setup();
+    const region = await screen.findByRole("region", { name: "Next Up" });
+    const list = within(region).getByRole("list");
+    vi.spyOn(list, "clientWidth", "get").mockReturnValue(width);
+    vi.spyOn(list, "scrollTo").mockImplementation(function (
+      this: HTMLElement,
+      options: ScrollToOptions | number = {},
+    ) {
+      if (typeof options === "object")
+        geometry.scrollTo(this, Math.min(options.left ?? 0, 5 * stride));
+    });
+    const items = within(list).getAllByRole("listitem");
+    for (const item of items) {
+      item.getBoundingClientRect = () =>
+        new DOMRect(
+          10 +
+            // eslint-disable-next-line testing-library/no-node-access -- Stub the card's position in the scroll layout.
+            Array.from(list.children).indexOf(item) * stride -
+            list.scrollLeft,
+          10,
+          stride - 16,
+          80,
+        );
+    }
+    const [firstRow, secondRow] = items;
+    if (!firstRow || !secondRow) throw new Error("Missing films");
+    const first = within(firstRow).getByRole("textbox", place(1, nextUp));
+    const second = within(secondRow).getByRole("textbox", place(2, nextUp));
+    await user.clear(first);
+    await user.type(first, "8");
+    if (toAnotherControl) await user.click(second);
+    else act(() => first.blur());
+
+    await waitFor(() => expect(api.orderedReads()).toBe(2));
+    expect(api.moveWrites).toEqual([
+      { id: 1, body: { list: "next_up", position: 8 } },
+    ]);
+    expect(within(list).getAllByRole("listitem").at(-1)).toBe(firstRow);
+    if (toAnotherControl) {
+      await afterRevealFrames();
+      expect(second).toHaveFocus();
+      expect(list.scrollLeft).toBe(0);
+    } else {
+      await waitFor(() => {
+        const card = firstRow.getBoundingClientRect();
+        expect(card.right).toBeLessThanOrEqual(
+          list.getBoundingClientRect().right,
+        );
+        expect(card.left).toBeGreaterThanOrEqual(
+          list.getBoundingClientRect().left,
+        );
+      });
+      expect(
+        within(firstRow).getByRole("textbox", place(1, nextUp)),
+      ).not.toHaveFocus();
     }
   },
 );
@@ -470,12 +554,7 @@ it("leaves Arrange's list where it is when focus moves on before Enter's scroll"
 
   await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
   await waitFor(() => expect(second).toHaveFocus());
-  await act(
-    () =>
-      new Promise<void>((done) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => done())),
-      ),
-  );
+  await afterRevealFrames();
   expect(list.scrollTop).toBe(0);
   expect(second).toHaveFocus();
   await waitFor(() =>

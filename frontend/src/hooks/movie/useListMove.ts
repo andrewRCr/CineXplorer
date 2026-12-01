@@ -113,7 +113,7 @@ export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
 }
 
 /** Move a film in one of its lists, through the same queue as its other writes. */
-function listMoveOptions(tmdbId: number) {
+function listMoveOptions(tmdbId: number, onRefused?: () => void) {
     return {
         ...movieWriteOptions(tmdbId),
         mutationFn: ({ kind, position, change }: MoveVariables) =>
@@ -129,7 +129,10 @@ function listMoveOptions(tmdbId: number) {
             { kind, position, change }: MoveVariables,
             { client }: MutationFunctionContext,
         ) => {
-            if (change !== getChangeCount()) return;
+            if (change !== getChangeCount()) {
+                onRefused?.();
+                return;
+            }
             subscribeToMoves(client);
             const filter = listFilter(kind);
             // Cancellation reverts the read synchronously, before the new order is written.
@@ -139,10 +142,14 @@ function listMoveOptions(tmdbId: number) {
             const from =
                 films?.findIndex((film) => film.tmdb_id === tmdbId) ?? -1;
             const film = films?.[from];
-            if (!page || !films || !film) return;
+            if (!page || !films || !film) {
+                onRefused?.();
+                return;
+            }
 
             const results = [...films];
             const to = Math.min(position, results.length);
+            if (from === to - 1) onRefused?.();
             results.splice(from, 1);
             results.splice(to - 1, 0, film);
             client.setQueryData(filter.queryKey, { ...page, results });
@@ -150,6 +157,7 @@ function listMoveOptions(tmdbId: number) {
             announce(`${film.title}, ${to} of ${results.length} in ${name}`);
         },
         onError: (error: Error, { change }: MoveVariables) => {
+            onRefused?.();
             if (change !== getChangeCount()) return;
             toaster.error({
                 id: createSaveToastId(),
@@ -159,6 +167,10 @@ function listMoveOptions(tmdbId: number) {
                         : "Couldn't confirm the move.",
             });
         },
+        onSettled: () => {
+            // Cached writes outlive the drag and its DOM nodes.
+            onRefused = undefined;
+        },
     };
 }
 
@@ -166,10 +178,15 @@ function listMoveOptions(tmdbId: number) {
 export function useListMove() {
     const client = useQueryClient();
     return useCallback(
-        (tmdbId: number, list: OrderedMovieList, position: number) => {
+        (
+            tmdbId: number,
+            list: OrderedMovieList,
+            position: number,
+            onRefused?: () => void,
+        ) => {
             const observer = new MutationObserver(
                 client,
-                listMoveOptions(tmdbId),
+                listMoveOptions(tmdbId, onRefused),
             );
             void observer
                 .mutate({ kind: list, position, change: getChangeCount() })

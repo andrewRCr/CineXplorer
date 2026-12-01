@@ -30,7 +30,11 @@ import { getChangeCount } from "@/lib/session";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import { MoviePlaceInput, RankedMoviePlaceStyles } from "./MoviePlaceInput";
-import { keepOverlayOpenForPlaceDraft } from "./movieListFocus";
+import {
+  hasNoPlaceFocus,
+  keepOverlayOpenForPlaceDraft,
+  type MoviePlaceReveal,
+} from "./movieListFocus";
 import { useMovieListVisibility } from "./useMovieListVisibility";
 
 const listNames = {
@@ -39,6 +43,7 @@ const listNames = {
 } satisfies Record<OrderedMovieList, string>;
 
 type ListRead = ReturnType<typeof useOrderedMovieList>;
+type RevealPlace = (field: HTMLInputElement, focus: MoviePlaceReveal) => void;
 
 interface ArrangeMovieListDialogProps {
   list: OrderedMovieList;
@@ -96,27 +101,31 @@ const ArrangeFilm = memo(function ArrangeFilm({
   move: ReturnType<typeof useListMove>;
   handleProps: ReturnType<typeof useDragOrder>["handleProps"];
   rankedClassName: string;
-  reveal: (field: HTMLInputElement) => void;
+  reveal: RevealPlace;
 }) {
   const id = movie.tmdb_id;
   const [removalStarted, setRemovalStarted] = useState(false);
   const field = useRef<HTMLInputElement>(null);
-  const revealAt = useRef<number | null>(null);
+  const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
+    null,
+  );
   const moveFilm = useCallback(
-    (position: number) => move(id, list, position),
+    (position: number, onRefused?: () => void) =>
+      move(id, list, position, onRefused),
     [id, list, move],
   );
   const onPlace = useCallback(
-    (position: number, trigger: "enter" | "blur") => {
-      revealAt.current = trigger === "enter" ? position : null;
-      moveFilm(position);
+    (place: number, focus: MoviePlaceReveal | null) => {
+      revealAt.current = focus && { place, focus };
+      moveFilm(place);
     },
     [moveFilm],
   );
   useLayoutEffect(() => {
     const target = revealAt.current;
     revealAt.current = null;
-    if (target === index + 1 && field.current) reveal(field.current);
+    if (target?.place === index + 1 && field.current)
+      reveal(field.current, target.focus);
   }, [index, reveal]);
   const year = movie.release_date?.slice(0, 4);
 
@@ -313,13 +322,17 @@ function ArrangeFilmList({
   films: MovieListItem[];
 }) {
   const listRef = useRef<HTMLOListElement>(null);
-  const reveal = useCallback((field: HTMLInputElement) => {
+  const reveal = useCallback<RevealPlace>((field, focus) => {
     // Let the moved number paint before measuring and scrolling the list.
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const list = listRef.current;
-        // Focus that has moved on keeps its own place in view.
-        if (!list || document.activeElement !== field) return;
+        const active = field.ownerDocument.activeElement;
+        const canReveal =
+          focus === "focused"
+            ? active === field
+            : hasNoPlaceFocus(field, active);
+        if (!list || !field.isConnected || !canReveal) return;
         // Opening scales the rectangles; scrollTop uses the list's own pixels.
         // A rounded layout height leaves a remainder; the second pass takes it.
         for (let pass = 0; pass < 2; pass++) {

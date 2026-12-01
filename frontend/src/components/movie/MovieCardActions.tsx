@@ -209,7 +209,11 @@ export function MovieCardActions({
       opacity="0"
       _groupHover={{ opacity: 1 }}
       _focusWithin={{ opacity: 1 }}
-      _groupFocusWithin={listAction ? { opacity: 1 } : undefined}
+      _groupFocusWithin={
+        listAction && listControl?.kind === "join-next-up"
+          ? { opacity: 1 }
+          : undefined
+      }
     >
       {listAction && (
         <HStack gap="1">

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Input, useChakraContext, useRecipe } from "@chakra-ui/react";
 import { ClassNames } from "@emotion/react";
+import { hasNoPlaceFocus, type MoviePlaceReveal } from "./movieListFocus";
 
 interface MoviePlaceInputProps {
   ref?: Ref<HTMLInputElement>;
@@ -16,7 +17,7 @@ interface MoviePlaceInputProps {
   position: number | null;
   maxPosition?: number;
   rankedClassName?: string;
-  onPlace: (position: number, trigger: "enter" | "blur") => void;
+  onPlace: (position: number, reveal: MoviePlaceReveal | null) => void;
 }
 
 const inputVariant = { variant: "outline", size: "sm" } as const;
@@ -75,14 +76,14 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   const [draft, setDraft] = useState<string | null>(null);
   const ranked = position !== null;
 
-  function commit(trigger: "enter" | "blur") {
+  function commit(reveal: MoviePlaceReveal | null) {
     setDraft(null);
     const text = draft?.trim() ?? "";
     const requested = Number(text);
     if (!/^[0-9]+$/.test(text) || requested < 1) return;
 
     const place = Math.min(requested, maxPosition);
-    if (place !== position) onPlace(place, trigger);
+    if (place !== position) onPlace(place, reveal);
   }
 
   const inputProps = {
@@ -95,12 +96,15 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     "data-place-draft": draft !== null ? "" : undefined,
     onFocus: (event) => event.currentTarget.select(),
     onChange: (event) => setDraft(event.currentTarget.value),
-    onBlur: () => commit("blur"),
+    onBlur: ({ currentTarget, relatedTarget }) =>
+      commit(
+        hasNoPlaceFocus(currentTarget, relatedTarget) ? "unfocused" : null,
+      ),
     onKeyDown: (event) => {
       if (event.nativeEvent.isComposing) return;
       if (event.key === "Enter") {
         event.preventDefault();
-        commit("enter");
+        commit("focused");
       } else if (event.key === "Escape" && draft !== null) {
         event.preventDefault();
         event.stopPropagation();

@@ -30,8 +30,9 @@ export type MovieWriteVariables =
 export type EntryMutationResponse = EntryCreateResponse | EntryWriteResponse;
 export type MovieWriteResponse = UserMovieDataSchema | EntryMutationResponse;
 
+export const movieWritesKey = ["movie-save"] as const;
 export const movieWriteKey = (tmdbId: number | undefined) =>
-    ["movie-save", tmdbId] as const;
+    [...movieWritesKey, tmdbId] as const;
 
 /** Every write of a film shares its queue and keeps its confirmed record. */
 export const movieWriteOptions = (tmdbId: number) => ({

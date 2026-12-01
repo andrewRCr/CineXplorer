@@ -29,6 +29,7 @@ import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
+import type { MoviePlaceReveal } from "./movieListFocus";
 import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
 import { useMovieListVisibility } from "./useMovieListVisibility";
 
@@ -51,7 +52,7 @@ const OrderedMovie = memo(function OrderedMovie({
   length: number;
   source: string;
   list: OrderedMovieList;
-  reveal: (index: number) => void;
+  reveal: ReturnType<typeof usePosterScroll>["reveal"];
   itemProps: ReturnType<typeof useDragOrder>["itemProps"];
   measured: boolean;
   whole: boolean;
@@ -62,12 +63,20 @@ const OrderedMovie = memo(function OrderedMovie({
   const editable = list === "next_up";
   const id = movie.tmdb_id;
   const position = index + 1;
-  const revealAt = useRef<number | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
+    null,
+  );
 
   useLayoutEffect(() => {
     const target = revealAt.current;
     revealAt.current = null;
-    if (target === position) reveal(position - 1);
+    if (target?.place === position)
+      reveal(position - 1, () =>
+        target.focus === "focused"
+          ? document.activeElement === field.current
+          : document.activeElement === document.body,
+      );
   }, [position, reveal]);
 
   const posterControl = useMemo(
@@ -76,12 +85,13 @@ const OrderedMovie = memo(function OrderedMovie({
       whole &&
       editable && (
         <MoviePlaceInput
+          ref={field}
           title={movie.title}
           listName="Next Up"
           position={position}
           maxPosition={length}
-          onPlace={(place, trigger) => {
-            revealAt.current = trigger === "enter" ? place : null;
+          onPlace={(place, focus) => {
+            revealAt.current = focus && { place, focus };
             move(id, list, place);
           }}
         />
@@ -91,7 +101,9 @@ const OrderedMovie = memo(function OrderedMovie({
 
   return (
     <li
-      {...itemProps(index, (place) => move(id, list, place))}
+      {...itemProps(index, (place, onRefused) =>
+        move(id, list, place, onRefused),
+      )}
       {...focusProps(id)}
     >
       {editable && (
@@ -196,7 +208,7 @@ export function OrderedMovieRow({
         bounds.width > 0 &&
         (bounds.left < port.left || bounds.right > port.right)
       ) {
-        reveal(index);
+        reveal(index, () => document.activeElement === control);
       }
     },
     [reveal],

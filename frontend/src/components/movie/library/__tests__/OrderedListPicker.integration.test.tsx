@@ -3,6 +3,7 @@ import { expect, it, onTestFinished } from "vitest";
 import { gate } from "@tests/helpers/web-locks";
 import {
   action,
+  film,
   pickerServer,
   pickerSetup,
   renderPicker,
@@ -66,13 +67,39 @@ it("offers both saves off the watchlist, one in the pool and none in Next Up", a
   expect(row("Blue New").getByText("2024")).toBeVisible();
 });
 
-it("shows Favorites, watched and the consequences of favoriting an unwatched film", async () => {
+it("omits the watchlist status under its own heading", async () => {
   pickerServer();
-  const { user, open } = renderPicker("favorites");
-  const { dialog, input } = await open();
+  const { open } = renderPicker();
+  const { dialog } = await open();
+  expect(
+    await within(dialog).findByRole("heading", {
+      name: "Recently added to your watchlist",
+    }),
+  ).toBeVisible();
+  expect(
+    row("Blue Pool").queryByText("On your watchlist"),
+  ).not.toBeInTheDocument();
+  expect(action("Add to Next Up", "Blue Pool")).toBeVisible();
+});
+
+const watchedNotice =
+  "Adding a film you haven't watched marks it watched and takes it off your watchlist.";
+
+it("omits watched under the highest rated heading", async () => {
+  pickerServer();
+  const { open } = renderPicker("favorites");
+  const { dialog } = await open();
   expect(
     await within(dialog).findByRole("heading", { name: "Your highest rated" }),
   ).toBeVisible();
+  expect(row("Blue Seen").queryByText("Watched")).not.toBeInTheDocument();
+  expect(within(dialog).queryByText(watchedNotice)).not.toBeInTheDocument();
+});
+
+it("shows the watched notice once above mixed search results", async () => {
+  pickerServer();
+  const { user, open } = renderPicker("favorites");
+  const { dialog, input } = await open();
   await user.type(input, "Blue");
   expect(
     await within(dialog).findByRole("heading", { name: "Films" }),
@@ -80,14 +107,56 @@ it("shows Favorites, watched and the consequences of favoriting an unwatched fil
   expect(row("Blue Favorite").getByText("In Favorites at #1")).toBeVisible();
   expect(row("Blue Favorite").queryByRole("button")).not.toBeInTheDocument();
   expect(row("Blue Seen").getByText("Watched")).toBeVisible();
-  expect(row("Blue New").getByText("Adding marks it watched")).toBeVisible();
+  const notice = within(dialog).getByText(watchedNotice);
+  expect(notice).toBeVisible();
+  const list = within(dialog).getByRole("list");
   expect(
-    row("Blue Pool").getByText(
-      "Adding marks it watched and takes it off your watchlist",
-    ),
-  ).toBeVisible();
+    notice.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    within(list).queryByText(/Adding marks it watched/),
+  ).not.toBeInTheDocument();
   expect(action("Add to Favorites", "Blue Pool")).toBeVisible();
 });
+
+it("omits the watched notice in search when every result is watched", async () => {
+  pickerServer([film(4, "Blue Seen", { user_watched: true })]);
+  const { user, open } = renderPicker("favorites");
+  const { dialog, input } = await open();
+  await user.type(input, "Blue");
+  expect(
+    await within(dialog).findByRole("heading", { name: "Films" }),
+  ).toBeVisible();
+  expect(row("Blue Seen").getByText("Watched")).toBeVisible();
+  expect(within(dialog).queryByText(watchedNotice)).not.toBeInTheDocument();
+});
+
+it.each([
+  { refresh: "succeeds", fails: false },
+  { refresh: "fails", fails: true },
+])(
+  "removes the watched notice after the last unwatched result joins Favorites and the refresh $refresh",
+  async ({ fails }) => {
+    const { controls, patches } = pickerServer([film(3, "Blue New")]);
+    const { user, open } = renderPicker("favorites");
+    const { dialog, input } = await open();
+    await user.type(input, "Blue");
+    expect(await within(dialog).findByText(watchedNotice)).toBeVisible();
+    controls.failList = fails;
+    await user.click(action("Add to Favorites", "Blue New"));
+    expect(
+      await row("Blue New").findByText(
+        fails ? "In Favorites" : "In Favorites at #1",
+      ),
+    ).toBeVisible();
+    if (fails)
+      expect(
+        row("Blue New").getByRole("button", { name: "Retry" }),
+      ).toBeVisible();
+    expect(within(dialog).queryByText(watchedNotice)).not.toBeInTheDocument();
+    expect(patches).toEqual([{ id: 3, user_favorite: true, press: true }]);
+  },
+);
 
 it("shows search progress and the no-match message without an empty own-films heading", async () => {
   const { controls, searchRequests } = pickerServer([]);

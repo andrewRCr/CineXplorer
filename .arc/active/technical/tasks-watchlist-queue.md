@@ -1258,7 +1258,7 @@ iPhone.
         - Checks on the tree: the whole frontend suite (4,102), lint, type-check; `list-order`, `library` and
           `card-layout` in Chromium (run `9db9ff3f`); WebKit follows on the commit
 
-- [ ] **6.8 The drop, Enter's scroll in Firefox and on a phone, and the picker hold by hand — R31, R33, R34, R36, R37,
+- [x] **6.8 The drop, Enter's scroll in Firefox and on a phone, and the picker hold by hand — R31, R33, R34, R36, R37,
   R39, R40**
 
     **Goal:** the Owner's check by hand (12-01, Firefox at 2048px and an iPhone) found a drop showing the old order for
@@ -1268,7 +1268,7 @@ iPhone.
     closing each, R31, R37 and R39 amended, and a row card's controls kept from showing for its number's focus alone
     (12-01 1:18 pm CT).
 
-    - [ ] **6.8.a Write the tests - should FAIL**
+    - [x] **6.8.a Write the tests - should FAIL**
         - A drop by mouse in the row, and by the handle in Arrange, shows no frame with the old order between the
           release and the new order (R36)
         - Enter on a number that moves its film out of view scrolls the row to the film in Firefox as in Chromium, and
@@ -1283,13 +1283,38 @@ iPhone.
         - A row card's controls don't show while only its number has focus; hovering the card or focusing one of its
           controls shows them (R33, R34)
         - A test that passes before its change goes back to this session, with no code change
-    - [ ] **6.8.b Close each, then run the tests - should now PASS**
+        - Built by headless Codex. Failed first:
+            - an old-order frame about 9 ms after a drop, in the row and in Arrange (Chromium);
+            - 1 to 12 and 1 to 14 ending short of the film in Firefox at 2048px and scale 1.25;
+            - a blur to nothing not scrolling, in the row and Arrange (jsdom);
+            - each heading's repeated line, and the missing and stale notice;
+            - a row card's controls shown, at opacity 1, with only its number focused (Chromium).
+        - The blur to another control and the all-watched case passed at baseline. Each stands as a preservation
+          test, seen failing against a narrow break.
+        - The phone's add passed in WebKit at 390px, by touch, with slow answers in either order, with search
+          focused or not. It is kept as a WebKit test, with no code change. The iPhone's own keyboard is left to
+          the re-check by hand.
+    - [x] **6.8.b Close each, then run the tests - should now PASS**
         - The drag keeps its preview until the new order renders
         - Enter's scroll in the row lands on the film in Firefox
         - A number left for no other control scrolls as Enter does, in the row and Arrange
         - The picker shows a phone's number after an add, if 6.8.a showed the gap
         - The picker's lines read as R39 states
         - A row card shows its controls on hover or a control's focus, not for its number's
+        - As built:
+            - The drag hook keeps the preview through the release and restores it when the new order renders, then
+              settles. A refused move, or a list changed another way, clears it.
+            - The row's scroll waits a paint after the reorder, so Firefox's re-snap doesn't cut it short.
+            - A number left for the body, or for Arrange's dialog itself, scrolls as Enter does. Chromium, Firefox and
+              WebKit all leave the body focused after a blur to nothing.
+            - The picker's lines come from whether it is searching. The Library's notice reads each film's latest
+              confirmed record.
+            - Card-wide focus shows the actions only on the pool's cards. `card-layout`'s keyboard step now tabs on into
+              the controls.
+        - Checks on the tree:
+            - the whole frontend suite (4,115), lint and type-check;
+            - every browser spec in Chromium (66 passed, 1 skipped: the WebKit-only add, run `81b2b0b5`);
+            - `list-order` in Firefox (run `375d54e9`) and in WebKit (run `73b13301`)
 
 ## Implementation Notes
 

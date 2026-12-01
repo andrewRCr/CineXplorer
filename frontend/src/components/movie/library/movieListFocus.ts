@@ -1,3 +1,16 @@
+export type MoviePlaceReveal = "focused" | "unfocused";
+
+export function hasNoPlaceFocus(
+    field: HTMLElement,
+    target: EventTarget | null,
+) {
+    return (
+        target === null ||
+        target === field.ownerDocument.body ||
+        target === field.closest('[role="dialog"]')
+    );
+}
+
 const menuTrigger = 'button[aria-haspopup="menu"]';
 const controlSelectors = ["input", "[data-list-membership]", menuTrigger];
 

@@ -196,6 +196,9 @@ test("keeps hovered and focused Next Up card targets separate at 138px", async (
                     await poster.focus();
                     await page.keyboard.press("Tab");
                     await expect(place).toBeFocused();
+                    // The card's controls show once focus reaches them, not for its number's alone.
+                    await page.keyboard.press("Tab");
+                    await expect(listAction).toBeFocused();
                 }
                 const frame = await visibleBox(card);
                 expect(frame.width).toBe(138);

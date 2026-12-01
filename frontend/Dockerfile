@@ -40,6 +40,6 @@ RUN --mount=type=cache,id=cinexplorer-npm-prod,target=/root/.npm \
 COPY . .
 RUN npm run typegen && npm run build
 
-FROM caddy:2.11-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5 AS production
+FROM caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS production
 COPY --from=build /frontend/dist /srv
 COPY --from=infra Caddyfile.prod /etc/caddy/Caddyfile

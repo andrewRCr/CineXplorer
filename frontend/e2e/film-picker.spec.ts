@@ -39,6 +39,10 @@ test("Log's film picker keeps the caret where it was put", async ({
     await expect(
         banner.getByRole("button", { name: target.username, exact: true }),
     ).toBeVisible();
+    // Signing in sends the page on to /browse, whose layout replaces the sign-in page's along with any dialog open in
+    // it. Opening Log once the results show puts the dialog in the layout that stays.
+    await expect(page).toHaveURL(new URL("/browse", target.baseURL).href);
+    await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
     await banner.getByRole("button", { name: "Log", exact: true }).click();
     const dialog = page.getByRole("dialog", {
         name: "Review or log",

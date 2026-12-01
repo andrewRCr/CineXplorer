@@ -253,9 +253,10 @@ Tokens](./strategy-color-tokens.md#chakras-own-tokens)); name the role directly.
 ### Interaction States on Surfaces
 
 The menu, select and combobox recipes, and the search bar's suggestion list, give the highlighted item a solid
-`tertiary` fill with `on-tertiary` text. Menu and Select keep focus on their list; Combobox and the bar's list keep
-input focus and identify the active option. The highlight
-marks keyboard and pointer navigation. A chosen option shows its check mark (`Menu.ItemIndicator` inside a
+`tertiary` fill with `on-tertiary` text. In forced colors, the highlight is a solid 2px outline in the system
+color `Highlight`, inset 2px so neighboring items can't clip it. Menu and Select keep focus on their list;
+Combobox and the bar's list keep input focus and identify the active option. The highlight marks keyboard and
+pointer navigation. A chosen option shows its check mark (`Menu.ItemIndicator` inside a
 `Menu.RadioItem`, `Select.ItemIndicator` or `Combobox.ItemIndicator`), never a fill, so the choice stays distinguishable
 from the highlight.
 
@@ -983,7 +984,8 @@ Chakra Select component structure.
   keyboard focus), set in its default `outline` variant: Chakra's outline variant sets the resting and open colors,
   which override the same keys in base styles, and the hover and focus states sit beside them
 - Content styling (muted background, elevated with subtle border)
-- The highlighted option (keyboard or pointer): solid `tertiary` fill with `on-tertiary` text
+- Highlighted option (keyboard or pointer) with solid `tertiary` fill and `on-tertiary` text, or an inset 2px
+  solid outline in the system color `Highlight` in forced colors
 
 **Chosen option:** add `Select.ItemIndicator` to each item. It shows a check mark on the chosen option; the recipe
 draws no fill for it, since a fill would look like the highlight.
@@ -1260,7 +1262,8 @@ use 16%.
 ### Surface Hover Pattern
 
 Menu items use a solid `tertiary` highlight with `on-tertiary` text through `_highlighted`, covering keyboard
-and pointer navigation alike.
+and pointer navigation alike. In forced colors, the highlighted item has an inset 2px solid outline in the system
+color `Highlight`.
 
 **For interactive surfaces** (cards and selectable list items):
 

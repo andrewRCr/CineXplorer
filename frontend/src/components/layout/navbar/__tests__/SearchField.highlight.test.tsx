@@ -4,6 +4,7 @@ import { HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
 import { movieSuggestionsQuery } from "@/lib/queries";
 import { clearBrowserAuth } from "@tests/helpers/auth";
+import { expectForcedColorsOutline } from "@tests/helpers/theme-styles";
 import {
   alien,
   aliens,
@@ -26,6 +27,22 @@ const films = () => HttpResponse.json([alien, aliens]);
 const firstTitle = "Alien 1979";
 const secondTitle = "Aliens 1986";
 const searchTitle = 'Search for "al"';
+
+it("draws an inset outline only around the keyboard-highlighted suggestion in forced colors", async () => {
+  holdSuggestions("al", films()).release();
+  const user = userEvent.setup();
+  renderField();
+  await user.type(searchField(), "al");
+  const list = await expectOpen();
+  await user.keyboard("{ArrowDown}");
+
+  expectHighlight(list, firstTitle);
+  expectForcedColorsOutline(
+    suggestionRow(list, firstTitle),
+    suggestionRow(list, secondTitle),
+    suggestionRow(list, searchTitle),
+  );
+});
 
 it.each([
   ["closed", "ArrowDown", [firstTitle, secondTitle, searchTitle, firstTitle]],

@@ -208,6 +208,7 @@ frontend/
 - The phone shell at 360×800, and the page background's first frame, JavaScript-off fallback and mode and palette
   changes
 - Finding and opening a film from the bar's suggestions, by keyboard at desktop width and by touch at 360×800
+- Editing a title in Log's film picker: the caret stays where it was put when the list opens, and Home and End move it
 - axe scans on every distinct page each journey spec reaches; Chromium only, with no retries
 
 ### File Splitting Guidelines
@@ -859,6 +860,9 @@ and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, si
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating.
 `rating-selection.spec.ts` covers first-click/tap half-star selection, whole stars, cancelled touch and persistence.
+`film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
+keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
+staging.
 `card-layout.spec.ts` checks metadata and rating alignment at controlled 194px and 138px component widths using local
 catalogue fixtures; the browse columns retain their fixed width. This geometry case skips staging.
 `axe-motion.spec.ts` checks that finite motion after the readiness check triggers a settled accessibility re-audit.

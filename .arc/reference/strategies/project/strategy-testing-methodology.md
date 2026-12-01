@@ -934,7 +934,15 @@ node scripts/stack-check.mjs e2e
 
 # Run only the flow changed by a task
 node scripts/stack-check.mjs e2e e2e/movie-detail.spec.ts
+
+# Run one spec in Playwright's WebKit or Firefox
+node scripts/stack-check.mjs e2e --browser=webkit e2e/film-picker.spec.ts
 ```
+
+The specs run in Chromium unless `--browser=firefox` or `--browser=webkit` names another browser; the command installs
+and launch-checks the browser it runs. Keep the flag straight after `e2e`: routed checks match the start of the command
+to place these runs on a machine with that browser's libraries. Playwright's WebKit is not Safari, and its Firefox is
+patched, so a pass there doesn't stand in for those browsers on a phone.
 
 [QUICK-REFERENCE](../../QUICK-REFERENCE.md#end-to-end-smoke-tests) lists what it needs. To iterate on one spec, bring
 up a worktree's browsable stack instead; it stays up between runs, and the command migrates, seeds and prints its

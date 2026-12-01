@@ -211,11 +211,13 @@ mail, runs the specs and removes the stack, as CI does:
 arc-offload node scripts/stack-check.mjs e2e
 # Only the affected flow; arguments pass to Playwright
 arc-offload node scripts/stack-check.mjs e2e e2e/browse.spec.ts
+# In Playwright's WebKit or Firefox; the flag goes straight after e2e, where routing looks for it
+arc-offload node scripts/stack-check.mjs e2e --browser=webkit e2e/browse.spec.ts
 ```
 
 The machine it runs on needs Linux, a running container engine with Docker Compose, `openssl`, `curl`, frontend
-dependencies (`npm ci` in `frontend/`) and the system libraries Chromium loads; `stack-check` downloads Chromium
-itself. When something is missing it exits 75 after one `stack-check:` line naming it.
+dependencies (`npm ci` in `frontend/`) and the system libraries the run's browser loads; `stack-check` downloads that
+browser itself. When something is missing it exits 75 after one `stack-check:` line naming it.
 
 To iterate on one spec, use a worktree's browsable stack, which stays up between runs; `arc-offload` runs this form only
 on the machine with the stack. The primary stack sends real verification mail. From the worktree root:

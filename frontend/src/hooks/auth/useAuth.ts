@@ -7,6 +7,7 @@ import {
     resetUserQueries,
     changeOfUser,
     getChangeCount,
+    RetryableSessionReadError,
 } from "@/lib/session";
 /**
  * useAuth
@@ -323,7 +324,15 @@ export function useAuth(): AuthStateProps {
                 setAuthTokens(accessToken, storage);
                 beginUserChange(client);
                 await client.cancelQueries({ queryKey: sessionKey });
-                await client.fetchQuery({ ...sessionQuery(), staleTime: 0 });
+                await client.fetchQuery({
+                    ...sessionQuery(),
+                    staleTime: 0,
+                    // The form answers within about three seconds, online or not, instead of waiting out an outage.
+                    networkMode: "always",
+                    retry: (failureCount, error) =>
+                        failureCount < 2 &&
+                        error instanceof RetryableSessionReadError,
+                });
                 void resetUserQueries(client);
 
                 return { success: true, data: undefined };
@@ -349,7 +358,10 @@ export function useAuth(): AuthStateProps {
                 message: "Login failed",
             };
 
-            if (isAxiosError(error) && error.response) {
+            if (error instanceof RetryableSessionReadError) {
+                // A sign-in whose session can't be read leaves nothing stored.
+                clearAuthTokens();
+            } else if (isAxiosError(error) && error.response) {
                 const { status, data } = error.response;
                 const responseData = data;
                 authError.status = status || 500;

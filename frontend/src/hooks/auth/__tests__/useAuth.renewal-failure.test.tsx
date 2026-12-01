@@ -1,7 +1,14 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { useAuth } from "@/hooks/auth/useAuth";
@@ -43,6 +50,14 @@ function SessionStatus() {
     <div role="status" aria-label={labels[status]}>
       {user?.username}
     </div>
+  );
+}
+
+function SessionProviders({ children }: { children: ReactNode }) {
+  return (
+    <TestProviders>
+      <MemoryRouter initialEntries={["/login"]}>{children}</MemoryRouter>
+    </TestProviders>
   );
 }
 
@@ -338,4 +353,47 @@ describe("first session read", () => {
     await screen.findByRole("status", { name: "Signed out" });
     expect(reads).toBe(1);
   });
+});
+
+describe("sign-in session read", () => {
+  it.each(["online", "offline"])(
+    "ends the sign-in after two retries of a failing profile read while %s",
+    async (connection) => {
+      let reads = 0;
+      server.use(
+        http.post(`${apiBaseUrl}/token/`, () =>
+          HttpResponse.json({
+            user_id: profile.id,
+            access_token: token(),
+            username: profile.username,
+          }),
+        ),
+        http.get(profileUrl, () => {
+          reads++;
+          return unavailable(503);
+        }),
+      );
+      const { result } = renderHook(() => useAuth(), {
+        wrapper: SessionProviders,
+      });
+      await waitFor(() => expect(result.current.status).toBe("anonymous"));
+
+      onlineManager.setOnline(connection === "online");
+      try {
+        await act(async () => {
+          expect(
+            await result.current.login("viewer", "password", true),
+          ).toEqual({
+            success: false,
+            error: { status: 500, message: "Login failed" },
+          });
+        });
+      } finally {
+        onlineManager.setOnline(true);
+      }
+      expect(reads).toBe(3);
+      expect(localStorage.getItem("access_token")).toBeNull();
+      expect(result.current.status).toBe("anonymous");
+    },
+  );
 });

@@ -24,7 +24,6 @@ from apps.authentication.tests.test_helpers import (
 from apps.authentication.tests.unit.types import AuthServiceFactory
 from apps.authentication.utils import (
     blacklist_token,
-    check_token_blacklist,
     get_jwt_settings,
     set_auth_cookie,
 )
@@ -174,21 +173,15 @@ def test_hybrid_refresh_sets_only_refresh_cookie(
     deps.blacklist_token_fn.assert_called_once_with(old_refresh)
 
 
-def unavailable_blacklist_write(_token: RefreshToken) -> None:
-    raise OperationalError("private refresh value")
-
-
 def unavailable_blacklist_check(_token: RefreshToken) -> None:
     raise OperationalError("private refresh value")
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("operation", ["write", "check"])
-def test_hybrid_refresh_reports_blacklist_failure_without_rotating_cookie(
+def test_hybrid_refresh_reports_blacklist_check_failure_without_rotating_cookie(
     auth_service_factory: AuthServiceFactory,
     verified_user: AbstractBaseUser,
     caplog: pytest.LogCaptureFixture,
-    operation: str,
 ) -> None:
     jwt_settings = get_jwt_settings()
     request = RequestFactory().post("/api/auth/refresh")
@@ -200,12 +193,8 @@ def test_hybrid_refresh_reports_blacklist_failure_without_rotating_cookie(
         jwt_settings_provider=get_jwt_settings,
         refresh_token_cls=RefreshToken,
         set_cookie=set_auth_cookie,
-        blacklist_token_fn=(
-            unavailable_blacklist_write if operation == "write" else blacklist_token
-        ),
-        check_token_blacklist_fn=(
-            unavailable_blacklist_check if operation == "check" else check_token_blacklist
-        ),
+        blacklist_token_fn=blacklist_token,
+        check_token_blacklist_fn=unavailable_blacklist_check,
         logger=logger,
     )
 

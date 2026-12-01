@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Run one backend or end-to-end check in a throwaway Compose stack, then remove the stack. Built so a runner can run
+// run one backend or end-to-end check in a throwaway Compose stack, then remove the stack. built so a runner can run
 // these checks beside other work: each run has its own project and port, and leaves nothing behind.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -28,17 +28,17 @@ const FIRST_PORT = 8500;
 const LAST_PORT = 8599;
 const BUILT_SERVICES = ["backend", "frontend"];
 const SAMPLE_MS = 5000;
-// Variables the stack takes only from this run's Compose env file, never from the caller's shell.
+// variables the stack takes only from this run's Compose env file, never from the caller's shell
 const STACK_VARIABLES = ["SITE_PORT", "WORKTREE_SECRET_KEY", "STACK_CHECK_OWNER", "STACK_CHECK_DIR", "USER_UID", "USER_GID",
     "USERNS_MODE"];
 const PLAYWRIGHT = "frontend/node_modules/.bin/playwright";
-// The browsers the specs can run in, by the name Playwright's --browser takes.
+// the browsers the specs can run in, by the name Playwright's --browser takes
 const BROWSERS = { chromium: "Chromium", firefox: "Firefox", webkit: "WebKit" };
 const launchCheck = (browser) =>
     `import { ${browser} } from "@playwright/test"; const browser = await ${browser}.launch(); await browser.close();`;
 
-// Every run by this account on a machine shares this folder, whatever its shell's environment: port claims, and each
-// run's own folder of throwaway files, named for its project and holding its owner. It sits under /tmp, which every
+// every run by this account on a machine shares this folder, whatever its shell's environment: port claims, and each
+// run's own folder of throwaway files, named for its project and holding its owner. it sits under /tmp, which every
 // shell can write, sandboxed agent shells included; STACK_CHECK_SHARED moves it, for tests. (Windows has no getuid; the
 // script refuses to run there before using the folder.)
 const SHARED = process.env.STACK_CHECK_SHARED || join("/tmp", `cinexplorer-stack-check-${process.getuid?.()}`);
@@ -47,8 +47,8 @@ const RUNS = join(SHARED, "runs");
 
 class NotRun extends Error {}
 
-// The shared folder must be this account's own directory: one that is another account's, or a link to somewhere else,
-// could hand a run someone else's claims or steer its teardown at their files. Runs on Linux only, since telling live
+// the shared folder must be this account's own directory: one that is another account's, or a link to somewhere else,
+// could hand a run someone else's claims or steer its teardown at their files. runs on Linux only, since telling live
 // runs from stale ones needs /proc.
 function useSharedFolder() {
     if (!existsSync("/proc/self/stat")) throw new NotRun("needs Linux's /proc to tell live runs from stale ones");
@@ -56,7 +56,7 @@ function useSharedFolder() {
     try {
         mkdirSync(SHARED, { recursive: true, mode: 0o700 });
     } catch (error) {
-        // Whatever is in the way, such as a file or a broken link, is judged below
+        // whatever is in the way, such as a file or a broken link, is judged below
         failure = error;
     }
     let folder;
@@ -102,7 +102,7 @@ function lastLine(text) {
     return text.trim().split("\n").at(-1) ?? "";
 }
 
-// /proc/<pid>/stat field 22 is the process's start time; with the pid it names one process even after the pid is reused.
+// /proc/<pid>/stat field 22 is the process's start time; with the pid it names one process even after the pid is reused
 function startTime(pid) {
     try {
         const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
@@ -112,7 +112,7 @@ function startTime(pid) {
     }
 }
 
-// A pid means something only in its own boot and PID namespace, so an owner records both.
+// a pid means something only in its own boot and PID namespace, so an owner records both
 function machine() {
     const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim().replaceAll("-", "").slice(0, 12);
     const namespace = /\[(\d+)\]/.exec(readlinkSync("/proc/self/ns/pid"))?.[1];
@@ -124,7 +124,7 @@ function ownerOf(pid) {
     return `${boot}:${namespace}:${pid}:${startTime(pid)}`;
 }
 
-// Whether a run may still be going. An owner this process can't check, from another PID namespace or in an unknown
+// whether a run may still be going. an owner this process can't check, from another PID namespace or in an unknown
 // form, counts as live, so a run is only ever removed once its end is certain.
 function alive(owner) {
     const match = /^([0-9a-f]+):(\d+):(\d+):(\d+)$/.exec(owner ?? "");
@@ -140,14 +140,14 @@ function statOf(pid) {
     return stat.slice(stat.lastIndexOf(")") + 2).split(" ");
 }
 
-// Every process under these, read from /proc before any is signalled, so none is missed when its parent exits.
+// every process under these, read from /proc before any is signalled, so none is missed when its parent exits
 function descendantsOf(roots) {
     const parents = new Map();
     for (const pid of readdirSync("/proc").filter((name) => /^\d+$/.test(name))) {
         try {
             parents.set(Number(pid), Number(statOf(pid)[1]));
         } catch {
-            // Ended meanwhile
+            // ended meanwhile
         }
     }
     const found = new Set(roots);
@@ -163,9 +163,9 @@ function descendantsOf(roots) {
     return [...found].filter((pid) => !roots.includes(pid));
 }
 
-// The engine behind the docker command: podman when podman's own command names itself on the Client line; podman's
+// the engine behind the docker command: podman when podman's own command names itself on the Client line; podman's
 // service when only the server section names podman, as Docker's CLI shows it in a component below the Server line
-// (Docker's CLI lacks the podman commands that find podman's builds); otherwise Docker. A client's context name, in
+// (Docker's CLI lacks the podman commands that find podman's builds); otherwise Docker. a client's context name, in
 // the client section, never counts.
 function engineOf(version) {
     const client = /^Client:[^\n]*/m.exec(version.stdout)?.[0] ?? "";
@@ -174,8 +174,8 @@ function engineOf(version) {
     return server !== -1 && /podman/i.test(version.stdout.slice(server)) ? "podman-service" : "docker";
 }
 
-// The caller's environment, less what would steer the stack or the specs: Compose's own settings, the stack's
-// variables, and a staging target or sign-in.
+// the caller's environment, less what would steer the stack or the specs: Compose's own settings, the stack's
+// variables, and a staging target or sign-in
 function cleanEnv() {
     const env = { ...process.env };
     for (const key of Object.keys(env)) {
@@ -184,7 +184,7 @@ function cleanEnv() {
     return env;
 }
 
-// The browser the specs run in: the one Playwright's --browser names, Chromium otherwise.
+// the browser the specs run in: the one Playwright's --browser names, Chromium otherwise
 function browserOf(extra) {
     let browser = "chromium";
     extra.forEach((argument, index) => {
@@ -227,17 +227,17 @@ async function listIds(kind, filter, env) {
 }
 
 // podman builds images inside its API service, and every build leaves its working containers behind, even one whose
-// run was cancelled. Each run names itself to its builds in build arguments, its project and its owner, which buildah
-// records with each working container. Returns the build containers whose record names a run, and what couldn't be
+// run was cancelled. each run names itself to its builds in build arguments, its project and its owner, which buildah
+// records with each working container. returns the build containers whose record names a run, and what couldn't be
 // read.
 async function buildsOf(env) {
-    // Buildah's container folders use full IDs, while podman lists short IDs by default.
+    // Buildah's container folders use full IDs, while podman lists short IDs by default
     const list = (...options) => run("docker", ["ps", ...options, "--all", "--no-trunc", "--format", "{{.ID}}"], { env });
     const listed = await list("--external");
     if (listed.status !== 0) return { builds: [], problems: [`build containers: ${lastLine(listed.output)}`] };
     const ids = words(listed.stdout);
     if (!ids.length) return { builds: [], problems: [] };
-    // Without --external, podman lists its own containers, which are never builds. Listed second, they include any
+    // without --external, podman lists its own containers, which are never builds. listed second, they include any
     // that the first listing caught while it was being created.
     const ownListed = await list();
     if (ownListed.status !== 0) return { builds: [], problems: [`build containers: ${lastLine(ownListed.output)}`] };
@@ -247,7 +247,7 @@ async function buildsOf(env) {
     try {
         store = JSON.parse(info.stdout);
     } catch {
-        // Reported below
+        // reported below
     }
     if (typeof store?.graphRoot !== "string" || typeof store.graphDriverName !== "string") {
         return { builds: [], problems: [`build containers: no storage details: ${lastLine(info.output)}`] };
@@ -271,11 +271,11 @@ async function buildsOf(env) {
             if (own.has(id)) continue;
             record = JSON.parse(readFileSync(join(container, "userdata", "buildah.json"), "utf8"));
         } catch (error) {
-            // Only a build has a record, and its folder can disappear between the listing and the read.
+            // only a build has a record, and its folder can disappear between the listing and the read
             if (error.code !== "ENOENT") problems.push(`${problem}: ${error.code ?? "not valid JSON"}`);
             continue;
         }
-        // A build made without arguments has no project or owner tags.
+        // a build made without arguments has no project or owner tags
         const args = record?.Args ?? {};
         if (!record || typeof record !== "object" || Array.isArray(record) ||
             typeof args !== "object" || Array.isArray(args)) {
@@ -285,7 +285,7 @@ async function buildsOf(env) {
         const { STACK_CHECK_PROJECT: project, STACK_CHECK_OWNER: owner } = args;
         if (typeof project === "string") builds.push({ id, project, owner: typeof owner === "string" ? owner : undefined });
     }
-    // The same path can name a store on another machine. Confirm a container with no folder is still listed,
+    // the same path can name a store on another machine. confirm a container with no folder is still listed,
     // since its folder can disappear when the container is removed.
     if (!local) {
         const relisted = await list("--external");
@@ -297,8 +297,8 @@ async function buildsOf(env) {
     return { builds, problems };
 }
 
-// Signal this account's Compose commands that pass the run's project. Podman's Compose provider can outlive the
-// command that started it. Give the provider time to exit and close its connection before listing builds.
+// signal this account's Compose commands that pass the run's project. Podman's Compose provider can outlive the
+// command that started it. give the provider time to exit and close its connection before listing builds.
 async function endComposeOf(project) {
     let signalled = [];
     for (const pid of readdirSync("/proc").filter((name) => /^\d+$/.test(name))) {
@@ -313,7 +313,7 @@ async function endComposeOf(project) {
             process.kill(Number(pid), "SIGTERM");
             signalled.push({ pid, started });
         } catch {
-            // Ended meanwhile
+            // ended meanwhile
         }
     }
     for (const deadline = performance.now() + 3000; signalled.length;) {
@@ -332,11 +332,11 @@ async function endComposeOf(project) {
     if (signalled.length) return `compose: ${signalled.length} still running`;
 }
 
-// Removes one run's image builds on podman: their working containers. A build counts as the run's only when its
-// record names the run's project and owner, or, with no owner given, an owner that has ended. A step already running
+// removes one run's image builds on podman: their working containers. a build counts as the run's only when its
+// record names the run's project and owner, or, with no owner given, an owner that has ended. a step already running
 // in podman's service runs to its end, and the service starts no further one once the run's Compose processes have
-// gone. Before listing a second time, wait a second and check Compose again, since a build can add a container as
-// it stops. Report only the latest Compose observation. After a cancel, look twice even if the first list was empty.
+// gone. before listing a second time, wait a second and check Compose again, since a build can add a container as
+// it stops. report only the latest Compose observation. after a cancel, look twice even if the first list was empty.
 async function removeBuilds(project, owner, env, { always, composeProblem }) {
     const problems = new Set();
     const containers = new Set();
@@ -360,10 +360,10 @@ async function removeBuilds(project, owner, env, { always, composeProblem }) {
     return { composeProblem, problems: [...problems] };
 }
 
-// Removes one run's stack: containers, volumes and networks by Compose's project label; images by this run's label and
+// removes one run's stack: containers, volumes and networks by Compose's project label; images by this run's label and
 // by the names Compose gives them, since podman's builds can lack Compose's labels; then the run's folder, unless
-// keepFolderOnProblem is set and there are problems. Returns those problems, including any earlier ones. Only this
-// script's project names are accepted, so it can't reach another stack. The run's Compose processes end first, given
+// keepFolderOnProblem is set and there are problems. returns those problems, including any earlier ones. only this
+// script's project names are accepted, so it can't reach another stack. the run's Compose processes end first, given
 // time to exit, so podman's service starts no further build step; on podman the run's builds go next, before its
 // images. owner and always are removeBuilds' own.
 async function tearDown(project, env, engine, { owner, always = false, keepFolderOnProblem = false, earlierProblems = [] } = {}) {
@@ -392,7 +392,7 @@ async function tearDown(project, env, engine, { owner, always = false, keepFolde
     const named = listed.stdout.split("\n").map((line) => line.trim().split(/\s+/))
         .filter(([id, repository]) => id && repository && names.has(repository.split("/").at(-1)))
         .map(([id, repository, tag]) => ({ id, ref: tag && tag !== "<none>" ? `${repository}:${tag}` : id }));
-    // An image both lists find goes by its name alone: naming it twice in one call fails on Docker once it's gone.
+    // an image both lists find goes by its name alone: naming it twice in one call fails on Docker once it's gone
     const covered = (id) => named.some((image) => image.id.startsWith(id) || id.startsWith(image.id));
     const images = words([...labelled.ids.filter((id) => !covered(id)), ...named.map((image) => image.ref)].join(" "));
     if (images.length) {
@@ -408,8 +408,8 @@ function report(project, problems, done) {
     console.log(problems.length ? `stack-check: couldn't remove all of ${project}: ${problems.join("; ")}` : done);
 }
 
-// The owner and project labels on each resource, one inspection per resource where a batch fails, since a resource can
-// go between listing and inspecting it.
+// the owner and project labels on each resource, one inspection per resource where a batch fails, since a resource can
+// go between listing and inspecting it
 async function labelsOf(kind, ids, env) {
     const labels = kind === "container" || kind === "image" ? ".Config.Labels" : ".Labels";
     const inspect = (batch) => run("docker", [kind, "inspect", "--format",
@@ -419,8 +419,8 @@ async function labelsOf(kind, ids, env) {
     return outputs.join("\n").split("\n").map((line) => line.trim().split(/\s+/)).filter(([, project]) => project);
 }
 
-// Removes every stack whose run has ended without removing it, found by this script's labels and run folders only, so
-// worktree and main stacks are never touched.
+// removes every stack whose run has ended without removing it, found by this script's labels and run folders only, so
+// worktree and main stacks are never touched
 async function sweep(env, engine) {
     const owners = new Map();
     const record = (project, owner) => {
@@ -439,7 +439,7 @@ async function sweep(env, engine) {
         try {
             record(project, readFileSync(join(RUNS, project, "owner"), "utf8").trim());
         } catch {
-            // A folder without its owner can't be checked, so it stays.
+            // a folder without its owner can't be checked, so it stays
         }
     }
     for (const [project, found] of owners) {
@@ -456,8 +456,8 @@ function portFree(port) {
     });
 }
 
-// Each run writes its own claim file, named for its port and owner, then keeps the port only if no other live run
-// claims it. Two runs racing for one port both see each other and move on, so neither can share it.
+// each run writes its own claim file, named for its port and owner, then keeps the port only if no other live run
+// claims it. two runs racing for one port both see each other and move on, so neither can share it.
 async function claimPort(owner) {
     mkdirSync(CLAIMS, { recursive: true });
     const tag = owner.replaceAll(":", "_");
@@ -482,7 +482,7 @@ function toBytes(text) {
     return Number(match[1]) * (match[3] ? 1024 : 1000) ** power;
 }
 
-// Resident memory of a process and everything it started, from /proc.
+// resident memory of a process and everything it started, from /proc
 function treeBytes(root) {
     const parents = new Map();
     for (const pid of readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
@@ -503,8 +503,8 @@ function treeBytes(root) {
     return total;
 }
 
-// Samples the containers of the run's current stack, plus the specs' Playwright and browser processes once they start,
-// until stopped.
+// samples the containers of the run's current stack, plus the specs' Playwright and browser processes once they start,
+// until stopped
 function sampleMemory(currentProject, env, { browser, browserRoot }) {
     const peak = { total: 0, stack: 0, browser: 0, seen: false };
     let stopped = false;
@@ -547,8 +547,8 @@ async function writeStackFiles(folder, { project, port, owner, engine, env }) {
         `USER_UID=${process.getuid()}`, `USER_GID=${process.getgid()}`,
         ...(engine === "docker" ? [] : ["USERNS_MODE=keep-id"]), "",
     ].join("\n"));
-    // Throwaway values, which take precedence over any the backend finds in the checkout: tests replace TMDB, and mail
-    // goes nowhere.
+    // throwaway values, which take precedence over any the backend finds in the checkout: tests replace TMDB, and mail
+    // goes nowhere
     writeFileSync(join(folder, "backend.env"), [
         "ENVIRONMENT=development", "DEBUG=False",
         "POSTGRES_DB=cinexplorer_dev", "POSTGRES_USER=cinexplorer_user", "POSTGRES_PASSWORD=cinexplorer_dev_pass",
@@ -560,17 +560,17 @@ async function writeStackFiles(folder, { project, port, owner, engine, env }) {
         "-keyout", join(folder, "key.pem"), "-out", join(folder, "cert.pem"),
         "-config", "infrastructure/dev-certs/localhost.cnf", "-extensions", "req_ext", "-subj", "/CN=localhost"], { env });
     if (certs.status !== 0) throw new NotRun(`openssl couldn't make the stack's certificate: ${lastLine(certs.output)}`);
-    // Containers may run as other users than the caller, so everything here is readable to them.
+    // containers may run as other users than the caller, so everything here is readable to them
     for (const file of ["key.pem", "cert.pem", "compose.env", "backend.env"]) chmodSync(join(folder, file), 0o644);
     chmodSync(folder, 0o755);
 }
 
 // podman's name service can stop answering inside a stack when a container joins it, and stays down until the stack is
-// removed. The backend's database client then fails with this, in a step's own output or, when the backend's health
-// check fails, only in its log. A fresh stack is one more try, not a fix.
+// removed. the backend's database client then fails with this, in a step's own output or, when the backend's health
+// check fails, only in its log. a fresh stack is one more try, not a fix.
 const NAMES_LOST = "failed to resolve host 'dev-db': [Errno -3] Try again";
 
-// Returns the last step run, and whether it was bringing the stack up.
+// returns the last step run, and whether it was bringing the stack up
 async function setupSteps(mode, compose, port, env) {
     const profile = mode === "e2e" ? ["--profile", "browser"] : [];
     const up = await run("docker", [...compose, ...profile, "up", "-d", "--build", "--wait", "--quiet-pull",
@@ -585,7 +585,7 @@ async function setupSteps(mode, compose, port, env) {
         "--retry", "45", "--retry-all-errors", "--retry-delay", "2", `https://localhost:${port}/`], { env }) };
 }
 
-// Brings the stack up and, for the specs, migrates and seeds it and waits for its site. Returns nothing once the stack
+// brings the stack up and, for the specs, migrates and seeds it and waits for its site. returns nothing once the stack
 // is ready; otherwise the failing step's output, the backend's log, and whether the stack lost its names: the step's
 // own output says so, or bringing the stack up failed and the backend's log says so.
 async function startStack(mode, compose, port, env) {
@@ -605,7 +605,7 @@ async function check(mode, extra) {
     await sweep(env, engine);
     const owner = ownerOf(process.pid);
     const { port, claim } = await claimPort(owner);
-    // The run's current stack. A run that starts over replaces it with a fresh one on the same port.
+    // the run's current stack. a run that starts over replaces it with a fresh one on the same port.
     let project;
     let folder;
     let compose;
@@ -618,9 +618,9 @@ async function check(mode, extra) {
         console.log(`stack-check: ${mode} in ${project} (${engine})`);
     };
     newStack();
-    // On cancel: stop this run's own processes, each with everything under it (podman's compose command runs Compose as
+    // on cancel: stop this run's own processes, each with everything under it (podman's compose command runs Compose as
     // its own child, which would otherwise stay connected and keep a build going). Node can know a child has exited
-    // before its pipes close, so use its child handle and look for descendants only under live children. Take the
+    // before its pipes close, so use its child handle and look for descendants only under live children. take the
     // current stack down in a detached process so this one exits at once.
     const onSignal = (signal) => {
         const roots = [...children].filter((child) => child.exitCode === null && child.signalCode === null)
@@ -631,7 +631,7 @@ async function check(mode, extra) {
             try {
                 process.kill(pid, "SIGTERM");
             } catch {
-                // Ended meanwhile
+                // ended meanwhile
             }
         }
         spawn(process.execPath, [SCRIPT, "--tear-down", project, "--engine", engine], { detached: true, stdio: "ignore", env })
@@ -650,14 +650,14 @@ async function check(mode, extra) {
             browser: browser && BROWSERS[browser], browserRoot: () => browserRoot,
         });
         let failed = await startStack(mode, compose, port, env);
-        // Only once, and never after the check has started: its own failures are its result.
+        // only once, and never after the check has started: its own failures are its result
         if (failed?.namesLost) {
             console.log(`stack-check: ${project} lost its containers' names (failed to resolve host 'dev-db'); starting over in a fresh stack once it's removed`);
-            // On a problem the run's folder stays, so a cancel during the final teardown still leaves the run for the next
-            // check to retry.
+            // on a problem the run's folder stays, so a cancel during the final teardown still leaves the run for the next
+            // check to retry
             const problems = await tearDown(project, env, engine, { owner, keepFolderOnProblem: true });
             report(project, problems, `stack-check: removed ${project}`);
-            // What's left of it could still hold the port: fail as before, and the final teardown tries again.
+            // what's left of it could still hold the port: fail as before, and the final teardown tries again
             if (!problems.length) {
                 newStack();
                 await writeStackFiles(folder, { project, port, owner, engine, env });
@@ -675,7 +675,7 @@ async function check(mode, extra) {
                 cwd: "frontend",
                 env: {
                     ...env, E2E_BASE_URL: `https://localhost:${port}`, E2E_TARGET: "local",
-                    // Specs that reach into the stack themselves, such as the tracking fixtures, find it through these.
+                    // specs that reach into the stack themselves, such as the tracking fixtures, find it through these
                     COMPOSE_FILE: FILES.join(":"), COMPOSE_PROJECT_NAME: project, COMPOSE_ENV_FILES: join(folder, "compose.env"),
                 },
                 inherit: true,
@@ -700,7 +700,7 @@ async function main(args) {
             return USAGE;
         }
         useSharedFolder();
-        // A cancelled run passes its engine; otherwise the client says which it is
+        // a cancelled run passes its engine; otherwise the client says which it is
         let engine = args[2] === "--engine" ? args[3] : undefined;
         const earlierProblems = [];
         if (!engine) {
@@ -712,9 +712,9 @@ async function main(args) {
         try {
             owner = readFileSync(join(RUNS, args[1], "owner"), "utf8").trim();
         } catch {
-            // A run whose folder has gone: only builds whose owner has ended are its
+            // a run whose folder has gone: only builds whose owner has ended are its
         }
-        // The cancelled run's teardown is silent. Its folder lets the next check retry and report the result.
+        // the cancelled run's teardown is silent. its folder lets the next check retry and report the result.
         const problems = await tearDown(args[1], process.env, engine, { owner, always: true, keepFolderOnProblem: true, earlierProblems });
         report(args[1], problems, `stack-check: removed ${args[1]}`);
         return 0;

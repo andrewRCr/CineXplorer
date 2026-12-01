@@ -151,14 +151,14 @@ export function expectClosed() {
   expect(searchField()).not.toHaveAttribute("aria-controls");
 }
 
-export async function expectOpen(titleAndYear = "Alien 1979") {
+export async function expectOpen(rowText = "Alien (1979)") {
   const list = await screen.findByRole("listbox");
   expect(screen.getByRole("search")).toContainElement(list);
   expect(list.id).not.toBe("");
   expect(searchField()).toHaveAttribute("aria-expanded", "true");
   expect(searchField()).toHaveAttribute("aria-controls", list.id);
   await waitFor(() =>
-    expect(suggestionRows(list)[0]).toHaveTextContent(titleAndYear),
+    expect(suggestionRows(list)[0]).toHaveTextContent(rowText),
   );
   return list;
 }

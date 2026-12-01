@@ -177,7 +177,7 @@ it.each([
       await replacement.requested;
       await deliverSuggestions(client, "ali", replacement);
 
-      if (reopens) await expectOpen("Aliens 1986");
+      if (reopens) await expectOpen("Aliens (1986)");
       else expectClosed();
       expect(destination).toHaveFocus();
     } finally {

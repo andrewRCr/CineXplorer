@@ -121,7 +121,7 @@ it.each([
       await next.requested;
       expectHighlight(list);
       next.release();
-      await expectOpen(secondTitle);
+      await expectOpen("Aliens (1986)");
       expectHighlight(list);
       enterAtRest(atChange);
     } finally {
@@ -192,7 +192,7 @@ it.each(["keyboard", "mouse"])(
         });
       expectHighlight(list, firstTitle);
       reordered.release();
-      await expectOpen(secondTitle);
+      await expectOpen("Aliens (1986)");
       expect(suggestionRows(list)[1]).toBe(suggestionRow(list, firstTitle));
       expectHighlight(list, firstTitle);
 
@@ -208,7 +208,7 @@ it.each(["keyboard", "mouse"])(
       void client.invalidateQueries({ queryKey: query.queryKey });
       await returned.requested;
       returned.release();
-      await expectOpen(firstTitle);
+      await expectOpen("Alien (1979)");
       expectHighlight(list);
     } finally {
       first.release();
@@ -240,7 +240,7 @@ it.each(["typing", "leaving the list"])(
         await next.requested;
         expectHighlight(list);
         next.release();
-        await expectOpen(secondTitle);
+        await expectOpen("Aliens (1986)");
       } else {
         fireEvent.pointerOut(row, {
           pointerType: "mouse",

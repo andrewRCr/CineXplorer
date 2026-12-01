@@ -60,7 +60,7 @@ it.each([
       });
       expect(option).toBeVisible();
       expect(within(option).getByText(movie.title)).toBeVisible();
-      expect(within(option).getByText(String(movie.year))).toBeVisible();
+      expect(within(option).getByText(`(${movie.year})`)).toBeVisible();
       const poster = within(option).getByRole("presentation");
       expect(poster).toBeVisible();
       expect(poster).toHaveAttribute(

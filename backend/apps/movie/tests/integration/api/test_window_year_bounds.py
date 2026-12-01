@@ -1,4 +1,4 @@
-"""Curated release windows ignore year bounds derived from caller dates."""
+"""curated release windows ignore year bounds derived from caller dates"""
 
 from __future__ import annotations
 

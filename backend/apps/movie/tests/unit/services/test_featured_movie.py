@@ -1,4 +1,4 @@
-"""The featured lookup selects one film and preserves lookup failures."""
+"""the featured lookup selects one film and preserves lookup failures"""
 
 from collections.abc import Sequence
 

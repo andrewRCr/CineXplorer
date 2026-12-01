@@ -1,4 +1,4 @@
-"""Nightly refresh keeps cards fresh without discarding failed rows."""
+"""nightly refresh keeps cards fresh without discarding failed rows"""
 
 from datetime import timedelta
 from io import StringIO

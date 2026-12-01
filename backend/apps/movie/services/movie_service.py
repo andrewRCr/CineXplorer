@@ -50,21 +50,21 @@ from .tmdb_api_boundary.response_factories import (
     movie_card_fields,
 )
 
-# Use TMDB-specific logger for better log organization
+# use TMDB-specific logger for better log organization
 logger = logging.getLogger("cinexplorer.tmdb")
 
 
 class MovieService(BaseTMDBService):
-    """Movie service with dependency injection for TMDB integration.
+    """movie service with dependency injection for TMDB integration.
 
-    This service encapsulates all TMDB API interactions with constructor-based
+    this service encapsulates all TMDB API interactions with constructor-based
     dependency injection, enabling testability and maintaining separation of
-    concerns. All business logic for movie discovery, search, and retrieval
+    concerns. all business logic for movie discovery, search, and retrieval
     is centralized in this service layer.
 
-    Inherits from BaseTMDBService for common DI pattern and logging.
+    inherits from BaseTMDBService for common DI pattern and logging.
 
-    Usage:
+    usage:
         # Production usage (default client)
         service = MovieService()
         movies = service.search_movies("inception")
@@ -86,7 +86,7 @@ class MovieService(BaseTMDBService):
         self._featured_films = featured_films
 
     def get_featured_movie(self, film: int | None = None) -> FeaturedMovieSchema:
-        """Read the homepage film and director names in one TMDB request."""
+        """read the homepage film and director names in one TMDB request"""
         selected = (
             next(
                 (entry for entry in self._featured_films if entry.tmdb_id == film),
@@ -116,7 +116,7 @@ class MovieService(BaseTMDBService):
             raise UpstreamError("Invalid movie data from external API") from error
 
     # ========================================================================
-    # Core Discovery Methods
+    # core discovery methods
     # ========================================================================
 
     def discover_movies(
@@ -125,57 +125,57 @@ class MovieService(BaseTMDBService):
         params: BrowseServiceParams | None = None,
         dedup_tracker: DeduplicationTracker | None = None,
     ) -> MovieListResponseSchema:
-        """Core TMDB discover wrapper with full filtering capabilities.
+        """core TMDB discover wrapper with full filtering capabilities.
 
-        This is the foundational discovery method that other service methods build upon.
-        Date-constrained methods (get_now_playing_movies, get_upcoming_movies) call this
+        this is the foundational discovery method that other service methods build upon.
+        date-constrained methods (get_now_playing_movies, get_upcoming_movies) call this
         method internally with preset filters to create curated endpoints.
 
-        Architecture:
-            - Service layer handles all business logic (presets, filter merging)
+        architecture:
+            - service layer handles all business logic (presets, filter merging)
             - API layer is thin (HTTP concerns only, delegates to service methods)
-            - This method is the internal workhorse for all discovery operations
+            - this method is the internal workhorse for all discovery operations.
 
         Args:
-            page: Page number for pagination
+            page: page number for pagination
             params: BrowseServiceParams model containing:
-                Backend filtering (second-pass data hygiene):
-                - year_min/year_max: Release year range (inclusive)
-                - rating_min/rating_max: Rating range (inclusive)
-                - tmdb_page_start: Starting TMDB page for smart buffer continuation
-                - min_vote_count: Minimum vote count filter (None to disable)
+                backend filtering (second-pass data hygiene):
+                - year_min/year_max: release year range (inclusive)
+                - rating_min/rating_max: rating range (inclusive)
+                - tmdb_page_start: starting TMDB page for smart buffer continuation
+                - min_vote_count: minimum vote count filter (None to disable)
 
                 TMDB API filters:
-                - sort_by: Sort order (popularity.desc, release_date.desc, etc.)
-                - genres: Comma-separated genre IDs
-                - year: Release year
-                - vote_average_gte/lte: Rating range
-                - keywords: Comma-separated keyword IDs
-                - people: Comma-separated person IDs
-                - release_date_gte/lte: Release date range
-                - with_release_type: Release type (2|3 for theatrical)
-                - certification: Certification rating
-            dedup_tracker: Optional tracker for cross-page deduplication
+                - sort_by: sort order (popularity.desc, release_date.desc, etc.)
+                - genres: comma-separated genre IDs
+                - year: release year
+                - vote_average_gte/lte: rating range
+                - keywords: comma-separated keyword IDs
+                - people: comma-separated person IDs
+                - release_date_gte/lte: release date range
+                - with_release_type: release type (2|3 for theatrical)
+                - certification: certification rating
+            dedup_tracker: optional tracker for cross-page deduplication
 
         Returns:
             MovieListResponseSchema with discovered movies, including
             next_tmdb_page_start metadata for pagination continuation
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
 
         Note:
-            Newest-first without an explicit year or date constraint defaults to
-            films released through today in UTC. Caller-owned params are preserved.
-            Runtime filtering is disabled due to TMDB API limitations.
-            Year and rating filters use two-pass architecture: TMDB API (primary)
+            newest-first without an explicit year or date constraint defaults to
+            films released through today in UTC. caller-owned params are preserved.
+            runtime filtering is disabled due to TMDB API limitations.
+            year and rating filters use two-pass architecture: TMDB API (primary)
             + backend filtering (catches data quality issues).
         """
-        # Use empty params if none provided
+        # use empty params if none provided
         if params is None:
             params = BrowseServiceParams()
 
-        # Unfiltered newest-first discovery shows released films, including today.
+        # unfiltered newest-first discovery shows released films, including today
         if (
             params.sort_by in ("release_date.desc", "primary_release_date.desc")
             and params.year is None
@@ -188,7 +188,7 @@ class MovieService(BaseTMDBService):
                 update={"release_date_lte": datetime.now(tz=UTC).date().isoformat()}
             )
 
-        # Extract backend filtering params (used for TMDB API first-pass and logging)
+        # extract backend filtering params (used for TMDB API first-pass and logging)
         year_min = params.year_min
         year_max = params.year_max
         rating_min = params.rating_min
@@ -200,21 +200,21 @@ class MovieService(BaseTMDBService):
             f"rating_min={rating_min}, rating_max={rating_max}, params={params}"
         )
 
-        # Build TMDB API parameters using filtering module
-        # Pass min_vote_count to ensure TMDB first-pass filtering matches backend filter
+        # build TMDB API parameters using filtering module
+        # pass min_vote_count to ensure TMDB first-pass filtering matches backend filter
         tmdb_filters = params.get_tmdb_params()
         api_params = build_tmdb_params(
             page, rating_min, rating_max, min_vote_count, **tmdb_filters
         )
 
-        # Log TMDB params at DEBUG level for diagnostics
+        # log TMDB params at DEBUG level for diagnostics
         logger.debug(
             f"TMDB discover params: rating_min={rating_min}, "
             f"rating_max={rating_max}, full_params={api_params}"
         )
 
         def fetch_discover_page(page_num: int) -> TMDBPaginatedMovieResponse:
-            """Fetch a specific discover page with current filters."""
+            """fetch a specific discover page with current filters"""
             page_params = api_params.copy()
             page_params["page"] = page_num
             page_response = self._tmdb_client.get(
@@ -235,55 +235,55 @@ class MovieService(BaseTMDBService):
         params: BrowseServiceParams | None = None,
         dedup_tracker: DeduplicationTracker | None = None,
     ) -> MovieListResponseSchema:
-        """Retrieves movies currently playing in theaters with filtering.
+        """retrieves movies currently playing in theaters with filtering.
 
-        This is a thin wrapper around discover_movies() with protected date range
-        and release type presets. The date range covers the "theater planning window"
+        this is a thin wrapper around discover_movies() with protected date range
+        and release type presets. the date range covers the "theater planning window"
         (today - 30 days to today + 5 days) to include both current releases and
         upcoming weekend movies.
 
-        Protected parameters (enforced by preset, cannot be overridden):
-        - Date range: today - 30 days to today + 5 days (35-day window)
-        - Release type: 2|3 (theatrical releases only)
-        - Year/primary_release_year: Redundant with date range (prevented)
+        protected parameters (enforced by preset, cannot be overridden):
+        - date range: today - 30 days to today + 5 days (35-day window)
+        - release type: 2|3 (theatrical releases only)
+        - year/primary_release_year: redundant with date range (prevented)
 
-        Users can apply additional filters:
-        - Genres: Filter by genre IDs
-        - Ratings (vote_average_gte/lte): Filter by rating range
-        - Keywords: Filter by keyword IDs
-        - People: Filter by cast/crew
-        - Sort (sort_by): Change sort order (default: popularity.desc)
+        users can apply additional filters:
+        - genres: filter by genre IDs
+        - ratings (vote_average_gte/lte): filter by rating range
+        - keywords: filter by keyword IDs
+        - people: filter by cast/crew
+        - sort (sort_by): change sort order (default: popularity.desc).
 
         Args:
-            page: Page number for pagination
+            page: page number for pagination
             params: BrowseServiceParams model with user-provided filters
-            dedup_tracker: Optional tracker for cross-page deduplication
+            dedup_tracker: optional tracker for cross-page deduplication
 
         Returns:
             MovieListResponseSchema with now playing movies
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
 
         Note:
-            Business logic (preset building, filter merging) handled in Service layer.
+            business logic (preset building, filter merging) handled in Service layer.
             API layer is thin - only extracts parameters and delegates to this method.
         """
         if params is None:
             params = BrowseServiceParams()
 
-        # Build date range preset (today - 30 days to today + 5 days)
+        # build date range preset (today - 30 days to today + 5 days)
         preset = self._build_date_constrained_preset(-30, 5)
 
-        # Merge user filters with preset (protected keys override user values)
+        # merge user filters with preset (protected keys override user values)
         user_filters = params.model_dump(exclude_none=True)
         merged_filters = merge_with_preset(user_filters, preset, NOW_PLAYING_PROTECTED_KEYS)
 
-        # Apply vote count policy (now-playing bypasses threshold - new releases have low votes)
+        # apply vote count policy (now-playing bypasses threshold - new releases have low votes)
         merged_filters["min_vote_count"] = VoteCountPolicy.get_threshold(endpoint="now_playing")
         merged_params = BrowseServiceParams.model_validate(merged_filters)
 
-        # Call discover endpoint with merged filters (thin wrapper pattern)
+        # call discover endpoint with merged filters (thin wrapper pattern)
         return self.discover_movies(page=page, params=merged_params, dedup_tracker=dedup_tracker)
 
     def get_upcoming_movies(
@@ -292,62 +292,62 @@ class MovieService(BaseTMDBService):
         params: BrowseServiceParams | None = None,
         dedup_tracker: DeduplicationTracker | None = None,
     ) -> MovieListResponseSchema:
-        """Retrieves upcoming movies releasing soon in theaters with filtering.
+        """retrieves upcoming movies releasing soon in theaters with filtering.
 
-        This is a thin wrapper around discover_movies() with protected date range
-        and release type presets. The date range covers the "upcoming planning window"
+        this is a thin wrapper around discover_movies() with protected date range
+        and release type presets. the date range covers the "upcoming planning window"
         (today + 5 days to today + 65 days) to show movies releasing soon in theaters.
-        Starts 5 days in the future to avoid overlap with Now Playing endpoint.
+        starts 5 days in the future to avoid overlap with Now Playing endpoint.
 
-        Protected parameters (enforced by preset, cannot be overridden):
-        - Date range: today + 5 days to today + 65 days (60-day window)
-        - Release type: 2|3 (theatrical releases only)
-        - Year/primary_release_year: Redundant with date range (prevented)
+        protected parameters (enforced by preset, cannot be overridden):
+        - date range: today + 5 days to today + 65 days (60-day window)
+        - release type: 2|3 (theatrical releases only)
+        - year/primary_release_year: redundant with date range (prevented)
 
-        Users can apply additional filters:
-        - Genres: Filter by genre IDs
-        - Ratings (vote_average_gte/lte): Filter by rating range
-        - Keywords: Filter by keyword IDs
-        - People: Filter by cast/crew
-        - Sort (sort_by): Change sort order (default: popularity.desc)
+        users can apply additional filters:
+        - genres: filter by genre IDs
+        - ratings (vote_average_gte/lte): filter by rating range
+        - keywords: filter by keyword IDs
+        - people: filter by cast/crew
+        - sort (sort_by): change sort order (default: popularity.desc).
 
         Args:
-            page: Page number for pagination
+            page: page number for pagination
             params: BrowseServiceParams model with user-provided filters
-            dedup_tracker: Optional tracker for cross-page deduplication
+            dedup_tracker: optional tracker for cross-page deduplication
 
         Returns:
             MovieListResponseSchema with upcoming movies
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
 
         Note:
-            Business logic (preset building, filter merging) handled in Service layer.
+            business logic (preset building, filter merging) handled in Service layer.
             API layer is thin - only extracts parameters and delegates to this method.
 
-            Region parameter intentionally omitted - incompatible with primary_release_date
+            region parameter intentionally omitted - incompatible with primary_release_date
             filters per TMDB API research (see research-tmdb-api-date-filtering.md).
         """
         if params is None:
             params = BrowseServiceParams()
 
-        # Build date range preset (today + 5 days to today + 65 days)
+        # build date range preset (today + 5 days to today + 65 days)
         preset = self._build_date_constrained_preset(5, 65)
 
-        # Merge user filters with preset (protected keys override user values)
+        # merge user filters with preset (protected keys override user values)
         user_filters = params.model_dump(exclude_none=True)
         merged_filters = merge_with_preset(user_filters, preset, UPCOMING_PROTECTED_KEYS)
 
-        # Apply vote count policy (upcoming bypasses threshold - unreleased movies have 0 votes)
+        # apply vote count policy (upcoming bypasses threshold - unreleased movies have 0 votes)
         merged_filters["min_vote_count"] = VoteCountPolicy.get_threshold(endpoint="upcoming")
         merged_params = BrowseServiceParams.model_validate(merged_filters)
 
-        # Call discover endpoint with merged filters (thin wrapper pattern)
+        # call discover endpoint with merged filters (thin wrapper pattern)
         return self.discover_movies(page=page, params=merged_params, dedup_tracker=dedup_tracker)
 
     # ========================================================================
-    # Search Methods
+    # search methods
     # ========================================================================
 
     def search_movies(
@@ -356,26 +356,26 @@ class MovieService(BaseTMDBService):
         params: SearchServiceParams | None = None,
         dedup_tracker: DeduplicationTracker | None = None,
     ) -> MovieListResponseSchema:
-        """Searches for movies by query string using TMDB.
+        """searches for movies by query string using TMDB
 
         Args:
-            page: Page number for pagination
+            page: page number for pagination
             params: SearchServiceParams model containing:
-                - query: Search query string (required)
-                - year_min/year_max: Release year range (backend filtered)
-                - rating_min/rating_max: Rating range (backend filtered)
-            dedup_tracker: Optional tracker for cross-page deduplication
+                - query: search query string (required)
+                - year_min/year_max: release year range (backend filtered)
+                - rating_min/rating_max: rating range (backend filtered)
+            dedup_tracker: optional tracker for cross-page deduplication
 
         Returns:
             MovieListResponseSchema with filtered search results
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
 
         Note:
-            Year and rating filters use two-pass architecture: TMDB API (primary)
+            year and rating filters use two-pass architecture: TMDB API (primary)
             + backend filtering (catches data quality issues).
-            Non-visual content (soundtracks, scores, etc.) is filtered out.
+            non-visual content (soundtracks, scores, etc.) is filtered out.
         """
         if params is None or not params.query or len(params.query.strip()) < 2:
             return MovieListResponseSchema(
@@ -386,8 +386,8 @@ class MovieService(BaseTMDBService):
             )
 
         def fetch_search_page(page_num: int) -> TMDBPaginatedMovieResponse:
-            """Fetch a specific search page with current query."""
-            # Omit region so search and detail use the same primary release date.
+            """fetch a specific search page with current query"""
+            # omit region so search and detail use the same primary release date
             page_response = self._tmdb_client.search_movies(
                 query=params.query,
                 page=page_num,
@@ -405,11 +405,11 @@ class MovieService(BaseTMDBService):
         )
 
     # ========================================================================
-    # Movie Detail Methods
+    # movie detail methods
     # ========================================================================
 
     def get_movie_by_id(self, tmdb_id: int) -> MovieDetailSchema:
-        """Retrieves movie details and credits from TMDB by movie ID.
+        """retrieves movie details and credits from TMDB by movie ID
 
         Args:
             tmdb_id: TMDB movie ID
@@ -418,10 +418,10 @@ class MovieService(BaseTMDBService):
             MovieDetailSchema instance with validated movie data
 
         Raises:
-            NotFoundError, InvalidInputError or UpstreamError: Lookup or external data failed
+            NotFoundError, InvalidInputError or UpstreamError: lookup or external data failed
         """
-        # Use injected TMDB client for movie details
-        # Include release_dates for US certification extraction
+        # use injected TMDB client for movie details
+        # include release_dates for US certification extraction
         info_response = self._tmdb_client.get_movie_details(
             tmdb_id, append_to_response="release_dates"
         )
@@ -434,7 +434,7 @@ class MovieService(BaseTMDBService):
                 error_stage="fetching_movie_info",
             )
 
-        # Use injected TMDB client for credits
+        # use injected TMDB client for credits
         credits_response = self._tmdb_client.get(f"movie/{tmdb_id}/credits")
         if not credits_response.is_success():
             handle_tmdb_api_error(
@@ -448,7 +448,7 @@ class MovieService(BaseTMDBService):
         info_result = info_response.get_json_data()
         credits_result = credits_response.get_json_data()
 
-        # Type guard: ensure we have valid dictionaries
+        # type guard: ensure we have valid dictionaries
         if not info_result or not credits_result:
             logger.error(
                 "Failed to get valid response data from TMDB",
@@ -474,28 +474,28 @@ class MovieService(BaseTMDBService):
         return detail
 
     # ========================================================================
-    # Resource Methods
+    # resource methods
     # ========================================================================
 
     def get_movie_genres(self) -> list[GenreSchema]:
-        """Retrieves the list of movie genres from TMDB.
+        """retrieves the list of movie genres from TMDB
 
         Returns:
-            List of GenreSchema instances
+            list of GenreSchema instances
 
         Raises:
-            HttpError: If API error or data processing fails
+            HttpError: if API error or data processing fails
         """
         response = self._tmdb_client.get("genre/movie/list")
 
-        # Use type-safe validator
+        # use type-safe validator
         tmdb_response = validate_tmdb_response(response, TMDBGenreListResponse)
         result = tmdb_response.model_dump()
 
         return create_genre_list_from_tmdb(result)
 
     # ========================================================================
-    # Private Helper Methods
+    # private helper methods
     # ========================================================================
 
     def _build_date_constrained_preset(
@@ -503,16 +503,16 @@ class MovieService(BaseTMDBService):
         start_days_offset: int,
         end_days_offset: int,
     ) -> TMDBParams:
-        """Build date range preset for time-constrained endpoints.
+        """build date range preset for time-constrained endpoints.
 
-        Creates a preset dictionary with date range and release type filters
+        creates a preset dictionary with date range and release type filters
         for endpoints like now-playing and upcoming that enforce specific
         time windows.
 
         Args:
-            start_days_offset: Days to offset from today for start date
+            start_days_offset: days to offset from today for start date
                 (negative for past, positive for future)
-            end_days_offset: Days to offset from today for end date
+            end_days_offset: days to offset from today for end date
                 (negative for past, positive for future)
 
         Returns:
@@ -532,5 +532,5 @@ class MovieService(BaseTMDBService):
         return {
             "release_date_gte": start_date,
             "release_date_lte": end_date,
-            "with_release_type": "2|3",  # Theatrical releases only
+            "with_release_type": "2|3",  # theatrical releases only
         }

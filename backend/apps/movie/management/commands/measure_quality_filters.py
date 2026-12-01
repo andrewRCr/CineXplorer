@@ -1,11 +1,11 @@
-"""Measure how much of TMDB's results each data quality stage removes, as a Markdown table.
+"""measure how much of TMDB's results each data quality stage removes, as a Markdown table.
 
-Runs a fixed sample of browses against TMDB through the movie service, pausing between calls. The
-blacklist stage counts what the database's blacklist holds, so sync it first. With the vote floor
+runs a fixed sample of browses against TMDB through the movie service, pausing between calls. the
+blacklist stage counts what the database's blacklist holds, so sync it first. with the vote floor
 off, the browses that send TMDB a vote-count floor run without it, and the table counts what the
 floor keeps out.
 
-Usage:
+usage:
     python manage.py measure_quality_filters
     python manage.py measure_quality_filters --requests 3 --output quality.md
     python manage.py measure_quality_filters --query-vote-floor off
@@ -37,12 +37,12 @@ from apps.movie.services.movie_service import MovieService
 
 
 class Command(BaseCommand):
-    """Measure the sample and print or write the table."""
+    """measure the sample and print or write the table"""
 
     help = "Measure how much of TMDB's results each data quality stage removes"
 
     def add_arguments(self, parser: ArgumentParser) -> None:
-        """Add command-line arguments."""
+        """add command-line arguments"""
         parser.add_argument(
             "--requests",
             type=int,
@@ -67,7 +67,7 @@ class Command(BaseCommand):
         parser.add_argument("--output", help="Write the table to this file instead of printing it")
 
     def handle(self, *args: object, **options: object) -> None:
-        """Measure every browse in the sample, then render the table once."""
+        """measure every browse in the sample, then render the table once"""
         if settings.ENVIRONMENT != "development":
             raise CommandError("measure_quality_filters runs only in development.")
 

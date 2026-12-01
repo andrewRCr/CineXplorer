@@ -1,21 +1,21 @@
-"""Data quality filtering for TMDB API responses.
+"""data quality filtering for TMDB API responses.
 
-This package provides second-pass filtering applied to TMDB responses.
+this package provides second-pass filtering applied to TMDB responses.
 
-Architecture:
-    policy.py - Defines "what" and "why" (rules, thresholds, rationale)
-    filters.py - Implements "how" (list filtering operations)
+architecture:
+    policy.py - defines "what" and "why" (rules, thresholds, rationale)
+    filters.py - implements "how" (list filtering operations)
 
-Policy Classes:
-    VoteCountPolicy - When to apply/bypass vote count thresholds
-    CompletenessPolicy - What constitutes complete movie data for display
+policy classes:
+    VoteCountPolicy - when to apply/bypass vote count thresholds
+    CompletenessPolicy - what constitutes complete movie data for display
 
-Constants:
-    VOTE_COUNT_THRESHOLD - Default minimum votes (10)
-    EARLIEST_VALID_RELEASE_YEAR - Historical validation cutoff (1888)
-    OVERVIEW_PLACEHOLDER_PATTERNS - Known TMDB placeholder text
+constants:
+    VOTE_COUNT_THRESHOLD - default minimum votes (10)
+    EARLIEST_VALID_RELEASE_YEAR - historical validation cutoff (1888)
+    OVERVIEW_PLACEHOLDER_PATTERNS - known TMDB placeholder text
 
-Import directly from submodules:
+import directly from submodules:
     from apps.movie.services.data_quality.filters import apply_data_quality_filters
     from apps.movie.services.data_quality.policy import VoteCountPolicy, CompletenessPolicy
 """

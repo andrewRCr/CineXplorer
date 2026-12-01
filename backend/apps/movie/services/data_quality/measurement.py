@@ -1,12 +1,12 @@
-"""Measure how much of TMDB's results each data quality stage removes.
+"""measure how much of TMDB's results each data quality stage removes.
 
-A fixed sample of browses runs through the movie service as the app requests them: each follows
+a fixed sample of browses runs through the movie service as the app requests them: each follows
 the next-page cursor with its own session tracker, so top-ups and session repeats happen as they
-do for a visitor. Every TMDB page the service reads goes through the quality stages in pipeline
-order, counting the titles each stage removes. Each request is reconciled with what the service
+do for a visitor. every TMDB page the service reads goes through the quality stages in pipeline
+order, counting the titles each stage removes. each request is reconciled with what the service
 returned, so the counts describe the pipeline as it runs.
 
-A run can leave the vote-count floor off TMDB's query, so that the backend's vote stage, which
+a run can leave the vote-count floor off TMDB's query, so that the backend's vote stage, which
 applies the same floor, counts what the floor keeps out.
 """
 
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 
     from ..movie_service import MovieService
 
-# The quality stages, in the order apply_data_quality_filters runs them
+# the quality stages, in the order apply_data_quality_filters runs them
 STAGES: tuple[str, ...] = (
     "Language script",
     "Blacklist",
@@ -60,7 +60,7 @@ DEFAULT_PAUSE_SECONDS = 0.25
 
 Endpoint = Literal["browse", "now_playing", "upcoming"]
 
-# The app's sort orders, by the labels its sort menu shows
+# the app's sort orders, by the labels its sort menu shows
 SORT_LABELS: dict[str, str] = {
     "popularity.desc": "Most Popular",
     "vote_average.desc": "Highest Rated",
@@ -73,7 +73,7 @@ SORT_ORDERS: tuple[str, ...] = tuple(SORT_LABELS)
 
 @dataclass(frozen=True)
 class SampleBrowse:
-    """One browse in the sample: its table group, endpoint and the filters the app sends.
+    """one browse in the sample: its table group, endpoint and the filters the app sends.
 
     `start_page` is the TMDB page its first request reads, where a visitor's cursor would be after
     scrolling that deep; without it the browse starts at the top.
@@ -123,7 +123,7 @@ def _no_stage_counts() -> dict[str, int]:
 
 @dataclass
 class Tally:
-    """Counts for one or more browses. `read` is every TMDB result on the pages read.
+    """counts for one or more browses. `read` is every TMDB result on the pages read.
 
     `under_floor` counts the results read below their browse's vote floor, whichever stage
     removed them first.
@@ -151,13 +151,13 @@ class Tally:
 
 
 class MeasurementMismatchError(Exception):
-    """The service returned titles the stage counts don't account for."""
+    """the service returned titles the stage counts don't account for"""
 
 
 class RecordingTMDBClient(TMDBApiClient):
     """TMDB client that keeps each discover response and pauses after every call.
 
-    With `query_vote_floor` off, discover queries go out without their vote-count floor, leaving
+    with `query_vote_floor` off, discover queries go out without their vote-count floor, leaving
     the backend's vote stage to apply it alone.
     """
 
@@ -186,7 +186,7 @@ class RecordingTMDBClient(TMDBApiClient):
 
 
 def _to_list_item(movie: TMDBMovieBase) -> MovieListItemSchema:
-    """Convert a TMDB result the way apply_data_quality_filters does."""
+    """convert a TMDB result the way apply_data_quality_filters does"""
     movie_dict = movie.model_dump()
     movie_dict["tmdb_id"] = movie_dict.pop("id")
     if movie_dict.get("release_date") == "":
@@ -197,9 +197,9 @@ def _to_list_item(movie: TMDBMovieBase) -> MovieListItemSchema:
 def count_stage_removals(
     movies: Sequence[TMDBMovieBase], params: BrowseServiceParams
 ) -> tuple[list[int], dict[str, int]]:
-    """Run TMDB's results through the quality stages in order.
+    """run TMDB's results through the quality stages in order.
 
-    Returns the IDs that pass every stage, in order, and how many titles each stage removed. A
+    returns the IDs that pass every stage, in order, and how many titles each stage removed. a
     title counts at the first stage that removes it.
     """
     removed = _no_stage_counts()
@@ -228,19 +228,19 @@ def count_stage_removals(
 
 
 def count_under_floor(movies: Sequence[TMDBMovieBase], floor: int | None) -> int:
-    """Count the titles below a vote floor, judged as the vote stage judges them."""
+    """count the titles below a vote floor, judged as the vote stage judges them"""
     if floor is None:
         return 0
     return sum(1 for movie in movies if movie.vote_count is None or movie.vote_count < floor)
 
 
 def reconcile(returned: Sequence[int], survivors: Iterable[int], shown_before: set[int]) -> int:
-    """Check one request's response against its stage survivors; return how many repeated.
+    """check one request's response against its stage survivors; return how many repeated.
 
-    The service returns every survivor once, in order, except titles shown earlier in the session.
+    the service returns every survivor once, in order, except titles shown earlier in the session.
 
     Raises:
-        MeasurementMismatchError: The response differs from what the stage counts predict.
+        MeasurementMismatchError: the response differs from what the stage counts predict
     """
     expected: list[int] = []
     seen = set(shown_before)
@@ -260,7 +260,7 @@ def reconcile(returned: Sequence[int], survivors: Iterable[int], shown_before: s
 
 
 def _service_params(browse: SampleBrowse, cursor: int | None) -> BrowseServiceParams:
-    """The params the app sends the service for one request of this browse."""
+    """the params the app sends the service for one request of this browse"""
     return transform_to_service_params(
         MovieDiscoverFilterSchema.model_validate(
             {**browse.filters, "page": 1, "tmdb_page_start": cursor}
@@ -269,18 +269,18 @@ def _service_params(browse: SampleBrowse, cursor: int | None) -> BrowseServicePa
 
 
 def stage_params(browse: SampleBrowse) -> BrowseServiceParams:
-    """The params the quality stages use for this browse, including its vote floor."""
+    """the params the quality stages use for this browse, including its vote floor"""
     params = _service_params(browse, browse.start_page)
     if browse.endpoint == "browse":
         return params
-    # These endpoints set their own vote floor before filtering
+    # these endpoints set their own vote floor before filtering
     return params.model_copy(
         update={"min_vote_count": VoteCountPolicy.get_threshold(endpoint=browse.endpoint)}
     )
 
 
 def browses_with_floor(sample: Sequence[SampleBrowse]) -> tuple[SampleBrowse, ...]:
-    """The browses that send TMDB a vote floor, which a run with the floor left off measures."""
+    """the browses that send TMDB a vote floor, which a run with the floor left off measures"""
     return tuple(browse for browse in sample if stage_params(browse).min_vote_count is not None)
 
 
@@ -290,7 +290,7 @@ def _request(
     cursor: int | None,
     tracker: DeduplicationTracker,
 ) -> MovieListResponseSchema:
-    """Make one request as the app does."""
+    """make one request as the app does"""
     params = _service_params(browse, cursor)
     if browse.endpoint == "browse":
         return service.discover_movies(page=1, params=params, dedup_tracker=tracker)
@@ -303,7 +303,7 @@ def _request(
 
 
 class _MeasurementTracker(DeduplicationTracker):
-    """Remove a temporary browse's state using the service's effective filters."""
+    """remove a temporary browse's state using the service's effective filters"""
 
     def __init__(self) -> None:
         super().__init__(session_id=f"quality-measurement-{uuid.uuid4().hex}")
@@ -315,7 +315,7 @@ class _MeasurementTracker(DeduplicationTracker):
         super().add_returned_ids(params, ids)
 
     def clear_recorded_sessions(self) -> None:
-        """Clear each filter combination used, including across a date-window change."""
+        """clear each filter combination used, including across a date-window change"""
         for params in self._recorded_params:
             self.clear_session(params)
 
@@ -326,7 +326,7 @@ def measure_browse(
     browse: SampleBrowse,
     requests: int = DEFAULT_REQUESTS,
 ) -> Tally:
-    """Follow one browse's cursor for up to `requests` requests and count each stage's removals.
+    """follow one browse's cursor for up to `requests` requests and count each stage's removals.
 
     `service` must make its TMDB calls through `client`.
     """
@@ -373,7 +373,7 @@ def measure_sample(
     sample: Sequence[SampleBrowse] = SAMPLE,
     requests: int = DEFAULT_REQUESTS,
 ) -> dict[str, Tally]:
-    """Measure every browse in the sample; return the tallies by group, in sample order."""
+    """measure every browse in the sample; return the tallies by group, in sample order"""
     tallies: dict[str, Tally] = {}
     for browse in sample:
         tallies.setdefault(browse.group, Tally()).add(
@@ -387,7 +387,7 @@ def _share(count: int, read: int) -> str:
 
 
 def _join(items: Sequence[str]) -> str:
-    """Join as prose: "A", "A and B", "A, B and C"."""
+    """join as prose: "A", "A and B", "A, B and C"."""
     if len(items) < 2:
         return "".join(items)
     return f"{', '.join(items[:-1])} and {items[-1]}"
@@ -405,7 +405,7 @@ def _by_group(sample: Sequence[SampleBrowse]) -> dict[str, list[SampleBrowse]]:
 
 
 def _describe_rows(groups: Mapping[str, Sequence[SampleBrowse]]) -> str:
-    """Say which rows combine several browses, and which sort orders they run."""
+    """say which rows combine several browses, and which sort orders they run"""
     combined = {group: browses for group, browses in groups.items() if len(browses) > 1}
     if not combined:
         return "Each row is one browse."
@@ -430,7 +430,7 @@ def _describe_rows(groups: Mapping[str, Sequence[SampleBrowse]]) -> str:
 
 
 def _stage_notes(groups: Mapping[str, Sequence[SampleBrowse]]) -> list[str]:
-    """Name the rows where the conditional stages act, from each browse's own params."""
+    """name the rows where the conditional stages act, from each browse's own params"""
     params = {
         group: [stage_params(browse) for browse in browses] for group, browses in groups.items()
     }
@@ -499,9 +499,9 @@ def render_table(
     sample: Sequence[SampleBrowse],
     query_vote_floor: bool = True,
 ) -> str:
-    """Render the tallies as a dated Markdown table that states what `sample` covers.
+    """render the tallies as a dated Markdown table that states what `sample` covers.
 
-    With `query_vote_floor` off, the table counts what the vote floor keeps out.
+    with `query_vote_floor` off, the table counts what the vote floor keeps out.
     """
     total = Tally()
     for tally in tallies.values():

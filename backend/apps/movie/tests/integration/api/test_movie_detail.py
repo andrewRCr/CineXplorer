@@ -1,6 +1,6 @@
-"""Integration tests for movie detail endpoint.
+"""integration tests for movie detail endpoint.
 
-Tests the /api/movies/{tmdb_id} endpoint which returns detailed movie information
+tests the /api/movies/{tmdb_id} endpoint which returns detailed movie information
 including user-specific data when authenticated.
 """
 
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.django_db
 
 
 def movie_detail_url(tmdb_id: int) -> str:
-    """Return the detail URL for a movie by TMDB ID."""
+    """return the detail URL for a movie by TMDB ID"""
     return f"/api/movies/{tmdb_id}"
 
 
@@ -33,7 +33,7 @@ def create_movie_stub(
     poster_path: str | None = "/default.jpg",
     release_date: str | None = "2025-01-01",
 ) -> Movie:
-    """Create and return a new Movie stub object for testing."""
+    """create and return a new Movie stub object for testing"""
     return Movie.objects.create(
         tmdb_id=tmdb_id,
         title=title,
@@ -50,8 +50,8 @@ def test_get_movie_detail_authenticated(
     api_client: Client,
     user: User,
 ) -> None:
-    """Test retrieving movie details with user_movie_data for an authenticated user."""
-    # Arrange: Create the local movie stub and user data
+    """test retrieving movie details with user_movie_data for an authenticated user"""
+    # arrange: create the local movie stub and user data
     movie_stub = create_movie_stub(78, title="Blade Runner")
     record = create_user_movie_data(
         user=user,
@@ -68,7 +68,7 @@ def test_get_movie_detail_authenticated(
         record=record, watched_on=date(2020, 1, 2), made_on=date(2020, 1, 3)
     )
     UserMovieEntry.objects.create(record=record, review="Undated", made_on=date(2020, 1, 3))
-    # Arrange: Mock the TMDB client API responses for movie info and credits
+    # arrange: mock the TMDB client API responses for movie info and credits
     mock_info_response = create_mock_movie_detail_response(
         tmdb_id=78,
         title="Blade Runner",
@@ -84,24 +84,24 @@ def test_get_movie_detail_authenticated(
         data={"crew": [], "cast": []},
     )
 
-    # Set up the mock returns for each TMDB client method
+    # set up the mock returns for each TMDB client method
     mock_get_movie_details.return_value = mock_info_response
     mock_tmdb_get.return_value = mock_credits_response
 
-    # Act
+    # act
     api_client.force_login(cast(AbstractBaseUser, user))
     url = movie_detail_url(movie_stub.tmdb_id)
     res = api_client.get(url)
 
-    # Assert
+    # assert
     assert res.status_code == HTTPStatus.OK
     data = res.json()
     assert data["tmdb_id"] == movie_stub.tmdb_id
     assert "title" in data
     assert "user_movie_data" in data
     user_data = data["user_movie_data"]
-    # User integration now implemented (Task 7 - OAuth headless migration)
-    # Movie detail endpoint enriches response with user-specific data
+    # user integration now implemented (Task 7 - OAuth headless migration).
+    # movie detail endpoint enriches response with user-specific data.
     assert user_data is not None
     assert user_data["user_rating"] == 9
     assert user_data["has_entries"] is True
@@ -115,8 +115,8 @@ def test_get_movie_detail_unauthenticated(
     mock_tmdb_get: Mock,
     api_client: Client,
 ) -> None:
-    """Test retrieving movie details without user_movie_data for an unauthenticated user."""
-    # Arrange
+    """test retrieving movie details without user_movie_data for an unauthenticated user"""
+    # arrange
     tmdb_id = 78
     create_movie_stub(tmdb_id, title="Blade Runner")
 
@@ -136,11 +136,11 @@ def test_get_movie_detail_unauthenticated(
     mock_get_movie_details.return_value = mock_info_response
     mock_tmdb_get.return_value = mock_credits_response
 
-    # Act
+    # act
     url = movie_detail_url(tmdb_id)
     res = api_client.get(url)
 
-    # Assert
+    # assert
     assert res.status_code == HTTPStatus.OK
     data = res.json()
     assert data["tmdb_id"] == tmdb_id
@@ -155,8 +155,8 @@ def test_get_movie_detail_returns_tmdb_vote_count(
     mock_tmdb_get: Mock,
     api_client: Client,
 ) -> None:
-    """Test the detail response carries the vote count TMDB supplied."""
-    # Arrange
+    """test the detail response carries the vote count TMDB supplied"""
+    # arrange
     mock_get_movie_details.return_value = create_mock_movie_detail_response(
         tmdb_id=78,
         title="Blade Runner",
@@ -168,10 +168,10 @@ def test_get_movie_detail_returns_tmdb_vote_count(
         data={"crew": [], "cast": []},
     )
 
-    # Act
+    # act
     res = api_client.get(movie_detail_url(78))
 
-    # Assert
+    # assert
     assert res.status_code == HTTPStatus.OK
     assert res.json()["vote_count"] == 100
 

@@ -1,4 +1,4 @@
-"""Request schemas accept only pages that TMDB serves."""
+"""request schemas accept only pages that TMDB serves"""
 
 import pytest
 from ninja import Schema

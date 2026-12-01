@@ -1,4 +1,4 @@
-"""Tests for the tracked blacklist file and its sync into the database."""
+"""tests for the tracked blacklist file and its sync into the database"""
 
 from __future__ import annotations
 
@@ -23,19 +23,19 @@ HEADER = "tmdb_id,reason,source\n"
 
 
 def blacklist_file(tmp_path: Path, rows: str) -> Path:
-    """Write a blacklist file with the standard header and the given rows."""
+    """write a blacklist file with the standard header and the given rows"""
     path = tmp_path / "blacklist.csv"
     path.write_text(HEADER + rows, encoding="utf-8")
     return path
 
 
 def table() -> dict[int, str]:
-    """The blacklist table as a map of TMDB ID to reason."""
+    """the blacklist table as a map of TMDB ID to reason"""
     return dict(BlacklistedMovie.objects.values_list("tmdb_id", "reason"))
 
 
 # ============================================================================
-# Reading and writing the file
+# reading and writing the file
 # ============================================================================
 
 
@@ -78,7 +78,7 @@ def test_a_malformed_file_is_refused(tmp_path: Path, contents: str, problem: str
 
 
 def test_the_shipped_file_is_valid() -> None:
-    """The tracked file parses, holds each ID once, is sorted, and names a source for every row."""
+    """the tracked file parses, holds each ID once, is sorted, and names a source for every row"""
     entries = read_blacklist()
 
     assert entries
@@ -88,7 +88,7 @@ def test_the_shipped_file_is_valid() -> None:
 
 
 # ============================================================================
-# Syncing the table
+# syncing the table
 # ============================================================================
 
 

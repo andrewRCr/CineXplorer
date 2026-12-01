@@ -1,14 +1,14 @@
-"""Unit tests for DeduplicationTracker helper class.
+"""unit tests for DeduplicationTracker helper class.
 
-Tests session-based cross-page deduplication via Redis cache:
-- Core functionality: get/add/clear returned IDs, TTL, graceful degradation
-- Session scoping: user isolation via different session IDs
-- Context ID: multi-tab isolation via X-Pagination-Context header
-- Params hash: deterministic hashing of BrowseServiceParams
-- Atomic operations: SADD/SMEMBERS/DEL for thread safety
+tests session-based cross-page deduplication via Redis cache:
+- core functionality: get/add/clear returned IDs, TTL, graceful degradation
+- session scoping: user isolation via different session IDs
+- context ID: multi-tab isolation via X-Pagination-Context header
+- params hash: deterministic hashing of BrowseServiceParams
+- atomic operations: SADD/SMEMBERS/DEL for thread safety
 
-All tests mock the AtomicSetOperations Protocol interface, not the raw Redis
-client. The adapter handles bytes↔int conversion internally.
+all tests mock the AtomicSetOperations Protocol interface, not the raw Redis
+client. the adapter handles bytes↔int conversion internally.
 """
 
 from __future__ import annotations
@@ -21,32 +21,32 @@ from apps.movie.services.api_boundary.browse_service_params import BrowseService
 from apps.movie.services.deduplication_tracker import DeduplicationTracker
 from apps.movie.tests.mock_paths import DEDUP_GET_CLIENT
 
-# Alias for backwards compatibility with existing tests
+# alias for backwards compatibility with existing tests
 GET_CLIENT_PATH = DEDUP_GET_CLIENT
 
 
 # ============================================================================
-# Test Fixtures
+# test fixtures
 # ============================================================================
 
 
 @pytest.fixture
 def mock_client() -> MagicMock:
-    """Create a mock AtomicSetOperations client for isolated unit testing.
+    """create a mock AtomicSetOperations client for isolated unit testing.
 
-    Returns a MagicMock that simulates the AtomicSetOperations Protocol interface.
-    Unlike raw Redis, smembers returns set[int] (adapter handles conversion).
+    returns a MagicMock that simulates the AtomicSetOperations Protocol interface.
+    unlike raw Redis, smembers returns set[int] (adapter handles conversion).
     """
     client = MagicMock()
-    client.smembers.return_value = set()  # Default: empty set of ints
-    client.sadd_and_expire.return_value = 0  # Default: no new elements added
-    client.delete.return_value = False  # Default: key didn't exist
+    client.smembers.return_value = set()  # default: empty set of ints
+    client.sadd_and_expire.return_value = 0  # default: no new elements added
+    client.delete.return_value = False  # default: key didn't exist
     return client
 
 
 @pytest.fixture
 def sample_params() -> BrowseServiceParams:
-    """Standard params combination for testing."""
+    """standard params combination for testing"""
     return BrowseServiceParams(
         genres="16,10751",
         sort_by="popularity.desc",
@@ -57,7 +57,7 @@ def sample_params() -> BrowseServiceParams:
 
 @pytest.fixture
 def sample_params_with_search() -> BrowseServiceParams:
-    """Params combination including search-like filters."""
+    """params combination including search-like filters"""
     return BrowseServiceParams(
         keywords="spirited,away",
         sort_by="relevance",
@@ -65,24 +65,24 @@ def sample_params_with_search() -> BrowseServiceParams:
 
 
 # ============================================================================
-# Core Functionality Tests
+# core functionality tests
 # ============================================================================
 
 
 class TestGetReturnedIds:
-    """Tests for get_returned_ids() method."""
+    """tests for get_returned_ids() method"""
 
     def test_returns_empty_set_for_new_session(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test get_returned_ids() returns empty set for new session.
+        """test get_returned_ids() returns empty set for new session.
 
-        Scenario: First request for a session with no prior pagination.
-        Expected: Return empty set (no IDs have been returned yet).
+        scenario: first request for a session with no prior pagination.
+        expected: return empty set (no IDs have been returned yet).
         """
-        mock_client.smembers.return_value = set()  # No cached data
+        mock_client.smembers.return_value = set()  # no cached data
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="new_session")
@@ -96,12 +96,12 @@ class TestGetReturnedIds:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test get_returned_ids() retrieves stored IDs correctly.
+        """test get_returned_ids() retrieves stored IDs correctly.
 
-        Scenario: Session has previously returned movie IDs 1-20.
-        Expected: Return the set of stored IDs.
+        scenario: session has previously returned movie IDs 1-20.
+        expected: return the set of stored IDs.
         """
-        # Protocol adapter returns set[int] directly (not bytes)
+        # protocol adapter returns set[int] directly (not bytes)
         stored_ids = {1, 2, 3, 4, 5, 10, 15, 20, 100, 129}
         mock_client.smembers.return_value = stored_ids
 
@@ -114,17 +114,17 @@ class TestGetReturnedIds:
 
 
 class TestAddReturnedIds:
-    """Tests for add_returned_ids() method."""
+    """tests for add_returned_ids() method"""
 
     def test_stores_movie_ids_in_cache(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test add_returned_ids() stores movie IDs via Redis SADD.
+        """test add_returned_ids() stores movie IDs via Redis SADD.
 
-        Scenario: First page returns movie IDs 1-20.
-        Expected: IDs stored via SADD for this session + params combination.
+        scenario: first page returns movie IDs 1-20.
+        expected: IDs stored via SADD for this session + params combination.
         """
         new_ids = list(range(1, 21))  # [1, 2, ..., 20]
 
@@ -132,10 +132,10 @@ class TestAddReturnedIds:
             manager = DeduplicationTracker(session_id="test_session")
             manager.add_returned_ids(sample_params, new_ids)
 
-        # Verify SADD was called with all IDs
+        # verify SADD was called with all IDs
         mock_client.sadd_and_expire.assert_called_once()
         call_args = mock_client.sadd_and_expire.call_args
-        # First arg is key, rest are IDs
+        # first arg is key, rest are IDs
         added_ids = set(call_args[0][1:])
         assert added_ids == set(new_ids)
 
@@ -144,12 +144,12 @@ class TestAddReturnedIds:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test add_returned_ids() appends to existing IDs (page 2 scenario).
+        """test add_returned_ids() appends to existing IDs (page 2 scenario).
 
-        Scenario: Page 1 returned IDs 1-20, page 2 returns 21-40.
-        Expected: SADD adds new IDs to existing set (atomic, no read needed).
+        scenario: page 1 returned IDs 1-20, page 2 returns 21-40.
+        expected: SADD adds new IDs to existing set (atomic, no read needed).
 
-        Note: With atomic SADD, we don't need to read existing IDs first.
+        note: with atomic SADD, we don't need to read existing IDs first.
         Redis handles the union internally.
         """
         new_ids = list(range(21, 41))  # [21, 22, ..., 40]
@@ -158,7 +158,7 @@ class TestAddReturnedIds:
             manager = DeduplicationTracker(session_id="test_session")
             manager.add_returned_ids(sample_params, new_ids)
 
-        # Verify SADD was called (atomic add, no read required)
+        # verify SADD was called (atomic add, no read required)
         mock_client.sadd_and_expire.assert_called_once()
         call_args = mock_client.sadd_and_expire.call_args
         added_ids = set(call_args[0][1:])
@@ -169,10 +169,10 @@ class TestAddReturnedIds:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test add_returned_ids() handles duplicate IDs in input gracefully.
+        """test add_returned_ids() handles duplicate IDs in input gracefully.
 
-        Scenario: Input list contains duplicate IDs (shouldn't happen, but defensive).
-        Expected: SADD handles duplicates naturally (set semantics).
+        scenario: input list contains duplicate IDs (shouldn't happen, but defensive).
+        expected: SADD handles duplicates naturally (set semantics).
         """
         ids_with_dupes = [1, 2, 3, 1, 2, 3, 4, 5]
 
@@ -185,17 +185,17 @@ class TestAddReturnedIds:
 
 
 class TestClearSession:
-    """Tests for clear_session() method."""
+    """tests for clear_session() method"""
 
     def test_removes_all_ids_for_params_combination(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test clear_session() removes all IDs for params combination.
+        """test clear_session() removes all IDs for params combination.
 
-        Scenario: User navigates back to page 1 (fresh start).
-        Expected: Session state cleared via Redis DELETE.
+        scenario: user navigates back to page 1 (fresh start).
+        expected: session state cleared via Redis DELETE.
         """
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
@@ -205,17 +205,17 @@ class TestClearSession:
 
 
 class TestSessionTTL:
-    """Tests for session TTL (time-to-live) behavior."""
+    """tests for session TTL (time-to-live) behavior"""
 
     def test_session_ttl_set_correctly(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test session TTL set correctly (1 hour default).
+        """test session TTL set correctly (1 hour default).
 
-        Scenario: Store IDs in session.
-        Expected: TTL of 3600 seconds (1 hour) set via EXPIRE.
+        scenario: store IDs in session.
+        expected: TTL of 3600 seconds (1 hour) set via EXPIRE.
         """
         new_ids = [1, 2, 3]
 
@@ -223,23 +223,23 @@ class TestSessionTTL:
             manager = DeduplicationTracker(session_id="test_session")
             manager.add_returned_ids(sample_params, new_ids)
 
-        # Verify the IDs were added with a TTL of 3600 seconds
+        # verify the IDs were added with a TTL of 3600 seconds
         mock_client.sadd_and_expire.assert_called_once()
         ttl = mock_client.sadd_and_expire.call_args.kwargs["seconds"]
         assert ttl == 3600, f"Expected TTL of 3600 seconds (1 hour), got {ttl}"
 
 
 class TestGracefulDegradation:
-    """Tests for graceful degradation when Redis is unavailable."""
+    """tests for graceful degradation when Redis is unavailable"""
 
     def test_get_returns_empty_set_when_redis_unavailable(
         self,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test graceful degradation when Redis unavailable (get).
+        """test graceful degradation when Redis unavailable (get).
 
-        Scenario: Redis connection fails during get_returned_ids().
-        Expected: Return empty set, don't crash (within-page dedup still works).
+        scenario: Redis connection fails during get_returned_ids().
+        expected: return empty set, don't crash (within-page dedup still works).
         """
         with patch(GET_CLIENT_PATH, return_value=None):
             manager = DeduplicationTracker(session_id="test_session")
@@ -251,63 +251,63 @@ class TestGracefulDegradation:
         self,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test graceful degradation when Redis unavailable (add).
+        """test graceful degradation when Redis unavailable (add).
 
-        Scenario: Redis connection fails during add_returned_ids().
-        Expected: Silently fail, don't crash (pagination continues without cross-page dedup).
+        scenario: Redis connection fails during add_returned_ids().
+        expected: silently fail, don't crash (pagination continues without cross-page dedup).
         """
         with patch(GET_CLIENT_PATH, return_value=None):
             manager = DeduplicationTracker(session_id="test_session")
-            # Should not raise exception
+            # should not raise exception
             manager.add_returned_ids(sample_params, [1, 2, 3])
 
     def test_clear_silently_fails_when_redis_unavailable(
         self,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test graceful degradation when Redis unavailable (clear).
+        """test graceful degradation when Redis unavailable (clear).
 
-        Scenario: Redis connection fails during clear_session().
-        Expected: Silently fail, don't crash.
+        scenario: Redis connection fails during clear_session().
+        expected: silently fail, don't crash.
         """
         with patch(GET_CLIENT_PATH, return_value=None):
             manager = DeduplicationTracker(session_id="test_session")
-            # Should not raise exception
+            # should not raise exception
             manager.clear_session(sample_params)
 
 
 # ============================================================================
-# Session Scoping Tests (Issue #1 - User Isolation)
+# session scoping tests (issue #1 - user isolation)
 # ============================================================================
 
 
 class TestSessionScoping:
-    """Tests for session-based isolation (different users get different state)."""
+    """tests for session-based isolation (different users get different state)"""
 
     def test_different_session_ids_generate_different_cache_keys(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test different session IDs generate different cache keys.
+        """test different session IDs generate different cache keys.
 
-        Scenario: Two users (different session IDs) browse with same params.
-        Expected: Each user's session state is isolated (different cache keys).
+        scenario: two users (different session IDs) browse with same params.
+        expected: each user's session state is isolated (different cache keys).
         """
         cache_keys_used: list[str] = []
 
         def capture_key(key: str, *args: int, seconds: int) -> int:
             cache_keys_used.append(key)
-            return len(args)  # Return number of IDs added
+            return len(args)  # return number of IDs added
 
         mock_client.sadd_and_expire.side_effect = capture_key
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
-            # User 1
+            # user 1
             manager1 = DeduplicationTracker(session_id="user1_session_abc")
             manager1.add_returned_ids(sample_params, [1, 2, 3])
 
-            # User 2
+            # user 2
             manager2 = DeduplicationTracker(session_id="user2_session_xyz")
             manager2.add_returned_ids(sample_params, [4, 5, 6])
 
@@ -319,10 +319,10 @@ class TestSessionScoping:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test same session ID + same params = same session state.
+        """test same session ID + same params = same session state.
 
-        Scenario: Same user makes multiple requests with same params.
-        Expected: All requests share the same session state (same cache key).
+        scenario: same user makes multiple requests with same params.
+        expected: all requests share the same session state (same cache key).
         """
         cache_keys_used: list[str] = []
 
@@ -345,10 +345,10 @@ class TestSessionScoping:
         self,
         mock_client: MagicMock,
     ) -> None:
-        """Test same session ID + different params = different session state.
+        """test same session ID + different params = different session state.
 
-        Scenario: Same user browses with different genre params.
-        Expected: Different params combinations have separate session state.
+        scenario: same user browses with different genre params.
+        expected: different params combinations have separate session state.
         """
         params1 = BrowseServiceParams(genres="16", sort_by="popularity.desc")
         params2 = BrowseServiceParams(genres="28", sort_by="popularity.desc")
@@ -371,22 +371,22 @@ class TestSessionScoping:
 
 
 # ============================================================================
-# Context ID Tests (Issue #2 - Multi-Tab Isolation)
+# context ID tests (issue #2 - multi-tab isolation)
 # ============================================================================
 
 
 class TestContextIdIsolation:
-    """Tests for multi-tab isolation via X-Pagination-Context header."""
+    """tests for multi-tab isolation via X-Pagination-Context header"""
 
     def test_different_context_ids_generate_different_cache_keys(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test different context IDs generate different cache keys.
+        """test different context IDs generate different cache keys.
 
-        Scenario: Same user with two browser tabs browsing same params.
-        Expected: Each tab has isolated pagination state.
+        scenario: same user with two browser tabs browsing same params.
+        expected: each tab has isolated pagination state.
         """
         cache_keys_used: list[str] = []
 
@@ -397,11 +397,11 @@ class TestContextIdIsolation:
         mock_client.sadd_and_expire.side_effect = capture_key
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
-            # Tab 1
+            # tab 1
             manager1 = DeduplicationTracker(session_id="user_session", context_id="tab1_uuid")
             manager1.add_returned_ids(sample_params, [1, 2, 3])
 
-            # Tab 2
+            # tab 2
             manager2 = DeduplicationTracker(session_id="user_session", context_id="tab2_uuid")
             manager2.add_returned_ids(sample_params, [4, 5, 6])
 
@@ -413,10 +413,10 @@ class TestContextIdIsolation:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test same session + same context + same params = same session state.
+        """test same session + same context + same params = same session state.
 
-        Scenario: Multiple requests from same tab with same params.
-        Expected: All share the same session state.
+        scenario: multiple requests from same tab with same params.
+        expected: all share the same session state.
         """
         cache_keys_used: list[str] = []
 
@@ -439,10 +439,10 @@ class TestContextIdIsolation:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test same session + different context + same params = different state.
+        """test same session + different context + same params = different state.
 
-        Scenario: Two tabs with same params but different context IDs.
-        Expected: Tabs have isolated pagination state.
+        scenario: two tabs with same params but different context IDs.
+        expected: tabs have isolated pagination state.
         """
         cache_keys_used: list[str] = []
 
@@ -466,15 +466,15 @@ class TestContextIdIsolation:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test context ID is optional (backwards compatibility).
+        """test context ID is optional (backwards compatibility).
 
-        Scenario: Request without X-Pagination-Context header (legacy client).
-        Expected: Works correctly, context_id defaults to empty string.
+        scenario: request without X-Pagination-Context header (legacy client).
+        expected: works correctly, context_id defaults to empty string.
         """
         mock_client.smembers.return_value = set()
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
-            # No context_id provided (defaults to empty string)
+            # no context_id provided (defaults to empty string)
             manager = DeduplicationTracker(session_id="test_session")
             result = manager.get_returned_ids(sample_params)
 
@@ -486,10 +486,10 @@ class TestContextIdIsolation:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test explicit empty context_id behaves same as default.
+        """test explicit empty context_id behaves same as default.
 
-        Scenario: context_id="" vs not provided.
-        Expected: Generate same cache key.
+        scenario: context_id="" vs not provided.
+        expected: generate same cache key.
         """
         cache_keys_used: list[str] = []
 
@@ -500,11 +500,11 @@ class TestContextIdIsolation:
         mock_client.smembers.side_effect = capture_key_smembers
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
-            # Without context_id (default)
+            # without context_id (default)
             manager1 = DeduplicationTracker(session_id="test_session")
             manager1.get_returned_ids(sample_params)
 
-            # With explicit empty context_id
+            # with explicit empty context_id
             manager2 = DeduplicationTracker(session_id="test_session", context_id="")
             manager2.get_returned_ids(sample_params)
 
@@ -512,21 +512,21 @@ class TestContextIdIsolation:
 
 
 # ============================================================================
-# Params Hash Tests
+# params hash tests
 # ============================================================================
 
 
 class TestParamsHash:
-    """Tests for params hash generation (deterministic hashing)."""
+    """tests for params hash generation (deterministic hashing)"""
 
     def test_same_params_generate_same_hash(
         self,
         mock_client: MagicMock,
     ) -> None:
-        """Test same params generate same cache key.
+        """test same params generate same cache key.
 
-        Scenario: Identical BrowseServiceParams instances.
-        Expected: Generate same cache key.
+        scenario: identical BrowseServiceParams instances.
+        expected: generate same cache key.
         """
         params1 = BrowseServiceParams(genres="16,28", sort_by="popularity.desc", year_min=2020)
         params2 = BrowseServiceParams(genres="16,28", sort_by="popularity.desc", year_min=2020)
@@ -550,10 +550,10 @@ class TestParamsHash:
         self,
         mock_client: MagicMock,
     ) -> None:
-        """Test different params generate different session keys.
+        """test different params generate different session keys.
 
-        Scenario: Different param values (e.g., different genres).
-        Expected: Different cache keys.
+        scenario: different param values (e.g., different genres).
+        expected: different cache keys.
         """
         params1 = BrowseServiceParams(genres="16", sort_by="popularity.desc")
         params2 = BrowseServiceParams(genres="28", sort_by="popularity.desc")
@@ -573,17 +573,17 @@ class TestParamsHash:
             manager.get_returned_ids(params2)
             manager.get_returned_ids(params3)
 
-        # All three should be different
+        # all three should be different
         assert len(set(cache_keys_used)) == 3, "Different params should generate different keys"
 
     def test_none_values_excluded_from_hash(
         self,
         mock_client: MagicMock,
     ) -> None:
-        """Test None values are excluded from hash (exclude_none=True).
+        """test None values are excluded from hash (exclude_none=True).
 
-        Scenario: Params with explicit None vs params without field.
-        Expected: Both hash the same (None values excluded).
+        scenario: params with explicit None vs params without field.
+        expected: both hash the same (None values excluded).
         """
         # BrowseServiceParams has many optional fields that default to None
         params_minimal = BrowseServiceParams(genres="16")
@@ -606,21 +606,21 @@ class TestParamsHash:
 
 
 # ============================================================================
-# Atomic Redis Operations Tests (Thread Safety)
+# atomic Redis operations tests (thread safety)
 # ============================================================================
 
 
 class TestAtomicRedisOperations:
-    """Tests for atomic Redis operations (race condition prevention).
+    """tests for atomic Redis operations (race condition prevention).
 
-    These tests verify that add_returned_ids() uses atomic SADD operation
+    these tests verify that add_returned_ids() uses atomic SADD operation
     rather than read-modify-write (get -> union -> set), which has race conditions.
 
-    Without atomic operations, concurrent requests can lose data:
-    - Request A reads {1-20}, Request B reads {1-20} (before A writes)
+    without atomic operations, concurrent requests can lose data:
+    - request A reads {1-20}, Request B reads {1-20} (before A writes)
     - A writes {1-40}, B writes {1-20, 41-60} -> IDs {21-40} lost!
 
-    With SADD, both requests atomically add their IDs - no data loss.
+    with SADD, both requests atomically add their IDs - no data loss.
     """
 
     def test_add_returned_ids_uses_atomic_sadd(
@@ -628,27 +628,27 @@ class TestAtomicRedisOperations:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test add_returned_ids() uses atomic SADD command.
+        """test add_returned_ids() uses atomic SADD command.
 
-        Scenario: Add IDs to session.
-        Expected: Implementation calls SADD directly (not get -> union -> set).
+        scenario: add IDs to session.
+        expected: implementation calls SADD directly (not get -> union -> set).
         """
-        mock_client.sadd_and_expire.return_value = 3  # Number of new elements added
+        mock_client.sadd_and_expire.return_value = 3  # number of new elements added
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
             manager.add_returned_ids(sample_params, [1, 2, 3])
 
-        # Verify SADD was called (atomic operation)
+        # verify SADD was called (atomic operation)
         mock_client.sadd_and_expire.assert_called_once()
         call_args = mock_client.sadd_and_expire.call_args
 
-        # First arg is the key, rest are the IDs to add
+        # first arg is the key, rest are the IDs to add
         assert 1 in call_args[0] or 1 in call_args[0][1:], "SADD should include ID 1"
         assert 2 in call_args[0] or 2 in call_args[0][1:], "SADD should include ID 2"
         assert 3 in call_args[0] or 3 in call_args[0][1:], "SADD should include ID 3"
 
-        # Verify TTL was set
+        # verify TTL was set
         assert call_args.kwargs["seconds"] == 3600
 
     def test_get_returned_ids_uses_smembers(
@@ -656,22 +656,22 @@ class TestAtomicRedisOperations:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test get_returned_ids() uses SMEMBERS command.
+        """test get_returned_ids() uses SMEMBERS command.
 
-        Scenario: Retrieve IDs from session.
-        Expected: Implementation calls SMEMBERS to get set members.
+        scenario: retrieve IDs from session.
+        expected: implementation calls SMEMBERS to get set members.
         """
-        # Protocol adapter returns set[int] directly
+        # protocol adapter returns set[int] directly
         mock_client.smembers.return_value = {1, 2, 3}
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
             result = manager.get_returned_ids(sample_params)
 
-        # Verify SMEMBERS was called
+        # verify SMEMBERS was called
         mock_client.smembers.assert_called_once()
 
-        # Verify result is a set of integers
+        # verify result is a set of integers
         assert result == {1, 2, 3}
 
     def test_clear_session_uses_delete(
@@ -679,18 +679,18 @@ class TestAtomicRedisOperations:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test clear_session() uses DELETE command.
+        """test clear_session() uses DELETE command.
 
-        Scenario: Clear session state.
-        Expected: Implementation calls DELETE to remove the key.
+        scenario: clear session state.
+        expected: implementation calls DELETE to remove the key.
         """
-        mock_client.delete.return_value = True  # Key existed and was deleted
+        mock_client.delete.return_value = True  # key existed and was deleted
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
             manager.clear_session(sample_params)
 
-        # Verify DELETE was called
+        # verify DELETE was called
         mock_client.delete.assert_called_once()
 
     def test_concurrent_adds_preserve_all_ids(
@@ -698,12 +698,12 @@ class TestAtomicRedisOperations:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """Test concurrent add operations preserve all IDs (SADD is atomic).
+        """test concurrent add operations preserve all IDs (SADD is atomic).
 
-        Scenario: Two "concurrent" requests add different IDs to same session.
-        Expected: All IDs preserved (no data loss from race condition).
+        scenario: two "concurrent" requests add different IDs to same session.
+        expected: all IDs preserved (no data loss from race condition).
 
-        Note: This simulates the concurrent scenario by calling add_returned_ids
+        note: this simulates the concurrent scenario by calling add_returned_ids
         twice with the underlying mock tracking cumulative SADD calls.
         True concurrency testing would require threading, but this verifies
         the implementation uses the atomic pattern.
@@ -719,11 +719,11 @@ class TestAtomicRedisOperations:
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
 
-            # Simulate two "concurrent" requests adding different IDs
+            # simulate two "concurrent" requests adding different IDs
             manager.add_returned_ids(sample_params, [1, 2, 3, 4, 5])
             manager.add_returned_ids(sample_params, [6, 7, 8, 9, 10])
 
-        # With atomic SADD, all IDs should be added (no overwrite/loss)
+        # with atomic SADD, all IDs should be added (no overwrite/loss)
         assert set(added_ids) == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, (
             "Atomic SADD should preserve all IDs from both requests"
         )

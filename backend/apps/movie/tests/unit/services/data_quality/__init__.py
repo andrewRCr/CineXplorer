@@ -1,1 +1,1 @@
-"""Unit tests for data quality policy modules."""
+"""unit tests for data quality policy modules"""

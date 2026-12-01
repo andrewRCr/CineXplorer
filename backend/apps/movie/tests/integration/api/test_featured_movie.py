@@ -1,4 +1,4 @@
-"""Public HTTP contract for the homepage film."""
+"""public HTTP contract for the homepage film"""
 
 from unittest.mock import patch
 
@@ -50,7 +50,7 @@ def test_public_featured_contract(api_client: Client, debug: bool) -> None:
     assert (
         movie_id == override if debug else movie_id in {entry.tmdb_id for entry in FEATURED_FILMS}
     )
-    # Only the list entry, never the request, supplies a point, path, short title or mirroring.
+    # only the list entry, never the request, supplies a point, path, short title or mirroring
     entry = next((entry for entry in FEATURED_FILMS if entry.tmdb_id == movie_id), None)
     assert body == {
         "tmdb_id": movie_id,

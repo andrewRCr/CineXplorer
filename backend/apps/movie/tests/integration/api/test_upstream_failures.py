@@ -1,4 +1,4 @@
-"""Movie endpoints answer an unreachable TMDB with a fixed gateway error."""
+"""movie endpoints answer an unreachable TMDB with a fixed gateway error"""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ READ_TOKEN = "tmdb-read-token-that-must-not-leak"
 
 @pytest.fixture
 def tmdb_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Send every TMDB request to a local port with nothing listening on it."""
+    """send every TMDB request to a local port with nothing listening on it"""
     port = closed_local_port()
 
     send = HTTPAdapter.send

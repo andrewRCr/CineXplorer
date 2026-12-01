@@ -1,15 +1,15 @@
-"""Centralized mock helpers for test suite DRY principles.
+"""centralized mock helpers for test suite DRY principles.
 
-This module provides centralized functions for creating ApiResponse mocks with
-validated Pydantic data. Centralizes the validation→serialization→ApiResponse
+this module provides centralized functions for creating ApiResponse mocks with
+validated Pydantic data. centralizes the validation→serialization→ApiResponse
 boundary in one place to improve maintainability and document type boundaries.
 
-Type Boundary Documentation:
+type boundary documentation:
 Pydantic's .model_dump() returns dict[str, Any] due to limitations in Pydantic's
-type system. Any is confined to this external serialization boundary. Data validation
+type system. Any is confined to this external serialization boundary. data validation
 happens at Pydantic model construction, before .model_dump() serialization.
 
-The architectural pattern:
+the architectural pattern:
     Test Builder (Returns Pydantic Model)
         ↓ [Model validated at construction]
     .model_dump() [Pydantic API boundary - dict[str, Any]]
@@ -19,8 +19,8 @@ The architectural pattern:
     Service validates with Pydantic
         ↓ [Type-safe processing]
 
-This mirrors production where external APIs return raw dicts that get validated
-by services. Tests use the same validation boundary pattern.
+this mirrors production where external APIs return raw dicts that get validated
+by services. tests use the same validation boundary pattern.
 """
 
 from __future__ import annotations
@@ -46,21 +46,21 @@ def create_mock_paginated_response(
     headers: dict[str, str] | None = None,
     correlation_id: str | None = None,
 ) -> ApiResponse:
-    """Create mock ApiResponse with validated paginated TMDB movie data.
+    """create mock ApiResponse with validated paginated TMDB movie data.
 
-    Centralizes the pattern of creating Pydantic models, serializing via
-    .model_dump(), and wrapping in ApiResponse. This eliminates duplication
+    centralizes the pattern of creating Pydantic models, serializing via
+    .model_dump(), and wrapping in ApiResponse. this eliminates duplication
     across test files and documents the type boundary in one place.
 
     Args:
-        movies: List of TMDBMovieBase models. If None, creates a single
+        movies: list of TMDBMovieBase models. if None, creates a single
             default movie for convenience.
-        page: Current page number (default: 1)
-        total_pages: Total number of pages (default: 1)
-        total_results: Total results count. If None, defaults to len(movies)
+        page: current page number (default: 1)
+        total_pages: total number of pages (default: 1)
+        total_results: total results count. if None, defaults to len(movies).
         status_code: HTTP status code (default: 200)
-        headers: Optional HTTP headers (for rate limiting tests, etc.)
-        correlation_id: Optional correlation ID for tracing
+        headers: optional HTTP headers (for rate limiting tests, etc.)
+        correlation_id: optional correlation ID for tracing
 
     Returns:
         ApiResponse with validated paginated movie data
@@ -94,20 +94,20 @@ def create_mock_paginated_response(
 
     Note:
         Pydantic's .model_dump() returns dict[str, Any] due to its type system.
-        Any is confined to Pydantic's external serialization boundary. The data
+        Any is confined to Pydantic's external serialization boundary. the data
         has already been validated at model construction.
 
-    When NOT to use:
-        Do NOT use this helper for tests that intentionally test TMDB data quality
-        issues (missing fields, None values, invalid data). Those tests need to
-        bypass Pydantic validation to verify service layer filtering. See
+    when NOT to use:
+        do NOT use this helper for tests that intentionally test TMDB data quality
+        issues (missing fields, None values, invalid data). those tests need to
+        bypass Pydantic validation to verify service layer filtering. see
         test_result_filtering.py module docstring "MOCK CREATION PATTERNS" for details.
     """
-    # Create default movie if none provided (convenience for simple tests)
+    # create default movie if none provided (convenience for simple tests)
     if movies is None:
         movies = [create_tmdb_movie(1, "Test Movie", "2022-01-01", 8.0)]
 
-    # Build validated Pydantic model
+    # build validated Pydantic model
     tmdb_response = create_paginated_tmdb_response(
         movies=movies,
         page=page,
@@ -136,23 +136,23 @@ def create_mock_movie_detail_response(
     correlation_id: str | None = None,
     **kwargs: object,
 ) -> ApiResponse:
-    """Create mock ApiResponse with validated TMDB movie detail data.
+    """create mock ApiResponse with validated TMDB movie detail data.
 
-    Centralizes movie detail mock creation with sensible defaults for quick
-    test setup. Additional keyword arguments are passed to create_tmdb_movie_detail()
+    centralizes movie detail mock creation with sensible defaults for quick
+    test setup. additional keyword arguments are passed to create_tmdb_movie_detail()
     for customization (genres, production_companies, etc.).
 
     Args:
         tmdb_id: TMDB movie ID (default: 1)
-        title: Movie title (default: "Test Movie")
-        release_date: Release date in YYYY-MM-DD format (default: "2022-01-01")
-        vote_average: Rating 0.0-10.0 (default: 8.0)
-        runtime: Runtime in minutes (default: 120)
-        overview: Movie synopsis (default: "Test movie overview")
+        title: movie title (default: "Test Movie")
+        release_date: release date in YYYY-MM-DD format (default: "2022-01-01")
+        vote_average: rating 0.0-10.0 (default: 8.0)
+        runtime: runtime in minutes (default: 120)
+        overview: movie synopsis (default: "Test movie overview")
         status_code: HTTP status code (default: 200)
-        headers: Optional HTTP headers
-        correlation_id: Optional correlation ID for tracing
-        **kwargs: Additional arguments passed to create_tmdb_movie_detail()
+        headers: optional HTTP headers
+        correlation_id: optional correlation ID for tracing
+        **kwargs: additional arguments passed to create_tmdb_movie_detail()
             (genres, production_companies, poster_path, vote_count, genre_ids)
 
     Returns:
@@ -177,10 +177,10 @@ def create_mock_movie_detail_response(
 
     Note:
         Pydantic's .model_dump() returns dict[str, Any] due to its type system.
-        Any is confined to Pydantic's external serialization boundary. The data
+        Any is confined to Pydantic's external serialization boundary. the data
         has already been validated at model construction.
     """
-    # Build validated Pydantic model
+    # build validated Pydantic model
     movie_detail = create_tmdb_movie_detail(
         tmdb_id=tmdb_id,
         title=title,
@@ -210,18 +210,18 @@ def create_mock_error_response(
     endpoint: str | None = None,
     method: str = "GET",
 ) -> ApiResponse:
-    """Create mock ApiResponse for error scenarios.
+    """create mock ApiResponse for error scenarios.
 
-    Provides consistent error response mocking for testing error handling,
+    provides consistent error response mocking for testing error handling,
     rate limiting, network failures, etc.
 
     Args:
         status_code: HTTP error status code (400-599)
-        error_message: Human-readable error message
-        error_details: Additional error details or stack trace
-        error_category: Error category (e.g., "rate_limit", "not_found", "server_error")
-        headers: Optional HTTP headers (useful for rate limit headers)
-        correlation_id: Optional correlation ID for tracing
+        error_message: human-readable error message
+        error_details: additional error details or stack trace
+        error_category: error category (e.g., "rate_limit", "not_found", "server_error")
+        headers: optional HTTP headers (useful for rate limit headers)
+        correlation_id: optional correlation ID for tracing
         endpoint: API endpoint that failed (for logging/debugging)
         method: HTTP method (default: "GET")
 
@@ -260,13 +260,13 @@ def create_mock_error_response(
         ...     status_code=504, error_message="Gateway timeout", error_category="timeout"
         ... )
     """
-    # Generate default error message if not provided
+    # generate default error message if not provided
     if error_message is None:
         error_message = f"Request failed with status {status_code}"
 
     return ApiResponse(
         status_code=status_code,
-        data=None,  # Error responses typically have no data
+        data=None,  # error responses typically have no data
         headers=headers,
         correlation_id=correlation_id,
         error_message=error_message,
@@ -284,31 +284,31 @@ def create_mock_tmdb_error_response(
     headers: dict[str, str] | None = None,
     correlation_id: str | None = None,
 ) -> ApiResponse:
-    """Create mock ApiResponse for TMDB API error responses.
+    """create mock ApiResponse for TMDB API error responses.
 
     TMDB returns errors as JSON in the response body with their own error
-    codes and messages. This helper matches that structure for realistic
+    codes and messages. this helper matches that structure for realistic
     test mocking.
 
-    This is different from create_mock_error_response() which uses ApiResponse's
+    this is different from create_mock_error_response() which uses ApiResponse's
     error fields (error_message, error_details) - that's for internal application
-    errors. This helper is specifically for mocking TMDB's external API error format.
+    errors. this helper is specifically for mocking TMDB's external API error format.
 
     Args:
         status_code: HTTP status code (404, 429, 500, etc.)
-        status_message: TMDB error message. If None, uses default for status code.
-        tmdb_status_code: TMDB's internal status code. If None, maps from HTTP code.
-        headers: Optional HTTP headers (useful for rate limit headers)
-        correlation_id: Optional correlation ID for tracing
+        status_message: TMDB error message. if None, uses default for status code.
+        tmdb_status_code: TMDB's internal status code. if None, maps from HTTP code.
+        headers: optional HTTP headers (useful for rate limit headers)
+        correlation_id: optional correlation ID for tracing
 
     Returns:
         ApiResponse with TMDB-formatted error in data field
 
-    TMDB Status Code Mapping:
+    TMDB status code mapping:
         - 404 → 34 (The resource you requested could not be found)
         - 429 → 25 (Your request count is over the allowed limit)
         - 500 → 11 (Internal error)
-        - Other → 7 (Invalid API key)
+        - other → 7 (Invalid API key)
 
     Example:
         >>> # Not found error (404)
@@ -334,24 +334,24 @@ def create_mock_tmdb_error_response(
         ... )
 
     Note:
-        This helper reflects TMDB's actual error response format. Production
+        this helper reflects TMDB's actual error response format. production
         TMDBApiClient receives these errors from TMDB and passes them through
         in ApiResponse.data for service layer validation/handling.
 
-        For internal application errors (not from TMDB), use
+        for internal application errors (not from TMDB), use
         create_mock_error_response() instead.
     """
-    # Default TMDB status code mapping
+    # default TMDB status code mapping
     if tmdb_status_code is None:
         tmdb_status_code = {
-            404: 34,  # Resource not found
-            429: 25,  # Rate limit exceeded
-            500: 11,  # Internal error
-            401: 7,  # Invalid API key
-            503: 11,  # Service unavailable (treat as internal error)
-        }.get(status_code, 7)  # Default to "Invalid API key" for unknown codes
+            404: 34,  # resource not found
+            429: 25,  # rate limit exceeded
+            500: 11,  # internal error
+            401: 7,  # invalid API key
+            503: 11,  # service unavailable (treat as internal error)
+        }.get(status_code, 7)  # default to "Invalid API key" for unknown codes
 
-    # Default TMDB status messages
+    # default TMDB status messages
     if status_message is None:
         status_message = {
             404: "The resource you requested could not be found.",
@@ -369,14 +369,14 @@ def create_mock_tmdb_error_response(
     )
 
 
-# Convenience exports for common scenarios
+# convenience exports for common scenarios
 __all__ = [
     "create_mock_error_response",
     "create_mock_movie_detail_response",
     "create_mock_paginated_response",
     "create_mock_tmdb_error_response",
     "create_paginated_tmdb_response",
-    # Re-export builders for convenience (single import point)
+    # re-export builders for convenience (single import point)
     "create_tmdb_movie",
     "create_tmdb_movie_detail",
 ]

@@ -698,6 +698,9 @@ superseding ADR-048 and ADR-050 in part.
     1 without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History;
     sees the same order on Home; and, with both lists holding films and both pages long enough to scroll, so that
     their content is equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
+
+### Implemented, replacing criterion 8
+
 18. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
     Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
     "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a

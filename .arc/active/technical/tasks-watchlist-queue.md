@@ -1233,7 +1233,7 @@ iPhone.
           `card-layout` in Chromium (run `5e4ad401`); the fix check's own probes pass (focus `c63b18b0`, Arrange in
           Chromium `05520666`: the number 1 px inside the list once opening settles, 8 px past it before)
 
-- [~] **6.6 The picker shows what the last read showed after a failed refresh — R30, R40**
+- [~] **6.6 The picker's membership after a failed refresh — R30, R40**
 
     **Goal:** after a failed refresh, a picker row counts a film in the list when the film's own state says so, though
     the list's last read left it out, and "Add" disappears. The build for 6.5 stopped here: no signal the code holds
@@ -1369,6 +1369,9 @@ measurement or by hand.
   without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History; sees the
   same order on Home; and, with both lists holding films and both pages long enough to scroll, so that their content is
   equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
+
+### Implemented, replacing criterion 8
+
 - [ ] 18. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
   Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
   "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a

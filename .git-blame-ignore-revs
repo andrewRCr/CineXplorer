@@ -10,5 +10,8 @@ c94ee8084b6d14328557958484a192905107c183
 # style(ui): format frontend files with Prettier
 176dd1b00b43b2f6b560e7f42ad71c82eec2638a
 
+# style(scripts): write the dev scripts' comments in lowercase
+70e4853cf0220d59776138373722fb8ca1100c35
+
 # style(movie): write the movie app's comments in lowercase
 7b9b5de5964c7005eac95ec405cf1ca84e0c4fd5

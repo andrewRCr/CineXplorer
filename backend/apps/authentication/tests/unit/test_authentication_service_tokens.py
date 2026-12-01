@@ -138,6 +138,7 @@ def test_hybrid_refresh_blacklisted_error(
     deps.logger.warning.assert_called()
 
 
+@pytest.mark.django_db
 def test_hybrid_refresh_sets_only_refresh_cookie(
     auth_service_factory: AuthServiceFactory,
 ) -> None:

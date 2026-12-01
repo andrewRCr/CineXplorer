@@ -450,11 +450,12 @@ class AuthenticationService:
             }
             # Older refresh tokens were issued with persistent cookies.
             remember_me = old_refresh.payload.get("remember_me", True) is True
-            new_refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user))
+            # Issue the new token only if the old one is revoked, so the old one can't renew too
+            with transaction.atomic():
+                new_refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user))
+                self._blacklist_token_fn(old_refresh)
             new_refresh.payload["remember_me"] = remember_me
             new_refresh_token = str(new_refresh)
-
-            self._blacklist_token_fn(old_refresh)
 
             self._set_cookie(
                 response,

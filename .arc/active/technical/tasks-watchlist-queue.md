@@ -1175,17 +1175,25 @@ iPhone.
         - Checks on the tree: the whole frontend suite (4,092), lint, type-check, and every browser spec (61, run
           `0676b628`)
 
-- [ ] **6.3 The tests tell a misplaced reversal, a write to the other list and a flash apart — R11, R44, R51**
+- [x] **6.3 The tests tell a misplaced reversal, a write to the other list and a flash apart — R11, R44, R51**
 
     **Goal:** The verification's independent pass found three tests that pass with the behavior broken; each is made to
     fail against its break.
 
-    - [ ] **6.3.a Strengthen the tests, each seen failing against a narrow break, restored after**
+    - [x] **6.3.a Strengthen the tests, each seen failing against a narrow break, restored after**
         - `list-order.spec.ts`: the liked film is un-liked from a place other than the first and comes back there; the
           two lists end in different orders, each checked after both reloads
         - `LibraryFavorites.test.tsx`: Favorites' move leaves Next Up in an order Favorites' new order doesn't match
         - `FilmPageEmptyStates.test.tsx`: with one pool film and an empty Next Up, ranking it never shows the empty
           page while the reads refresh, in either order
+        - Built by headless Codex. The journey likes and un-likes the same film twice, from place 1 and then from place
+          2 (the stack seeds only two films), and ends with Favorites `[2, 1]` and Next Up `[1, 2]`. Seen failing: a
+          server restore always first, and always last, each failing one reversal; the server repeating a Favorites
+          move in Next Up, failing the Watchlist's reload; the browser sending a second move to Next Up, failing the
+          component test; an empty-page rule treating pending reads as empty, or not waiting for both to settle,
+          failing the ranking cases. Each restored
+        - Checks on the tree: the whole frontend suite (4,094), lint, type-check; `list-order`, `library`, `sign-in`
+          and `phone-width` in Chromium (run `648bae02`)
 
 ## Implementation Notes
 

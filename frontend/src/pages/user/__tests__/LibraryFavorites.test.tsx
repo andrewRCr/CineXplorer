@@ -33,9 +33,11 @@ afterEach(() => act(() => toaster.remove()));
 function answerLibrary({
   failFavoritesOn,
   beforeFavorites,
+  nextUpOrder = [1, 2],
 }: {
   failFavoritesOn?: number;
   beforeFavorites?: Promise<void>;
+  nextUpOrder?: number[];
 } = {}) {
   const films = [1, 2, 3].map((id) => {
     const movie = storedFilm(id);
@@ -50,7 +52,7 @@ function answerLibrary({
       }),
     };
   });
-  const ranked = { favorites: [2, 1], next_up: [1, 2] };
+  const ranked = { favorites: [2, 1], next_up: [...nextUpOrder] };
   const counts = { favorites: 0, grid: 0 };
   const moves: { id: number; body: unknown }[] = [];
   const saves: { id: number; body: unknown }[] = [];
@@ -387,7 +389,7 @@ async function move(
 }
 
 it("moves each list by name and leaves Next Up in order after moving Favorites", async () => {
-  const { counts, moves } = answerLibrary();
+  const { counts, moves } = answerLibrary({ nextUpOrder: [2, 1] });
   const { user, unmount } = visit();
   const visitPage = (name: string) =>
     user.click(
@@ -397,7 +399,7 @@ it("moves each list by name and leaves Next Up in order after moving Favorites",
       ),
     );
   await visitPage("Watchlist");
-  await expectFilms(await section(nextUp), [1, 2]);
+  await expectFilms(await section(nextUp), [2, 1]);
   await visitPage("Library");
   const { dialog: favoritesDialog } = await openArrange(user, favorites);
   const readsBeforeMove = counts.favorites;
@@ -411,15 +413,15 @@ it("moves each list by name and leaves Next Up in order after moving Favorites",
 
   unmount();
   renderLibrary(<Watchlist />);
-  await expectFilms(await section(nextUp), [1, 2]);
+  await expectFilms(await section(nextUp), [2, 1]);
   const { dialog: nextUpDialog } = await openArrange(user, nextUp);
-  await waitFor(() => expectPlaces(nextUpDialog, nextUp, [1, 2]));
-  await move(user, nextUpDialog, 1, nextUp);
   await waitFor(() => expectPlaces(nextUpDialog, nextUp, [2, 1]));
+  await move(user, nextUpDialog, 2, nextUp);
+  await waitFor(() => expectPlaces(nextUpDialog, nextUp, [1, 2]));
   await waitFor(() =>
     expect(moves).toEqual([
       { id: 2, body: { list: "favorites", position: 2 } },
-      { id: 1, body: { list: "next_up", position: 2 } },
+      { id: 2, body: { list: "next_up", position: 2 } },
     ]),
   );
 });

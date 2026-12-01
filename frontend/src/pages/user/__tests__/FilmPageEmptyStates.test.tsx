@@ -20,7 +20,7 @@ import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import Library from "../Library";
 import Watchlist from "../Watchlist";
@@ -76,7 +76,7 @@ function ReadObserver({ capture }: { capture: (client: QueryClient) => void }) {
 
 function visit({ Component, path }: FilmPage, search = "") {
   let client: QueryClient | undefined;
-  renderLibrary(
+  const { container } = renderLibrary(
     <EntryDialogHost>
       <Component />
       <ReadObserver
@@ -87,10 +87,11 @@ function visit({ Component, path }: FilmPage, search = "") {
     </EntryDialogHost>,
     path + search,
   );
-  return () => {
+  const refresh = () => {
     if (!client) throw new Error("Missing query client");
     return client.invalidateQueries({ queryKey: libraryKey });
   };
+  return { container, refresh };
 }
 
 function readsInProgress(count: number) {
@@ -266,7 +267,7 @@ for (const page of pages) {
           refreshing && result === "film" ? [storedFilm(1)] : [],
         );
       });
-      const refresh = visit(page);
+      const { refresh } = visit(page);
       await screen.findByText(page.emptyTitle);
       const link = screen.getByRole("link", { name: "Explore films" });
       act(() => link.focus());
@@ -326,7 +327,7 @@ for (const page of pages) {
         refreshing ? [] : [rankedFilm(1), rankedFilm(2)],
       );
     });
-    const refresh = visit(page);
+    const { refresh } = visit(page);
     await readsInProgress(0);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Arrange" }));
@@ -377,6 +378,89 @@ it("shows where films land when the only watchlist film is ranked", async () => 
   ).toBeVisible();
 });
 
+it.each([
+  { first: "list", last: "grid", firstAnswer: "Next Up" },
+  { first: "grid", last: "list", firstAnswer: "the pool" },
+] as const)(
+  "keeps the watchlist open when ranking its only film and $firstAnswer answers first",
+  async ({ first, last }) => {
+    const page = pages[0];
+    const held = holdReads();
+    const film = storedFilm(1);
+    const before = createMockUserMovieData({
+      ...film.user_movie_data,
+      user_watched: false,
+      user_liked: false,
+      user_rating: null,
+    });
+    let record = before;
+    answer(page, async (read, request) => {
+      if (record.user_next_up) await held[read].wait;
+      return libraryMoviesResponse(request, [
+        { ...film, user_movie_data: record },
+      ]);
+    });
+    server.use(
+      http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
+        const body: unknown = await request.json();
+        if (
+          typeof body !== "object" ||
+          !body ||
+          !("user_next_up" in body) ||
+          body.user_next_up !== true
+        )
+          return HttpResponse.json({ detail: "Invalid save" }, { status: 422 });
+        record = { ...before, user_next_up: true };
+        return HttpResponse.json(mockMovieSave(record, before));
+      }),
+    );
+
+    const { container } = visit(page);
+    const pool = await screen.findByRole("region", {
+      name: "Rest of your watchlist",
+    });
+    const card = await within(pool).findByRole("article", { name: "Film 1" });
+    await readsInProgress(0);
+    const nextUp = screen.getByRole("region", { name: "Next Up" });
+    expect(within(nextUp).getByText(page.stripTitle)).toBeVisible();
+
+    let sawEmptyPage = false;
+    const observer = new MutationObserver((records) => {
+      sawEmptyPage ||= records.some(({ addedNodes }) =>
+        Array.from(addedNodes).some((node) =>
+          node.textContent?.includes(page.emptyTitle),
+        ),
+      );
+    });
+    observer.observe(container, { childList: true, subtree: true });
+    onTestFinished(() => observer.disconnect());
+    const user = userEvent.setup();
+    await user.click(
+      within(card).getByRole("button", { name: "Actions for Film 1" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Add to Next Up" }),
+    );
+
+    await readsInProgress(2);
+    expect(screen.queryByText(page.emptyTitle)).not.toBeInTheDocument();
+    held[first].release();
+    await readsInProgress(1);
+    expect(screen.queryByText(page.emptyTitle)).not.toBeInTheDocument();
+    held[last].release();
+
+    await readsInProgress(0);
+    expect(
+      await within(nextUp).findByRole("article", { name: "Film 1" }),
+    ).toBeVisible();
+    expect(
+      within(pool).queryByRole("article", { name: "Film 1" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(page.emptyTitle)).not.toBeInTheDocument();
+    expect(sawEmptyPage).toBe(false);
+  },
+);
+
 it("keeps Favorites when no watched films match and clears the filter", async () => {
   const page = pages[1];
   answer(page, (_read, request) =>
@@ -413,7 +497,7 @@ it("focuses Add a film when the last rated card leaves the filtered grid", async
       ratedReads++;
     return libraryMoviesResponse(request, [favorite, film]);
   });
-  const refresh = visit(page, "?rated=true");
+  const { refresh } = visit(page, "?rated=true");
   const grid = await screen.findByRole("grid", { name: "Films" });
   const card = within(grid).getByRole("article", { name: "Film 2" });
   const actions = within(card).getByRole("button", {

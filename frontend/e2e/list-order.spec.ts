@@ -362,38 +362,58 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             await scanPage(page, info);
         });
 
-        await test.step("Like the first Next Up card and see it leave the watchlist", async () => {
-            await navigate("Watchlist");
-            await expectOrder(row, reversedOrder);
-            const card = filmCard(row, second);
-            await hoverCard(card, second);
-            await saveFromPage(page, second, () =>
-                card.getByRole("button", { name: "Like", exact: true }).click(),
-            );
-            await expectOrder(row, [first]);
-            await expect(filmCard(page, second)).toHaveCount(0);
-        });
-
-        await test.step("Un-like the film and find it back in its saved place", async () => {
-            // The film's card is now in the Library because the like marked it watched.
-            await navigate("Library");
-            const card = filmCard(page, second);
-            await expect(
-                card.getByRole("img", { name: "Watched", exact: true }),
-            ).toBeVisible();
-            await hoverCard(card, second);
-            const like = card.getByRole("button", {
-                name: "Like",
-                exact: true,
-                pressed: true,
+        async function reverseLikeAt(
+            place: "first" | "last",
+            order: readonly Film[],
+        ) {
+            await test.step(`Like the ${place} Next Up card and see it leave the watchlist`, async () => {
+                await expectOrder(row, order);
+                const card = filmCard(row, second);
+                await hoverCard(card, second);
+                await saveFromPage(page, second, () =>
+                    card
+                        .getByRole("button", { name: "Like", exact: true })
+                        .click(),
+                );
+                await expectOrder(row, [first]);
+                await expect(filmCard(page, second)).toHaveCount(0);
             });
-            const save = await saveFromPage(page, second, () => like.click());
-            await navigate("Watchlist");
-            await expectOrder(row, reversedOrder);
-            expect(await save.json()).toMatchObject({ reversed: true });
-            await page.reload();
-            await expectOrder(row, reversedOrder);
+
+            await test.step(`Un-like the film and find it back at its ${place} place after reload`, async () => {
+                await navigate("Library");
+                const card = filmCard(page, second);
+                await expect(
+                    card.getByRole("img", { name: "Watched", exact: true }),
+                ).toBeVisible();
+                await hoverCard(card, second);
+                const like = card.getByRole("button", {
+                    name: "Like",
+                    exact: true,
+                    pressed: true,
+                });
+                const save = await saveFromPage(page, second, () =>
+                    like.click(),
+                );
+                expect(await save.json()).toMatchObject({ reversed: true });
+                await navigate("Watchlist");
+                await expectOrder(row, order);
+                await page.reload();
+                await expectOrder(row, order);
+            });
+        }
+
+        await navigate("Watchlist");
+        await reverseLikeAt("first", reversedOrder);
+        await test.step("Move the restored film to the end of Next Up", async () => {
+            await moveAndCheck(
+                page,
+                second,
+                () => enterPlace(placeField(row, second), 2),
+                row,
+                initialOrder,
+            );
         });
+        await reverseLikeAt("last", initialOrder);
 
         const favorites = page.getByRole("region", {
             name: "Favorites",
@@ -487,7 +507,7 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             await navigate("Watchlist");
             await expect(page).toHaveURL(/\/watchlist$/);
             await page.reload();
-            await expectOrder(row, reversedOrder);
+            await expectOrder(row, initialOrder);
         });
     } finally {
         if (!suppliedAccount) listOrderAccount("remove", account);

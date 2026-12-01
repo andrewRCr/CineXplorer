@@ -201,8 +201,11 @@ if (command === 'docker' && args.includes('exec') && args.includes('pytest')) {
 if (command === 'npm' && args.includes('test:e2e')) process.exit(Number(process.env.CX_E2E_EXIT ?? 0));
 `;
 
-const PLAYWRIGHT = `export const chromium = {
+// Each browser type records its launch in the call log, so a test can tell which browser was checked.
+const PLAYWRIGHT = `import { appendFileSync } from "node:fs";
+const browserType = (name) => ({
     async launch() {
+        appendFileSync(process.env.CX_TEST_LOG, JSON.stringify({ command: "launch", args: [name] }) + "\\n");
         const missing = process.env.CX_MISSING_LIBS;
         if (missing) {
             throw new Error("Host system is missing dependencies to run browsers. Missing libraries:\\n    " +
@@ -210,7 +213,10 @@ const PLAYWRIGHT = `export const chromium = {
         }
         return { close: async () => {} };
     },
-};
+});
+export const chromium = browserType("chromium");
+export const firefox = browserType("firefox");
+export const webkit = browserType("webkit");
 `;
 
 function fixture(t) {
@@ -995,6 +1001,42 @@ test("stops before building when Chromium can't start, naming what it lacks", (t
     assert.ok(f.calls().some((call) => call.command === "playwright" && call.args.join(" ") === "install chromium"));
 });
 
+test("installs and checks the browser a run names, and names it in the peak memory", (t) => {
+    for (const [args, name, label] of [
+        [["--browser=webkit", "list-order.spec.ts"], "webkit", "WebKit"],
+        [["list-order.spec.ts", "--browser", "firefox"], "firefox", "Firefox"],
+    ]) {
+        const f = fixture(t);
+        const result = f.invoke(["e2e", ...args]);
+        assert.equal(result.status, 0, result.stdout + result.stderr);
+        const calls = f.calls();
+        const installs = calls.filter((call) => call.command === "playwright").map((call) => call.args);
+        assert.deepEqual(installs, [["install", name]]);
+        assert.deepEqual(calls.filter((call) => call.command === "launch").map((call) => call.args), [[name]]);
+        assert.deepEqual(calls.find((call) => call.command === "npm").args, ["run", "test:e2e", "--", ...args]);
+        const peak = new RegExp(`^stack-check: peak memory .*, Playwright and ${label} [\\d,]+ MiB\\)$`);
+        assert.match(lastLine(result.stdout), peak);
+    }
+});
+
+test("stops before building when the named browser can't start, naming it and what it lacks", (t) => {
+    const f = fixture(t);
+    const result = f.invoke(["e2e", "--browser=webkit"], { CX_MISSING_LIBS: "libwoff2dec.so.1.0.2 libgstgl-1.0.so.0" });
+    assert.equal(result.status, 75, result.stdout + result.stderr);
+    const lacks = "libwoff2dec\\.so\\.1\\.0\\.2, libgstgl-1\\.0\\.so\\.0";
+    assert.match(result.stderr, new RegExp(`^stack-check: WebKit can't start; this machine lacks ${lacks}$`, "m"));
+    assert.equal(compose(f.calls(), "up").length, 0);
+});
+
+test("doesn't run in a browser it can't install", (t) => {
+    const f = fixture(t);
+    const result = f.invoke(["e2e", "--browser=edge"]);
+    assert.equal(result.status, 75, result.stdout + result.stderr);
+    assert.match(result.stderr, /^stack-check: the specs run in chromium, firefox or webkit, not edge$/m);
+    assert.deepEqual(f.calls().filter((call) => ["playwright", "launch"].includes(call.command)), []);
+    assert.equal(compose(f.calls(), "up").length, 0);
+});
+
 test("runs the end-to-end specs against the stack's own port", (t) => {
     const f = fixture(t);
     const result = f.invoke(["e2e", "back-to-results.spec.ts"], { CX_E2E_EXIT: "1", E2E_USERNAME: "someone", E2E_TARGET: "staging" });
@@ -1019,6 +1061,8 @@ test("runs the end-to-end specs against the stack's own port", (t) => {
     });
     assert.ok(calls.indexOf(curl) > calls.indexOf(compose(calls, "exec").at(-1)) && calls.indexOf(specs) > calls.indexOf(curl));
     assert.equal(removals(calls).length, 3);
+    assert.deepEqual(calls.filter((call) => call.command === "launch").map((call) => call.args), [["chromium"]]);
+    assert.match(lastLine(result.stdout), /, Playwright and Chromium [\d,]+ MiB\)$/);
 });
 
 test("fails when the stack doesn't start, showing why, and still removes it", (t) => {

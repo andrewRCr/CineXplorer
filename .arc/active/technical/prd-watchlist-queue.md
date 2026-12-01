@@ -646,12 +646,13 @@ superseding ADR-048 and ADR-050 in part.
    create or edit, for another field or value, without `press`, or after a reversal; a reversal after an entry's
    deletion; a press with two fields, another field or `undo` answering 400; a lost entry and a failing cache making
    the press an ordinary save; and the answer's `before`, `reversed` and `full_lists`. (R14 to R18)
-8. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length; Watched
+8. [~] **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length; Watched
    then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with "Don't
    restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a rating,
    a favorite and an un-mark of Watched; a log's Undo leaving an earlier press alone; a failed restore's "Try again"
    sending only the restore and staying until dismissed; and a full list's message, after a reversal that restored
    nothing else included. (R19 to R22)
+   _Replaced by 18, which carries R22's refused Undo of Watched (amendment of 2026-11-30)._
 9. **Moves in the browser.** Tests show a move shown before its answer; a read under way dropped; no read of the list
    until the last of several moves settles, and then one; Home's watchlist refreshed after a Next Up move only; a move
    waiting for the film's own add; a failed move's message, and a refused one's with the Library refreshed; the order
@@ -694,6 +695,13 @@ superseding ADR-048 and ADR-050 in part.
     1 without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History;
     sees the same order on Home; and, with both lists holding films and both pages long enough to scroll, so that
     their content is equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
+18. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
+    Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
+    "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a
+    rating, a favorite and an un-mark of Watched; a log's Undo leaving an earlier press alone; a failed restore's "Try
+    again" sending only the restore and staying until dismissed, except a refused un-mark of Watched, whose message
+    gives the server's reason with no "Try again"; and a full list's message, after a reversal that restored nothing
+    else included. (R19 to R22)
 
 ## 10. Open Questions
 
@@ -746,4 +754,5 @@ None.
 - **2026-11-30, a refused Undo of Watched (R22):** an Undo that would un-mark Watched on a film with a rating or
   entries is refused by the server, so "Try again" could not succeed; since 4.3 its message shows the server's reason
   instead, as the shipped controls did before this work. The verification's independent pass found R22 silent on it,
-  and R22 now states it (Owner). _ADR:_ `none`, it settles no design.
+  and R22 now states it (Owner). The fix check after it found criterion 8 still asking "Try again" of every failed
+  restore: criterion 18 replaces it, carrying the exception. _ADR:_ `none`, it settles no design.

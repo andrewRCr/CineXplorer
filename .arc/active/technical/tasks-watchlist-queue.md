@@ -1210,6 +1210,24 @@ iPhone.
         - Checks on the tree: the whole frontend suite (4,095), lint, type-check; `list-order`, `library` and
           `card-layout` in Chromium (run `99c75eec`). R38's count is criterion 15's, in 6.1
 
+- [ ] **6.5 Focus, Enter's scroll and the picker's membership hold in every order — R30, R31, R34, R35, R38, R40**
+
+    **Goal:** the fix check after 6.2 to 6.4 found three of their fixes closed in one order only, and the Owner
+    approved closing each (11-30 7:49 pm CT). Focus moved to an empty list's "Add a film" is lost when the list's
+    refresh swaps that button for the header's; Enter's scroll in Arrange (6.4) still runs in the frame that first shows
+    the move, and comes up short while Arrange is still opening; a failed refresh in the picker keeps a film the last
+    read listed, but not a film it left out.
+
+    - [ ] **6.5.a Write the tests - should FAIL:**
+        - Ranking the only pool film with Next Up empty leaves focus on Next Up's "Add a film", whichever of the two
+          refreshes answers first
+        - The frame that first shows a move by Enter in Arrange still has the list where it was; the next one scrolls
+          to the number
+        - Enter while Arrange is still opening brings the whole number into view
+        - After a failed refresh the picker shows what the last read showed, a film in the list or out of it, unless
+          the film was saved since
+    - [ ] **6.5.b Close each, then run the tests - should now PASS**
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when
@@ -1288,12 +1306,13 @@ measurement or by hand.
   or edit, for another field or value, without `press`, or after a reversal; a reversal after an entry's deletion; a
   press with two fields, another field or `undo` answering 400; a lost entry and a failing cache making the press an
   ordinary save; and the answer's `before`, `reversed` and `full_lists`. (R14 to R18)
-- [ ] 8. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
+- [~] 8. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
   Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
   "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a
   rating, a favorite and an un-mark of Watched; a log's Undo leaving an earlier press alone; a failed restore's "Try
   again" sending only the restore and staying until dismissed; and a full list's message, after a reversal that restored
   nothing else included. (R19 to R22)
+  _Replaced by 18, which carries R22's refused Undo of Watched (amendment of 2026-11-30)._
 - [ ] 9. **Moves in the browser.** Tests show a move shown before its answer; a read under way dropped; no read of the
   list until the last of several moves settles, and then one; Home's watchlist refreshed after a Next Up move only; a
   move waiting for the film's own add; a failed move's message, and a refused one's with the Library refreshed; the
@@ -1336,3 +1355,10 @@ measurement or by hand.
   without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History; sees the
   same order on Home; and, with both lists holding films and both pages long enough to scroll, so that their content is
   equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
+- [ ] 18. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
+  Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
+  "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a
+  rating, a favorite and an un-mark of Watched; a log's Undo leaving an earlier press alone; a failed restore's "Try
+  again" sending only the restore and staying until dismissed, except a refused un-mark of Watched, whose message gives
+  the server's reason with no "Try again"; and a full list's message, after a reversal that restored nothing else
+  included. (R19 to R22)

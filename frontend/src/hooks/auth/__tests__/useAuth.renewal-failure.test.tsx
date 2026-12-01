@@ -545,4 +545,96 @@ describe("sign-in session read", () => {
       expect(view.result.current.films.data).toEqual({ signedIn: false }),
     );
   });
+
+  it.each([503, 403])(
+    "asks the server to retire the refresh cookie when the profile read answers %s",
+    async (status) => {
+      const retirements: (string | null)[] = [];
+      issueToken();
+      server.use(
+        http.get(profileUrl, () =>
+          HttpResponse.json({ detail: "Unavailable" }, { status }),
+        ),
+        http.post(`${apiBaseUrl}/logout/`, ({ request }) => {
+          retirements.push(request.headers.get("X-CSRFToken"));
+          return HttpResponse.json({ message: "Logged out successfully." });
+        }),
+      );
+      const { result } = await mountSignIn();
+
+      await act(async () => {
+        expect(
+          await result.current.auth.login("viewer", "password", true),
+        ).toEqual(failedSignIn);
+      });
+      expect(retirements).toEqual(["csrf-test-token"]);
+      expect(result.current.auth.status).toBe("anonymous");
+    },
+  );
+
+  it.each([503, "network"] as const)(
+    "still ends signed out when retiring the cookie fails with %s",
+    async (failure) => {
+      let retirements = 0;
+      issueToken();
+      server.use(
+        http.get(profileUrl, () => unavailable(503)),
+        http.post(`${apiBaseUrl}/logout/`, () => {
+          retirements++;
+          return unavailable(failure);
+        }),
+      );
+      const { result } = await mountSignIn();
+
+      await act(async () => {
+        expect(
+          await result.current.auth.login("viewer", "password", true),
+        ).toEqual(failedSignIn);
+      });
+      expect(retirements).toBe(1);
+      expect(localStorage.getItem("access_token")).toBeNull();
+      expect(result.current.auth.status).toBe("anonymous");
+    },
+  );
+
+  it("leaves the refresh cookie to a newer sign-in that takes over", async () => {
+    const firstRead = gate();
+    const releaseFirst = gate();
+    let reads = 0;
+    let retirements = 0;
+    issueToken();
+    server.use(
+      http.get(profileUrl, async () => {
+        if (++reads > 1) return HttpResponse.json(profile);
+        firstRead.release();
+        await releaseFirst.wait;
+        return unavailable(503);
+      }),
+      http.post(`${apiBaseUrl}/logout/`, () => {
+        retirements++;
+        return HttpResponse.json({ message: "Logged out successfully." });
+      }),
+    );
+    const { result } = await mountSignIn();
+
+    let first: ReturnType<typeof result.current.auth.login> | undefined;
+    try {
+      act(() => {
+        first = result.current.auth.login("viewer", "password", true);
+      });
+      await firstRead.wait;
+      await act(async () => {
+        expect(
+          await result.current.auth.login("viewer", "password", true),
+        ).toEqual({ success: true, data: undefined });
+        expect((await first)?.success).toBe(false);
+      });
+    } finally {
+      releaseFirst.release();
+    }
+    expect(retirements).toBe(0);
+    await waitFor(() =>
+      expect(result.current.auth.status).toBe("authenticated"),
+    );
+  });
 });

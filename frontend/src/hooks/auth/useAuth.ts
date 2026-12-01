@@ -79,6 +79,23 @@ function blocksOAuthNavigation(pathname: string, search: string): boolean {
     return params.has("verify") || params.has("reset");
 }
 
+/**
+ * Ask the server to revoke and delete the refresh cookie a failed sign-in received, unless a newer sign-in or sign-out
+ * has taken over since. If that fails too, the cookie stays until it expires or the next sign-in replaces it; the app
+ * never renews without a stored access token.
+ */
+async function retireRefreshCookie(attempt: number | undefined): Promise<void> {
+    if (attempt !== getAuthSessionVersion()) return;
+    try {
+        await authService.logout();
+    } catch (error) {
+        logger.warn(
+            "[useAuth] Couldn't retire a failed sign-in's refresh cookie",
+            { error },
+        );
+    }
+}
+
 export function useAuth(): AuthStateProps {
     const navigate = useNavigate();
     const location = useLocation();
@@ -299,6 +316,7 @@ export function useAuth(): AuthStateProps {
         password: string,
         rememberMe: boolean = false,
     ): Promise<AuthResult<void>> => {
+        let attempt: number | undefined;
         try {
             logger.debug(
                 "[useAuth] login() called, attempting authentication...",
@@ -320,6 +338,7 @@ export function useAuth(): AuthStateProps {
 
                 // A new sign-in owns storage and supersedes any previous renewal.
                 invalidateAuthSession();
+                attempt = getAuthSessionVersion();
                 clearAuthTokens();
                 setAuthTokens(accessToken, storage);
                 beginUserChange(client);
@@ -335,6 +354,8 @@ export function useAuth(): AuthStateProps {
                 void resetUserQueries(client);
                 // A refused read has already cleared the new token.
                 if (user) return { success: true, data: undefined };
+                // A read that a newer sign-in cancelled also ends here, with the session's earlier empty value.
+                await retireRefreshCookie(attempt);
                 return {
                     success: false,
                     error: { status: 500, message: "Login failed" },
@@ -367,6 +388,7 @@ export function useAuth(): AuthStateProps {
                 // A failed read keeps any profile an earlier read cached.
                 client.setQueryData(sessionQuery().queryKey, null);
                 void resetUserQueries(client);
+                await retireRefreshCookie(attempt);
             } else if (isAxiosError(error) && error.response) {
                 const { status, data } = error.response;
                 const responseData = data;

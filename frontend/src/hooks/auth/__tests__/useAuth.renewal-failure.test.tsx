@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   act,
   render,
@@ -14,7 +14,7 @@ import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { queryClient } from "@/lib/queryClient";
 import { sessionQuery } from "@/lib/queries";
-import {
+import apiClient, {
   invalidateAuthSession,
   refreshAccessToken,
 } from "@/services/apiClient";
@@ -31,6 +31,7 @@ import { server } from "@tests/mocks/server";
 
 const refreshUrl = `${apiBaseUrl}/auth/refresh`;
 const profileUrl = `${apiBaseUrl}/profile/`;
+const personalUrl = "/personal-films";
 const transientFailures = [503, 429, "network"] as const;
 
 function unavailable(failure: number | "network"): Response {
@@ -356,44 +357,120 @@ describe("first session read", () => {
 });
 
 describe("sign-in session read", () => {
+  const failedSignIn = {
+    success: false,
+    error: { status: 500, message: "Login failed" },
+  };
+
+  function issueToken() {
+    server.use(
+      http.post(`${apiBaseUrl}/token/`, () =>
+        HttpResponse.json({
+          user_id: profile.id,
+          access_token: token(),
+          username: profile.username,
+        }),
+      ),
+    );
+  }
+
+  async function mountSignIn() {
+    const view = renderHook(
+      () => ({
+        auth: useAuth(),
+        client: useQueryClient(),
+        films: useQuery({
+          queryKey: ["movies", "personal"],
+          queryFn: ({ signal }) =>
+            apiClient.get(personalUrl, { signal }).then((r) => r.data),
+        }),
+      }),
+      { wrapper: SessionProviders },
+    );
+    await waitFor(() =>
+      expect(view.result.current.auth.status).toBe("anonymous"),
+    );
+    return view;
+  }
+
   it.each(["online", "offline"])(
-    "ends the sign-in after two retries of a failing profile read while %s",
+    "ends the sign-in at once when its profile read fails while %s",
     async (connection) => {
       let reads = 0;
+      issueToken();
       server.use(
-        http.post(`${apiBaseUrl}/token/`, () =>
-          HttpResponse.json({
-            user_id: profile.id,
-            access_token: token(),
-            username: profile.username,
-          }),
-        ),
         http.get(profileUrl, () => {
           reads++;
           return unavailable(503);
         }),
       );
-      const { result } = renderHook(() => useAuth(), {
-        wrapper: SessionProviders,
-      });
-      await waitFor(() => expect(result.current.status).toBe("anonymous"));
+      const { result } = await mountSignIn();
 
       onlineManager.setOnline(connection === "online");
       try {
         await act(async () => {
           expect(
-            await result.current.login("viewer", "password", true),
-          ).toEqual({
-            success: false,
-            error: { status: 500, message: "Login failed" },
-          });
+            await result.current.auth.login("viewer", "password", true),
+          ).toEqual(failedSignIn);
         });
       } finally {
         onlineManager.setOnline(true);
       }
-      expect(reads).toBe(3);
+      expect(reads).toBe(1);
       expect(localStorage.getItem("access_token")).toBeNull();
-      expect(result.current.status).toBe("anonymous");
+      expect(result.current.auth.status).toBe("anonymous");
     },
   );
+
+  it("fails the sign-in when its profile read is refused", async () => {
+    issueToken();
+    server.use(
+      http.get(profileUrl, () => HttpResponse.json({}, { status: 403 })),
+    );
+    const { result } = await mountSignIn();
+
+    await act(async () => {
+      expect(
+        await result.current.auth.login("viewer", "password", true),
+      ).toEqual(failedSignIn);
+    });
+    expect(localStorage.getItem("access_token")).toBeNull();
+    expect(result.current.auth.status).toBe("anonymous");
+  });
+
+  it("drops data read with the new token when the sign-in fails", async () => {
+    const credentials: (string | null)[] = [];
+    issueToken();
+    server.use(
+      http.get(`${apiBaseUrl}${personalUrl}`, ({ request }) => {
+        const credential = request.headers.get("Authorization");
+        credentials.push(credential);
+        return HttpResponse.json({ signedIn: credential !== null });
+      }),
+    );
+    const view = await mountSignIn();
+    await waitFor(() =>
+      expect(view.result.current.films.data).toEqual({ signedIn: false }),
+    );
+    server.use(
+      http.get(profileUrl, async () => {
+        // A page the visitor opens while the sign-in waits reads with the new token.
+        await view.result.current.client.refetchQueries({
+          queryKey: ["movies", "personal"],
+        });
+        return unavailable(503);
+      }),
+    );
+
+    await act(async () => {
+      expect(
+        await view.result.current.auth.login("viewer", "password", true),
+      ).toEqual(failedSignIn);
+    });
+    expect(credentials[1]).toMatch(/^Bearer /);
+    await waitFor(() =>
+      expect(view.result.current.films.data).toEqual({ signedIn: false }),
+    );
+    expect(credentials.at(-1)).toBeNull();
+  });
 });

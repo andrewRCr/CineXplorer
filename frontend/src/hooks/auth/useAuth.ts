@@ -324,18 +324,21 @@ export function useAuth(): AuthStateProps {
                 setAuthTokens(accessToken, storage);
                 beginUserChange(client);
                 await client.cancelQueries({ queryKey: sessionKey });
-                await client.fetchQuery({
+                const user = await client.fetchQuery({
                     ...sessionQuery(),
                     staleTime: 0,
-                    // The form answers within about three seconds, online or not, instead of waiting out an outage.
+                    // The form answers at once, online or not; the visitor can sign in again.
                     networkMode: "always",
-                    retry: (failureCount, error) =>
-                        failureCount < 2 &&
-                        error instanceof RetryableSessionReadError,
+                    retry: false,
                 });
+                // Other queries read again for whoever the session read found.
                 void resetUserQueries(client);
-
-                return { success: true, data: undefined };
+                // A refused read has already cleared the new token.
+                if (user) return { success: true, data: undefined };
+                return {
+                    success: false,
+                    error: { status: 500, message: "Login failed" },
+                };
             }
 
             // Login response missing required credentials
@@ -359,8 +362,9 @@ export function useAuth(): AuthStateProps {
             };
 
             if (error instanceof RetryableSessionReadError) {
-                // A sign-in whose session can't be read leaves nothing stored.
+                // A sign-in whose session can't be read leaves nothing stored or cached.
                 clearAuthTokens();
+                void resetUserQueries(client);
             } else if (isAxiosError(error) && error.response) {
                 const { status, data } = error.response;
                 const responseData = data;

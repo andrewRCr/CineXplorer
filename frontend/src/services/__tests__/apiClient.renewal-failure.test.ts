@@ -4,7 +4,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { clearBrowserAuth, token } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
-import apiClient, { invalidateAuthSession } from "../apiClient";
+import apiClient, { invalidateAuthSession } from "@/services/apiClient";
 
 beforeEach(() => {
     invalidateAuthSession();

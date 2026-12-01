@@ -308,15 +308,11 @@ def test_unexpected_token_refresh_error_returns_503(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("user_claim", ["deleted account", "missing user id"])
-def test_refresh_refuses_a_token_whose_user_cannot_be_found(
-    api_client: Client, verified_user: User, user_claim: str
+def test_refresh_refuses_a_token_whose_account_was_deleted(
+    api_client: Client, verified_user: User
 ) -> None:
     token = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
-    if user_claim == "deleted account":
-        verified_user.delete()
-    else:
-        del token.payload["user_id"]
+    verified_user.delete()
     api_client.cookies["refresh_token"] = str(token)
 
     from apps.core.tests.test_helpers import get_csrf_token

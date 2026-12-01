@@ -518,11 +518,11 @@ at that URL. Email verification also shows errors there.
 Session writers cancel any in-flight session read before replacing it:
 
 - Password sign-in invalidates prior renewal, clears both storages and stores the token in local storage for
-  remember-me or session storage otherwise. It immediately retires old saves, then reads the session afresh and
-  resolves after that result lands. Other queries reset after the read lands, including when it rejects the new
-  token. That read retries a failure other than a refusal at most twice (about three seconds), offline too; if it
-  still fails, the sign-in fails with the form's general error and clears the token it stored, so the visitor stays
-  signed out. Other queries are left as they were, since nothing else on the sign-in page fetches meanwhile.
+  remember-me or session storage otherwise. It immediately retires old saves, then reads the session afresh once,
+  without retrying or waiting for the browser to report a connection, and resolves after that result. It succeeds
+  only when the read finds the user's profile. A refused read has already cleared the new token, and any other failure
+  clears it too; either way the sign-in fails with the form's general error and the visitor stays signed out. Other
+  queries reset after the read whatever its result, so nothing read with the new token outlives a failed sign-in.
 - Sign-out invalidates renewal, clears tokens, writes `null`, runs the change-of-user step and navigates to Login
   immediately. It sends the password logout request or allauth's CSRF-protected session DELETE. After success or
   failure it reloads the current legal URL if one is open or loads `/login?signed_out=true` for other routes.

@@ -68,8 +68,7 @@ client = TestClient(errors_api)
 
 def get(path: str) -> NinjaResponse:
     """GET a path on the test API"""
-    # Ninja's test client leaves its `data` parameter's types unknown
-    return client.get(path)  # pyright: ignore[reportUnknownMemberType]
+    return client.get(path)
 
 
 @pytest.mark.parametrize(

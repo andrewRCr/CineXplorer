@@ -205,3 +205,24 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
         await expect(accountMenu).toBeVisible();
     }
 });
+
+test("phone bar keeps the sign-in link's text clear of its right edge", async ({
+    page,
+}) => {
+    await page.goto("/login");
+    const signIn = page
+        .getByRole("banner")
+        .getByRole("link", { name: "Sign in", exact: true });
+    await expect(signIn).toBeVisible();
+    const room = await signIn.evaluate((link) => {
+        const bar = link.closest("header");
+        if (!bar) throw new Error("The sign-in link must sit in the bar");
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        return (
+            bar.getBoundingClientRect().right -
+            text.getBoundingClientRect().right
+        );
+    });
+    expect(room).toBeGreaterThanOrEqual(16);
+});

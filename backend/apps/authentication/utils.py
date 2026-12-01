@@ -5,7 +5,6 @@ token management, cookie setting, and token blacklisting operations.
 """
 
 import contextlib
-import logging
 from datetime import timedelta
 from typing import Literal
 
@@ -13,8 +12,6 @@ import jwt
 from django.conf import settings
 from django.http import HttpResponse
 from ninja_jwt.tokens import RefreshToken
-
-logger = logging.getLogger(__name__)
 
 
 class JWTSettings:
@@ -112,32 +109,14 @@ def extract_user_id_from_token(token_value: str) -> str | int:
 
 
 def blacklist_token(token: RefreshToken) -> None:
-    """Blacklist a refresh token with error suppression.
+    """Blacklist a refresh token.
 
-    Attempts to blacklist the token and logs warnings if blacklisting
-    fails (e.g., blacklist app not installed or token already blacklisted).
+    A failed write raises, so a caller never treats a token that can still renew as revoked.
 
     Args:
         token: RefreshToken instance to blacklist
-
-    Example:
-        >>> old_refresh = RefreshToken(old_token_value)
-        >>> blacklist_token(old_refresh)  # Blacklists with error handling
     """
-    try:
-        token.blacklist()
-    except AttributeError:
-        # blacklist() method not available - library might not support it
-        logger.warning(
-            "Token blacklist not available - check ninja_jwt.token_blacklist in INSTALLED_APPS"
-        )
-    except Exception as e:
-        # Rotation continues when the optional blacklist operation cannot complete.
-        logger.error(
-            "Failed to blacklist refresh token | error_type=%s",
-            type(e).__name__,
-            extra={"error_type": type(e).__name__},
-        )
+    token.blacklist()
 
 
 def check_token_blacklist(token: RefreshToken) -> None:

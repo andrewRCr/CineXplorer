@@ -131,12 +131,14 @@ The session query renews an expired stored access token through `refreshAccessTo
 succeeds. Only a refusal ends a current session: the refresh endpoint answers `400` for a missing, invalid or expired
 token or one whose user no longer exists, and `401` for a revoked one. A refusal clears stored tokens and lands an
 anonymous session. Any other failure (a `5xx`, a `429` or a network error) keeps the stored token: the idle check tries
-again a minute later, and the session read retries (below). When a refresh fails unexpectedly, such as a database
-error while checking revocation, the endpoint answers `503` with a fixed message, sets no cookie and logs only the
-error's type. Provider sessions have no access token and never request a refresh. No timer renews a token ahead of its
-expiry. Before the first session read lands, a current stored token and sign-in flag give an immediate authenticated
-status; otherwise the status is resolving ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle
-effect renews a credential; profile and provider-session data are read by the query.
+again a minute later, and the session read retries (below). When a refresh fails unexpectedly, such as a database error
+while checking or recording revocation, the endpoint answers `503` with a fixed message, sets no cookie and logs only
+the error's type. Issuing the new refresh token and revoking the old one succeed or fail together, so after a failed
+revocation only the old token can renew. Provider sessions have no access token and never request a refresh. No timer
+renews a token ahead of its expiry. Before the first session read lands, a current stored token and sign-in flag give an
+immediate authenticated status; otherwise the status is resolving
+([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect renews a credential; profile and
+provider-session data are read by the query.
 
 The API client's request interceptor also waits for renewal when the stored access token is expired, before
 attaching its Bearer header. This avoids an initial `401` when expiry can be determined locally. A request uses

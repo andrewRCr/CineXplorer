@@ -98,9 +98,6 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 # Registration, refresh and verification preserve safe failure responses even when an
 # arbitrary identity/mail dependency fails; its text and traceback may contain PII.
 "apps/authentication/services/authentication_service.py" = ["BLE001", "TRY400"]
-# Blacklist writes are explicitly best effort during rotation, including unexpected
-# dependency failures. Their exceptions can quote token/user data, so log only types.
-"apps/authentication/utils.py" = ["BLE001", "TRY400"]
 # Logging endpoints are best effort, including custom handler failures; client payloads
 # and file-write exceptions must not reach a second log record or traceback.
 "apps/core/api.py" = ["BLE001", "TRY400"]

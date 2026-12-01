@@ -17,7 +17,8 @@ export function MovieSuggestionRow({ film }: { film: MoviePickerItem }) {
         <PosterPlaceholder aria-label="Poster unavailable" w="8" h="12" />
       )}
       <Text as="span">
-        {film.title} <Text as="span">{film.year}</Text>
+        {film.title}
+        {film.year && <Text as="span"> ({film.year})</Text>}
       </Text>
     </HStack>
   );

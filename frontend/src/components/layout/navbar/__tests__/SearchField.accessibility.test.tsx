@@ -55,14 +55,14 @@ it("shows films in answer order followed by the trimmed search text", async () =
     await user.type(searchField(), "  al  ");
     await held.requested;
     held.release();
-    const list = await expectOpen("Aliens 1986");
+    const list = await expectOpen("Aliens (1986)");
     expect(list).toHaveAccessibleName("Suggestions");
     expectHighlight(list);
     expect(
       within(list)
         .getAllByRole("option")
         .map((row) => row.textContent),
-    ).toEqual(["Aliens 1986", "Alien 1979", 'Search for "al"']);
+    ).toEqual(["Aliens (1986)", "Alien (1979)", 'Search for "al"']);
     expect(within(list).getAllByRole("presentation")[1]).toHaveAttribute(
       "src",
       "https://image.tmdb.org/t/p/w92/alien.jpg",
@@ -79,7 +79,7 @@ it("names film options by title and year and links only the highlighted option",
   const input = searchField();
   await user.type(input, "al");
   held.release();
-  const list = await expectOpen("Aliens 1986");
+  const list = await expectOpen("Aliens (1986)");
   const first = within(list).getByRole("option", { name: /^Aliens 1986$/ });
   const second = within(list).getByRole("option", { name: /^Alien 1979$/ });
   const last = within(list).getByRole("option", { name: /^Search for "al"$/ });
@@ -99,7 +99,7 @@ it("names film options by title and year and links only the highlighted option",
   expectClosed();
   expect(input).not.toHaveAttribute("aria-activedescendant");
   await user.keyboard("{ArrowDown}i");
-  expectHighlight(await expectOpen("Aliens 1986"));
+  expectHighlight(await expectOpen("Aliens (1986)"));
 });
 
 it("keeps the list inside the search form so it hides with the field", async () => {

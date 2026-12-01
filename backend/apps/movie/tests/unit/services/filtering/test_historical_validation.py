@@ -8,10 +8,15 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
+import pytest
+
 from apps.movie.services.api_boundary import BrowseServiceParams
 from apps.movie.services.movie_service import MovieService
 from apps.movie.tests.test_helpers import create_mock_paginated_response
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie
+
+# The data-quality filters read the blacklist from the database.
+pytestmark = pytest.mark.django_db
 
 
 def test_filter_movies_excludes_pre_cinema_dates() -> None:

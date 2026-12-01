@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import {
+  expectForcedColorsOutline,
   expectResolvedColor,
   resolveTokenColor,
   styleSystem,
@@ -151,6 +152,20 @@ it("marks the chosen option with its check mark rather than a fill", async () =>
   expect(getComputedStyle(chosen).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   expect(screen.getByTestId("check-Two")).toBeVisible();
   expect(screen.getByTestId("check-One")).not.toBeVisible();
+});
+
+it("draws an inset outline only around the keyboard-highlighted select option in forced colors", async () => {
+  const { user, list } = await openPicker();
+  await user.keyboard("{ArrowDown}");
+
+  const options = within(list);
+  const highlighted = options.getByRole("option", { name: "Three" });
+  expect(highlighted).toHaveAttribute("data-highlighted");
+  expectForcedColorsOutline(
+    highlighted,
+    options.getByRole("option", { name: "One" }),
+    options.getByRole("option", { name: "Two", selected: true }),
+  );
 });
 
 it("gives placeholders the muted theme role globally", () => {

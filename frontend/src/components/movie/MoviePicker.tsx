@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Combobox, Text, createListCollection } from "@chakra-ui/react";
 import { LuCheck } from "react-icons/lu";
 import {
@@ -28,6 +28,35 @@ export function MoviePicker({
       }),
     [items],
   );
+  const isOpen = open && normalizeMovieSuggestionText(text).length >= 2;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caret = useRef<[number, number] | null>(null);
+  const keepCaret = (input: HTMLInputElement) => {
+    caret.current = [
+      input.selectionStart ?? input.value.length,
+      input.selectionEnd ?? input.value.length,
+    ];
+  };
+  useEffect(() => {
+    if (!isOpen) return;
+    // Opening the list moves the caret to the end of the field in an animation frame it requests after this effect
+    // runs. A frame requested from a microtask runs after that one, in the same frame, so the caret goes back to
+    // where it was before anything is drawn or typed.
+    let frame = 0;
+    let live = true;
+    queueMicrotask(() => {
+      if (!live) return;
+      frame = requestAnimationFrame(() => {
+        const kept = caret.current;
+        caret.current = null;
+        if (kept) inputRef.current?.setSelectionRange(...kept);
+      });
+    });
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [isOpen]);
   const message = isSearching
     ? "Searching…"
     : isLimited
@@ -44,7 +73,7 @@ export function MoviePicker({
       loading={isSearching}
       inputValue={text}
       value={value}
-      open={open && normalizeMovieSuggestionText(text).length >= 2}
+      open={isOpen}
       openOnClick
       onOpenChange={({ open }) => setOpen(open)}
       onInputValueChange={({ inputValue }) => setText(inputValue)}
@@ -55,7 +84,24 @@ export function MoviePicker({
     >
       <Combobox.Label>Film</Combobox.Label>
       <Combobox.Control>
-        <Combobox.Input />
+        <Combobox.Input
+          ref={inputRef}
+          onChange={(event) => keepCaret(event.currentTarget)}
+          onClick={(event) => keepCaret(event.currentTarget)}
+          onKeyDown={(event) => {
+            const input = event.currentTarget;
+            keepCaret(input);
+            // With the list open, Home and End still move the caret, as in the search bar, rather than highlighting
+            // the first or last film. Preventing the default here keeps the list from handling them.
+            const modified =
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+            if (!isOpen || modified) return;
+            if (event.key !== "Home" && event.key !== "End") return;
+            event.preventDefault();
+            const at = event.key === "Home" ? 0 : input.value.length;
+            input.setSelectionRange(at, at);
+          }}
+        />
       </Combobox.Control>
       <Combobox.Positioner>
         <Combobox.Content>

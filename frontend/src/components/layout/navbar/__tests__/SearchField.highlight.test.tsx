@@ -4,6 +4,7 @@ import { HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
 import { movieSuggestionsQuery } from "@/lib/queries";
 import { clearBrowserAuth } from "@tests/helpers/auth";
+import { expectForcedColorsOutline } from "@tests/helpers/theme-styles";
 import {
   alien,
   aliens,
@@ -26,6 +27,22 @@ const films = () => HttpResponse.json([alien, aliens]);
 const firstTitle = "Alien 1979";
 const secondTitle = "Aliens 1986";
 const searchTitle = 'Search for "al"';
+
+it("draws an inset outline only around the keyboard-highlighted suggestion in forced colors", async () => {
+  holdSuggestions("al", films()).release();
+  const user = userEvent.setup();
+  renderField();
+  await user.type(searchField(), "al");
+  const list = await expectOpen();
+  await user.keyboard("{ArrowDown}");
+
+  expectHighlight(list, firstTitle);
+  expectForcedColorsOutline(
+    suggestionRow(list, firstTitle),
+    suggestionRow(list, secondTitle),
+    suggestionRow(list, searchTitle),
+  );
+});
 
 it.each([
   ["closed", "ArrowDown", [firstTitle, secondTitle, searchTitle, firstTitle]],
@@ -104,7 +121,7 @@ it.each([
       await next.requested;
       expectHighlight(list);
       next.release();
-      await expectOpen(secondTitle);
+      await expectOpen("Aliens (1986)");
       expectHighlight(list);
       enterAtRest(atChange);
     } finally {
@@ -175,7 +192,7 @@ it.each(["keyboard", "mouse"])(
         });
       expectHighlight(list, firstTitle);
       reordered.release();
-      await expectOpen(secondTitle);
+      await expectOpen("Aliens (1986)");
       expect(suggestionRows(list)[1]).toBe(suggestionRow(list, firstTitle));
       expectHighlight(list, firstTitle);
 
@@ -191,7 +208,7 @@ it.each(["keyboard", "mouse"])(
       void client.invalidateQueries({ queryKey: query.queryKey });
       await returned.requested;
       returned.release();
-      await expectOpen(firstTitle);
+      await expectOpen("Alien (1979)");
       expectHighlight(list);
     } finally {
       first.release();
@@ -223,7 +240,7 @@ it.each(["typing", "leaving the list"])(
         await next.requested;
         expectHighlight(list);
         next.release();
-        await expectOpen(secondTitle);
+        await expectOpen("Aliens (1986)");
       } else {
         fireEvent.pointerOut(row, {
           pointerType: "mouse",

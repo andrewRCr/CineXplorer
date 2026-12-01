@@ -23,10 +23,11 @@ function expectThumbnailSize(thumbnail: Element) {
   }
 }
 
-it("shows the film title, year and small poster outside a combobox", () => {
+it("shows the film title, its year in parentheses and a small poster outside a combobox", () => {
   render(<MovieSuggestionRow film={film} />, { system: styleSystem });
   expect(screen.getByText("Alien")).toBeVisible();
-  expect(screen.getByText("1979")).toBeVisible();
+  expect(screen.getByText("(1979)")).toBeVisible();
+  expect(screen.getByText("Alien")).toHaveTextContent(/^Alien \(1979\)$/);
   const poster = screen.getByRole("presentation");
   expect(poster).toBeVisible();
   expect(poster).toHaveAttribute(
@@ -44,6 +45,14 @@ it("shows a poster-sized placeholder and the film's text when the poster is miss
   expect(placeholder).toBeVisible();
   expectThumbnailSize(placeholder);
   expect(screen.getByText("Alien")).toBeVisible();
-  expect(screen.getByText("1979")).toBeVisible();
+  expect(screen.getByText("(1979)")).toBeVisible();
   expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
+});
+
+it("shows only the title when the film has no year", () => {
+  render(<MovieSuggestionRow film={{ ...film, year: null }} />, {
+    system: styleSystem,
+  });
+  expect(screen.getByText("Alien")).toHaveTextContent(/^Alien$/);
+  expect(screen.queryByText(/\(/)).not.toBeInTheDocument();
 });

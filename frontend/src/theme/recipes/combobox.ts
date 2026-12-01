@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@chakra-ui/react";
 import { comboboxAnatomy } from "@chakra-ui/react/anatomy";
+import { listItemHighlight } from "@/theme/list-item-highlight";
 
 export const comboboxRecipe = defineSlotRecipe({
     slots: comboboxAnatomy.keys(),
@@ -10,7 +11,7 @@ export const comboboxRecipe = defineSlotRecipe({
             borderColor: "border-subtle-02",
         },
         item: {
-            _highlighted: { bg: "tertiary", color: "on-tertiary" },
+            _highlighted: listItemHighlight,
         },
     },
 });

@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 const HELP = `Usage: node scripts/stack-check.mjs backend|e2e [argument...]
   Run from the checkout root. Builds a throwaway stack, runs one check in it and removes the stack.
   backend   pytest in the backend container; arguments pass to pytest.
-  e2e       the end-to-end specs against the stack; arguments pass to Playwright.
+  e2e       the end-to-end specs against the stack; arguments pass to Playwright. They run in Chromium, or in the
+            browser --browser=firefox or --browser=webkit names.
 Exits with the check's own status, or 75 after one "stack-check:" line when nothing could run.`;
 const SCRIPT = fileURLToPath(import.meta.url);
 const NOT_RUN = 75;
@@ -31,7 +32,10 @@ const SAMPLE_MS = 5000;
 const STACK_VARIABLES = ["SITE_PORT", "WORKTREE_SECRET_KEY", "STACK_CHECK_OWNER", "STACK_CHECK_DIR", "USER_UID", "USER_GID",
     "USERNS_MODE"];
 const PLAYWRIGHT = "frontend/node_modules/.bin/playwright";
-const LAUNCH = 'import { chromium } from "@playwright/test"; const browser = await chromium.launch(); await browser.close();';
+// The browsers the specs can run in, by the name Playwright's --browser takes.
+const BROWSERS = { chromium: "Chromium", firefox: "Firefox", webkit: "WebKit" };
+const launchCheck = (browser) =>
+    `import { ${browser} } from "@playwright/test"; const browser = await ${browser}.launch(); await browser.close();`;
 
 // Every run by this account on a machine shares this folder, whatever its shell's environment: port claims, and each
 // run's own folder of throwaway files, named for its project and holding its owner. It sits under /tmp, which every
@@ -180,7 +184,19 @@ function cleanEnv() {
     return env;
 }
 
-async function preflight(mode, env) {
+// The browser the specs run in: the one Playwright's --browser names, Chromium otherwise.
+function browserOf(extra) {
+    let browser = "chromium";
+    extra.forEach((argument, index) => {
+        if (argument.startsWith("--browser=")) browser = argument.slice("--browser=".length);
+        else if (argument === "--browser") browser = extra[index + 1] ?? "";
+    });
+    if (Object.hasOwn(BROWSERS, browser)) return browser;
+    const names = Object.keys(BROWSERS);
+    throw new NotRun(`the specs run in ${names.slice(0, -1).join(", ")} or ${names.at(-1)}, not ${browser}`);
+}
+
+async function preflight(mode, env, browser) {
     const compose = await run("docker", ["compose", "version"], { env });
     if (compose.status !== 0) throw new NotRun(`no container engine: docker compose version failed: ${lastLine(compose.output)}`);
     const version = await run("docker", ["version"], { env });
@@ -191,13 +207,15 @@ async function preflight(mode, env) {
     }
     if (mode === "e2e") {
         if (!existsSync(PLAYWRIGHT)) throw new NotRun("frontend dependencies aren't installed; run npm ci in frontend");
-        const install = await run(join(process.cwd(), PLAYWRIGHT), ["install", "chromium"], { cwd: "frontend", env });
-        if (install.status !== 0) throw new NotRun(`Chromium couldn't be installed: ${lastLine(install.output)}`);
-        const launch = await run(process.execPath, ["--input-type=module", "-e", LAUNCH], { cwd: "frontend", env });
+        const name = BROWSERS[browser];
+        const install = await run(join(process.cwd(), PLAYWRIGHT), ["install", browser], { cwd: "frontend", env });
+        if (install.status !== 0) throw new NotRun(`${name} couldn't be installed: ${lastLine(install.output)}`);
+        const launchArgs = ["--input-type=module", "-e", launchCheck(browser)];
+        const launch = await run(process.execPath, launchArgs, { cwd: "frontend", env });
         if (launch.status !== 0) {
             const missing = words((launch.output.match(/\blib[\w.+-]*\.so[\w.]*/g) ?? []).join(" "));
-            throw new NotRun(missing.length ? `Chromium can't start; this machine lacks ${missing.join(", ")}`
-                : `Chromium can't start: ${lastLine(launch.output)}`);
+            throw new NotRun(missing.length ? `${name} can't start; this machine lacks ${missing.join(", ")}`
+                : `${name} can't start: ${lastLine(launch.output)}`);
         }
     }
     return engineOf(version);
@@ -485,7 +503,7 @@ function treeBytes(root) {
     return total;
 }
 
-// Samples the containers of the run's current stack, plus the specs' Playwright and Chromium processes once they start,
+// Samples the containers of the run's current stack, plus the specs' Playwright and browser processes once they start,
 // until stopped.
 function sampleMemory(currentProject, env, { browser, browserRoot }) {
     const peak = { total: 0, stack: 0, browser: 0, seen: false };
@@ -515,7 +533,7 @@ function sampleMemory(currentProject, env, { browser, browserRoot }) {
         await loop;
         const mib = (bytes) => `${Math.round(bytes / 1024 ** 2).toLocaleString("en-US")} MiB`;
         const parts = [peak.seen ? `stack ${mib(peak.stack)}` : "stack unavailable"];
-        if (browser) parts.push(`Playwright and Chromium ${mib(peak.browser)}`);
+        if (browser) parts.push(`Playwright and ${browser} ${mib(peak.browser)}`);
         return `stack-check: peak memory ${mib(peak.total)} (${parts.join(", ")})`;
     };
 }
@@ -580,9 +598,10 @@ async function startStack(mode, compose, port, env) {
 }
 
 async function check(mode, extra) {
+    const browser = mode === "e2e" ? browserOf(extra) : undefined;
     useSharedFolder();
     const env = cleanEnv();
-    const engine = await preflight(mode, env);
+    const engine = await preflight(mode, env, browser);
     await sweep(env, engine);
     const owner = ownerOf(process.pid);
     const { port, claim } = await claimPort(owner);
@@ -627,7 +646,9 @@ async function check(mode, extra) {
     let browserRoot;
     try {
         await writeStackFiles(folder, { project, port, owner, engine, env });
-        stopSampling = sampleMemory(() => project, env, { browser: mode === "e2e", browserRoot: () => browserRoot });
+        stopSampling = sampleMemory(() => project, env, {
+            browser: browser && BROWSERS[browser], browserRoot: () => browserRoot,
+        });
         let failed = await startStack(mode, compose, port, env);
         // Only once, and never after the check has started: its own failures are its result.
         if (failed?.namesLost) {

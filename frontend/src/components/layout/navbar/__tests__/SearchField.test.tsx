@@ -118,7 +118,7 @@ it("preserves field focus and a mid-text caret on open, close and new films", as
     await expectOpen();
     input.setSelectionRange(1, 1);
     await deliverSuggestions(client, "ali", next);
-    await expectOpen("Aliens 1986");
+    await expectOpen("Aliens (1986)");
     expectCaret(1);
   } finally {
     first.release();
@@ -250,7 +250,7 @@ it("closes when the last film is lost and reopens after the new text answers", a
     await next.requested;
     expectClosed();
     next.release();
-    await expectOpen("Brazil 1985");
+    await expectOpen("Brazil (1985)");
   } finally {
     first.release();
     next.release();

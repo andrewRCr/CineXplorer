@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
+import pytest
+
 from apps.core.services.api_response import ApiResponse
 from apps.movie.schemas import MovieListResponseSchema
 from apps.movie.services.api_boundary import BrowseServiceParams
@@ -19,6 +21,9 @@ from apps.movie.tests.tmdb_test_builders import (
     create_paginated_tmdb_response,
     create_tmdb_movie,
 )
+
+# The data-quality filters read the blacklist from the database.
+pytestmark = pytest.mark.django_db
 
 
 def test_discover_movies_filters_incorrect_release_years() -> None:

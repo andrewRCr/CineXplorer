@@ -21,6 +21,7 @@ import { MovieSuggestionRow } from "@/components/movie/MovieSuggestionRow";
 import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
 import { announce } from "@/lib/announcer";
+import { listItemHighlight } from "@/theme/list-item-highlight";
 
 type Suggestion = number | "search";
 
@@ -30,7 +31,7 @@ const optionStyle = defineStyle({
   borderRadius: "sm",
   cursor: "pointer",
   overflowWrap: "anywhere",
-  _selected: { bg: "tertiary", color: "on-tertiary" },
+  _selected: listItemHighlight,
 });
 
 interface SearchFieldProps {

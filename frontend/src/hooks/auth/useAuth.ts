@@ -364,6 +364,8 @@ export function useAuth(): AuthStateProps {
             if (error instanceof RetryableSessionReadError) {
                 // A sign-in whose session can't be read leaves nothing stored or cached.
                 clearAuthTokens();
+                // A failed read keeps any profile an earlier read cached.
+                client.setQueryData(sessionQuery().queryKey, null);
                 void resetUserQueries(client);
             } else if (isAxiosError(error) && error.response) {
                 const { status, data } = error.response;

@@ -361,32 +361,25 @@ describe("sign-in session read", () => {
     success: false,
     error: { status: 500, message: "Login failed" },
   };
+  const filmsKey = ["movies", "personal"];
 
-  function issueToken() {
+  function issueToken(before?: () => Promise<void>) {
     server.use(
-      http.post(`${apiBaseUrl}/token/`, () =>
-        HttpResponse.json({
+      http.post(`${apiBaseUrl}/token/`, async () => {
+        await before?.();
+        return HttpResponse.json({
           user_id: profile.id,
           access_token: token(),
           username: profile.username,
-        }),
-      ),
+        });
+      }),
     );
   }
 
   async function mountSignIn() {
-    const view = renderHook(
-      () => ({
-        auth: useAuth(),
-        client: useQueryClient(),
-        films: useQuery({
-          queryKey: ["movies", "personal"],
-          queryFn: ({ signal }) =>
-            apiClient.get(personalUrl, { signal }).then((r) => r.data),
-        }),
-      }),
-      { wrapper: SessionProviders },
-    );
+    const view = renderHook(() => ({ auth: useAuth() }), {
+      wrapper: SessionProviders,
+    });
     await waitFor(() =>
       expect(view.result.current.auth.status).toBe("anonymous"),
     );
@@ -438,39 +431,118 @@ describe("sign-in session read", () => {
     expect(result.current.auth.status).toBe("anonymous");
   });
 
+  it("shows signed out when the page's own read lands during a failed sign-in", async () => {
+    const pageReadEntered = gate();
+    const releasePageRead = gate();
+    const tokenEntered = gate();
+    const releaseToken = gate();
+    let reads = 0;
+    // A token from an earlier visit that the page renews before reading the profile.
+    setAuthTokens(token(1));
+    issueToken(async () => {
+      tokenEntered.release();
+      await releaseToken.wait;
+    });
+    server.use(
+      http.post(refreshUrl, () => HttpResponse.json({ access_token: token() })),
+      http.get(profileUrl, async () => {
+        if (++reads > 1) return unavailable(503);
+        pageReadEntered.release();
+        await releasePageRead.wait;
+        return HttpResponse.json(profile);
+      }),
+    );
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: SessionProviders,
+    });
+    try {
+      await pageReadEntered.wait;
+      const signIn = result.current.login("viewer", "password", true);
+      await tokenEntered.wait;
+      releasePageRead.release();
+      await waitFor(() => expect(result.current.user).toEqual(profile));
+      await act(async () => {
+        releaseToken.release();
+        expect(await signIn).toEqual(failedSignIn);
+      });
+    } finally {
+      releasePageRead.release();
+      releaseToken.release();
+    }
+    expect(reads).toBe(2);
+    expect(localStorage.getItem("access_token")).toBeNull();
+    await waitFor(() => expect(result.current.status).toBe("anonymous"));
+  });
+
   it("drops data read with the new token when the sign-in fails", async () => {
     const credentials: (string | null)[] = [];
+    const lateEntered = gate();
+    const releaseLate = gate();
+    let settled = 0;
     issueToken();
     server.use(
-      http.get(`${apiBaseUrl}${personalUrl}`, ({ request }) => {
+      http.get(`${apiBaseUrl}${personalUrl}`, async ({ request }) => {
         const credential = request.headers.get("Authorization");
         credentials.push(credential);
+        if (credential !== null) {
+          lateEntered.release();
+          await releaseLate.wait;
+        }
         return HttpResponse.json({ signedIn: credential !== null });
       }),
     );
-    const view = await mountSignIn();
-    await waitFor(() =>
-      expect(view.result.current.films.data).toEqual({ signedIn: false }),
+    const view = renderHook(
+      () => ({
+        auth: useAuth(),
+        client: useQueryClient(),
+        films: useQuery({
+          queryKey: filmsKey,
+          queryFn: async ({ signal }) => {
+            try {
+              return (await apiClient.get(personalUrl, { signal })).data;
+            } finally {
+              settled++;
+            }
+          },
+        }),
+      }),
+      { wrapper: SessionProviders },
     );
+    await waitFor(() => {
+      expect(view.result.current.auth.status).toBe("anonymous");
+      expect(view.result.current.films.data).toEqual({ signedIn: false });
+    });
+    const { client } = view.result.current;
     server.use(
       http.get(profileUrl, async () => {
         // A page the visitor opens while the sign-in waits reads with the new token.
-        await view.result.current.client.refetchQueries({
-          queryKey: ["movies", "personal"],
-        });
+        void client.refetchQueries({ queryKey: filmsKey });
+        await lateEntered.wait;
         return unavailable(503);
       }),
     );
 
-    await act(async () => {
-      expect(
-        await view.result.current.auth.login("viewer", "password", true),
-      ).toEqual(failedSignIn);
-    });
-    expect(credentials[1]).toMatch(/^Bearer /);
+    try {
+      await act(async () => {
+        expect(
+          await view.result.current.auth.login("viewer", "password", true),
+        ).toEqual(failedSignIn);
+      });
+      await waitFor(() => expect(credentials).toHaveLength(3));
+      // The read made with the new token answers only after the rollback.
+      releaseLate.release();
+      await waitFor(() => expect(settled).toBe(3));
+    } finally {
+      releaseLate.release();
+    }
+    expect(credentials).toEqual([
+      null,
+      expect.stringMatching(/^Bearer /),
+      null,
+    ]);
+    expect(client.getQueryData(filmsKey)).toEqual({ signedIn: false });
     await waitFor(() =>
       expect(view.result.current.films.data).toEqual({ signedIn: false }),
     );
-    expect(credentials.at(-1)).toBeNull();
   });
 });

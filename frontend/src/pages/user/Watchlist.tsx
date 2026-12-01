@@ -70,6 +70,7 @@ export default function Watchlist() {
           read={later}
           sorting={sorting}
           aboveRef={aboveRef}
+          emptyFocusEl={getAddButton}
           waitForFirstLoad={
             status === "resolving" || (authenticated && !nextUp.isFetched)
           }
@@ -86,6 +87,7 @@ const WatchlistPool = memo(function WatchlistPool({
   read,
   sorting: { value, onChange },
   aboveRef,
+  emptyFocusEl,
   waitForFirstLoad,
   hasNextUp,
 }: {
@@ -93,6 +95,7 @@ const WatchlistPool = memo(function WatchlistPool({
   read: LibraryGridProps["read"];
   sorting: ReturnType<typeof useLibrarySort>;
   aboveRef: LibraryGridProps["aboveRef"];
+  emptyFocusEl: LibraryGridProps["emptyFocusEl"];
   waitForFirstLoad: boolean;
   hasNextUp: boolean;
 }) {
@@ -121,6 +124,7 @@ const WatchlistPool = memo(function WatchlistPool({
         listControl={joinNextUp}
         errorMessage="Couldn't load your watchlist."
         aboveRef={aboveRef}
+        emptyFocusEl={emptyFocusEl}
         waitForFirstLoad={waitForFirstLoad}
         empty={
           hasNextUp && <Text>Films you add to your watchlist land here.</Text>

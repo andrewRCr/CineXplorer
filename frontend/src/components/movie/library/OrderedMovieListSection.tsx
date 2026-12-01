@@ -67,7 +67,7 @@ export function OrderedMovieListSection({
           title={title}
           films={films}
           source={source}
-          editNextUpPlaces={list === "next_up"}
+          list={list}
           listControl={leaveControl}
           feedback={<OrderedMovieListError list={list} read={read} />}
           headerAction={

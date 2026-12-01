@@ -71,10 +71,10 @@ function List({ view }: { view: View }) {
   if (view === "row") {
     return (
       <OrderedMovieRow
+        list="next_up"
         title="Next Up"
         films={read.data?.results ?? []}
         source="watchlist"
-        editNextUpPlaces
       />
     );
   }

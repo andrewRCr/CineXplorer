@@ -4,11 +4,13 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
+  type Ref,
 } from "react";
 import { Input, useChakraContext, useRecipe } from "@chakra-ui/react";
 import { ClassNames } from "@emotion/react";
 
 interface MoviePlaceInputProps {
+  ref?: Ref<HTMLInputElement>;
   title: string;
   listName: string;
   position: number | null;
@@ -62,6 +64,7 @@ export function RankedMoviePlaceStyles({
 }
 
 export const MoviePlaceInput = memo(function MoviePlaceInput({
+  ref,
   title,
   listName,
   position,
@@ -83,6 +86,7 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   }
 
   const inputProps = {
+    ref,
     type: "text",
     inputMode: "numeric",
     autoComplete: "off",

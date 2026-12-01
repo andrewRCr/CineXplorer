@@ -21,13 +21,14 @@ interface CardFocus {
     control: MovieListControl;
 }
 
-/** Restore a pool control when new results remove its card or move it to another row. */
+/** Restore a grid control when new results remove its card or move it to another row. */
 export function useGridCardFocus(
     enabled: boolean,
     movies: MovieListItem[],
     columns: number,
     container: RefObject<HTMLDivElement | null>,
     virtualizer: Virtualizer<Window, Element>,
+    emptyFocusEl?: () => HTMLElement | null,
 ) {
     const ids = useMemo(
         () => (enabled ? movies.map((movie) => movie.tmdb_id) : []),
@@ -59,6 +60,7 @@ export function useGridCardFocus(
                     ? current.id
                     : neighborAfterRemoval(previous, ids, current.id);
                 if (id !== undefined) pending.current = { id, from: current };
+                else if (ids.length === 0) emptyFocusEl?.()?.focus();
             }
         }
 

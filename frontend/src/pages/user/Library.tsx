@@ -91,6 +91,7 @@ export default function Library() {
           params={params}
           sorting={sorting}
           aboveRef={aboveRef}
+          emptyFocusEl={getAddButton}
           waitForFirstLoad={
             status === "resolving" || (authenticated && !favorites.isFetched)
           }

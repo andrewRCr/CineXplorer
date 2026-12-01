@@ -1138,12 +1138,12 @@ iPhone.
       the log picker's
     - The pull request's last commit sets the policy's effective date to the merge's, again if the merge slips a day
 
-- [ ] **6.2 Each list's row, Arrange and the picker keep the number's and the drag's rules — R30, R31, R34 to R36**
+- [x] **6.2 Each list's row, Arrange and the picker keep the number's and the drag's rules — R30, R31, R34 to R36**
 
     **Goal:** The verification's independent pass found five gaps where one surface lacks a rule another has; each is
     closed, with a test seen failing first.
 
-    - [ ] **6.2.a Write the tests - should FAIL**
+    - [x] **6.2.a Write the tests - should FAIL**
         - Favorites' row on desktop drags a film by mouse, and the drop moves it in `favorites`; its cards still show no
           number (R31, R36)
         - In Arrange, Escape on a number being edited restores it and leaves Arrange open with focus on that number;
@@ -1156,13 +1156,24 @@ iPhone.
         - In the picker, a later failed read of the list keeps a listed film's place, with the message and Retry, even
           when the film's own state says it isn't listed (R30)
         - A test that passes before its change goes back to this session, with no code change
+        - Built by headless Codex; each gap's tests failed first (Favorites' drag sent no move; Arrange's Escape lost
+          the field's focus, in both forms; Enter left the field below Arrange's view; the pool's last card left focus
+          nowhere by each of four ways, and the Library's filtered grid's last card; the picker showed "Add to Next
+          Up" after a failed read). The blur and empty-page heading cases passed at baseline and stand as preservation
+          tests, each seen failing against a narrow break
 
-    - [ ] **6.2.b Close the gaps, then run the tests - should now PASS**
+    - [x] **6.2.b Close the gaps, then run the tests - should now PASS**
         - Dragging in the desktop row follows the row's list, apart from Next Up's numbers
         - Arrange lets a number being edited take Escape first, as the picker does
         - Arrange scrolls to the film on Enter, as the row does
         - A grid whose last card leaves sends focus to the list's add button while the page has films
         - The picker reads a film's membership from the last list read when a later read fails
+        - As built: the row takes its list and drags at `md` and up in both, numbers still Next Up's; one Escape guard
+          for a number being edited serves the picker and Arrange; Arrange scrolls its list on Enter only when it
+          can measure the field; the grid's focus hand-off, now on the Library's grid too, ends on the add button
+          when no card is left; the picker's row counts a place from the last read as membership
+        - Checks on the tree: the whole frontend suite (4,092), lint, type-check, and every browser spec (61, run
+          `0676b628`)
 
 - [ ] **6.3 The tests tell a misplaced reversal, a write to the other list and a flash apart — R11, R44, R51**
 

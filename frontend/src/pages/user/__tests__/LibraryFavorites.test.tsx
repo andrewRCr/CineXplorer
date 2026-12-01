@@ -8,6 +8,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import Library from "@/pages/user/Library";
 import Watchlist from "@/pages/user/Watchlist";
 import { isRecord } from "@/utilities/typeGuards";
+import { supplyDragGeometry } from "@tests/helpers/drag-geometry";
 import {
   prepareLibrary,
   renderLibrary,
@@ -225,6 +226,33 @@ it("shows Favorites above the grid with numbers only in Arrange", async () => {
   expectPlaces(dialog, favorites, [2, 1]);
   await closeArrange(user, dialog);
   await waitFor(() => expect(button).toHaveFocus());
+});
+
+it("drags a Favorite to a new place without showing row numbers", async () => {
+  const { counts, moves } = answerLibrary();
+  const { user } = visit();
+  const row = await section(favorites);
+  await expectFilms(row, [2, 1]);
+  const list = within(row).getByRole("list");
+  supplyDragGeometry(list, "x", { viewport: 200 });
+  const film = within(list).getByRole("article", cardName(2));
+
+  await user.pointer([
+    { keys: "[MouseLeft>]", target: film, coords: { x: 40, y: 30 } },
+    { target: list, coords: { x: 140, y: 30 } },
+    { keys: "[/MouseLeft]", target: list, coords: { x: 140, y: 30 } },
+  ]);
+
+  await waitFor(() =>
+    expect(moves).toEqual([
+      { id: 2, body: { list: "favorites", position: 2 } },
+    ]),
+  );
+  await waitFor(() => expect(counts.favorites).toBe(2));
+  await expectFilms(row, [1, 2]);
+  expect(
+    within(row).queryByRole("textbox", { name: /^Place of / }),
+  ).not.toBeInTheDocument();
 });
 
 it.each([

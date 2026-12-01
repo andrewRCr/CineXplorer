@@ -30,6 +30,7 @@ export interface LibraryGridProps {
   listControl?: MovieCardListControl;
   aboveRef?: RefObject<HTMLElement | null>;
   waitForFirstLoad?: boolean;
+  emptyFocusEl?: () => HTMLElement | null;
 }
 export default function LibraryGrid({
   heading,
@@ -42,6 +43,7 @@ export default function LibraryGrid({
   listControl,
   aboveRef,
   waitForFirstLoad = false,
+  emptyFocusEl,
 }: LibraryGridProps) {
   const movies = useMemo(() => {
     const seen = new Set<number>();
@@ -89,11 +91,12 @@ export default function LibraryGrid({
   });
   const rows = virtualizer.getVirtualItems();
   const cellFocusProps = useGridCardFocus(
-    listControl?.kind === "join-next-up",
+    !!emptyFocusEl || listControl?.kind === "join-next-up",
     movies,
     columns,
     container,
     virtualizer,
+    emptyFocusEl,
   );
   const lastVisible = rows.at(-1)?.index ?? -1;
   const { hasNextPage, isFetching, isError, fetchNextPage } = query;

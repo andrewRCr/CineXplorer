@@ -1,6 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw/http";
 import { expect, it, onTestFinished } from "vitest";
+import { apiBaseUrl } from "@/config/baseUrls";
 import { gate } from "@tests/helpers/web-locks";
+import { createMockMoviePage } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
 import {
   action,
   film,
@@ -158,6 +162,47 @@ it("shows a list error in place of the number and reads the number on Retry", as
       name: "Place of Blue New in Next Up",
     }),
   ).toHaveValue("2");
+});
+
+it("keeps a listed film in Next Up with Retry after a later read fails", async () => {
+  const { controls, libraryRequests, patches } = pickerServer([
+    film(2, "Blue Ranked", { user_on_watchlist: true, user_next_up: true }),
+    film(3, "Blue New"),
+  ]);
+  server.use(
+    http.get(`${apiBaseUrl}/movies/search`, () =>
+      HttpResponse.json(
+        createMockMoviePage([
+          film(2, "Blue Ranked", {
+            user_on_watchlist: true,
+            user_next_up: false,
+          }),
+          film(3, "Blue New"),
+        ]),
+      ),
+    ),
+  );
+  const { user } = await showSearch();
+  expect(await row("Blue Ranked").findByText("In Next Up at #1")).toBeVisible();
+
+  controls.failList = true;
+  await user.click(action(nextUp, "Blue New"));
+  await row("Blue New").findByText("Couldn't load Next Up.");
+  expect(
+    row("Blue Ranked").queryByRole("button", {
+      name: "Add to Next Up, Blue Ranked",
+    }),
+  ).not.toBeInTheDocument();
+  expect(row("Blue Ranked").getByText("In Next Up")).toBeVisible();
+  expect(row("Blue Ranked").getByText("Couldn't load Next Up.")).toBeVisible();
+
+  controls.failList = false;
+  await user.click(row("Blue Ranked").getByRole("button", { name: "Retry" }));
+  expect(await row("Blue Ranked").findByText("In Next Up at #1")).toBeVisible();
+  expect(
+    libraryRequests.filter((params) => params.includes("sort=place")),
+  ).toHaveLength(3);
+  expect(patches).toEqual([{ id: 3, user_next_up: true }]);
 });
 
 it("presses Favorites, focuses the row's line and shows its number after the read", async () => {

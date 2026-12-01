@@ -35,10 +35,12 @@ function startWatchlist(
   {
     held,
     pool = [3],
+    ranked = [1, 2],
     newPoolFilms = [],
   }: {
     held?: ReturnType<typeof holdRead>;
     pool?: number[];
+    ranked?: number[];
     newPoolFilms?: number[];
   } = {},
 ) {
@@ -55,11 +57,11 @@ function startWatchlist(
       ...movie,
       user_movie_data: createMockUserMovieData({
         ...movie.user_movie_data,
-        user_next_up: id < 3,
+        user_next_up: ranked.includes(id),
       }),
     };
   };
-  const films = [1, 2, ...pool].map(filmWithMembership);
+  const films = [...ranked, ...pool].map(filmWithMembership);
   const writes: { id: number; body: unknown }[] = [];
   server.use(
     http.get(`${url}/movies`, async ({ request }) => {
@@ -76,15 +78,20 @@ function startWatchlist(
       writes.push({ id, body });
       const index = films.findIndex((film) => film.tmdb_id === id);
       const film = films[index];
-      if (
-        !film ||
-        !body ||
-        typeof body !== "object" ||
-        !("user_next_up" in body) ||
-        typeof body.user_next_up !== "boolean"
-      )
+      if (!film || !body || typeof body !== "object")
         return HttpResponse.json({ detail: "Invalid save" }, { status: 422 });
       const before = film.user_movie_data;
+      if ("user_on_watchlist" in body && body.user_on_watchlist === false) {
+        const record = {
+          ...before,
+          user_on_watchlist: false,
+          user_next_up: false,
+        };
+        films.splice(index, 1, { ...film, user_movie_data: record });
+        return HttpResponse.json(mockMovieSave(record, before));
+      }
+      if (!("user_next_up" in body) || typeof body.user_next_up !== "boolean")
+        return HttpResponse.json({ detail: "Invalid save" }, { status: 422 });
       const record = { ...before, user_next_up: body.user_next_up };
       const updated = { ...film, user_movie_data: record };
       films.splice(index, 1);
@@ -337,6 +344,66 @@ it("leaves focus where it went when a pool number saves on blur", async () => {
   held.response.release();
   await waitFor(() => expect(card).not.toBeInTheDocument());
   expect(after).toHaveFocus();
+});
+
+it.each([
+  { action: "entering a number", role: "textbox", name: placeName },
+  { action: "the add button", role: "button", name: addName },
+  { action: "the menu", role: "button", name: "Actions for Film 3" },
+  { action: "leaving the watchlist", role: "button", name: "Watchlist" },
+] as const)(
+  "focuses Add a film after the last pool film leaves via $action",
+  async ({ action, role, name }) => {
+    const held = holdRead(false);
+    const { user, writes } = startWatchlist(action !== "the menu", { held });
+    const card = await poolCard(3);
+    const pressed = within(card).getByRole(role, { name });
+    await tabTo(user, pressed);
+    if (role === "textbox") await user.keyboard("1");
+    if (action === "the menu") {
+      await openMenuOnFirstAction(user, "Add to Next Up");
+    }
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(held.started).toBe(true));
+    await waitFor(() => expect(pressed).toHaveFocus());
+    held.response.release();
+
+    expect(
+      await screen.findByText("Films you add to your watchlist land here."),
+    ).toBeVisible();
+    const row = screen.getByRole("region", { name: "Next Up" });
+    expect(within(row).getByRole("article", { name: "Film 1" })).toBeVisible();
+    expect(
+      within(row).getByRole("button", { name: "Add a film" }),
+    ).toHaveFocus();
+    expect(writes).toEqual([
+      {
+        id: 3,
+        body:
+          action === "leaving the watchlist"
+            ? { user_on_watchlist: false, press: true, time_zone }
+            : role === "textbox"
+              ? { user_next_up: true, next_up_position: 1, time_zone }
+              : { user_next_up: true, time_zone },
+      },
+    ]);
+  },
+);
+
+it("focuses the Watchlist heading when its last film leaves", async () => {
+  const { user, writes } = startWatchlist(true, { ranked: [] });
+  const card = await poolCard(3);
+  const pressed = within(card).getByRole("button", { name: "Watchlist" });
+  await tabTo(user, pressed);
+  await user.keyboard("{Enter}");
+
+  expect(await screen.findByText("Your watchlist is empty")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Watchlist", level: 1 }),
+  ).toHaveFocus();
+  expect(writes).toEqual([
+    { id: 3, body: { user_on_watchlist: false, press: true, time_zone } },
+  ]);
 });
 
 it("reveals the skip link on focus and takes Enter to the pool", async () => {

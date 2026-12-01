@@ -15,6 +15,7 @@ const LibraryFilms = memo(function LibraryFilms({
   sorting: { value, onChange },
   id,
   aboveRef,
+  emptyFocusEl,
   waitForFirstLoad,
 }: {
   read: LibraryGridProps["read"];
@@ -22,6 +23,7 @@ const LibraryFilms = memo(function LibraryFilms({
   sorting: ReturnType<typeof useLibrarySort>;
   id: string;
   aboveRef?: LibraryGridProps["aboveRef"];
+  emptyFocusEl?: LibraryGridProps["emptyFocusEl"];
   waitForFirstLoad?: boolean;
 }) {
   const [searchParams, setParams] = useSearchParams();
@@ -84,6 +86,7 @@ const LibraryFilms = memo(function LibraryFilms({
         source="library"
         errorMessage="Couldn't load your films."
         aboveRef={aboveRef}
+        emptyFocusEl={emptyFocusEl}
         waitForFirstLoad={waitForFirstLoad}
         empty={
           (liked || rated) && (

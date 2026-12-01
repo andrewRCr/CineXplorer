@@ -399,3 +399,41 @@ it("keeps Favorites when no watched films match and clears the filter", async ()
     "false",
   );
 });
+
+it("focuses Add a film when the last rated card leaves the filtered grid", async () => {
+  const page = pages[1];
+  const favorite = rankedFilm(1);
+  const film = storedFilm(2);
+  let ratedReads = 0;
+  answer(page, (read, request) => {
+    if (
+      read === "grid" &&
+      new URL(request.url).searchParams.get("rated") === "true"
+    )
+      ratedReads++;
+    return libraryMoviesResponse(request, [favorite, film]);
+  });
+  const refresh = visit(page, "?rated=true");
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  const card = within(grid).getByRole("article", { name: "Film 2" });
+  const actions = within(card).getByRole("button", {
+    name: "Actions for Film 2",
+  });
+  const user = userEvent.setup();
+  for (let step = 0; !actions.matches(":focus") && step < 30; step++)
+    await user.tab();
+  expect(actions).toHaveFocus();
+
+  // The next read sees a rating cleared elsewhere.
+  film.user_movie_data = createMockUserMovieData({
+    ...film.user_movie_data,
+    user_rating: null,
+  });
+  await act(refresh);
+
+  expect(await screen.findByText("No films match")).toBeVisible();
+  const row = screen.getByRole("region", { name: "Favorites" });
+  expect(within(row).getByRole("article", { name: "Film 1" })).toBeVisible();
+  expect(within(row).getByRole("button", { name: "Add a film" })).toHaveFocus();
+  expect(ratedReads).toBe(2);
+});

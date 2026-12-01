@@ -15,6 +15,7 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
@@ -36,7 +37,7 @@ const OrderedMovie = memo(function OrderedMovie({
   index,
   length,
   source,
-  editable,
+  list,
   reveal,
   itemProps,
   measured,
@@ -49,7 +50,7 @@ const OrderedMovie = memo(function OrderedMovie({
   index: number;
   length: number;
   source: string;
-  editable: boolean;
+  list: OrderedMovieList;
   reveal: (index: number) => void;
   itemProps: ReturnType<typeof useDragOrder>["itemProps"];
   measured: boolean;
@@ -58,6 +59,7 @@ const OrderedMovie = memo(function OrderedMovie({
   move: ReturnType<typeof useListMove>;
   listControl?: MovieCardListControl;
 }) {
+  const editable = list === "next_up";
   const id = movie.tmdb_id;
   const position = index + 1;
   const revealAt = useRef<number | null>(null);
@@ -80,16 +82,16 @@ const OrderedMovie = memo(function OrderedMovie({
           maxPosition={length}
           onPlace={(place, trigger) => {
             revealAt.current = trigger === "enter" ? place : null;
-            move(id, "next_up", place);
+            move(id, list, place);
           }}
         />
       ),
-    [editable, id, length, measured, move, movie.title, position, whole],
+    [editable, id, length, list, measured, move, movie.title, position, whole],
   );
 
   return (
     <li
-      {...itemProps(index, (place) => move(id, "next_up", place))}
+      {...itemProps(index, (place) => move(id, list, place))}
       {...focusProps(id)}
     >
       {editable && (
@@ -140,7 +142,7 @@ export function OrderedMovieRow({
   title,
   films,
   source,
-  editNextUpPlaces = false,
+  list,
   headerAction,
   feedback,
   empty,
@@ -150,13 +152,14 @@ export function OrderedMovieRow({
   title: string;
   films: MovieListItem[];
   source: string;
-  editNextUpPlaces?: boolean;
+  list: OrderedMovieList;
   headerAction?: ReactNode;
   feedback?: ReactNode;
   empty?: ReactNode;
   emptyFocusEl?: () => HTMLElement | null;
   listControl?: MovieCardListControl;
 }) {
+  const editNextUpPlaces = list === "next_up";
   const headingId = useId();
   const desktop =
     useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
@@ -209,7 +212,7 @@ export function OrderedMovieRow({
   const { itemProps } = useDragOrder({
     axis: "x",
     mode: "card",
-    enabled: desktop && editNextUpPlaces,
+    enabled: desktop,
     itemIds,
   });
   const filmRow = (
@@ -270,7 +273,7 @@ export function OrderedMovieRow({
             index={index}
             length={films.length}
             source={source}
-            editable={editNextUpPlaces}
+            list={list}
             reveal={reveal}
             itemProps={itemProps}
             measured={measured}

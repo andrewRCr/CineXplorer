@@ -42,6 +42,7 @@ it("shows a named desktop arrow only on an edge with more films", async () => {
   supplyRowGeometry(768, 720, (8 * 736) / 3 - 16);
   render(
     <OrderedMovieRow
+      list="next_up"
       title="Next Up"
       films={films([1, 2, 3, 4, 5, 6, 7, 8])}
       source="watchlist"
@@ -70,6 +71,7 @@ it("leaves both arrows out below md even when there are films on both sides", as
   supplyRowGeometry(767, 751, 1600);
   render(
     <OrderedMovieRow
+      list="next_up"
       title="Next Up"
       films={films([1, 2, 3, 4, 5, 6, 7, 8])}
       source="watchlist"
@@ -90,7 +92,12 @@ it("leaves both arrows out below md even when there are films on both sides", as
 it("keeps every film in the list's order beyond the first twenty", () => {
   const ids = [42, 5, ...Array.from({ length: 19 }, (_, i) => i + 100)];
   render(
-    <OrderedMovieRow title="Favorites" films={films(ids)} source="library" />,
+    <OrderedMovieRow
+      list="favorites"
+      title="Favorites"
+      films={films(ids)}
+      source="library"
+    />,
   );
   const list = screen.getByRole("list");
   expect(
@@ -104,6 +111,7 @@ it("loads a poster past the edge lazily", () => {
   supplyRowGeometry(768, 720, (4 * 736) / 3 - 16);
   render(
     <OrderedMovieRow
+      list="favorites"
       title="Favorites"
       films={films([3, 2, 1, 4])}
       source="library"
@@ -119,7 +127,12 @@ it("loads a poster past the edge lazily", () => {
 it("disables native dragging on the poster and both links", () => {
   supplyListGeometry({ x: 100 });
   render(
-    <OrderedMovieRow title="Next Up" films={films([1])} source="watchlist" />,
+    <OrderedMovieRow
+      list="next_up"
+      title="Next Up"
+      films={films([1])}
+      source="watchlist"
+    />,
   );
   expect(screen.getByRole("img", { name: "Film 1" })).toHaveAttribute(
     "draggable",
@@ -135,10 +148,10 @@ it("draws even a partly visible card whole before intersections arrive and swaps
   const startedWhole = watchForControlMount("Place of Film 3 in Next Up");
   render(
     <OrderedMovieRow
+      list="next_up"
       title="Next Up"
       films={films([1, 2, 3, 4])}
       source="watchlist"
-      editNextUpPlaces
     />,
   );
   const list = screen.getByRole("list");
@@ -177,10 +190,10 @@ it("tabs from the last visible card to the next poster and keeps its controls wh
   supplyListGeometry({ x: 120 });
   render(
     <OrderedMovieRow
+      list="next_up"
       title="Next Up"
       films={films([1, 2, 3])}
       source="watchlist"
-      editNextUpPlaces
     />,
   );
   const user = userEvent.setup();

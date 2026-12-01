@@ -21,6 +21,7 @@ import { useListMove, useOrderedMovieList } from "@/hooks/movie/useListMove";
 import { useOrderedListPickerItems } from "@/hooks/movie/useOrderedListPickerItems";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
+import { keepOverlayOpenForPlaceDraft } from "./movieListFocus";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
 
 const pickerTitle = "Add a film";
@@ -108,14 +109,7 @@ function OpenPicker({
     restoreFocus: false,
     initialFocusEl: () => document.getElementById(fieldId),
     persistentElements: toastTargets,
-    onEscapeKeyDown: (event: KeyboardEvent) => {
-      // The overlay sees Escape in capture. Let an edited number handle it first.
-      if (
-        event.target instanceof HTMLElement &&
-        event.target.hasAttribute("data-place-draft")
-      )
-        event.preventDefault();
-    },
+    onEscapeKeyDown: keepOverlayOpenForPlaceDraft,
     onOpenChange: ({ open }: { open: boolean }) => {
       if (!open) onClose();
     },

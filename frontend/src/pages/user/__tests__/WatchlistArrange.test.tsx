@@ -272,6 +272,73 @@ it("returns focus to Arrange after Done", async () => {
   await waitFor(() => expect(opener).toHaveFocus());
 });
 
+it.each(lists)(
+  "restores an edited $name number on Escape and closes Arrange on a clean Escape",
+  async (list) => {
+    const api = answerLibrary(list, 3);
+    const { dialog, opener, user } = await openArrange(list);
+    const first = within(dialog).getByRole("textbox", place(1, list));
+    await user.clear(first);
+    await user.type(first, "2");
+    await user.keyboard("{Escape}");
+
+    expect(dialog).toBeVisible();
+    expect(first).toHaveValue("1");
+    expect(first).toHaveFocus();
+    // A later save for the same film must complete before checking the writes.
+    await changePlace(user, dialog, 1, list, 3);
+    await waitFor(() => expect(api.orderedReads()).toBe(2));
+    await waitFor(() => expectOrder(dialog, list, [2, 3, 1]));
+    expect(api.moveWrites).toEqual([
+      { id: 1, body: { list: list.kind, position: 3 } },
+    ]);
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(dialog).not.toBeVisible();
+  },
+);
+
+it.each([
+  { action: "Enter", key: "{Enter}", reveal: true },
+  { action: "leaving the field", key: "{Shift>}{Tab}{/Shift}", reveal: false },
+])(
+  "moves a film to the end with $action and preserves the expected Arrange view",
+  async ({ key, reveal }) => {
+    const api = answerLibrary(nextUp, 8);
+    const { dialog, user } = await openArrange(nextUp, 120);
+    const list = within(dialog).getByRole("list");
+    const [firstRow] = within(list).getAllByRole("listitem");
+    if (!firstRow) throw new Error("Missing first film");
+    const first = within(firstRow).getByRole("textbox", place(1, nextUp));
+    first.getBoundingClientRect = () => {
+      const row = firstRow.getBoundingClientRect();
+      return new DOMRect(row.left, row.top + 20, 44, 32);
+    };
+    const done = within(dialog).getByRole("button", { name: "Done" });
+
+    await user.clear(first);
+    await user.type(first, "8");
+    await user.keyboard(key);
+
+    await waitFor(() => expect(api.orderedReads()).toBe(2));
+    await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
+    expect(api.moveWrites).toEqual([
+      { id: 1, body: { list: "next_up", position: 8 } },
+    ]);
+    if (reveal) {
+      expect(first).toHaveFocus();
+      const field = first.getBoundingClientRect();
+      const view = list.getBoundingClientRect();
+      expect(field.top).toBeGreaterThanOrEqual(view.top);
+      expect(field.bottom).toBeLessThanOrEqual(view.bottom);
+    } else {
+      expect(done).toHaveFocus();
+      expect(list.scrollTop).toBe(0);
+    }
+  },
+);
+
 it("keeps Arrange open after one removal and closes it after the last", async () => {
   const api = answerLibrary(nextUp, 2);
   const { dialog, opener, user } = await openArrange(nextUp);

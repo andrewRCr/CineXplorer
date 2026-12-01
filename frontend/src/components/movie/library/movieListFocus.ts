@@ -47,3 +47,12 @@ export function neighborAfterRemoval(
             .find((id) => survivors.has(id))
     );
 }
+
+/** Overlays receive Escape before the field can discard its draft. */
+export function keepOverlayOpenForPlaceDraft(event: KeyboardEvent) {
+    if (
+        event.target instanceof HTMLElement &&
+        event.target.hasAttribute("data-place-draft")
+    )
+        event.preventDefault();
+}

@@ -60,10 +60,10 @@ export function OrderedListPickerRow({
 
   const joining = join === "pending";
   const marked = nextUp ? state.user_next_up : state.user_favorite;
-  const orderedMembership =
-    read.isSuccess &&
-    (position !== null || !read.isFetching || join === "confirmed");
-  const member = orderedMembership ? position !== null : marked;
+  const confirmedOrder =
+    read.isSuccess && (!read.isFetching || join === "confirmed");
+  // A failed refresh can still have a place from the last successful read.
+  const member = position !== null || (!confirmedOrder && marked);
   const editable =
     nextUp &&
     join === "confirmed" &&

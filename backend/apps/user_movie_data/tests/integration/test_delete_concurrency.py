@@ -1,4 +1,4 @@
-"""Record deletion and entry writes serialize before dependent rows are touched."""
+"""record deletion and entry writes serialize before dependent rows are touched"""
 
 import time
 from concurrent.futures import ThreadPoolExecutor

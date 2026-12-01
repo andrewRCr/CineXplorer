@@ -11,12 +11,12 @@ interface RatingSelectorProps {
   onMaxRatingChange: (rating: string) => void;
 }
 
-// Validate rating input (0-10 TMDB scale with decimals)
+// validate rating input (0-10 TMDB scale with decimals)
 const isValidRating = (rating: string): boolean => {
-  if (!rating) return true; // Empty is valid (clears filter)
+  if (!rating) return true; // empty is valid (clears filter)
   const num = parseFloat(rating);
-  // Allow 1-3 characters max (e.g., "7", "7.5", "10")
-  // This prevents excessive decimal places like "7.123"
+  // allow 1-3 characters max (e.g., "7", "7.5", "10").
+  // this prevents excessive decimal places like "7.123".
   if (rating.length > 3) return false;
   return !isNaN(num) && num >= 0 && num <= 10;
 };
@@ -30,7 +30,7 @@ const RatingSelector = ({
   const [localMinRating, setLocalMinRating] = useInputDraft(minRating);
   const [localMaxRating, setLocalMaxRating] = useInputDraft(maxRating);
 
-  // Check if min/max relationship is logical
+  // check if min/max relationship is logical
   const hasLogicalRange = (): boolean => {
     if (!localMinRating || !localMaxRating) return true;
     const min = parseFloat(localMinRating);
@@ -38,29 +38,29 @@ const RatingSelector = ({
     return min <= max;
   };
 
-  // Clamp rating to valid bounds for better UX
+  // clamp rating to valid bounds for better UX
   const clampRating = (rating: string): string => {
-    if (!rating) return rating; // Keep empty values
+    if (!rating) return rating; // keep empty values
     const num = parseFloat(rating);
     if (isNaN(num)) {
-      // For non-numeric values, clear the field instead of setting to 0
+      // for non-numeric values, clear the field instead of setting to 0
       return "";
     }
-    // Clamp numeric values to valid range (0-10 scale)
+    // clamp numeric values to valid range (0-10 scale)
     if (num < 0) return "0";
     if (num > 10) return "10";
-    // Round to 1 decimal place for cleaner UX
+    // round to 1 decimal place for cleaner UX
     return (Math.round(num * 10) / 10).toString();
   };
 
-  // Debounced update functions with validation (no conversion needed)
+  // debounced update functions with validation (no conversion needed)
   const debouncedMinRatingUpdate = useMemo(
     () =>
       debounce((rating: string) => {
         if (isValidRating(rating)) {
           onMinRatingChange(rating);
         }
-      }, 500), // Consistent with YearSelector debounce
+      }, 500), // consistent with YearSelector debounce
     [onMinRatingChange],
   );
 
@@ -74,9 +74,9 @@ const RatingSelector = ({
     [onMaxRatingChange],
   );
 
-  // Handle input changes
+  // handle input changes
   const handleMinRatingChange = (value: string) => {
-    // Prevent input beyond 3 characters
+    // prevent input beyond 3 characters
     if (value.length > 3) return;
 
     setLocalMinRating(value);
@@ -90,12 +90,12 @@ const RatingSelector = ({
   };
 
   const handleMaxRatingChange = (value: string) => {
-    // Prevent input beyond 3 characters
+    // prevent input beyond 3 characters
     if (value.length > 3) return;
 
     setLocalMaxRating(value);
 
-    // If empty, update immediately to clear filter
+    // if empty, update immediately to clear filter
     if (value === "") {
       debouncedMaxRatingUpdate.cancel();
       onMaxRatingChange("");
@@ -104,15 +104,15 @@ const RatingSelector = ({
     }
   };
 
-  // Handle blur events to clamp invalid values for better UX
+  // handle blur events to clamp invalid values for better UX
   const handleMinRatingBlur = () => {
     if (localMinRating && !isValidRating(localMinRating)) {
       const clampedValue = clampRating(localMinRating);
       setLocalMinRating(clampedValue);
-      // Cancel any pending debounced update and send the clamped value immediately
+      // cancel any pending debounced update and send the clamped value immediately
       debouncedMinRatingUpdate.cancel();
-      // Always update parent state, even if clamped to empty string
-      // This ensures visual state matches filter state
+      // always update parent state, even if clamped to empty string.
+      // this ensures visual state matches filter state.
       if (
         clampedValue === "" ||
         (clampedValue && isValidRating(clampedValue))
@@ -126,10 +126,10 @@ const RatingSelector = ({
     if (localMaxRating && !isValidRating(localMaxRating)) {
       const clampedValue = clampRating(localMaxRating);
       setLocalMaxRating(clampedValue);
-      // Cancel any pending debounced update and send the clamped value immediately
+      // cancel any pending debounced update and send the clamped value immediately
       debouncedMaxRatingUpdate.cancel();
-      // Always update parent state, even if clamped to empty string
-      // This ensures visual state matches filter state
+      // always update parent state, even if clamped to empty string.
+      // this ensures visual state matches filter state.
       if (
         clampedValue === "" ||
         (clampedValue && isValidRating(clampedValue))
@@ -139,7 +139,7 @@ const RatingSelector = ({
     }
   };
 
-  // Cleanup debounced functions on unmount
+  // cleanup debounced functions on unmount
   useEffect(() => {
     return () => {
       debouncedMinRatingUpdate.cancel();
@@ -167,7 +167,7 @@ const RatingSelector = ({
           minH="32px"
           fontSize="14px"
           borderRadius="4px"
-          // Active filter indication: primary color when rating has value
+          // active filter indication: primary color when rating has value
           color={localMinRating ? "primary" : "foreground"}
           borderColor={
             (localMinRating && !isValidRating(localMinRating)) ||
@@ -198,7 +198,7 @@ const RatingSelector = ({
           minH="32px"
           fontSize="14px"
           borderRadius="4px"
-          // Active filter indication: primary color when rating has value
+          // active filter indication: primary color when rating has value
           color={localMaxRating ? "primary" : "foreground"}
           borderColor={
             (localMaxRating && !isValidRating(localMaxRating)) ||

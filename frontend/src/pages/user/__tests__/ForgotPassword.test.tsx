@@ -57,7 +57,7 @@ describe("password-reset request outcomes", () => {
       );
       await user.click(screen.getByRole("button", { name: "Send reset link" }));
       if (outcome === 503) {
-        // The failure sits in the form's card, announced as an alert, not in a toast.
+        // the failure sits in the form's card, announced as an alert, not in a toast
         await waitFor(() => {
           expect(screen.getByRole("alert")).toHaveTextContent(failureMessage);
         });

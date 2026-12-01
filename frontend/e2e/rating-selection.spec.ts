@@ -71,7 +71,7 @@ for (const touch of [false, true]) {
                     touchPoints: [],
                 });
                 await session.detach();
-                // Observe beyond the keyboard debounce before a later selection could hide a delayed save.
+                // observe beyond the keyboard debounce before a later selection could hide a delayed save
                 await delay(600);
                 await expect(
                     group.getByRole("radio", { checked: true }),

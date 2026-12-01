@@ -1,17 +1,17 @@
 import { isRecord } from "@/utilities/typeGuards";
 /**
- * useScrollPersistence - Manages scroll position persistence for virtualized grids.
+ * useScrollPersistence - manages scroll position persistence for virtualized grids.
  *
- * Provides scroll position saving and restoration for back-navigation UX.
- * Handles the complexity of:
- * - Location state detection for explicit back-navigation signals
- * - Filter change detection (reset to top on param changes)
- * - Restoration guard timing (prevents saving during restoration)
- * - Following later pages in, for a return past the results loaded so far
- * - Debounced scroll position saving
- * - Scroll listener lifecycle management
+ * provides scroll position saving and restoration for back-navigation UX.
+ * handles the complexity of:
+ * - location state detection for explicit back-navigation signals
+ * - filter change detection (reset to top on param changes)
+ * - restoration guard timing (prevents saving during restoration)
+ * - following later pages in, for a return past the results loaded so far
+ * - debounced scroll position saving
+ * - scroll listener lifecycle management
  *
- * Usage:
+ * usage:
  * ```tsx
  * const { initialOffset } = useScrollPersistence({
  *   source: "discover",
@@ -44,58 +44,58 @@ import {
     saveScrollPosition,
 } from "@/components/movie/collection/shared/scrollStorage";
 
-/** Debounce delay for scroll position saves (ms). */
+/** debounce delay for scroll position saves (ms) */
 const SCROLL_SAVE_DEBOUNCE = 200;
 
-/** How many more pages a return follows before leaving the visitor where the results end. */
+/** how many more pages a return follows before leaving the visitor where the results end */
 const MAX_PAGES_FOLLOWED = 10;
 
-/** Input that means the visitor has taken over scrolling. */
+/** input that means the visitor has taken over scrolling */
 const VISITOR_INPUT_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"];
 
 interface UseScrollPersistenceOptions {
-    /** The source/route identifier (e.g., "discover", "search", "top-rated"). */
+    /** the source/route identifier (e.g., "discover", "search", "top-rated") */
     source: string;
-    /** Current browse filter parameters. */
+    /** current browse filter parameters */
     browseParams: object;
-    /** Search query (optional, for search routes). */
+    /** search query (optional, for search routes) */
     query?: string;
-    /** Whether initial data is loading. */
+    /** whether initial data is loading */
     isLoading: boolean;
-    /** Whether content exists (e.g., movies.length > 0). */
+    /** whether content exists (e.g., movies.length > 0) */
     hasContent: boolean;
-    /** Whether an error occurred. */
+    /** whether an error occurred */
     isError: boolean;
-    /** Optional memory condition for restoring a measured collection. */
+    /** optional memory condition for restoring a measured collection */
     canRestore?: (key: string) => boolean;
-    /** Called only after a position save passes the restoration guard. */
+    /** called only after a position save passes the restoration guard */
     onSave?: (key: string) => void;
-    /** Retire a previous visit's restoration state on a fresh arrival or filter change. */
+    /** retire a previous visit's restoration state on a fresh arrival or filter change */
     onFreshVisit?: (key: string) => void;
     /**
-     * How many results have loaded. A grid that loads more as the visitor nears its end passes this and `hasMore`,
+     * how many results have loaded. a grid that loads more as the visitor nears its end passes this and `hasMore`,
      * so a return past the loaded results keeps restoring as each page arrives.
      */
     loadedCount?: number;
-    /** Whether more results can load. */
+    /** whether more results can load */
     hasMore?: boolean;
 }
 
 interface UseScrollPersistenceReturn {
-    /** Initial scroll offset for virtualizer. Only non-zero for back-navigation. */
+    /** initial scroll offset for virtualizer. only non-zero for back-navigation. */
     initialOffset: number;
     scrollStorageKey: string;
 }
 
 /**
- * Hook for managing scroll position persistence in virtualized grids.
+ * hook for managing scroll position persistence in virtualized grids.
  *
- * Automatically handles:
- * - Scroll position saving (debounced, on scroll)
- * - Scroll restoration on back-navigation (via location state signal)
- * - Reset to top on filter changes
- * - Reset to top on errors
- * - Cleanup of listeners and timeouts
+ * automatically handles:
+ * - scroll position saving (debounced, on scroll)
+ * - scroll restoration on back-navigation (via location state signal)
+ * - reset to top on filter changes
+ * - reset to top on errors
+ * - cleanup of listeners and timeouts.
  */
 export const useScrollPersistence = ({
     source,
@@ -111,62 +111,62 @@ export const useScrollPersistence = ({
     hasMore = false,
 }: UseScrollPersistenceOptions): UseScrollPersistenceReturn => {
     // --------------------------------------------------------------------------
-    // Scroll Storage Key
+    // scroll storage key
     // --------------------------------------------------------------------------
 
-    // Include query in scroll key for search routes (different queries = different scroll positions)
+    // include query in scroll key for search routes (different queries = different scroll positions)
     const scrollStorageKey = useMemo(() => {
         const baseKey = getScrollStorageKey(source, browseParams);
-        // Append query to key for search routes
+        // append query to key for search routes
         return query ? `${baseKey}-q=${query}` : baseKey;
     }, [source, browseParams, query]);
 
-    // Track previous key to detect filter changes
+    // track previous key to detect filter changes
     const prevScrollKeyRef = useRef(scrollStorageKey);
 
     // --------------------------------------------------------------------------
-    // Location State Detection
+    // location state detection
     // --------------------------------------------------------------------------
 
-    // Detect if this is back-navigation (restore scroll) vs fresh load (reset to top)
-    // Uses explicit signal from React Router location state:
+    // detect if this is back-navigation (restore scroll) vs fresh load (reset to top).
+    // uses explicit signal from React Router location state:
     // - "Back to Results" link sets state={{ restoreScroll: true }}
-    // - After reading, we clear the state so refresh won't see it
-    // - Direct URL navigation has no state → reset to top
+    // - after reading, we clear the state so refresh won't see it
+    // - direct URL navigation has no state → reset to top.
     const location = useLocation();
     const navigate = useNavigate();
     const navigationState: unknown = location.state;
     const restoreScroll =
         isRecord(navigationState) && navigationState.restoreScroll === true;
 
-    // Capture restore signal synchronously for immediate use on mount.
-    // Initial value handles component mount; effect below handles subsequent
+    // capture restore signal synchronously for immediate use on mount.
+    // initial value handles component mount; effect below handles subsequent
     // navigations (React Router v6 doesn't remount on navigation).
     const shouldRestoreScrollRef = useRef(restoreScroll);
     const hasRestoredScrollRef = useRef(false);
     const prevLocationKeyRef = useRef<string | undefined>(undefined);
-    // Set while the replace below clears the signal; that replace changes the
+    // set while the replace below clears the signal; that replace changes the
     // location key, but isn't a new navigation
     const clearingRestoreStateRef = useRef(false);
 
     // --------------------------------------------------------------------------
-    // Restoration Guards
+    // restoration guards
     // --------------------------------------------------------------------------
 
-    // Guard to prevent saving scroll position immediately after restoration
+    // guard to prevent saving scroll position immediately after restoration
     // (virtualizer may not have full height yet, causing wrong position to be saved)
     const isRestoringScrollRef = useRef(false);
-    // Track restoration timeouts for cleanup (separate refs for nested timeouts)
+    // track restoration timeouts for cleanup (separate refs for nested timeouts)
     const restorationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
         null,
     );
     const restorationGuardTimeoutRef = useRef<ReturnType<
         typeof setTimeout
     > | null>(null);
-    // The delayed re-scroll checks this, so it never scrolls a page shown after unmount
+    // the delayed re-scroll checks this, so it never scrolls a page shown after unmount
     const isMountedRef = useRef(false);
 
-    // A return past the loaded results: the position it is still making for, how many more pages it may follow, the
+    // a return past the loaded results: the position it is still making for, how many more pages it may follow, the
     // result count it last scrolled at, and whether the initial re-scroll has finished (the guard lifts after both)
     const followingRef = useRef<{
         target: number;
@@ -197,14 +197,14 @@ export const useScrollPersistence = ({
         [releaseGuard],
     );
 
-    // Read through a ref, so the scroll listener isn't replaced when loading ends: replacing it would cancel a save
+    // read through a ref, so the scroll listener isn't replaced when loading ends: replacing it would cancel a save
     // still waiting out its delay
     const isLoadingRef = useRef(isLoading);
     useLayoutEffect(() => {
         isLoadingRef.current = isLoading;
     }, [isLoading]);
 
-    // A return still waiting for its results. The page sits at the end of the shorter loading grid meanwhile (the grid
+    // a return still waiting for its results. the page sits at the end of the shorter loading grid meanwhile (the grid
     // places itself at the position, and the browser stops there), so nothing saved then replaces the position, and
     // nothing ends the return: it lands at the position once the results arrive.
     const returnPending = useCallback(
@@ -216,7 +216,7 @@ export const useScrollPersistence = ({
         [canRestore, scrollStorageKey],
     );
 
-    // Clean up restoration timeouts on unmount
+    // clean up restoration timeouts on unmount
     useEffect(() => {
         isMountedRef.current = true;
         return () => {
@@ -235,10 +235,10 @@ export const useScrollPersistence = ({
     }, []);
 
     // --------------------------------------------------------------------------
-    // Scroll Position Management
+    // scroll position management
     // --------------------------------------------------------------------------
 
-    // Classify the visit before restoration, including navigation that keeps this component mounted.
+    // classify the visit before restoration, including navigation that keeps this component mounted
     useLayoutEffect(() => {
         const keyChanged = prevScrollKeyRef.current !== scrollStorageKey;
         const locationChanged = prevLocationKeyRef.current !== location.key;
@@ -270,8 +270,8 @@ export const useScrollPersistence = ({
         stopFollowing,
     ]);
 
-    // Consume the signal after the router has subscribed to navigation updates.
-    // The resulting replace does not begin a fresh visit.
+    // consume the signal after the router has subscribed to navigation updates.
+    // the resulting replace does not begin a fresh visit.
     useEffect(() => {
         if (restoreScroll && !clearingRestoreStateRef.current) {
             clearingRestoreStateRef.current = true;
@@ -282,7 +282,7 @@ export const useScrollPersistence = ({
         }
     }, [restoreScroll, location.pathname, location.search, navigate]);
 
-    // Restore scroll position for back-navigation (when explicitly signaled via location state)
+    // restore scroll position for back-navigation (when explicitly signaled via location state)
     useLayoutEffect(() => {
         if (
             shouldRestoreScrollRef.current &&
@@ -293,12 +293,12 @@ export const useScrollPersistence = ({
         ) {
             const savedPosition = getSavedScrollPosition(scrollStorageKey);
             if (savedPosition > 0) {
-                // Set guard before restoring to prevent immediate save of wrong position
+                // set guard before restoring to prevent immediate save of wrong position
                 // (virtualizer may not have full content height yet on first scroll attempt)
                 isRestoringScrollRef.current = true;
                 initialRestoreDoneRef.current = false;
 
-                // A grid that loads more near its end can hold the position past what has loaded: follow each page
+                // a grid that loads more near its end can hold the position past what has loaded: follow each page
                 // that arrives until the position is reached (see the effect below)
                 if (loadedCount !== undefined) {
                     followingRef.current = {
@@ -306,7 +306,7 @@ export const useScrollPersistence = ({
                         pagesLeft: MAX_PAGES_FOLLOWED,
                         lastCount: loadedCount,
                     };
-                    // The visitor has taken over: the return ends here, and where they are is saved
+                    // the visitor has taken over: the return ends here, and where they are is saved
                     // now and as they scroll, even a scroll that ends at once
                     const visitorTookOver = () => {
                         stopFollowing(false);
@@ -333,13 +333,13 @@ export const useScrollPersistence = ({
                     };
                 }
 
-                // Three-step scroll restoration for virtualized content:
-                // Step 1: Immediate scroll - positions viewport to trigger virtualizer to
+                // three-step scroll restoration for virtualized content:
+                // step 1: immediate scroll - positions viewport to trigger virtualizer to
                 // render rows around the target position (even if content height is wrong)
                 window.scrollTo(0, savedPosition);
 
-                // Step 2: Delayed re-scroll after virtualizer has rendered content at this
-                // position and measured correct heights. The rAF ensures layout is complete,
+                // step 2: delayed re-scroll after virtualizer has rendered content at this
+                // position and measured correct heights. the rAF ensures layout is complete,
                 // then the 50ms allows virtualizer to update its measurements.
                 requestAnimationFrame(() => {
                     if (
@@ -350,9 +350,9 @@ export const useScrollPersistence = ({
                     restorationTimeoutRef.current = setTimeout(() => {
                         window.scrollTo(0, savedPosition);
                         initialRestoreDoneRef.current = true;
-                        // Step 3: Guard removal - wait for content to stabilize before allowing
+                        // step 3: guard removal - wait for content to stabilize before allowing
                         // scroll position saves, unless the return is still following pages in.
-                        // This re-scroll can itself reach the position, which ends the following.
+                        // this re-scroll can itself reach the position, which ends the following.
                         const following = followingRef.current;
                         if (following === null) releaseGuard();
                         else if (window.scrollY >= following.target - 1) {
@@ -375,8 +375,8 @@ export const useScrollPersistence = ({
         stopFollowing,
     ]);
 
-    // Follow a return past the loaded results: each page that arrives makes the document taller, so scroll again. At
-    // the end of what has loaded, the grid loads the next page itself. Stops once the position is reached, no more can
+    // follow a return past the loaded results: each page that arrives makes the document taller, so scroll again. at
+    // the end of what has loaded, the grid loads the next page itself. stops once the position is reached, no more can
     // load, a load fails, the visitor takes over, or the page allowance runs out.
     useLayoutEffect(() => {
         const following = followingRef.current;
@@ -398,7 +398,7 @@ export const useScrollPersistence = ({
         if (!hasMore) stopFollowing();
     }, [loadedCount, hasMore, isError, stopFollowing]);
 
-    // Scroll to top on error (reset position when data fetch fails)
+    // scroll to top on error (reset position when data fetch fails)
     useLayoutEffect(() => {
         if (isError) {
             window.scrollTo(0, 0);
@@ -407,11 +407,11 @@ export const useScrollPersistence = ({
     }, [isError]);
 
     // --------------------------------------------------------------------------
-    // Initial Offset for Virtualizer
+    // initial offset for virtualizer
     // --------------------------------------------------------------------------
 
-    // Get initial offset for virtualizer
-    // Only use saved position for back-navigation (explicit signal), not refresh
+    // get initial offset for virtualizer.
+    // only use saved position for back-navigation (explicit signal), not refresh.
     const [initialRestoration, setInitialRestoration] = useState(() => ({
         key: scrollStorageKey,
         offset:
@@ -424,16 +424,16 @@ export const useScrollPersistence = ({
     const initialOffset = keyChanged ? 0 : initialRestoration.offset;
 
     // --------------------------------------------------------------------------
-    // Scroll Position Saving
+    // scroll position saving
     // --------------------------------------------------------------------------
 
-    // Debounced scroll save
+    // debounced scroll save
     const scrollSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
         null,
     );
 
     const handleScroll = useCallback(() => {
-        // Skip saving if we're in the middle of restoring scroll position, or a return is waiting for its results
+        // skip saving if we're in the middle of restoring scroll position, or a return is waiting for its results
         if (isRestoringScrollRef.current || returnPending()) {
             return;
         }
@@ -441,7 +441,7 @@ export const useScrollPersistence = ({
             clearTimeout(scrollSaveTimeoutRef.current);
         }
         scrollSaveTimeoutRef.current = setTimeout(() => {
-            // Double-check guard in case restoration started during debounce
+            // double-check guard in case restoration started during debounce
             if (isRestoringScrollRef.current || returnPending()) {
                 return;
             }
@@ -450,7 +450,7 @@ export const useScrollPersistence = ({
         }, SCROLL_SAVE_DEBOUNCE);
     }, [scrollStorageKey, onSave, returnPending]);
 
-    // Attach scroll listener for position saving
+    // attach scroll listener for position saving
     useEffect(() => {
         window.addEventListener("scroll", handleScroll, { passive: true });
         return () => {
@@ -462,7 +462,7 @@ export const useScrollPersistence = ({
     }, [handleScroll]);
 
     // --------------------------------------------------------------------------
-    // Return Values
+    // return values
     // --------------------------------------------------------------------------
 
     return { initialOffset, scrollStorageKey };

@@ -22,8 +22,8 @@ const customRender = (
   return render(ui, { wrapper: AllTheProviders, ...options });
 };
 
-// Re-export everything
+// re-export everything
 export * from "@testing-library/react";
 
-// Override render method
+// override render method
 export { customRender as render };

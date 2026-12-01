@@ -13,9 +13,9 @@ import { getTheme } from "@/theme";
 const BG_STORAGE_KEY = "cinexplorer-bg";
 
 /**
- * Syncs the current theme's background color to localStorage and document.
- * This prevents flash of wrong background color on page load.
- * The index.html script reads this value before React loads.
+ * syncs the current theme's background color to localStorage and document.
+ * this prevents flash of wrong background color on page load.
+ * the index.html script reads this value before React loads.
  */
 function BackgroundSync() {
   const { theme } = useThemeSelect();
@@ -28,10 +28,10 @@ function BackgroundSync() {
         ? themeConfig.darkUnified.background
         : themeConfig.lightUnified.background;
 
-    // Store for next page load (read by index.html script)
+    // store for next page load (read by index.html script)
     localStorage.setItem(BG_STORAGE_KEY, bg);
 
-    // Apply immediately to prevent any flash during this session
+    // apply immediately to prevent any flash during this session
     document.documentElement.style.setProperty("--app-bg", bg);
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;

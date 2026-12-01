@@ -3,9 +3,9 @@ import MovieUserScore from "@/components/movie/MovieUserScore";
 import { RatingStars } from "@/components/movie/RatingStars";
 
 /**
- * CineXplorer Extensions Section - App-Specific Tokens
+ * CineXplorer extensions section - app-specific tokens
  *
- * Shows movie-app-specific tokens (ratings, badges, drag-and-drop).
+ * shows movie-app-specific tokens (ratings, badges, drag-and-drop)
  */
 export function CineXplorerExtensionsSection() {
   return (
@@ -62,7 +62,7 @@ export function CineXplorerExtensionsSection() {
             </Text>
           </Box>
 
-          {/* Badge Token */}
+          {/* badge token */}
           <Box>
             <Text fontSize="sm" fontWeight="bold" mb={2} textAlign="center">
               Genre Badges
@@ -94,7 +94,7 @@ export function CineXplorerExtensionsSection() {
             </Text>
           </Box>
 
-          {/* Drag and Drop Tokens */}
+          {/* drag and drop tokens */}
           <Box>
             <Text fontSize="sm" fontWeight="bold" mb={2} textAlign="center">
               Drag & Drop States

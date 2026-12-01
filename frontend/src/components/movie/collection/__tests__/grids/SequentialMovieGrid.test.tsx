@@ -15,7 +15,7 @@ import {
 const renderGrid = () =>
   renderBrowseGrid("/browse/sequential", <SequentialMovieGrid />);
 
-// These short responses each consume six upstream pages: 1–6, 7–12, 13–18.
+// these short responses each consume six upstream pages: 1–6, 7–12, 13–18
 const totalResults = 360;
 const firstPage = browsePage(1, 2, totalResults, 7);
 const secondPage = browsePage(3, 15, totalResults, 13);

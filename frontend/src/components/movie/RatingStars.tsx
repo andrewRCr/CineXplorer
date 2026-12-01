@@ -6,7 +6,7 @@ interface RatingStarsProps {
   size?: "sm" | "lg";
 }
 
-/** A user's 1–10 rating, displayed as earned half stars on a five-star scale. */
+/** a user's 1–10 rating, displayed as earned half stars on a five-star scale */
 export function RatingStars({ rating, size = "sm" }: RatingStarsProps) {
   if (rating == null) return null;
   const stars = rating / 2;

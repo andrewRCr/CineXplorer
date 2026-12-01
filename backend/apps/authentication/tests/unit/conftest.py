@@ -1,4 +1,4 @@
-"""Unit test fixtures for AuthenticationService."""
+"""unit test fixtures for AuthenticationService"""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def auth_service_factory() -> AuthServiceFactory:
-    """Build AuthenticationService with injectable mock dependencies.
+    """build AuthenticationService with injectable mock dependencies
 
     Returns:
-        Factory function to build service + dependency mocks.
+        factory function to build service + dependency mocks
     """
 
     def _factory(**overrides: object) -> tuple[AuthenticationService, AuthServiceDeps]:
@@ -68,7 +68,7 @@ def auth_service_factory() -> AuthServiceFactory:
             logger=logger,
         )
 
-        # Allow per-test overrides
+        # allow per-test overrides
         for key, value in overrides.items():
             if hasattr(deps, key):
                 setattr(deps, key, value)

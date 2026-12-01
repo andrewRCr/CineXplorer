@@ -1,9 +1,9 @@
 /**
- * Real-browser renewal/logout regression with an HTTP-only cookie boundary.
- * Run: BROWSER_EXECUTABLE=/path/to/chrome npm run test:auth-browser
+ * real-browser renewal/logout regression with an HTTP-only cookie boundary.
+ * run: BROWSER_EXECUTABLE=/path/to/chrome npm run test:auth-browser
  * BROWSER_ENGINE may select chromium (default), firefox, or webkit with a compatible executable.
- * Without a system executable, install the matching browser with npx playwright-core install chromium.
- * No backend, provider credentials, or deployed environment is used.
+ * without a system executable, install the matching browser with npx playwright-core install chromium.
+ * no backend, provider credentials, or deployed environment is used.
  */
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -266,7 +266,7 @@ try {
           ]);
           await page.addInitScript(
             ({ storage, access }) => {
-              // Seed once; logout must leave the next document anonymous.
+              // seed once; logout must leave the next document anonymous
               if (window.location.pathname === "/") {
                 window[storage].setItem("access_token", access);
                 window[storage].setItem("isAuthenticated", "true");
@@ -325,7 +325,7 @@ try {
             scenario.logoutEntered.wait,
             "Logout did not reach the HTTP fixture",
           );
-          // Prove explicit cancellation before document teardown can cancel the request.
+          // prove explicit cancellation before document teardown can cancel the request
           assert.equal(
             await until(
               page.evaluate(() => window.oldRenewal),

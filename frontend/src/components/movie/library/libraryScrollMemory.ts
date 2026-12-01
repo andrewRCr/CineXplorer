@@ -18,7 +18,7 @@ export function setHistoryGroupExpanded(key: string, expanded: boolean) {
 const savedPositions = new Set<string>();
 export const canRestoreLibrary = (key: string) =>
     savedPositions.has(key) && (rows.get(key)?.length ?? 0) > 0;
-/** A fresh visit supersedes the previous visit until another position is saved. */
+/** a fresh visit supersedes the previous visit until another position is saved */
 export function invalidateLibraryRestoration(key: string) {
     savedPositions.delete(key);
 }
@@ -36,7 +36,7 @@ export function markLibraryPositionSaved(
     keepLibraryMeasurements(key, measurements);
     savedPositions.add(key);
 }
-/** A reload naturally empties this memory; a change of user clears it explicitly. */
+/** a reload naturally empties this memory; a change of user clears it explicitly */
 export function clearLibraryScrollMemory() {
     expandedGroups.clear();
     for (const listener of expansionListeners) listener();

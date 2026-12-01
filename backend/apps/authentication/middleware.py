@@ -1,4 +1,4 @@
-"""Django CSRF protection and the public allauth endpoint boundary."""
+"""Django CSRF protection and the public allauth endpoint boundary"""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ logger = logging.getLogger("cinexplorer.auth")
 
 
 class CsrfProtectionMiddleware(CsrfViewMiddleware):
-    """Apply Django's checks even when the API view declares itself exempt."""
+    """apply Django's checks even when the API view declares itself exempt"""
 
     def process_view(
         self,
@@ -29,7 +29,7 @@ class CsrfProtectionMiddleware(CsrfViewMiddleware):
             request.method == "POST" and request.path in {"/api/logs/", "/api/dev-logs/write/"}
         ) or request.path.startswith("/__debug__/"):
             return None
-        # Django uses the callback only to read csrf_exempt. Hiding it preserves all
+        # Django uses the callback only to read csrf_exempt. hiding it preserves all
         # request checks while preventing Ninja's view exemption from bypassing them.
         return super().process_view(request, None, callback_args, callback_kwargs)
 
@@ -42,7 +42,7 @@ class CsrfProtectionMiddleware(CsrfViewMiddleware):
 
 
 class AllauthEndpointMiddleware(MiddlewareMixin):
-    """Expose only the headless browser operations used by the frontend."""
+    """expose only the headless browser operations used by the frontend"""
 
     allowed_methods = {
         "/_allauth/browser/v1/auth/session": {"GET", "DELETE"},
@@ -60,7 +60,7 @@ class AllauthEndpointMiddleware(MiddlewareMixin):
 
 
 class AllauthEmailDeliveryMiddleware(MiddlewareMixin):
-    """Give allauth's mail failures the same retryable response as the API."""
+    """give allauth's mail failures the same retryable response as the API"""
 
     def process_exception(self, request: HttpRequest, exception: Exception) -> JsonResponse | None:
         if request.path.startswith("/_allauth/") and isinstance(exception, EmailDeliveryError):

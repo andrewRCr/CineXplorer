@@ -16,7 +16,7 @@ type TrackingFilm = {
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
 function databaseFixture(film: TrackingFilm, remove = false) {
-    // Use the same Compose project as the browser target, including CI's overrides.
+    // use the same Compose project as the browser target, including CI's overrides
     execFileSync(
         "docker",
         [
@@ -80,8 +80,8 @@ export const test = base.extend<{ tracking: TrackingFilm }>({
         };
         databaseFixture(film);
         try {
-            // Catalogue content is synthetic; tracking fields are read from persisted records.
-            // Backend integration tests separately cover enrichment on the live catalogue endpoints.
+            // catalogue content is synthetic; tracking fields are read from persisted records.
+            // backend integration tests separately cover enrichment on the live catalogue endpoints.
             await page.route("**/api/movies/**", async (route) => {
                 const request = route.request();
                 const path = new URL(request.url()).pathname;

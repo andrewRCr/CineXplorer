@@ -1,36 +1,36 @@
 /**
- * Shared component mocks for testing
+ * shared component mocks for testing
  *
- * Components that require specific context providers or have complex dependencies
+ * components that require specific context providers or have complex dependencies
  * can be mocked here for consistent test behavior across the test suite.
  *
- * **Important:** Due to Vitest's hoisting of `vi.mock()` calls, these helpers cannot be
- * imported and used directly with `vi.mock()`. Instead, use inline factory functions.
+ * **important:** due to Vitest's hoisting of `vi.mock()` calls, these helpers cannot be
+ * imported and used directly with `vi.mock()`. instead, use inline factory functions.
  *
- * **Use inline mocks for vi.mock():**
+ * **use inline mocks for vi.mock():**
  * ```ts
  * vi.mock('@/components/common', () => ({
  *   ThemeSelector: () => <div data-testid="theme-selector">Theme Selector</div>
  * }));
  * ```
  *
- * **These helpers are available for:**
- * - Manual mocks (vi.doMock)
- * - Reference implementations (copy-paste into test files)
- * - Documentation of standard mock patterns
+ * **these helpers are available for:**
+ * - manual mocks (vi.doMock)
+ * - reference implementations (copy-paste into test files)
+ * - documentation of standard mock patterns.
  */
 
 /**
- * Mock for ThemeSelector component
- * Required because ThemeSelector uses useThemeSelect hook which needs ThemeSelectProvider context
+ * mock for ThemeSelector component
+ * required because ThemeSelector uses useThemeSelect hook which needs ThemeSelectProvider context
  */
 export const mockThemeSelector = () => ({
   ThemeSelector: () => <div data-testid="theme-selector">Theme Selector</div>,
 });
 
 /**
- * Mock for ColorModeButton component
- * Simplifies testing of components that include theme controls
+ * mock for ColorModeButton component
+ * simplifies testing of components that include theme controls
  */
 export const mockColorModeButton = () => ({
   ColorModeButton: () => (

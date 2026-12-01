@@ -1,7 +1,7 @@
 /**
  * ProtectedRoute
  *
- * A layout route for pages that need a signed-in user. It waits while the sign-in check is in
+ * a layout route for pages that need a signed-in user. it waits while the sign-in check is in
  * flight, sends a signed-out visitor to sign in with the requested page as `next`, and otherwise
  * renders the matched page.
  */

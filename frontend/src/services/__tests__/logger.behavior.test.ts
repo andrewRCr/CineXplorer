@@ -15,7 +15,7 @@ let fileReferrerPolicies: (ReferrerPolicy | undefined)[];
 const settleLogging = async () => {
     await vi.dynamicImportSettled();
     await Promise.allSettled(pending);
-    // Finish response continuations queued by the browser transport events.
+    // finish response continuations queued by the browser transport events
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 };
 
@@ -230,7 +230,7 @@ describe("backend reporting threshold", () => {
         logger.warn("sample-warn");
         logger.error("sample-error");
         logger.critical("sample-critical");
-        // Reporting loads the real API client lazily before starting its requests.
+        // reporting loads the real API client lazily before starting its requests
         await vi.dynamicImportSettled();
         await waitFor(() => expect(reports).toHaveLength(expected.length));
         await settleLogging();

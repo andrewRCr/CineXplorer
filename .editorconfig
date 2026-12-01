@@ -1,17 +1,17 @@
-# EditorConfig - Standardize editor settings across team and file types
+# EditorConfig - standardize editor settings across team and file types
 # https://editorconfig.org
 #
 # VS Code, IntelliJ, Vim, and most modern editors support this automatically.
-# When you press TAB, your editor will insert the correct indentation for the file type.
+# when you press TAB, your editor will insert the correct indentation for the file type.
 
 root = true
 
-# Defaults for all files
+# defaults for all files
 [*]
 charset = utf-8
-# Matches .gitattributes - all files use Unix line endings
+# matches .gitattributes - all files use Unix line endings
 end_of_line = lf
-# Files should end with newline (Git best practice)
+# files should end with newline (Git best practice)
 insert_final_newline = true
 trim_trailing_whitespace = true
 
@@ -21,13 +21,13 @@ indent_style = space
 indent_size = 4
 
 # React/JSX files (2 spaces - React ecosystem standard)
-# Deeply nested JSX benefits from smaller indent
+# deeply nested JSX benefits from smaller indent
 [*.{jsx,tsx}]
 indent_style = space
 indent_size = 2
 
-# Regular JavaScript/TypeScript (4 spaces - project preference)
-# Non-React JS/TS uses 4 spaces for consistency with backend
+# regular JavaScript/TypeScript (4 spaces - project preference)
+# non-React JS/TS uses 4 spaces for consistency with backend
 [*.{js,ts}]
 indent_style = space
 indent_size = 4
@@ -44,12 +44,12 @@ indent_size = 4
 # Markdown uses trailing spaces for line breaks
 trim_trailing_whitespace = false
 
-# Configuration files (2 spaces - standard)
+# configuration files (2 spaces - standard)
 [*.{toml,ini,cfg,conf}]
 indent_style = space
 indent_size = 2
 
-# Shell scripts (2 spaces - standard)
+# shell scripts (2 spaces - standard)
 [*.{sh,bash}]
 indent_style = space
 indent_size = 2
@@ -68,6 +68,6 @@ indent_size = 2
 indent_style = space
 indent_size = 2
 
-# Lock files and generated files (don't modify)
+# lock files and generated files (don't modify)
 [{package-lock.json,yarn.lock,pnpm-lock.yaml}]
 insert_final_newline = false

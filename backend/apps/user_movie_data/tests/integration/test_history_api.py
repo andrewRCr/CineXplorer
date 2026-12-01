@@ -1,4 +1,4 @@
-"""Private timeline reads merge viewings and undated reviews in a stable order."""
+"""private timeline reads merge viewings and undated reviews in a stable order"""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -305,7 +305,7 @@ def test_history_ignores_later_reversals_after_an_intervening_other_field_save(
     record = create_user_movie_data(user)
     first = change(record)
     if entry_save:
-        # One entry write can change rating and remove a like at the same time.
+        # one entry write can change rating and remove a like at the same time
         change(
             record, "rating", at=first.created_at + timedelta(minutes=1), rating=8, from_entry=True
         )

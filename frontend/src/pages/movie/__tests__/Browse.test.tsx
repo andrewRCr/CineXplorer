@@ -45,7 +45,7 @@ const browsePage: MovieListResponse = {
 
 const renderBrowse = (entry: InitialEntry) =>
   render(
-    // The app renders under StrictMode, which runs effects twice in development
+    // the app renders under StrictMode, which runs effects twice in development
     <StrictMode>
       <TestProviders>
         <MemoryRouter initialEntries={[entry]}>
@@ -66,7 +66,7 @@ const renderBrowse = (entry: InitialEntry) =>
 const setScrollY = (value: number) =>
   Object.defineProperty(window, "scrollY", { value, configurable: true });
 
-/** Where each window.scrollTo call aimed, in either of its call forms. */
+/** where each window.scrollTo call aimed, in either of its call forms */
 const scrollTargets = (): unknown[] =>
   vi
     .mocked(window.scrollTo)
@@ -85,7 +85,7 @@ describe("Browse", () => {
     sessionStorage.clear();
   });
 
-  /** Visit the results and scroll down them, which saves the position. */
+  /** visit the results and scroll down them, which saves the position */
   const scrollDownResults = async (position: number) => {
     server.use(http.get(browseUrl, () => HttpResponse.json(browsePage)));
     const visit = renderBrowse("/browse");
@@ -99,7 +99,7 @@ describe("Browse", () => {
     setScrollY(0);
   };
 
-  /** Hold the results back until the returned function is called. */
+  /** hold the results back until the returned function is called */
   const holdResults = () => {
     let finishRequest: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {
@@ -123,7 +123,7 @@ describe("Browse", () => {
     finishLoading();
 
     expect(await screen.findByText("20 results")).toBeInTheDocument();
-    // It scrolls there at once, then again after the grid has laid out
+    // it scrolls there at once, then again after the grid has laid out
     await waitFor(() =>
       expect(scrollTargets().slice(scrollsBeforeResults)).toEqual([1500, 1500]),
     );
@@ -140,7 +140,7 @@ describe("Browse", () => {
     finishLoading();
 
     expect(await screen.findByText("20 results")).toBeInTheDocument();
-    // Restoration scrolls again after a frame and 50 ms; wait past both
+    // restoration scrolls again after a frame and 50 ms; wait past both
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(scrollTargets().slice(scrollsBeforeResults)).not.toContain(1500);
   });
@@ -149,7 +149,7 @@ describe("Browse", () => {
     await scrollDownResults(1500);
     const finishLoading = holdResults();
 
-    // Hold animation frames so leaving always precedes the delayed restore.
+    // hold animation frames so leaving always precedes the delayed restore
     const frames = new Map<number, FrameRequestCallback>();
     let frameId = 0;
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
@@ -171,7 +171,7 @@ describe("Browse", () => {
     backVisit.unmount();
     const scrollsBeforeLeaving = scrollTargets().length;
 
-    // Release the queued frames after leaving, then wait past the 50 ms restore.
+    // release the queued frames after leaving, then wait past the 50 ms restore
     const pendingFrames = [...frames.values()];
     frames.clear();
     act(() => pendingFrames.forEach((callback) => callback(performance.now())));

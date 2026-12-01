@@ -12,7 +12,7 @@ describe("Test Environment Setup", () => {
         element.textContent = "Hello World";
         document.body.appendChild(element);
 
-        // This should not throw if jest-dom is properly set up
+        // this should not throw if jest-dom is properly set up
         expect(element).toBeInTheDocument();
 
         document.body.removeChild(element);

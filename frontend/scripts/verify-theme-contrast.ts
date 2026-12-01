@@ -1,22 +1,22 @@
 /**
- * Semantic Token Contrast Validation
+ * semantic token contrast validation
  *
- * Validates color contrast across all theme variants (5 themes × 2 modes = 10 variants) for:
+ * validates color contrast across all theme variants (5 themes × 2 modes = 10 variants) for:
  * - **WCAG AA compliance** (text: 4.5:1, UI components: 3:1)
- * - **Minimum visibility** for decorative elements (1.3:1)
+ * - **minimum visibility** for decorative elements (1.3:1)
  *
- * Ensures accessible interactive elements while catching decorative tokens that become
+ * ensures accessible interactive elements while catching decorative tokens that become
  * too subtle to serve their visual hierarchy purpose.
  *
- * **Scope:** semantic pairs, structural surfaces, status text and translucent feedback
+ * **scope:** semantic pairs, structural surfaces, status text and translucent feedback
  *
- * **Usage:**
- * - Development: `npm run verify-contrast`
- * - CI Pipeline: `npm run verify-contrast:ci` (included in frontend quality gates)
+ * **usage:**
+ * - development: `npm run verify-contrast`
+ * - CI pipeline: `npm run verify-contrast:ci` (included in frontend quality gates)
  *
- * **Exit codes:**
- * - 0: All contrast requirements met
- * - 1: One or more contrast violations detected
+ * **exit codes:**
+ * - 0: all contrast requirements met
+ * - 1: one or more contrast violations detected
  */
 
 import {
@@ -34,7 +34,7 @@ import {
 } from "../src/theme/color/contrast-checks";
 
 // ============================================================================
-// MAIN VALIDATION
+// main validation
 // ============================================================================
 
 function runValidation() {
@@ -64,7 +64,7 @@ function runValidation() {
     console.log(`Total tests: ${themes.length * 2 * ALL_TOKEN_PAIRS.length}`);
     console.log();
 
-    // Run validation for each theme variant
+    // run validation for each theme variant
     for (const { def } of themes) {
         for (const mode of ["light", "dark"] as const) {
             const themeColors =
@@ -88,7 +88,7 @@ function runValidation() {
     }
 
     // ========================================================================
-    // REPORT: Failures Only
+    // REPORT: failures only
     // ========================================================================
 
     const failures = allResults.filter(
@@ -100,7 +100,7 @@ function runValidation() {
         console.log("=".repeat(80));
         console.log();
 
-        // Group failures by theme
+        // group failures by theme
         const failuresByTheme = failures.reduce(
             (acc, failure) => {
                 const key = `${failure.themeName} (${failure.mode})`;
@@ -148,7 +148,7 @@ function runValidation() {
     }
 
     // ========================================================================
-    // SUMMARY
+    // summary
     // ========================================================================
 
     console.log();
@@ -175,5 +175,5 @@ function runValidation() {
     }
 }
 
-// Run validation
+// run validation
 runValidation();

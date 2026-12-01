@@ -1,7 +1,7 @@
 import { Box, Text, VStack } from "@chakra-ui/react";
 
 /**
- * Shadow System Section - Elevation Differentiation
+ * shadow system section - elevation differentiation
  */
 export function ShadowSystemSection() {
   return (

@@ -1,4 +1,4 @@
-"""Refresh-cookie persistence follows the password sign-in choice."""
+"""refresh-cookie persistence follows the password sign-in choice"""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def test_sign_in_sets_refresh_cookie_persistence(
 def test_rotations_preserve_persistence_and_revoke_previous_tokens(
     verified_user: User, remember_me: bool | None
 ) -> None:
-    # The project user inherits Django's base user at runtime.
+    # the project user inherits Django's base user at runtime
     original = RefreshToken.for_user(cast("AbstractBaseUser", verified_user))
     if remember_me is not None:
         original.payload["remember_me"] = remember_me

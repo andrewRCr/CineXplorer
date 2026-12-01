@@ -1,6 +1,6 @@
 #!/bin/sh
-# Regenerate the hashed lock files from the .in files beside this script.
-# The flags are recorded in each lock's header, where Dependabot reads them.
+# regenerate the hashed lock files from the .in files beside this script.
+# the flags are recorded in each lock's header, where Dependabot reads them.
 set -eu
 cd "$(dirname "$0")"
 compile() {

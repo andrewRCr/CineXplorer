@@ -14,7 +14,7 @@ export function HeroArtwork({
   mirrored?: boolean;
   onError: () => void;
 }) {
-  // A mirrored film's point is given in the flipped frame, so the unflipped source sits at its mirror.
+  // a mirrored film's point is given in the flipped frame, so the unflipped source sits at its mirror
   const flipped = mirrored && !contained;
   const x = focusPoint?.x ?? 50;
   return (

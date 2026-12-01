@@ -2,11 +2,11 @@ import { Box, Text, VStack, HStack, Code } from "@chakra-ui/react";
 import { useState } from "react";
 
 /**
- * Interaction States Section - Material Design Opacity Overlay Implementation
+ * interaction states section - Material Design opacity overlay implementation
  *
- * Shows the current implementation per ADR-009 and ADR-016: Improved opacity overlays
+ * shows the current implementation per ADR-009 and ADR-016: improved opacity overlays
  * (12% hover, 16% selected/active) for solid buttons and layer surfaces, providing better
- * visibility across themes while maintaining MD3 baseline for outline/ghost buttons.
+ * visibility across themes while maintaining MD3 baseline for outline/ghost buttons
  */
 export function InteractionStatesSection() {
   const [selectedLayer01, setSelectedLayer01] = useState(false);
@@ -25,7 +25,7 @@ export function InteractionStatesSection() {
         Interaction States
       </Text>
       <VStack align="stretch" gap={6}>
-        {/* Layer-01 States (Interactive Cards/List Items) */}
+        {/* layer-01 states (interactive cards/list items) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={3}>
             Layer-01 States (Cards/List Items)
@@ -36,7 +36,7 @@ export function InteractionStatesSection() {
             <Code fontSize="xs">layer-selected-01</Code> tokens.
           </Text>
 
-          {/* Container showing layer-01 context */}
+          {/* container showing layer-01 context */}
           <Box
             bg="background"
             p={4}
@@ -67,7 +67,7 @@ export function InteractionStatesSection() {
               </Box>
             </Box>
 
-            {/* Static Reference Swatches */}
+            {/* static reference swatches */}
             <HStack gap={2} mt={4} justify="center" wrap="wrap">
               <Box
                 bg="layer-01"
@@ -121,7 +121,7 @@ export function InteractionStatesSection() {
           </Box>
         </Box>
 
-        {/* Layer-02 States (Elevated Surfaces) */}
+        {/* layer-02 states (elevated surfaces) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={3}>
             Layer-02 States (Elevated Surfaces)
@@ -132,7 +132,7 @@ export function InteractionStatesSection() {
             <Code fontSize="xs">layer-selected-02</Code> tokens.
           </Text>
 
-          {/* Container showing layer-02 context */}
+          {/* container showing layer-02 context */}
           <Box
             bg="layer-01"
             p={4}
@@ -163,7 +163,7 @@ export function InteractionStatesSection() {
               </Box>
             </Box>
 
-            {/* Static Reference Swatches */}
+            {/* static reference swatches */}
             <HStack gap={2} mt={4} justify="center" wrap="wrap">
               <Box
                 bg="layer-02"
@@ -217,7 +217,7 @@ export function InteractionStatesSection() {
           </Box>
         </Box>
 
-        {/* Implementation and Expected (consistent with other sections) */}
+        {/* implementation and expected (consistent with other sections) */}
         <Box p={4}>
           <Text
             fontSize="sm"

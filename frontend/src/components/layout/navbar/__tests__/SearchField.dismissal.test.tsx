@@ -43,7 +43,7 @@ it.each([
       expect(input).toHaveFocus();
     } else if (action === "Enter" || action === "Search button") {
       if (action === "Enter") await user.keyboard("{Enter}");
-      // A button can be activated without moving focus to it.
+      // a button can be activated without moving focus to it
       else fireEvent.click(searchButton());
       expect(screen.getByLabelText("Location")).toHaveTextContent(
         /^\/search\?query=al$/,
@@ -199,7 +199,7 @@ it("keeps the open list and field focus on a press in the list", async () => {
     held.release();
     const list = await expectOpen();
     const row = suggestionRow(list, "Alien 1979");
-    // A cancelled pointerdown stops WebKit sending the click a tap makes.
+    // a cancelled pointerdown stops WebKit sending the click a tap makes
     const pointer = createEvent.pointerDown(row);
     fireEvent(row, pointer);
     expect(pointer.defaultPrevented).toBe(false);

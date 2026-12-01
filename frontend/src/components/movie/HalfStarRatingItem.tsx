@@ -5,7 +5,7 @@ interface HalfStarRatingItemProps extends RatingGroup.ItemProps {
   disabled?: boolean;
 }
 
-/** Resolve a completed click or tap without depending on a preceding hover movement. */
+/** resolve a completed click or tap without depending on a preceding hover movement */
 export function HalfStarRatingItem({
   index,
   onPointerValue,
@@ -19,11 +19,11 @@ export function HalfStarRatingItem({
       index={index}
       onClickCapture={(event) => {
         onClickCapture?.(event);
-        // Keyboard activation keeps the rating group's native half-step behavior.
+        // keyboard activation keeps the rating group's native half-step behavior
         if (disabled || event.defaultPrevented || event.detail === 0) return;
         const bounds = event.currentTarget.getBoundingClientRect();
         if (bounds.width === 0) return;
-        // Prevent the widget's integer click handler from overwriting this fractional value.
+        // prevent the widget's integer click handler from overwriting this fractional value
         event.preventDefault();
         event.stopPropagation();
         event.currentTarget.focus({ preventScroll: true });

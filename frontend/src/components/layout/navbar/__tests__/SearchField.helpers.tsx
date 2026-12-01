@@ -67,7 +67,7 @@ export function renderField(autoFocus = false, withAnnouncer = false) {
 }
 
 export function renderWithAnnouncements() {
-  // Testing Library detects fake clocks through the Jest timer API.
+  // Testing Library detects fake clocks through the Jest timer API
   vi.stubGlobal("jest", vi);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const client = renderField(false, true);
@@ -86,7 +86,7 @@ export async function receiveWithFakeTimers(
   settled: () => boolean,
 ) {
   held.release();
-  // Let Query deliver its notification and React render it under the fake clock.
+  // let Query deliver its notification and React render it under the fake clock
   for (let elapsed = 0; elapsed < 1000 && !settled(); elapsed += 5) {
     await advance(5);
   }
@@ -135,7 +135,7 @@ export async function deliverSuggestions(
   status: "success" | "error" = "success",
 ) {
   const { queryKey } = movieSuggestionsQuery(text);
-  // A closed list has no DOM signal when a pending answer has been rendered.
+  // a closed list has no DOM signal when a pending answer has been rendered
   held.release();
   await waitFor(() =>
     expect(client.getQueryState(queryKey)).toMatchObject({

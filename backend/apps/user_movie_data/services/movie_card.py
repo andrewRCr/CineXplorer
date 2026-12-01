@@ -1,4 +1,4 @@
-"""Share the stored-card lookup for record saves and entry creation."""
+"""share the stored-card lookup for record saves and entry creation"""
 
 from django.utils import timezone
 

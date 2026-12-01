@@ -23,7 +23,7 @@ const expectScoreStyle = (
   tier: "neutral" | "success" | "foreground" | "destructive",
 ) => {
   const styles = getComputedStyle(chip);
-  // The decorative dot intentionally has no accessible role.
+  // the decorative dot intentionally has no accessible role
   // eslint-disable-next-line testing-library/no-node-access
   const dots = chip.querySelectorAll<HTMLElement>('[aria-hidden="true"]');
   if (tier === "neutral") {
@@ -62,14 +62,14 @@ describe("MovieUserScore Component", () => {
     it("displays TMDB rating correctly (0-10 scale)", () => {
       render(<MovieUserScore score={7.2} voteCount={1500} />);
 
-      // Look for the rating text (1 decimal place)
+      // look for the rating text (1 decimal place)
       expect(screen.getByText("7.2")).toBeInTheDocument();
     });
 
     it("shows correct tooltip for TMDB rating", () => {
       render(<MovieUserScore score={8.5} voteCount={1500} />);
 
-      // Check the title attribute
+      // check the title attribute
       const badge = screen.getByText("8.5");
       expect(badge).toHaveAttribute("title", "TMDB Rating");
     });

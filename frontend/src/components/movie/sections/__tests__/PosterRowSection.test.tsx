@@ -52,7 +52,7 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
   );
   const section = screen.getByRole("region", { name: "Popular in theaters" });
   expect(within(section).getByRole("status")).toBeInTheDocument();
-  // The same measured viewport has two loading cards and two complete film slots.
+  // the same measured viewport has two loading cards and two complete film slots
   expect(
     within(within(section).getByRole("status")).getAllByRole("listitem", {
       hidden: true,

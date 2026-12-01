@@ -28,7 +28,7 @@ export function HeroCredit({
         letterSpacing="0.08em"
         _hover={{ color: "tertiary-hover" }}
       >
-        {/* Browsers can name a capitalized link in capitals; keep the title's own case. */}
+        {/* browsers can name a capitalized link in capitals; keep the title's own case */}
         <RouterLink to={href ?? "#"} aria-label={film.title}>
           {film.title}
         </RouterLink>

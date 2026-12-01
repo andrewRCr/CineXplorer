@@ -1,6 +1,6 @@
 /**
- * Google Logo Component
- * Official Google brand colors
+ * Google logo component
+ * official Google brand colors
  */
 const GoogleLogo = ({ size = 48 }: { size?: number }) => {
   return (

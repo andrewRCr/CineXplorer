@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 /**
  * AuthFormCard
  *
- * Card styling for authentication forms (Login, Register, ForgotPassword).
- * Provides consistent width, padding, background, and shadow.
+ * card styling for authentication forms (Login, Register, ForgotPassword).
+ * provides consistent width, padding, background, and shadow.
  *
- * Use inside a centering container - this component handles the card only,
- * not page-level positioning. A form's alerts go first inside the card, above the form.
+ * use inside a centering container - this component handles the card only,
+ * not page-level positioning. a form's alerts go first inside the card, above the form.
  *
  * @example
  * ```tsx

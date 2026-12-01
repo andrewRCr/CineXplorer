@@ -17,11 +17,11 @@ from ninja import Schema
 from ninja.orm import ModelSchema
 from pydantic import EmailStr, Field
 
-# Password validation constants
-PASSWORD_MIN_LENGTH = 8  # Minimum password length for registration
+# password validation constants
+PASSWORD_MIN_LENGTH = 8  # minimum password length for registration
 
 
-# Registration Schemas
+# registration schemas
 class RegisterInputSchema(Schema):
     """Schema for user registration input.
 
@@ -55,7 +55,7 @@ class RegisterResponseSchema(Schema):
     email_sent: bool = Field(..., description="Whether verification email was successfully sent")
 
 
-# JWT Token Schemas
+# JWT token schemas
 class TokenObtainInputSchema(Schema):
     """Schema for JWT token obtain (login) input.
 
@@ -86,7 +86,7 @@ class TokenResponseSchema(Schema):
     )
 
 
-# User Profile Schemas
+# user profile schemas
 class UserProfileSchema(ModelSchema):
     """Schema for user profile retrieval and updates.
 
@@ -106,7 +106,7 @@ class UserProfileSchema(ModelSchema):
         fields = ["id", "username", "email", "first_name", "last_name"]
 
 
-# CSRF Token Schema
+# CSRF token schema
 class CsrfTokenResponseSchema(Schema):
     """Schema for CSRF token response.
 
@@ -116,14 +116,14 @@ class CsrfTokenResponseSchema(Schema):
     csrf_token: str = Field(..., description="CSRF token for state-changing requests")
 
 
-# Logout Schema
+# logout schema
 class LogoutResponseSchema(Schema):
     """Schema for logout response."""
 
     message: str = Field(..., description="Logout success message")
 
 
-# Email Verification Schemas
+# email verification schemas
 class EmailVerificationInputSchema(Schema):
     """Schema for email verification input."""
 
@@ -161,7 +161,7 @@ class ResendVerificationResponseSchema(Schema):
     message: str = Field(..., description="Resend operation result message")
 
 
-# Hybrid Authentication Token Schemas
+# hybrid authentication token schemas
 class HybridTokenRefreshResponseSchema(Schema):
     """Schema for hybrid authentication token refresh response.
 

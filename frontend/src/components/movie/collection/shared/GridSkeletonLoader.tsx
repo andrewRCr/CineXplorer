@@ -1,7 +1,7 @@
 /**
- * Skeleton loading state for movie grid components.
+ * skeleton loading state for movie grid components.
  *
- * Renders a grid of skeleton placeholders during initial data loading.
+ * renders a grid of skeleton placeholders during initial data loading.
  */
 
 import { Box, Skeleton } from "@chakra-ui/react";
@@ -15,17 +15,17 @@ import {
 } from "./gridConstants";
 
 interface GridSkeletonLoaderProps {
-  /** Number of skeleton items to display. Defaults to SKELETON_COUNT (20). */
+  /** number of skeleton items to display. defaults to SKELETON_COUNT (20). */
   count?: number;
-  /** Whether to wrap in a grid container. Set false if parent provides grid. */
+  /** whether to wrap in a grid container. set false if parent provides grid. */
   withContainer?: boolean;
 }
 
 /**
  * GridSkeletonLoader
  *
- * Displays skeleton loading placeholders in a responsive grid.
- * Used during initial data fetch to show expected content layout.
+ * displays skeleton loading placeholders in a responsive grid.
+ * used during initial data fetch to show expected content layout.
  */
 export const GridSkeletonLoader = ({
   count = SKELETON_COUNT,

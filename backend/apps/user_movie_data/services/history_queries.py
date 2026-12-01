@@ -1,4 +1,4 @@
-"""PostgreSQL selections for the private, mixed-kind timeline."""
+"""PostgreSQL selections for the private, mixed-kind timeline"""
 
 from collections.abc import Sequence
 from typing import cast
@@ -6,7 +6,7 @@ from typing import cast
 from django.db import connection
 from psycopg.sql import SQL, Composable
 
-# Keep selection before grouping so every film contributes once per day and field.
+# keep selection before grouping so every film contributes once per day and field
 SHOWN_CHANGES = SQL("""
 WITH owner_changes AS (
     SELECT c.*, r.movie_id
@@ -95,7 +95,7 @@ PAGE_GROUP = (
 
 
 def sample_changes(pair_count: int) -> Composable:
-    """Compose placeholders for exact page groups; values remain query parameters."""
+    """compose placeholders for exact page groups; values remain query parameters"""
     pairs = SQL(", ").join([SQL("(%s::date, %s::text)")] * pair_count)
     return SHOWN_CHANGES + SQL(""",
     page_groups(day, field) AS (VALUES {pairs}),
@@ -115,5 +115,5 @@ def sample_changes(pair_count: int) -> Composable:
 def fetch_rows(sql: Composable, params: Sequence[int | str]) -> list[tuple[object, ...]]:
     with connection.cursor() as cursor:
         cursor.execute(sql.as_string(), params)
-        # The driver's return type cannot express the columns of these SELECT statements.
+        # the driver's return type cannot express the columns of these SELECT statements
         return cast(list[tuple[object, ...]], cursor.fetchall())

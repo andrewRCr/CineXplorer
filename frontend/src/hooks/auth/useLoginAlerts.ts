@@ -5,12 +5,12 @@ import { announce } from "@/lib/announcer";
 import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 
 // ============================================================================
-// Types
+// types
 // ============================================================================
 
 /**
- * Discriminated union for the login page's alert, shown in the sign-in card above the form.
- * Only one alert can be active at a time.
+ * discriminated union for the login page's alert, shown in the sign-in card above the form.
+ * only one alert can be active at a time.
  */
 export type LoginAlert =
     | { type: "general"; message: string }
@@ -18,35 +18,35 @@ export type LoginAlert =
           type: "emailVerification";
           message: string;
           resendToken: string;
-          /** The last resend failed; the alert keeps its resend action so the visitor can retry. */
+          /** the last resend failed; the alert keeps its resend action so the visitor can retry */
           failed?: boolean;
       }
     | { type: "notice"; status: "success" | "info"; message: string };
 
 // ============================================================================
-// Hook
+// hook
 // ============================================================================
 
 /**
- * Manages alert state for the Login page.
+ * manages alert state for the Login page.
  *
- * Consolidates the page's messages into a single discriminated union:
- * - general: Auth errors (wrong password, etc.)
- * - emailVerification: Email not verified, with a resend action that reports its result in place
- * - notice: A confirmation or state the visitor arrives with (account created, email verified, signed out, session
- *   expired, password reset)
+ * consolidates the page's messages into a single discriminated union:
+ * - general: auth errors (wrong password, etc.)
+ * - emailVerification: email not verified, with a resend action that reports its result in place
+ * - notice: a confirmation or state the visitor arrives with (account created, email verified, signed out, session
+ *   expired, password reset).
  */
 export function useLoginAlerts() {
     const [alert, setAlert] = useState<LoginAlert | null>(null);
 
-    // Screen readers hear each notice and verification message as it shows, through the app's live region; errors
-    // announce themselves (role="alert").
+    // screen readers hear each notice and verification message as it shows, through the app's live region; errors
+    // announce themselves (role="alert")
     useEffect(() => {
         if (alert && alert.type !== "general") announce(alert.message);
     }, [alert]);
 
     // ---------------------------------------------------------------------------
-    // Alert Setters
+    // alert setters
     // ---------------------------------------------------------------------------
 
     const showGeneralError = useCallback((message: string) => {
@@ -71,19 +71,19 @@ export function useLoginAlerts() {
         setAlert(null);
     }, []);
 
-    /** Clears an error, keeping a notice: notices clear only when the visitor types or dismisses them. */
+    /** clears an error, keeping a notice: notices clear only when the visitor types or dismisses them */
     const clearErrorAlert = useCallback(() => {
         setAlert((current) => (current?.type === "notice" ? current : null));
     }, []);
 
     // ---------------------------------------------------------------------------
-    // Actions
+    // actions
     // ---------------------------------------------------------------------------
 
     const handleResendVerification = useCallback(
         async (resendToken: string) => {
-            // A result lands only while its verification alert still shows: the visitor may have dismissed it, typed or
-            // signed in again while the request ran.
+            // a result lands only while its verification alert still shows: the visitor may have dismissed it, typed or
+            // signed in again while the request ran
             const replace = (next: LoginAlert) =>
                 setAlert((current) =>
                     current?.type === "emailVerification" &&
@@ -98,7 +98,7 @@ export function useLoginAlerts() {
                     resendToken,
                     failed,
                 });
-            // Each attempt changes the alert twice, so a repeated result is still seen and heard
+            // each attempt changes the alert twice, so a repeated result is still seen and heard
             report("Sending a new verification email...");
             try {
                 await authService.resendVerificationEmail(resendToken);
@@ -106,8 +106,8 @@ export function useLoginAlerts() {
                     "Verification email sent. Check your inbox for the link.",
                 );
             } catch (error: unknown) {
-                // The resend link has expired or was already used, and only signing in again
-                // issues a new one, so the alert gives up its resend action.
+                // the resend link has expired or was already used, and only signing in again
+                // issues a new one, so the alert gives up its resend action
                 if (hasErrorStatus(error, 400)) {
                     replace({
                         type: "general",

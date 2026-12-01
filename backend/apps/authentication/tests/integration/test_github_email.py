@@ -1,4 +1,4 @@
-"""Email handling on GitHub and Google sign-in callbacks."""
+"""email handling on GitHub and Google sign-in callbacks"""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def provider_callback(
     assume_verified: bool = False,
     callback_url: str | None = None,
 ) -> HttpResponse:
-    """Run the real redirect and callback, replacing only provider HTTP responses."""
+    """run the real redirect and callback, replacing only provider HTTP responses"""
     app = create_social_app(provider)
     if assume_verified:
         app.settings = {"verified_email": True}
@@ -411,7 +411,7 @@ def test_unverified_google_email_failed_delivery_preserves_return_destination(
     }
     assert retried.status_code == 302
     assert retried["Location"] == callback_url
-    # The failed send consumed the allowance, so the immediate retry skips mail.
+    # the failed send consumed the allowance, so the immediate retry skips mail
     assert len(transport.requests) == 1
     assert not SocialAccount.objects.filter(provider="google").exists()
     assert client.get("/_allauth/browser/v1/auth/session").status_code == 401
@@ -461,7 +461,7 @@ def test_google_token_sign_in_redirects_when_email_verification_is_required(
         .not_valid_after(now + timedelta(minutes=5))
         .sign(private_key, hashes.SHA256())
     )
-    # Use the real signature validation against the test provider's certificate.
+    # use the real signature validation against the test provider's certificate
     stub_provider_http(
         monkeypatch,
         {

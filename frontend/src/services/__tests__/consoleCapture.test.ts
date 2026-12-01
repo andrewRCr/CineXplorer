@@ -23,7 +23,7 @@ beforeEach(() => {
         vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
             output.push({ method, args });
         });
-    // Keep real fetch and MSW; await every fire-and-forget write before teardown.
+    // keep real fetch and MSW; await every fire-and-forget write before teardown
     const send = globalThis.fetch;
     vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
         if (args[0] === `${apiBaseUrl}/dev-logs/write/`) {

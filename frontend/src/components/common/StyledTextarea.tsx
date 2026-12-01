@@ -1,22 +1,22 @@
 import { Textarea, type TextareaProps } from "@chakra-ui/react";
 
 /**
- * Styled Textarea Component
+ * styled textarea component
  *
- * Wrapper around Chakra Textarea with ADR-015 border-only focus pattern.
- * Provides layer-aware border hierarchy and hover/focus transitions.
+ * wrapper around Chakra Textarea with ADR-015 border-only focus pattern.
+ * provides layer-aware border hierarchy and hover/focus transitions.
  *
- * **Use for:** Multiline text input fields following the border-only focus pattern
+ * **use for:** multiline text input fields following the border-only focus pattern
  * (no outline ring - border color change is sufficient per ADR-015).
  *
- * **Pattern:**
- * - Default: `border-strong-{layer}` border
- * - Hover (not focused): `border-strong-{layer+1}` + `tertiary/8` background tint
- * - Focus: `tertiary` border (border change is sufficient focus indicator)
+ * **pattern:**
+ * - default: `border-strong-{layer}` border
+ * - hover (not focused): `border-strong-{layer+1}` + `tertiary/8` background tint
+ * - focus: `tertiary` border (border change is sufficient focus indicator)
  *
- * **Do NOT use for:**
- * - Highly custom textareas that need different styling (use Chakra Textarea directly)
- * - Textareas that need outline rings (use Chakra Textarea with `_focusVisible`)
+ * **do NOT use for:**
+ * - highly custom textareas that need different styling (use Chakra Textarea directly)
+ * - textareas that need outline rings (use Chakra Textarea with `_focusVisible`)
  *
  * @example
  * ```tsx
@@ -30,15 +30,15 @@ import { Textarea, type TextareaProps } from "@chakra-ui/react";
  * <StyledTextarea placeholder="Bio" rows={5} maxW="600px" />
  * ```
  *
- * Pattern: Similar to TextLink.tsx (encapsulated wrapper for special cases).
- * Styling logic lives inside component - no separate utility file needed.
+ * pattern: similar to TextLink.tsx (encapsulated wrapper for special cases).
+ * styling logic lives inside component - no separate utility file needed.
  */
 
 interface StyledTextareaProps extends TextareaProps {
   /**
-   * Layer context for appropriate border hierarchy
-   * - "01": Default layer (transparent background)
-   * - "02": Elevated surfaces (background fill)
+   * layer context for appropriate border hierarchy
+   * - "01": default layer (transparent background)
+   * - "02": elevated surfaces (background fill)
    */
   layer?: "01" | "02";
 }

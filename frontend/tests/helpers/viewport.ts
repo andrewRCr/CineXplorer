@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-/** Supply browser media measurements where jsdom has no viewport layout. */
+/** supply browser media measurements where jsdom has no viewport layout */
 export function mockViewport(width: number, height: number) {
     vi.spyOn(window, "matchMedia").mockImplementation((media) => {
         const min = media.match(/min-width:\s*([\d.]+)(px|rem|em)/);

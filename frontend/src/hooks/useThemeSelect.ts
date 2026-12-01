@@ -15,12 +15,12 @@ export const ThemeContext = React.createContext<ThemeContextValue | undefined>(
 export const STORAGE_KEY = "cinexplorer-theme";
 
 /**
- * Hook to access theme selection state
+ * hook to access theme selection state
  *
- * Returns current theme and setter function.
- * Must be used within ThemeSelectProvider.
+ * returns current theme and setter function.
+ * must be used within ThemeSelectProvider.
  *
- * Usage:
+ * usage:
  * ```tsx
  * import { useThemeSelect } from "@/hooks/useThemeSelect"
  *
@@ -39,7 +39,7 @@ export function useThemeSelect(): ThemeContextValue {
 }
 
 /**
- * Initialize theme from localStorage or use default
+ * initialize theme from localStorage or use default
  */
 export function getInitialTheme(): ThemeName {
     if (typeof window !== "undefined") {

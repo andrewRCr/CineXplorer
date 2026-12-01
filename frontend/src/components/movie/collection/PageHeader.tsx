@@ -45,7 +45,7 @@ const PageHeader = forwardRef(
       "reset" | "ready" | "animating"
     >("reset");
 
-    // Refs to track timer IDs for cleanup
+    // refs to track timer IDs for cleanup
     const titleTimersRef = useRef<{
       ready?: ReturnType<typeof setTimeout>;
       animating?: ReturnType<typeof setTimeout>;
@@ -55,30 +55,30 @@ const PageHeader = forwardRef(
       animating?: ReturnType<typeof setTimeout>;
     }>({});
 
-    // Trigger animation on title change
+    // trigger animation on title change
     useEffect(() => {
-      // Capture ref for cleanup (ESLint react-hooks/exhaustive-deps)
+      // capture ref for cleanup (ESLint react-hooks/exhaustive-deps)
       const timers = titleTimersRef.current;
-      // Unmount guard - prevents state updates after component unmounts
+      // unmount guard - prevents state updates after component unmounts
       let cancelled = false;
 
-      // Use microtasks to avoid React warning while keeping flushSync functionality
+      // use microtasks to avoid React warning while keeping flushSync functionality
       queueMicrotask(() => {
         if (cancelled) return;
 
-        // Step 1: Force reset with no transition
+        // step 1: force reset with no transition
         flushSync(() => {
           setAnimationPhase("reset");
         });
 
-        // Step 2: Enable transition but stay at 0%
+        // step 2: enable transition but stay at 0%
         timers.ready = setTimeout(() => {
           if (cancelled) return;
           flushSync(() => {
             setAnimationPhase("ready");
           });
 
-          // Step 3: Animate to 100%
+          // step 3: animate to 100%
           timers.animating = setTimeout(() => {
             if (cancelled) return;
             setAnimationPhase("animating");
@@ -93,11 +93,11 @@ const PageHeader = forwardRef(
       };
     }, [title]);
 
-    // Trigger initial animation on mount
+    // trigger initial animation on mount
     useEffect(() => {
-      // Capture ref for cleanup (ESLint react-hooks/exhaustive-deps)
+      // capture ref for cleanup (ESLint react-hooks/exhaustive-deps)
       const timers = mountTimersRef.current;
-      // Unmount guard - prevents state updates after component unmounts
+      // unmount guard - prevents state updates after component unmounts
       let cancelled = false;
 
       timers.initial = setTimeout(() => {
@@ -116,7 +116,7 @@ const PageHeader = forwardRef(
       };
     }, []);
 
-    // Handle title structure - string or object with main/secondary parts
+    // handle title structure - string or object with main/secondary parts
     const titleData =
       typeof title === "string" ? { main: title, secondary: undefined } : title;
 
@@ -145,10 +145,10 @@ const PageHeader = forwardRef(
           position="relative"
           display="block"
         >
-          {/* Render main part of title */}
+          {/* render main part of title */}
           <Box as="span" position="relative" display="inline-block">
             {titleData.main}
-            {/* Accent underline only under main title */}
+            {/* accent underline only under main title */}
             {showAccent && (
               <Box
                 data-testid="page-header-accent"
@@ -165,7 +165,7 @@ const PageHeader = forwardRef(
               />
             )}
           </Box>
-          {/* Render secondary part without underline */}
+          {/* render secondary part without underline */}
           {titleData.secondary && (
             <Box as="span" ml={1}>
               {titleData.secondary}

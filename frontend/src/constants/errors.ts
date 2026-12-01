@@ -1,40 +1,40 @@
 /**
- * Error Types
+ * error types
  *
- * Type aliases and constants from auto-generated API types (Django Ninja OpenAPI).
- * Single source of truth for error codes - generated from backend Pydantic enums.
+ * type aliases and constants from auto-generated API types (Django Ninja OpenAPI).
+ * single source of truth for error codes - generated from backend Pydantic enums.
  */
 
 import type { components } from "@/types/api";
 
 // =============================================================================
-// Core Types (from OpenAPI)
+// core types (from OpenAPI)
 // =============================================================================
 
 /**
- * All available error codes returned by the API.
- * Auto-generated from backend ErrorCode enum.
+ * all available error codes returned by the API.
+ * auto-generated from backend ErrorCode enum.
  */
 export type ErrorCode = components["schemas"]["ErrorCode"];
 
 /**
- * Error categories for grouping related error codes.
- * Auto-generated from backend ErrorCategory enum.
+ * error categories for grouping related error codes.
+ * auto-generated from backend ErrorCategory enum.
  */
 export type ErrorCategory = components["schemas"]["ErrorCategory"];
 
 /**
- * Standard API error structure.
+ * standard API error structure
  */
 export type ApiError = components["schemas"]["ApiErrorSchema"];
 
 // =============================================================================
-// Error Code Constants
+// error code constants
 // =============================================================================
 
 /**
- * Error code constants for type-safe comparisons.
- * Use these instead of string literals for compile-time checking.
+ * error code constants for type-safe comparisons.
+ * use these instead of string literals for compile-time checking.
  *
  * @example
  * if (response.error.code === ERROR_CODES.EMAIL_NOT_VERIFIED) {
@@ -42,7 +42,7 @@ export type ApiError = components["schemas"]["ApiErrorSchema"];
  * }
  */
 export const ERROR_CODES = {
-    // Authentication errors
+    // authentication errors
     EMAIL_NOT_VERIFIED: "email_not_verified",
     INVALID_CREDENTIALS: "invalid_credentials",
     ACCOUNT_DISABLED: "account_disabled",
@@ -50,18 +50,18 @@ export const ERROR_CODES = {
     INVALID_AUTHORIZATION: "invalid_authorization",
     INVALID_REFRESH_TOKEN: "invalid_refresh_token",
 
-    // User Management Errors
+    // user management errors
     USERNAME_EXISTS: "username_exists",
     EMAIL_EXISTS: "email_exists",
     INVALID_USERNAME: "invalid_username",
     WEAK_PASSWORD: "weak_password",
 
-    // Movie Data Errors
+    // movie data errors
     MOVIE_NOT_FOUND: "movie_not_found",
     INVALID_RATING: "invalid_rating",
     DUPLICATE_RATING: "duplicate_rating",
 
-    // General API Errors
+    // general API errors
     VALIDATION_ERROR: "validation_error",
     PERMISSION_DENIED: "permission_denied",
     RESOURCE_NOT_FOUND: "resource_not_found",
@@ -69,7 +69,7 @@ export const ERROR_CODES = {
 } as const satisfies Record<string, ErrorCode>;
 
 /**
- * Error category constants.
+ * error category constants
  */
 export const ERROR_CATEGORIES = {
     AUTHENTICATION: "authentication",
@@ -79,11 +79,11 @@ export const ERROR_CATEGORIES = {
 } as const satisfies Record<string, ErrorCategory>;
 
 // =============================================================================
-// Helper Functions
+// helper functions
 // =============================================================================
 
 /**
- * Maps error codes to their categories.
+ * maps error codes to their categories
  */
 const ERROR_CODE_TO_CATEGORY: Record<ErrorCode, ErrorCategory> = {
     [ERROR_CODES.EMAIL_NOT_VERIFIED]: ERROR_CATEGORIES.AUTHENTICATION,
@@ -109,7 +109,7 @@ const ERROR_CODE_TO_CATEGORY: Record<ErrorCode, ErrorCategory> = {
 };
 
 /**
- * Check if an error code belongs to a specific category.
+ * check if an error code belongs to a specific category
  */
 export const isErrorInCategory = (
     errorCode: string,
@@ -119,7 +119,7 @@ export const isErrorInCategory = (
 };
 
 /**
- * Get the category for an error code.
+ * get the category for an error code
  */
 export const getErrorCategory = (
     errorCode: string,

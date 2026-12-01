@@ -15,11 +15,11 @@ import { genreOptions } from "@/constants/browseOptions";
 interface GenrePopoverProps {
   selectedGenres: number[];
   onChange: (genres: number[]) => void;
-  /** When false, auto-closes the popover (e.g., when drawer collapses) */
+  /** when false, auto-closes the popover (e.g., when drawer collapses) */
   isOpen?: boolean;
 }
 
-// Filter out "Any Genre" placeholder
+// filter out "Any Genre" placeholder
 const genreItems = genreOptions
   .filter((g) => g.value !== "")
   .map((g) => ({
@@ -27,7 +27,7 @@ const genreItems = genreOptions
     value: g.value, // string ID
   }));
 
-// Slightly narrower than other controls to fit with certs on same row
+// slightly narrower than other controls to fit with certs on same row
 const TRIGGER_WIDTH = "140px";
 
 const GenrePopover = ({
@@ -43,16 +43,16 @@ const GenrePopover = ({
     if (!isDrawerOpen) setIsPopoverOpen(false);
   }
 
-  // Convert numeric IDs to string array for CheckboxGroup
+  // convert numeric IDs to string array for CheckboxGroup
   const selectedValues = selectedGenres.map((id) => String(id));
 
   const handleValueChange = (values: string[]) => {
-    // Convert string values back to numbers (filter NaN for safety)
+    // convert string values back to numbers (filter NaN for safety)
     const numericIds = values.map((v) => Number(v)).filter((n) => !isNaN(n));
     onChange(numericIds);
   };
 
-  // Trigger button text
+  // trigger button text
   const triggerText =
     selectedGenres.length > 0
       ? `${selectedGenres.length} selected`

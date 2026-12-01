@@ -4,13 +4,13 @@ import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { render, screen, within } from "@tests/helpers/test-renderer";
 import Footer from "../Footer";
 
-// Mock the TMDB logo import
+// mock the TMDB logo import
 vi.mock("../../../assets/tmdb_logo_alt_short.svg", () => ({
   default: "/mock-tmdb-logo.svg",
 }));
 
-// Mock components that require context providers
-// Note: Using inline factories to avoid hoisting issues with imported helpers
+// mock components that require context providers
+// note: using inline factories to avoid hoisting issues with imported helpers
 vi.mock("@/components/common", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/common")>()),
   ThemeSelector: () => <div data-testid="theme-selector">Theme Selector</div>,
@@ -118,7 +118,7 @@ describe("Footer Component", () => {
       const logo = screen.getByAltText("TMDB Logo");
       const link = screen.getByRole("link", { name: "TMDB API Documentation" });
 
-      // Logo should be inside the clickable link
+      // logo should be inside the clickable link
       expect(link).toContainElement(logo);
     });
   });
@@ -139,11 +139,11 @@ describe("Footer Component", () => {
     it("organizes content in vertical stack layout", () => {
       render(<Footer />);
 
-      // Should have VStack structure with proper gap
+      // should have VStack structure with proper gap
       const footer = screen.getByRole("contentinfo");
       expect(footer).toBeInTheDocument();
 
-      // Check that content is organized properly
+      // check that content is organized properly
       const copyrightText = screen.getByText(copyrightNotice());
       const attributionText = screen.getByText(
         /This product uses the TMDB API/,
@@ -156,13 +156,13 @@ describe("Footer Component", () => {
     it("maintains consistent spacing between sections", () => {
       render(<Footer />);
 
-      // Both text sections should be present and structured properly
+      // both text sections should be present and structured properly
       expect(screen.getByText(copyrightNotice())).toBeInTheDocument();
       expect(
         screen.getByText(/This product uses the TMDB API/),
       ).toBeInTheDocument();
 
-      // Logo and link should be in the same section as attribution text
+      // logo and link should be in the same section as attribution text
       const tmdbLink = screen.getByRole("link", {
         name: "TMDB API Documentation",
       });
@@ -196,7 +196,7 @@ describe("Footer Component", () => {
         name: "TMDB API Documentation",
       });
 
-      // External links should have proper security and accessibility attributes
+      // external links should have proper security and accessibility attributes
       expect(tmdbLink).toHaveAttribute("target", "_blank");
       expect(tmdbLink).toHaveAttribute("rel", "noopener noreferrer");
       expect(tmdbLink).toHaveAttribute("aria-label", "TMDB API Documentation");
@@ -205,13 +205,13 @@ describe("Footer Component", () => {
     it("provides meaningful text content for screen readers", () => {
       render(<Footer />);
 
-      // All text should be accessible
+      // all text should be accessible
       expect(screen.getByText(copyrightNotice())).toBeInTheDocument();
       expect(
         screen.getByText(/This product uses the TMDB API/),
       ).toBeInTheDocument();
 
-      // Image should have alt text
+      // image should have alt text
       expect(screen.getByAltText("TMDB Logo")).toBeInTheDocument();
     });
 
@@ -222,7 +222,7 @@ describe("Footer Component", () => {
         name: "TMDB API Documentation",
       });
 
-      // Link should be focusable
+      // link should be focusable
       tmdbLink.focus();
       expect(tmdbLink).toHaveFocus();
     });
@@ -272,7 +272,7 @@ describe("Footer Component", () => {
     it("maintains consistent component structure", () => {
       render(<Footer />);
 
-      // Should have all expected elements
+      // should have all expected elements
       expect(screen.getByRole("contentinfo")).toBeInTheDocument();
       expect(screen.getByText(copyrightNotice())).toBeInTheDocument();
       expect(
@@ -290,11 +290,11 @@ describe("Footer Component", () => {
       const footer = screen.getByRole("contentinfo");
       expect(footer).toBeInTheDocument();
 
-      // Should contain proper link element
+      // should contain proper link element
       const link = screen.getByRole("link", { name: "TMDB API Documentation" });
       expect(link).toBeInTheDocument();
 
-      // Should contain proper image element
+      // should contain proper image element
       const img = screen.getByAltText("TMDB Logo");
       expect(img).toBeInTheDocument();
     });
@@ -302,13 +302,13 @@ describe("Footer Component", () => {
 
   describe("Edge Cases and Error Handling", () => {
     it("handles missing logo asset gracefully", () => {
-      // Component should render even if logo fails to load
+      // component should render even if logo fails to load
       render(<Footer />);
 
       const logo = screen.getByAltText("TMDB Logo");
       expect(logo).toBeInTheDocument();
 
-      // Component structure should remain intact
+      // component structure should remain intact
       expect(screen.getByRole("contentinfo")).toBeInTheDocument();
       expect(
         screen.getByRole("link", { name: "TMDB API Documentation" }),
@@ -318,7 +318,7 @@ describe("Footer Component", () => {
     it("maintains functionality with broken external link", () => {
       render(<Footer />);
 
-      // Link should still be present with correct attributes even if destination is unreachable
+      // link should still be present with correct attributes even if destination is unreachable
       const tmdbLink = screen.getByRole("link", {
         name: "TMDB API Documentation",
       });
@@ -331,11 +331,11 @@ describe("Footer Component", () => {
     });
 
     it("handles theme color constants gracefully", () => {
-      // Component should render even if theme constants are missing
+      // component should render even if theme constants are missing
       render(<Footer />);
       expect(screen.getByRole("contentinfo")).toBeInTheDocument();
 
-      // Essential content should still be present
+      // essential content should still be present
       expect(screen.getByText(copyrightNotice())).toBeInTheDocument();
     });
   });
@@ -344,7 +344,7 @@ describe("Footer Component", () => {
     it("renders efficiently without expensive operations", () => {
       render(<Footer />);
 
-      // Should render quickly with static content
+      // should render quickly with static content
       expect(screen.getByRole("contentinfo")).toBeInTheDocument();
       expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     });
@@ -353,7 +353,7 @@ describe("Footer Component", () => {
       const { container: container1 } = render(<Footer />);
       const { container: container2 } = render(<Footer />);
 
-      // Multiple renders should produce consistent output
+      // multiple renders should produce consistent output
       expect(container1.innerHTML).toBe(container2.innerHTML);
     });
   });

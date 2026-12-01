@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Comprehensive type checking script for CineXplorer backend.
+"""comprehensive type checking script for CineXplorer backend.
 
-Type Safety Approach: Pyright-only with django-types
-- Uses Pyright for all type checking (local + CI)
-- Uses django-types 0.22.0 for Pyright-compatible Django stubs
-- Checks ENTIRE apps (not selective files) for comprehensive coverage
-- Provides clear per-app error reporting for baseline tracking
+type safety approach: Pyright-only with django-types
+- uses Pyright for all type checking (local + CI)
+- uses django-types 0.22.0 for Pyright-compatible Django stubs
+- checks ENTIRE apps (not selective files) for comprehensive coverage
+- provides clear per-app error reporting for baseline tracking
 
-Configuration:
+configuration:
 - Pyright: backend/pyrightconfig.json
 - Django stubs: django-types (installed in venv)
-- Custom stubs: backend/stubs/ (allauth, ninja_jwt, environ)
+- custom stubs: backend/stubs/ (allauth, ninja_jwt, environ)
 
-Usage:
+usage:
     python scripts/type_check.py [--verbose] [--only CHECK1 CHECK2 ...]
 
-Options:
-    --verbose       Show detailed error messages (first 5 per app)
-    --only CHECKS   Run only specified checks (space-separated)
-                   Available: core authentication movie user_movie_data config
+options:
+    --verbose       show detailed error messages (first 5 per app)
+    --only CHECKS   run only specified checks (space-separated)
+                   available: core authentication movie user_movie_data config.
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ from pathlib import Path
 
 
 def run_command(cmd: list[str], description: str) -> tuple[int, str]:
-    """Run a command and return (returncode, combined stdout/stderr)."""
+    """run a command and return (returncode, combined stdout/stderr)"""
     print(f"\n> {description}...")
     try:
-        # Resolve npm's Windows wrappers while keeping every argument separate.
+        # resolve npm's Windows wrappers while keeping every argument separate
         if sys.platform == "win32" and cmd[0] in ("npx", "npm"):
             cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
         result = subprocess.run(
@@ -48,13 +48,13 @@ def run_command(cmd: list[str], description: str) -> tuple[int, str]:
 
 
 def count_errors(output: str) -> int:
-    """Count errors from Pyright output."""
+    """count errors from Pyright output"""
     # Pyright outputs summary like "5 errors, 0 warnings, 0 informations"
     for line in output.split("\n"):
         if "error" in line.lower() and (
             "warning" in line.lower() or "information" in line.lower()
         ):
-            # Parse "X errors, Y warnings, Z informations"
+            # parse "X errors, Y warnings, Z informations"
             parts = line.split(",")
             for part in parts:
                 if "error" in part.lower():
@@ -66,7 +66,7 @@ def count_errors(output: str) -> int:
 
 
 def get_error_preview(output: str, max_errors: int = 5) -> str:
-    """Extract first N errors from Pyright output for preview."""
+    """extract first N errors from Pyright output for preview"""
     lines = output.split("\n")
     error_lines = [line for line in lines if " - error:" in line or " - warning:" in line]
     preview = error_lines[:max_errors]
@@ -76,8 +76,8 @@ def get_error_preview(output: str, max_errors: int = 5) -> str:
 
 
 def main() -> None:
-    """Run comprehensive type checking."""
-    # Parse command-line arguments
+    """run comprehensive type checking"""
+    # parse command-line arguments
     parser = argparse.ArgumentParser(
         description="Run Pyright type checking on CineXplorer backend",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -99,7 +99,7 @@ def main() -> None:
     print("CineXplorer Backend Type Safety Check (Pyright + django-types)")
     print("=" * 70)
 
-    # Define all available checks - ENTIRE apps for comprehensive coverage
+    # define all available checks - ENTIRE apps for comprehensive coverage
     all_checks = [
         ("core", "Core App", ["npx", "pyright", "apps/core/", "--project", "."]),
         (
@@ -120,7 +120,7 @@ def main() -> None:
         ),
     ]
 
-    # Filter checks if --only specified
+    # filter checks if --only specified
     if args.only:
         only_set = set(args.only)
         checks_to_run = [check for check in all_checks if check[0] in only_set]
@@ -131,14 +131,14 @@ def main() -> None:
     else:
         checks_to_run = all_checks
 
-    # Run the selected checks
+    # run the selected checks
     results = []
     for check_id, description, cmd in checks_to_run:
         code, output = run_command(cmd, description)
         error_count = count_errors(output) if code != 0 else 0
         results.append((check_id, description, code, output, error_count))
 
-    # Results summary
+    # results summary
     print("\n" + "=" * 70)
     print("TYPE SAFETY SUMMARY (Per-App Error Counts)")
     print("=" * 70)

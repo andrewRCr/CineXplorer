@@ -1,15 +1,15 @@
 /**
  * BackToTopButton - A floating action button for returning to top of page
  *
- * Appears after scrolling past a threshold and smoothly scrolls to top when clicked.
- * Integrates with CollapsibleSubNav via callback to expand sub-navigation on scroll.
+ * appears after scrolling past a threshold and smoothly scrolls to top when clicked.
+ * integrates with CollapsibleSubNav via callback to expand sub-navigation on scroll.
  *
- * Features:
- * - Uses useScrollState hook for visibility control
- * - Smooth scroll animation to top
- * - Callback prop for notifying parent components (e.g., sub-nav expand)
- * - Accessible with aria-label and keyboard support
- * - Fixed position in bottom-right corner with viewport padding
+ * features:
+ * - uses useScrollState hook for visibility control
+ * - smooth scroll animation to top
+ * - callback prop for notifying parent components (e.g., sub-nav expand)
+ * - accessible with aria-label and keyboard support
+ * - fixed position in bottom-right corner with viewport padding.
  */
 
 import { IconButton } from "@chakra-ui/react";
@@ -19,20 +19,20 @@ import { useScrollState } from "@/hooks/useScrollState";
 
 export interface BackToTopButtonProps {
   /**
-   * Scroll distance (px) before button appears
+   * scroll distance (px) before button appears
    * @default 200
    */
   threshold?: number;
 
   /**
-   * Callback fired when button is clicked (before scroll starts)
-   * Use to expand CollapsibleSubNav or other scroll-aware components
+   * callback fired when button is clicked (before scroll starts).
+   * use to expand CollapsibleSubNav or other scroll-aware components.
    */
   onScrollToTop?: () => void;
 }
 
 /**
- * Floating button that appears after scrolling and returns user to top of page
+ * floating button that appears after scrolling and returns user to top of page
  *
  * @example
  * ```tsx
@@ -53,17 +53,17 @@ export function BackToTopButton({
   const { isPastThreshold } = useScrollState({ threshold });
 
   const handleClick = () => {
-    // Notify parent before scrolling (e.g., to expand sub-nav)
+    // notify parent before scrolling (e.g., to expand sub-nav)
     onScrollToTop?.();
 
-    // Smooth scroll to top
+    // smooth scroll to top
     window.scrollTo({
       top: 0,
       behavior: "smooth",
     });
   };
 
-  // Don't render when not scrolled past threshold
+  // don't render when not scrolled past threshold
   if (!isPastThreshold) {
     return null;
   }

@@ -11,15 +11,15 @@ import {
 /**
  * EmailVerificationDialog
  *
- * Modal dialog for email verification flow. Shown when user navigates to
- * `/login?verify=TOKEN`. Uses a button safeguard to prevent email client
+ * modal dialog for email verification flow. shown when user navigates to
+ * `/login?verify=TOKEN`. uses a button safeguard to prevent email client
  * link scanning from consuming tokens.
  *
- * States:
- * - pending: Shows "Complete Verification" button
- * - verifying: Shows spinner while API call in progress
- * - success: Shows success message, auto-closes after delay
- * - error: Shows error message with guidance, allows dismiss
+ * states:
+ * - pending: shows "Complete Verification" button
+ * - verifying: shows spinner while API call in progress
+ * - success: shows success message, auto-closes after delay
+ * - error: shows error message with guidance, allows dismiss.
  *
  * @example
  * ```tsx
@@ -39,13 +39,13 @@ export type VerificationState =
   "pending" | "verifying" | "success" | "error" | null;
 
 interface EmailVerificationDialogProps {
-  /** Current verification state */
+  /** current verification state */
   verificationState: VerificationState;
-  /** Message to display (for success/error states) */
+  /** message to display (for success/error states) */
   verificationMessage: string;
-  /** Handler for "Complete Verification" button click */
+  /** handler for "Complete Verification" button click */
   onVerify: () => void;
-  /** Handler for dialog dismiss (cancel, close, or after success) */
+  /** handler for dialog dismiss (cancel, close, or after success) */
   onDismiss: () => void;
 }
 
@@ -123,7 +123,7 @@ export const EmailVerificationDialog = ({
                 </VStack>
               )}
             </Dialog.Body>
-            {/* Show footer with dismiss option for pending/error states */}
+            {/* show footer with dismiss option for pending/error states */}
             {(verificationState === "pending" ||
               verificationState === "error") && (
               <Dialog.Footer>

@@ -2,10 +2,10 @@ import { Box, Text, VStack, HStack, Code } from "@chakra-ui/react";
 import { useThemeSelect } from "@/hooks/useThemeSelect";
 
 /**
- * Semantic Colors Section - Brand and Status Colors
+ * semantic colors section - brand and status colors
  *
- * Shows all semantic color tokens with their foreground pairs and usage examples.
- * Per ADR-010: Primary/Secondary/Tertiary hierarchy with optional brand separation.
+ * shows all semantic color tokens with their foreground pairs and usage examples.
+ * per ADR-010: primary/Secondary/Tertiary hierarchy with optional brand separation.
  */
 export function SemanticColorsSection() {
   const { theme } = useThemeSelect();
@@ -23,7 +23,7 @@ export function SemanticColorsSection() {
         Semantic Colors
       </Text>
       <VStack align="stretch" gap={4}>
-        {/* Brand Identity (Optional) - Always shown, with note for themes without brand colors */}
+        {/* brand identity (optional) - always shown, with note for themes without brand colors */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Brand Identity (Optional)
@@ -62,7 +62,7 @@ export function SemanticColorsSection() {
             ) : (
               // Marquee, IBM Carbon, GitLab Pajamas, and Material Design 3 have brand colors
               <VStack gap={4}>
-                {/* Color swatches (circles) */}
+                {/* color swatches (circles) */}
                 <HStack gap={6} wrap="wrap" justify="center">
                   <VStack gap={2}>
                     <Box
@@ -133,7 +133,7 @@ export function SemanticColorsSection() {
                   )}
                 </HStack>
 
-                {/* Foreground token pairings */}
+                {/* foreground token pairings */}
                 <HStack gap={3} wrap="wrap" justify="center">
                   <Box
                     bg="brand"
@@ -191,7 +191,7 @@ export function SemanticColorsSection() {
           </Box>
         </Box>
 
-        {/* Core Colors - Primary/Secondary/Tertiary/Muted color tokens per ADR-010 */}
+        {/* core colors - primary/Secondary/Tertiary/Muted color tokens per ADR-010 */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Core Colors
@@ -204,7 +204,7 @@ export function SemanticColorsSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4}>
-              {/* Color swatches (circles) */}
+              {/* color swatches (circles) */}
               <HStack gap={6} wrap="wrap" justify="center">
                 <VStack gap={2}>
                   <Box
@@ -266,7 +266,7 @@ export function SemanticColorsSection() {
                 </VStack>
               </HStack>
 
-              {/* Foreground token pairings */}
+              {/* foreground token pairings */}
               <HStack gap={3} wrap="wrap" justify="center">
                 <Box
                   bg="primary"
@@ -332,7 +332,7 @@ export function SemanticColorsSection() {
           </Box>
         </Box>
 
-        {/* Status Colors - Consistent format with Core Colors */}
+        {/* status colors - consistent format with core colors */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Status Colors
@@ -345,7 +345,7 @@ export function SemanticColorsSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4}>
-              {/* Color swatches (circles) */}
+              {/* color swatches (circles) */}
               <HStack gap={6} wrap="wrap" justify="center">
                 <VStack gap={2}>
                   <Box
@@ -405,7 +405,7 @@ export function SemanticColorsSection() {
                 </VStack>
               </HStack>
 
-              {/* Foreground token pairings */}
+              {/* foreground token pairings */}
               <HStack gap={3} wrap="wrap" justify="center">
                 <Box
                   bg="success"

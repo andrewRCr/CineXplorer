@@ -15,10 +15,10 @@ import { useState } from "react";
 import { StyledInput, StyledTextarea } from "@/components/common";
 
 /**
- * Form Controls Section - Comprehensive Form Input Patterns
+ * form controls section - comprehensive form input patterns
  *
- * Demonstrates all form control types with their various states (default, hover, focus, disabled, error).
- * Per layer-aware border hierarchy: Uses `border-strong-01` (default), `border-strong-02` (hover), `tertiary` (focus/active), `primary` for checked states.
+ * demonstrates all form control types with their various states (default, hover, focus, disabled, error).
+ * per layer-aware border hierarchy: uses `border-strong-01` (default), `border-strong-02` (hover), `tertiary` (focus/active), `primary` for checked states.
  */
 export function FormControlsSection() {
   const [textValue, setTextValue] = useState("");
@@ -57,7 +57,7 @@ export function FormControlsSection() {
         Form Controls
       </Text>
       <VStack align="stretch" gap={4}>
-        {/* Text Input States (5.2.a) */}
+        {/* text input states (5.2.a) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Text Input States
@@ -71,7 +71,7 @@ export function FormControlsSection() {
           >
             <VStack align="stretch" gap={3}>
               <HStack gap={4} wrap="wrap" align="start">
-                {/* Default */}
+                {/* default */}
                 <VStack align="start" gap={1} flex="1" minW="200px">
                   <Text fontSize="sm" fontWeight="medium">
                     Default:
@@ -83,7 +83,7 @@ export function FormControlsSection() {
                   />
                 </VStack>
 
-                {/* Disabled */}
+                {/* disabled */}
                 <VStack align="start" gap={1} flex="1" minW="200px">
                   <Text fontSize="sm" fontWeight="medium">
                     Disabled:
@@ -91,7 +91,7 @@ export function FormControlsSection() {
                   <StyledInput placeholder="Disabled input" disabled />
                 </VStack>
 
-                {/* Error */}
+                {/* error */}
                 <VStack align="start" gap={1} flex="1" minW="200px">
                   <Text fontSize="sm" fontWeight="medium">
                     Error:
@@ -119,7 +119,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Textarea States (5.2.b) */}
+        {/* textarea states (5.2.b) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Textarea States
@@ -132,7 +132,7 @@ export function FormControlsSection() {
             borderColor="border-subtle-00"
           >
             <VStack align="stretch" gap={3}>
-              {/* Default */}
+              {/* default */}
               <VStack align="start" gap={1}>
                 <Text fontSize="sm" fontWeight="medium">
                   Default:
@@ -145,7 +145,7 @@ export function FormControlsSection() {
                 />
               </VStack>
 
-              {/* Disabled */}
+              {/* disabled */}
               <VStack align="start" gap={1}>
                 <Text fontSize="sm" fontWeight="medium">
                   Disabled:
@@ -164,7 +164,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Select/Dropdown (5.2.c) */}
+        {/* select/dropdown (5.2.c) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Select/Dropdown
@@ -178,7 +178,7 @@ export function FormControlsSection() {
           >
             <VStack align="stretch" gap={3}>
               <HStack gap={4} wrap="wrap" align="start">
-                {/* Default */}
+                {/* default */}
                 <VStack align="start" gap={1} flex="1" minW="200px">
                   <Text fontSize="sm" fontWeight="medium">
                     Default:
@@ -210,7 +210,7 @@ export function FormControlsSection() {
                   </Select.Root>
                 </VStack>
 
-                {/* Disabled */}
+                {/* disabled */}
                 <VStack align="start" gap={1} flex="1" minW="200px">
                   <Text fontSize="sm" fontWeight="medium">
                     Disabled:
@@ -258,7 +258,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Checkbox States (5.2.d) */}
+        {/* checkbox states (5.2.d) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Checkbox States
@@ -272,7 +272,7 @@ export function FormControlsSection() {
           >
             <VStack align="stretch" gap={3}>
               <HStack gap={6} wrap="wrap">
-                {/* Unchecked */}
+                {/* unchecked */}
                 <Checkbox.Root>
                   <Checkbox.HiddenInput />
                   <Checkbox.Control>
@@ -281,7 +281,7 @@ export function FormControlsSection() {
                   <Checkbox.Label>Unchecked</Checkbox.Label>
                 </Checkbox.Root>
 
-                {/* Checked */}
+                {/* checked */}
                 <Checkbox.Root
                   checked={checkboxChecked}
                   onCheckedChange={(e) => setCheckboxChecked(!!e.checked)}
@@ -293,7 +293,7 @@ export function FormControlsSection() {
                   <Checkbox.Label>Checked</Checkbox.Label>
                 </Checkbox.Root>
 
-                {/* Disabled */}
+                {/* disabled */}
                 <Checkbox.Root disabled>
                   <Checkbox.HiddenInput />
                   <Checkbox.Control>
@@ -311,7 +311,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Radio Button States (5.2.e) */}
+        {/* radio button states (5.2.e) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Radio Button States
@@ -361,7 +361,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Switch/Toggle States (5.2.f) */}
+        {/* switch/toggle states (5.2.f) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Switch/Toggle States
@@ -375,7 +375,7 @@ export function FormControlsSection() {
           >
             <VStack align="stretch" gap={3}>
               <HStack gap={6} wrap="wrap">
-                {/* Off */}
+                {/* off */}
                 <Switch.Root>
                   <Switch.HiddenInput />
                   <Switch.Control>
@@ -384,7 +384,7 @@ export function FormControlsSection() {
                   <Switch.Label>Off</Switch.Label>
                 </Switch.Root>
 
-                {/* On */}
+                {/* on */}
                 <Switch.Root
                   checked={switchChecked}
                   onCheckedChange={(e) => setSwitchChecked(!!e.checked)}
@@ -396,7 +396,7 @@ export function FormControlsSection() {
                   <Switch.Label>On</Switch.Label>
                 </Switch.Root>
 
-                {/* Disabled */}
+                {/* disabled */}
                 <Switch.Root disabled>
                   <Switch.HiddenInput />
                   <Switch.Control>
@@ -416,7 +416,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Number Input with Steppers (5.2.g) */}
+        {/* number input with steppers (5.2.g) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Number Input
@@ -459,7 +459,7 @@ export function FormControlsSection() {
           </Box>
         </Box>
 
-        {/* Implementation Note */}
+        {/* implementation note */}
         <Box p={4}>
           <Text
             fontSize="sm"

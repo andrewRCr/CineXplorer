@@ -10,12 +10,12 @@ import { queryClient } from "@/lib/queryClient";
 import { registerPreloadRecovery } from "@/utilities/preloadRecovery";
 import App from "./App.tsx";
 
-// The entry URL includes Vite's content hash in production.
+// the entry URL includes Vite's content hash in production
 registerPreloadRecovery(import.meta.url);
 
-// Disable browser's native scroll restoration - we handle this manually
+// disable browser's native scroll restoration - we handle this manually
 // for virtualized grids with sessionStorage-based position persistence.
-// Must be set before React mounts to prevent race with browser restoration.
+// must be set before React mounts to prevent race with browser restoration.
 if ("scrollRestoration" in history) {
   history.scrollRestoration = "manual";
 }

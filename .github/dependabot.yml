@@ -1,7 +1,7 @@
 ---
 version: 2
 updates:
-  # Keep the SHA-pinned actions in .github/workflows current: one grouped pull
+  # keep the SHA-pinned actions in .github/workflows current: one grouped pull
   # request a month, offering only releases at least a week old
   - package-ecosystem: github-actions
     directory: /
@@ -25,7 +25,7 @@ updates:
     cooldown:
       default-days: 7
     # TypeScript majors wait for typescript-eslint support; the API type
-    # generator must stay on TypeScript 5.
+    # generator must stay on TypeScript 5
     ignore:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
@@ -59,7 +59,7 @@ updates:
       prefix: ci
       include: scope
 
-  # The backend's hashed locks: Dependabot edits the .in files and recompiles
+  # the backend's hashed locks: Dependabot edits the .in files and recompiles
   # the locks with the flags recorded in their headers
   - package-ecosystem: uv
     directory: /backend/requirements
@@ -67,23 +67,23 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
-    # Keep Django on 5.2 LTS; revisit Django and redis majors after launch.
+    # keep Django on 5.2 LTS; revisit Django and redis majors after launch
     ignore:
       - dependency-name: django
         update-types: ["version-update:semver-major"]
       - dependency-name: redis
         update-types: ["version-update:semver-major"]
-      # Werkzeug 3.1.9 uses patterns that watchdog 7's full-path matching rejects.
+      # Werkzeug 3.1.9 uses patterns that watchdog 7's full-path matching rejects
       - dependency-name: watchdog
         update-types: ["version-update:semver-major"]
-      # Debug Toolbar 8 replaces oversized-body JSON responses with HTML errors.
+      # Debug Toolbar 8 replaces oversized-body JSON responses with HTML errors
       - dependency-name: django-debug-toolbar
         update-types: ["version-update:semver-major"]
     groups:
       python-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
-      # Keep development-tool majors out of runtime dependency updates.
+      # keep development-tool majors out of runtime dependency updates
       python-dev-major:
         patterns: [pytest-cov, django-extensions, django-debug-toolbar]
         update-types: [major]

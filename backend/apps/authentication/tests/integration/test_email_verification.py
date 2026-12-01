@@ -1,10 +1,10 @@
-"""Comprehensive email verification endpoint tests.
+"""comprehensive email verification endpoint tests.
 
-Tests for POST /api/verify-email/ and POST /api/resend-verification/ endpoints.
-Covers lines 828-847 and 873-885 in authentication/api.py.
+tests for POST /api/verify-email/ and POST /api/resend-verification/ endpoints.
+covers lines 828-847 and 873-885 in authentication/api.py.
 
-Target: Raise auth coverage from 71% to 85% by testing email verification flows.
-Expected Coverage Gain: ~35 lines
+target: raise auth coverage from 71% to 85% by testing email verification flows.
+expected coverage gain: ~35 lines.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 
 # ============================================================================
-# Test: POST /api/verify-email/ - Success Cases
+# test: POST /api/verify-email/ - success cases
 # ============================================================================
 
 
@@ -35,11 +35,11 @@ def test_verify_email_with_valid_key_success(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Test email verification with valid HMAC key succeeds.
+    """test email verification with valid HMAC key succeeds.
 
-    Covers lines 833-837 in api.py (successful email confirmation flow).
+    covers lines 833-837 in api.py (successful email confirmation flow).
     """
-    # Create EmailAddress for unverified user
+    # create EmailAddress for unverified user
     email_address = EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -47,7 +47,7 @@ def test_verify_email_with_valid_key_success(
         verified=False,
     )
 
-    # Generate valid confirmation key using allauth's HMAC system
+    # generate valid confirmation key using allauth's HMAC system
     confirmation = EmailConfirmationHMAC(email_address)
     valid_key = confirmation.key
 
@@ -62,16 +62,16 @@ def test_verify_email_with_valid_key_success(
     assert response.status_code == HTTPStatus.OK
     data = response.json()
     assert data["message"] == "Email verified successfully."
-    assert data["email"] == unverified_user.email  # For pre-filling login form
+    assert data["email"] == unverified_user.email  # for pre-filling login form
 
-    # Verify email is now marked as verified
+    # verify email is now marked as verified
     email_address.refresh_from_db()
     assert email_address.verified is True
     assert "messages" not in response.cookies
 
 
 # ============================================================================
-# Test: POST /api/verify-email/ - Error Cases
+# test: POST /api/verify-email/ - error cases
 # ============================================================================
 
 
@@ -80,11 +80,11 @@ def test_verify_email_with_already_verified_email_returns_400(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Test verification of already-verified email returns 400.
+    """test verification of already-verified email returns 400.
 
-    Covers lines 829-831 in api.py (idempotency check).
+    covers lines 829-831 in api.py (idempotency check).
     """
-    # Create EmailAddress
+    # create EmailAddress
     email_address = EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -94,11 +94,11 @@ def test_verify_email_with_already_verified_email_returns_400(
 
     verification_data = {"key": "some_key"}
 
-    # Mock to return a confirmation for an already-verified email
+    # mock to return a confirmation for an already-verified email
     with patch("allauth.account.models.EmailConfirmationHMAC.from_key") as mock_from_key:
         mock_confirmation = Mock()
         mock_email_address = Mock()
-        mock_email_address.verified = True  # Already verified
+        mock_email_address.verified = True  # already verified
         mock_email_address.email = email_address.email
         mock_confirmation.email_address = mock_email_address
         mock_from_key.return_value = mock_confirmation
@@ -118,9 +118,9 @@ def test_verify_email_with_already_verified_email_returns_400(
 def test_verify_email_with_nonexistent_confirmation_returns_400(
     api_client: Client,
 ) -> None:
-    """Test verification with non-existent EmailConfirmation returns 400.
+    """test verification with non-existent EmailConfirmation returns 400.
 
-    Covers lines 839-841 in api.py (EmailConfirmation.DoesNotExist).
+    covers lines 839-841 in api.py (EmailConfirmation.DoesNotExist).
     """
     verification_data = {
         "key": "nonexistent_confirmation_key_12345",
@@ -141,16 +141,16 @@ def test_verify_email_with_nonexistent_confirmation_returns_400(
 def test_verify_email_handles_attribute_error(
     api_client: Client,
 ) -> None:
-    """Test verification handles AttributeError gracefully.
+    """test verification handles AttributeError gracefully.
 
-    Covers lines 842-844 in api.py (AttributeError exception handling).
+    covers lines 842-844 in api.py (AttributeError exception handling).
     """
     verification_data = {"key": "some_key"}
 
-    # Mock to return confirmation object that raises AttributeError when accessing email_address
+    # mock to return confirmation object that raises AttributeError when accessing email_address
     with patch("allauth.account.models.EmailConfirmationHMAC.from_key") as mock_from_key:
         mock_confirmation = Mock()
-        # Standard unittest.mock pattern for AttributeError: create then delete attribute
+        # standard unittest.mock pattern for AttributeError: create then delete attribute
         # PropertyMock doesn't work here because Mock uses __getattr__ for attribute access
         mock_confirmation.configure_mock(email_address=Mock())
         del mock_confirmation.email_address
@@ -172,13 +172,13 @@ def test_verify_email_handles_attribute_error(
 def test_verify_email_handles_unexpected_exception(
     api_client: Client,
 ) -> None:
-    """Test verification handles unexpected exceptions gracefully.
+    """test verification handles unexpected exceptions gracefully.
 
-    Covers lines 845-847 in api.py (generic Exception handling).
+    covers lines 845-847 in api.py (generic Exception handling).
     """
     verification_data = {"key": "some_key"}
 
-    # Mock EmailConfirmationHMAC.from_key to raise unexpected exception
+    # mock EmailConfirmationHMAC.from_key to raise unexpected exception
     with patch("allauth.account.models.EmailConfirmationHMAC.from_key") as mock_from_key:
         mock_from_key.side_effect = RuntimeError("Unexpected database error")
 
@@ -194,16 +194,16 @@ def test_verify_email_handles_unexpected_exception(
 
 
 # ============================================================================
-# Test: POST /api/resend-verification/ - Token-Based Flow
+# test: POST /api/resend-verification/ - token-based flow
 # ============================================================================
 #
-# The resend-verification endpoint uses token-based authentication to prevent
-# user enumeration. Tokens are generated when login fails due to unverified email.
+# the resend-verification endpoint uses token-based authentication to prevent
+# user enumeration. tokens are generated when login fails due to unverified email.
 #
-# Flow:
-# 1. User attempts login with unverified email -> 403 with resend_token
-# 2. User calls /api/resend-verification/ with that token
-# 3. Server validates token, sends verification email, returns 200
+# flow:
+# 1. user attempts login with unverified email -> 403 with resend_token
+# 2. user calls /api/resend-verification/ with that token
+# 3. server validates token, sends verification email, returns 200
 # ============================================================================
 
 
@@ -212,11 +212,11 @@ def test_resend_verification_with_valid_token_success(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Test resending verification with valid token succeeds.
+    """test resending verification with valid token succeeds.
 
-    Token-based flow: login failure provides resend_token for resend endpoint.
+    token-based flow: login failure provides resend_token for resend endpoint.
     """
-    # Create unverified EmailAddress
+    # create unverified EmailAddress
     EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -224,13 +224,13 @@ def test_resend_verification_with_valid_token_success(
         verified=False,
     )
 
-    # Get resend token by attempting login with unverified user
+    # get resend token by attempting login with unverified user
     resend_token = get_resend_token_from_login(api_client, unverified_user.username, "testpass123")
     assert resend_token is not None, "Expected resend_token in 403 response"
 
     resend_data = {"resend_token": resend_token}
 
-    # Mock send_confirmation to avoid actual email sending
+    # mock send_confirmation to avoid actual email sending
     with patch.object(EmailAddress, "send_confirmation") as mock_send:
         response = api_client.post(
             "/api/resend-verification/",
@@ -248,9 +248,9 @@ def test_resend_verification_with_valid_token_success(
 def test_resend_verification_with_unknown_token_asks_to_sign_in_again(
     api_client: Client,
 ) -> None:
-    """An unknown or expired token is refused with a message to sign in again.
+    """an unknown or expired token is refused with a message to sign in again.
 
-    The token is random and issued only after a correct password, so refusing it reveals
+    the token is random and issued only after a correct password, so refusing it reveals
     nothing about any account.
     """
     resend_data = {"resend_token": "invalid-token-that-does-not-exist"}
@@ -270,12 +270,12 @@ def test_resend_verification_token_is_consumed_after_use(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Test that resend token can only be used once.
+    """test that resend token can only be used once.
 
-    After a successful send the token is spent, so the same token is refused with a
+    after a successful send the token is spent, so the same token is refused with a
     message to sign in again and no second email is sent.
     """
-    # Create unverified EmailAddress
+    # create unverified EmailAddress
     EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -283,13 +283,13 @@ def test_resend_verification_token_is_consumed_after_use(
         verified=False,
     )
 
-    # Get resend token
+    # get resend token
     resend_token = get_resend_token_from_login(api_client, unverified_user.username, "testpass123")
     assert resend_token is not None
 
     resend_data = {"resend_token": resend_token}
 
-    # First use - should send email
+    # first use - should send email
     with patch.object(EmailAddress, "send_confirmation") as mock_send:
         response1 = api_client.post(
             "/api/resend-verification/",
@@ -299,7 +299,7 @@ def test_resend_verification_token_is_consumed_after_use(
         assert response1.status_code == HTTPStatus.OK
         assert mock_send.call_count == 1
 
-    # Second use - token spent, so it is refused and no email is sent
+    # second use - token spent, so it is refused and no email is sent
     with patch.object(EmailAddress, "send_confirmation") as mock_send:
         response2 = api_client.post(
             "/api/resend-verification/",

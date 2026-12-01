@@ -1,4 +1,4 @@
-"""A save acknowledges its own result before another writer can replace it."""
+"""a save acknowledges its own result before another writer can replace it"""
 
 import time
 from collections.abc import Callable
@@ -61,7 +61,7 @@ def test_save_acknowledges_its_result_before_competing_write(competing_operation
         many: bool,
         context: dict[str, object],
     ) -> object:
-        # Only schedule the real query; services, transactions and results remain unchanged.
+        # only schedule the real query; services, transactions and results remain unchanged
         if sql.startswith("SELECT") and 'AS "has_entries"' in sql:
             response_read.set()
             assert release_read.wait(timeout=15), "Save response read was not released"

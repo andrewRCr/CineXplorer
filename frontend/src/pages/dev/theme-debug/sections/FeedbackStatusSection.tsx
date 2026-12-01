@@ -14,10 +14,10 @@ import { Tooltip } from "@/components/core/chakra/tooltip";
 import { toaster } from "@/components/core/chakra/toaster";
 
 /**
- * Feedback & Status Section
+ * feedback & status section
  *
- * Demonstrates feedback and status UI patterns: alerts, badges, progress indicators, and tooltips.
- * Per semantic token strategy: Uses status color pairs (success/on-success, warning/on-warning, etc.)
+ * demonstrates feedback and status UI patterns: alerts, badges, progress indicators, and tooltips.
+ * per semantic token strategy: uses status color pairs (success/on-success, warning/on-warning, etc.)
  * and popover tokens for tooltips.
  */
 export function FeedbackStatusSection() {
@@ -34,7 +34,7 @@ export function FeedbackStatusSection() {
         Feedback & Status
       </Text>
       <VStack align="stretch" gap={4}>
-        {/* Alerts - all use alert recipe (theme/recipes/alert.ts) */}
+        {/* alerts - all use alert recipe (theme/recipes/alert.ts) */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Alerts
@@ -47,7 +47,7 @@ export function FeedbackStatusSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={3} align="center">
-              {/* Success alert */}
+              {/* success alert */}
               <Alert.Root status="success" maxW="600px">
                 <Alert.Indicator />
                 <Alert.Content>
@@ -57,7 +57,7 @@ export function FeedbackStatusSection() {
                   </Alert.Description>
                 </Alert.Content>
               </Alert.Root>
-              {/* Warning alert */}
+              {/* warning alert */}
               <Alert.Root status="warning" maxW="600px">
                 <Alert.Indicator />
                 <Alert.Content>
@@ -68,7 +68,7 @@ export function FeedbackStatusSection() {
                 </Alert.Content>
               </Alert.Root>
 
-              {/* Error alert - maps "error" status to "destructive" recipe variant */}
+              {/* error alert - maps "error" status to "destructive" recipe variant */}
               <Alert.Root status="error" maxW="600px">
                 <Alert.Indicator />
                 <Alert.Content>
@@ -77,7 +77,7 @@ export function FeedbackStatusSection() {
                 </Alert.Content>
               </Alert.Root>
 
-              {/* Info alert */}
+              {/* info alert */}
               <Alert.Root status="info" maxW="600px">
                 <Alert.Indicator />
                 <Alert.Content>
@@ -103,7 +103,7 @@ export function FeedbackStatusSection() {
           </Box>
         </Box>
 
-        {/* Toasts - floating notifications using toaster composition */}
+        {/* toasts - floating notifications using toaster composition */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Toasts
@@ -116,7 +116,7 @@ export function FeedbackStatusSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Toast trigger buttons */}
+              {/* toast trigger buttons */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Status Types (click to trigger):
@@ -188,7 +188,7 @@ export function FeedbackStatusSection() {
                       toaster.loading({
                         title: "Loading",
                         description: "Please wait...",
-                        closable: true, // Loading toasts persist until dismissed
+                        closable: true, // loading toasts persist until dismissed
                       })
                     }
                   >
@@ -197,7 +197,7 @@ export function FeedbackStatusSection() {
                 </HStack>
               </VStack>
 
-              {/* Toast with action */}
+              {/* toast with action */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   With Action (e.g., Undo):
@@ -238,7 +238,7 @@ export function FeedbackStatusSection() {
           </Box>
         </Box>
 
-        {/* Badge Status Variants */}
+        {/* badge status variants */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Badge Status Variants
@@ -251,7 +251,7 @@ export function FeedbackStatusSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Status badges - Uses badge recipe (theme/recipes/badge.ts) */}
+              {/* status badges - Uses badge recipe (theme/recipes/badge.ts) */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Status Badges:
@@ -264,7 +264,7 @@ export function FeedbackStatusSection() {
                 </HStack>
               </VStack>
 
-              {/* Neutral badges - Uses badge recipe (theme/recipes/badge.ts) */}
+              {/* neutral badges - Uses badge recipe (theme/recipes/badge.ts) */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Neutral Badges (genres, non-semantic):
@@ -307,7 +307,7 @@ export function FeedbackStatusSection() {
           </Box>
         </Box>
 
-        {/* Progress Indicators */}
+        {/* progress indicators */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Progress Indicators
@@ -320,7 +320,7 @@ export function FeedbackStatusSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Determinate progress */}
+              {/* determinate progress */}
               <VStack gap={2} align="center" w="full" maxW="400px">
                 <Text fontSize="sm" fontWeight="medium">
                   Determinate Progress (with percentage):
@@ -338,7 +338,7 @@ export function FeedbackStatusSection() {
                 </Progress.Root>
               </VStack>
 
-              {/* Indeterminate progress */}
+              {/* indeterminate progress */}
               <VStack gap={2} align="center" w="full" maxW="400px">
                 <Text fontSize="sm" fontWeight="medium">
                   Indeterminate Progress:
@@ -353,7 +353,7 @@ export function FeedbackStatusSection() {
                 </Progress.Root>
               </VStack>
 
-              {/* Spinner (indeterminate) */}
+              {/* spinner (indeterminate) */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Spinner (indeterminate):
@@ -395,7 +395,7 @@ export function FeedbackStatusSection() {
           </Box>
         </Box>
 
-        {/* Tooltips */}
+        {/* tooltips */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Tooltips
@@ -408,7 +408,7 @@ export function FeedbackStatusSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Basic tooltip */}
+              {/* basic tooltip */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Tooltip Positioning:
@@ -469,7 +469,7 @@ export function FeedbackStatusSection() {
                 </HStack>
               </VStack>
 
-              {/* Arrow toggle demo */}
+              {/* arrow toggle demo */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Arrow Toggle (default: shown):

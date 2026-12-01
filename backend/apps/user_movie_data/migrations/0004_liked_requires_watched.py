@@ -1,4 +1,4 @@
-"""Convert liked films to watched before enforcing the like invariant."""
+"""convert liked films to watched before enforcing the like invariant"""
 
 from django.db import migrations, models
 

@@ -1,4 +1,4 @@
-/** SortDropdown rendering and selection tests. */
+/** SortDropdown rendering and selection tests */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
@@ -32,7 +32,7 @@ describe("SortDropdown", () => {
         />,
       );
 
-      // Check the combobox trigger displays the selected value
+      // check the combobox trigger displays the selected value
       const trigger = screen.getByRole("combobox");
       expect(trigger).toHaveTextContent("Highest Rated");
     });
@@ -61,7 +61,7 @@ describe("SortDropdown", () => {
         />,
       );
 
-      // Open dropdown and select option
+      // open dropdown and select option
       const trigger = screen.getByRole("combobox");
 
       await user.click(trigger);
@@ -87,11 +87,11 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Should have all 5 options (use getAllByRole to count option elements)
+      // should have all 5 options (use getAllByRole to count option elements)
       const options = screen.getAllByRole("option");
       expect(options).toHaveLength(5);
 
-      // Verify alphabetical sort exists
+      // verify alphabetical sort exists
       expect(
         screen.getByRole("option", { name: "Alphabetical" }),
       ).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Highest Rated should be in italics (disabled styling)
+      // highest Rated should be in italics (disabled styling)
       const highestRatedOption = screen.getByText("Highest Rated");
       expect(highestRatedOption).toHaveStyle({ fontStyle: "italic" });
     });
@@ -136,7 +136,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Highest Rated should NOT be in italics
+      // highest Rated should NOT be in italics
       const highestRatedOption = screen.getByText("Highest Rated");
       expect(highestRatedOption).not.toHaveStyle({ fontStyle: "italic" });
     });
@@ -158,11 +158,11 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Should have only 4 options (no title sorts)
+      // should have only 4 options (no title sorts)
       const options = screen.getAllByRole("option");
       expect(options).toHaveLength(4);
 
-      // Title sort should NOT be present
+      // title sort should NOT be present
       expect(
         screen.queryByRole("option", { name: "Alphabetical" }),
       ).not.toBeInTheDocument();
@@ -183,7 +183,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Title sort should NOT be present
+      // title sort should NOT be present
       expect(screen.queryByText("Alphabetical")).not.toBeInTheDocument();
     });
 
@@ -202,7 +202,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Title sort should NOT be present
+      // title sort should NOT be present
       expect(screen.queryByText("Alphabetical")).not.toBeInTheDocument();
     });
 
@@ -221,7 +221,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Title sort SHOULD be present
+      // title sort SHOULD be present
       expect(screen.getByText("Alphabetical")).toBeInTheDocument();
     });
 
@@ -240,7 +240,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Title sort SHOULD be present
+      // title sort SHOULD be present
       expect(screen.getByText("Alphabetical")).toBeInTheDocument();
     });
 
@@ -259,7 +259,7 @@ describe("SortDropdown", () => {
       await user.click(trigger);
       await screen.findByRole("listbox");
 
-      // Title sort SHOULD be present
+      // title sort SHOULD be present
       expect(screen.getByText("Alphabetical")).toBeInTheDocument();
     });
   });

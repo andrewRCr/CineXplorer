@@ -1,4 +1,4 @@
-"""Staff can inspect and delete records without bypassing the save rules."""
+"""staff can inspect and delete records without bypassing the save rules"""
 
 import pytest
 from django.test import Client

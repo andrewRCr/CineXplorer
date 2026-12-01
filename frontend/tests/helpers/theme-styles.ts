@@ -2,12 +2,12 @@ import { createSystem } from "@chakra-ui/react";
 import { expect } from "vitest";
 import { defaultSystem } from "@/theme";
 
-/** jsdom resolves recipe colors when the project's cascade layers are disabled. */
+/** jsdom resolves recipe colors when the project's cascade layers are disabled */
 export const styleSystem = createSystem(defaultSystem._config, {
     disableLayers: true,
 });
 
-/** Resolve a token beside the element, preserving its inherited styles. */
+/** resolve a token beside the element, preserving its inherited styles */
 export function resolveTokenStyle(
     element: Element,
     property: string,
@@ -36,7 +36,7 @@ export function resolveTokenColor(
     return expected;
 }
 
-/** Compare the rendered color with an independently resolved semantic expression. */
+/** compare the rendered color with an independently resolved semantic expression */
 export function expectResolvedColor(
     element: HTMLElement,
     property: string,
@@ -49,7 +49,7 @@ export function expectResolvedColor(
 
 function readForcedColorsOutline(element: HTMLElement) {
     const outline: Record<string, string> = {};
-    // jsdom exposes the emitted media rules through CSSOM without applying them.
+    // jsdom exposes the emitted media rules through CSSOM without applying them
     for (const sheet of document.styleSheets) {
         for (const media of sheet.cssRules) {
             if (

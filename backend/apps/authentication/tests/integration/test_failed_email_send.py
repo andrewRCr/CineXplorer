@@ -1,4 +1,4 @@
-"""Failed transactional emails return a retryable error without private log data."""
+"""failed transactional emails return a retryable error without private log data"""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def test_failed_resend_renews_lifetime_and_successful_retry_spends_token(
     client, csrf, token, user_id = prepare_resend(with_address=with_address)
     cache_key = f"{RESEND_VERIFICATION_CACHE_PREFIX}{hashlib.sha256(token.encode()).hexdigest()}"
     redis_key = cache.make_key(cache_key)
-    # redis-py leaves from_url's optional **kwargs untyped.
+    # redis-py leaves from_url's optional **kwargs untyped
     redis_client = Redis.from_url(settings.CACHES["default"]["LOCATION"])  # pyright: ignore[reportUnknownMemberType]
     try:
         assert redis_client.expire(redis_key, 30)
@@ -157,7 +157,7 @@ def test_checking_resend_token_does_not_spend_it() -> None:
     service = get_authentication_service()
     cache_key = f"{RESEND_VERIFICATION_CACHE_PREFIX}{hashlib.sha256(token.encode()).hexdigest()}"
     try:
-        # The token reader's contract is distinct from the send that consumes it.
+        # the token reader's contract is distinct from the send that consumes it
         assert service._validate_resend_token(token) == user_id  # pyright: ignore[reportPrivateUsage]
         assert service._validate_resend_token(token) == user_id  # pyright: ignore[reportPrivateUsage]
     finally:

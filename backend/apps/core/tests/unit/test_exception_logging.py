@@ -1,4 +1,4 @@
-"""Privacy checks for failures from authentication and mail dependencies."""
+"""privacy checks for failures from authentication and mail dependencies"""
 
 from __future__ import annotations
 
@@ -26,14 +26,14 @@ PRIVATE_MARKER = "private-provider-value-7d2b@example.invalid"
 
 
 class FailingRefreshToken(RefreshToken):
-    """Token decoder that cannot complete its dependency operation."""
+    """token decoder that cannot complete its dependency operation"""
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         raise RuntimeError(PRIVATE_MARKER)
 
 
 class FailingEmailBackend(BaseEmailBackend):
-    """Mail transport that reports an exception containing a recipient."""
+    """mail transport that reports an exception containing a recipient"""
 
     def send_messages(self, email_messages: Iterable[EmailMessage]) -> int:
         raise RuntimeError(PRIVATE_MARKER)
@@ -41,7 +41,7 @@ class FailingEmailBackend(BaseEmailBackend):
 
 @dataclass
 class Recipient:
-    """User fields consumed by the welcome template and transport."""
+    """user fields consumed by the welcome template and transport"""
 
     id: int = 7
     username: str = "reader"
@@ -80,7 +80,7 @@ def test_welcome_failure_stays_best_effort_without_logging_recipient() -> None:
 
 @pytest.mark.parametrize("use_base_parser", [True, False])
 def test_invalid_json_logging_excludes_response_body(use_base_parser: bool) -> None:
-    """Both HTTP response parsers report metadata without response text."""
+    """both HTTP response parsers report metadata without response text"""
     from apps.core.services.base_api_client import BaseApiClient
     from apps.core.services.tmdb_api_client import TMDBApiClient
 
@@ -103,7 +103,7 @@ def test_invalid_json_logging_excludes_response_body(use_base_parser: bool) -> N
 
 
 def test_debug_response_logging_keeps_all_json_rows_and_response_data() -> None:
-    """Detailed diagnostics preserve movie order and malformed-row placeholders."""
+    """detailed diagnostics preserve movie order and malformed-row placeholders"""
     from apps.core.services.tmdb_api_client import TMDBApiClient
 
     payload = {

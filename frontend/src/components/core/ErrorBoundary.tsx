@@ -34,7 +34,7 @@ interface ErrorBoundaryProps {
   onError?: (error: Error, errorInfo: ErrorInfo, errorId: string) => void;
 }
 
-// Functional component for error display (since hooks can't be used in class components)
+// functional component for error display (since hooks can't be used in class components)
 const ErrorDisplay: React.FC<{
   error: Error;
   errorInfo: ErrorInfo;
@@ -66,11 +66,11 @@ const ErrorDisplay: React.FC<{
     navigator.clipboard
       .writeText(JSON.stringify(errorDetails, null, 2))
       .then(() => {
-        // Could show a toast here if toast context is available
+        // could show a toast here if toast context is available
         logger.debug("Error details copied to clipboard");
       })
       .catch(() => {
-        // Fallback for older browsers
+        // fallback for older browsers
         const textArea = document.createElement("textarea");
         textArea.value = JSON.stringify(errorDetails, null, 2);
         document.body.appendChild(textArea);
@@ -92,7 +92,7 @@ const ErrorDisplay: React.FC<{
     >
       <Container maxW="lg">
         <VStack gap={6} textAlign="center">
-          {/* Main Error Alert */}
+          {/* main error alert */}
           <Alert.Root
             status="error"
             variant="subtle"
@@ -145,7 +145,7 @@ const ErrorDisplay: React.FC<{
             </HStack>
           </Alert.Root>
 
-          {/* Error ID Display */}
+          {/* error ID display */}
           <Box textAlign="center">
             <Text fontSize="sm" color="on-muted" mb={2}>
               Error ID for support:
@@ -186,7 +186,7 @@ const ErrorDisplay: React.FC<{
             </HStack>
           </Box>
 
-          {/* Developer/Debug Information */}
+          {/* developer/debug information */}
           {showErrorDetails && (
             <Box width="100%">
               <Separator mb={4} borderColor="border-subtle-01" />
@@ -209,7 +209,7 @@ const ErrorDisplay: React.FC<{
               <Collapsible.Root open={isOpen}>
                 <Collapsible.Content>
                   <VStack gap={4} align="stretch">
-                    {/* Error Message */}
+                    {/* error message */}
                     <Box>
                       <Text fontSize="sm" fontWeight="bold" mb={2}>
                         Error Message:
@@ -229,7 +229,7 @@ const ErrorDisplay: React.FC<{
                       </Code>
                     </Box>
 
-                    {/* Stack Trace */}
+                    {/* stack trace */}
                     <Box>
                       <HStack justify="space-between" align="center" mb={2}>
                         <Text fontSize="sm" fontWeight="bold">
@@ -268,7 +268,7 @@ const ErrorDisplay: React.FC<{
                       </Code>
                     </Box>
 
-                    {/* Component Stack */}
+                    {/* component stack */}
                     {errorInfo.componentStack && (
                       <Box>
                         <Text fontSize="sm" fontWeight="bold" mb={2}>
@@ -297,7 +297,7 @@ const ErrorDisplay: React.FC<{
             </Box>
           )}
 
-          {/* Help Text */}
+          {/* help text */}
           <Text fontSize="sm" color="on-muted" textAlign="center">
             If this problem persists, please contact support with the error ID
             above.
@@ -322,7 +322,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
-    // Update state so the next render will show the fallback UI
+    // update state so the next render will show the fallback UI
     return {
       hasError: true,
       error,
@@ -335,22 +335,22 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       this.state.errorId ||
       `ERR_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-    // Update state with error info
+    // update state with error info
     this.setState({
       error,
       errorInfo,
       errorId,
     });
 
-    // Log error with comprehensive context
+    // log error with comprehensive context
     this.logError(error, errorInfo, errorId);
 
-    // Call custom error handler if provided
+    // call custom error handler if provided
     if (this.props.onError) {
       this.props.onError(error, errorInfo, errorId);
     }
 
-    // Auto-reset after 30 seconds in development (helpful for development)
+    // auto-reset after 30 seconds in development (helpful for development)
     if (process.env.NODE_ENV === "development") {
       this.resetTimeoutId = setTimeout(() => {
         this.handleReset();
@@ -359,7 +359,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 
   private logError = (error: Error, errorInfo: ErrorInfo, errorId: string) => {
-    // Log comprehensive error information
+    // log comprehensive error information
     logger.logError(error, "React ErrorBoundary", {
       errorId,
       componentStack: errorInfo.componentStack,
@@ -374,7 +374,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       userAgent: navigator.userAgent,
     });
 
-    // Also report as critical error to backend
+    // also report as critical error to backend
     void logger.reportCriticalError(
       `React Error Boundary caught error: ${error.message}`,
       {
@@ -388,19 +388,19 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   };
 
   private handleReset = () => {
-    // Clear the auto-reset timeout
+    // clear the auto-reset timeout
     if (this.resetTimeoutId) {
       clearTimeout(this.resetTimeoutId);
       this.resetTimeoutId = null;
     }
 
-    // Log the reset action
+    // log the reset action
     logger.info("ErrorBoundary reset by user", {
       errorId: this.state.errorId,
       previousError: this.state.error?.message,
     });
 
-    // Reset the error boundary state
+    // reset the error boundary state
     this.setState({
       hasError: false,
       error: null,
@@ -413,13 +413,13 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     const { error, errorInfo, errorId } = this.state;
 
     if (error && errorId) {
-      // Log the manual error report action
+      // log the manual error report action
       logger.info("User manually reported error", {
         errorId,
         errorMessage: error.message,
       });
 
-      // Send another report to backend to flag as "user reported"
+      // send another report to backend to flag as "user reported"
       void logger.reportCriticalError(
         `User-reported error: ${error.message}`,
         {
@@ -432,8 +432,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         "UserReported",
       );
 
-      // Could integrate with a feedback system here
-      // For now, we'll just show feedback that the error was reported
+      // could integrate with a feedback system here
+      // for now, we'll just show feedback that the error was reported
       alert("Thank you for reporting this error. Our team has been notified.");
     }
   };
@@ -445,7 +445,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 
   override componentWillUnmount() {
-    // Clean up timeout when component unmounts
+    // clean up timeout when component unmounts
     if (this.resetTimeoutId) {
       clearTimeout(this.resetTimeoutId);
     }
@@ -453,12 +453,12 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
   override render() {
     if (this.state.hasError) {
-      // Custom fallback UI
+      // custom fallback UI
       if (this.props.fallback) {
         return this.props.fallback;
       }
 
-      // Default error UI with full functionality
+      // default error UI with full functionality
       if (this.state.error && this.state.errorInfo && this.state.errorId) {
         return (
           <ErrorDisplay
@@ -475,7 +475,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         );
       }
 
-      // Fallback if state is incomplete
+      // fallback if state is incomplete
       return (
         <Box
           minH="50vh"
@@ -496,7 +496,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       );
     }
 
-    // Normal render when no error
+    // normal render when no error
     return this.props.children;
   }
 }

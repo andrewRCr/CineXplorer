@@ -55,7 +55,7 @@ function SettledHome({
   );
 }
 
-/** Choose the page once its first reads settle; later retries belong to their section. */
+/** choose the page once its first reads settle; later retries belong to their section */
 export function SignedInHome({ generation }: { generation: number }) {
   const user = useAuthContext()?.user;
   const watchlist = useQuery(homeWatchlistQuery());

@@ -1,4 +1,4 @@
-"""Unit tests for AuthenticationService email verification flows."""
+"""unit tests for AuthenticationService email verification flows"""
 
 # pyright: reportPrivateUsage = false
 from __future__ import annotations
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 
 # =============================================================================
-# Verify Email Tests
+# verify email tests
 # =============================================================================
 
 
@@ -105,11 +105,11 @@ def test_verify_email_invalid_key_returns_error(
 
 
 # =============================================================================
-# Resend Verification Tests (Token-Based)
+# resend verification tests (token-based)
 # =============================================================================
 
-# The resend flow uses opaque tokens, issued only after a correct password, instead of email
-# addresses. An unknown, expired or spent token is refused, which reveals nothing about any
+# the resend flow uses opaque tokens, issued only after a correct password, instead of email
+# addresses. an unknown, expired or spent token is refused, which reveals nothing about any
 # account; every other outcome but a failed send returns the same 200.
 
 
@@ -118,7 +118,7 @@ def mock_token_validation(
     service: AuthenticationService,
     return_user_id: int | None,
 ) -> Generator[Mock]:
-    """Mock _validate_resend_token to return specified user_id (or None for invalid)."""
+    """mock _validate_resend_token to return specified user_id (or None for invalid)"""
     with patch.object(service, "_validate_resend_token", return_value=return_user_id) as mock:
         yield mock
 
@@ -130,7 +130,7 @@ def setup_user_for_resend(
     email: str = "test@example.com",
     is_verified: bool = False,
 ) -> Mock:
-    """Configure deps for a user lookup by ID with specified verification state."""
+    """configure deps for a user lookup by ID with specified verification state"""
     mock_user = Mock(id=user_id, email=email)
     deps.user_model.objects.get.return_value = mock_user
     deps.email_address_model.objects.filter.return_value.exists.return_value = is_verified
@@ -140,7 +140,7 @@ def setup_user_for_resend(
 def test_resend_unknown_token_asks_to_sign_in_again(
     auth_service_factory: AuthServiceFactory,
 ) -> None:
-    """An unknown, expired or spent token is refused, and nothing is sent."""
+    """an unknown, expired or spent token is refused, and nothing is sent"""
     service, deps = auth_service_factory()
     request = Mock()
     payload = create_resend_verification_input()
@@ -158,7 +158,7 @@ def test_resend_unknown_token_asks_to_sign_in_again(
 def test_resend_already_verified_returns_generic_success(
     auth_service_factory: AuthServiceFactory,
 ) -> None:
-    """Already verified user returns 200 to prevent enumeration."""
+    """already verified user returns 200 to prevent enumeration"""
     service, deps = auth_service_factory()
     request = Mock()
     payload = create_resend_verification_input()
@@ -176,7 +176,7 @@ def test_resend_already_verified_returns_generic_success(
 def test_resend_sends_to_existing_email_address(
     auth_service_factory: AuthServiceFactory,
 ) -> None:
-    """Valid token triggers send_confirmation on existing EmailAddress."""
+    """valid token triggers send_confirmation on existing EmailAddress"""
     service, deps = auth_service_factory()
     request = Mock()
     payload = create_resend_verification_input()
@@ -200,7 +200,7 @@ def test_resend_sends_to_existing_email_address(
 def test_resend_creates_email_address_if_missing(
     auth_service_factory: AuthServiceFactory,
 ) -> None:
-    """Creates EmailAddress record if missing (edge case)."""
+    """creates EmailAddress record if missing (edge case)"""
     service, deps = auth_service_factory()
     request = Mock()
     payload = create_resend_verification_input()
@@ -229,7 +229,7 @@ def test_resend_creates_email_address_if_missing(
 def test_resend_user_deleted_returns_generic_success(
     auth_service_factory: AuthServiceFactory,
 ) -> None:
-    """User deleted between token generation and resend returns 200."""
+    """user deleted between token generation and resend returns 200"""
     service, deps = auth_service_factory()
     request = Mock()
     payload = create_resend_verification_input()
@@ -249,17 +249,17 @@ def test_resend_user_deleted_returns_generic_success(
 
 
 # =============================================================================
-# Token Generation/Validation Unit Tests
+# token generation/validation unit tests
 # =============================================================================
 
 
 class TestResendTokenGeneration:
-    """Unit tests for _generate_resend_token and _validate_resend_token."""
+    """unit tests for _generate_resend_token and _validate_resend_token"""
 
     def test_generate_token_stores_in_cache(
         self, auth_service_factory: AuthServiceFactory
     ) -> None:
-        """Token generation stores hash in cache with user_id."""
+        """token generation stores hash in cache with user_id"""
         service, _ = auth_service_factory()
 
         with patch("apps.authentication.services.authentication_service.cache") as mock_cache:
@@ -274,7 +274,7 @@ class TestResendTokenGeneration:
     def test_validate_invalid_token_returns_none(
         self, auth_service_factory: AuthServiceFactory
     ) -> None:
-        """Invalid token returns None without deleting."""
+        """invalid token returns None without deleting"""
         service, _ = auth_service_factory()
 
         with patch("apps.authentication.services.authentication_service.cache") as mock_cache:

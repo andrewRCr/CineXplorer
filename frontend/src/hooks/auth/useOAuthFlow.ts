@@ -1,11 +1,11 @@
 /**
  * useOAuthFlow
  *
- * Encapsulates OAuth flow initialization and loading state management.
- * Handles the complexity of OAuth redirects, timing gates for UX, and
+ * encapsulates OAuth flow initialization and loading state management.
+ * handles the complexity of OAuth redirects, timing gates for UX, and
  * sessionStorage coordination.
  *
- * This hook isolates OAuth-specific concerns that would otherwise clutter
+ * this hook isolates OAuth-specific concerns that would otherwise clutter
  * login/register components with state management and timing logic.
  */
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
@@ -17,7 +17,7 @@ import { useState, useEffect, useCallback } from "react";
 import logger from "@/services/logger";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 
-// Constants for OAuth timing UX
+// constants for OAuth timing UX
 const FAST_OAUTH_THRESHOLD = 3000; // 3 seconds
 const MINIMUM_DISPLAY_TIME = 500; // 0.5 seconds minimum display
 
@@ -27,34 +27,34 @@ interface OAuthLoadingState {
 }
 
 interface UseOAuthFlowReturn {
-    /** Whether OAuth flow is in progress (show loading UI) */
+    /** whether OAuth flow is in progress (show loading UI) */
     isLoading: boolean;
-    /** The OAuth provider being used (for display purposes) */
+    /** the OAuth provider being used (for display purposes) */
     provider: string | null;
-    /** Whether minimum display time has elapsed (for navigation gating) */
+    /** whether minimum display time has elapsed (for navigation gating) */
     canNavigate: boolean;
-    /** Start a provider sign-in; `returnTo` is the page to come back to afterwards. */
+    /** start a provider sign-in; `returnTo` is the page to come back to afterwards */
     initializeOAuth: (
         provider: string,
         returnTo?: string | null,
     ) => Promise<void>;
-    /** Set error state (for error handling in parent component) */
+    /** set error state (for error handling in parent component) */
     setError: (error: string) => void;
-    /** Clear loading state (called when auth resolution completes) */
+    /** clear loading state (called when auth resolution completes) */
     clearLoading: () => void;
 }
 
 /**
- * Hook for managing OAuth flow state and initialization.
+ * hook for managing OAuth flow state and initialization
  *
- * @param onError - Callback to handle OAuth initialization errors
+ * @param onError - callback to handle OAuth initialization errors
  * @returns OAuth flow state and controls
  */
 export function useOAuthFlow(
     onError?: (error: string) => void,
 ): UseOAuthFlowReturn {
-    // Initialize OAuth loading state from sessionStorage (prevents form flash on return)
-    // State can be cleared when auth resolution completes (success or failure)
+    // initialize OAuth loading state from sessionStorage (prevents form flash on return).
+    // state can be cleared when auth resolution completes (success or failure).
     const [oauthLoading, setOauthLoading] = useState<OAuthLoadingState | null>(
         () => {
             const oauthProvider = sessionStorage.getItem("oauth_in_progress");
@@ -78,13 +78,13 @@ export function useOAuthFlow(
         );
         return { provider, fast };
     });
-    // Only a fast return holds navigation for the minimum display time. Any other return,
+    // only a fast return holds navigation for the minimum display time. any other return,
     // including one whose start time is missing, can navigate at once.
     const [minDisplayTimeElapsed, setMinDisplayTimeElapsed] = useState(
         !returnFlow.fast,
     );
 
-    // Error callback wrapper
+    // error callback wrapper
     const setError = useCallback(
         (error: string) => {
             onError?.(error);
@@ -92,7 +92,7 @@ export function useOAuthFlow(
         [onError],
     );
 
-    // Clear loading state (called when auth resolution completes - success or failure)
+    // clear loading state (called when auth resolution completes - success or failure)
     const clearLoading = useCallback(() => {
         logger.debug("[OAuth] Clearing loading state (auth resolved)");
         setOauthLoading(null);
@@ -100,11 +100,11 @@ export function useOAuthFlow(
         sessionStorage.removeItem("oauth_start_time");
     }, []);
 
-    // Sync loading state with sessionStorage flag
-    // Handles case where OAuth fails (useAuth clears flag but user is not authenticated)
-    // For success case, component unmounts during navigation and cleanup handles it
+    // sync loading state with sessionStorage flag.
+    // handles case where OAuth fails (useAuth clears flag but user is not authenticated).
+    // for success case, component unmounts during navigation and cleanup handles it.
     useEffect(() => {
-        if (!oauthLoading) return; // Not in loading state, nothing to sync
+        if (!oauthLoading) return; // not in loading state, nothing to sync
 
         let interval: ReturnType<typeof setInterval> | null = null;
 
@@ -119,11 +119,11 @@ export function useOAuthFlow(
             }
         };
 
-        // Delay before checking - gives successful OAuth time to complete navigation
-        // If flag is gone after delay AND we're still mounted, OAuth likely failed
+        // delay before checking - gives successful OAuth time to complete navigation.
+        // if flag is gone after delay AND we're still mounted, OAuth likely failed.
         const timeout = setTimeout(() => {
             checkFlag();
-            // Continue checking in case of slow networks
+            // continue checking in case of slow networks
             interval = setInterval(checkFlag, 200);
         }, 500); // 500ms delay - enough for navigation to complete on success
 
@@ -150,15 +150,15 @@ export function useOAuthFlow(
     }, [returnFlow]);
 
     /**
-     * Initialize OAuth login using django-allauth headless mode.
+     * initialize OAuth login using django-allauth headless mode.
      *
      * Django requires the csrftoken cookie and matching csrfmiddlewaretoken form field.
-     * If the cookie is missing, initialize it before constructing the form.
-     * The provider callback separately validates the session-bound OAuth state.
-     * Form submission navigates to the provider, whose callback creates the session;
+     * if the cookie is missing, initialize it before constructing the form.
+     * the provider callback separately validates the session-bound OAuth state.
+     * form submission navigates to the provider, whose callback creates the session;
      * useAuth then detects that session when the browser returns.
      *
-     * Note: Uses HTML form submission (not fetch) so browser follows OAuth redirect.
+     * note: uses HTML form submission (not fetch) so browser follows OAuth redirect.
      */
     const initializeOAuth = useCallback(
         async (
@@ -172,18 +172,18 @@ export function useOAuthFlow(
                 if (isLegalDocumentPath(window.location.pathname)) return;
                 const csrfToken = getCsrfToken();
 
-                // Create form and submit through Caddy proxy
-                // Use absolute URL with protocol to force full page navigation
+                // create form and submit through Caddy proxy.
+                // use absolute URL with protocol to force full page navigation.
                 const form = document.createElement("form");
                 form.method = "POST";
                 form.action = `${siteOrigin}/_allauth/browser/v1/auth/provider/redirect`;
-                // CRITICAL: Force full page reload, prevent React Router interception
+                // CRITICAL: force full page reload, prevent React Router interception
                 form.target = "_self";
 
-                // Add form fields
+                // add form fields
                 const fields: Record<string, string> = {
                     provider: provider,
-                    // allauth returns to this URL as given, so `next` survives the provider round trip.
+                    // allauth returns to this URL as given, so `next` survives the provider round trip
                     callback_url: `${siteOrigin}${loginPathFor(returnTo)}`,
                     process: "login",
                     ...(csrfToken ? { csrfmiddlewaretoken: csrfToken } : {}),
@@ -197,17 +197,17 @@ export function useOAuthFlow(
                     form.appendChild(input);
                 });
 
-                // Set flag to indicate OAuth flow is in progress
-                // Store provider name and timestamp for UX timing decisions on return
+                // set flag to indicate OAuth flow is in progress.
+                // store provider name and timestamp for UX timing decisions on return.
                 sessionStorage.setItem("oauth_in_progress", provider);
                 sessionStorage.setItem(
                     "oauth_start_time",
                     Date.now().toString(),
                 );
 
-                // Submit form immediately - don't show overlay before navigation
-                // The white flash during navigation is browser behavior we can't control
-                // The overlay is used on RETURN from OAuth (handled in index.html)
+                // submit form immediately - don't show overlay before navigation.
+                // the white flash during navigation is browser behavior we can't control.
+                // the overlay is used on RETURN from OAuth (handled in index.html).
                 document.body.appendChild(form);
                 form.submit();
             } catch (error) {

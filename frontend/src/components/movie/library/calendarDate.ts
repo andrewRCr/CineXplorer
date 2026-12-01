@@ -1,4 +1,4 @@
-/** Format an API calendar date in local time without parsing it as UTC. */
+/** format an API calendar date in local time without parsing it as UTC */
 export function calendarDate(
     value: string,
     options: Intl.DateTimeFormatOptions,

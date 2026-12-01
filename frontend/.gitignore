@@ -1,6 +1,6 @@
-# Note: openapi.json is now vendored (not ignored) to prevent type drift
+# note: openapi.json is now vendored (not ignored) to prevent type drift
 
-# Browser test output
+# browser test output
 test-results/
 playwright-report/
 blob-report/

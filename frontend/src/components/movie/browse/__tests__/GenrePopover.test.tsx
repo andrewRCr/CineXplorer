@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import GenrePopover from "../GenrePopover";
 
-// Mock the genre options to have a predictable test set
+// mock the genre options to have a predictable test set
 vi.mock("@/constants/browseOptions", () => ({
   genreOptions: [
     { value: "", label: "Any Genre" },
@@ -61,7 +61,7 @@ describe("GenrePopover Component", () => {
     it("popover content is closed initially", () => {
       render(<GenrePopover {...defaultProps} />);
 
-      // Popover trigger should have data-state="closed" initially
+      // popover trigger should have data-state="closed" initially
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
       expect(triggerButton).toHaveAttribute("data-state", "closed");
     });
@@ -76,7 +76,7 @@ describe("GenrePopover Component", () => {
 
       await user.click(triggerButton);
 
-      // Wait for popover content to appear
+      // wait for popover content to appear
       await waitFor(() => {
         expect(screen.getByLabelText("Action")).toBeInTheDocument();
       });
@@ -88,14 +88,14 @@ describe("GenrePopover Component", () => {
 
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
 
-      // Initially closed
+      // initially closed
       expect(triggerButton).toHaveAttribute("data-state", "closed");
 
-      // Open the popover
+      // open the popover
 
       await user.click(triggerButton);
 
-      // Should be open
+      // should be open
       await waitFor(() => {
         expect(triggerButton).toHaveAttribute("data-state", "open");
       });
@@ -129,7 +129,7 @@ describe("GenrePopover Component", () => {
         <GenrePopover {...defaultProps} isOpen={true} />,
       );
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
 
       await user.click(triggerButton);
@@ -138,10 +138,10 @@ describe("GenrePopover Component", () => {
         expect(triggerButton).toHaveAttribute("data-state", "open");
       });
 
-      // Simulate drawer closing by setting isOpen to false
+      // simulate drawer closing by setting isOpen to false
       rerender(<GenrePopover {...defaultProps} isOpen={false} />);
 
-      // Popover should close (data-state changes to closed)
+      // popover should close (data-state changes to closed)
       await waitFor(() => {
         expect(triggerButton).toHaveAttribute("data-state", "closed");
       });
@@ -153,7 +153,7 @@ describe("GenrePopover Component", () => {
         <GenrePopover {...defaultProps} isOpen={true} />,
       );
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
 
       await user.click(triggerButton);
@@ -162,10 +162,10 @@ describe("GenrePopover Component", () => {
         expect(triggerButton).toHaveAttribute("data-state", "open");
       });
 
-      // Re-render with isOpen still true
+      // re-render with isOpen still true
       rerender(<GenrePopover {...defaultProps} isOpen={true} />);
 
-      // Popover should remain open
+      // popover should remain open
       expect(triggerButton).toHaveAttribute("data-state", "open");
     });
 
@@ -173,12 +173,12 @@ describe("GenrePopover Component", () => {
       const user = userEvent.setup();
       render(<GenrePopover {...defaultProps} />);
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
 
       await user.click(triggerButton);
 
-      // Should open normally without isOpen prop
+      // should open normally without isOpen prop
       await waitFor(() => {
         expect(screen.getByLabelText("Action")).toBeInTheDocument();
       });
@@ -190,7 +190,7 @@ describe("GenrePopover Component", () => {
       const user = userEvent.setup();
       render(<GenrePopover {...defaultProps} />);
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
 
       await user.click(triggerButton);
@@ -199,7 +199,7 @@ describe("GenrePopover Component", () => {
         expect(screen.getByLabelText("Action")).toBeInTheDocument();
       });
 
-      // Select Action
+      // select Action
       const actionCheckbox = screen.getByLabelText("Action");
 
       await user.click(actionCheckbox);
@@ -212,7 +212,7 @@ describe("GenrePopover Component", () => {
       const user = userEvent.setup();
       render(<GenrePopover {...defaultProps} selectedGenres={[28, 35]} />);
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /2 selected/i });
 
       await user.click(triggerButton);
@@ -221,20 +221,20 @@ describe("GenrePopover Component", () => {
         expect(screen.getByLabelText("Action")).toBeInTheDocument();
       });
 
-      // Deselect Action
+      // deselect Action
       const actionCheckbox = screen.getByLabelText("Action");
 
       await user.click(actionCheckbox);
 
       expect(mockOnChange).toHaveBeenCalledTimes(1);
-      expect(mockOnChange).toHaveBeenCalledWith([35]); // Only Comedy remains
+      expect(mockOnChange).toHaveBeenCalledWith([35]); // only Comedy remains
     });
 
     it("handles selecting multiple genres", async () => {
       const user = userEvent.setup();
       const { rerender } = render(<GenrePopover {...defaultProps} />);
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /all genres/i });
 
       await user.click(triggerButton);
@@ -243,15 +243,15 @@ describe("GenrePopover Component", () => {
         expect(screen.getByLabelText("Action")).toBeInTheDocument();
       });
 
-      // Select Action
+      // select Action
 
       await user.click(screen.getByLabelText("Action"));
       expect(mockOnChange).toHaveBeenCalledWith([28]);
 
-      // Update component state and keep popover open
+      // update component state and keep popover open
       rerender(<GenrePopover {...defaultProps} selectedGenres={[28]} />);
 
-      // Need to re-open popover after rerender
+      // need to re-open popover after rerender
       const updatedTrigger = screen.getByRole("button", {
         name: /1 selected/i,
       });
@@ -262,7 +262,7 @@ describe("GenrePopover Component", () => {
         expect(screen.getByLabelText("Comedy")).toBeInTheDocument();
       });
 
-      // Select Comedy
+      // select Comedy
 
       await user.click(screen.getByLabelText("Comedy"));
       expect(mockOnChange).toHaveBeenCalledWith([28, 35]);
@@ -272,7 +272,7 @@ describe("GenrePopover Component", () => {
       const user = userEvent.setup();
       render(<GenrePopover {...defaultProps} selectedGenres={[28, 35]} />);
 
-      // Open the popover
+      // open the popover
       const triggerButton = screen.getByRole("button", { name: /2 selected/i });
 
       await user.click(triggerButton);
@@ -305,7 +305,7 @@ describe("GenrePopover Component", () => {
         screen.getByRole("button", { name: /1 selected/i }),
       ).toBeInTheDocument();
 
-      // Update selectedGenres prop
+      // update selectedGenres prop
       rerender(
         <GenrePopover {...defaultProps} selectedGenres={[28, 35, 18]} />,
       );
@@ -324,7 +324,7 @@ describe("GenrePopover Component", () => {
         screen.getByRole("button", { name: /2 selected/i }),
       ).toBeInTheDocument();
 
-      // Clear all selections
+      // clear all selections
       rerender(<GenrePopover {...defaultProps} selectedGenres={[]} />);
 
       expect(
@@ -338,7 +338,7 @@ describe("GenrePopover Component", () => {
         <GenrePopover {...defaultProps} selectedGenres={[28]} />,
       );
 
-      // Open popover
+      // open popover
 
       await user.click(screen.getByRole("button", { name: /1 selected/i }));
 
@@ -349,13 +349,13 @@ describe("GenrePopover Component", () => {
       let actionCheckbox = screen.getByLabelText("Action") as HTMLInputElement;
       expect(actionCheckbox.checked).toBe(true);
 
-      // Close and change selection
+      // close and change selection
 
       await user.click(document.body);
 
       rerender(<GenrePopover {...defaultProps} selectedGenres={[35]} />);
 
-      // Reopen popover
+      // reopen popover
 
       await user.click(screen.getByRole("button", { name: /1 selected/i }));
 
@@ -386,7 +386,7 @@ describe("GenrePopover Component", () => {
       const user = userEvent.setup();
       render(<GenrePopover {...defaultProps} />);
 
-      // Open the popover
+      // open the popover
 
       await user.click(screen.getByRole("button", { name: /all genres/i }));
 
@@ -413,7 +413,7 @@ describe("GenrePopover Component", () => {
       const user = userEvent.setup();
       render(<GenrePopover {...defaultProps} />);
 
-      // Open the popover
+      // open the popover
 
       await user.click(screen.getByRole("button", { name: /all genres/i }));
 
@@ -433,15 +433,15 @@ describe("GenrePopover Component", () => {
   describe("Edge Cases", () => {
     it("handles invalid genre IDs in selectedGenres", async () => {
       const user = userEvent.setup();
-      // Component should gracefully handle IDs that don't exist in genreOptions
+      // component should gracefully handle IDs that don't exist in genreOptions
       render(<GenrePopover {...defaultProps} selectedGenres={[999, 28]} />);
 
-      // Trigger text should show count including unknown ID
+      // trigger text should show count including unknown ID
       expect(
         screen.getByRole("button", { name: /2 selected/i }),
       ).toBeInTheDocument();
 
-      // Open popover
+      // open popover
 
       await user.click(screen.getByRole("button", { name: /2 selected/i }));
 
@@ -454,7 +454,7 @@ describe("GenrePopover Component", () => {
       ) as HTMLInputElement;
       expect(actionCheckbox.checked).toBe(true);
 
-      // Deselect Action - should preserve unknown ID
+      // deselect Action - should preserve unknown ID
 
       await user.click(actionCheckbox);
       expect(mockOnChange).toHaveBeenCalledWith([999]);

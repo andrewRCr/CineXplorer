@@ -6,7 +6,7 @@ import {
   useColorMode,
 } from "@/components/core/chakra/color-mode";
 
-// Section components
+// section components
 import { SemanticColorsSection } from "./sections/SemanticColorsSection";
 import { CineXplorerExtensionsSection } from "./sections/CineXplorerExtensionsSection";
 import { LayerSystemSection } from "./sections/LayerSystemSection";
@@ -22,7 +22,7 @@ import { FeedbackStatusSection } from "./sections/FeedbackStatusSection";
 import { InteractiveListsSection } from "./sections/InteractiveListsSection";
 
 /**
- * Theme display name mappings
+ * theme display name mappings
  */
 const THEME_DISPLAY_NAMES: Record<ThemeName, string> = {
   marquee: "Marquee",
@@ -41,9 +41,9 @@ const THEME_SHORT_NAMES: Record<ThemeName, string> = {
 } as const;
 
 /**
- * Theme System Debug Page
+ * theme system debug page
  *
- * Visual testing and validation for the unified theme token system.
+ * visual testing and validation for the unified theme token system
  */
 export default function ThemeDebug() {
   const { theme, setTheme } = useThemeSelect();
@@ -52,11 +52,11 @@ export default function ThemeDebug() {
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId);
     if (element) {
-      // Calculate header offset from layout token (navbar + sticky header)
+      // calculate header offset from layout token (navbar + sticky header)
       const navbarHeight = getComputedStyle(
         document.documentElement,
       ).getPropertyValue("--chakra-sizes-layout-navbar");
-      const headerOffset = navbarHeight ? parseInt(navbarHeight, 10) : 120; // Fallback to 120px
+      const headerOffset = navbarHeight ? parseInt(navbarHeight, 10) : 120; // fallback to 120px
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.scrollY - headerOffset;
       window.scrollTo({ top: offsetPosition, behavior: "smooth" });
@@ -65,7 +65,7 @@ export default function ThemeDebug() {
 
   return (
     <Box bg="background" color="foreground" minH="100vh">
-      {/* Sticky Header - flush with navbar bottom, no gap */}
+      {/* sticky header - flush with navbar bottom, no gap */}
       <Box
         position="sticky"
         top="var(--chakra-sizes-layout-navbar)"
@@ -78,19 +78,19 @@ export default function ThemeDebug() {
         style={{ willChange: "transform" }}
       >
         <VStack align="stretch" gap={3}>
-          {/* Top row: Title and controls */}
+          {/* top row: title and controls */}
           <HStack justify="space-between" gap={4} flexWrap="wrap">
-            {/* Title */}
+            {/* title */}
             <Text fontSize="xl" fontWeight="bold" flexShrink={0}>
               Theme System Debug
             </Text>
 
-            {/* Current State (Compact) */}
+            {/* current state (compact) */}
             <Text fontSize="sm" color="foreground/80" flexShrink={0}>
               {THEME_DISPLAY_NAMES[theme]} · {colorMode}
             </Text>
 
-            {/* Theme Switcher */}
+            {/* theme switcher */}
             <HStack gap={2} flexShrink={0}>
               {(
                 [
@@ -133,7 +133,7 @@ export default function ThemeDebug() {
             </HStack>
           </HStack>
 
-          {/* Jump links row - compact hyperlink style with grouping */}
+          {/* jump links row - compact hyperlink style with grouping */}
           <Box borderTopWidth="1px" borderColor="border-subtle-02" pt={2}>
             <HStack
               gap={3}
@@ -142,7 +142,7 @@ export default function ThemeDebug() {
               fontSize="sm"
               pb={0}
             >
-              {/* Foundation group */}
+              {/* foundation group */}
               {[
                 { id: "semantic-colors", label: "Colors" },
                 { id: "cinexplorer-extensions", label: "Extensions" },
@@ -164,12 +164,12 @@ export default function ThemeDebug() {
                 </Text>
               ))}
 
-              {/* Separator */}
+              {/* separator */}
               <Text color="border" fontSize="lg" userSelect="none">
                 |
               </Text>
 
-              {/* Interaction group */}
+              {/* interaction group */}
               {[
                 { id: "interaction-states", label: "States" },
                 { id: "ui-elements", label: "UI" },
@@ -187,12 +187,12 @@ export default function ThemeDebug() {
                 </Text>
               ))}
 
-              {/* Separator */}
+              {/* separator */}
               <Text color="border" fontSize="lg" userSelect="none">
                 |
               </Text>
 
-              {/* Components group */}
+              {/* components group */}
               {[
                 { id: "button-patterns", label: "Buttons" },
                 { id: "form-controls", label: "Forms" },
@@ -217,9 +217,9 @@ export default function ThemeDebug() {
         </VStack>
       </Box>
 
-      {/* Content */}
+      {/* content */}
       <VStack align="stretch" gap={6} maxW="800px" mx="auto" p={8}>
-        {/* Foundation */}
+        {/* foundation */}
         <SemanticColorsSection />
         <CineXplorerExtensionsSection />
         <LayerSystemSection />
@@ -227,11 +227,11 @@ export default function ThemeDebug() {
         <BorderHierarchySection />
         <OpacitySystemSection />
 
-        {/* Interaction */}
+        {/* interaction */}
         <InteractionStatesSection />
         <UIElementTokensSection />
 
-        {/* Components */}
+        {/* components */}
         <ButtonPatternsSection />
         <FormControlsSection />
         <NavigationPatternsSection />

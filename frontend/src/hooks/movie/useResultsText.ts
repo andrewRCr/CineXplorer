@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 
 /**
- * Format total results count for display
- * - Numbers <= 10,000 shown with locale formatting (e.g., "1,234")
- * - Numbers > 10,000 shown as "10,000+" (TMDB API caps at 10,000)
+ * format total results count for display
+ * - numbers <= 10,000 shown with locale formatting (e.g., "1,234")
+ * - numbers > 10,000 shown as "10,000+" (TMDB API caps at 10,000)
  */
 function formatTotalResults(total: number | undefined): string {
     if (total === undefined || isNaN(total)) return "0";
@@ -13,10 +13,10 @@ function formatTotalResults(total: number | undefined): string {
 }
 
 /**
- * Generate results text for infinite scroll mode
+ * generate results text for infinite scroll mode
  *
- * Shows: "X results" - simple total count
- * Handles the 10,000+ cap for large result sets
+ * shows: "X results" - simple total count
+ * handles the 10,000+ cap for large result sets
  */
 export function useInfiniteResultsText(
     totalResults: number | undefined,
@@ -33,9 +33,9 @@ export function useInfiniteResultsText(
 }
 
 /**
- * Generate results text for sequential pagination mode
+ * generate results text for sequential pagination mode
  *
- * Shows: "Showing X-Y of Z results" for discrete page ranges. Pages vary in size,
+ * shows: "Showing X-Y of Z results" for discrete page ranges. pages vary in size,
  * so the range starts after the results on the pages before this one.
  */
 export function useSequentialResultsText(

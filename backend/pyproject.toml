@@ -55,6 +55,8 @@ select = [
 # Ignore specific rules
 ignore = [
     "D1",      # Missing docstrings: not every module, class and function needs one
+    "D403",    # comments and docstrings are lowercase, so a docstring needn't start with a capital
+    "D415",    # a one-sentence docstring has no final period
     "DJ001",   # Django model without __str__ (not always needed)
     "RUF012",  # Mutable class attributes (Django/DRF/Pydantic Meta classes)
 ]
@@ -144,9 +146,6 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 # arguments are passed without a shell and never come from an application request.
 "apps/core/tests/test_commands.py" = ["S603"]
 "apps/core/tests/test_helpers.py" = ["S603"]
-# comments and docstrings in these apps are lowercase, and a one-sentence docstring has no final period
-"apps/movie/**/*.py" = ["D403", "D415"]
-"apps/core/**/*.py" = ["D403", "D415"]
 
 [tool.ruff.format]
 # Use double quotes (Python default)

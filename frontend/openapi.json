@@ -4433,30 +4433,6 @@
       "UserProfileSchema": {
         "description": "Schema for user profile retrieval and updates.\n\nUses ModelSchema for direct mapping to Django User model.\nPassword field excluded from responses (write_only in updates).",
         "properties": {
-          "email_verified": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Whether user's email is verified (computed from allauth)",
-            "title": "Email Verified"
-          },
-          "full_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "User's full name (first_name + last_name)",
-            "title": "Full Name"
-          },
           "id": {
             "anyOf": [
               {
@@ -4509,6 +4485,30 @@
               }
             ],
             "title": "Last Name"
+          },
+          "email_verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether user's email is verified (computed from allauth)",
+            "title": "Email Verified"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "User's full name (first_name + last_name)",
+            "title": "Full Name"
           }
         },
         "required": [

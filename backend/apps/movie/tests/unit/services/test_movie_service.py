@@ -35,6 +35,9 @@ from apps.movie.tests.tmdb_test_builders import (
     TMDBMovieResponse,
 )
 
+# The data-quality filters read the blacklist from the database.
+pytestmark = pytest.mark.django_db
+
 if TYPE_CHECKING:
     pass
 

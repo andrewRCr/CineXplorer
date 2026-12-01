@@ -27,7 +27,6 @@ TMDB_CLIENT_GET_MOVIE_DETAILS = (
 # =============================================================================
 
 # Blacklist filtering
-BLACKLIST_GET_IDS = "apps.movie.services.data_quality.filters.get_blacklisted_ids"
 BLACKLIST_CACHE = "apps.movie.services.data_quality.filters.cache"
 
 # Deduplication tracker

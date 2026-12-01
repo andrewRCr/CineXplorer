@@ -20,8 +20,8 @@ const nextUp = "Add to Next Up";
 const watchlist = "Add to watchlist";
 const favorites = "Add to Favorites";
 
-async function showSearch() {
-  const view = renderPicker();
+async function showSearch(list?: Parameters<typeof renderPicker>[0]) {
+  const view = renderPicker(list);
   const { input, dialog } = await view.open();
   await view.user.type(input, "Blue");
   await within(dialog).findByRole("heading", { name: "Films" });
@@ -146,23 +146,57 @@ it("reads the list after saving even when the first ordered response is still pe
   initialRead.release();
 });
 
-it("shows a list error in place of the number and reads the number on Retry", async () => {
-  const { controls } = pickerServer();
-  const { user } = await showSearch();
-  controls.failList = true;
-  await user.click(action(nextUp, "Blue New"));
-  expect(
-    await row("Blue New").findByText("Couldn't load Next Up."),
-  ).toBeVisible();
-  expect(row("Blue New").queryByRole("textbox")).not.toBeInTheDocument();
-  controls.failList = false;
-  await user.click(row("Blue New").getByRole("button", { name: "Retry" }));
-  expect(
-    await screen.findByRole("textbox", {
-      name: "Place of Blue New in Next Up",
-    }),
-  ).toHaveValue("2");
-});
+const pickerLists = [
+  {
+    list: "next_up",
+    name: "Next Up",
+    known: "Blue Ranked",
+    patch: { user_next_up: true },
+    filter: "next_up=true",
+  },
+  {
+    list: "favorites",
+    name: "Favorites",
+    known: "Blue Favorite",
+    patch: { user_favorite: true, press: true },
+    filter: "favorite=true",
+  },
+] as const;
+
+it.each(pickerLists)(
+  "keeps a newly added film in $name with Retry when its refresh fails",
+  async ({ list, name, known, patch, filter }) => {
+    const { controls, libraryRequests, patches } = pickerServer();
+    const { user } = await showSearch(list);
+    expect(await row(known).findByText(`In ${name} at #1`)).toBeVisible();
+    controls.failList = true;
+    await user.click(action(`Add to ${name}`, "Blue New"));
+    expect(
+      await row("Blue New").findByText(`Couldn't load ${name}.`),
+    ).toBeVisible();
+    expect(row("Blue New").getByText(`In ${name}`)).toBeVisible();
+    expect(row("Blue New").queryByRole("textbox")).not.toBeInTheDocument();
+    controls.failList = false;
+    await user.click(row("Blue New").getByRole("button", { name: "Retry" }));
+    if (list === "next_up") {
+      expect(
+        await row("Blue New").findByRole("textbox", {
+          name: "Place of Blue New in Next Up",
+        }),
+      ).toHaveValue("2");
+    } else {
+      expect(
+        await row("Blue New").findByText("In Favorites at #2"),
+      ).toBeVisible();
+    }
+    expect(patches).toEqual([{ id: 3, ...patch }]);
+    expect(
+      libraryRequests.filter(
+        (params) => params.includes("sort=place") && params.includes(filter),
+      ),
+    ).toHaveLength(3);
+  },
+);
 
 it("keeps a listed film in Next Up with Retry after a later read fails", async () => {
   const { controls, libraryRequests, patches } = pickerServer([

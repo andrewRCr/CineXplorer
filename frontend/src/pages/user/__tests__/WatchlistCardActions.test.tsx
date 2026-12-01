@@ -33,12 +33,12 @@ function holdRead(nextUp: boolean) {
 function startWatchlist(
   hover = true,
   {
-    held,
+    held = [],
     pool = [3],
     ranked = [1, 2],
     newPoolFilms = [],
   }: {
-    held?: ReturnType<typeof holdRead>;
+    held?: ReturnType<typeof holdRead>[];
     pool?: number[];
     ranked?: number[];
     newPoolFilms?: number[];
@@ -66,9 +66,10 @@ function startWatchlist(
   server.use(
     http.get(`${url}/movies`, async ({ request }) => {
       const nextUp = new URL(request.url).searchParams.get("next_up");
-      if (held && writes.length && nextUp === String(held.nextUp)) {
-        held.started = true;
-        await held.response.wait;
+      const read = held.find((read) => nextUp === String(read.nextUp));
+      if (read && writes.length) {
+        read.started = true;
+        await read.response.wait;
       }
       return libraryMoviesResponse(request, films);
     }),
@@ -222,7 +223,7 @@ it.each([
   "hands off row focus after Film $removed leaves (menu: $menu)",
   async ({ removed, neighbor, menu }) => {
     const held = holdRead(true);
-    const { user } = startWatchlist(!menu, { held, pool: [3, 4] });
+    const { user } = startWatchlist(!menu, { held: [held], pool: [3, 4] });
     const row = await screen.findByRole("region", { name: "Next Up" });
     const card = within(row).getByRole("article", { name: `Film ${removed}` });
     const control = (id: number) => ({
@@ -293,7 +294,7 @@ it.each([
       );
     }
     const { user } = startWatchlist(action !== "menu", {
-      held,
+      held: [held],
       pool: undrawn ? [3, 4, 5, 6, 7, 8, 9, 10] : [3, 4],
       newPoolFilms: undrawn ? [11, 12, 13, 14, 15, 16, 17, 18] : [],
     });
@@ -329,7 +330,7 @@ it.each([
 
 it("leaves focus where it went when a pool number saves on blur", async () => {
   const held = holdRead(false);
-  const { user } = startWatchlist(true, { held, pool: [3, 4] });
+  const { user } = startWatchlist(true, { held: [held], pool: [3, 4] });
   const card = await poolCard(3);
   const number = within(card).getByRole("textbox", { name: placeName });
   await tabTo(user, number);
@@ -355,7 +356,9 @@ it.each([
   "focuses Add a film after the last pool film leaves via $action",
   async ({ action, role, name }) => {
     const held = holdRead(false);
-    const { user, writes } = startWatchlist(action !== "the menu", { held });
+    const { user, writes } = startWatchlist(action !== "the menu", {
+      held: [held],
+    });
     const card = await poolCard(3);
     const pressed = within(card).getByRole(role, { name });
     await tabTo(user, pressed);
@@ -386,6 +389,65 @@ it.each([
               ? { user_next_up: true, next_up_position: 1, time_zone }
               : { user_next_up: true, time_zone },
       },
+    ]);
+  },
+);
+
+it.each([
+  { first: "pool", elsewhere: false },
+  { first: "Next Up", elsewhere: false },
+  { first: "pool", elsewhere: true },
+] as const)(
+  "keeps focus when ranking the only film and $first answers first (focus moves away: $elsewhere)",
+  async ({ first, elsewhere }) => {
+    const pool = holdRead(false);
+    const nextUp = holdRead(true);
+    const { user, writes } = startWatchlist(true, {
+      held: [pool, nextUp],
+      ranked: [],
+    });
+    const card = await poolCard(3);
+    const number = within(card).getByRole("textbox", { name: placeName });
+    const add = () => screen.getByRole("button", { name: "Add a film" });
+    const stripButton = add();
+    const emptyPage = () => screen.queryByText("Your watchlist is empty");
+    const ranked = () =>
+      within(screen.getByRole("region", { name: "Next Up" })).getByRole(
+        "article",
+        { name: "Film 3" },
+      );
+
+    await tabTo(user, number);
+    await user.keyboard("1{Enter}");
+    await waitFor(() => expect(pool.started && nextUp.started).toBe(true));
+    expect(number).toHaveFocus();
+    expect(emptyPage()).not.toBeInTheDocument();
+
+    if (first === "pool") {
+      pool.response.release();
+      await waitFor(() => expect(card).not.toBeInTheDocument());
+      expect(emptyPage()).not.toBeInTheDocument();
+      expect(stripButton).toHaveFocus();
+    } else {
+      nextUp.response.release();
+      await waitFor(() => expect(ranked()).toBeVisible());
+      expect(number).toHaveFocus();
+    }
+    expect(emptyPage()).not.toBeInTheDocument();
+
+    const after = screen.getByRole("button", { name: "After Watchlist" });
+    if (elsewhere) await user.click(after);
+    const last = first === "pool" ? nextUp : pool;
+    last.response.release();
+    await waitFor(() => {
+      expect(ranked()).toBeVisible();
+      expect(card).not.toBeInTheDocument();
+      expect(stripButton).not.toBeInTheDocument();
+    });
+    expect(elsewhere ? after : add()).toHaveFocus();
+    expect(emptyPage()).not.toBeInTheDocument();
+    expect(writes).toEqual([
+      { id: 3, body: { user_next_up: true, next_up_position: 1, time_zone } },
     ]);
   },
 );

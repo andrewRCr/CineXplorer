@@ -314,16 +314,22 @@ function ArrangeFilmList({
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const reveal = useCallback((field: HTMLInputElement) => {
-    // Measure after the move's own frame, so the move shows first.
+    // Let the moved number paint before measuring and scrolling the list.
     requestAnimationFrame(() => {
-      const list = listRef.current;
-      if (!list || !field.isConnected) return;
-      const view = list.getBoundingClientRect();
-      const bounds = field.getBoundingClientRect();
-      if (!view.height || !bounds.height) return;
-      if (bounds.top < view.top) list.scrollTop += bounds.top - view.top;
-      else if (bounds.bottom > view.bottom)
-        list.scrollTop += bounds.bottom - view.bottom;
+      requestAnimationFrame(() => {
+        const list = listRef.current;
+        if (!list || !field.isConnected) return;
+        const view = list.getBoundingClientRect();
+        const bounds = field.getBoundingClientRect();
+        if (!view.height || !bounds.height) return;
+        // Opening scales the rectangles; scrollTop uses the list's own pixels.
+        const height = list.offsetHeight;
+        const scale = height ? view.height / height : 1;
+        if (bounds.top < view.top)
+          list.scrollTop += Math.floor((bounds.top - view.top) / scale);
+        else if (bounds.bottom > view.bottom)
+          list.scrollTop += Math.ceil((bounds.bottom - view.bottom) / scale);
+      });
     });
   }, []);
   const { measured, isWhole, focusProps } = useMovieListVisibility(

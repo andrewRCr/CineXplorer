@@ -1210,23 +1210,34 @@ iPhone.
         - Checks on the tree: the whole frontend suite (4,095), lint, type-check; `list-order`, `library` and
           `card-layout` in Chromium (run `99c75eec`). R38's count is criterion 15's, in 6.1
 
-- [ ] **6.5 Focus, Enter's scroll and the picker's membership hold in every order — R30, R31, R34, R35, R38, R40**
+- [x] **6.5 Focus and Enter's scroll in Arrange hold in every order — R31, R34, R35, R38**
 
     **Goal:** the fix check after 6.2 to 6.4 found three of their fixes closed in one order only, and the Owner
     approved closing each (11-30 7:49 pm CT). Focus moved to an empty list's "Add a film" is lost when the list's
     refresh swaps that button for the header's; Enter's scroll in Arrange (6.4) still runs in the frame that first shows
-    the move, and comes up short while Arrange is still opening; a failed refresh in the picker keeps a film the last
-    read listed, but not a film it left out.
+    the move, and comes up short while Arrange is still opening. The picker's membership, planned here too, is 6.6.
 
-    - [ ] **6.5.a Write the tests - should FAIL:**
+    - [x] **6.5.a Write the tests - should FAIL:**
         - Ranking the only pool film with Next Up empty leaves focus on Next Up's "Add a film", whichever of the two
-          refreshes answers first
-        - The frame that first shows a move by Enter in Arrange still has the list where it was; the next one scrolls
-          to the number
-        - Enter while Arrange is still opening brings the whole number into view
-        - After a failed refresh the picker shows what the last read showed, a film in the list or out of it, unless
-          the film was saved since
-    - [ ] **6.5.b Close each, then run the tests - should now PASS**
+          refreshes answers first: failed first with the pool's answer first (focus on the body)
+        - The frame that first shows a move by Enter in Arrange still has the list where it was: failed first
+          (632 px), sampled from a frame callback registered as the list's children change
+        - Enter while Arrange is still opening brings the whole number into view: failed first with the list drawn
+          at 0.8 scale (the field's bottom at 246 px in a 120 px view)
+    - [x] **6.5.b Close each, then run the tests - should now PASS**
+        - The page's shared add-button ref hands focus to the button replacing the focused one, in the same commit,
+          when focus has fallen to the body; elsewhere focus stays where it went
+        - Arrange's reveal measures and scrolls in the second frame after the move, and turns the rectangles' gap
+          into the list's own pixels by its scale (1 when its layout height is 0)
+        - Checks on the tree: the whole frontend suite (4,100), lint, type-check; `list-order`, `library` and
+          `card-layout` in Chromium (run `5e4ad401`); the fix check's own probes pass (focus `c63b18b0`, Arrange in
+          Chromium `05520666`: the number 1 px inside the list once opening settles, 8 px past it before)
+
+- [ ] **6.6 The picker shows what the last read showed after a failed refresh — R30, R40**
+
+    **Goal:** after a failed refresh, a picker row counts a film in the list when the film's own state says so, though
+    the list's last read left it out, and "Add" disappears. The build for 6.5 stopped here: no signal the code holds
+    tells a save of the film since that read from older state. Waiting on the Owner.
 
 ## Implementation Notes
 

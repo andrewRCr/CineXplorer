@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { ArrangeMovieListDialog } from "@/components/movie/library/ArrangeMovieListDialog";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -352,19 +352,21 @@ it("shows a move by Enter before scrolling Arrange to its number", async () => {
     const row = firstRow.getBoundingClientRect();
     return new DOMRect(row.left, row.top + 20, 44, 32);
   };
-  // Where the list stood when its films first changed order.
+  // Sample the frame of the move after callbacks already queued by the commit.
   const scrollAtMove: number[] = [];
   const observer = new MutationObserver(() => {
-    if (!scrollAtMove.length) scrollAtMove.push(list.scrollTop);
+    observer.disconnect();
+    requestAnimationFrame(() => scrollAtMove.push(list.scrollTop));
   });
   observer.observe(list, { childList: true });
+  onTestFinished(() => observer.disconnect());
 
   await user.clear(first);
   await user.type(first, "8");
   await user.keyboard("{Enter}");
 
   await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
-  observer.disconnect();
+  await waitFor(() => expect(scrollAtMove).toHaveLength(1));
   expect(scrollAtMove).toEqual([0]);
   await waitFor(() => {
     const field = first.getBoundingClientRect();
@@ -374,6 +376,41 @@ it("shows a move by Enter before scrolling Arrange to its number", async () => {
   });
   expect(first).toHaveFocus();
   await waitFor(() => expect(api.orderedReads()).toBe(2));
+  expect(api.moveWrites).toEqual([
+    { id: 1, body: { list: "next_up", position: 8 } },
+  ]);
+});
+
+it("brings the whole number into view on Enter while Arrange is scaled", async () => {
+  const api = answerLibrary(nextUp, 8);
+  const height = 120;
+  const scale = 0.8;
+  const { dialog, user } = await openArrange(nextUp, height);
+  const list = within(dialog).getByRole("list");
+  const [firstRow] = within(list).getAllByRole("listitem");
+  if (!firstRow) throw new Error("Missing first film");
+  const first = within(firstRow).getByRole("textbox", place(1, nextUp));
+  vi.spyOn(list, "offsetHeight", "get").mockReturnValue(height);
+  list.getBoundingClientRect = () => new DOMRect(10, 10, 80, height * scale);
+  const rowRect = firstRow.getBoundingClientRect.bind(firstRow);
+  const fieldLayoutTop = () => rowRect().top - 10 + 20;
+  first.getBoundingClientRect = () =>
+    new DOMRect(10, 10 + fieldLayoutTop() * scale, 44, 32 * scale);
+
+  await user.clear(first);
+  await user.type(first, "8{Enter}");
+
+  await waitFor(() => expectOrder(dialog, nextUp, [2, 3, 4, 5, 6, 7, 8, 1]));
+  await waitFor(() => {
+    expect(fieldLayoutTop()).toBeGreaterThanOrEqual(0);
+    expect(fieldLayoutTop() + 32).toBeLessThanOrEqual(height);
+  });
+  expect(first).toHaveFocus();
+  await waitFor(() =>
+    expect(api.moveWrites).toEqual([
+      { id: 1, body: { list: "next_up", position: 8 } },
+    ]),
+  );
 });
 
 it("keeps Arrange open after one removal and closes it after the last", async () => {

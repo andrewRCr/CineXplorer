@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
+import pytest
+
 from apps.core.services.api_response import ApiResponse
 from apps.movie.services.api_boundary import BrowseServiceParams
 from apps.movie.services.data_quality.policy import (
@@ -26,6 +28,9 @@ from apps.movie.tests.tmdb_test_builders import (
     create_paginated_tmdb_response,
     create_tmdb_movie,
 )
+
+# The data-quality filters read the blacklist from the database.
+pytestmark = pytest.mark.django_db
 
 
 def test_general_browsing_applies_moderate_threshold() -> None:

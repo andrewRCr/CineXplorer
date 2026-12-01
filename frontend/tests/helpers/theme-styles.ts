@@ -46,3 +46,48 @@ export function expectResolvedColor(
     const expected = resolveTokenColor(element, property, expression);
     expect(getComputedStyle(element).getPropertyValue(property)).toBe(expected);
 }
+
+function readForcedColorsOutline(element: HTMLElement) {
+    const outline: Record<string, string> = {};
+    // jsdom exposes the emitted media rules through CSSOM without applying them.
+    for (const sheet of document.styleSheets) {
+        for (const media of sheet.cssRules) {
+            if (
+                !(media instanceof CSSMediaRule) ||
+                media.conditionText !== "(forced-colors: active)"
+            )
+                continue;
+            for (const rule of media.cssRules) {
+                if (
+                    !(rule instanceof CSSStyleRule) ||
+                    !element.matches(rule.selectorText)
+                )
+                    continue;
+                for (const property of Array.from(rule.style)) {
+                    if (
+                        property === "outline" ||
+                        property.startsWith("outline-")
+                    )
+                        outline[property] =
+                            rule.style.getPropertyValue(property);
+                }
+            }
+        }
+    }
+    return outline;
+}
+
+export function expectForcedColorsOutline(
+    highlighted: HTMLElement,
+    ...otherItems: HTMLElement[]
+) {
+    expect(readForcedColorsOutline(highlighted)).toEqual({
+        "outline-width": "2px",
+        "outline-style": "solid",
+        "outline-color": "highlight",
+        "outline-offset": "-2px",
+    });
+    for (const item of otherItems) {
+        expect(readForcedColorsOutline(item)).toEqual({});
+    }
+}

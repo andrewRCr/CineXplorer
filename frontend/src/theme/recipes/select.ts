@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@chakra-ui/react";
 import { selectAnatomy } from "@chakra-ui/react/anatomy";
+import { listItemHighlight } from "@/theme/list-item-highlight";
 
 /**
  * Select slot recipe implementing dropdown/select control patterns
@@ -10,8 +11,8 @@ import { selectAnatomy } from "@chakra-ui/react/anatomy";
  * - Trigger uses button-like border hierarchy (border-strong-01 → border-strong-02)
  * - Border-only keyboard focus (tertiary border)
  * - Content uses muted background for elevation
- * - The highlighted option (keyboard or pointer) is a solid tertiary fill; the chosen option shows its
- *   check mark (`Select.ItemIndicator`)
+ * - The highlight follows keyboard or pointer navigation; the chosen option shows its check mark
+ *   (`Select.ItemIndicator`)
  */
 export const selectRecipe = defineSlotRecipe({
     className: "select",
@@ -67,10 +68,7 @@ export const selectRecipe = defineSlotRecipe({
             cursor: "pointer",
             transition: "all 0.15s",
             borderRadius: "sm",
-            _highlighted: {
-                bg: "tertiary",
-                color: "on-tertiary",
-            },
+            _highlighted: listItemHighlight,
         },
     },
 

@@ -8,6 +8,7 @@ to raise coverage from 72% to 90%. These tests focus on:
 - Token blacklist unexpected errors (lines 363-365)
 - Blacklisted token JWT decode failure (lines 419-420)
 - Unexpected token refresh errors (lines 440-443)
+- Refresh tokens whose user cannot be found
 
 Coverage Target: api.py 72.41% → 90%+
 Expected Coverage Gain: ~36 lines (~18% increase)
@@ -16,10 +17,11 @@ Expected Coverage Gain: ~36 lines (~18% increase)
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
 import pytest
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import override_settings
 from ninja_jwt.tokens import RefreshToken
 
@@ -259,11 +261,11 @@ def test_blacklisted_token_jwt_decode_failure_handling(
 
 
 @pytest.mark.django_db
-def test_unexpected_token_refresh_error_returns_400(
+def test_unexpected_token_refresh_error_returns_503(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test unexpected errors during token refresh return 400 with generic message.
+    """Test unexpected errors during token refresh return 503, a fixed message and no cookie.
 
     Covers lines 440-443 in api.py (general exception handling).
     """
@@ -299,11 +301,35 @@ def test_unexpected_token_refresh_error_returns_400(
             HTTP_X_CSRFTOKEN=csrf_token,
         )
 
-    # Should return 400 with generic error message
+    # A failure that isn't a refusal answers 503, so the app keeps the sign-in and tries again
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    assert response.json() == {"detail": "Couldn't renew your session. Try again shortly."}
+    assert "refresh_token" not in response.cookies
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("user_claim", ["deleted account", "missing user id"])
+def test_refresh_refuses_a_token_whose_user_cannot_be_found(
+    api_client: Client, verified_user: User, user_claim: str
+) -> None:
+    token = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    if user_claim == "deleted account":
+        verified_user.delete()
+    else:
+        del token.payload["user_id"]
+    api_client.cookies["refresh_token"] = str(token)
+
+    from apps.core.tests.test_helpers import get_csrf_token
+
+    response = api_client.post(
+        "/api/auth/refresh",
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=get_csrf_token(api_client),
+    )
+
     assert response.status_code == HTTPStatus.BAD_REQUEST
-    data = response.json()
-    assert "error" in data, "Response should contain 'error' field"
-    assert "error occurred" in data["error"].lower() or "try again" in data["error"].lower()
+    assert response.json() == {"error": "Refresh token user could not be found."}
+    assert "refresh_token" not in response.cookies
 
 
 # ============================================================================

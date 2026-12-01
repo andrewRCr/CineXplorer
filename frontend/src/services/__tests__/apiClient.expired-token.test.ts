@@ -124,7 +124,8 @@ describe("expired tokens on public movie requests", () => {
     it.each(["refused", "missing token", "invalid token"])(
         "settles public callers without sending them after renewal is %s",
         async (failure) => {
-            setAuthTokens(token(1));
+            const expired = token(1);
+            setAuthTokens(expired);
             let reads = 0;
             let refreshes = 0;
             server.use(
@@ -159,10 +160,14 @@ describe("expired tokens on public movie requests", () => {
             ]);
             expect(reads).toBe(0);
             expect(refreshes).toBe(1);
-            expect(localStorage.getItem("access_token")).toBeNull();
+            expect(localStorage.getItem("access_token")).toBe(
+                failure === "refused" ? null : expired,
+            );
             expect(sessionStorage.getItem("access_token")).toBeNull();
             expect(window.location.href).toBe(
-                "/login?next=%2F&session_expired=true",
+                failure === "refused"
+                    ? "/login?next=%2F&session_expired=true"
+                    : "http://localhost:3000",
             );
         },
     );

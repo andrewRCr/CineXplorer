@@ -50,6 +50,7 @@ import {
     canHandlePasswordFailure,
     invalidateAuthSession,
     refreshAccessToken,
+    isRenewalRefusal,
 } from "@/services/apiClient";
 import { isCancel } from "axios";
 import logger from "@/services/logger";
@@ -145,6 +146,7 @@ export function useAuth(): AuthStateProps {
                 } catch (error) {
                     if (
                         isCancel(error) ||
+                        !isRenewalRefusal(error) ||
                         !canHandlePasswordFailure(sessionVersion) ||
                         change !== getChangeCount()
                     )

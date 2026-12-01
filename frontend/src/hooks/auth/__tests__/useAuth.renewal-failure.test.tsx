@@ -1,0 +1,341 @@
+import { onlineManager } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw/http";
+import { MemoryRouter } from "react-router";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import { useAuth } from "@/hooks/auth/useAuth";
+import { queryClient } from "@/lib/queryClient";
+import { sessionQuery } from "@/lib/queries";
+import {
+  invalidateAuthSession,
+  refreshAccessToken,
+} from "@/services/apiClient";
+import { setAuthTokens } from "@/utilities/tokenUtils";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  profile,
+  token,
+} from "@tests/helpers/auth";
+import { TestProviders } from "@tests/helpers/test-providers";
+import { gate } from "@tests/helpers/web-locks";
+import { server } from "@tests/mocks/server";
+
+const refreshUrl = `${apiBaseUrl}/auth/refresh`;
+const profileUrl = `${apiBaseUrl}/profile/`;
+const transientFailures = [503, 429, "network"] as const;
+
+function unavailable(failure: number | "network"): Response {
+  return failure === "network"
+    ? HttpResponse.error()
+    : HttpResponse.json({ detail: "Unavailable" }, { status: failure });
+}
+
+function SessionStatus() {
+  const { status, user } = useAuth();
+  const labels = {
+    resolving: "Loading session",
+    authenticated: "Signed in",
+    anonymous: "Signed out",
+  };
+  return (
+    <div role="status" aria-label={labels[status]}>
+      {user?.username}
+    </div>
+  );
+}
+
+function mountSession(path = "/browse") {
+  return render(
+    <TestProviders>
+      <MemoryRouter initialEntries={[path]}>
+        <SessionStatus />
+      </MemoryRouter>
+    </TestProviders>,
+  );
+}
+
+beforeEach(() => {
+  invalidateAuthSession();
+  clearBrowserAuth();
+  authHandlers();
+  document.cookie = "csrftoken=csrf-test-token; path=/";
+  window.location.href = "http://localhost:3000/browse";
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("idle renewal", () => {
+  async function expireSignedInToken() {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    setAuthTokens(token());
+    mountSession();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Signed in" }),
+      ).toHaveTextContent(profile.username),
+    );
+    const expired = token(1);
+    setAuthTokens(expired);
+    return expired;
+  }
+
+  it.each(transientFailures)(
+    "keeps the session after a %s failure and renews on the next check",
+    async (failure) => {
+      const entered = gate();
+      const release = gate();
+      const fresh = token();
+      let renewals = 0;
+      server.use(
+        http.post(refreshUrl, async () => {
+          if (++renewals === 1) {
+            entered.release();
+            await release.wait;
+            return unavailable(failure);
+          }
+          return HttpResponse.json({ access_token: fresh });
+        }),
+      );
+      const expired = await expireSignedInToken();
+      try {
+        await act(async () => vi.advanceTimersByTimeAsync(60_000));
+        await entered.wait;
+        await act(async () => {
+          const renewal = refreshAccessToken();
+          release.release();
+          await expect(renewal).rejects.toThrow();
+        });
+        expect(localStorage.getItem("access_token")).toBe(expired);
+        expect(
+          screen.getByRole("status", { name: "Signed in" }),
+        ).toHaveTextContent(profile.username);
+
+        await act(async () => vi.advanceTimersByTimeAsync(60_000));
+        await waitFor(() =>
+          expect(localStorage.getItem("access_token")).toBe(fresh),
+        );
+        expect(
+          screen.getByRole("status", { name: "Signed in" }),
+        ).toHaveTextContent(profile.username);
+        expect(renewals).toBe(2);
+      } finally {
+        release.release();
+      }
+    },
+  );
+
+  it.each([400, 401])("signs out after a %s refusal", async (status) => {
+    server.use(
+      http.post(refreshUrl, () =>
+        HttpResponse.json({ error: "Refused" }, { status }),
+      ),
+    );
+    await expireSignedInToken();
+    await act(async () => vi.advanceTimersByTimeAsync(60_000));
+    await screen.findByRole("status", { name: "Signed out" });
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+});
+
+describe("first session read", () => {
+  it.each(transientFailures)(
+    "keeps loading after a %s renewal failure and signs in on retry",
+    async (failure) => {
+      const expired = token(1);
+      const fresh = token();
+      const release = gate();
+      let renewals = 0;
+      setAuthTokens(expired);
+      server.use(
+        http.post(refreshUrl, async () => {
+          if (++renewals === 1) return unavailable(failure);
+          await release.wait;
+          return HttpResponse.json({ access_token: fresh });
+        }),
+      );
+      mountSession();
+      try {
+        await waitFor(() => expect(renewals).toBe(2), { timeout: 3500 });
+        expect(
+          screen.getByRole("status", { name: "Loading session" }),
+        ).toBeVisible();
+        expect(localStorage.getItem("access_token")).toBe(expired);
+      } finally {
+        release.release();
+      }
+      await waitFor(() =>
+        expect(
+          screen.getByRole("status", { name: "Signed in" }),
+        ).toHaveTextContent(profile.username),
+      );
+      expect(localStorage.getItem("access_token")).toBe(fresh);
+    },
+  );
+
+  it.each([...transientFailures, 400])(
+    "keeps a current sign-in after a %s profile failure and reads the profile on retry",
+    async (failure) => {
+      const stored = token();
+      const release = gate();
+      let reads = 0;
+      setAuthTokens(stored);
+      server.use(
+        http.get(profileUrl, async () => {
+          if (++reads === 1) return unavailable(failure);
+          await release.wait;
+          return HttpResponse.json(profile);
+        }),
+      );
+      mountSession();
+      try {
+        await waitFor(() => expect(reads).toBe(2), { timeout: 3500 });
+        expect(screen.getByRole("status", { name: "Signed in" })).toBeVisible();
+        expect(localStorage.getItem("access_token")).toBe(stored);
+      } finally {
+        release.release();
+      }
+      await waitFor(() =>
+        expect(
+          screen.getByRole("status", { name: "Signed in" }),
+        ).toHaveTextContent(profile.username),
+      );
+      expect(localStorage.getItem("access_token")).toBe(stored);
+    },
+  );
+
+  it.each([400, 401])(
+    "signs out after a %s load-time renewal refusal",
+    async (status) => {
+      setAuthTokens(token(1));
+      server.use(
+        http.post(refreshUrl, () =>
+          HttpResponse.json({ error: "Refused" }, { status }),
+        ),
+      );
+      mountSession();
+      await screen.findByRole("status", { name: "Signed out" });
+      expect(localStorage.getItem("access_token")).toBeNull();
+    },
+  );
+
+  it.each([400, 401, 200])(
+    "signs out after profile 401 and interceptor renewal %s",
+    async (status) => {
+      setAuthTokens(token());
+      server.use(
+        http.get(profileUrl, () => HttpResponse.json({}, { status: 401 })),
+        http.post(refreshUrl, () =>
+          status === 200
+            ? HttpResponse.json({ access_token: token() })
+            : HttpResponse.json({ error: "Refused" }, { status }),
+        ),
+      );
+      mountSession();
+      await screen.findByRole("status", { name: "Signed out" });
+      expect(localStorage.getItem("access_token")).toBeNull();
+    },
+  );
+
+  it("signs out after profile 403", async () => {
+    setAuthTokens(token());
+    server.use(
+      http.get(profileUrl, () => HttpResponse.json({}, { status: 403 })),
+    );
+    mountSession();
+    await screen.findByRole("status", { name: "Signed out" });
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("retries when profile 401 leads to a renewal that fails with 403", async () => {
+    const stored = token();
+    const release = gate();
+    let reads = 0;
+    setAuthTokens(stored);
+    server.use(
+      http.get(profileUrl, async () => {
+        if (++reads === 1) return HttpResponse.json({}, { status: 401 });
+        await release.wait;
+        return HttpResponse.json(profile);
+      }),
+      http.post(refreshUrl, () => unavailable(403)),
+    );
+    mountSession();
+    try {
+      await waitFor(() => expect(reads).toBe(2), { timeout: 3500 });
+      expect(screen.getByRole("status", { name: "Signed in" })).toBeVisible();
+      expect(localStorage.getItem("access_token")).toBe(stored);
+    } finally {
+      release.release();
+    }
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Signed in" }),
+      ).toHaveTextContent(profile.username),
+    );
+  });
+
+  it("pauses retries offline and recovers after more than three failures", async () => {
+    vi.useFakeTimers();
+    const stored = token();
+    setAuthTokens(stored);
+    const release = gate();
+    let reads = 0;
+    server.use(
+      http.get(profileUrl, async () => {
+        if (++reads === 1) await release.wait;
+        return reads <= 7 ? unavailable(429) : HttpResponse.json(profile);
+      }),
+    );
+    const options = sessionQuery();
+    const sessionState = () => queryClient.getQueryState(options.queryKey);
+    queryClient.mount();
+    const pending = queryClient
+      .fetchQuery(options)
+      .catch((error: unknown) => error);
+    try {
+      await vi.waitFor(() => expect(reads).toBe(1));
+      onlineManager.setOnline(false);
+      release.release();
+      await vi.waitFor(() => expect(sessionState()?.fetchFailureCount).toBe(1));
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(sessionState()?.fetchStatus).toBe("paused");
+      expect(reads).toBe(1);
+      expect(localStorage.getItem("access_token")).toBe(stored);
+
+      onlineManager.setOnline(true);
+      const delays = [2000, 4000, 8000, 16000, 30000, 30000];
+      for (const [index, delay] of delays.entries()) {
+        await vi.waitFor(() =>
+          expect(sessionState()?.fetchFailureCount).toBe(index + 2),
+        );
+        await vi.advanceTimersByTimeAsync(delay);
+      }
+      await vi.waitFor(() => expect(reads).toBe(8));
+      expect(await pending).toEqual(profile);
+      expect(localStorage.getItem("access_token")).toBe(stored);
+    } finally {
+      release.release();
+      queryClient.clear();
+      queryClient.unmount();
+      onlineManager.setOnline(true);
+    }
+  });
+
+  it("does not retry an unavailable provider session on return from Google", async () => {
+    sessionStorage.setItem("oauth_in_progress", "google");
+    let reads = 0;
+    server.use(
+      http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () => {
+        reads++;
+        return unavailable(503);
+      }),
+    );
+    mountSession("/login");
+    await screen.findByRole("status", { name: "Signed out" });
+    expect(reads).toBe(1);
+  });
+});

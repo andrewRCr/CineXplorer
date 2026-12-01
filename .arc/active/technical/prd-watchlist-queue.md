@@ -245,7 +245,9 @@ save of the record alone uses its own answer's. An edit's toast, which has no Un
 
 **R22. A failed Undo can be tried again.** When an Undo's restore fails, a log's or a save's, its message offers "Try
 again", which sends only the restore, and stays until it is dismissed or the account changes. If a log's deletion
-fails, or its answer is lost, the Undo stops there, as now.
+fails, or its answer is lost, the Undo stops there, as now. An Undo that would un-mark Watched on a film the server
+keeps watched, since it has a rating or entries, shows the server's reason, which says what to clear, in place of
+"Try again", which could not succeed.
 
 ### Moves in the browser
 
@@ -736,7 +738,12 @@ None.
   limit at 1,000 ms and Arrange's at 450, as guards against regressions with room for their spread, and R38 now states
   each first draw's span and the pool's size (Owner). _ADR:_ `none`, tactical.
 - **2026-11-30, how a figure is counted (R38):** each figure had been the worst of three runs, a rule set in 3.6 before
-  any figure was seen. On a desktop-wsl held for the runs alone, the same build's worst row first draw read 920 to
-  1,153 ms from one run of three to the next, while its median stayed between 927 and 975, so the worst of three
-  passed or failed the 1,000 ms limit by chance, as it did Arrange's move against 200. Each figure is now the median
-  of five runs, every limit unchanged, and R38 states it (Owner). _ADR:_ `none`, tactical.
+  any figure was seen. On a desktop-wsl held for the runs alone, one build's worst row first draw read 1,113 ms in one
+  set of three and 954 in the next, its medians 946 and 927, and Arrange's worst move read 189 to 227 ms across three
+  sets on builds with the same Arrange code, so the worst of three passed or failed the 1,000 and 200 ms limits by
+  chance. Each figure is now the median of five runs, every limit unchanged, and R38 states it (Owner). _ADR:_ `none`,
+  tactical.
+- **2026-11-30, a refused Undo of Watched (R22):** an Undo that would un-mark Watched on a film with a rating or
+  entries is refused by the server, so "Try again" could not succeed; since 4.3 its message shows the server's reason
+  instead, as the shipped controls did before this work. The verification's independent pass found R22 silent on it,
+  and R22 now states it (Owner). _ADR:_ `none`, it settles no design.

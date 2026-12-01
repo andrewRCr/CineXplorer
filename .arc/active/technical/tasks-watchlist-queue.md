@@ -1138,6 +1138,44 @@ iPhone.
       the log picker's
     - The pull request's last commit sets the policy's effective date to the merge's, again if the merge slips a day
 
+- [ ] **6.2 Each list's row, Arrange and the picker keep the number's and the drag's rules — R30, R31, R34 to R36**
+
+    **Goal:** The verification's independent pass found five gaps where one surface lacks a rule another has; each is
+    closed, with a test seen failing first.
+
+    - [ ] **6.2.a Write the tests - should FAIL**
+        - Favorites' row on desktop drags a film by mouse, and the drop moves it in `favorites`; its cards still show no
+          number (R31, R36)
+        - In Arrange, Escape on a number being edited restores it and leaves Arrange open with focus on that number;
+          Escape with no edit closes Arrange as now (R31, R35)
+        - In Arrange, Enter that moves a film out of the list's view scrolls its number into view; leaving the field
+          doesn't scroll (R31, R35)
+        - When the last card leaves the Watchlist's pool or the Library's grid and the page still has films, focus goes
+          to the list's add button, for each way a card leaves there; when the page becomes empty, focus goes to its
+          heading as now (R34)
+        - In the picker, a later failed read of the list keeps a listed film's place, with the message and Retry, even
+          when the film's own state says it isn't listed (R30)
+        - A test that passes before its change goes back to this session, with no code change
+
+    - [ ] **6.2.b Close the gaps, then run the tests - should now PASS**
+        - Dragging in the desktop row follows the row's list, apart from Next Up's numbers
+        - Arrange lets a number being edited take Escape first, as the picker does
+        - Arrange scrolls to the film on Enter, as the row does
+        - A grid whose last card leaves sends focus to the list's add button while the page has films
+        - The picker reads a film's membership from the last list read when a later read fails
+
+- [ ] **6.3 The tests tell a misplaced reversal, a write to the other list and a flash apart — R11, R44, R51**
+
+    **Goal:** The verification's independent pass found three tests that pass with the behavior broken; each is made to
+    fail against its break.
+
+    - [ ] **6.3.a Strengthen the tests, each seen failing against a narrow break, restored after**
+        - `list-order.spec.ts`: the liked film is un-liked from a place other than the first and comes back there; the
+          two lists end in different orders, each checked after both reloads
+        - `LibraryFavorites.test.tsx`: Favorites' move leaves Next Up in an order Favorites' new order doesn't match
+        - `FilmPageEmptyStates.test.tsx`: with one pool film and an empty Next Up, ranking it never shows the empty
+          page while the reads refresh, in either order
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

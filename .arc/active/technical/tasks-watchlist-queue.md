@@ -1233,11 +1233,14 @@ iPhone.
           `card-layout` in Chromium (run `5e4ad401`); the fix check's own probes pass (focus `c63b18b0`, Arrange in
           Chromium `05520666`: the number 1 px inside the list once opening settles, 8 px past it before)
 
-- [ ] **6.6 The picker shows what the last read showed after a failed refresh — R30, R40**
+- [~] **6.6 The picker shows what the last read showed after a failed refresh — R30, R40**
 
     **Goal:** after a failed refresh, a picker row counts a film in the list when the film's own state says so, though
     the list's last read left it out, and "Add" disappears. The build for 6.5 stopped here: no signal the code holds
-    tells a save of the film since that read from older state. Waiting on the Owner.
+    tells a save of the film since that read from older state.
+
+    Not built: the Owner accepted it as a limit in the PRD's § 6 over adding that bookkeeping (11-30 8:23 pm CT). 6.5
+    keeps both lists' tests of a film added from the picker whose refresh fails.
 
 ## Implementation Notes
 

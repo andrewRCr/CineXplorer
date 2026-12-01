@@ -481,6 +481,9 @@ saved:
 - Two films moved within a moment of each other may be saved in either order.
 - A card shows this tab's own last save over a newer read, as now (`useUserMovieState`), so a refused move can leave
   it behind another tab's change.
+- After a later read of a list fails, the picker counts a film in that list whenever the film's own state says so,
+  though the list's last read left it out, as when another tab took it out after the search: its row says it is in
+  the list, with the list's message and Retry in place of "Add", and Retry shows what is saved.
 - A record save or an entry write whose answer is lost shows its failure, though it may have been saved. The lists can
   then stay as they were until the next read, and a card's marks until that film's next save in the tab or a reload,
   as now.
@@ -756,3 +759,8 @@ None.
   instead, as the shipped controls did before this work. The verification's independent pass found R22 silent on it,
   and R22 now states it (Owner). The fix check after it found criterion 8 still asking "Try again" of every failed
   restore: criterion 18 replaces it, carrying the exception. _ADR:_ `none`, it settles no design.
+- **2026-11-30, the picker after a failed read (§ 6):** the fix check after the verification's fixes found the picker
+  counting a film in a list after a failed read whenever the film's own state says so, though the list's last read
+  left it out (R40's "the list decides" holds only while the list can be read). Telling a save of the film since that
+  read from older state needs bookkeeping the code doesn't hold; the case needs another tab's change and a failed
+  read, and the row shows the message and Retry. It is an accepted limit (Owner). _ADR:_ `none`, tactical.

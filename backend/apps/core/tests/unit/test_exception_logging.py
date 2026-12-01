@@ -19,6 +19,7 @@ from urllib3.response import HTTPResponse
 
 from apps.authentication.services.authentication_service import AuthenticationService
 from apps.authentication.utils import get_jwt_settings
+from apps.core.exceptions import DomainError
 from apps.core.services.email_service import send_welcome_email
 
 PRIVATE_MARKER = "private-provider-value-7d2b@example.invalid"
@@ -51,11 +52,14 @@ def test_refresh_failure_preserves_response_without_logging_dependency_text() ->
     service = AuthenticationService(refresh_token_cls=FailingRefreshToken)
     request = RequestFactory().post("/api/auth/refresh")
     request.COOKIES[get_jwt_settings().refresh_token_name] = "test-refresh-value"
-    with TestCase().assertLogs("cinexplorer.auth", level="ERROR") as captured:
-        status, payload = service.hybrid_refresh_token(request, HttpResponse())
+    with (
+        TestCase().assertLogs("cinexplorer.auth", level="ERROR") as captured,
+        pytest.raises(DomainError) as raised,
+    ):
+        service.hybrid_refresh_token(request, HttpResponse())
 
-    assert status == 400
-    assert payload == {"error": "An error occurred during token refresh. Please try again."}
+    assert raised.value.status_code == 503
+    assert raised.value.detail == "Couldn't renew your session. Try again shortly."
     assert PRIVATE_MARKER not in " ".join(captured.output)
     assert "RuntimeError" in " ".join(captured.output)
     assert all(PRIVATE_MARKER not in repr(record.__dict__) for record in captured.records)

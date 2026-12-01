@@ -1566,18 +1566,51 @@ describe("user ownership changes", () => {
     },
   );
 
-  it.each([403, 500])(
-    "dismisses an existing save toast on rejected credentials and preserves server errors (%s)",
-    async (status) => {
-      const held = gate();
-      setAuthTokens(token());
-      server.use(
-        http.get(`${apiBaseUrl}/profile/`, async () => {
+  it("dismisses an existing save toast on rejected credentials", async () => {
+    const held = gate();
+    setAuthTokens(token());
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, async () => {
+        await held.wait;
+        return HttpResponse.json({}, { status: 403 });
+      }),
+    );
+    const view = await mountUserChange();
+    const running = await startHeldSave(view);
+    view.saved.release();
+    await waitFor(() => expect(running.state.status).toBe("success"));
+    await waitFor(() =>
+      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+    );
+    held.release();
+    await waitFor(() =>
+      expect(view.result.current.auth.status).toBe("anonymous"),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument(),
+    );
+    expect(view.result.current.state.user_on_watchlist).toBe(false);
+    expect(view.headers).toEqual([expect.stringContaining("Bearer "), null]);
+  });
+
+  it("keeps a save and its toast while a profile server error is retried", async () => {
+    const held = gate();
+    const retry = gate();
+    let reads = 0;
+    const stored = token();
+    setAuthTokens(stored);
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, async () => {
+        if (++reads === 1) {
           await held.wait;
-          return HttpResponse.json({}, { status });
-        }),
-      );
-      const view = await mountUserChange();
+          return HttpResponse.json({}, { status: 500 });
+        }
+        await retry.wait;
+        return HttpResponse.json(profile);
+      }),
+    );
+    const view = await mountUserChange();
+    try {
       const running = await startHeldSave(view);
       view.saved.release();
       await waitFor(() => expect(running.state.status).toBe("success"));
@@ -1586,21 +1619,27 @@ describe("user ownership changes", () => {
       );
       held.release();
       await waitFor(() =>
-        expect(view.result.current.auth.status).toBe("anonymous"),
+        expect(screen.getByText("Server error")).toBeVisible(),
       );
+      expect(view.result.current.auth.status).toBe("authenticated");
+      expect(localStorage.getItem("access_token")).toBe(stored);
+      expect(view.result.current.state.user_on_watchlist).toBe(true);
+      expect(screen.getByText("Added to watchlist")).toBeVisible();
+      expect(view.headers).toEqual([expect.stringContaining("Bearer ")]);
+      await waitFor(() => expect(reads).toBe(2), { timeout: 3500 });
+      retry.release();
       await waitFor(() =>
-        expect(
-          screen.queryByText("Added to watchlist"),
-        ).not.toBeInTheDocument(),
+        expect(view.result.current.auth.user).toEqual(profile),
       );
-      expect(view.result.current.state.user_on_watchlist).toBe(false);
-      expect(view.headers).toEqual([expect.stringContaining("Bearer "), null]);
-      if (status === 500)
-        await waitFor(() =>
-          expect(screen.getByText("Server error")).toBeVisible(),
-        );
-    },
-  );
+      expect(view.result.current.state.user_on_watchlist).toBe(true);
+      expect(screen.getByText("Added to watchlist")).toBeVisible();
+    } finally {
+      held.release();
+      retry.release();
+      view.saved.release();
+      view.unmount();
+    }
+  });
 });
 
 describe("settled sign-out reload", () => {

@@ -128,11 +128,15 @@ behavior. The refresh token's own 14-day validity and the access token's 5-minut
 
 The session query renews an expired stored access token through `refreshAccessToken` before reading the profile.
 `useAuth` also calls that shared renewal at its 60-second idle check. Password users remain signed in when renewal
-succeeds; a current session's failure clears stored tokens and lands an anonymous session. Provider sessions have no
-access token and never request a refresh. No timer renews a token ahead of its expiry. Before the first session read
-lands, a current stored token and sign-in flag give an immediate authenticated status; otherwise the status is
-resolving ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect renews a credential;
-profile and provider-session data are read by the query.
+succeeds. Only a refusal ends a current session: the refresh endpoint answers `400` for a missing, invalid or expired
+token or one whose user no longer exists, and `401` for a revoked one. A refusal clears stored tokens and lands an
+anonymous session. Any other failure (a `5xx`, a `429` or a network error) keeps the stored token: the idle check tries
+again a minute later, and the session read retries (below). When a refresh fails unexpectedly, such as a database
+error while checking revocation, the endpoint answers `503` with a fixed message, sets no cookie and logs only the
+error's type. Provider sessions have no access token and never request a refresh. No timer renews a token ahead of its
+expiry. Before the first session read lands, a current stored token and sign-in flag give an immediate authenticated
+status; otherwise the status is resolving ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle
+effect renews a credential; profile and provider-session data are read by the query.
 
 The API client's request interceptor also waits for renewal when the stored access token is expired, before
 attaching its Bearer header. This avoids an initial `401` when expiry can be determined locally. A request uses
@@ -159,17 +163,18 @@ Otherwise the function sends `POST /api/auth/refresh` with credentials and CSRF,
 refresh cookie. A valid response replaces the access token in the original browser storage; a session-storage
 sign-in stays in session storage. Without Web Locks, the pending promise still coordinates callers in one tab.
 
-Only this function posts a refresh. On current-session renewal failure, the interceptors clear the credentials.
-They reload the current legal URL to read the session afresh and discard the old account's cached data. On other
-routes they redirect to sign-in with `session_expired=true` and the safe current path, query and fragment in
-`next`, using `loginPathFor`. Sign-in pages are excluded from the return path. The session read and idle check land
-anonymous and run the change-of-user step described below. A failed retry of the original API request does not
-invalidate a successful refresh.
+Only this function posts a refresh. When the refresh endpoint refuses a current session's renewal (`400` or `401`),
+the interceptors clear the credentials. They reload the current legal URL to read the session afresh and discard the
+old account's cached data. On other routes they redirect to sign-in with `session_expired=true` and the safe current
+path, query and fragment in `next`, using `loginPathFor`. Sign-in pages are excluded from the return path. Any other
+renewal failure keeps the credentials, and the original request fails with it. On a refusal, the session read and idle
+check land anonymous and run the change-of-user step described below. A failed retry of the original API request does
+not invalidate a successful refresh.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;
 they never wait for discovery, since fallback itself uses the API client. During owned resolution, renewal failure
-rejects its API caller without clearing credentials or redirecting. Failure effects require the current auth version,
+rejects its API caller without clearing credentials or redirecting. Refusal effects require the current auth version,
 live stored password access credentials (expired tokens count), no resolution owner and an uncancelled originating
 request. The idle handler also checks its original user-change count before and after awaiting query cancellation.
 Anonymous fallback clears both stores before releasing ownership, so later subscribers to the same rejection cannot
@@ -481,11 +486,15 @@ supersede that ownership through authentication invalidation. Background failure
 credential/version/cancellation rule in Token Refresh Flow above.
 
 `useAuth` reads the shared `['session']` query built by `lib/queries.ts`. It holds a profile or `null`, never goes
-stale, does not retry, and does not refetch on mount, focus or reconnect. Its first read receives the initial route's
-provider-return context. On a provider return it asks allauth first and invalidates prior authentication work before
-clearing stored password tokens if it finds the provider's user. Otherwise it renews an expired stored token and
-reads the password profile, or asks allauth when no token exists. A failed password read clears stored tokens
-and ends that read. Cancellation or an obsolete authentication-session version cannot land or clear credentials.
+stale, and does not refetch on mount, focus or reconnect. Its first read receives the initial route's provider-return
+context. On a provider return it asks allauth first and invalidates prior authentication work before clearing stored
+password tokens if it finds the provider's user. Otherwise it renews an expired stored token and reads the password
+profile, or asks allauth when no token exists. A refusal clears stored tokens and ends that read: the refresh
+endpoint's `400` or `401`, or the profile read's `401` or `403`. Any other failure of a password read keeps the stored
+token and retries with the query client's backoff (1 s, doubling to at most 30 s between tries), pausing while the
+browser is offline. The status meanwhile stays `resolving`, or `authenticated` with a current stored token and sign-in
+flag. A provider-return read does not retry. Cancellation or an obsolete authentication-session version cannot land or
+clear credentials.
 
 The status derives from the query: a profile is `authenticated`, `null` is `anonymous`. While the first read is
 pending, it is `authenticated` only with a current stored token and sign-in flag, and `resolving` otherwise.
@@ -509,15 +518,19 @@ at that URL. Email verification also shows errors there.
 Session writers cancel any in-flight session read before replacing it:
 
 - Password sign-in invalidates prior renewal, clears both storages and stores the token in local storage for
-  remember-me or session storage otherwise. It immediately retires old saves, then reads the session afresh and
-  resolves after that result lands. Other queries reset after the read, including when it rejects the new token.
+  remember-me or session storage otherwise. It immediately retires old saves, then reads the session afresh once,
+  without retrying or waiting for the browser to report a connection, and resolves after that result. It succeeds
+  only when the read finds the user's profile. For the current attempt, a refused read has already cleared the new
+  token, and any other failure clears it too and writes `null` over any profile an earlier read cached; either way the
+  sign-in fails with the form's general error and the visitor stays signed out. Other queries reset after the current
+  attempt's read whatever its result, so nothing read with the new token outlives a failed sign-in.
 - Sign-out invalidates renewal, clears tokens, writes `null`, runs the change-of-user step and navigates to Login
   immediately. It sends the password logout request or allauth's CSRF-protected session DELETE. After success or
   failure it reloads the current legal URL if one is open or loads `/login?signed_out=true` for other routes.
   A fresh load drops data fetched with a provider cookie while the request was pending.
   A newer password sign-in's token survives that reload. `Login` shows the signed-out notice and clears the
   parameter when the fresh session reads `anonymous` and the browser still shows the Login URL that owns the notice.
-- Failed idle renewal writes `null` and runs the change-of-user step only while its original authentication version
+- Refused idle renewal writes `null` and runs the change-of-user step only while its original authentication version
   and user ownership remain current, checked before and after canceling the session read. An older renewal cannot
   clear a provider session that landed while it was pending.
 

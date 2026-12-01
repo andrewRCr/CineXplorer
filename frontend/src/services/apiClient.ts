@@ -57,6 +57,8 @@ const apiClient = axios.create({
     withCredentials: true,
 });
 
+const refreshUrl = `${BASE_URL}/auth/refresh`;
+
 let pendingRefresh: Promise<string> | null = null;
 let refreshController: AbortController | null = null;
 let authSessionVersion = 0;
@@ -99,6 +101,20 @@ export function invalidateAuthSession(): void {
     pendingRefresh = null;
 }
 
+export function isRenewalRefusal(error: unknown): boolean {
+    const status = axios.isAxiosError(error)
+        ? error.response?.status
+        : undefined;
+    return status === 400 || status === 401;
+}
+
+export function isRenewalResponse(error: unknown): boolean {
+    // The interceptor rebinds error.config to its caller; response.config still names the renewal.
+    return (
+        axios.isAxiosError(error) && error.response?.config.url === refreshUrl
+    );
+}
+
 /** Renew a password session once per tab, serializing rotating cookies across tabs. */
 export function refreshAccessToken(): Promise<string> {
     if (pendingRefresh) return pendingRefresh;
@@ -138,7 +154,7 @@ export function refreshAccessToken(): Promise<string> {
         await ensureCsrfTokenCookie(BASE_URL);
         assertCurrentSession();
         const response = await axios.post<unknown>(
-            `${BASE_URL}/auth/refresh`,
+            refreshUrl,
             {},
             {
                 withCredentials: true,
@@ -215,7 +231,10 @@ async function refreshRequestToken(
                   error.response,
               )
             : error;
-        if (!canHandlePasswordFailure(sessionVersion, request.signal))
+        if (
+            !isRenewalRefusal(error) ||
+            !canHandlePasswordFailure(sessionVersion, request.signal)
+        )
             throw failure;
         clearAuthTokens();
         if (isLegalDocumentPath(window.location.pathname)) {

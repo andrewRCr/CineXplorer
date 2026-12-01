@@ -20,10 +20,10 @@ function startTime(pid) {
 
 const BOOT = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim().replaceAll("-", "").slice(0, 12);
 const NAMESPACE = /\[(\d+)\]/.exec(readlinkSync("/proc/self/ns/pid"))[1];
-// This test process stands in for a run that is still going.
+// this test process stands in for a run that is still going
 const LIVE = `${BOOT}:${NAMESPACE}:${process.pid}:${startTime(process.pid)}`;
 const DEAD = `${BOOT}:${NAMESPACE}:999999999:1`;
-// Owners this process can't check count as live; owners from an earlier boot have ended.
+// owners this process can't check count as live; owners from an earlier boot have ended
 const OTHER_NAMESPACE = `${BOOT}:1:999999999:1`;
 const OTHER_BOOT = `000000000000:${NAMESPACE}:${process.pid}:${startTime(process.pid)}`;
 const NOISE = "Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.";
@@ -34,7 +34,7 @@ function write(root, path, contents) {
     writeFileSync(target, contents);
 }
 
-// Stand-ins for docker, openssl, curl and npm record each call, with the Compose env file's contents, and answer
+// stand-ins for docker, openssl, curl and npm record each call, with the Compose env file's contents, and answer
 // from CX_* settings. docker remembers the last Compose project so its image list can name it, and with
 // CX_NOISE writes a podman-style notice to stderr on every call.
 const STUB = `#!${process.execPath}
@@ -201,7 +201,7 @@ if (command === 'docker' && args.includes('exec') && args.includes('pytest')) {
 if (command === 'npm' && args.includes('test:e2e')) process.exit(Number(process.env.CX_E2E_EXIT ?? 0));
 `;
 
-// Each browser type records its launch in the call log, so a test can tell which browser was checked.
+// each browser type records its launch in the call log, so a test can tell which browser was checked
 const PLAYWRIGHT = `import { appendFileSync } from "node:fs";
 const browserType = (name) => ({
     async launch() {
@@ -241,7 +241,7 @@ function fixture(t) {
     write(root, "frontend/node_modules/.bin/playwright", STUB);
     spawnSync("chmod", ["755", join(root, "frontend/node_modules/.bin/playwright")]);
     const log = join(parent, "calls.jsonl");
-    // The folder every run shares, moved out of /tmp so tests never touch real runs' claims
+    // the folder every run shares, moved out of /tmp so tests never touch real runs' claims
     const shared = join(parent, "shared");
     const claims = join(shared, "claims");
     const runs = join(shared, "runs");
@@ -385,7 +385,7 @@ test("takes a port no live run holds and clears claims whose run is gone", (t) =
     assert.deepEqual(readdirSync(f.claims).sort(), [live, elsewhere]);
 });
 
-// A directory another account owns: root's, unless the tests run as root
+// a directory another account owns: root's, unless the tests run as root
 function othersFolder(t) {
     if (statSync("/").uid !== process.getuid()) return ["/"];
     t.diagnostic("no directory another account owns, so that case is skipped");
@@ -443,7 +443,7 @@ test("keeps the shared folder private, closing one left open", (t) => {
 
 test("keeps the shared folder under /tmp for the account, with XDG_RUNTIME_DIR set elsewhere or unset", (t) => {
     const f = fixture(t);
-    // The real folder every run on this machine uses. The test works there only on a project of its own that no run can
+    // the real folder every run on this machine uses. the test works there only on a project of its own that no run can
     // have (ports start at 8500), and afterward removes only that project's folder: the shared folder stays, as after
     // any run, since a real run may be using it.
     const runs = join("/tmp", `cinexplorer-stack-check-${process.getuid()}`, "runs");
@@ -541,14 +541,14 @@ test("says what it couldn't remove, and still returns the check's status", (t) =
     assert.deepEqual(readdirSync(f.runs), []);
 });
 
-// A build's working container: buildah's record of its build arguments, under podman's graph root
+// a build's working container: buildah's record of its build arguments, under podman's graph root
 function buildContainer(f, name, args, { record = JSON.stringify({ Args: args }) } = {}) {
     const id = name.repeat(64 / name.length);
     write(f.storage, `overlay-containers/${id}/userdata/buildah.json`, record);
     return { id };
 }
 
-// Read from the process table, where a process killed but not yet collected by its parent counts as ended
+// read from the process table, where a process killed but not yet collected by its parent counts as ended
 function running(pid) {
     try {
         const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
@@ -564,7 +564,7 @@ function startDetached(t, command, args) {
         try {
             process.kill(-child.pid, "SIGKILL");
         } catch {
-            // Ended already
+            // ended already
         }
     });
     return child.pid;
@@ -574,7 +574,7 @@ function removedBuilds(f) {
     return f.calls().filter((call) => call.command === "docker" && call.args[0] === "rm").map((call) => call.args.slice(3));
 }
 
-// Unique to this test run, since a teardown signals processes that name its project
+// unique to this test run, since a teardown signals processes that name its project
 const RUN = `cinexplorer-run-8500-${randomBytes(3).toString("hex")}`;
 const FAIL_IMAGE_LIST = { CX_FAIL: `label=cinexplorer.stack-check.project=${RUN}` };
 const IMAGE_LIST_PROBLEM = `stack-check: couldn't remove all of ${RUN}: images: stub command failed: ${FAIL_IMAGE_LIST.CX_FAIL}`;
@@ -636,13 +636,13 @@ test("the next check leaves a run with a live owner alone", (t) => {
 test("removes only its run's build containers", (t) => {
     const f = fixture(t);
     const building = buildContainer(f, "a", { STACK_CHECK_PROJECT: RUN, STACK_CHECK_OWNER: DEAD, USER_UID: "1000" });
-    // An earlier stage of the same build
+    // an earlier stage of the same build
     const stage = buildContainer(f, "b", { STACK_CHECK_PROJECT: RUN, STACK_CHECK_OWNER: DEAD });
-    // The same project under a live owner isn't this run's
+    // the same project under a live owner isn't this run's
     const borrowed = buildContainer(f, "c", { STACK_CHECK_PROJECT: RUN, STACK_CHECK_OWNER: LIVE });
     const theirs = buildContainer(f, "d", { STACK_CHECK_PROJECT: "cinexplorer-run-8501-0f0f0f", STACK_CHECK_OWNER: DEAD });
     const unnamed = buildContainer(f, "e", { USER_UID: "1000" });
-    // A non-build container has a folder but no record. A container removed after listing has neither.
+    // a non-build container has a folder but no record. a container removed after listing has neither.
     const nonBuild = "f".repeat(64);
     mkdirSync(join(f.storage, "overlay-containers", nonBuild));
     const ids = [building, stage, borrowed, theirs, unnamed].map(({ id }) => id).concat(nonBuild, "0".repeat(64));
@@ -704,7 +704,7 @@ test("says which build records it couldn't read, and still removes the run's", (
 test("never reads podman's own containers as builds", (t) => {
     const f = fixture(t);
     const building = buildContainer(f, "a", { STACK_CHECK_PROJECT: RUN, STACK_CHECK_OWNER: DEAD });
-    // A symlink loop makes the folder unreadable even when the tests run as root.
+    // a symlink loop makes the folder unreadable even when the tests run as root
     const unreadable = (id) => {
         mkdirSync(join(f.storage, "overlay-containers", id));
         symlinkSync("userdata", join(f.storage, "overlay-containers", id, "userdata"));
@@ -749,7 +749,7 @@ test("finds a transient store's build records under the graph root", (t) => {
 
 test("says when podman's storage isn't on this machine", (t) => {
     const f = fixture(t);
-    // The store's containers directory exists, but the containers listed by podman are elsewhere.
+    // the store's containers directory exists, but the containers listed by podman are elsewhere
     const missing = "a".repeat(64);
     const result = f.invoke(["--tear-down", RUN], { CX_ENGINE: "podman", CX_BUILD_IDS: missing });
     assert.equal(lastLine(result.stdout), `stack-check: couldn't remove all of ${RUN}: ` +
@@ -773,7 +773,7 @@ test("a container gone by the next listing gives no storage warning", (t) => {
 test("keeps a build record warning when its container is gone by the next listing", (t) => {
     const f = fixture(t);
     const unreadable = "a".repeat(64);
-    // A symlink loop makes the folder unreadable even when the tests run as root.
+    // a symlink loop makes the folder unreadable even when the tests run as root
     symlinkSync(unreadable, join(f.storage, "overlay-containers", unreadable));
     const result = f.invoke(["--tear-down", RUN], {
         CX_ENGINE: "podman", CX_BUILD_IDS: unreadable, CX_BUILD_IDS_GONE: unreadable,
@@ -806,14 +806,14 @@ test("a cancel during a podman build ends the Compose process under podman's com
     });
     run.kill("SIGTERM");
     await new Promise((resolve) => run.once("exit", resolve));
-    // The teardown's last step removes the run's folder
+    // the teardown's last step removes the run's folder
     await until(() => !running(provider) && f.buildsLeft().removed.includes("c".repeat(64)) && readdirSync(f.runs).length === 0);
 });
 
 test("a teardown ends the run's Compose processes that outlived it, and no one else's", async (t) => {
     const f = fixture(t);
     const other = "cinexplorer-run-8501-0f0f0f";
-    // The shell keeps its sleep as a child, so the process keeps the stand-in's arguments.
+    // the shell keeps its sleep as a child, so the process keeps the stand-in's arguments
     const start = (...args) => startDetached(t, "bash", ["-c", "sleep 600; :", ...args]);
     const composers = [start("docker-compose", "-p", RUN, "up"), start("docker-compose", "--project-name", RUN, "up"),
         start("docker-compose", `--project-name=${RUN}`, "up"), start("docker", "compose", "-p", RUN, "up"),
@@ -853,7 +853,7 @@ test("podman teardown waits for Compose before listing builds again and clears t
     const late = buildContainer(f, "b", { STACK_CHECK_PROJECT: RUN, STACK_CHECK_OWNER: DEAD });
     const ready = join(f.stateDir, "compose-ready");
     const lateReady = join(f.stateDir, "late-build-ready");
-    // Ignore the first signal. After the second, finish the last build step before exiting.
+    // ignore the first signal. after the second, finish the last build step before exiting.
     const composer = startDetached(t, "bash", ["-c",
         "trap 'if (( ++signals == 2 )); then sleep 1; touch \"$5\"; exit; fi' TERM; " +
         "touch \"$4\"; while :; do sleep 0.1; done", "docker-compose", "-p", RUN, "up", ready, lateReady]);
@@ -945,7 +945,7 @@ test("tears the stack down in the background when cancelled", async (t) => {
     assert.equal(code, 143);
     assert.ok(Date.now() - sent < 2000, `exit took ${Date.now() - sent} ms`);
     assert.deepEqual(readdirSync(f.claims), []);
-    // The run's own processes stop with it.
+    // the run's own processes stop with it
     const pytest = Number(readFileSync(join(f.stateDir, "pytest.pid"), "utf8"));
     await until(() => {
         try {
@@ -969,7 +969,7 @@ test("a failed background teardown leaves the cancelled run for the next check t
     const owner = readFileSync(ownerFile, "utf8");
     child.kill("SIGTERM");
     assert.equal(await exited, 143);
-    // The detached teardown has no output. Wait for the parent of the failing command to exit.
+    // the detached teardown has no output. wait for the parent of the failing command to exit.
     await until(() => {
         const removal = f.calls().find(({ args }) => args[0] === "container" && args[1] === "rm");
         return removal && !running(removal.ppid);
@@ -1052,7 +1052,7 @@ test("runs the end-to-end specs against the stack's own port", (t) => {
     const specs = calls.find((call) => call.command === "npm");
     assert.deepEqual(specs.args, ["run", "test:e2e", "--", "back-to-results.spec.ts"]);
     assert.equal(specs.cwd, join(f.root, "frontend"));
-    // Specs that reach into the stack themselves find it through Compose's own settings.
+    // specs that reach into the stack themselves find it through Compose's own settings
     assert.deepEqual(specs.env, {
         COMPOSE_ENV_FILES: up.args[up.args.indexOf("--env-file") + 1],
         COMPOSE_FILE: "infrastructure/docker-compose.yml:infrastructure/docker-compose.worktree.yml:infrastructure/docker-compose.run.yml",
@@ -1077,7 +1077,7 @@ test("fails when the stack doesn't start, showing why, and still removes it", (t
     assert.match(lastLine(result.stdout), /^stack-check: peak memory /);
 });
 
-// What the backend prints when podman's name service has stopped answering inside the stack
+// what the backend prints when podman's name service has stopped answering inside the stack
 const NAMES_LOST = "django.db.utils.OperationalError: failed to resolve host 'dev-db': [Errno -3] Try again";
 
 function portOf(project) {
@@ -1097,7 +1097,7 @@ test("starts over once in a fresh stack on the same port when the stack loses it
     assert.match(ups[1].envFile, new RegExp(`^COMPOSE_PROJECT_NAME=${second}$`, "m"));
     assert.match(result.stdout, new RegExp(`^stack-check: ${first} lost its containers' names \\(failed to resolve host 'dev-db'\\); starting over in a fresh stack once it's removed$`, "m"));
     assert.match(result.stdout, new RegExp(`^stack-check: e2e in ${second} `, "m"));
-    // The first stack is gone before the second starts.
+    // the first stack is gone before the second starts
     assert.deepEqual(removals(calls.slice(0, calls.indexOf(ups[1]))), [first, first, first]);
     const steps = compose(calls, "exec").map((call) => [projectOf(call), call.args[call.args.indexOf("manage.py") + 1]]);
     assert.deepEqual(steps, [[first, "migrate"], [second, "migrate"], [second, "seed_dev_data"]]);
@@ -1180,7 +1180,7 @@ test("doesn't start over when the stack that lost its names can't be fully remov
     assert.ok(result.stderr.includes(NAMES_LOST));
     assert.match(result.stderr, /^stack-check: the stack didn't start$/m);
     assert.equal(f.calls().filter((call) => call.command === "npm").length, 0);
-    // The final teardown tries the same stack again.
+    // the final teardown tries the same stack again
     assert.deepEqual(removals(f.calls()), Array(6).fill(project));
     const containerRemovals = f.calls().filter(({ args }) => args[0] === "container" && args[1] === "rm").map(({ args }) => args.join(" "));
     assert.deepEqual(containerRemovals, ["container rm -f c1", "container rm -f c1"]);
@@ -1189,7 +1189,7 @@ test("doesn't start over when the stack that lost its names can't be fully remov
 
 test("a cancel after the stack that lost its names couldn't be removed leaves the run for the next check to retry", async (t) => {
     const f = fixture(t);
-    // The second container stop is the final teardown's: cancel while it waits.
+    // the second container stop is the final teardown's: cancel while it waits
     const child = f.launch(["backend"], {
         CX_SETUP_ERROR_AT: "up", CX_SETUP_ERROR: NAMES_LOST, CX_PROJECT_CONTAINERS: "c1", CX_FAIL: "rm",
         CX_HOLD_AT: "stop", CX_HOLD_CALL: "2",
@@ -1202,7 +1202,7 @@ test("a cancel after the stack that lost its names couldn't be removed leaves th
     const project = projectOf(ups[0]);
     child.kill("SIGTERM");
     assert.equal(await exited, 143);
-    // The detached teardown has no output. Wait for the parent of its failing command to exit.
+    // the detached teardown has no output. wait for the parent of its failing command to exit.
     await until(() => {
         const removal = f.calls().find(({ args, ppid }) => args[0] === "container" && args[1] === "rm" && ppid !== child.pid);
         return removal && !running(removal.ppid);

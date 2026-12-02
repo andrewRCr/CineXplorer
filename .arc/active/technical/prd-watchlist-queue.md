@@ -334,9 +334,10 @@ machine, with 20 films in the pool, about as many cards as the grid draws at 128
 Next Up's answer until the row is drawn with its films in view whole, and holds the pool's grid, which waits for the
 list and draws with it; Arrange's runs from its button's press until it is drawn the same way. Each figure is the
 median of five runs, each in a fresh browser context, on a desktop-wsl that runs nothing else meanwhile. It is slow if
-the row's first draw takes over 1,000 ms, Arrange's over 450 ms, a move until its next frame over 200 ms, or a drag's
-frames over 50 ms at the 95th percentile. The first draws' limits guard against the pages getting slower: the Owner set
-them from measurements, with room for their spread. The moves' and drags' were fixed before anything was measured.
+the row's first draw takes over 1,100 ms, Arrange's over 450 ms, a move until its next frame over 200 ms in the row or
+225 ms in Arrange, or a drag's frames over 50 ms at the 95th percentile. The first draws' limits and Arrange's move's
+guard against the pages getting slower: the Owner set them from measurements, with room for their spread. The row's
+move's and the drags' were fixed before anything was measured.
 Films out of view show only their poster: a card in the row keeps its poster's link, so its place in the tab order; an
 Arrange row, whose poster has no link, keeps its poster, title and number. Either gets its other controls back when any
 part of it comes into view, or when it takes focus. Render work that changes no behavior keeps films out of view from
@@ -784,3 +785,10 @@ None.
   scroll after Enter stopped short of the moved film where Chromium's didn't, and no check ran in Firefox: R51's test
   now runs once in Firefox too, and criterion 19 replaces 16. The Library's picker said on every film not yet watched
   that adding it marks it watched: one line above the films says it now (Owner). _ADR:_ `none`, tactical.
+- **2026-12-02, Arrange's move and the row's first draw (R38):** measured on desktop-wsl after the check by hand's
+  fixes (`253c5741`), Arrange's move read 203 ms (193 to 208 over five runs), over its 200 ms limit, and every other
+  figure was within. Against the build before those fixes, back to back, Arrange's move read 207 and 215 ms, 8 ms apart,
+  within the 10 ms set before the runs, so the 203 is spread between sets, not the fixes' cost; since its reveal was
+  deferred, Arrange's move has read 185 to 215 ms across sets. The row's first draw read 986 ms in the count and 1,068
+  in the back-to-back run three minutes before. The Owner set Arrange's move's limit at 225 ms and the row's first
+  draw's at 1,100, as guards against regressions with room for their spread (Owner). _ADR:_ `none`, tactical.

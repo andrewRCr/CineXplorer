@@ -1,16 +1,16 @@
-# Dependencies
+# dependencies
 **/node_modules/
 
-# Build outputs
+# build outputs
 dist/
 dist-ssr/
 build/
 
-# Environment files
+# environment files
 .env
 .env.*
 
-# Logs
+# logs
 logs/
 *.log
 npm-debug.log*
@@ -19,13 +19,13 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Runtime data
+# runtime data
 pids/
 *.pid
 *.seed
 *.pid.lock
 
-# Coverage directory used by tools like istanbul
+# coverage directory used by tools like istanbul
 coverage/
 *.lcov
 
@@ -35,7 +35,7 @@ coverage/
 # ESLint cache
 .eslintcache
 
-# Optional npm cache directory
+# optional npm cache directory
 .npm
 
 # TypeScript cache
@@ -44,7 +44,7 @@ coverage/
 # Vite cache
 .vite/
 
-# Editor directories and files
+# editor directories and files
 .vscode/
 .idea/
 *.swp
@@ -60,6 +60,6 @@ coverage/
 .git/
 .gitignore
 
-# Test results
+# test results
 test-results/
 playwright-report/

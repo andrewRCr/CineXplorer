@@ -1,4 +1,4 @@
-"""Store write-once changes alongside their owning movie record."""
+"""store write-once changes alongside their owning movie record"""
 
 import django.db.models.deletion
 from django.db import migrations, models

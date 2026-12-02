@@ -1,8 +1,8 @@
-"""Tests that API errors reach the client as JSON with a `detail` and an optional `code`.
+"""tests that API errors reach the client as JSON with a `detail` and an optional `code`.
 
-The domain-error and unhandled-error cases run on a separate API with the same handlers
+the domain-error and unhandled-error cases run on a separate API with the same handlers
 registered and a route that raises each error, since no project route fails that way on
-request. The validation and body-limit cases run on real routes.
+request. the validation and body-limit cases run on real routes.
 """
 
 from __future__ import annotations
@@ -67,9 +67,8 @@ client = TestClient(errors_api)
 
 
 def get(path: str) -> NinjaResponse:
-    """GET a path on the test API."""
-    # Ninja's test client leaves its `data` parameter's types unknown.
-    return client.get(path)  # pyright: ignore[reportUnknownMemberType]
+    """GET a path on the test API"""
+    return client.get(path)
 
 
 @pytest.mark.parametrize(

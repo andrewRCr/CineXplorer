@@ -1,17 +1,17 @@
-"""Error response format tests for authentication endpoints.
+"""error response format tests for authentication endpoints.
 
-Tests authentication error responses and CSRF refusals:
-- All errors use {"error": "message"} format for user-facing errors
+tests authentication error responses and CSRF refusals:
+- all errors use {"error": "message"} format for user-facing errors
 - DEBUG=True adds {"detail": "..."} field for technical details
 - DEBUG=False excludes {"detail": "..."} field (production mode)
 - CSRF refusals use a fixed {"detail": "message"} body in every mode
 
-These tests validate error responses across various HTTP status codes:
+these tests validate error responses across various HTTP status codes:
 - 401 Unauthorized (invalid credentials)
 - 403 Forbidden (email not verified)
 - 409 Conflict (username/email exists)
 - 429 Too Many Requests (rate limit exceeded)
-- 400 Bad Request (invalid token)
+- 400 Bad Request (invalid token).
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 
 # ============================================================================
-# 401 Unauthorized Error Format Tests
+# 401 Unauthorized error format tests
 # ============================================================================
 
 
@@ -42,7 +42,7 @@ def test_401_invalid_credentials_uses_error_format(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test that 401 responses for invalid credentials use {"error": "message"} format."""
+    """test that 401 responses for invalid credentials use {"error": "message"} format"""
     login_data = {
         "login": verified_user.username,
         "password": "wrongpassword",
@@ -57,14 +57,14 @@ def test_401_invalid_credentials_uses_error_format(
     assert response.status_code == HTTPStatus.UNAUTHORIZED
     data = response.json()
 
-    # Verify standardized error format
+    # verify standardized error format
     assert "error" in data, "Response should contain 'error' field"
     assert isinstance(data["error"], str), "'error' field should be a string"
     assert "authenticate" in data["error"].lower() or "credentials" in data["error"].lower()
 
 
 # ============================================================================
-# 403 Forbidden Error Format Tests
+# 403 Forbidden error format tests
 # ============================================================================
 
 
@@ -73,7 +73,7 @@ def test_403_email_not_verified_uses_error_format(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Test that 403 responses for unverified email use {"error": "message"} format."""
+    """test that 403 responses for unverified email use {"error": "message"} format"""
     login_data = {
         "login": unverified_user.username,
         "password": "testpass123",
@@ -88,19 +88,19 @@ def test_403_email_not_verified_uses_error_format(
     assert response.status_code == HTTPStatus.FORBIDDEN
     data = response.json()
 
-    # Verify standardized error format
+    # verify standardized error format
     assert "error" in data, "Response should contain 'error' field"
     assert isinstance(data["error"], str), "'error' field should be a string"
     assert "verify" in data["error"].lower() or "email" in data["error"].lower()
 
-    # Verify masked email is included for resend functionality
+    # verify masked email is included for resend functionality
     assert "email" in data, "Response should contain 'email' field"
     assert "***@" in data["email"], "Email should be masked"
     assert data["email"].endswith(unverified_user.email.split("@")[1])
 
 
 # ============================================================================
-# 409 Conflict Error Format Tests
+# 409 Conflict error format tests
 # ============================================================================
 
 
@@ -109,9 +109,9 @@ def test_409_username_exists_uses_error_format(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test that 409 responses for existing username use {"error": "message"} format."""
+    """test that 409 responses for existing username use {"error": "message"} format"""
     register_data = {
-        "username": verified_user.username,  # Existing username
+        "username": verified_user.username,  # existing username
         "email": "newemail@example.com",
         "password": "TestPass123!",
     }
@@ -125,22 +125,22 @@ def test_409_username_exists_uses_error_format(
     assert response.status_code == HTTPStatus.CONFLICT
     data = response.json()
 
-    # Verify standardized error format
+    # verify standardized error format
     assert "error" in data, "Response should contain 'error' field"
     assert isinstance(data["error"], str), "'error' field should be a string"
     assert "username" in data["error"].lower() or "exists" in data["error"].lower()
 
 
 # ============================================================================
-# 429 Rate Limit Error Format Tests
+# 429 rate limit error format tests
 # ============================================================================
 
 
 @pytest.mark.enable_throttling
 @pytest.mark.django_db
 @override_settings(
-    TESTING=False,  # Required: TestAware throttles bypass when TESTING=True
-    ZEPTOMAIL_API_KEY="",  # Prevent real email sending (triggers dev_mode in adapters)
+    TESTING=False,  # required: TestAware throttles bypass when TESTING=True
+    ZEPTOMAIL_API_KEY="",  # prevent real email sending (triggers dev_mode in adapters)
 )
 def test_429_rate_limit_uses_error_format(
     api_client: Client,
@@ -148,18 +148,18 @@ def test_429_rate_limit_uses_error_format(
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 429 responses for rate limit exceeded use error format.
+    """test that 429 responses for rate limit exceeded use error format.
 
-    Note: Django Ninja's built-in throttle returns {"detail": "..."} format,
-    which differs from our custom {"error": "..."} format. This is acceptable
-    as it's a framework response, not our code. We document this exception.
+    note: Django Ninja's built-in throttle returns {"detail": "..."} format,
+    which differs from our custom {"error": "..."} format. this is acceptable
+    as it's a framework response, not our code. we document this exception.
     """
     login_data = {
         "login": verified_user.username,
         "password": "testpass123",
     }
 
-    # Make 5 successful attempts to hit rate limit
+    # make 5 successful attempts to hit rate limit
     for _ in range(5):
         response = api_client.post(
             "/api/token/",
@@ -179,14 +179,14 @@ def test_429_rate_limit_uses_error_format(
     data = response.json()
 
     # Django Ninja throttle uses {"detail": "..."} format
-    # This is framework behavior, documented as exception to our standard
+    # this is framework behavior, documented as exception to our standard
     assert "detail" in data, "Django Ninja throttle response should contain 'detail' field"
     assert isinstance(data["detail"], str), "'detail' field should be a string"
     assert "too many" in data["detail"].lower() or "request" in data["detail"].lower()
 
 
 # ============================================================================
-# 400 Bad Request Error Format Tests
+# 400 Bad Request error format tests
 # ============================================================================
 
 
@@ -194,11 +194,11 @@ def test_429_rate_limit_uses_error_format(
 def test_400_invalid_token_uses_error_format(
     api_client: Client,
 ) -> None:
-    """Test that 400 responses for invalid token use {"error": "message"} format."""
-    # Set an invalid refresh token cookie
+    """test that 400 responses for invalid token use {"error": "message"} format"""
+    # set an invalid refresh token cookie
     api_client.cookies["refresh_token"] = "invalid_token_value"
 
-    # Get CSRF token for refresh endpoint
+    # get CSRF token for refresh endpoint
     csrf_token = get_csrf_token(api_client)
 
     response = api_client.post(
@@ -210,14 +210,14 @@ def test_400_invalid_token_uses_error_format(
     assert response.status_code == HTTPStatus.BAD_REQUEST
     data = response.json()
 
-    # Verify standardized error format
+    # verify standardized error format
     assert "error" in data, "Response should contain 'error' field"
     assert isinstance(data["error"], str), "'error' field should be a string"
     assert "token" in data["error"].lower() or "invalid" in data["error"].lower()
 
 
 # ============================================================================
-# DEBUG Mode Detail Field Tests
+# DEBUG mode detail field tests
 # ============================================================================
 
 
@@ -227,8 +227,8 @@ def test_debug_true_includes_detail_field_for_blacklisted_token(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test that DEBUG=True includes {"detail": "..."} field for technical details."""
-    # Login to get tokens
+    """test that DEBUG=True includes {"detail": "..."} field for technical details"""
+    # login to get tokens
     login_data = {
         "login": verified_user.username,
         "password": "testpass123",
@@ -240,10 +240,10 @@ def test_debug_true_includes_detail_field_for_blacklisted_token(
     )
     assert login_response.status_code == HTTPStatus.OK
 
-    # Get CSRF token
+    # get CSRF token
     csrf_token = get_csrf_token(api_client)
 
-    # First refresh succeeds and blacklists the old token
+    # first refresh succeeds and blacklists the old token
     first_refresh = api_client.post(
         "/api/auth/refresh",
         content_type="application/json",
@@ -251,13 +251,13 @@ def test_debug_true_includes_detail_field_for_blacklisted_token(
     )
     assert first_refresh.status_code == HTTPStatus.OK
 
-    # Get the old refresh token that was just blacklisted
-    # (The original token is now blacklisted after successful rotation)
-    # We need to manually set it back to test blacklist error
+    # get the old refresh token that was just blacklisted
+    # (the original token is now blacklisted after successful rotation)
+    # we need to manually set it back to test blacklist error
     old_token = login_response.cookies["refresh_token"].value
     api_client.cookies["refresh_token"] = old_token
 
-    # Second refresh with blacklisted token should return 401 with detail
+    # second refresh with blacklisted token should return 401 with detail
     second_refresh = api_client.post(
         "/api/auth/refresh",
         content_type="application/json",
@@ -267,7 +267,7 @@ def test_debug_true_includes_detail_field_for_blacklisted_token(
     assert second_refresh.status_code == HTTPStatus.UNAUTHORIZED
     data = second_refresh.json()
 
-    # Verify both error and detail fields present in DEBUG mode
+    # verify both error and detail fields present in DEBUG mode
     assert "error" in data, "Response should contain 'error' field"
     assert "detail" in data, "DEBUG=True should include 'detail' field"
     assert isinstance(data["error"], str), "'error' field should be a string"
@@ -281,8 +281,8 @@ def test_debug_false_excludes_detail_field_for_blacklisted_token(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test that DEBUG=False excludes {"detail": "..."} field (production mode)."""
-    # Login to get tokens
+    """test that DEBUG=False excludes {"detail": "..."} field (production mode)"""
+    # login to get tokens
     login_data = {
         "login": verified_user.username,
         "password": "testpass123",
@@ -294,10 +294,10 @@ def test_debug_false_excludes_detail_field_for_blacklisted_token(
     )
     assert login_response.status_code == HTTPStatus.OK
 
-    # Get CSRF token
+    # get CSRF token
     csrf_token = get_csrf_token(api_client)
 
-    # First refresh succeeds and blacklists the old token
+    # first refresh succeeds and blacklists the old token
     first_refresh = api_client.post(
         "/api/auth/refresh",
         content_type="application/json",
@@ -305,11 +305,11 @@ def test_debug_false_excludes_detail_field_for_blacklisted_token(
     )
     assert first_refresh.status_code == HTTPStatus.OK
 
-    # Get the old refresh token that was just blacklisted
+    # get the old refresh token that was just blacklisted
     old_token = login_response.cookies["refresh_token"].value
     api_client.cookies["refresh_token"] = old_token
 
-    # Second refresh with blacklisted token should return 401 WITHOUT detail
+    # second refresh with blacklisted token should return 401 WITHOUT detail
     second_refresh = api_client.post(
         "/api/auth/refresh",
         content_type="application/json",
@@ -319,7 +319,7 @@ def test_debug_false_excludes_detail_field_for_blacklisted_token(
     assert second_refresh.status_code == HTTPStatus.UNAUTHORIZED
     data = second_refresh.json()
 
-    # Verify only error field present in production mode
+    # verify only error field present in production mode
     assert "error" in data, "Response should contain 'error' field"
     assert "detail" not in data, "DEBUG=False should exclude 'detail' field"
     assert isinstance(data["error"], str), "'error' field should be a string"
@@ -327,7 +327,7 @@ def test_debug_false_excludes_detail_field_for_blacklisted_token(
 
 
 # ============================================================================
-# CSRF Middleware Error Format Tests
+# CSRF middleware error format tests
 # ============================================================================
 
 

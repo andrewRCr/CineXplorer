@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * Export the OpenAPI schema from this checkout's own backend container.
+ * export the OpenAPI schema from this checkout's own backend container.
  *
- * Runs the backend's `export_openapi_schema` management command in the backend service
+ * runs the backend's `export_openapi_schema` management command in the backend service
  * of this checkout's Compose project: the full stack in the main checkout, or a
- * worktree's stack in test or browser mode, whose infrastructure/.env names its own project. The output
+ * worktree's stack in test or browser mode, whose infrastructure/.env names its own project. the output
  * must parse as JSON before openapi.json is written, so a failed export leaves the
  * file as it was. CI exports the schema the same way.
  *
- * A linked worktree whose infrastructure/.env names no project would fall back to the
+ * a linked worktree whose infrastructure/.env names no project would fall back to the
  * main checkout's default project and export the main checkout's schema, so the
  * export refuses there instead.
  *
- * Usage:
+ * usage:
  *   node scripts/export-openapi.js   (run by `npm run generate-types`)
  */
 
@@ -36,7 +36,7 @@ const EXEC_OPTIONS = {
     stdio: ["ignore", "pipe", "inherit"],
 };
 
-/** A linked worktree has a `.git` file pointing at the main repository; the main checkout has a folder. */
+/** a linked worktree has a `.git` file pointing at the main repository; the main checkout has a folder */
 function isLinkedWorktree() {
     try {
         return fs.statSync(path.join(CHECKOUT_ROOT, ".git")).isFile();

@@ -1,4 +1,4 @@
-"""Service behavior against persisted users, movies and user records."""
+"""service behavior against persisted users, movies and user records"""
 
 from __future__ import annotations
 

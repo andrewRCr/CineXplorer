@@ -1,8 +1,8 @@
 /**
- * Shared utilities and components for movie grid implementations.
+ * shared utilities and components for movie grid implementations
  */
 
-// Constants and utilities
+// constants and utilities
 export {
     CARD_WIDTH,
     CARD_TEXT_HEIGHT,
@@ -20,7 +20,7 @@ export {
     saveScrollPosition,
 } from "./scrollStorage";
 
-// UI Components
+// UI components
 export { GridErrorState } from "./GridErrorState";
 export { GridEmptyState } from "./GridEmptyState";
 export { GridSkeletonLoader } from "./GridSkeletonLoader";

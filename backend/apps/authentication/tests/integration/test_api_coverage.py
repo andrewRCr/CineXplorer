@@ -4,10 +4,10 @@ This test suite targets uncovered error paths and edge cases in api.py
 to raise coverage from 72% to 90%. These tests focus on:
 - Forbidden username registration (lines 89-93)
 - Email sending failure during registration (lines 145-155)
-- Token blacklist AttributeError handling (lines 358-365)
-- Token blacklist unexpected errors (lines 363-365)
+- A refresh whose old token can't be revoked
 - Blacklisted token JWT decode failure (lines 419-420)
 - Unexpected token refresh errors (lines 440-443)
+- Refresh tokens whose user cannot be found
 
 Coverage Target: api.py 72.41% → 90%+
 Expected Coverage Gain: ~36 lines (~18% increase)
@@ -16,11 +16,14 @@ Expected Coverage Gain: ~36 lines (~18% increase)
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import patch
 
 import pytest
+from django.contrib.auth.base_user import AbstractBaseUser
+from django.db import connection
 from django.test import override_settings
+from ninja_jwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.tests.mock_paths import AUTH_SERVICE_SEND_VERIFICATION_EMAIL
@@ -117,101 +120,58 @@ def test_email_sending_failure_rolls_back_user_and_returns_500(
 
 
 # ============================================================================
-# Token Blacklist Error Handling Tests
+# Token Revocation Failure Tests
 # ============================================================================
 
 
 @pytest.mark.django_db
-def test_token_blacklist_attribute_error_handling(
+def test_refresh_refused_when_old_token_cannot_be_revoked(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test token refresh handles AttributeError when blacklist() method unavailable.
-
-    Covers lines 358-365 in api.py (AttributeError exception handling).
-    Simulates scenario where ninja_jwt.token_blacklist is not in INSTALLED_APPS.
-    """
-    # Login to get tokens
-    login_data = {
-        "login": verified_user.username,
-        "password": "testpass123",
-    }
+    """A refresh that can't revoke its old token issues no new one and leaves the old one valid."""
     login_response = api_client.post(
         "/api/token/",
-        data=login_data,
+        data={"login": verified_user.username, "password": "testpass123"},
         content_type="application/json",
     )
     assert login_response.status_code == HTTPStatus.OK
+    old_refresh_token = login_response.cookies["refresh_token"].value
+    old_jti = RefreshToken(old_refresh_token).payload["jti"]
 
-    # Get CSRF token
     from apps.core.tests.test_helpers import get_csrf_token
 
     csrf_token = get_csrf_token(api_client)
+    tokens_before = OutstandingToken.objects.count()
 
-    # Mock RefreshToken.blacklist() to raise AttributeError
-    with patch.object(
-        RefreshToken, "blacklist", side_effect=AttributeError("blacklist() not available")
-    ):
-        # Refresh should still succeed despite blacklist failure
-        response = api_client.post(
-            "/api/auth/refresh",
-            content_type="application/json",
-            HTTP_X_CSRFTOKEN=csrf_token,
+    # The real database rejects new blacklist rows until the constraint is dropped below
+    table = connection.ops.quote_name(BlacklistedToken._meta.db_table)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"ALTER TABLE {table} ADD CONSTRAINT reject_revocation CHECK (FALSE) NOT VALID"
         )
-
-    # Should still return 200 (refresh succeeds, blacklist logged as warning)
-    assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert "access_token" in data, "Response should contain new access token"
-    assert "refresh_token" not in data
-    assert response.cookies["refresh_token"].value
-    assert response.cookies["refresh_token"]["httponly"] is True
-
-
-@pytest.mark.django_db
-def test_token_blacklist_unexpected_error_logged(
-    api_client: Client,
-    verified_user: User,
-) -> None:
-    """Test token refresh handles unexpected errors during blacklist.
-
-    Covers lines 363-365 in api.py (general exception handling).
-    """
-    # Login to get tokens
-    login_data = {
-        "login": verified_user.username,
-        "password": "testpass123",
-    }
-    login_response = api_client.post(
-        "/api/token/",
-        data=login_data,
+    response = api_client.post(
+        "/api/auth/refresh",
         content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
     )
-    assert login_response.status_code == HTTPStatus.OK
 
-    # Get CSRF token
-    from apps.core.tests.test_helpers import get_csrf_token
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    assert response.json() == {"detail": "Couldn't renew your session. Try again shortly."}
+    assert "refresh_token" not in response.cookies
+    assert OutstandingToken.objects.count() == tokens_before
 
-    csrf_token = get_csrf_token(api_client)
-
-    # Mock RefreshToken.blacklist() to raise unexpected exception
-    with patch.object(
-        RefreshToken, "blacklist", side_effect=RuntimeError("Database connection lost")
-    ):
-        # Refresh should still succeed despite blacklist failure
-        response = api_client.post(
-            "/api/auth/refresh",
-            content_type="application/json",
-            HTTP_X_CSRFTOKEN=csrf_token,
-        )
-
-    # Should still return 200 (refresh succeeds, error logged as warning)
-    assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert "access_token" in data, "Response should contain new access token"
-    assert "refresh_token" not in data
-    assert response.cookies["refresh_token"].value
-    assert response.cookies["refresh_token"]["httponly"] is True
+    # Nothing revoked the old token, so it renews once revocation works again
+    with connection.cursor() as cursor:
+        cursor.execute(f"ALTER TABLE {table} DROP CONSTRAINT reject_revocation")
+    retry = api_client.post(
+        "/api/auth/refresh",
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=csrf_token,
+    )
+    assert retry.status_code == HTTPStatus.OK
+    assert retry.cookies["refresh_token"].value != old_refresh_token
+    assert BlacklistedToken.objects.filter(token__jti=old_jti).exists()
 
 
 # ============================================================================
@@ -259,11 +219,11 @@ def test_blacklisted_token_jwt_decode_failure_handling(
 
 
 @pytest.mark.django_db
-def test_unexpected_token_refresh_error_returns_400(
+def test_unexpected_token_refresh_error_returns_503(
     api_client: Client,
     verified_user: User,
 ) -> None:
-    """Test unexpected errors during token refresh return 400 with generic message.
+    """Test unexpected errors during token refresh return 503, a fixed message and no cookie.
 
     Covers lines 440-443 in api.py (general exception handling).
     """
@@ -299,11 +259,31 @@ def test_unexpected_token_refresh_error_returns_400(
             HTTP_X_CSRFTOKEN=csrf_token,
         )
 
-    # Should return 400 with generic error message
+    # A failure that isn't a refusal answers 503, so the app keeps the sign-in and tries again
+    assert response.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+    assert response.json() == {"detail": "Couldn't renew your session. Try again shortly."}
+    assert "refresh_token" not in response.cookies
+
+
+@pytest.mark.django_db
+def test_refresh_refuses_a_token_whose_account_was_deleted(
+    api_client: Client, verified_user: User
+) -> None:
+    token = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    verified_user.delete()
+    api_client.cookies["refresh_token"] = str(token)
+
+    from apps.core.tests.test_helpers import get_csrf_token
+
+    response = api_client.post(
+        "/api/auth/refresh",
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=get_csrf_token(api_client),
+    )
+
     assert response.status_code == HTTPStatus.BAD_REQUEST
-    data = response.json()
-    assert "error" in data, "Response should contain 'error' field"
-    assert "error occurred" in data["error"].lower() or "try again" in data["error"].lower()
+    assert response.json() == {"error": "Refresh token user could not be found."}
+    assert "refresh_token" not in response.cookies
 
 
 # ============================================================================

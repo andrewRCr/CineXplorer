@@ -1,15 +1,15 @@
 /**
- * CollapsibleSubNav - A fixed sub-navigation bar below the navbar
+ * CollapsibleSubNav - a fixed sub-navigation bar below the navbar
  *
- * Sits directly below the main navbar and collapses/expands based on scroll
- * state. Used for QuickBrowseBar on list-view pages (browse, upcoming, search).
+ * sits directly below the main navbar and collapses/expands based on scroll
+ * state. used for QuickBrowseBar on list-view pages (browse, upcoming, search).
  *
- * Features:
- * - Fixed position below navbar using layout-navbar CSS variable
- * - Smooth slide animation for collapse/expand
- * - Full viewport width
- * - Proper z-index layering (below navbar, above content)
- * - Accessibility support (aria-hidden when collapsed)
+ * features:
+ * - fixed position below navbar using layout-navbar CSS variable
+ * - smooth slide animation for collapse/expand
+ * - full viewport width
+ * - proper z-index layering (below navbar, above content)
+ * - accessibility support (aria-hidden when collapsed)
  *
  * @example
  * ```tsx
@@ -27,31 +27,31 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 export interface CollapsibleSubNavProps {
-  /** Content to render inside the sub-nav (typically QuickBrowseBar) */
+  /** content to render inside the sub-nav (typically QuickBrowseBar) */
   children: ReactNode;
 
-  /** Whether the sub-nav is collapsed (slid up off-screen) */
+  /** whether the sub-nav is collapsed (slid up off-screen) */
   isCollapsed: boolean;
 
-  /** Optional drawer content that appears directly beneath the sub-nav */
+  /** optional drawer content that appears directly beneath the sub-nav */
   drawerContent?: ReactNode;
 
-  /** Controls visibility of the drawer content */
+  /** controls visibility of the drawer content */
   isDrawerOpen?: boolean;
 
-  /** Callback fired when the total height (nav + drawer) changes */
+  /** callback fired when the total height (nav + drawer) changes */
   onHeightChange?: (height: number) => void;
 }
 
-/** Test ID for component identification in tests */
+/** test ID for component identification in tests */
 const SUB_NAV_TEST_ID = "collapsible-sub-nav";
 
-/** Transition duration for collapse/expand animation */
+/** transition duration for collapse/expand animation */
 const TRANSITION_DURATION = "250ms";
 
 /**
- * Z-index: BELOW navbar so sub-nav slides "under" navbar when collapsing.
- * Navbar uses zIndex="navbar" (10), so we use 9 to ensure navbar covers us.
+ * z-index: BELOW navbar so sub-nav slides "under" navbar when collapsing.
+ * navbar uses zIndex="navbar" (10), so we use 9 to ensure navbar covers us.
  */
 const Z_INDEX = 9;
 
@@ -59,7 +59,7 @@ const CONTENT_MAX_WIDTH = "1200px";
 const DRAWER_TEST_ID = "collapsible-sub-nav-drawer";
 
 /**
- * A fixed sub-navigation bar that collapses when scrolling down
+ * a fixed sub-navigation bar that collapses when scrolling down
  */
 export function CollapsibleSubNav({
   children,
@@ -73,13 +73,13 @@ export function CollapsibleSubNav({
     typeof ResizeObserver !== "undefined" ? ResizeObserver : undefined,
   );
 
-  // Use ref to avoid effect re-runs when callback identity changes
+  // use ref to avoid effect re-runs when callback identity changes
   const onHeightChangeRef = useRef(onHeightChange);
   useEffect(() => {
     onHeightChangeRef.current = onHeightChange;
   }, [onHeightChange]);
 
-  // Report height changes (for spacing calculations in parent layouts)
+  // report height changes (for spacing calculations in parent layouts)
   useEffect(() => {
     if (
       !onHeightChangeRef.current ||
@@ -106,22 +106,22 @@ export function CollapsibleSubNav({
       data-testid={SUB_NAV_TEST_ID}
       aria-label="Film filters"
       aria-hidden={isCollapsed}
-      // Positioning: fixed below navbar, full width
+      // positioning: fixed below navbar, full width
       position="fixed"
       top="var(--chakra-sizes-layout-navbar)"
       left={0}
       right={0}
       width="100%"
       zIndex={Z_INDEX}
-      // Styling: match navbar appearance
+      // styling: match navbar appearance
       bg="layer-01"
       borderBottomWidth="1px"
       borderColor="border-strong-01"
       boxShadow="sm"
-      // Animation: slide up/down
+      // animation: slide up/down
       transform={isCollapsed ? "translateY(-100%)" : "translateY(0%)"}
       transition={`transform ${TRANSITION_DURATION} ease-out`}
-      // Performance optimization for animations
+      // performance optimization for animations
       style={{ willChange: "transform" }}
     >
       <Box px={4}>
@@ -141,7 +141,7 @@ export function CollapsibleSubNav({
           bg="layer-01"
           transition={`max-height 220ms ease, opacity 160ms ease`}
         >
-          {/* Centered separator between QuickBrowseBar and drawer content */}
+          {/* centered separator between QuickBrowseBar and drawer content */}
           <Flex justify="center" px={4} pt={1}>
             <Separator w="60%" borderColor="border-subtle-01" />
           </Flex>

@@ -1,6 +1,6 @@
-"""Mock OAuth provider implementations for testing.
+"""mock OAuth provider implementations for testing.
 
-This module provides mock implementations of OAuth providers (Google, GitHub)
+this module provides mock implementations of OAuth providers (Google, GitHub)
 for testing OAuth flows without requiring real external API calls.
 """
 
@@ -14,15 +14,15 @@ from apps.authentication.tests.fixtures import create_social_app
 
 
 class MockOAuthProvider:
-    """Base class for mock OAuth providers.
+    """base class for mock OAuth providers.
 
-    Provides common functionality for simulating OAuth flows in tests.
+    provides common functionality for simulating OAuth flows in tests.
     """
 
     provider_name: str = "base"
 
     def __init__(self, social_app: SocialApp | None = None) -> None:
-        """Initialize the mock OAuth provider.
+        """initialize the mock OAuth provider
 
         Args:
             social_app: SocialApp instance (created if not provided)
@@ -35,37 +35,37 @@ class MockOAuthProvider:
         user_id: str = "123456789",
         **extra_data: object,
     ) -> dict[str, object]:
-        """Create a mock OAuth provider response.
+        """create a mock OAuth provider response
 
         Args:
-            user_email: Email address from OAuth provider
-            user_id: Unique user ID from OAuth provider
-            **extra_data: Additional provider-specific data
+            user_email: email address from OAuth provider
+            user_id: unique user ID from OAuth provider
+            **extra_data: additional provider-specific data
 
         Returns:
-            Mock OAuth response data
+            mock OAuth response data
         """
         raise NotImplementedError("Subclasses must implement create_oauth_response")
 
     def create_callback_params(
         self, code: str = "mock_auth_code", state: str = "mock_state"
     ) -> dict[str, str]:
-        """Create mock OAuth callback parameters.
+        """create mock OAuth callback parameters
 
         Args:
-            code: Authorization code
+            code: authorization code
             state: CSRF state token
 
         Returns:
-            Callback parameters dict
+            callback parameters dict
         """
         return {"code": code, "state": state}
 
     def mock_token_exchange(self, access_token: str = "mock_access_token") -> Mock:
-        """Create a mock for the OAuth token exchange.
+        """create a mock for the OAuth token exchange
 
         Args:
-            access_token: Mock access token
+            access_token: mock access token
 
         Returns:
             Mock object mimicking requests.Response for token exchange
@@ -78,7 +78,7 @@ class MockOAuthProvider:
             "token_type": "Bearer",
             "expires_in": 3600,
         }
-        mock_response.raise_for_status = Mock()  # No-op for 200 status
+        mock_response.raise_for_status = Mock()  # no-op for 200 status
         return mock_response
 
     def mock_user_info_request(
@@ -87,12 +87,12 @@ class MockOAuthProvider:
         user_id: str = "123456789",
         **extra_data: object,
     ) -> Mock:
-        """Create a mock for the OAuth user info request.
+        """create a mock for the OAuth user info request
 
         Args:
-            user_email: User's email address
-            user_id: Provider's user ID
-            **extra_data: Additional user data
+            user_email: user's email address
+            user_id: provider's user ID
+            **extra_data: additional user data
 
         Returns:
             Mock object mimicking requests.Response for user info request
@@ -103,14 +103,14 @@ class MockOAuthProvider:
         mock_response.json.return_value = self.create_oauth_response(
             user_email=user_email, user_id=user_id, **extra_data
         )
-        mock_response.raise_for_status = Mock()  # No-op for 200 status
+        mock_response.raise_for_status = Mock()  # no-op for 200 status
         return mock_response
 
 
 class MockGoogleOAuth(MockOAuthProvider):
-    """Mock implementation of Google OAuth provider.
+    """mock implementation of Google OAuth provider.
 
-    Simulates Google's OAuth 2.0 flow for testing purposes.
+    simulates Google's OAuth 2.0 flow for testing purposes.
     """
 
     provider_name = "google"
@@ -121,17 +121,17 @@ class MockGoogleOAuth(MockOAuthProvider):
         user_id: str = "123456789",
         **extra_data: object,
     ) -> dict[str, object]:
-        """Create a mock Google OAuth response.
+        """create a mock Google OAuth response.
 
-        Simulates the response from Google's userinfo endpoint.
+        simulates the response from Google's userinfo endpoint.
 
         Args:
-            user_email: User's email address
+            user_email: user's email address
             user_id: Google user ID (sub)
-            **extra_data: Additional Google-specific data
+            **extra_data: additional Google-specific data
 
         Returns:
-            Mock Google userinfo response
+            mock Google userinfo response
         """
         response = {
             "sub": user_id,
@@ -154,17 +154,17 @@ class MockGoogleOAuth(MockOAuthProvider):
         user_id: str = "123456789",
         access_token: str = "mock_google_token",
     ) -> tuple[Mock, Mock]:
-        """Mock the complete Google OAuth flow.
+        """mock the complete Google OAuth flow.
 
-        Returns mocks for both token exchange and user info requests.
+        returns mocks for both token exchange and user info requests.
 
         Args:
-            user_email: User's email address
+            user_email: user's email address
             user_id: Google user ID
-            access_token: Mock access token
+            access_token: mock access token
 
         Returns:
-            Tuple of (token_exchange_mock, user_info_mock)
+            tuple of (token_exchange_mock, user_info_mock)
         """
         token_mock = self.mock_token_exchange(access_token)
         user_info_mock = self.mock_user_info_request(user_email, user_id)
@@ -172,9 +172,9 @@ class MockGoogleOAuth(MockOAuthProvider):
 
 
 class MockGitHubOAuth(MockOAuthProvider):
-    """Mock implementation of GitHub OAuth provider.
+    """mock implementation of GitHub OAuth provider.
 
-    Simulates GitHub's OAuth 2.0 flow for testing purposes.
+    simulates GitHub's OAuth 2.0 flow for testing purposes.
     """
 
     provider_name = "github"
@@ -185,17 +185,17 @@ class MockGitHubOAuth(MockOAuthProvider):
         user_id: str = "987654321",
         **extra_data: object,
     ) -> dict[str, object]:
-        """Create a mock GitHub OAuth response.
+        """create a mock GitHub OAuth response.
 
-        Simulates the response from GitHub's user endpoint.
+        simulates the response from GitHub's user endpoint.
 
         Args:
-            user_email: User's email address
+            user_email: user's email address
             user_id: GitHub user ID
-            **extra_data: Additional GitHub-specific data
+            **extra_data: additional GitHub-specific data
 
         Returns:
-            Mock GitHub user response
+            mock GitHub user response
         """
         response = {
             "id": int(user_id),
@@ -219,13 +219,13 @@ class MockGitHubOAuth(MockOAuthProvider):
     def mock_email_request(
         self, user_email: str = "github@example.com", verified: bool = True
     ) -> Mock:
-        """Create a mock for GitHub's emails endpoint.
+        """create a mock for GitHub's emails endpoint.
 
         GitHub requires a separate API call to fetch user emails.
 
         Args:
-            user_email: User's email address
-            verified: Whether the email is verified
+            user_email: user's email address
+            verified: whether the email is verified
 
         Returns:
             Mock object mimicking requests.Response for email request
@@ -236,7 +236,7 @@ class MockGitHubOAuth(MockOAuthProvider):
         mock_response.json.return_value = [
             {"email": user_email, "primary": True, "verified": verified, "visibility": "private"}
         ]
-        mock_response.raise_for_status = Mock()  # No-op for 200 status
+        mock_response.raise_for_status = Mock()  # no-op for 200 status
         return mock_response
 
     def mock_complete_flow(
@@ -245,17 +245,17 @@ class MockGitHubOAuth(MockOAuthProvider):
         user_id: str = "987654321",
         access_token: str = "mock_github_token",
     ) -> tuple[Mock, Mock, Mock]:
-        """Mock the complete GitHub OAuth flow.
+        """mock the complete GitHub OAuth flow.
 
-        Returns mocks for token exchange, user info, and email requests.
+        returns mocks for token exchange, user info, and email requests.
 
         Args:
-            user_email: User's email address
+            user_email: user's email address
             user_id: GitHub user ID
-            access_token: Mock access token
+            access_token: mock access token
 
         Returns:
-            Tuple of (token_exchange_mock, user_info_mock, email_mock)
+            tuple of (token_exchange_mock, user_info_mock, email_mock)
         """
         token_mock = self.mock_token_exchange(access_token)
         user_info_mock = self.mock_user_info_request(user_email, user_id)
@@ -263,28 +263,28 @@ class MockGitHubOAuth(MockOAuthProvider):
         return token_mock, user_info_mock, email_mock
 
 
-# Convenience functions for common test scenarios
+# convenience functions for common test scenarios
 def mock_google_oauth_success() -> MockGoogleOAuth:
-    """Create a fully configured mock Google OAuth provider for successful flow.
+    """create a fully configured mock Google OAuth provider for successful flow
 
     Returns:
-        Configured MockGoogleOAuth instance
+        configured MockGoogleOAuth instance
 
     Note:
-        Use the returned provider's methods with custom email/user_id:
+        use the returned provider's methods with custom email/user_id:
         provider.create_oauth_response(user_email='...', user_id='...')
     """
     return MockGoogleOAuth()
 
 
 def mock_github_oauth_success() -> MockGitHubOAuth:
-    """Create a fully configured mock GitHub OAuth provider for successful flow.
+    """create a fully configured mock GitHub OAuth provider for successful flow
 
     Returns:
-        Configured MockGitHubOAuth instance
+        configured MockGitHubOAuth instance
 
     Note:
-        Use the returned provider's methods with custom email/user_id:
+        use the returned provider's methods with custom email/user_id:
         provider.create_oauth_response(user_email='...', user_id='...')
     """
     return MockGitHubOAuth()
@@ -292,15 +292,15 @@ def mock_github_oauth_success() -> MockGitHubOAuth:
 
 @contextmanager
 def patch_oauth_requests(provider: str = "google") -> Generator[tuple[Mock, Mock]]:
-    """Context manager for patching OAuth HTTP requests.
+    """context manager for patching OAuth HTTP requests.
 
-    Use this to mock the external HTTP requests made during OAuth flow.
+    use this to mock the external HTTP requests made during OAuth flow.
 
     Args:
         provider: OAuth provider name ('google' or 'github')
 
     Yields:
-        Tuple of (mock_post, mock_get) for patched requests
+        tuple of (mock_post, mock_get) for patched requests
 
     Example:
         with patch_oauth_requests('google') as (mock_post, mock_get):

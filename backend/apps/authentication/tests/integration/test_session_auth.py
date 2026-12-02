@@ -1,12 +1,12 @@
-"""Tests for Django session-based authentication with Django Ninja endpoints.
+"""tests for Django session-based authentication with Django Ninja endpoints.
 
-This module verifies that OAuth users (who authenticate via Django sessions)
+this module verifies that OAuth users (who authenticate via Django sessions)
 can successfully make authenticated API calls to Django Ninja endpoints without
 JWT tokens.
 
-Two-Pattern Authentication:
-    - Email/Password: JWT tokens (Authorization header)
-    - OAuth: Django session cookies (no JWT tokens)
+two-pattern authentication:
+    - email/password: JWT tokens (Authorization header)
+    - OAuth: Django session cookies (no JWT tokens).
 """
 
 from __future__ import annotations
@@ -23,30 +23,30 @@ User = get_user_model()
 
 @pytest.mark.django_db
 def test_session_authentication_works_with_django_ninja_endpoints():
-    """Verify that Django session authentication works with Django Ninja endpoints.
+    """verify that Django session authentication works with Django Ninja endpoints.
 
-    This test simulates an OAuth user (who has a Django session but no JWT tokens)
+    this test simulates an OAuth user (who has a Django session but no JWT tokens)
     making an authenticated API call to a protected Django Ninja endpoint.
 
-    Expected behavior:
+    expected behavior:
         - JWTSessionAuth checks for JWT token (not found)
         - JWTSessionAuth falls back to session authentication
         - request.user.is_authenticated returns True
-        - Endpoint executes successfully with authenticated user
+        - endpoint executes successfully with authenticated user.
     """
-    # Create test user
+    # create test user
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="oauth_user", email="oauth@example.com", password="testpass123"
     )
 
-    # Create client and force login (simulates OAuth session)
+    # create client and force login (simulates OAuth session)
     client = Client()
     client.force_login(user)  # pyright: ignore[reportUnknownArgumentType]
 
-    # Test 1: GET request to user-movie-data endpoint (read operation)
+    # test 1: GET request to user-movie-data endpoint (read operation)
     response = client.get("/api/user-movie-data/550")
 
-    # Should get 404 (no data) or 200 (data exists), NOT 401 (unauthorized)
+    # should get 404 (no data) or 200 (data exists), NOT 401 (unauthorized)
     assert response.status_code in [200, 404], (
         f"Session auth failed: got {response.status_code}, expected 200 or 404. "
         f"Session authentication not working with Django Ninja endpoints."
@@ -55,17 +55,17 @@ def test_session_authentication_works_with_django_ninja_endpoints():
 
 @pytest.mark.django_db
 def test_session_authentication_supports_write_operations():
-    """Verify that session-authenticated users can perform write operations.
+    """verify that session-authenticated users can perform write operations.
 
-    This test ensures that OAuth users can create and modify data via
+    this test ensures that OAuth users can create and modify data via
     authenticated PATCH requests using only session cookies.
     """
-    # Create test user and movie
+    # create test user and movie
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="oauth_user", email="oauth@example.com", password="testpass123"
     )
 
-    # Get Movie model dynamically to avoid import issues
+    # get Movie model dynamically to avoid import issues
     Movie = apps.get_model("core", "Movie")
     movie = Movie.objects.create(
         tmdb_id=550,
@@ -74,16 +74,16 @@ def test_session_authentication_supports_write_operations():
         poster_path="/bptfVGEQuv6vDTIMVCHjJ9Dz8PX.jpg",
     )
 
-    # Create client with session
+    # create client with session
     client = Client(enforce_csrf_checks=True)
     client.force_login(user)  # pyright: ignore[reportUnknownArgumentType]
 
-    # Get CSRF token for the save request
+    # get CSRF token for the save request
     csrf_response = client.get("/api/csrf/")
     assert csrf_response.status_code == 200
     csrf_token = csrf_response.json()["csrf_token"]
 
-    # Create user movie data through its TMDB ID
+    # create user movie data through its TMDB ID
     response = client.patch(
         "/api/user-movie-data/550",
         data=json.dumps(
@@ -96,13 +96,13 @@ def test_session_authentication_supports_write_operations():
         HTTP_X_CSRFTOKEN=csrf_token,
     )
 
-    # Should get 200 (created/updated) or 201, NOT 401 Unauthorized
+    # should get 200 (created/updated) or 201, NOT 401 Unauthorized
     assert response.status_code == 201, (
         f"Session auth write operation failed: got {response.status_code}, expected 200/201. "
         f"Session authentication not working for write operations."
     )
 
-    # Verify response contains expected data
+    # verify response contains expected data
     data = response.json()
     assert data["user_on_watchlist"] is True
     assert data["user_watched"] is False
@@ -111,19 +111,19 @@ def test_session_authentication_supports_write_operations():
 
 @pytest.mark.django_db
 def test_unauthenticated_requests_rejected():
-    """Verify that unauthenticated requests (no JWT, no session) are rejected.
+    """verify that unauthenticated requests (no JWT, no session) are rejected.
 
-    This ensures our authentication layer properly rejects requests that
+    this ensures our authentication layer properly rejects requests that
     have neither JWT tokens nor valid session cookies.
     """
-    # Create client WITHOUT logging in (no session)
+    # create client WITHOUT logging in (no session)
     client = Client()
 
-    # Test: Try to access protected profile endpoint without authentication
-    # Profile endpoint is guaranteed to require auth (not data-dependent like user-movie-data)
+    # test: try to access protected profile endpoint without authentication.
+    # profile endpoint is guaranteed to require auth (not data-dependent like user-movie-data).
     response = client.get("/api/profile/")
 
-    # Should get 401 Unauthorized
+    # should get 401 Unauthorized
     assert response.status_code == 401, (
         f"Expected 401 for unauthenticated request, got {response.status_code}. "
         f"Authentication is not properly enforced."
@@ -132,12 +132,12 @@ def test_unauthenticated_requests_rejected():
 
 @pytest.mark.django_db
 def test_jwt_authentication_still_works():
-    """Verify that JWT authentication (email/password pattern) still works.
+    """verify that JWT authentication (email/password pattern) still works.
 
-    This test ensures that adding session authentication support didn't
+    this test ensures that adding session authentication support didn't
     break the existing JWT authentication flow.
     """
-    # Create test user with verified email
+    # create test user with verified email
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="jwt_user",
         email="jwt@example.com",
@@ -146,7 +146,7 @@ def test_jwt_authentication_still_works():
         last_name="User",
     )
 
-    # Mark email as verified (required for login)
+    # mark email as verified (required for login)
     EmailAddress = apps.get_model("account", "EmailAddress")
     EmailAddress.objects.create(
         user=user,
@@ -157,12 +157,12 @@ def test_jwt_authentication_still_works():
 
     client = Client()
 
-    # Login to get JWT tokens
+    # login to get JWT tokens
     response = client.post(
         "/api/token/",
         data=json.dumps(
             {
-                "login": "jwt@example.com",  # Use 'login' field (accepts email or username)
+                "login": "jwt@example.com",  # use 'login' field (accepts email or username)
                 "password": "testpass123",
             }
         ),
@@ -173,10 +173,10 @@ def test_jwt_authentication_still_works():
     data = response.json()
     access_token = data["access_token"]
 
-    # Test: Use JWT token in Authorization header
+    # test: use JWT token in Authorization header
     response = client.get("/api/user-movie-data/550", HTTP_AUTHORIZATION=f"Bearer {access_token}")
 
-    # Should get 200 or 404, NOT 401
+    # should get 200 or 404, NOT 401
     assert response.status_code in [200, 404], (
         f"JWT auth failed: got {response.status_code}, expected 200 or 404. "
         f"JWT authentication broken after adding session support."
@@ -185,14 +185,14 @@ def test_jwt_authentication_still_works():
 
 @pytest.mark.django_db
 def test_jwt_token_refresh_works():
-    """Verify that JWT token refresh endpoint generates new tokens.
+    """verify that JWT token refresh endpoint generates new tokens.
 
-    This test ensures that the /api/auth/refresh endpoint correctly:
-    - Reads refresh token from HTTP-only cookie
-    - Generates new access and refresh tokens
-    - Rotates the refresh token (old one blacklisted)
+    this test ensures that the /api/auth/refresh endpoint correctly:
+    - reads refresh token from HTTP-only cookie
+    - generates new access and refresh tokens
+    - rotates the refresh token (old one blacklisted).
     """
-    # Create test user with verified email
+    # create test user with verified email
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="jwt_refresh_user", email="refresh@example.com", password="testpass123"
     )
@@ -207,7 +207,7 @@ def test_jwt_token_refresh_works():
 
     client = Client()
 
-    # Login to get initial tokens
+    # login to get initial tokens
     login_response = client.post(
         "/api/token/",
         data=json.dumps({"login": "refresh@example.com", "password": "testpass123"}),
@@ -219,11 +219,11 @@ def test_jwt_token_refresh_works():
     initial_access = initial_tokens["access_token"]
     initial_refresh = login_response.cookies["refresh_token"].value
 
-    # Get CSRF token for refresh request
+    # get CSRF token for refresh request
     csrf_response = client.get("/api/csrf/")
     csrf_token = csrf_response.json()["csrf_token"]
 
-    # Refresh tokens
+    # refresh tokens
     refresh_response = client.post(
         "/api/auth/refresh", content_type="application/json", HTTP_X_CSRFTOKEN=csrf_token
     )
@@ -232,7 +232,7 @@ def test_jwt_token_refresh_works():
         f"Token refresh failed: {refresh_response.status_code}, {refresh_response.content}"
     )
 
-    # Verify new tokens are different (rotation occurred)
+    # verify new tokens are different (rotation occurred)
     new_tokens = refresh_response.json()
     new_access = new_tokens["access_token"]
     new_refresh = refresh_response.cookies["refresh_token"].value
@@ -246,21 +246,21 @@ def test_jwt_token_refresh_works():
 
 @pytest.mark.django_db
 def test_session_auth_persists_across_requests():
-    """Verify that session authentication persists across multiple API calls.
+    """verify that session authentication persists across multiple API calls.
 
-    This test ensures that OAuth users (with session cookies) can make
+    this test ensures that OAuth users (with session cookies) can make
     multiple authenticated requests without needing to re-authenticate.
     """
-    # Create test user
+    # create test user
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="session_persist_user", email="persist@example.com", password="testpass123"
     )
 
-    # Create client with session (simulates OAuth user)
+    # create client with session (simulates OAuth user)
     client = Client()
     client.force_login(user)  # pyright: ignore[reportUnknownArgumentType]
 
-    # Make multiple requests - all should be authenticated
+    # make multiple requests - all should be authenticated
     for i in range(3):
         response = client.get("/api/profile/")
         assert response.status_code == 200, (
@@ -273,37 +273,37 @@ def test_session_auth_persists_across_requests():
 
 @pytest.mark.django_db
 def test_oauth_logout_clears_session():
-    """Verify that logout clears session for OAuth users.
+    """verify that logout clears session for OAuth users.
 
-    This test ensures that calling /api/logout/ effectively ends the
+    this test ensures that calling /api/logout/ effectively ends the
     session for OAuth users, requiring re-authentication for future requests.
 
-    Note: This test simulates OAuth user behavior (session-based auth).
-    For session users, logout should invalidate the session.
+    note: this test simulates OAuth user behavior (session-based auth).
+    for session users, logout should invalidate the session.
     """
-    # Create test user
+    # create test user
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="logout_user", email="logout@example.com", password="testpass123"
     )
 
-    # Create client with session (simulates OAuth user)
+    # create client with session (simulates OAuth user)
     client = Client()
     client.force_login(user)  # pyright: ignore[reportUnknownArgumentType]
 
-    # Verify user is authenticated before logout
+    # verify user is authenticated before logout
     profile_response = client.get("/api/profile/")
     assert profile_response.status_code == 200, "User should be authenticated before logout"
 
-    # Logout
+    # logout
     logout_response = client.post("/api/logout/")
     assert logout_response.status_code == 200, "Logout should succeed"
 
-    # After logout with session auth, Django's client.post to /api/logout/ clears the session
-    # However, the test client's force_login state persists unless we explicitly logout
-    client.logout()  # Clear the test client's session state
+    # after logout with session auth, Django's client.post to /api/logout/ clears the session.
+    # however, the test client's force_login state persists unless we explicitly logout.
+    client.logout()  # clear the test client's session state
 
-    # Verify user is no longer authenticated after logout
-    # Note: This validates that after logout, requests are rejected
+    # verify user is no longer authenticated after logout.
+    # note: this validates that after logout, requests are rejected.
     profile_response_after = client.get("/api/profile/")
     assert profile_response_after.status_code == 401, (
         "User should NOT be authenticated after logout"
@@ -312,12 +312,12 @@ def test_oauth_logout_clears_session():
 
 @pytest.mark.django_db
 def test_jwt_logout_clears_cookies():
-    """Verify that JWT logout clears HTTP-only cookies.
+    """verify that JWT logout clears HTTP-only cookies.
 
-    This test ensures that /api/logout/ endpoint properly clears
+    this test ensures that /api/logout/ endpoint properly clears
     the refresh token cookie for JWT-authenticated users.
     """
-    # Create test user with verified email
+    # create test user with verified email
     user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         username="jwt_logout_user", email="jwtlogout@example.com", password="testpass123"
     )
@@ -332,7 +332,7 @@ def test_jwt_logout_clears_cookies():
 
     client = Client()
 
-    # Login to get JWT tokens (sets refresh token cookie)
+    # login to get JWT tokens (sets refresh token cookie)
     login_response = client.post(
         "/api/token/",
         data=json.dumps({"login": "jwtlogout@example.com", "password": "testpass123"}),
@@ -341,18 +341,18 @@ def test_jwt_logout_clears_cookies():
 
     assert login_response.status_code == 200
 
-    # Verify refresh token cookie is set
+    # verify refresh token cookie is set
     assert "refresh_token" in client.cookies, "Refresh token cookie should be set after login"
 
-    # Logout
+    # logout
     logout_response = client.post("/api/logout/")
     assert logout_response.status_code == 200, "Logout should succeed"
 
-    # Verify refresh token cookie is cleared
-    # Django's delete_cookie sets cookie value to empty and max_age to 0
+    # verify refresh token cookie is cleared.
+    # Django's delete_cookie sets cookie value to empty and max_age to 0.
     refresh_cookie = client.cookies.get("refresh_token")
     if refresh_cookie:
-        # Cookie exists but should be expired (value empty or max_age 0)
+        # cookie exists but should be expired (value empty or max_age 0)
         assert refresh_cookie.value == "" or refresh_cookie["max-age"] == "0", (
             "Refresh token cookie should be cleared after logout"
         )

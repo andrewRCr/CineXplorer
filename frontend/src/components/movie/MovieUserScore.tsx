@@ -1,7 +1,7 @@
 import { Badge, Box, VisuallyHidden } from "@chakra-ui/react";
 import React from "react";
 
-/** Fewer TMDB votes than this and the chip stays neutral, without a score dot. */
+/** fewer TMDB votes than this and the chip stays neutral, without a score dot */
 const SCORE_DISPLAY_MIN_VOTES = 10;
 
 type ScoreTier = "success" | "foreground" | "destructive";
@@ -21,7 +21,7 @@ interface ScoreChipProps {
   title: string;
 }
 
-/** Color marks the score through a decorative dot; the number stays neutral. */
+/** color marks the score through a decorative dot; the number stays neutral */
 function ScoreChip({ tier, label, title }: ScoreChipProps) {
   return (
     <Badge

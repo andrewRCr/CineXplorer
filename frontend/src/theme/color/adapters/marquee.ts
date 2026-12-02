@@ -1,6 +1,6 @@
 /**
  * Marquee: antique brass on warm black, with a deep-cream light mode.
- * Uses Carbon's surface and button mapping with its own palette and border bases.
+ * uses Carbon's surface and button mapping with its own palette and border bases.
  */
 import type { UnifiedTheme } from "../types";
 import { carbonShadows } from "../shadows";
@@ -65,14 +65,14 @@ const palettes = {
 };
 
 export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
-    // Base mappings
+    // base mappings
     const palette = palettes[mode];
     const borders = deriveBorderHierarchy(
         palette.borderSubtle,
         palette.borderStrong,
         palette.pattern,
     );
-    // Derived interaction states
+    // derived interaction states
     const layer01States = deriveInteractionStates(
         palette.layer01,
         palette.foreground,
@@ -90,7 +90,7 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         palette.foreground,
     );
     const shadows = carbonShadows[mode];
-    // Application extensions
+    // application extensions
     const extensions = createExtensions(
         {
             muted: palette.layer01,
@@ -99,7 +99,7 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         },
         mode,
     );
-    // Unified theme assembly
+    // unified theme assembly
     return {
         background: palette.background,
         foreground: palette.foreground,

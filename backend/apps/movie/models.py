@@ -1,6 +1,6 @@
-"""Movie app models.
+"""movie app models.
 
-This module contains models specific to movie data management,
+this module contains models specific to movie data management,
 including blacklists for filtering problematic TMDB results.
 """
 
@@ -8,12 +8,12 @@ from django.db import models
 
 
 class BlacklistedMovie(models.Model):
-    """Movies to exclude from all TMDB results.
+    """movies to exclude from all TMDB results.
 
-    Used to filter out specific TMDB IDs that slip through automated
+    used to filter out specific TMDB IDs that slip through automated
     filters (e.g., mislabeled content, non-movie entries).
 
-    Loaded from the tracked file `apps/movie/data/blacklist.csv` by the
+    loaded from the tracked file `apps/movie/data/blacklist.csv` by the
     `sync_blacklist` command; the admin shows it read-only.
     """
 

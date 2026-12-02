@@ -4,7 +4,7 @@ export type HistoryItem =
     | { type: "month"; key: string; day: string }
     | { type: "entry"; key: string; entry: HistoryRow; showDay: boolean };
 
-/** Keep each timeline row once and add the calendar labels in the server's timeline order. */
+/** keep each timeline row once and add the calendar labels in the server's timeline order */
 export function historyTimeline(entries: HistoryRow[]): HistoryItem[] {
     const seen = new Set<string>();
     const items: HistoryItem[] = [];

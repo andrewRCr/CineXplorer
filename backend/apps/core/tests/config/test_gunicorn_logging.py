@@ -1,4 +1,4 @@
-"""Gunicorn worker errors preserve diagnostics without logging query strings."""
+"""Gunicorn worker errors preserve diagnostics without logging query strings"""
 
 import socket
 import subprocess
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def test_worker_error_logs_path_without_query(tmp_path: Path) -> None:
-    """Fail before response headers and inspect the real worker's error output."""
+    """fail before response headers and inspect the real worker's error output"""
     path = "/admin/users/user/"
     query = "q=fixture-viewer%40example.test"
     (tmp_path / "failing_wsgi.py").write_text(
@@ -27,7 +27,7 @@ def application(environ, start_response):
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         listener_fd = listener.fileno()
-        # Keep the port reserved until Gunicorn has inherited the listening socket.
+        # keep the port reserved until Gunicorn has inherited the listening socket
         with subprocess.Popen(  # noqa: S603 - fixed test process and pytest-owned paths
             [
                 sys.executable,

@@ -36,7 +36,7 @@ interface ConnectedDropdownsProps {
   ) => void;
   onToggleAdvanced?: () => void;
   isAdvancedOpen?: boolean;
-  /** Whether advanced filters are currently applied (for toggle button indicator) */
+  /** whether advanced filters are currently applied (for toggle button indicator) */
   hasActiveAdvancedFilters?: boolean;
   pageSource?: string;
 }
@@ -49,7 +49,7 @@ const ConnectedDropdowns = ({
   hasActiveAdvancedFilters = false,
   pageSource,
 }: ConnectedDropdownsProps) => {
-  // Memoize the filter update function to prevent recreation
+  // memoize the filter update function to prevent recreation
   const updateFilter = useCallback(
     <K extends keyof BrowseParams>(key: K, value: BrowseParams[K]) => {
       onFiltersChange((prevFilters) => {
@@ -60,7 +60,7 @@ const ConnectedDropdowns = ({
     [onFiltersChange],
   );
 
-  // Memoize expensive genre display calculations
+  // memoize expensive genre display calculations
   const genreDisplayData = useMemo(() => {
     const isMultipleGenres = filters.genres.length > 1;
     const selectedGenreId =
@@ -93,17 +93,17 @@ const ConnectedDropdowns = ({
     };
   }, [filters.genres]);
 
-  // Memoize year display calculations
+  // memoize year display calculations
   const yearDisplayData = useMemo(() => {
-    // Check if year filter should be disabled due to route constraints (now-playing/upcoming)
+    // check if year filter should be disabled due to route constraints (now-playing/upcoming)
     const isRouteConstrained =
       pageSource === "now-playing" || pageSource === "upcoming";
 
-    // Use shared utility for year filter analysis
+    // use shared utility for year filter analysis
     const yearAnalysis = analyzeYearFilter(filters.minYear, filters.maxYear);
 
-    // Determine if this should show as "Custom" (disabled, italic)
-    // Route-constrained pages override this with their own display
+    // determine if this should show as "Custom" (disabled, italic).
+    // route-constrained pages override this with their own display.
     const isYearCustom =
       !yearAnalysis.isEmpty &&
       !yearAnalysis.isInPresets &&
@@ -113,7 +113,7 @@ const ConnectedDropdowns = ({
     let isYearSpan = false;
 
     if (isRouteConstrained) {
-      // Route-specific display: show the actual date range years for now-playing/upcoming
+      // route-specific display: show the actual date range years for now-playing/upcoming
       const today = new Date();
       let startDate: Date;
       let endDate: Date;
@@ -135,7 +135,7 @@ const ConnectedDropdowns = ({
       isYearSpan = startYear !== endYear;
       yearDisplayValue = isYearSpan ? `${startYear}-${endYear}` : startYear;
     } else {
-      // Use analysis display value for non-route-constrained pages
+      // use analysis display value for non-route-constrained pages
       yearDisplayValue = yearAnalysis.displayValue;
     }
 
@@ -151,11 +151,11 @@ const ConnectedDropdowns = ({
     };
   }, [filters.minYear, filters.maxYear, pageSource]);
 
-  // Conditional width for year dropdown - wider when showing year span (e.g., "2024-2025")
+  // conditional width for year dropdown - wider when showing year span (e.g., "2024-2025")
   const yearWidth = yearDisplayData.isYearSpan ? YEAR_SPAN_WIDTH : YEAR_WIDTH;
 
-  // Active filter visual indication - show primary color when filter has non-default value
-  // Disabled filters (multiple/advanced/route-constrained) keep their muted style
+  // active filter visual indication - show primary color when filter has non-default value.
+  // disabled filters (multiple/advanced/route-constrained) keep their muted style.
   const hasActiveGenre =
     filters.genres.length > 0 && !genreDisplayData.isGenreDisabled;
   const hasActiveYear =
@@ -163,7 +163,7 @@ const ConnectedDropdowns = ({
     !yearDisplayData.isYearCustom &&
     !yearDisplayData.isRouteConstrained;
 
-  // Memoize collections to prevent array recreation on every render
+  // memoize collections to prevent array recreation on every render
   const genreCollection = useMemo(
     () =>
       createListCollection({
@@ -208,7 +208,7 @@ const ConnectedDropdowns = ({
       })),
     ];
 
-    // Deduplicate by value to prevent React key conflicts
+    // deduplicate by value to prevent React key conflicts
     // (e.g., now-playing in 2025 adds "2025" but yearOptions also includes it)
     const seen = new Set<string>();
     const uniqueItems = allItems.filter((item) => {
@@ -227,7 +227,7 @@ const ConnectedDropdowns = ({
 
   return (
     <HStack gap={0} align="stretch">
-      {/* Genre dropdown */}
+      {/* genre dropdown */}
       <Box position="relative">
         <Select.Root
           collection={genreCollection}
@@ -250,7 +250,7 @@ const ConnectedDropdowns = ({
             w={GENRE_WIDTH}
             {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
             borderRadius="4px 0 0 4px"
-            // DESIGN: Uses button-outline (not input) for visual consistency with adjacent toggle button
+            // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
               opacity: 1,
               cursor: "not-allowed",
@@ -279,7 +279,7 @@ const ConnectedDropdowns = ({
         </Select.Root>
       </Box>
 
-      {/* Year dropdown */}
+      {/* year dropdown */}
       <Box position="relative">
         <Select.Root
           collection={yearCollection}
@@ -318,7 +318,7 @@ const ConnectedDropdowns = ({
             w={yearWidth}
             {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
             borderRadius="0"
-            // DESIGN: Uses button-outline (not input) for visual consistency with adjacent toggle button
+            // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
               opacity: 1,
               cursor: "not-allowed",
@@ -348,12 +348,12 @@ const ConnectedDropdowns = ({
         </Select.Root>
       </Box>
 
-      {/* Advanced filters toggle
-          NOTE: This button is visually connected to the genre/year dropdowns (forms one continuous control group).
-          Unlike standalone buttons, it uses subtle hover styling (background tint only) to match the connected
-          dropdowns' hover behavior. This creates visual cohesion across the connected control group.
-          Strategy doc pattern (border/text color changes on hover) applies to standalone buttons, not connected groups.
-          Active filter indication: primary icon color when panel is open OR when advanced filters are applied.
+      {/* advanced filters toggle
+          NOTE: this button is visually connected to the genre/year dropdowns (forms one continuous control group).
+          unlike standalone buttons, it uses subtle hover styling (background tint only) to match the connected
+          dropdowns' hover behavior. this creates visual cohesion across the connected control group.
+          strategy doc pattern (border/text color changes on hover) applies to standalone buttons, not connected groups.
+          active filter indication: primary icon color when panel is open OR when advanced filters are applied.
       */}
       {onToggleAdvanced && (
         <Button
@@ -364,7 +364,7 @@ const ConnectedDropdowns = ({
           variant="outline"
           borderRadius="0 4px 4px 0"
           borderColor="button-outline"
-          // Active filter indication: primary color when panel is open or advanced filters applied
+          // active filter indication: primary color when panel is open or advanced filters applied
           color={
             isAdvancedOpen || hasActiveAdvancedFilters
               ? "primary"
@@ -384,27 +384,27 @@ const ConnectedDropdowns = ({
   );
 };
 
-// Memoize the component to prevent unnecessary re-renders
+// memoize the component to prevent unnecessary re-renders
 const MemoizedConnectedDropdowns = memo(
   ConnectedDropdowns,
   (prevProps, nextProps) => {
-    // Custom comparison function for optimal performance
+    // custom comparison function for optimal performance
     return (
-      // Compare filter values that actually affect this component
+      // compare filter values that actually affect this component
       prevProps.filters.genres.length === nextProps.filters.genres.length &&
       prevProps.filters.genres.every(
         (genre, index) => genre === nextProps.filters.genres[index],
       ) &&
       prevProps.filters.minYear === nextProps.filters.minYear &&
       prevProps.filters.maxYear === nextProps.filters.maxYear &&
-      // Compare function references
+      // compare function references
       prevProps.onFiltersChange === nextProps.onFiltersChange &&
       prevProps.onToggleAdvanced === nextProps.onToggleAdvanced &&
-      // Compare state for active filter indication
+      // compare state for active filter indication
       prevProps.isAdvancedOpen === nextProps.isAdvancedOpen &&
       prevProps.hasActiveAdvancedFilters ===
         nextProps.hasActiveAdvancedFilters &&
-      // Compare pageSource for route-based disabling
+      // compare pageSource for route-based disabling
       prevProps.pageSource === nextProps.pageSource
     );
   },

@@ -1,11 +1,11 @@
-"""Unit tests for BaseApiClient exception handling and helper methods.
+"""unit tests for BaseApiClient exception handling and helper methods.
 
-Tests the error handling paths, helper methods, and edge cases
+tests the error handling paths, helper methods, and edge cases
 in the abstract base API client class.
 """
 
 # pyright: reportPrivateUsage=false
-# Testing protected methods (_safe_headers_dict) is intentional in unit tests
+# testing protected methods (_safe_headers_dict) is intentional in unit tests
 
 from unittest.mock import Mock, patch
 
@@ -14,7 +14,7 @@ import requests
 
 from apps.core.services.base_api_client import BaseApiClient
 
-# Exception text as requests renders it, quoting the request URL with its query string
+# exception text as requests renders it, quoting the request URL with its query string
 QUOTED_URL_ERROR = (
     "HTTPSConnectionPool(host='api.example.com', port=443): Max retries exceeded with url: "
     "/3/movie/popular?api_key=SECRET&page=1 (Caused by ConnectTimeoutError())"
@@ -22,7 +22,7 @@ QUOTED_URL_ERROR = (
 
 
 class ConcreteApiClient(BaseApiClient):
-    """Concrete implementation of BaseApiClient for testing."""
+    """concrete implementation of BaseApiClient for testing"""
 
     def prepare_headers(self, headers: dict[str, str] | None = None) -> dict[str, str]:
         prepared = {"Accept": "application/json"}
@@ -33,12 +33,12 @@ class ConcreteApiClient(BaseApiClient):
     def get_sanitized_params(self, params: dict[str, object] | None = None) -> dict[str, object]:
         if not params:
             return {}
-        # Remove 'secret' key for testing
+        # remove 'secret' key for testing
         return {k: v for k, v in params.items() if k != "secret"}
 
 
 class TestBaseApiClientInit:
-    """Tests for BaseApiClient initialization."""
+    """tests for BaseApiClient initialization"""
 
     def test_init_sets_base_url(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
@@ -62,14 +62,14 @@ class TestBaseApiClientInit:
 
     def test_init_configures_retry_when_max_retries_positive(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com", max_retries=3)
-        # Verify adapter is mounted (retry strategy is configured)
+        # verify adapter is mounted (retry strategy is configured)
         adapters = client.session.adapters
         assert "https://" in adapters
         assert "http://" in adapters
 
 
 class TestBaseApiClientHelpers:
-    """Tests for helper methods."""
+    """tests for helper methods"""
 
     def test_generate_correlation_id_returns_uuid_string(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
@@ -94,7 +94,7 @@ class TestBaseApiClientHelpers:
 
 
 class TestBaseApiClientErrorClassification:
-    """Tests for error classification methods."""
+    """tests for error classification methods"""
 
     def test_classify_error_returns_server_error_for_500(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
@@ -137,7 +137,7 @@ class TestBaseApiClientErrorClassification:
 
 
 class TestBaseApiClientSafeHeadersDict:
-    """Tests for the _safe_headers_dict helper method."""
+    """tests for the _safe_headers_dict helper method"""
 
     def test_safe_headers_dict_extracts_real_headers(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
@@ -150,7 +150,7 @@ class TestBaseApiClientSafeHeadersDict:
     def test_safe_headers_dict_returns_empty_for_mock_without_items(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
         response = Mock()
-        response.headers = Mock(spec=[])  # No 'items' method
+        response.headers = Mock(spec=[])  # no 'items' method
 
         result = client._safe_headers_dict(response)
         assert result == {}
@@ -158,7 +158,7 @@ class TestBaseApiClientSafeHeadersDict:
     def test_safe_headers_dict_handles_type_error(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
         response = Mock()
-        # Configure headers.items to raise TypeError
+        # configure headers.items to raise TypeError
         response.headers = Mock()
         response.headers.items = Mock(side_effect=TypeError("not iterable"))
 
@@ -168,20 +168,20 @@ class TestBaseApiClientSafeHeadersDict:
     def test_safe_headers_dict_handles_attribute_error(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
         response = Mock()
-        # Configure to raise AttributeError on dict()
+        # configure to raise AttributeError on dict()
         del response.headers
 
-        # This should handle the AttributeError gracefully
+        # this should handle the AttributeError gracefully
         try:
             result = client._safe_headers_dict(response)
-            # If it doesn't raise, it should return empty dict
+            # if it doesn't raise, it should return empty dict
             assert result == {}
         except AttributeError:
             pytest.fail("_safe_headers_dict should handle AttributeError")
 
 
 class TestBaseApiClientExceptionHandling:
-    """Tests for handle_request_exception method."""
+    """tests for handle_request_exception method"""
 
     def test_handle_timeout_exception(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
@@ -264,7 +264,7 @@ class TestBaseApiClientExceptionHandling:
         client = ConcreteApiClient(base_url="https://api.example.com")
         error = requests.exceptions.Timeout("timeout")
 
-        # Our concrete client removes 'secret' from params
+        # our concrete client removes 'secret' from params
         with patch.object(client, "logger") as mock_logger:
             client.handle_request_exception(
                 error=error,
@@ -275,12 +275,12 @@ class TestBaseApiClientExceptionHandling:
                 params={"page": 1, "secret": "hidden"},
             )
 
-            # Verify logger was called (it logs the sanitized params)
+            # verify logger was called (it logs the sanitized params)
             assert mock_logger.error.called
 
 
 class TestBaseApiClientResponseProcessing:
-    """Tests for response processing methods."""
+    """tests for response processing methods"""
 
     def test_process_successful_response_parses_json(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")
@@ -310,7 +310,7 @@ class TestBaseApiClientResponseProcessing:
             response=response, correlation_id="test-123", endpoint="/api/test", duration_ms=100
         )
 
-        # Should return error response for invalid JSON
+        # should return error response for invalid JSON
         assert result.status_code == 500
         assert result.error_category == "json_parsing_error"
 
@@ -339,7 +339,7 @@ class TestBaseApiClientResponseProcessing:
 
 
 class TestBaseApiClientGetMethod:
-    """Tests for the get method."""
+    """tests for the get method"""
 
     def test_get_makes_request_with_correct_url(self) -> None:
         client = ConcreteApiClient(base_url="https://api.example.com")

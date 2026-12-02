@@ -1,4 +1,4 @@
-"""Installed jobs survive checkout changes and report unsupported backend commands."""
+"""installed jobs survive checkout changes and report unsupported backend commands"""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ git add .; git commit -qm legacy
             user="deploy",
         )
         self.legacy = self.commit_id()
-        # Target selection belongs to deploy.sh; all other entry-point code is real.
+        # target selection belongs to deploy.sh; all other entry-point code is real
         self.fixture.write(
             "/opt/cinexplorer/stub-deploy",
             STUB_DEPLOY.replace(
@@ -212,8 +212,8 @@ git push -qu origin main
     def test_second_replacement_failure_keeps_complete_files_and_retry_reconciles(
         self,
     ) -> None:
-        # Seed an already-installed release so this failure case tests replacement,
-        # independently of the first-install behavior above.
+        # seed an already-installed release so this failure case tests replacement,
+        # independently of the first-install behavior above
         self.fixture.shell(
             f"mkdir -p {OPERATIONS}; install -m 700 /source/backup.sh /source/maintenance.sh {OPERATIONS}; "
             f"chown -R deploy:deploy {OPERATIONS}"

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from ninja import NinjaAPI
 
-# Import our native JWT authentication scheme
+# import our native JWT authentication scheme
 from apps.authentication.api import auth_router
 from apps.authentication.auth_ninja import jwt_session_auth
 from apps.core.api import core_router
@@ -19,11 +19,11 @@ from apps.core.api_errors import register_error_handlers
 from apps.movie.api import genres_router, keywords_router, movies_router, people_router
 from apps.user_movie_data.api import user_movie_data_router
 
-# Create the main NinjaAPI instance with native authentication
+# create the main NinjaAPI instance with native authentication
 #
 # CsrfProtectionMiddleware applies Django's token and Origin/Referer checks to
 # unsafe requests, including public authentication and session-only API calls.
-# Cookie authentication leaves validation to that middleware.
+# cookie authentication leaves validation to that middleware.
 api = NinjaAPI(
     title="CineXplorer API",
     version="1.0.0",
@@ -35,22 +35,22 @@ api = NinjaAPI(
     ),
     docs_url="/docs",
     openapi_url="/openapi.json",
-    auth=jwt_session_auth,  # Global authentication scheme
+    auth=jwt_session_auth,  # global authentication scheme
 )
 
-# Every error reaches the client as JSON: {"detail": ..., "code": ...}
+# every error reaches the client as JSON: {"detail": ..., "code": ...}
 register_error_handlers(api)
 
-# Add app routers
-# Register authentication router (no auth prefix)
-# Endpoints: /api/register/, /api/token/, etc.
+# add app routers
+# register authentication router (no auth prefix)
+# endpoints: /api/register/, /api/token/, etc
 api.add_router("", auth_router)
 
-# Register core endpoints (logging, health checks)
-# Endpoints: /api/logs/, /api/logs/health/
+# register core endpoints (logging, health checks)
+# endpoints: /api/logs/, /api/logs/health/
 api.add_router("", core_router)
 
-# Register movie-related routers with clean URL structure
+# register movie-related routers with clean URL structure
 api.add_router("/movies", movies_router)
 api.add_router("/genres", genres_router)
 api.add_router("/keywords", keywords_router)

@@ -7,17 +7,17 @@ interface CertificationFilterProps {
 }
 
 /**
- * Certification filter using CheckboxCard pills
+ * certification filter using CheckboxCard pills
  *
- * Visual treatment:
- * - Unselected: Outline style with muted text
- * - Selected: Theme selection fill (brass in Marquee) with no inset ring
+ * visual treatment:
+ * - unselected: outline style with muted text
+ * - selected: theme selection fill (brass in Marquee) with no inset ring
  *
- * No indicator (checkbox mark) - selection state shown via background color
+ * no indicator (checkbox mark) - selection state shown via background color
  *
- * Note: NC-17 filter shows disclaimer due to TMDB API limitation - certification
+ * note: NC-17 filter shows disclaimer due to TMDB API limitation - certification
  * filtering matches any release type (theatrical, digital, etc.), not just theatrical.
- * Movies with NC-17 uncut/digital versions appear even if theatrical release was R.
+ * movies with NC-17 uncut/digital versions appear even if theatrical release was R.
  */
 const CertificationFilter = ({
   selectedCertifications,
@@ -27,7 +27,7 @@ const CertificationFilter = ({
 
   return (
     <Box>
-      {/* Checkbox group - no centering, let parent handle layout */}
+      {/* checkbox group - no centering, let parent handle layout */}
       <Flex>
         <CheckboxGroup
           value={selectedCertifications}
@@ -86,7 +86,7 @@ const CertificationFilter = ({
           </Flex>
         </CheckboxGroup>
       </Flex>
-      {/* Disclaimer constrained to chip row width to prevent layout shift */}
+      {/* disclaimer constrained to chip row width to prevent layout shift */}
       {showNc17Disclaimer && (
         <Text
           fontSize="xs"

@@ -1,6 +1,11 @@
 import { getOrderedListPickerPaginationContextId } from "@/services/paginationContext";
 import type { ReadOptions } from "@/services/httpService";
-import { readSession, sessionKey, type FirstReadContext } from "@/lib/session";
+import {
+    readSession,
+    RetryableSessionReadError,
+    sessionKey,
+    type FirstReadContext,
+} from "@/lib/session";
 import {
     getUserMovies,
     type UserMoviesQueryParams,
@@ -123,7 +128,8 @@ export const sessionQuery = (firstRead?: FirstReadContext) =>
     queryOptions({
         queryKey: sessionKey,
         queryFn: ({ client, signal }) => readSession(client, firstRead, signal),
-        retry: false,
+        retry: (_failureCount, error) =>
+            error instanceof RetryableSessionReadError,
         staleTime: Infinity,
         refetchOnMount: false,
         refetchOnWindowFocus: false,

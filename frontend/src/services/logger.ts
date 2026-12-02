@@ -1,38 +1,38 @@
 /**
- * Frontend logging service for CineXplorer.
+ * frontend logging service for CineXplorer.
  *
- * Provides centralized logging with configurable levels and environment-based behavior.
- * Integrates with existing API client for backend error reporting.
+ * provides centralized logging with configurable levels and environment-based behavior.
+ * integrates with existing API client for backend error reporting.
  *
- * Environment-based Configuration:
+ * environment-based configuration:
  *
- * DEVELOPMENT:
- *   - Log Level: DEBUG (all messages)
- *   - Console: Enabled with detailed formatting and styling
- *   - Storage: 1000 entries maximum
- *   - Backend Reporting: ERROR+ levels
- *   - Styling: Full color coding and timestamps
+ * development:
+ *   - log level: DEBUG (all messages)
+ *   - console: enabled with detailed formatting and styling
+ *   - storage: 1000 entries maximum
+ *   - backend reporting: ERROR+ levels
+ *   - styling: full color coding and timestamps
  *
- * PRODUCTION:
- *   - Log Level: ERROR (errors and critical messages)
- *   - Console: Disabled for security
- *   - Storage: 50 entries maximum  
- *   - Backend Reporting: ERROR+ levels
- *   - Styling: Simple formatting when console enabled
+ * production:
+ *   - log level: ERROR (errors and critical messages)
+ *   - console: disabled for security
+ *   - storage: 50 entries maximum  
+ *   - backend reporting: ERROR+ levels
+ *   - styling: simple formatting when console enabled
  *
- * TEST:
- *   - Log Level: WARN (reduce noise in tests)
- *   - Console: Enabled for debugging tests
- *   - Storage: 100 entries maximum
- *   - Backend Reporting: Disabled
- *   - Styling: Minimal formatting
+ * test:
+ *   - log level: WARN (reduce noise in tests)
+ *   - console: enabled for debugging tests
+ *   - storage: 100 entries maximum
+ *   - backend reporting: disabled
+ *   - styling: minimal formatting
  *
- * STAGING:
- *   - Log Level: ERROR (errors and critical messages)
- *   - Console: Enabled for debugging
- *   - Storage: 50 entries maximum
- *   - Backend Reporting: ERROR+ levels
- *   - Styling: Simplified formatting
+ * staging:
+ *   - log level: ERROR (errors and critical messages)
+ *   - console: enabled for debugging
+ *   - storage: 50 entries maximum
+ *   - backend reporting: ERROR+ levels
+ *   - styling: simplified formatting.
  */
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { getAuthTokens } from "@/utilities/tokenUtils";
@@ -99,8 +99,8 @@ const REPORT_URL_FIELDS = new Set([
     "endpoint",
 ]);
 
-// These caps leave room under the API's 50 KiB limit after JSON escaping
-// and UTF-8 encoding, including both copies of the browser's user agent.
+// these caps leave room under the API's 50 KiB limit after JSON escaping
+// and UTF-8 encoding, including both copies of the browser's user agent
 const REPORT_LIMITS = {
     data: 10000,
     message: 1000,
@@ -115,7 +115,7 @@ const REPORT_TRUNCATION_MARKER = "…[truncated]";
 function clipReportText(text: string, limit: number): string {
     if (text.length <= limit) return text;
 
-    // Keep the UTF-16 budget without splitting a surrogate pair.
+    // keep the UTF-16 budget without splitting a surrogate pair
     const last = text.charCodeAt(limit - 1);
     const next = text.charCodeAt(limit);
     const splitsPair =
@@ -123,7 +123,7 @@ function clipReportText(text: string, limit: number): string {
     return text.slice(0, splitsPair ? limit - 1 : limit);
 }
 
-// These excerpts fit the report limit even when each character needs escaping.
+// these excerpts fit the report limit even when each character needs escaping
 const REPORT_EXCERPT_LENGTHS = {
     name: 80,
     code: 80,
@@ -155,8 +155,8 @@ interface UserInteraction {
         | "key_press"
         | "custom";
     timestamp: Date;
-    target?: string; // Element selector or description
-    data?: Record<string, unknown>; // Additional context
+    target?: string; // element selector or description
+    data?: Record<string, unknown>; // additional context
     url: string;
     session_id: string;
 }
@@ -168,48 +168,48 @@ class Logger {
     private failedReports: FailedReport[] = [];
     private recoveryPromise?: Promise<void>;
     private userInteractions: UserInteraction[] = [];
-    private readonly maxInteractions = 50; // Keep last 50 interactions
+    private readonly maxInteractions = 50; // keep last 50 interactions
     private interactionTrackingEnabled = false;
     private interactionListeners: (() => void)[] = [];
 
     constructor(config?: Partial<LoggerConfig>) {
-        // Generate unique session ID for this browser session
+        // generate unique session ID for this browser session
         this.sessionId = this.generateSessionId();
 
-        // Enhanced environment detection
+        // enhanced environment detection
         const environment = this.detectEnvironment();
         const isDevelopment = environment === "development";
         const isProduction = environment === "production";
         const isTest = environment === "test";
 
-        // Environment-specific default configurations
+        // environment-specific default configurations
         this.config = {
-            // Development: Verbose logging for debugging
+            // development: verbose logging for debugging
             level: isDevelopment
                 ? LogLevel.DEBUG
                 : isTest
                   ? LogLevel.WARN
                   : LogLevel.ERROR,
-            enableConsole: !isProduction, // Console disabled in production
-            enableStorage: true, // Always enable storage for debugging
+            enableConsole: !isProduction, // console disabled in production
+            enableStorage: true, // always enable storage for debugging
             maxStorageEntries: isDevelopment ? 1000 : isTest ? 100 : 50,
-            enableBackendReporting: !isTest, // Disable backend reporting in tests
+            enableBackendReporting: !isTest, // disable backend reporting in tests
             backendReportingThreshold: isDevelopment
                 ? LogLevel.ERROR
                 : LogLevel.WARN,
-            ...config, // Allow override of defaults
+            ...config, // allow override of defaults
         };
 
-        // Interaction tracking disabled by default (too verbose for console)
-        // Can be manually enabled via logger.enableInteractionTracking() if needed
+        // interaction tracking disabled by default (too verbose for console).
+        // can be manually enabled via logger.enableInteractionTracking() if needed.
         // if (environment === 'development') {
         //  this.enableInteractionTracking();
         // }
 
-        // Remove legacy sensitive metadata before reports remain in browser storage.
+        // remove legacy sensitive metadata before reports remain in browser storage
         this.readStoredCriticalReports();
 
-        // Initialize logger with environment context
+        // initialize logger with environment context
         this.info("Frontend Logger initialized", {
             environment,
             viteMode: import.meta.env.MODE,
@@ -222,42 +222,42 @@ class Logger {
     }
 
     /**
-     * Log debug information (development only)
+     * log debug information (development only)
      */
     debug(message: string, data?: unknown): void {
         this.log(LogLevel.DEBUG, message, data);
     }
 
     /**
-     * Log general information
+     * log general information
      */
     info(message: string, data?: unknown): void {
         this.log(LogLevel.INFO, message, data);
     }
 
     /**
-     * Log warning messages
+     * log warning messages
      */
     warn(message: string, data?: unknown): void {
         this.log(LogLevel.WARN, message, data);
     }
 
     /**
-     * Log error messages
+     * log error messages
      */
     error(message: string, data?: unknown): void {
         this.log(LogLevel.ERROR, message, data);
     }
 
     /**
-     * Log critical errors that require immediate attention
+     * log critical errors that require immediate attention
      */
     critical(message: string, data?: unknown): void {
         this.log(LogLevel.CRITICAL, message, data);
     }
 
     /**
-     * Log JavaScript errors with enhanced context
+     * log JavaScript errors with enhanced context
      */
     logError(error: Error, context?: string, additionalData?: unknown): void {
         const errorData = {
@@ -266,7 +266,7 @@ class Logger {
             stack: error.stack,
             context,
             additionalData,
-            // Include recent user interactions for debugging context
+            // include recent user interactions for debugging context
             ...(this.interactionTrackingEnabled && {
                 recentInteractions: this.getRecentInteractions(3),
             }),
@@ -279,7 +279,7 @@ class Logger {
     }
 
     /**
-     * Log API errors with request/response context
+     * log API errors with request/response context
      */
     logApiError(
         endpoint: string,
@@ -306,10 +306,10 @@ class Logger {
     }
 
     /**
-     * Set correlation ID for request tracking (integrates with backend correlation)
+     * set correlation ID for request tracking (integrates with backend correlation)
      */
     setCorrelationId(correlation_id: string): void {
-        // Store correlation ID for subsequent logs in this context
+        // store correlation ID for subsequent logs in this context
         this.logStorage.forEach((entry) => {
             if (!entry.correlation_id) {
                 entry.correlation_id = correlation_id;
@@ -318,7 +318,7 @@ class Logger {
     }
 
     /**
-     * Core logging method
+     * core logging method
      */
     private log(
         level: LogLevel,
@@ -326,12 +326,12 @@ class Logger {
         data?: unknown,
         sendToBackend = true,
     ): void {
-        // Check if this log level should be processed
+        // check if this log level should be processed
         if (level < this.config.level) {
             return;
         }
 
-        // Create log entry
+        // create log entry
         const logEntry: LogEntry = {
             level,
             message,
@@ -349,22 +349,22 @@ class Logger {
             session_id: this.sessionId,
         };
 
-        // Console logging
+        // console logging
         if (this.config.enableConsole) {
             this.logToConsole(logEntry);
         }
 
-        // Storage logging
+        // storage logging
         if (this.config.enableStorage) {
             this.logToStorage(logEntry);
         }
 
-        // File logging for development (AI debugging)
+        // file logging for development (AI debugging)
         if (this.detectEnvironment() === "development") {
             this.logToFile(logEntry);
         }
 
-        // Backend reporting for critical errors
+        // backend reporting for critical errors
         if (
             sendToBackend &&
             this.config.enableBackendReporting &&
@@ -375,15 +375,15 @@ class Logger {
     }
 
     /**
-     * Log to browser console with appropriate styling and environment-specific formatting
+     * log to browser console with appropriate styling and environment-specific formatting
      */
     private logToConsole(entry: LogEntry): void {
         const environment = this.detectEnvironment();
         const isDevelopment = environment === "development";
 
-        // Different formatting for development vs other environments
+        // different formatting for development vs other environments
         if (isDevelopment) {
-            // Detailed formatting for development
+            // detailed formatting for development
             const timestamp = entry.timestamp.toISOString();
             const prefix = `[${timestamp}] [${LogLevel[entry.level]}] [CineXplorer]`;
 
@@ -430,11 +430,11 @@ class Logger {
                     break;
             }
         } else {
-            // Simplified formatting for non-development environments
+            // simplified formatting for non-development environments
             const timestamp = entry.timestamp.toTimeString().split(" ")[0]; // HH:MM:SS format
             const prefix = `[${timestamp}] ${LogLevel[entry.level]}`;
 
-            // Only show important logs in production console (if enabled)
+            // only show important logs in production console (if enabled)
             switch (entry.level) {
                 case LogLevel.WARN:
                     console.warn(`${prefix}: ${entry.message}`);
@@ -451,30 +451,30 @@ class Logger {
     }
 
     /**
-     * Store logs in memory for debugging and reporting
+     * store logs in memory for debugging and reporting
      */
     private logToStorage(entry: LogEntry): void {
         this.logStorage.push(entry);
 
-        // Maintain storage size limit
+        // maintain storage size limit
         if (this.logStorage.length > this.config.maxStorageEntries) {
-            this.logStorage.shift(); // Remove oldest entry
+            this.logStorage.shift(); // remove oldest entry
         }
     }
 
     /**
-     * Write logs to file for AI debugging (development only)
+     * write logs to file for AI debugging (development only).
      *
-     * Sends formatted log lines to Django endpoint which writes to backend/logs/frontend.log.
-     * This allows AI assistants to read browser console logs without manual copy/paste.
+     * sends formatted log lines to Django endpoint which writes to backend/logs/frontend.log.
+     * this allows AI assistants to read browser console logs without manual copy/paste.
      */
     private logToFile(entry: LogEntry): void {
-        // Format log entry for file output
+        // format log entry for file output
         const timestamp = entry.timestamp.toISOString();
         const level = LogLevel[entry.level];
         const message = entry.message;
 
-        // Include data if present (formatted for readability)
+        // include data if present (formatted for readability)
         let dataStr = "";
         if (entry.data) {
             try {
@@ -486,7 +486,7 @@ class Logger {
                     null,
                     2,
                 );
-                // Indent each line of the JSON for nice formatting
+                // indent each line of the JSON for nice formatting
                 const indentedData = jsonData
                     .split("\n")
                     .map((line) => "  " + line)
@@ -499,8 +499,8 @@ class Logger {
 
         const logLine = `[${timestamp}] ${level}: ${message}${dataStr}\n`;
 
-        // Send to Django backend endpoint (fire-and-forget)
-        // Use configured API base URL to route through proxy (avoid CORS issues)
+        // send to Django backend endpoint (fire-and-forget).
+        // use configured API base URL to route through proxy (avoid CORS issues).
         fetch(`${apiBaseUrl}/dev-logs/write/`, {
             method: "POST",
             referrerPolicy: "no-referrer",
@@ -509,13 +509,13 @@ class Logger {
             },
             body: JSON.stringify({ log_line: logLine }),
         }).catch(() => {
-            // Silent fail if endpoint not available
-            // Don't pollute console with file logging errors
+            // silent fail if endpoint not available.
+            // don't pollute console with file logging errors.
         });
     }
 
     /**
-     * Send critical logs to backend for centralized monitoring with enhanced error handling
+     * send critical logs to backend for centralized monitoring with enhanced error handling
      */
     private async reportToBackend(entry: LogEntry): Promise<boolean> {
         try {
@@ -528,7 +528,7 @@ class Logger {
         return true;
     }
 
-    /** Send one report without enqueueing failures or starting another recovery. */
+    /** send one report without enqueueing failures or starting another recovery */
     private async sendReport(entry: LogEntry): Promise<void> {
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -551,7 +551,7 @@ class Logger {
         entry: LogEntry,
         signal: AbortSignal,
     ): Promise<void> {
-        // Let the caller arm the timeout before preparing the request.
+        // let the caller arm the timeout before preparing the request
         await Promise.resolve();
         const payload = {
             level: LogLevel[entry.level],
@@ -618,7 +618,7 @@ class Logger {
                     timestamp: new Date(report.timestamp),
                 });
             } catch {
-                // Leave this and later reports for the next successful trigger.
+                // leave this and later reports for the next successful trigger
                 break;
             }
             this.acknowledgeReport(report.id);
@@ -637,7 +637,7 @@ class Logger {
     }
 
     /**
-     * Handle backend reporting errors with fallback strategies
+     * handle backend reporting errors with fallback strategies
      */
     private handleBackendReportingError(error: unknown, entry: LogEntry): void {
         const errorMessage =
@@ -645,14 +645,14 @@ class Logger {
 
         const id = crypto.randomUUID();
         const fields = this.prepareReportFields(entry);
-        // Use the same identity in memory and persistent recovery.
+        // use the same identity in memory and persistent recovery
         this.storeFailedBackendReport(
             { ...entry, ...fields },
             errorMessage,
             id,
         );
 
-        // Log to console in development, suppress in production
+        // log to console in development, suppress in production
         if (this.detectEnvironment() === "development") {
             console.warn("Failed to report log to backend:", {
                 error: errorMessage,
@@ -678,7 +678,7 @@ class Logger {
     }
 
     /**
-     * Store failed backend reports for potential retry
+     * store failed backend reports for potential retry
      */
     private storeFailedBackendReport(
         entry: LogEntry,
@@ -697,14 +697,14 @@ class Logger {
             retryCount: 0,
         });
 
-        // Limit failed reports storage
+        // limit failed reports storage
         if (this.failedReports.length > 50) {
             this.failedReports.shift();
         }
     }
 
     /**
-     * Get stored logs for debugging or export
+     * get stored logs for debugging or export
      */
     getLogs(level?: LogLevel): LogEntry[] {
         if (level !== undefined) {
@@ -714,7 +714,7 @@ class Logger {
     }
 
     /**
-     * Clear stored logs
+     * clear stored logs
      */
     clearLogs(): void {
         const previousCount = this.logStorage.length;
@@ -723,14 +723,14 @@ class Logger {
     }
 
     /**
-     * Export logs as JSON for debugging
+     * export logs as JSON for debugging
      */
     exportLogs(): string {
         return JSON.stringify(this.logStorage, null, 2);
     }
 
     /**
-     * Manually report a critical error to backend (public method)
+     * manually report a critical error to backend (public method)
      */
     async reportCriticalError(
         message: string,
@@ -738,18 +738,18 @@ class Logger {
         context?: string,
     ): Promise<boolean> {
         try {
-            // Enhance error data with user interactions for debugging context
+            // enhance error data with user interactions for debugging context
             const enhancedErrorData = {
                 ...(errorData && typeof errorData === "object"
                     ? errorData
                     : { originalData: errorData }),
-                // Add recent user interactions if tracking is enabled
+                // add recent user interactions if tracking is enabled
                 ...(this.interactionTrackingEnabled && {
                     recentInteractions: this.getRecentInteractions(5),
                 }),
             };
 
-            // Create a critical log entry
+            // create a critical log entry
             const logEntry: LogEntry = {
                 level: LogLevel.CRITICAL,
                 message: context ? `[${context}] ${message}` : message,
@@ -767,10 +767,10 @@ class Logger {
                 session_id: this.sessionId,
             };
 
-            // Report to backend immediately
+            // report to backend immediately
             const reported = await this.reportToBackend(logEntry);
 
-            // Store locally without sending the same incident a second time.
+            // store locally without sending the same incident a second time
             this.log(LogLevel.CRITICAL, message, enhancedErrorData, false);
 
             return reported;
@@ -785,7 +785,7 @@ class Logger {
     }
 
     /**
-     * Retry failed backend reports
+     * retry failed backend reports
      */
     async retryFailedReports(): Promise<{ success: number; failed: number }> {
         if (!this.failedReports || this.failedReports.length === 0) {
@@ -833,14 +833,14 @@ class Logger {
     }
 
     /**
-     * Get failed backend reports for inspection
+     * get failed backend reports for inspection
      */
     getFailedReports(): FailedReport[] {
         return [...this.failedReports];
     }
 
     /**
-     * Get critical logs stored in localStorage (fallback storage)
+     * get critical logs stored in localStorage (fallback storage)
      */
     getCriticalLogsFromStorage(): unknown[] {
         return this.readStoredCriticalReports() ?? [];
@@ -863,7 +863,7 @@ class Logger {
                 value,
                 rootRelative ? siteOrigin : undefined,
             );
-            // A normalized relative path must still be relative when replayed.
+            // a normalized relative path must still be relative when replayed
             if (rootRelative && pathname.startsWith("//")) return "unknown";
 
             const site = rootRelative ? "" : origin;
@@ -871,7 +871,7 @@ class Logger {
             if (pathLimit < 1) return "unknown";
             if (pathname.length <= pathLimit) return site + pathname;
 
-            // Stop at a segment boundary so clipping cannot introduce a dot segment.
+            // stop at a segment boundary so clipping cannot introduce a dot segment
             const boundary = pathname.lastIndexOf("/", pathLimit - 1);
             return site + pathname.slice(0, boundary + 1);
         } catch {
@@ -879,7 +879,7 @@ class Logger {
         }
     }
 
-    /** null means unreadable storage, so callers must preserve the unknown queue. */
+    /** null means unreadable storage, so callers must preserve the unknown queue */
     private readStoredCriticalReports(): StoredCriticalReport[] | null {
         let serialized: string | null;
         try {
@@ -948,12 +948,12 @@ class Logger {
                 );
             }
         } catch {
-            // Reporting is best-effort when browser storage is unavailable or full.
+            // reporting is best-effort when browser storage is unavailable or full
         }
     }
 
     /**
-     * Clear critical logs from localStorage
+     * clear critical logs from localStorage
      */
     clearCriticalLogsFromStorage(): void {
         if (typeof localStorage === "undefined") {
@@ -971,7 +971,7 @@ class Logger {
     }
 
     /**
-     * Update logger configuration
+     * update logger configuration
      */
     updateConfig(newConfig: Partial<LoggerConfig>): void {
         this.config = { ...this.config, ...newConfig };
@@ -981,16 +981,16 @@ class Logger {
     // ============= USER INTERACTION TRACKING =============
 
     /**
-     * Enable user interaction tracking (development mode only)
+     * enable user interaction tracking (development mode only)
      */
     public enableInteractionTracking(): void {
         if (typeof window === "undefined" || this.interactionTrackingEnabled) {
-            return; // Don't enable in SSR or if already enabled
+            return; // don't enable in SSR or if already enabled
         }
 
         this.interactionTrackingEnabled = true;
 
-        // Track clicks with element identification
+        // track clicks with element identification
         const clickListener = (event: Event) => {
             const target = event.target as Element;
             this.trackInteraction("click", {
@@ -1003,7 +1003,7 @@ class Logger {
             });
         };
 
-        // Track form submissions
+        // track form submissions
         const formSubmitListener = (event: Event) => {
             const form = event.target as HTMLFormElement;
             this.trackInteraction("form_submit", {
@@ -1013,9 +1013,9 @@ class Logger {
             });
         };
 
-        // Track key presses (limited to important keys)
+        // track key presses (limited to important keys)
         const keyListener = (event: KeyboardEvent) => {
-            // Only track important navigation/action keys
+            // only track important navigation/action keys
             const importantKeys = ["Enter", "Escape", "Tab", "F5"];
             if (importantKeys.includes(event.key)) {
                 this.trackInteraction("key_press", {
@@ -1028,7 +1028,7 @@ class Logger {
             }
         };
 
-        // Track window resize for debugging responsive issues
+        // track window resize for debugging responsive issues
         const resizeListener = () => {
             this.trackInteraction("resize", {
                 viewport: {
@@ -1038,7 +1038,7 @@ class Logger {
             });
         };
 
-        // Track navigation events
+        // track navigation events
         const navigationListener = () => {
             this.trackInteraction("navigation", {
                 url: window.location.href,
@@ -1049,14 +1049,14 @@ class Logger {
             });
         };
 
-        // Add event listeners
+        // add event listeners
         document.addEventListener("click", clickListener, true);
         document.addEventListener("submit", formSubmitListener, true);
         document.addEventListener("keydown", keyListener);
         window.addEventListener("resize", resizeListener);
         window.addEventListener("popstate", navigationListener);
 
-        // Store listeners for cleanup
+        // store listeners for cleanup
         this.interactionListeners = [
             () => document.removeEventListener("click", clickListener, true),
             () =>
@@ -1076,14 +1076,14 @@ class Logger {
     }
 
     /**
-     * Disable user interaction tracking and clean up listeners
+     * disable user interaction tracking and clean up listeners
      */
     public disableInteractionTracking(): void {
         if (!this.interactionTrackingEnabled) {
             return;
         }
 
-        // Remove all event listeners
+        // remove all event listeners
         this.interactionListeners.forEach((cleanup) => cleanup());
         this.interactionListeners = [];
 
@@ -1092,7 +1092,7 @@ class Logger {
     }
 
     /**
-     * Track a user interaction (internal method)
+     * track a user interaction (internal method)
      */
     private trackInteraction(
         type: UserInteraction["type"],
@@ -1113,20 +1113,20 @@ class Logger {
             ...data,
         };
 
-        // Add to interactions array
+        // add to interactions array
         this.userInteractions.push(interaction);
 
-        // Keep only the last N interactions to prevent memory issues
+        // keep only the last N interactions to prevent memory issues
         if (this.userInteractions.length > this.maxInteractions) {
             this.userInteractions.shift();
         }
 
-        // Log at debug level
+        // log at debug level
         this.debug(`User interaction: ${type}`, interaction);
     }
 
     /**
-     * Manually track a custom interaction (public method)
+     * manually track a custom interaction (public method)
      */
     public trackCustomInteraction(
         description: string,
@@ -1139,14 +1139,14 @@ class Logger {
     }
 
     /**
-     * Get recent user interactions for debugging/error context
+     * get recent user interactions for debugging/error context
      */
     public getRecentInteractions(limit = 10): UserInteraction[] {
         return this.userInteractions.slice(-limit);
     }
 
     /**
-     * Clear interaction history
+     * clear interaction history
      */
     public clearInteractionHistory(): void {
         const count = this.userInteractions.length;
@@ -1155,29 +1155,29 @@ class Logger {
     }
 
     /**
-     * Get element identifier for interaction tracking
+     * get element identifier for interaction tracking
      */
     private getElementIdentifier(element: Element | null): string {
         if (!element) return "unknown";
 
-        // Try ID first
+        // try ID first
         if (element.id) {
             return `#${element.id}`;
         }
 
-        // Try data attributes for React components
+        // try data attributes for React components
         const testId = element.getAttribute("data-testid");
         if (testId) {
             return `[data-testid="${testId}"]`;
         }
 
-        // Try role attribute
+        // try role attribute
         const role = element.getAttribute("role");
         if (role) {
             return `[role="${role}"]`;
         }
 
-        // Fallback to tag name + class
+        // fallback to tag name + class
         let identifier = element.tagName.toLowerCase();
         if (element.className && typeof element.className === "string") {
             const classes = element.className
@@ -1192,18 +1192,18 @@ class Logger {
     }
 
     /**
-     * Detect current environment with fallbacks
+     * detect current environment with fallbacks
      */
     private detectEnvironment():
         "development" | "production" | "test" | "staging" {
-        // Primary detection via Vite environment
+        // primary detection via Vite environment
         const viteMode = import.meta.env.MODE;
 
-        // Check for explicit environment variables
+        // check for explicit environment variables
         const nodeEnv = import.meta.env.VITE_NODE_ENV;
         const appEnv = import.meta.env.VITE_APP_ENV;
 
-        // Test environment detection
+        // test environment detection
         if (
             viteMode === "test" ||
             nodeEnv === "test" ||
@@ -1213,7 +1213,7 @@ class Logger {
             return "test";
         }
 
-        // Production environment detection
+        // production environment detection
         if (
             viteMode === "production" ||
             nodeEnv === "production" ||
@@ -1223,7 +1223,7 @@ class Logger {
             return "production";
         }
 
-        // Staging environment detection
+        // staging environment detection
         if (
             viteMode === "staging" ||
             nodeEnv === "staging" ||
@@ -1232,12 +1232,12 @@ class Logger {
             return "staging";
         }
 
-        // Default to development
+        // default to development
         return "development";
     }
 
     /**
-     * Get current environment information
+     * get current environment information
      */
     getEnvironmentInfo(): {
         environment: string;
@@ -1257,7 +1257,7 @@ class Logger {
     }
 
     /**
-     * Generate unique session ID
+     * generate unique session ID
      */
     private generateSessionId(): string {
         return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -1269,7 +1269,7 @@ class Logger {
     }
 
     /**
-     * Sanitize data for backend transmission (remove sensitive info, limit size)
+     * sanitize data for backend transmission (remove sensitive info, limit size)
      */
     private sanitizeDataForBackend(
         data: unknown,
@@ -1277,15 +1277,15 @@ class Logger {
         if (data == null) return null;
 
         try {
-            // Convert to string to check size and sanitize
+            // convert to string to check size and sanitize
             const serializedData: unknown = JSON.parse(JSON.stringify(data));
 
-            // Preserve the API's object-or-null shape after removing sensitive fields.
+            // preserve the API's object-or-null shape after removing sensitive fields
             const sanitized = this.normalizeReportData(
                 this.removeSensitiveFields(serializedData),
             );
 
-            // Limit size to prevent large payloads
+            // limit size to prevent large payloads
             const serialized = JSON.stringify(sanitized);
             if (sanitized && serialized.length > REPORT_LIMITS.data) {
                 const nestedError = isRecord(sanitized.error)
@@ -1316,7 +1316,7 @@ class Logger {
 
             return sanitized;
         } catch {
-            // If sanitization fails, return safe fallback
+            // if sanitization fails, return safe fallback
             return {
                 _sanitizationError: true,
                 _originalType: typeof data,
@@ -1326,7 +1326,7 @@ class Logger {
     }
 
     /**
-     * Remove sensitive fields from object recursively
+     * remove sensitive fields from object recursively
      */
     private removeSensitiveFields(obj: unknown): unknown {
         if (!obj || typeof obj !== "object") return obj;
@@ -1353,7 +1353,7 @@ class Logger {
         const cleaned: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(obj)) {
             const lowerKey = key.toLowerCase();
-            // Serialized request bodies can hide credentials inside strings.
+            // serialized request bodies can hide credentials inside strings
             if (
                 REQUEST_CONTENT_FIELDS.has(lowerKey) ||
                 (lowerKey === "data" && typeof value === "string")
@@ -1373,7 +1373,7 @@ class Logger {
     }
 
     /**
-     * Get browser information for backend reporting
+     * get browser information for backend reporting
      */
     private getBrowserInfo(): {
         user_agent: string;
@@ -1414,14 +1414,14 @@ class Logger {
     }
 
     /**
-     * Get current user ID from authentication context
+     * get current user ID from authentication context
      */
     private getCurrentUserId(): string | number | undefined {
         try {
             const { access_token } = getAuthTokens();
             if (!access_token) return undefined;
 
-            // Decode identity for log context only; this does not verify the token.
+            // decode identity for log context only; this does not verify the token
             const parts = access_token.split(".");
             const encodedPayload = parts[1];
             if (parts.length !== 3 || !encodedPayload) return undefined;
@@ -1447,15 +1447,15 @@ class Logger {
                 }
             }
         } catch {
-            // Silently fail if unable to get user ID
+            // silently fail if unable to get user ID
         }
         return undefined;
     }
 }
 
-// Create singleton instance
+// create singleton instance
 const logger = new Logger();
-// Log the API configuration after the logger singleton is initialized.
+// log the API configuration after the logger singleton is initialized
 logger.debug("[apiClient] BASE_URL configured", { BASE_URL: apiBaseUrl });
 
 export default logger;

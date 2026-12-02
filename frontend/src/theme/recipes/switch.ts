@@ -2,23 +2,23 @@ import { defineSlotRecipe } from "@chakra-ui/react";
 import { switchAnatomy } from "@chakra-ui/react/anatomy";
 
 /**
- * Switch slot recipe implementing toggle patterns
+ * switch slot recipe implementing toggle patterns
  *
- * Multi-part component with slots:
- * - root: Container element
- * - control: Track/background element
- * - thumb: Sliding indicator
- * - label: Text label
+ * multi-part component with slots:
+ * - root: container element
+ * - control: track/background element
+ * - thumb: sliding indicator
+ * - label: text label
  *
- * Variants:
- * - solid: Standard switch with color fills (our main pattern)
- * - raised: Elevated appearance variant
+ * variants:
+ * - solid: standard switch with color fills (our main pattern)
+ * - raised: elevated appearance variant
  *
- * Pattern: No visible borders, relies on background color contrast
- * - Track (control): secondary → primary on checked
- * - Thumb: background (consistent across states)
- * - Focus state: 2px ring outline with 2px offset
- * - Note: Uses `secondary` for off state (not `muted`) for better visibility when disabled
+ * pattern: no visible borders, relies on background color contrast
+ * - track (control): secondary → primary on checked
+ * - thumb: background (consistent across states)
+ * - focus state: 2px ring outline with 2px offset
+ * - note: uses `secondary` for off state (not `muted`) for better visibility when disabled
  */
 export const switchRecipe = defineSlotRecipe({
     className: "switch",
@@ -27,28 +27,28 @@ export const switchRecipe = defineSlotRecipe({
 
     base: {
         root: {
-            // Container styling (includes control + label)
+            // container styling (includes control + label)
             display: "inline-flex",
             alignItems: "center",
             gap: "2",
             cursor: "pointer",
             _disabled: {
                 cursor: "not-allowed",
-                opacity: 0.6, // Increased from 0.38 for better readability (matching radio appearance)
+                opacity: 0.6, // increased from 0.38 for better readability (matching radio appearance)
             },
         },
         control: {
-            // Track/background element
+            // track/background element
             // Chakra provides base track styling, we customize colors
             transition: "background 0.2s",
         },
         thumb: {
-            // Sliding indicator
+            // sliding indicator
             // Chakra provides base thumb styling, we customize colors
             transition: "transform 0.2s",
         },
         label: {
-            // Text label
+            // text label
             userSelect: "none",
         },
     },
@@ -56,10 +56,10 @@ export const switchRecipe = defineSlotRecipe({
     variants: {
         variant: {
             /**
-             * Solid variant (default): Standard color fills
-             * - Track off: secondary background (better disabled visibility than muted)
-             * - Track on: primary background
-             * - Thumb: background (light surface)
+             * solid variant (default): standard color fills
+             * - track off: secondary background (better disabled visibility than muted)
+             * - track on: primary background
+             * - thumb: background (light surface)
              */
             solid: {
                 control: {
@@ -80,8 +80,8 @@ export const switchRecipe = defineSlotRecipe({
             },
 
             /**
-             * Raised variant: Elevated appearance
-             * - Similar colors but with shadow/elevation
+             * raised variant: elevated appearance
+             * - similar colors but with shadow/elevation
              */
             raised: {
                 control: {

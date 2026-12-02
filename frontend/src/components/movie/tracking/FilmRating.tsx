@@ -37,7 +37,7 @@ const RATING_KEYS = new Set([
 ]);
 
 export function FilmRating(props: FilmRatingProps) {
-  // Identity changes discard local input and its timer before another film or user can reuse it.
+  // identity changes discard local input and its timer before another film or user can reuse it
   return (
     <RatingControl
       key={`${props.tmdbId}:${props.status}:${getChangeCount()}`}
@@ -114,7 +114,7 @@ function RatingControl(props: FilmRatingProps) {
           }}
         >
           <RatingGroup.Label>Your rating</RatingGroup.Label>
-          {/* The value change settles after the click handlers; consume it once afterward. */}
+          {/* the value change settles after the click handlers; consume it once afterward */}
           <RatingGroup.Control
             aria-disabled={!authenticated || undefined}
             onClick={() => queueMicrotask(flush)}

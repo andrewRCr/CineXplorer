@@ -17,7 +17,7 @@ const mockLocation = window.location;
 
 export function setupAppTest() {
   beforeEach(() => {
-    // BrowserRouter needs history writes to update the location it reads.
+    // BrowserRouter needs history writes to update the location it reads
     Object.defineProperty(window, "location", {
       value: jsdom.window.location,
       writable: true,
@@ -43,7 +43,7 @@ export function setupAppTest() {
 }
 
 export function startAt(path: string) {
-  // The test environment supplies a writable location; keep its path aligned with browser history.
+  // the test environment supplies a writable location; keep its path aligned with browser history
   window.history.replaceState({}, "", path);
   return render(
     <ThemeSelectProvider>

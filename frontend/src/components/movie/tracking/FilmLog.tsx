@@ -72,7 +72,7 @@ export function FilmLog({
     request?.owner === renderOwner &&
     request.tmdbId === movie.tmdb_id;
   const busy = deletion?.phase === "saving" || deletion?.phase === "deleted";
-  // Close in the render that removes the confirmed entry, so remaining Edit refs commit with it.
+  // close in the render that removes the confirmed entry, so remaining Edit refs commit with it
   const awaitingRemoval =
     deletion?.phase === "deleted" &&
     (!entries || entries.some((entry) => entry.id === request?.entryId));

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createThemeSystem, themeRegistry } from "@/theme";
 import { styleSystem } from "@tests/helpers/theme-styles";
 
-/** Chakra's own token names that its recipes and global styles draw, with the theme role each must render. */
+/** Chakra's own token names that its recipes and global styles draw, with the theme role each must render */
 const EXPECTED_COLOR_ROLES: Record<string, string> = {
     bg: "background",
     "bg-subtle": "layer-01",
@@ -53,7 +53,7 @@ const EXPECTED_SHADOW_ROLES: Record<string, string> = {
     "2xl": "shadow-lg",
 };
 
-/** Every value the system emits for one CSS variable, across all color-mode conditions. */
+/** every value the system emits for one CSS variable, across all color-mode conditions */
 function declarations(
     theme: (typeof themeRegistry)[keyof typeof themeRegistry],
 ) {

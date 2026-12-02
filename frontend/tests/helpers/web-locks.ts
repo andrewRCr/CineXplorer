@@ -1,4 +1,4 @@
-/** A FIFO lock boundary for tests that exercise coordination between tabs. */
+/** a FIFO lock boundary for tests that exercise coordination between tabs */
 export function installWebLocks(): void {
     const tails = new Map<string, Promise<void>>();
     Object.defineProperty(navigator, "locks", {

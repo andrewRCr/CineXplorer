@@ -1,14 +1,14 @@
 import { Box, Text, VStack, HStack } from "@chakra-ui/react";
 
 /**
- * Opacity System Section - Semantic Token Transparency
+ * opacity system section - semantic token transparency
  *
- * Demonstrates the opacity modifier system that allows any semantic token
+ * demonstrates the opacity modifier system that allows any semantic token
  * to use transparency with `/opacity` syntax (e.g., `primary/80` = 80% opacity).
  *
- * Per ADR-009 and ADR-016, interaction states use a dual opacity system:
+ * per ADR-009 and ADR-016, interaction states use a dual opacity system:
  * - MD3 baseline (8%/12%): outline/ghost/secondary buttons
- * - Improved (12%/16%): solid buttons, layer surfaces for better visibility
+ * - improved (12%/16%): solid buttons, layer surfaces for better visibility.
  */
 export function OpacitySystemSection() {
   return (
@@ -24,7 +24,7 @@ export function OpacitySystemSection() {
         Opacity System
       </Text>
       <VStack align="stretch" gap={6}>
-        {/* Introduction */}
+        {/* introduction */}
         <Box>
           <Text fontSize="sm" color="on-muted">
             The opacity system allows any semantic token to use transparency
@@ -37,7 +37,7 @@ export function OpacitySystemSection() {
           </Text>
         </Box>
 
-        {/* Standard Interaction Values */}
+        {/* standard interaction values */}
         <Box
           bg="muted"
           p={4}
@@ -49,7 +49,7 @@ export function OpacitySystemSection() {
             Interaction Opacity Values (ADR-009 + ADR-016)
           </Text>
           <VStack align="stretch" gap={3}>
-            {/* MD3 Baseline (outline/ghost/secondary buttons) */}
+            {/* MD3 baseline (outline/ghost/secondary buttons) */}
             <Box>
               <Text fontSize="xs" fontWeight="bold" color="foreground" mb={1}>
                 MD3 Baseline (outline/ghost/secondary):
@@ -74,7 +74,7 @@ export function OpacitySystemSection() {
               </VStack>
             </Box>
 
-            {/* Improved for Solids (ADR-016) */}
+            {/* improved for solids (ADR-016) */}
             <Box>
               <Text fontSize="xs" fontWeight="bold" color="foreground" mb={1}>
                 Improved (solid buttons/layer surfaces):
@@ -99,7 +99,7 @@ export function OpacitySystemSection() {
               </VStack>
             </Box>
 
-            {/* Other Values */}
+            {/* other values */}
             <Box>
               <Text fontSize="xs" fontWeight="bold" color="foreground" mb={1}>
                 Other values:
@@ -126,7 +126,7 @@ export function OpacitySystemSection() {
           </VStack>
         </Box>
 
-        {/* Common Background Opacities */}
+        {/* common background opacities */}
         <Box
           bg="muted"
           p={4}
@@ -157,7 +157,7 @@ export function OpacitySystemSection() {
           </VStack>
         </Box>
 
-        {/* Syntax Demonstrations */}
+        {/* syntax demonstrations */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Syntax Demonstrations
@@ -169,7 +169,7 @@ export function OpacitySystemSection() {
           </Text>
 
           <VStack align="stretch" gap={4}>
-            {/* Primary token with interaction values */}
+            {/* primary token with interaction values */}
             <Box>
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Primary Token (Interaction Values)
@@ -198,7 +198,7 @@ export function OpacitySystemSection() {
               </Text>
             </Box>
 
-            {/* Tertiary token with interaction values */}
+            {/* tertiary token with interaction values */}
             <Box>
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Tertiary Token (Interaction Values)
@@ -228,7 +228,7 @@ export function OpacitySystemSection() {
               </Text>
             </Box>
 
-            {/* Foreground with overlay values */}
+            {/* foreground with overlay values */}
             <Box>
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Foreground Token (Overlays & Text)
@@ -260,7 +260,7 @@ export function OpacitySystemSection() {
               </Text>
             </Box>
 
-            {/* Border colors with opacity */}
+            {/* border colors with opacity */}
             <Box>
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Border Colors with Opacity
@@ -286,7 +286,7 @@ export function OpacitySystemSection() {
           </VStack>
         </Box>
 
-        {/* References */}
+        {/* references */}
         <Box p={3} borderTopWidth="1px" borderColor="border-subtle-02">
           <Text fontSize="xs" color="foreground/70" fontStyle="italic">
             <strong>References:</strong> ADR-009 (Material Design 3 Opacity

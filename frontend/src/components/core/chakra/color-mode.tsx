@@ -11,7 +11,7 @@ export type ColorModeProviderProps = ThemeProviderProps;
 
 export function ColorModeProvider(props: ColorModeProviderProps) {
   // createRoot mounts this app on the client; index.html handles first paint.
-  // Keep the unused server bootstrap inert; revisit for SSR or hydration.
+  // keep the unused server bootstrap inert; revisit for SSR or hydration.
   return (
     <ThemeProvider
       attribute="class"

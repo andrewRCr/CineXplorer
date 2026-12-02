@@ -1,7 +1,7 @@
 /**
- * Tests for searchUrlSync utilities
+ * tests for searchUrlSync utilities
  *
- * Tests URL parsing and generation for search parameters.
+ * tests URL parsing and generation for search parameters
  */
 
 import { describe, it, expect } from "vitest";
@@ -57,7 +57,7 @@ describe("searchUrlSync", () => {
             expect(result).toBe("query=the+dark+knight");
         });
 
-        // Note: page param tests removed - pagination is handled internally by TanStack Query
+        // note: page param tests removed - pagination is handled internally by TanStack Query
     });
 
     describe("hasActiveSearch", () => {

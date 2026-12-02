@@ -1,4 +1,4 @@
-"""Nightly jobs preserve failure status and report the failed command's output."""
+"""nightly jobs preserve failure status and report the failed command's output"""
 
 from __future__ import annotations
 

@@ -1,12 +1,12 @@
-"""Core application utilities.
+"""core application utilities.
 
-This module provides cross-domain utilities and helpers that are used across
+this module provides cross-domain utilities and helpers that are used across
 multiple applications in the CineXplorer project.
 
-Sub-modules:
+sub-modules:
 - http: HTTP request/response utilities
 - validators: Pydantic field validators
-- schemas: Generic schema definitions
+- schemas: generic schema definitions
 """
 
 from .http import build_error_response, get_client_info

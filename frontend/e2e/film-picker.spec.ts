@@ -9,7 +9,7 @@ const caret = (field: Locator) =>
         input.selectionEnd,
     ]);
 
-// The list focuses its field in an animation frame after it opens. Waiting two frames reads the caret after that move.
+// the list focuses its field in an animation frame after it opens. waiting two frames reads the caret after that move.
 const afterNextFrame = (page: Page) =>
     page.evaluate(
         () =>
@@ -39,8 +39,8 @@ test("Log's film picker keeps the caret where it was put", async ({
     await expect(
         banner.getByRole("button", { name: target.username, exact: true }),
     ).toBeVisible();
-    // Signing in sends the page on to /browse, whose layout replaces the sign-in page's along with any dialog open in
-    // it. Opening Log once the results show puts the dialog in the layout that stays.
+    // signing in sends the page on to /browse, whose layout replaces the sign-in page's along with any dialog open in
+    // it. opening Log once the results show puts the dialog in the layout that stays.
     await expect(page).toHaveURL(new URL("/browse", target.baseURL).href);
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
     await banner.getByRole("button", { name: "Log", exact: true }).click();

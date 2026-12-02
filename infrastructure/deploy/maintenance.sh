@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The service holds the operations lock and supplies ops.env as the environment.
+# the service holds the operations lock and supplies ops.env as the environment
 set -euo pipefail
 umask 077
 output=$(mktemp /tmp/cinexplorer-maintenance.XXXXXX)

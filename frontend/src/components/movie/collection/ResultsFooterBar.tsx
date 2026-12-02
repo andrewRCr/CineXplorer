@@ -1,11 +1,11 @@
 /**
- * ResultsFooterBar - Footer section with optional pagination controls
+ * ResultsFooterBar - footer section with optional pagination controls
  *
- * Displays a consistent footer below movie grids with:
- * - Top border separator
- * - Optional pagination controls (right-aligned)
+ * displays a consistent footer below movie grids with:
+ * - top border separator
+ * - optional pagination controls (right-aligned)
  *
- * Used by SequentialMovieGrid for bottom pagination.
+ * used by SequentialMovieGrid for bottom pagination.
  * VirtualizedMovieGrid has its own end-of-results indicator inline.
  */
 
@@ -13,14 +13,14 @@ import { Box } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
 export interface ResultsFooterBarProps {
-  /** Optional pagination controls to render on the right side */
+  /** optional pagination controls to render on the right side */
   paginationControls?: ReactNode;
-  /** Whether to show the footer (false hides but preserves space) */
+  /** whether to show the footer (false hides but preserves space) */
   visible?: boolean;
 }
 
 /**
- * Results footer bar with optional pagination
+ * results footer bar with optional pagination
  *
  * @example
  * ```tsx

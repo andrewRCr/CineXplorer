@@ -42,11 +42,11 @@ const Register = () => {
     onSubmit: async (values) => {
       const { username, email, password } = values;
       if (register) {
-        // The submit button shows registration's progress (formik.isSubmitting)
+        // the submit button shows registration's progress (formik.isSubmitting)
         const response = await register(username, email, password);
 
         if (response.success) {
-          // Clear any error state on success
+          // clear any error state on success
           setRegistrationError("");
           const message =
             "Account created! Check your email to verify your account before logging in.";
@@ -55,7 +55,7 @@ const Register = () => {
             return;
           }
 
-          // The sign-in page shows the next step in its card
+          // the sign-in page shows the next step in its card
           void navigate(ROUTES.LOGIN, {
             state: {
               registrationSuccess: true,
@@ -142,8 +142,8 @@ const Register = () => {
         </form>
       </AuthFormCard>
 
-      {/* Floating alert - positioned above form, no layout shift */}
-      {/* Registration errors use persistent alert; success redirects to login with alert there */}
+      {/* floating alert - positioned above form, no layout shift */}
+      {/* registration errors use persistent alert; success redirects to login with alert there */}
       {registrationError && (
         <FloatingAlertContainer>
           <FloatingAlert

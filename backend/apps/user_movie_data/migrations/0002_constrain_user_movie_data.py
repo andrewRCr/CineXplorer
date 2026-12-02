@@ -1,4 +1,4 @@
-"""Bound stored user state and keep the schema reversible."""
+"""bound stored user state and keep the schema reversible"""
 
 import django.utils.timezone
 from django.db import migrations, models

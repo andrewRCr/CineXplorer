@@ -2,26 +2,26 @@ import { defineSlotRecipe } from "@chakra-ui/react";
 import { radioGroupAnatomy } from "@chakra-ui/react/anatomy";
 
 /**
- * Radio (RadioGroup) slot recipe implementing form control patterns
+ * radio (RadioGroup) slot recipe implementing form control patterns
  *
- * Multi-part component with slots:
- * - root: Container element
- * - item: Individual radio item container
- * - itemControl: The radio circle itself (border, background)
- * - itemIndicator: The dot inside the circle
- * - label: Group label
- * - itemText: Individual item text
+ * multi-part component with slots:
+ * - root: container element
+ * - item: individual radio item container
+ * - itemControl: the radio circle itself (border, background)
+ * - itemIndicator: the dot inside the circle
+ * - label: group label
+ * - itemText: individual item text
  *
- * Variants:
- * - solid: Primary background when selected (our main pattern)
- * - outline: Border-only variant
- * - subtle: Subtle variant
+ * variants:
+ * - solid: primary background when selected (our main pattern)
+ * - outline: border-only variant
+ * - subtle: subtle variant
  *
- * Pattern: 2px border differentiation from text inputs (1px)
- * - Default (unselected): border-strong-01 (2px)
- * - Selected state: primary background + primary border
- * - Indicator (dot): on-primary (high contrast)
- * - Focus state: 2px ring outline with 2px offset
+ * pattern: 2px border differentiation from text inputs (1px)
+ * - default (unselected): border-strong-01 (2px)
+ * - selected state: primary background + primary border
+ * - indicator (dot): on-primary (high contrast)
+ * - focus state: 2px ring outline with 2px offset
  */
 export const radioRecipe = defineSlotRecipe({
     className: "radioGroup",
@@ -30,24 +30,24 @@ export const radioRecipe = defineSlotRecipe({
 
     base: {
         root: {
-            // Group container
+            // group container
             display: "flex",
             flexDirection: "column",
             gap: "2",
         },
         item: {
-            // Individual radio item (includes control + label)
+            // individual radio item (includes control + label)
             display: "inline-flex",
             alignItems: "center",
             gap: "2",
             cursor: "pointer",
             _disabled: {
                 cursor: "not-allowed",
-                opacity: 0.38, // Per strategy doc opacity reference (ADR-009)
+                opacity: 0.38, // per strategy doc opacity reference (ADR-009)
             },
         },
         itemControl: {
-            // The radio circle itself
+            // the radio circle itself
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
@@ -56,18 +56,18 @@ export const radioRecipe = defineSlotRecipe({
             transition: "all 0.2s",
         },
         itemIndicator: {
-            // Dot inside the circle
+            // dot inside the circle
             borderRadius: "full",
-            // Size the dot (typically 50% of control size for centered dot)
+            // size the dot (typically 50% of control size for centered dot)
             width: "50%",
             height: "50%",
         },
         label: {
-            // Group label
+            // group label
             fontWeight: "medium",
         },
         itemText: {
-            // Individual item text
+            // individual item text
             userSelect: "none",
         },
     },
@@ -75,11 +75,11 @@ export const radioRecipe = defineSlotRecipe({
     variants: {
         variant: {
             /**
-             * Solid variant (default): Primary background when selected
+             * solid variant (default): primary background when selected
              * - 2px border (stronger than text inputs)
-             * - Unselected: border-strong-01
-             * - Selected: primary bg + primary border
-             * - Indicator: on-primary (high contrast)
+             * - unselected: border-strong-01
+             * - selected: primary bg + primary border
+             * - indicator: on-primary (high contrast)
              */
             solid: {
                 itemControl: {
@@ -111,8 +111,8 @@ export const radioRecipe = defineSlotRecipe({
             },
 
             /**
-             * Outline variant: Border-only, no background
-             * - Similar to solid but no bg on selected
+             * outline variant: border-only, no background
+             * - similar to solid but no bg on selected
              */
             outline: {
                 itemControl: {
@@ -135,8 +135,8 @@ export const radioRecipe = defineSlotRecipe({
             },
 
             /**
-             * Subtle variant: Subtle background tint
-             * - Less prominent than solid variant
+             * subtle variant: subtle background tint
+             * - less prominent than solid variant
              */
             subtle: {
                 itemControl: {

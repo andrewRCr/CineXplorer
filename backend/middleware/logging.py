@@ -1,13 +1,13 @@
-"""Request logging middleware for CineXplorer.
+"""request logging middleware for CineXplorer.
 
-This middleware provides:
+this middleware provides:
 - UUID-based correlation IDs for request tracking
-- Request start/completion logging with timing
-- Sensitive data filtering
-- Integration with the logging system for request correlation
+- request start/completion logging with timing
+- sensitive data filtering
+- integration with the logging system for request correlation
 
-Usage:
-    Add 'middleware.logging.RequestLoggingMiddleware' to MIDDLEWARE in Django settings.
+usage:
+    add 'middleware.logging.RequestLoggingMiddleware' to MIDDLEWARE in Django settings.
 """
 
 import logging
@@ -22,29 +22,29 @@ from apps.core.utils.logging import sanitize_log_url
 
 
 class RequestWithLogging(Protocol):
-    """HttpRequest with logging middleware attributes."""
+    """HttpRequest with logging middleware attributes"""
 
     correlation_id: str
     start_time: float
 
 
-# Get logger for request tracking
+# get logger for request tracking
 logger = logging.getLogger("cinexplorer.requests")
 
 
 class RequestLoggingMiddleware(MiddlewareMixin):
-    """Middleware to log HTTP requests and responses with correlation IDs.
+    """middleware to log HTTP requests and responses with correlation IDs.
 
-    This middleware:
-    1. Generates a unique correlation ID for each request
-    2. Logs request start with method and path
-    3. Logs request completion with status code and duration
-    4. Filters sensitive data from logs
-    5. Filters health check requests (unless they're unhealthy)
-    6. Provides utility to access correlation ID from request
+    this middleware:
+    1. generates a unique correlation ID for each request
+    2. logs request start with method and path
+    3. logs request completion with status code and duration
+    4. filters sensitive data from logs
+    5. filters health check requests (unless they're unhealthy)
+    6. provides utility to access correlation ID from request.
     """
 
-    # Sensitive header names to exclude from logs
+    # sensitive header names to exclude from logs
     SENSITIVE_HEADERS = {
         "authorization",
         "cookie",
@@ -54,7 +54,7 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         "x-forwarded-authorization",
     }
 
-    # Sensitive parameter names to exclude from logs
+    # sensitive parameter names to exclude from logs
     SENSITIVE_PARAMS = {
         "password",
         "token",
@@ -74,7 +74,7 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         "query",
     }
 
-    # Health check endpoints to filter (unless unhealthy)
+    # health check endpoints to filter (unless unhealthy)
     HEALTH_CHECK_PATHS = {
         "/api/health-check/",
         "/api/health-check",
@@ -85,10 +85,10 @@ class RequestLoggingMiddleware(MiddlewareMixin):
     }
 
     def _is_health_check(self, request: HttpRequest) -> bool:
-        """Check if this is a health check request.
+        """check if this is a health check request
 
         Args:
-            request: The HTTP request
+            request: the HTTP request
 
         Returns:
             bool: True if this is a health check request
@@ -96,43 +96,43 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         return request.path in self.HEALTH_CHECK_PATHS
 
     def _sanitize_headers(self, request: HttpRequest) -> dict[str, str]:
-        """Sanitize request headers by redacting sensitive values.
+        """sanitize request headers by redacting sensitive values
 
         Args:
-            request: The HTTP request
+            request: the HTTP request
 
         Returns:
-            dict[str, str]: Sanitized headers safe for logging
+            dict[str, str]: sanitized headers safe for logging
         """
         sanitized = {}
         for key, value in request.headers.items():
-            # Case-insensitive check for sensitive headers
+            # case-insensitive check for sensitive headers
             if key.lower() in self.SENSITIVE_HEADERS:
                 sanitized[key] = "[REDACTED]"
             else:
-                sanitized[key] = str(value)[:200]  # Truncate long headers
+                sanitized[key] = str(value)[:200]  # truncate long headers
         return sanitized
 
     def _sanitize_query_string(self, request: HttpRequest) -> str:
-        """Sanitize query string by redacting sensitive parameter values.
+        """sanitize query string by redacting sensitive parameter values
 
         Args:
-            request: The HTTP request
+            request: the HTTP request
 
         Returns:
-            str: Sanitized query string safe for logging
+            str: sanitized query string safe for logging
         """
         query_string = request.META.get("QUERY_STRING", "")
         if not query_string:
             return query_string
 
-        # Parse query string and redact sensitive params
+        # parse query string and redact sensitive params
         from urllib.parse import parse_qsl, urlencode
 
         path = request.path_info.removesuffix("/")
         sensitive_params = self.SENSITIVE_PARAMS
         if path == "/admin" or path.startswith("/admin/"):
-            # Django can carry the search inside preserved filters or a login return address.
+            # Django can carry the search inside preserved filters or a login return address
             sensitive_params = sensitive_params | {"q", "_changelist_filters"}
             if path == "/admin/login":
                 sensitive_params.add("next")
@@ -142,7 +142,7 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         params = parse_qsl(query_string, keep_blank_values=True)
         sanitized_params = []
         for key, value in params:
-            # Case-insensitive check for sensitive params
+            # case-insensitive check for sensitive params
             if key.lower() in sensitive_params:
                 sanitized_params.append((key, "[REDACTED]"))
             else:
@@ -150,30 +150,30 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         return urlencode(sanitized_params)
 
     def process_request(self, request: HttpRequest) -> None:
-        """Process incoming request - generate correlation ID and log request start.
+        """process incoming request - generate correlation ID and log request start
 
         Args:
-            request: The incoming HTTP request
+            request: the incoming HTTP request
         """
-        # Generate unique correlation ID for this request
+        # generate unique correlation ID for this request
         correlation_id = str(uuid.uuid4())
         request.correlation_id = correlation_id
 
-        # Record request start time for duration calculation
+        # record request start time for duration calculation
         request.start_time = time.time()
 
-        # Build query string for full URL (sanitize for logging)
+        # build query string for full URL (sanitize for logging)
         sanitized_query_string = self._sanitize_query_string(request)
         query_suffix = f"?{sanitized_query_string}" if sanitized_query_string else ""
         full_url = f"{request.path}{query_suffix}"
 
         client_ip = self._get_client_ip(request)
-        user_agent = request.META.get("HTTP_USER_AGENT", "")[:100]  # Truncate long user agents
+        user_agent = request.META.get("HTTP_USER_AGENT", "")[:100]  # truncate long user agents
 
-        # Create concise, informative log message
+        # create concise, informative log message
         log_message = f"{request.method} {full_url} from {client_ip}"
 
-        # Log with structured data for detailed analysis but readable message
+        # log with structured data for detailed analysis but readable message
         is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
         logger.info(
             log_message,
@@ -193,32 +193,32 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         )
 
     def process_response(self, request: HttpRequest, response: HttpResponse) -> HttpResponse:
-        """Process outgoing response - log request completion with timing.
+        """process outgoing response - log request completion with timing
 
         Args:
-            request: The HTTP request
-            response: The HTTP response
+            request: the HTTP request
+            response: the HTTP response
 
         Returns:
-            HttpResponse: The unmodified response
+            HttpResponse: the unmodified response
         """
-        # Calculate request duration
+        # calculate request duration
         duration: float | None = None
         if hasattr(request, "start_time"):
             duration = time.time() - request.start_time
 
-        # Get correlation ID (should exist from process_request)
+        # get correlation ID (should exist from process_request)
         correlation_id = getattr(request, "correlation_id", "unknown")
 
-        # Determine log level based on status code
+        # determine log level based on status code
         log_level = self._get_log_level_for_status(response.status_code)
 
-        # Build query string for full URL (sanitize for logging)
+        # build query string for full URL (sanitize for logging)
         sanitized_query_string = self._sanitize_query_string(request)
         query_suffix = f"?{sanitized_query_string}" if sanitized_query_string else ""
         full_url = f"{request.path}{query_suffix}"
 
-        # Create concise, informative completion message
+        # create concise, informative completion message
         if duration is not None:
             duration_str = f"{round(cast(float, duration) * 1000)}ms"
         else:
@@ -233,21 +233,21 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         base_msg = f"{status_emoji} {response.status_code} {request.method}"
         log_message = f"{base_msg} {full_url} ({duration_str}) cid={correlation_id}"
 
-        # Add response size if significant
+        # add response size if significant
         response_size = len(response.content) if hasattr(response, "content") else 0
-        if response_size > 1024:  # Only log size if > 1KB
+        if response_size > 1024:  # only log size if > 1KB
             size_kb = round(response_size / 1024, 1)
             log_message += f" [{size_kb}KB]"
 
-        # Calculate duration in milliseconds for logging
+        # calculate duration in milliseconds for logging
         duration_ms = None
         if duration is not None:
             duration_ms = round(cast(float, duration) * 1000, 2)
 
-        # Expose correlation ID to clients via response header
+        # expose correlation ID to clients via response header
         response["X-Request-ID"] = correlation_id
 
-        # Log request completion with structured data
+        # log request completion with structured data
         logger.log(
             log_level,
             log_message,
@@ -267,27 +267,27 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         return response
 
     def process_exception(self, request: HttpRequest, exception: Exception) -> None:
-        """Process unhandled exceptions - log with correlation ID.
+        """process unhandled exceptions - log with correlation ID
 
         Args:
-            request: The HTTP request
-            exception: The unhandled exception
+            request: the HTTP request
+            exception: the unhandled exception
         """
-        # Always log exceptions, even for health checks (they indicate real problems)
+        # always log exceptions, even for health checks (they indicate real problems)
 
-        # Calculate duration if possible
+        # calculate duration if possible
         duration: float | None = None
         if hasattr(request, "start_time"):
             duration = time.time() - request.start_time
 
         correlation_id = getattr(request, "correlation_id", "unknown")
 
-        # Build query string for full URL (sanitize for logging)
+        # build query string for full URL (sanitize for logging)
         sanitized_query_string = self._sanitize_query_string(request)
         query_suffix = f"?{sanitized_query_string}" if sanitized_query_string else ""
         full_url = f"{request.path}{query_suffix}"
 
-        # Create informative exception message with correlation ID
+        # create informative exception message with correlation ID
         if duration is not None:
             duration_str = f"{round(cast(float, duration) * 1000)}ms"
         else:
@@ -299,11 +299,11 @@ class RequestLoggingMiddleware(MiddlewareMixin):
             f"{exception.__class__.__name__}: {exception_msg}"
         )
 
-        # Calculate duration in milliseconds for logging
+        # calculate duration in milliseconds for logging
         duration_ms = None
         if duration is not None:
             duration_ms = round(cast(float, duration) * 1000, 2)
-        # Log exception with full context
+        # log exception with full context
         logger.error(
             log_message,
             extra={
@@ -317,19 +317,19 @@ class RequestLoggingMiddleware(MiddlewareMixin):
                 "event_type": "request_exception",
                 "is_health_check": self._is_health_check(request),
             },
-            exc_info=exception,  # Preserve the exception passed to this middleware callback.
+            exc_info=exception,  # preserve the exception passed to this middleware callback
         )
 
     def _get_client_ip(self, request: HttpRequest) -> str:
-        """Get client IP address, handling proxies.
+        """get client IP address, handling proxies
 
         Args:
-            request: The HTTP request
+            request: the HTTP request
 
         Returns:
-            str: Client IP address
+            str: client IP address
         """
-        # Check for forwarded headers first (common in Docker/proxy setups)
+        # check for forwarded headers first (common in Docker/proxy setups)
         x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
             return str(x_forwarded_for).split(",")[0].strip()
@@ -341,13 +341,13 @@ class RequestLoggingMiddleware(MiddlewareMixin):
         return str(request.META.get("REMOTE_ADDR", "unknown"))
 
     def _get_log_level_for_status(self, status_code: int) -> int:
-        """Determine appropriate log level based on HTTP status code.
+        """determine appropriate log level based on HTTP status code
 
         Args:
             status_code: HTTP response status code
 
         Returns:
-            int: Logging level constant
+            int: logging level constant
         """
         if status_code >= 500:
             return logging.ERROR
@@ -357,16 +357,16 @@ class RequestLoggingMiddleware(MiddlewareMixin):
 
 
 def get_correlation_id(request: HttpRequest) -> str | None:
-    """Utility function to get correlation ID from request object.
+    """utility function to get correlation ID from request object.
 
-    This function can be used throughout the application to access
+    this function can be used throughout the application to access
     the correlation ID for the current request.
 
     Args:
-        request: The HTTP request object
+        request: the HTTP request object
 
     Returns:
-        str: The correlation ID, or None if not available
+        str: the correlation ID, or None if not available
 
     Example:
         from middleware.logging import get_correlation_id

@@ -1,4 +1,4 @@
-"""Command to wait for the database to be available before starting the core app."""
+"""command to wait for the database to be available before starting the core app"""
 
 import sys
 import time
@@ -13,11 +13,11 @@ from django.db.utils import OperationalError
 class Command(BaseCommand):
     """Django command to wait for the database to be available before starting the core app.
 
-    Supports configurable timeout and exponential backoff to avoid log spam.
+    supports configurable timeout and exponential backoff to avoid log spam.
     """
 
     def add_arguments(self, parser: ArgumentParser) -> None:
-        """Add command-line arguments."""
+        """add command-line arguments"""
         parser.add_argument(
             "--timeout",
             type=int,
@@ -26,12 +26,12 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: object, **options: object) -> None:
-        """Entry-point for command with timeout and exponential backoff."""
+        """entry-point for command with timeout and exponential backoff"""
         timeout: int = cast(int, options.get("timeout", 60))
 
         start_time = time.monotonic()
-        delay = 1  # Initial delay in seconds
-        MAX_DELAY = 30  # Maximum delay between retries
+        delay = 1  # initial delay in seconds
+        MAX_DELAY = 30  # maximum delay between retries
 
         self.stdout.write("Waiting for database...")
 
@@ -47,7 +47,7 @@ class Command(BaseCommand):
                 sys.exit(1)
 
             try:
-                # Direct connection check (lighter than self.check)
+                # direct connection check (lighter than self.check)
                 connections["default"].ensure_connection()
                 self.stdout.write(
                     self.style.SUCCESS(f"Database available (connected after {elapsed:.1f}s)")
@@ -60,4 +60,4 @@ class Command(BaseCommand):
                     f"Database unavailable; retrying in {delay}s (~{remaining:.0f}s remaining)"
                 )
                 time.sleep(delay)
-                delay = min(delay * 2, MAX_DELAY)  # Exponential backoff with cap
+                delay = min(delay * 2, MAX_DELAY)  # exponential backoff with cap

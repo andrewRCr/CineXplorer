@@ -1,17 +1,17 @@
 /**
- * Tests for useScrollPersistence hook
+ * tests for useScrollPersistence hook
  *
- * This hook manages scroll position persistence for virtualized grids,
+ * this hook manages scroll position persistence for virtualized grids,
  * handling save/restore for back-navigation UX, filter change resets,
  * and error state resets.
  *
- * Test coverage:
- * - Initial offset returns 0 when no saved position or not back-navigation
- * - Initial offset returns saved position for back-navigation (restoreScroll state)
- * - Scroll position is saved on scroll events (debounced)
- * - Filter changes reset scroll to top
- * - Error state resets scroll to top
- * - Location state is cleared after capture
+ * test coverage:
+ * - initial offset returns 0 when no saved position or not back-navigation
+ * - initial offset returns saved position for back-navigation (restoreScroll state)
+ * - scroll position is saved on scroll events (debounced)
+ * - filter changes reset scroll to top
+ * - error state resets scroll to top
+ * - location state is cleared after capture
  */
 
 import { renderHook, act } from "@testing-library/react";
@@ -28,11 +28,11 @@ import { MemoryRouter, useLocation } from "react-router";
 import { StrictMode, type ReactNode } from "react";
 import { useScrollPersistence } from "../useScrollPersistence";
 
-/** Helper to create JSON storage entry format */
+/** helper to create JSON storage entry format */
 const createStorageEntry = (position: number, timestamp = Date.now()) =>
   JSON.stringify({ position, timestamp });
 
-// Mock sessionStorage
+// mock sessionStorage
 const mockSessionStorage = (() => {
   let store: Record<string, string> = {};
   return {
@@ -58,26 +58,26 @@ Object.defineProperty(window, "sessionStorage", {
   writable: true,
 });
 
-// Mock window.scrollTo
+// mock window.scrollTo
 const mockScrollTo = vi.fn();
 Object.defineProperty(window, "scrollTo", {
   value: mockScrollTo,
   writable: true,
 });
 
-// Mock window.scrollY
+// mock window.scrollY
 let mockScrollY = 0;
 Object.defineProperty(window, "scrollY", {
   get: () => mockScrollY,
   configurable: true,
 });
 
-// Track scroll listeners
+// track scroll listeners
 let scrollListeners: (() => void)[] = [];
 const originalAddEventListener = window.addEventListener.bind(window);
 const originalRemoveEventListener = window.removeEventListener.bind(window);
 
-// Helper to create wrapper with MemoryRouter
+// helper to create wrapper with MemoryRouter
 function createWrapper(
   initialEntries: string[] = ["/browse"],
   initialState?: object,
@@ -112,7 +112,7 @@ describe("useScrollPersistence", () => {
     mockScrollY = 0;
     scrollListeners = [];
 
-    // Mock addEventListener to capture scroll listeners
+    // mock addEventListener to capture scroll listeners
     window.addEventListener = vi.fn((event, handler) => {
       if (event === "scroll") {
         scrollListeners.push(handler as () => void);
@@ -149,14 +149,14 @@ describe("useScrollPersistence", () => {
   };
 
   const savedPosition = (key = "scroll-discover-") =>
-    // The hook stores each position as JSON of { position, timestamp }
+    // the hook stores each position as JSON of { position, timestamp }
     (
       JSON.parse(mockSessionStorage.getItem(key) ?? "{}") as {
         position?: number;
       }
     ).position;
 
-  /** The window is at `position` and the browser delivers a scroll event; time passes past the save debounce. */
+  /** the window is at `position` and the browser delivers a scroll event; time passes past the save debounce */
   function deliverScrollAt(position: number) {
     mockScrollY = position;
     act(() => {
@@ -291,7 +291,7 @@ describe("useScrollPersistence", () => {
     const loading: LoadProps = { isLoading: true, hasContent: false };
     const loaded: LoadProps = { isLoading: false, hasContent: true };
 
-    // A grid that follows later pages reports how many results have loaded and whether more can; one that doesn't,
+    // a grid that follows later pages reports how many results have loaded and whether more can; one that doesn't,
     // reports neither
     it.each([
       [
@@ -315,7 +315,7 @@ describe("useScrollPersistence", () => {
             initialProps: before,
           },
         );
-        // The grid places itself at the position, and the browser stops at the end of the shorter loading grid
+        // the grid places itself at the position, and the browser stops at the end of the shorter loading grid
         deliverScrollAt(1353);
         expect(savedPosition()).toBe(2600);
         rerender(after);
@@ -323,7 +323,7 @@ describe("useScrollPersistence", () => {
       },
     );
 
-    // While the results load, the page sits at the end of the loading grid, so input there must not end the return
+    // while the results load, the page sits at the end of the loading grid, so input there must not end the return
     it.each([
       ["a click", () => window.dispatchEvent(new PointerEvent("pointerdown"))],
       [
@@ -399,7 +399,7 @@ describe("useScrollPersistence", () => {
   });
 
   describe("returning past the results loaded so far", () => {
-    // Each page of results makes the document 1900 px taller; the browser clamps a scroll to what exists
+    // each page of results makes the document 1900 px taller; the browser clamps a scroll to what exists
     let maxScroll = 0;
     const scrollWithinContent = (_x: number, y: number) => {
       mockScrollY = Math.min(y, maxScroll);
@@ -448,7 +448,7 @@ describe("useScrollPersistence", () => {
         maxScroll += pageHeight;
         rerender({ loadedCount, hasMore: true });
         expect(window.scrollY).toBe(maxScroll);
-        // A position the restore passes through is never saved
+        // a position the restore passes through is never saved
         act(() => {
           scrollListeners.forEach((listener) => listener());
           vi.advanceTimersByTime(300);
@@ -486,7 +486,7 @@ describe("useScrollPersistence", () => {
       act(() => {
         vi.advanceTimersByTime(300);
       });
-      // A key press, then the scroll it causes, finished well within 100 ms of the input
+      // a key press, then the scroll it causes, finished well within 100 ms of the input
       act(() => {
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp" }));
         vi.advanceTimersByTime(30);
@@ -523,7 +523,7 @@ describe("useScrollPersistence", () => {
       });
       rerender({ loadedCount: 20, hasMore: true, isError: true });
       const afterFailure = window.scrollY;
-      // A later page doesn't pull the visitor back toward the saved position
+      // a later page doesn't pull the visitor back toward the saved position
       maxScroll += pageHeight;
       rerender({ loadedCount: 40, hasMore: true, isError: false });
       expect(window.scrollY).toBe(afterFailure);
@@ -537,7 +537,7 @@ describe("useScrollPersistence", () => {
     it("finishes when the second scroll reaches the position without a new page", () => {
       returnTo(3000, {});
       expect(window.scrollY).toBe(1900);
-      // The document grows before the second scroll, without more results
+      // the document grows before the second scroll, without more results
       maxScroll = 3800;
       act(() => {
         vi.advanceTimersByTime(300);
@@ -553,7 +553,7 @@ describe("useScrollPersistence", () => {
         maxScroll += pageHeight;
         rerender({ loadedCount: page * 20, hasMore: true });
       }
-      // Pages 2 to 11 were followed; the twelfth loaded without moving the visitor
+      // pages 2 to 11 were followed; the twelfth loaded without moving the visitor
       expect(window.scrollY).toBe(11 * pageHeight);
       act(() => {
         vi.advanceTimersByTime(300);
@@ -576,22 +576,22 @@ describe("useScrollPersistence", () => {
     });
 
     it("returns 0 on fresh navigation even with saved position", () => {
-      // Save a scroll position first (JSON format with position and timestamp)
+      // save a scroll position first (JSON format with position and timestamp)
       mockSessionStorage.setItem("scroll-discover-", createStorageEntry(500));
 
       const { result } = renderHook(
         () => useScrollPersistence(defaultOptions),
         {
-          wrapper: createWrapper(), // No restoreScroll state
+          wrapper: createWrapper(), // no restoreScroll state
         },
       );
 
-      // Should return 0 because this is fresh navigation, not back-navigation
+      // should return 0 because this is fresh navigation, not back-navigation
       expect(result.current.initialOffset).toBe(0);
     });
 
     it("returns saved position for back-navigation with restoreScroll state", () => {
-      // Save a scroll position first (JSON format with position and timestamp)
+      // save a scroll position first (JSON format with position and timestamp)
       mockSessionStorage.setItem("scroll-discover-", createStorageEntry(500));
 
       const { result } = renderHook(
@@ -655,21 +655,21 @@ describe("useScrollPersistence", () => {
         wrapper: createWrapper(),
       });
 
-      // Simulate scroll
+      // simulate scroll
       mockScrollY = 300;
       act(() => {
         scrollListeners.forEach((listener) => listener());
       });
 
-      // Should not save immediately (debounced)
+      // should not save immediately (debounced)
       expect(mockSessionStorage.setItem).not.toHaveBeenCalled();
 
-      // Fast-forward debounce delay (200ms)
+      // fast-forward debounce delay (200ms)
       act(() => {
         vi.advanceTimersByTime(200);
       });
 
-      // Verify position saved as JSON with timestamp
+      // verify position saved as JSON with timestamp
       expect(mockSessionStorage.setItem).toHaveBeenCalledWith(
         "scroll-discover-",
         expect.stringContaining('"position":300'),
@@ -681,13 +681,13 @@ describe("useScrollPersistence", () => {
         wrapper: createWrapper(),
       });
 
-      // First scroll
+      // first scroll
       mockScrollY = 100;
       act(() => {
         scrollListeners.forEach((listener) => listener());
       });
 
-      // Second scroll before debounce completes
+      // second scroll before debounce completes
       act(() => {
         vi.advanceTimersByTime(100);
       });
@@ -696,7 +696,7 @@ describe("useScrollPersistence", () => {
         scrollListeners.forEach((listener) => listener());
       });
 
-      // Third scroll
+      // third scroll
       act(() => {
         vi.advanceTimersByTime(100);
       });
@@ -705,12 +705,12 @@ describe("useScrollPersistence", () => {
         scrollListeners.forEach((listener) => listener());
       });
 
-      // Complete debounce
+      // complete debounce
       act(() => {
         vi.advanceTimersByTime(200);
       });
 
-      // Should only save final position
+      // should only save final position
       expect(mockSessionStorage.setItem).toHaveBeenCalledTimes(1);
       expect(mockSessionStorage.setItem).toHaveBeenCalledWith(
         "scroll-discover-",
@@ -729,7 +729,7 @@ describe("useScrollPersistence", () => {
         },
       });
 
-      // Change filters
+      // change filters
       rerender({
         ...defaultOptions,
         browseParams: { minYear: "2023" },
@@ -744,7 +744,7 @@ describe("useScrollPersistence", () => {
         initialProps: defaultOptions,
       });
 
-      // Change source
+      // change source
       rerender({
         ...defaultOptions,
         source: "top-rated",
@@ -761,7 +761,7 @@ describe("useScrollPersistence", () => {
         initialProps: defaultOptions,
       });
 
-      // Trigger error state
+      // trigger error state
       rerender({
         ...defaultOptions,
         isError: true,
@@ -797,7 +797,7 @@ describe("useScrollPersistence", () => {
 
   describe("edge cases", () => {
     it("handles saved position larger than available", () => {
-      // Save a very large position (beyond any realistic content height)
+      // save a very large position (beyond any realistic content height)
       mockSessionStorage.setItem(
         "scroll-discover-",
         createStorageEntry(999999),
@@ -810,8 +810,8 @@ describe("useScrollPersistence", () => {
         },
       );
 
-      // Should still return the saved position - actual scrolling is browser's concern
-      // This verifies the hook doesn't try to validate position against content height
+      // should still return the saved position - actual scrolling is browser's concern
+      // this verifies the hook doesn't try to validate position against content height
       expect(result.current.initialOffset).toBe(999999);
     });
 
@@ -820,7 +820,7 @@ describe("useScrollPersistence", () => {
         wrapper: createWrapper(),
       });
 
-      // Simulate rapid scroll events (every 16ms, like requestAnimationFrame)
+      // simulate rapid scroll events (every 16ms, like requestAnimationFrame)
       for (let i = 0; i < 10; i++) {
         mockScrollY = i * 100;
         act(() => {
@@ -829,15 +829,15 @@ describe("useScrollPersistence", () => {
         });
       }
 
-      // Before debounce completes, no save should occur
+      // before debounce completes, no save should occur
       expect(mockSessionStorage.setItem).not.toHaveBeenCalled();
 
-      // Complete the debounce
+      // complete the debounce
       act(() => {
         vi.advanceTimersByTime(200);
       });
 
-      // Should only save the final position
+      // should only save the final position
       expect(mockSessionStorage.setItem).toHaveBeenCalledTimes(1);
       expect(mockSessionStorage.setItem).toHaveBeenCalledWith(
         "scroll-discover-",
@@ -853,29 +853,29 @@ describe("useScrollPersistence", () => {
         },
       );
 
-      // Trigger scroll event
+      // trigger scroll event
       mockScrollY = 500;
       act(() => {
         scrollListeners.forEach((listener) => listener());
       });
 
-      // Unmount before debounce completes
+      // unmount before debounce completes
       act(() => {
         vi.advanceTimersByTime(100);
       });
       unmount();
 
-      // Complete what would have been the debounce period
+      // complete what would have been the debounce period
       act(() => {
         vi.advanceTimersByTime(200);
       });
 
-      // Save should NOT have occurred (cleanup cancelled the timeout)
+      // save should NOT have occurred (cleanup cancelled the timeout)
       expect(mockSessionStorage.setItem).not.toHaveBeenCalled();
     });
 
     it("handles position 0 correctly (not treated as falsy)", () => {
-      // Use JSON format - position 0 should be preserved, not treated as falsy
+      // use JSON format - position 0 should be preserved, not treated as falsy
       mockSessionStorage.setItem("scroll-discover-", createStorageEntry(0));
 
       const { result } = renderHook(
@@ -885,12 +885,12 @@ describe("useScrollPersistence", () => {
         },
       );
 
-      // Position 0 should be returned (not default to something else)
+      // position 0 should be returned (not default to something else)
       expect(result.current.initialOffset).toBe(0);
     });
 
     it("generates different keys for different genre combinations", () => {
-      // Test with genres = [28]
+      // test with genres = [28]
       const { rerender } = renderHook((props) => useScrollPersistence(props), {
         wrapper: createWrapper(),
         initialProps: {
@@ -905,7 +905,7 @@ describe("useScrollPersistence", () => {
         vi.advanceTimersByTime(200);
       });
 
-      // Change to different genres - should reset scroll
+      // change to different genres - should reset scroll
       rerender({
         ...defaultOptions,
         browseParams: { genres: [35] },
@@ -915,26 +915,26 @@ describe("useScrollPersistence", () => {
     });
 
     it("does not save scroll during restoration guard period", () => {
-      // Set up for back-navigation with restoration (JSON format)
+      // set up for back-navigation with restoration (JSON format)
       mockSessionStorage.setItem("scroll-discover-", createStorageEntry(500));
 
       renderHook(() => useScrollPersistence(defaultOptions), {
         wrapper: createWrapper(["/browse"], { restoreScroll: true }),
       });
 
-      // Immediately scroll (simulating virtualizer adjustments during restore)
+      // immediately scroll (simulating virtualizer adjustments during restore)
       mockScrollY = 300;
       act(() => {
         scrollListeners.forEach((listener) => listener());
         vi.advanceTimersByTime(200);
       });
 
-      // First call is from scrollTo during restore, not our save
-      // The guard should prevent saving the intermediate position
+      // first call is from scrollTo during restore, not our save
+      // the guard should prevent saving the intermediate position
       const setCalls = mockSessionStorage.setItem.mock.calls;
-      // Either no save calls, or if there are, they shouldn't save the intermediate position (300)
+      // either no save calls, or if there are, they shouldn't save the intermediate position (300)
       if (setCalls.length > 0) {
-        // If saved, it should NOT be the intermediate scroll position
+        // if saved, it should NOT be the intermediate scroll position
         const lastCall = setCalls[setCalls.length - 1];
         assert.isDefined(lastCall);
         expect(lastCall[1]).not.toContain('"position":300');

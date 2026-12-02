@@ -1,18 +1,18 @@
 /**
- * Movie search URL synchronization utilities
+ * movie search URL synchronization utilities
  *
- * Parses and generates URL query strings for movie search parameters.
- * Mirrors the pattern in browseUrlSync.ts for consistency.
+ * parses and generates URL query strings for movie search parameters.
+ * mirrors the pattern in browseUrlSync.ts for consistency.
  */
 
 import type { SearchParams } from "@/types/searchTypes";
 import { DEFAULT_SEARCH_PARAMS } from "@/types/searchTypes";
 
 /**
- * Parses movie search parameters from URL query string
+ * parses movie search parameters from URL query string
  *
  * @param search - URL query string (location.search, e.g., "?query=batman")
- * @returns Parsed SearchParams object
+ * @returns parsed SearchParams object
  *
  * @example
  * parseSearchParamsFromUrl("?query=batman")
@@ -27,12 +27,12 @@ export function parseSearchParamsFromUrl(search: string): SearchParams {
 }
 
 /**
- * Generates URL query string from movie search parameters
+ * generates URL query string from movie search parameters
  *
- * Only includes non-default values to keep URLs clean.
- * Note: Pagination is handled internally by TanStack Query (infinite scroll).
+ * only includes non-default values to keep URLs clean.
+ * note: pagination is handled internally by TanStack Query (infinite scroll).
  *
- * @param searchParams - Movie search parameters to serialize
+ * @param searchParams - movie search parameters to serialize
  * @returns URL query string (without leading "?")
  *
  * @example
@@ -50,10 +50,10 @@ export function generateSearchUrl(searchParams: SearchParams): string {
 }
 
 /**
- * Checks if movie search params have an active query
+ * checks if movie search params have an active query
  *
- * @param searchParams - Movie search parameters to check
- * @returns True if there's an active movie search query
+ * @param searchParams - movie search parameters to check
+ * @returns true if there's an active movie search query
  */
 export function hasActiveSearch(searchParams: SearchParams): boolean {
     return Boolean(searchParams.query.trim());

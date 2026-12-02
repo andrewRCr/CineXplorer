@@ -1,22 +1,22 @@
-"""Test-aware throttle classes for authentication endpoints.
+"""test-aware throttle classes for authentication endpoints.
 
-These classes implement lazy evaluation of settings.TESTING to enable proper
-test isolation with Django's @override_settings decorator. The standard approach
+these classes implement lazy evaluation of settings.TESTING to enable proper
+test isolation with Django's @override_settings decorator. the standard approach
 of checking settings at module import time prevents testing throttling behavior
 because module-level evaluation happens before test settings are applied.
 
-Design Pattern:
-    Instead of: _THROTTLE = [] if settings.TESTING else [AnonRateThrottle('5/m')]
-    We use: Request-time evaluation in allow_request() method
+design pattern:
+    instead of: _THROTTLE = [] if settings.TESTING else [AnonRateThrottle('5/m')]
+    we use: request-time evaluation in allow_request() method
 
-This enables:
-    - Normal tests bypass throttling automatically (fast test suite)
-    - Selective throttling tests via @pytest.mark.enable_throttling
-    - Production behavior remains identical (settings.TESTING always False)
+this enables:
+    - normal tests bypass throttling automatically (fast test suite)
+    - selective throttling tests via @pytest.mark.enable_throttling
+    - production behavior remains identical (settings.TESTING always False)
 
 References:
-    - Django Settings Best Practices: https://docs.djangoproject.com/en/5.2/topics/settings/
-    - External Research Report: 2025-10-13 throttling testing patterns
+    - Django settings best practices: https://docs.djangoproject.com/en/5.2/topics/settings/
+    - external research report: 2025-10-13 throttling testing patterns.
 """
 
 import logging
@@ -37,9 +37,9 @@ class _RequestState(local):
 
 
 class _RequestStateMixin(SimpleRateThrottle):
-    """Keep mutable state in the thread handling allow_request and wait."""
+    """keep mutable state in the thread handling allow_request and wait"""
 
-    # Whether requests pass, uncounted, while Redis is unavailable. Otherwise they fail.
+    # whether requests pass, uncounted, while Redis is unavailable. otherwise they fail.
     allow_when_unavailable = False
 
     def __init__(self, rate: str | None = None) -> None:
@@ -52,7 +52,7 @@ class _RequestStateMixin(SimpleRateThrottle):
         except RedisError as error:
             if not self.allow_when_unavailable:
                 raise
-            # Redis errors' text can contain connection credentials.
+            # Redis errors' text can contain connection credentials
             logger.error("Request limit unavailable: %s", type(error).__name__)  # noqa: TRY400 - credentials may appear in the traceback
             return True
 
@@ -82,30 +82,30 @@ class _RequestStateMixin(SimpleRateThrottle):
 
 
 class TestAwareAnonThrottle(_RequestStateMixin, AnonRateThrottle):
-    """Anonymous rate throttle that respects test mode configuration.
+    """anonymous rate throttle that respects test mode configuration.
 
-    In test mode (settings.TESTING=True), bypasses throttling unless explicitly
-    enabled via request._test_enable_throttling attribute. This allows:
-        - Fast test execution (no Redis cache overhead)
-        - Selective throttling tests when needed
-        - Production behavior unchanged (TESTING always False)
+    in test mode (settings.TESTING=True), bypasses throttling unless explicitly
+    enabled via request._test_enable_throttling attribute. this allows:
+        - fast test execution (no Redis cache overhead)
+        - selective throttling tests when needed
+        - production behavior unchanged (TESTING always False)
 
-    Usage in API:
+    usage in API:
         @router.post("/login", throttle=[TestAwareAnonThrottle('5/m')])
 
-    Usage in tests:
-        # Default: throttling bypassed
+    usage in tests:
+        # default: throttling bypassed
         response = client.post('/api/login', data)
 
-        # Enable throttling for specific test
+        # enable throttling for specific test
         @pytest.mark.enable_throttling
         def test_rate_limiting():
-            # Fixture sets request._test_enable_throttling = True
+            # fixture sets request._test_enable_throttling = True
             ...
     """
 
     def allow_request(self, request: HttpRequest) -> bool:
-        """Determine if request should be throttled.
+        """determine if request should be throttled
 
         Args:
             request: Django HTTP request object
@@ -113,45 +113,45 @@ class TestAwareAnonThrottle(_RequestStateMixin, AnonRateThrottle):
         Returns:
             True if request is allowed, False if throttled (429 response)
 
-        Behavior:
-            - Production (TESTING=False): Always apply throttling
-            - Test mode (TESTING=True):
-                - Default: Bypass throttling (return True)
-                - With request._test_enable_throttling=True: Apply throttling
+        behavior:
+            - production (TESTING=False): always apply throttling
+            - test mode (TESTING=True):
+                - default: bypass throttling (return True)
+                - with request._test_enable_throttling=True: apply throttling
         """
-        # Check settings at request time (lazy evaluation)
+        # check settings at request time (lazy evaluation)
         if getattr(settings, "TESTING", False):
-            # Test mode - check if throttling explicitly enabled
+            # test mode - check if throttling explicitly enabled
             enable = getattr(request, "_test_enable_throttling", False)
             if not enable:
-                return True  # Bypass throttling in normal tests
+                return True  # bypass throttling in normal tests
 
-        # Production mode or test with throttling enabled
+        # production mode or test with throttling enabled
         return super().allow_request(request)
 
 
 class TestAwareUserThrottle(_RequestStateMixin, UserRateThrottle):
-    """Authenticated user rate throttle that respects test mode configuration.
+    """authenticated user rate throttle that respects test mode configuration.
 
-    Identical behavior to TestAwareAnonThrottle but for authenticated endpoints.
-    Uses user ID as throttle key instead of IP address.
+    identical behavior to TestAwareAnonThrottle but for authenticated endpoints.
+    uses user ID as throttle key instead of IP address.
 
-    Usage in API:
+    usage in API:
         @router.post("/refresh", throttle=[TestAwareUserThrottle('10/m')])
 
-    Usage in tests:
-        # Default: throttling bypassed
+    usage in tests:
+        # default: throttling bypassed
         response = authenticated_client.post('/api/refresh', data)
 
-        # Enable throttling for specific test
+        # enable throttling for specific test
         @pytest.mark.enable_throttling
         def test_refresh_rate_limiting():
-            # Fixture sets request._test_enable_throttling = True
+            # fixture sets request._test_enable_throttling = True
             ...
     """
 
     def allow_request(self, request: HttpRequest) -> bool:
-        """Determine if request should be throttled.
+        """determine if request should be throttled
 
         Args:
             request: Django HTTP request object
@@ -159,48 +159,48 @@ class TestAwareUserThrottle(_RequestStateMixin, UserRateThrottle):
         Returns:
             True if request is allowed, False if throttled (429 response)
 
-        Behavior:
-            - Production (TESTING=False): Always apply throttling
-            - Test mode (TESTING=True):
-                - Default: Bypass throttling (return True)
-                - With request._test_enable_throttling=True: Apply throttling
+        behavior:
+            - production (TESTING=False): always apply throttling
+            - test mode (TESTING=True):
+                - default: bypass throttling (return True)
+                - with request._test_enable_throttling=True: apply throttling
         """
-        # Check settings at request time (lazy evaluation)
+        # check settings at request time (lazy evaluation)
         if getattr(settings, "TESTING", False):
-            # Test mode - check if throttling explicitly enabled
+            # test mode - check if throttling explicitly enabled
             enable = getattr(request, "_test_enable_throttling", False)
             if not enable:
-                return True  # Bypass throttling in normal tests
+                return True  # bypass throttling in normal tests
 
-        # Production mode or test with throttling enabled
+        # production mode or test with throttling enabled
         return super().allow_request(request)
 
 
 class RegistrationThrottle(TestAwareAnonThrottle):
-    """Count registration attempts independently of other authentication requests."""
+    """count registration attempts independently of other authentication requests"""
 
     scope = "auth_register"
 
 
 class LoginThrottle(TestAwareAnonThrottle):
-    """Count password sign-in attempts independently of other authentication requests.
+    """count password sign-in attempts independently of other authentication requests.
 
-    Sign-in fails while Redis is unavailable, since this limit guards against guessed passwords.
+    sign-in fails while Redis is unavailable, since this limit guards against guessed passwords.
     """
 
     scope = "auth_login"
 
 
 class RefreshThrottle(TestAwareUserThrottle):
-    """Count token refreshes, letting them through while Redis is unavailable.
+    """count token refreshes, letting them through while Redis is unavailable.
 
-    A refresh still needs a valid refresh cookie, and a failed one signs the visitor out.
+    a refresh still needs a valid refresh cookie, and a failed one signs the visitor out.
     """
 
     allow_when_unavailable = True
 
 
 class ResendVerificationThrottle(TestAwareAnonThrottle):
-    """Count verification resend attempts independently of other authentication requests."""
+    """count verification resend attempts independently of other authentication requests"""
 
     scope = "auth_resend_verification"

@@ -1,12 +1,12 @@
 /**
- * Routing integration tests for browse page structure
+ * routing integration tests for browse page structure
  *
- * Tests the routing configuration for:
- * - Home landing page
- * - Browse pages (/browse, /browse/now-playing, /browse/upcoming)
- * - Redirect behavior (/featured → /)
+ * tests the routing configuration for:
+ * - home landing page
+ * - browse pages (/browse, /browse/now-playing, /browse/upcoming)
+ * - redirect behavior (/featured → /).
  *
- * These routes are the permanent structure established in the endpoint
+ * these routes are the permanent structure established in the endpoint
  * consolidation work and should be stable going forward.
  */
 
@@ -16,7 +16,7 @@ import { MemoryRouter, Routes, Route, Navigate } from "react-router";
 import { Provider as ChakraProvider } from "@/components/core/chakra/provider";
 import { ROUTES } from "@/constants/routes";
 
-// Mock the page components to verify routing without loading full implementations
+// mock the page components to verify routing without loading full implementations
 vi.mock("@/pages/home/Home", () => ({
   default: () => <div data-testid="home-page">Home Page</div>,
 }));
@@ -33,15 +33,15 @@ vi.mock("@/pages/movie/Upcoming", () => ({
   default: () => <div data-testid="upcoming-page">Upcoming Page</div>,
 }));
 
-// Import mocked components
+// import mocked components
 import Home from "@/pages/home/Home";
 import Browse from "@/pages/movie/Browse";
 import NowPlaying from "@/pages/movie/NowPlaying";
 import Upcoming from "@/pages/movie/Upcoming";
 
 /**
- * Simplified router for testing route matching.
- * Mirrors the actual App.tsx route structure for browse-related routes.
+ * simplified router for testing route matching.
+ * mirrors the actual App.tsx route structure for browse-related routes.
  */
 function TestRouter({ initialRoute }: { initialRoute: string }) {
   return (
@@ -55,7 +55,7 @@ function TestRouter({ initialRoute }: { initialRoute: string }) {
             path={ROUTES.FEATURED}
             element={<Navigate to={ROUTES.HOME} replace />}
           />
-          {/* Browse routes */}
+          {/* browse routes */}
           <Route path={ROUTES.BROWSE}>
             <Route index element={<Browse />} />
             <Route path="now-playing" element={<NowPlaying />} />
@@ -85,7 +85,7 @@ describe("Browse Route Structure", () => {
 
     it("redirects /featured to root path", async () => {
       render(<TestRouter initialRoute="/featured" />);
-      // After redirect, should show Featured page (at / path)
+      // after redirect, should show Featured page (at / path)
       await waitFor(() => {
         expect(screen.getByTestId("home-page")).toBeInTheDocument();
       });

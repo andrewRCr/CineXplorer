@@ -18,7 +18,7 @@ export function browsePage(
   nextCursor: number | null = null,
 ): MovieListResponse {
   return {
-    // Both grids keep page=1 and continue from the upstream cursor.
+    // both grids keep page=1 and continue from the upstream cursor
     page: 1,
     results: Array.from({ length: count }, (_, index) =>
       createMockMovieListItem({

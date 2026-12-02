@@ -1,4 +1,4 @@
-"""Newest-first browse defaults to released films through the external TMDB boundary."""
+"""newest-first browse defaults to released films through the external TMDB boundary"""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ TOMORROW_ID = 1_100_002
 
 @pytest.fixture
 def tmdb_dates(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, list[str]]]:
-    """Serve dated films using the actual prepared discover query."""
+    """serve dated films using the actual prepared discover query"""
     clock = Mock(wraps=datetime)
     clock.now.return_value = datetime(2026, 11, 12, 12, tzinfo=UTC)
     monkeypatch.setattr(movie_service, "datetime", clock)

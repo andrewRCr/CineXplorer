@@ -21,7 +21,7 @@ export function prepareLibrary() {
   clearBrowserAuth();
   authHandlers();
   setAuthTokens(token());
-  // Supply layout measurements while keeping the real virtualizer and observers.
+  // supply layout measurements while keeping the real virtualizer and observers
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(374);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
     function (this: HTMLElement) {

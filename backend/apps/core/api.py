@@ -36,17 +36,17 @@ from .services.health_service import check_database_connection
 from .throttles import FrontendLogThrottle
 from .utils.logging import sanitize_frontend_context, sanitize_log_url
 
-# Get logger instances
+# get logger instances
 frontend_logger = logging.getLogger("frontend")
 app_logger = logging.getLogger("app")
 
-# Create router for core endpoints
+# create router for core endpoints
 core_router = Router(tags=["core"])
 
 
 @core_router.post(
     "/logs/",
-    auth=None,  # Allow anonymous users with a separate frontend log limit
+    auth=None,  # allow anonymous users with a separate frontend log limit
     throttle=[FrontendLogThrottle("30/m")],
     response={
         201: FrontendLogSuccessResponse,
@@ -78,7 +78,7 @@ def frontend_log(
     Raises:
         HttpError: 400 for validation errors, 413 for payload too large, 500 for server errors
     """
-    # Check payload size to prevent abuse
+    # check payload size to prevent abuse
     max_payload_size = getattr(settings, "FRONTEND_LOG_MAX_PAYLOAD_SIZE", 50 * 1024)  # 50KB
     payload_size = len(request.body) if request.body else 0
     if payload_size > max_payload_size:
@@ -99,12 +99,12 @@ def frontend_log(
             ),
         )
 
-    # Validate required fields
+    # validate required fields
     validation_error = _validate_log_entry(payload)
     if validation_error:
         return Status(400, FrontendLogErrorResponse(success=False, error=validation_error))
 
-    # Process the log entry
+    # process the log entry
     success = _process_log_entry(payload, request)
 
     if success:
@@ -144,32 +144,32 @@ def get_error_codes(request: HttpRequest) -> list[ApiErrorSchema]:
     1. Documents all error codes and their categories
     2. Exposes ErrorCode/ErrorCategory enums in OpenAPI for TypeScript generation
     """
-    # Map error codes to their categories
+    # map error codes to their categories
     category_map: dict[ErrorCode, ErrorCategory] = {
-        # Authentication
+        # authentication
         ErrorCode.EMAIL_NOT_VERIFIED: ErrorCategory.AUTHENTICATION,
         ErrorCode.INVALID_CREDENTIALS: ErrorCategory.AUTHENTICATION,
         ErrorCode.ACCOUNT_DISABLED: ErrorCategory.AUTHENTICATION,
         ErrorCode.ACCOUNT_LOCKED: ErrorCategory.AUTHENTICATION,
         ErrorCode.INVALID_AUTHORIZATION: ErrorCategory.AUTHENTICATION,
         ErrorCode.INVALID_REFRESH_TOKEN: ErrorCategory.AUTHENTICATION,
-        # User Management
+        # user management
         ErrorCode.USERNAME_EXISTS: ErrorCategory.USER_MANAGEMENT,
         ErrorCode.EMAIL_EXISTS: ErrorCategory.USER_MANAGEMENT,
         ErrorCode.INVALID_USERNAME: ErrorCategory.USER_MANAGEMENT,
         ErrorCode.WEAK_PASSWORD: ErrorCategory.USER_MANAGEMENT,
-        # Movie Data
+        # movie data
         ErrorCode.MOVIE_NOT_FOUND: ErrorCategory.MOVIE_DATA,
         ErrorCode.INVALID_RATING: ErrorCategory.MOVIE_DATA,
         ErrorCode.DUPLICATE_RATING: ErrorCategory.MOVIE_DATA,
-        # API General
+        # API general
         ErrorCode.VALIDATION_ERROR: ErrorCategory.API_GENERAL,
         ErrorCode.PERMISSION_DENIED: ErrorCategory.API_GENERAL,
         ErrorCode.RESOURCE_NOT_FOUND: ErrorCategory.API_GENERAL,
         ErrorCode.RATE_LIMITED: ErrorCategory.API_GENERAL,
     }
 
-    # Warn if any error codes are missing category mappings
+    # warn if any error codes are missing category mappings
     missing_codes = set(ErrorCode) - set(category_map.keys())
     if missing_codes:
         app_logger.warning(f"Error codes without category mapping: {missing_codes}")
@@ -201,7 +201,7 @@ def log_health_check(request: HttpRequest) -> LogHealthCheckResponse:
         HttpError: 500 if logging system is unhealthy
     """
     try:
-        # Test that we can write to the logs
+        # test that we can write to the logs
         test_correlation_id = get_correlation_id(request)
 
         frontend_logger.info(
@@ -231,7 +231,7 @@ def log_health_check(request: HttpRequest) -> LogHealthCheckResponse:
         ) from e
 
 
-# Helper functions (migrated from DRF view)
+# helper functions (migrated from DRF view)
 
 
 def _validate_log_entry(data: FrontendLogEntrySchema) -> str | None:
@@ -243,13 +243,13 @@ def _validate_log_entry(data: FrontendLogEntrySchema) -> str | None:
     Returns:
         Error message if validation fails, None if valid
     """
-    # Validate log level
+    # validate log level
     valid_levels = ["DEBUG", "INFO", "WARNING", "WARN", "ERROR", "CRITICAL"]
     if data.level.upper() not in valid_levels:
         levels_str = ", ".join(valid_levels)
         return f"Invalid log level: {data.level}. Must be one of: {levels_str}"
 
-    # Validate timestamp format
+    # validate timestamp format
     try:
         datetime.fromisoformat(data.timestamp.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
@@ -269,7 +269,7 @@ def _process_log_entry(data: FrontendLogEntrySchema, request: HttpRequest) -> bo
         True if processed successfully, False otherwise
     """
     try:
-        # Normalize log level for Python logging
+        # normalize log level for Python logging
         level_mapping = {
             "DEBUG": logging.DEBUG,
             "INFO": logging.INFO,
@@ -281,7 +281,7 @@ def _process_log_entry(data: FrontendLogEntrySchema, request: HttpRequest) -> bo
 
         log_level = level_mapping.get(data.level.upper(), logging.INFO)
 
-        # Prepare the log message with truncation to prevent flooding
+        # prepare the log message with truncation to prevent flooding
         max_message_length = getattr(settings, "FRONTEND_LOG_MAX_MESSAGE_LENGTH", 1000)
         raw_message = data.message
         if len(raw_message) > max_message_length:
@@ -290,7 +290,7 @@ def _process_log_entry(data: FrontendLogEntrySchema, request: HttpRequest) -> bo
             truncated_message = raw_message
         message = f"[FRONTEND] {truncated_message}"
 
-        # Prepare extra data for structured logging
+        # prepare extra data for structured logging
         correlation_id = data.correlation_id or get_correlation_id(request)
         extra_data: dict[str, object] = {
             "frontend_log": True,
@@ -304,22 +304,22 @@ def _process_log_entry(data: FrontendLogEntrySchema, request: HttpRequest) -> bo
             "environment": data.environment or "unknown",
         }
 
-        # Add browser info if provided
+        # add browser info if provided
         if data.browser_info:
             extra_data["browser_info"] = sanitize_frontend_context(data.browser_info)
 
-        # Add user interactions if provided (for debugging context)
+        # add user interactions if provided (for debugging context)
         if data.recent_interactions:
             extra_data["recent_interactions"] = sanitize_frontend_context(data.recent_interactions)
 
-        # Add any additional data provided
+        # add any additional data provided
         if data.data:
             extra_data["frontend_data"] = sanitize_frontend_context(data.data)
 
-        # Log to the frontend logger with appropriate level
+        # log to the frontend logger with appropriate level
         frontend_logger.log(log_level, message, extra=extra_data)
 
-        # For critical errors, also log to the main app logger
+        # for critical errors, also log to the main app logger
         if log_level >= logging.ERROR:
             critical_msg = f"Critical frontend error: {message}"
             app_logger.log(log_level, critical_msg, extra=extra_data)
@@ -337,7 +337,7 @@ def _process_log_entry(data: FrontendLogEntrySchema, request: HttpRequest) -> bo
 
 @core_router.post(
     "/dev-logs/write/",
-    auth=None,  # Development only, no auth needed
+    auth=None,  # development only, no auth needed
     response={200: DevConsoleLogResponse, 403: DevConsoleLogResponse, 500: DevConsoleLogResponse},
 )
 def write_dev_console_log(
@@ -362,7 +362,7 @@ def write_dev_console_log(
     """
     from pathlib import Path
 
-    # Only available in development mode
+    # only available in development mode
     if settings.ENVIRONMENT != "development":
         return Status(
             403,
@@ -373,14 +373,14 @@ def write_dev_console_log(
         )
 
     try:
-        # Fixed path to prevent directory traversal
-        # Write to backend/logs/frontend which is mounted in Docker
+        # fixed path to prevent directory traversal
+        # write to backend/logs/frontend which is mounted in Docker
         log_file = Path(settings.BASE_DIR) / "logs" / "frontend.log"
 
-        # Ensure parent directory exists
+        # ensure parent directory exists
         log_file.parent.mkdir(parents=True, exist_ok=True)
 
-        # Append log line to file
+        # append log line to file
         with log_file.open("a", encoding="utf-8") as f:
             f.write(payload.log_line)
 

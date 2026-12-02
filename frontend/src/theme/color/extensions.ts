@@ -1,44 +1,44 @@
 /**
- * CineXplorer Theme Extensions
+ * CineXplorer theme extensions
  *
- * Centralized definitions for app-specific semantic tokens that don't come from
- * official design systems. These tokens were previously mixed into palette files
+ * centralized definitions for app-specific semantic tokens that don't come from
+ * official design systems. these tokens were previously mixed into palette files
  * and are now extracted to maintain clear separation:
  *
- * **Official tokens** → Palettes (design system sources)
- * **App-specific tokens** → Extensions (this file)
+ * **official tokens** → Palettes (design system sources)
+ * **app-specific tokens** → Extensions (this file)
  *
- * **Extension Categories:**
- * 1. **Rating tokens:** Star icons (the four adapted palettes' gold)
- * 2. **Custom semantic colors:** App-specific status/feature tokens
- * 3. **Drag-and-drop states:** Watchlist reordering interactions
+ * **extension categories:**
+ * 1. **rating tokens:** star icons (the four adapted palettes' gold)
+ * 2. **custom semantic colors:** app-specific status/feature tokens
+ * 3. **drag-and-drop states:** watchlist reordering interactions
  *
- * These extensions are applied consistently across all themes, adapted to fit
+ * these extensions are applied consistently across all themes, adapted to fit
  * each theme's color palette character.
  *
- * Related: ADR-005 (Section: CineXplorer Extensions)
+ * related: ADR-005 (Section: CineXplorer Extensions).
  */
 
 /**
- * CineXplorer-specific token values for a single mode (light or dark).
+ * CineXplorer-specific token values for a single mode (light or dark)
  */
 export interface ExtensionTokens {
-    /** User-rating star color; TMDB scores use neutral dot chips */
+    /** user-rating star color; TMDB scores use neutral dot chips */
     "imdb-gold": string;
 
-    /** Badge background (genre tags, neutral labels, TMDB scores below 10 votes) */
+    /** badge background (genre tags, neutral labels, TMDB scores below 10 votes) */
     badge: string;
-    /** Text color on badge backgrounds (ADR-011 canonical naming) */
+    /** text color on badge backgrounds (ADR-011 canonical naming) */
     "on-badge": string;
 
-    /** Active drag state (item being dragged) */
+    /** active drag state (item being dragged) */
     "drag-active": string;
-    /** Valid drop zone indicator */
+    /** valid drop zone indicator */
     "drop-zone": string;
 }
 
 /**
- * Gold for star icons in the four adapted palettes: accessible dark gold in
+ * gold for star icons in the four adapted palettes: accessible dark gold in
  * light mode and IMDb gold in dark mode. Marquee sets its own gold per mode.
  * TMDB ratings use dot chips, independently of these user-rating star colors.
  */
@@ -52,23 +52,23 @@ export const standardRatingColors = {
 } as const;
 
 /**
- * Generate CineXplorer extension tokens adapted to theme character.
+ * generate CineXplorer extension tokens adapted to theme character.
  *
- * This function provides app-specific tokens that are applied consistently across
+ * this function provides app-specific tokens that are applied consistently across
  * all themes but adapted to fit each theme's visual style.
  *
- * **Adaptation Strategy:**
- * - **Rating tokens:** Use the four adapted palettes' standard gold; Marquee overrides it
- * - **Badge tokens:** Adapt to theme's neutral color palette
- * - **Drag-and-drop:** Use neutral colors (muted for drop-zone, secondaryHover for drag-active)
+ * **adaptation strategy:**
+ * - **rating tokens:** use the four adapted palettes' standard gold; Marquee overrides it
+ * - **badge tokens:** adapt to theme's neutral color palette
+ * - **drag-and-drop:** use neutral colors (muted for drop-zone, secondaryHover for drag-active)
  *
- * @param themeBase - Base theme colors to adapt extensions to
- * @param mode - Color mode (light or dark)
- * @returns Extension tokens adapted to theme
+ * @param themeBase - base theme colors to adapt extensions to
+ * @param mode - color mode (light or dark)
+ * @returns extension tokens adapted to theme
  *
  * @example
  * ```typescript
- * // For GitHub Primer theme
+ * // for GitHub Primer theme
  * const extensions = createExtensions({
  *   muted: primerLight.bg_muted,
  *   mutedForeground: primerLight.fg_muted,
@@ -78,11 +78,11 @@ export const standardRatingColors = {
  */
 export function createExtensions(
     themeBase: {
-        /** Muted/subtle background (for badges and drop zones) */
+        /** muted/subtle background (for badges and drop zones) */
         muted: string;
-        /** Muted text color (for badge text) */
+        /** muted text color (for badge text) */
         mutedForeground: string;
-        /** Secondary hover state (for drag active) */
+        /** secondary hover state (for drag active) */
         secondaryHover: string;
     },
     mode: "light" | "dark",
@@ -90,15 +90,15 @@ export function createExtensions(
     const badgeFg = themeBase.mutedForeground;
 
     return {
-        // imdb-gold tokens: Use the adapted palettes' standard star-icon gold
+        // imdb-gold tokens: use the adapted palettes' standard star-icon gold
         "imdb-gold": standardRatingColors[mode]["imdb-gold"],
 
-        // Badge tokens: Adapt to theme's neutral palette
+        // badge tokens: adapt to theme's neutral palette
         badge: themeBase.muted,
-        "on-badge": badgeFg, // ADR-011: Canonical naming
+        "on-badge": badgeFg, // ADR-011: canonical naming
 
-        // Drag-and-drop: Use neutral backgrounds for both states
+        // drag-and-drop: use neutral backgrounds for both states
         "drag-active": themeBase.secondaryHover,
-        "drop-zone": themeBase.muted, // Neutral background for valid drop targets
+        "drop-zone": themeBase.muted, // neutral background for valid drop targets
     };
 }

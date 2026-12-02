@@ -1,17 +1,17 @@
 /**
- * Tests for useMovieFetchRouter hook
+ * tests for useMovieFetchRouter hook
  *
- * This hook wraps movie fetchers with browse parameter mapping and pagination
- * metadata support. It always uses the provided base fetcher (discover, top-rated, etc.)
+ * this hook wraps movie fetchers with browse parameter mapping and pagination
+ * metadata support. it always uses the provided base fetcher (discover, top-rated, etc.)
  *
- * Note: Search endpoint routing was removed - browse always uses base fetcher.
- * Query field in BrowseParams is reserved for potential future use.
+ * note: search endpoint routing was removed - browse always uses base fetcher.
+ * query field in BrowseParams is reserved for potential future use.
  *
- * Test coverage:
- * - Accepts tmdb_page_start parameter in routed fetcher
- * - Passes tmdb_page_start to base fetcher (discover/top-rated/etc)
- * - Backward compatibility when parameter omitted
- * - Always uses base fetcher (even when query is present)
+ * test coverage:
+ * - accepts tmdb_page_start parameter in routed fetcher
+ * - passes tmdb_page_start to base fetcher (discover/top-rated/etc)
+ * - backward compatibility when parameter omitted
+ * - always uses base fetcher (even when query is present).
  */
 
 import { renderHook } from "@testing-library/react";
@@ -22,7 +22,7 @@ import type { BrowseParams } from "@/types/browseTypes";
 import { createMockBrowseParams } from "@tests/mocks/browseParams";
 
 /**
- * Helper to create mock paginated response
+ * helper to create mock paginated response
  */
 function createMockPaginatedResponse(
     overrides?: Partial<MovieListResponse>,
@@ -46,8 +46,8 @@ function createMockPaginatedResponse(
 }
 
 /**
- * Helper to create mock base fetcher function
- * Tracks calls for verification
+ * helper to create mock base fetcher function
+ * tracks calls for verification
  */
 function createMockBaseFetcher() {
     const mockFn = vi.fn(
@@ -63,7 +63,7 @@ function createMockBaseFetcher() {
     return mockFn;
 }
 
-// Use shared createMockBrowseParams fixture from @tests/mocks/browseParams
+// use shared createMockBrowseParams fixture from @tests/mocks/browseParams
 
 describe("useMovieFetchRouter - pagination metadata passing", () => {
     beforeEach(() => {
@@ -71,14 +71,14 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
     });
 
     /**
-     * Test: Routed fetcher accepts tmdb_page_start parameter
+     * test: routed fetcher accepts tmdb_page_start parameter
      *
-     * Scenario: Parent component calls routed fetcher with tmdb_page_start
-     * Expected: Parameter is accepted without errors
+     * scenario: parent component calls routed fetcher with tmdb_page_start
+     * expected: parameter is accepted without errors
      */
     describe("parameter acceptance", () => {
         it("should accept tmdb_page_start as optional third parameter", () => {
-            // Arrange
+            // arrange
             const mockBaseFetcher = createMockBaseFetcher();
             const mockBrowseParams = createMockBrowseParams();
 
@@ -89,11 +89,11 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
                 }),
             );
 
-            // Act: Call routed fetcher with tmdb_page_start
+            // act: call routed fetcher with tmdb_page_start
             result.current(1, 5);
 
-            // Assert: Should not throw, function accepts parameter
-            // Note: createEmptyFilters includes sortBy which gets passed through
+            // assert: should not throw, function accepts parameter
+            // note: createEmptyFilters includes sortBy which gets passed through
             expect(mockBaseFetcher).toHaveBeenCalledWith(
                 1,
                 { sort_by: "popularity.desc" },
@@ -102,7 +102,7 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
         });
 
         it("should work without tmdb_page_start for backward compatibility", () => {
-            // Arrange
+            // arrange
             const mockBaseFetcher = createMockBaseFetcher();
             const mockBrowseParams = createMockBrowseParams();
 
@@ -113,11 +113,11 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
                 }),
             );
 
-            // Act: Call routed fetcher without tmdb_page_start
+            // act: call routed fetcher without tmdb_page_start
             result.current(1);
 
-            // Assert: Should work with undefined parameter
-            // Note: createEmptyFilters includes sortBy which gets passed through
+            // assert: should work with undefined parameter
+            // note: createEmptyFilters includes sortBy which gets passed through
             expect(mockBaseFetcher).toHaveBeenCalledWith(
                 1,
                 { sort_by: "popularity.desc" },
@@ -127,14 +127,14 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
     });
 
     /**
-     * Test: tmdb_page_start passes through to base fetcher
+     * test: tmdb_page_start passes through to base fetcher
      *
-     * Scenario: Using discover/top-rated/etc endpoints (no search query)
-     * Expected: Parameter flows through to base fetcher
+     * scenario: using discover/top-rated/etc endpoints (no search query)
+     * expected: parameter flows through to base fetcher
      */
     describe("base fetcher - tmdb_page_start passing", () => {
         it("should pass tmdb_page_start to base fetcher when provided", () => {
-            // Arrange
+            // arrange
             const mockBaseFetcher = createMockBaseFetcher();
             const mockBrowseParams: BrowseParams = {
                 ...createMockBrowseParams(),
@@ -150,10 +150,10 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
                 }),
             );
 
-            // Act: Navigate to page 2 with metadata
+            // act: navigate to page 2 with metadata
             result.current(2, 5);
 
-            // Assert: Base fetcher receives all parameters
+            // assert: base fetcher receives all parameters
             expect(mockBaseFetcher).toHaveBeenCalledWith(
                 2,
                 expect.objectContaining({
@@ -166,7 +166,7 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
         });
 
         it("should pass undefined tmdb_page_start when omitted", () => {
-            // Arrange
+            // arrange
             const mockBaseFetcher = createMockBaseFetcher();
             const mockBrowseParams = createMockBrowseParams();
 
@@ -177,11 +177,11 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
                 }),
             );
 
-            // Act: First page request without metadata
+            // act: first page request without metadata
             result.current(1);
 
-            // Assert: Parameter is undefined (backward compatible)
-            // Note: createEmptyFilters includes sortBy which gets passed through
+            // assert: parameter is undefined (backward compatible)
+            // note: createEmptyFilters includes sortBy which gets passed through
             expect(mockBaseFetcher).toHaveBeenCalledWith(
                 1,
                 { sort_by: "popularity.desc" },
@@ -191,18 +191,18 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
     });
 
     /**
-     * Test: Always uses base fetcher (search routing removed)
+     * test: always uses base fetcher (search routing removed)
      *
-     * Scenario: Query field is present in browse params
-     * Expected: Still uses base fetcher, not search endpoint
+     * scenario: query field is present in browse params
+     * expected: still uses base fetcher, not search endpoint
      *
-     * Note: Search routing was intentionally removed. Query field
+     * note: search routing was intentionally removed. query field
      * is reserved for potential future use but doesn't trigger
      * search endpoint switching in the current implementation.
      */
     describe("filter handling - always uses base fetcher", () => {
         it("should use base fetcher with multiple filters", () => {
-            // Arrange
+            // arrange
             const mockBaseFetcher = createMockBaseFetcher();
             const mockBrowseParams: BrowseParams = {
                 ...createMockBrowseParams(),
@@ -217,10 +217,10 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
                 }),
             );
 
-            // Act: Request with filters
+            // act: request with filters
             result.current(2, 7);
 
-            // Assert: Base fetcher is called with filter params
+            // assert: base fetcher is called with filter params
             expect(mockBaseFetcher).toHaveBeenCalledWith(
                 2,
                 expect.objectContaining({
@@ -233,14 +233,14 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
     });
 
     /**
-     * Test: Backward compatibility - existing behavior preserved
+     * test: backward compatibility - existing behavior preserved
      *
-     * Scenario: Code using old signature (page only)
-     * Expected: Functions normally without errors
+     * scenario: code using old signature (page only)
+     * expected: functions normally without errors
      */
     describe("backward compatibility", () => {
         it("should maintain existing behavior when tmdb_page_start not used", () => {
-            // Arrange
+            // arrange
             const mockBaseFetcher = createMockBaseFetcher();
             const mockBrowseParams: BrowseParams = {
                 ...createMockBrowseParams(),
@@ -254,10 +254,10 @@ describe("useMovieFetchRouter - pagination metadata passing", () => {
                 }),
             );
 
-            // Act: Use old calling pattern (page only)
+            // act: use old calling pattern (page only)
             result.current(3);
 
-            // Assert: Works as before, just with undefined third param
+            // assert: works as before, just with undefined third param
             expect(mockBaseFetcher).toHaveBeenCalledWith(
                 3,
                 expect.objectContaining({

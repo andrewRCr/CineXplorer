@@ -1,6 +1,6 @@
-"""Turn exceptions raised while answering an API request into JSON error responses.
+"""turn exceptions raised while answering an API request into JSON error responses.
 
-Every error body has the shape `{"detail": str, "code": str}`, with `code` only when
+every error body has the shape `{"detail": str, "code": str}`, with `code` only when
 one applies. Ninja's own handlers already answer `HttpError` and `Http404` this way,
 and keep doing so; services that raise `HttpError` move to the domain exceptions in
 `apps.core.exceptions` as they change.
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def register_error_handlers(api: NinjaAPI) -> None:
-    """Register handlers for authentication, domain and request errors."""
+    """register handlers for authentication, domain and request errors"""
 
     @api.exception_handler(InvalidBearerTokenError)
     def invalid_bearer_token(request: HttpRequest, exc: InvalidBearerTokenError) -> HttpResponse:
@@ -60,21 +60,21 @@ def register_error_handlers(api: NinjaAPI) -> None:
 
     @api.exception_handler(Exception)
     def unhandled_error(request: HttpRequest, exc: Exception) -> HttpResponse:
-        # The client gets a fixed message whatever the setting of DEBUG; the log keeps the
-        # traceback, since an unexpected error can't be diagnosed without it.
+        # the client gets a fixed message whatever the setting of DEBUG; the log keeps the
+        # traceback, since an unexpected error can't be diagnosed without it
         logger.error("Unhandled error answering %s %s", request.method, request.path, exc_info=exc)
         return api.create_response(request, error_body("Internal server error"), status=500)
 
 
 def error_body(detail: str, code: ErrorCode | None = None) -> dict[str, str]:
-    """Build an error response body, leaving `code` out when there is none."""
+    """build an error response body, leaving `code` out when there is none"""
     if code is None:
         return {"detail": detail}
     return {"detail": detail, "code": code.value}
 
 
 def describe_validation_errors(exc: ValidationError) -> str:
-    """Name each invalid field with Pydantic's message for it, such as "page: ..."."""
+    """name each invalid field with Pydantic's message for it, such as "page: ..."."""
     parts: list[str] = []
     for error in exc.errors:
         location = error.get("loc", ())

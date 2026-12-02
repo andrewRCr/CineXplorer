@@ -1,23 +1,23 @@
-# CodeRabbit Configuration for CineXplorer
+# CodeRabbit configuration for CineXplorer
 # https://docs.coderabbit.ai/reference/configuration
 #
-# Repository settings; organization or workspace global overrides take precedence.
+# repository settings; organization or workspace global overrides take precedence
 
-# Review configuration
+# review configuration
 reviews:
-  # Keep authored descriptions and walkthroughs free of generated PR summaries.
+  # keep authored descriptions and walkthroughs free of generated PR summaries
   high_level_summary: false
   high_level_summary_in_walkthrough: false
 
-  # Code quality focus areas - ignore build artifacts and dependencies
+  # code quality focus areas - ignore build artifacts and dependencies
   path_filters:
     - "!**/node_modules/**"
     - "!**/dist/**"
     - "!**/.venv*/**"
     - "!**/logs/**"
 
-  # Review is requested per pull request (comment `@coderabbitai review`); every
-  # automatic path is pinned off so an account-level default cannot re-enable one.
+  # review is requested per pull request (comment `@coderabbitai review`); every
+  # automatic path is pinned off so an account-level default cannot re-enable one
   auto_review:
     enabled: false
     labels: []
@@ -25,18 +25,18 @@ reviews:
     auto_incremental_review: false
     description_keyword: ""
 
-  # No status message (such as "review skipped") on pull requests nobody asked to review
+  # no status message (such as "review skipped") on pull requests nobody asked to review
   review_status: false
 
   pre_merge_checks:
     docstrings:
       mode: "off"
 
-# Knowledge base - organizational learning and coding standards
+# knowledge base - organizational learning and coding standards
 knowledge_base:
   opt_out: false
   code_guidelines:
-    # Reviews apply no repository guideline files.
+    # reviews apply no repository guideline files
     enabled: false
   learnings:
     scope: auto

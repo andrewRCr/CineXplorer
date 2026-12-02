@@ -9,7 +9,7 @@ function pillFor(certification: string) {
   const input = screen.getByRole("checkbox", {
     name: certification,
   });
-  // The checkbox's enclosing label owns the pill's rendered styles.
+  // the checkbox's enclosing label owns the pill's rendered styles
   // eslint-disable-next-line testing-library/no-node-access
   const pill = input.closest("label");
   if (!pill) throw new Error("Certification checkbox must have a pill label");

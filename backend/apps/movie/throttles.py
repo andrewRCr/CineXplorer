@@ -1,4 +1,4 @@
-"""Request limits for public movie reads."""
+"""request limits for public movie reads"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from apps.core.throttles import FixedWindowThrottle
 
 
 class MovieReadThrottle(FixedWindowThrottle):
-    """Count by account when signed in and by client address otherwise."""
+    """count by account when signed in and by client address otherwise"""
 
     def __init__(self, counter: str, *, limit: int = 60, window_seconds: int = 60) -> None:
         super().__init__(limit=limit, window_seconds=window_seconds)
@@ -23,7 +23,7 @@ class MovieReadThrottle(FixedWindowThrottle):
 
 
 class MovieSuggestionThrottle(MovieReadThrottle):
-    """Use the existing suggestions counter namespace."""
+    """use the existing suggestions counter namespace"""
 
     def __init__(self, limit: int, window_seconds: int) -> None:
         super().__init__("movie-suggestion", limit=limit, window_seconds=window_seconds)

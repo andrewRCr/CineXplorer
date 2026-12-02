@@ -1,4 +1,4 @@
-"""Tests that the admin shows the blacklist but can't change it: the tracked file is its source."""
+"""tests that the admin shows the blacklist but can't change it: the tracked file is its source"""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from apps.movie.models import BlacklistedMovie
 
 @pytest.fixture
 def admin_client(db: None) -> Client:
-    """A client signed in as a superuser."""
+    """a client signed in as a superuser"""
     # django-types doesn't type UserManager.create_superuser
     user = cast(
         AbstractBaseUser,

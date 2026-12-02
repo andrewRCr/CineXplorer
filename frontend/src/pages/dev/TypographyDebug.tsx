@@ -1,9 +1,9 @@
 import { Box, Heading, Text, VStack } from "@chakra-ui/react";
 
 /**
- * Typography Debug Page
+ * typography debug page
  *
- * Displays all text styles in the design system for visual verification.
+ * displays all text styles in the design system for visual verification
  */
 const TypographyDebug = () => {
   return (
@@ -60,7 +60,7 @@ const TypographyDebug = () => {
           </Text>
         </Box>
 
-        {/* Font Weight Variants */}
+        {/* font weight variants */}
         <Box>
           <Heading as="h3" size="2xl" mb={4}>
             Font Weight Variants (Work Sans - Body Font)
@@ -175,7 +175,7 @@ const TypographyDebug = () => {
           </VStack>
         </Box>
 
-        {/* System vs Custom Fonts */}
+        {/* system vs custom fonts */}
         <Box>
           <Heading as="h3" size="2xl" mb={4}>
             All Font Family Comparison

@@ -1,4 +1,4 @@
-"""Keep a film's facts consistent while its record is locked by the caller."""
+"""keep a film's facts consistent while its record is locked by the caller"""
 
 from collections.abc import Mapping
 from datetime import date, datetime
@@ -9,7 +9,7 @@ from apps.user_movie_data.models import UserMovieChange, UserMovieData, UserMovi
 
 
 def apply_record_save(record: UserMovieData, changes: dict[str, object]) -> None:
-    """Likes and ratings mark watched; an allowed un-mark clears an omitted like."""
+    """likes and ratings mark watched; an allowed un-mark clears an omitted like"""
     was_watched = record.user_watched
     for field, value in changes.items():
         setattr(record, field, value)
@@ -45,7 +45,7 @@ LIST_TIMES = (
 def stamp_list_joins(
     record: UserMovieData, previous: Mapping[str, object], now: datetime, *, undo: bool = False
 ) -> None:
-    """Keep departure times and stamp only transitions into a list."""
+    """keep departure times and stamp only transitions into a list"""
     for flag, stamp in LIST_TIMES:
         if (
             getattr(record, flag)
@@ -56,7 +56,7 @@ def stamp_list_joins(
 
 
 def apply_entry_create(record: UserMovieData, watched_on: date | None, zone: ZoneInfo) -> None:
-    """A new log marks watched and removes only a viewing due from the watchlist."""
+    """a new log marks watched and removes only a viewing due from the watchlist"""
     was_watched = record.user_watched
     record.user_watched = True
     if not record.user_on_watchlist:
@@ -89,7 +89,7 @@ def record_changes(
     from_entry: bool = False,
     undo: bool = False,
 ) -> None:
-    """Record changes and reversals; Undo erases a supplied field's differing latest row."""
+    """record changes and reversals; Undo erases a supplied field's differing latest row"""
     changes: list[UserMovieChange] = []
     for field, attribute in CHANGE_FIELDS:
         current: bool | int | None = getattr(record, attribute)

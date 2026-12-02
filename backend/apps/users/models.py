@@ -1,4 +1,4 @@
-"""The project's user model, set as `AUTH_USER_MODEL`."""
+"""the project's user model, set as `AUTH_USER_MODEL`"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from django.db.models.functions import Lower
 
 
 class User(AbstractUser):
-    """A CineXplorer account: Django's standard user, owned by this project.
+    """a CineXplorer account: Django's standard user, owned by this project.
 
     `date_joined` records when the account was created.
     """
@@ -18,7 +18,7 @@ class User(AbstractUser):
     class Meta:
         constraints = [
             # allauth matches addresses ignoring case, so two accounts can't share one in
-            # any case. Accounts without an address are exempt.
+            # any case. accounts without an address are exempt.
             models.UniqueConstraint(
                 Lower("email"),
                 condition=~models.Q(email=""),

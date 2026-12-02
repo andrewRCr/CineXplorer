@@ -22,11 +22,11 @@ import { toaster } from "@/components/core/chakra/toaster";
 
 declare module "axios" {
     interface AxiosRequestConfig {
-        /** The caller renders email-delivery 503s; other failures still use the global toast. */
+        /** the caller renders email-delivery 503s; other failures still use the global toast */
         handlesEmailDeliveryFailure?: boolean;
-        /** A caller may retire its feedback while an already-dispatched request settles. */
+        /** a caller may retire its feedback while an already-dispatched request settles */
         shouldReportServerError?: () => boolean;
-        /** Session-independent operations must not renew a previous session. */
+        /** session-independent operations must not renew a previous session */
         skipAuthRefresh?: boolean;
     }
 }
@@ -34,35 +34,37 @@ declare module "axios" {
 /**
  * Axios client configured for two-pattern authentication.
  *
- * Pattern 1 - Email/Password (JWT):
- * - Access tokens sent in Authorization header (from localStorage/sessionStorage)
- * - Refresh tokens sent as HTTP-only cookie (withCredentials: true)
- * - Expired tokens renewed before requests, with 401 recovery as a fallback
+ * pattern 1 - email/password (JWT):
+ * - access tokens sent in Authorization header (from localStorage/sessionStorage)
+ * - refresh tokens sent as HTTP-only cookie (withCredentials: true)
+ * - expired tokens renewed before requests, with 401 recovery as a fallback
  *
- * Pattern 2 - OAuth (Session):
- * - Session cookies sent automatically (withCredentials: true)
- * - No Authorization header (session-based authentication only)
- * - No token refresh needed (session managed by backend)
+ * pattern 2 - OAuth (session):
+ * - session cookies sent automatically (withCredentials: true)
+ * - no Authorization header (session-based authentication only)
+ * - no token refresh needed (session managed by backend)
  *
- * Request queuing prevents concurrent refresh calls.
+ * request queuing prevents concurrent refresh calls.
  */
 const apiClient = axios.create({
     baseURL: BASE_URL,
     headers: {
         "Content-Type": "application/json",
     },
-    // CRITICAL: Send cookies with every request
-    // - OAuth: Session cookie (HTTP-only, manages authentication)
-    // - Email/Password: Refresh token cookie (HTTP-only, for token refresh)
+    // CRITICAL: send cookies with every request
+    // - OAuth: session cookie (HTTP-only, manages authentication)
+    // - email/password: refresh token cookie (HTTP-only, for token refresh)
     withCredentials: true,
 });
+
+const refreshUrl = `${BASE_URL}/auth/refresh`;
 
 let pendingRefresh: Promise<string> | null = null;
 let refreshController: AbortController | null = null;
 let authSessionVersion = 0;
 let sessionResolution: { version: number } | null = null;
 
-/** Identify asynchronous work belonging to the current sign-in. */
+/** identify asynchronous work belonging to the current sign-in */
 export const getAuthSessionVersion = () => authSessionVersion;
 
 export const isSessionResolving = () =>
@@ -77,7 +79,7 @@ export const canHandlePasswordFailure = (
     !signal?.aborted &&
     Boolean(getAuthTokens().access_token);
 
-/** Keep background credential work subordinate to the provider-return session read. */
+/** keep background credential work subordinate to the provider-return session read */
 export function beginSessionResolution(signal?: AbortSignal): () => void {
     const resolution = { version: authSessionVersion };
     sessionResolution = resolution;
@@ -90,7 +92,7 @@ export function beginSessionResolution(signal?: AbortSignal): () => void {
     return release;
 }
 
-/** Retire old renewal work before clearing credentials or accepting a new sign-in. */
+/** retire old renewal work before clearing credentials or accepting a new sign-in */
 export function invalidateAuthSession(): void {
     authSessionVersion++;
     sessionResolution = null;
@@ -99,7 +101,21 @@ export function invalidateAuthSession(): void {
     pendingRefresh = null;
 }
 
-/** Renew a password session once per tab, serializing rotating cookies across tabs. */
+export function isRenewalRefusal(error: unknown): boolean {
+    const status = axios.isAxiosError(error)
+        ? error.response?.status
+        : undefined;
+    return status === 400 || status === 401;
+}
+
+export function isRenewalResponse(error: unknown): boolean {
+    // the interceptor rebinds error.config to its caller; response.config still names the renewal
+    return (
+        axios.isAxiosError(error) && error.response?.config.url === refreshUrl
+    );
+}
+
+/** renew a password session once per tab, serializing rotating cookies across tabs */
 export function refreshAccessToken(): Promise<string> {
     if (pendingRefresh) return pendingRefresh;
 
@@ -138,7 +154,7 @@ export function refreshAccessToken(): Promise<string> {
         await ensureCsrfTokenCookie(BASE_URL);
         assertCurrentSession();
         const response = await axios.post<unknown>(
-            `${BASE_URL}/auth/refresh`,
+            refreshUrl,
             {},
             {
                 withCredentials: true,
@@ -168,7 +184,7 @@ export function refreshAccessToken(): Promise<string> {
         ? navigator.locks.request("cinexplorer-auth-refresh", renew)
         : renew();
     const pending = renewal.finally(() => {
-        // An obsolete completion must not erase a newer session's shared promise.
+        // an obsolete completion must not erase a newer session's shared promise
         if (pendingRefresh === pending) {
             pendingRefresh = null;
             refreshController = null;
@@ -192,7 +208,7 @@ function assertAuthSessionVersion(
         throw new CanceledError("Authentication session changed");
 }
 
-/** Apply the same current-session failure handling to both interceptor renewal paths. */
+/** apply the same current-session failure handling to both interceptor renewal paths */
 async function refreshRequestToken(
     sessionVersion: number,
     request: AuthRequestConfig,
@@ -205,7 +221,7 @@ async function refreshRequestToken(
     } catch (error) {
         if (axios.isCancel(error)) throw error;
         assertAuthSessionVersion(sessionVersion, request.signal);
-        // Each waiting operation keeps its own retry budget and feedback policy.
+        // each waiting operation keeps its own retry budget and feedback policy
         const failure = axios.isAxiosError<unknown>(error)
             ? AxiosError.from(
                   error,
@@ -215,11 +231,14 @@ async function refreshRequestToken(
                   error.response,
               )
             : error;
-        if (!canHandlePasswordFailure(sessionVersion, request.signal))
+        if (
+            !isRenewalRefusal(error) ||
+            !canHandlePasswordFailure(sessionVersion, request.signal)
+        )
             throw failure;
         clearAuthTokens();
         if (isLegalDocumentPath(window.location.pathname)) {
-            // Re-read the session and discard the old account's in-memory data.
+            // re-read the session and discard the old account's in-memory data
             window.location.reload();
             throw failure;
         }
@@ -234,14 +253,14 @@ async function refreshRequestToken(
     }
 }
 
-// Request interceptor: Attach JWT access token (email/password), CSRF token, and pagination context
+// request interceptor: attach JWT access token (email/password), CSRF token, and pagination context
 apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
     const sessionVersion =
         config._authSessionVersion ?? getAuthSessionVersion();
     config._authSessionVersion = sessionVersion;
     assertAuthSessionVersion(sessionVersion, config.signal);
-    // Attach JWT access token from storage (email/password authentication only)
-    // OAuth users authenticate via session cookie automatically (no Authorization header needed)
+    // attach JWT access token from storage (email/password authentication only).
+    // OAuth users authenticate via session cookie automatically (no Authorization header needed).
     let { access_token } = getAuthTokens();
     const expiration = access_token ? getTokenExpiration(access_token) : null;
     if (
@@ -251,7 +270,7 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
         !config._retry &&
         !config.skipAuthRefresh
     ) {
-        // This request has used its one renewal, even if the server later refuses it.
+        // this request has used its one renewal, even if the server later refuses it
         config._retry = true;
         access_token = await refreshRequestToken(sessionVersion, config);
     }
@@ -259,7 +278,7 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
         config.headers.Authorization = `Bearer ${access_token}`;
     }
 
-    // Attach CSRF token from cookie for unsafe methods (required for both auth patterns)
+    // attach CSRF token from cookie for unsafe methods (required for both auth patterns)
     const unsafeMethods = ["post", "put", "patch", "delete"];
     if (config.method && unsafeMethods.includes(config.method.toLowerCase())) {
         await ensureCsrfTokenCookie(BASE_URL);
@@ -269,9 +288,9 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
         }
     }
 
-    // Attach pagination context ID for movie endpoints (multi-tab isolation)
-    // This ID is unique per page load and helps the backend track which movies
-    // have been returned in this tab's pagination session
+    // attach pagination context ID for movie endpoints (multi-tab isolation).
+    // this ID is unique per page load and helps the backend track which movies
+    // have been returned in this tab's pagination session.
     const movieEndpoints = [
         "/movies/browse",
         "/movies/now-playing",
@@ -286,24 +305,24 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
         config.headers["X-Pagination-Context"] = getPaginationContextId();
     }
 
-    // CSRF initialization also yields; do not dispatch work from an older sign-in.
+    // CSRF initialization also yields; do not dispatch work from an older sign-in
     assertAuthSessionVersion(sessionVersion, config.signal);
     return config;
 });
 
-// Response interceptor: Handle token refresh (JWT only) and authentication errors
+// response interceptor: handle token refresh (JWT only) and authentication errors
 apiClient.interceptors.response.use(
     (response) => response,
     async (error: unknown) => {
-        // If the error is a cancellation, we don't need to do anything.
+        // if the error is a cancellation, we don't need to do anything
         if (axios.isCancel(error)) {
             throw error;
         }
 
         if (!axios.isAxiosError<unknown>(error)) throw error;
 
-        // Check for server errors (5xx) and show toast notification
-        // This provides consistent user feedback for infrastructure/backend failures
+        // check for server errors (5xx) and show toast notification.
+        // this provides consistent user feedback for infrastructure/backend failures.
         const handledEmailFailure =
             error.response?.status === 503 &&
             error.config?.handlesEmailDeliveryFailure;
@@ -319,15 +338,15 @@ apiClient.interceptors.response.use(
                 description: "Please try again later.",
                 closable: true,
             });
-            // Continue to reject the error so callers can still handle it
+            // continue to reject the error so callers can still handle it
         }
 
         if (!error.config) throw error;
         const originalRequest: AuthRequestConfig = error.config;
 
-        // Check for authentication error (401 only - 403 is authorization, not authentication)
-        // Note: This refresh flow only applies to email/password (JWT) authentication
-        // OAuth users have session cookies managed by backend (no client-side refresh needed)
+        // check for authentication error (401 only - 403 is authorization, not authentication).
+        // note: this refresh flow only applies to email/password (JWT) authentication.
+        // OAuth users have session cookies managed by backend (no client-side refresh needed).
         if (
             error.response &&
             error.response.status === 401 &&
@@ -337,7 +356,7 @@ apiClient.interceptors.response.use(
             const sessionVersion =
                 originalRequest._authSessionVersion ?? getAuthSessionVersion();
             assertAuthSessionVersion(sessionVersion, originalRequest.signal);
-            // Check if user has JWT tokens (email/password authentication)
+            // check if user has JWT tokens (email/password authentication)
             const { access_token } = getAuthTokens();
 
             // OAuth users won't have JWT tokens - let them handle 401 via session endpoint
@@ -350,12 +369,12 @@ apiClient.interceptors.response.use(
                 sessionVersion,
                 originalRequest,
             );
-            // Retry failures must not clear a successfully renewed session.
+            // retry failures must not clear a successfully renewed session
             originalRequest.headers.Authorization = `Bearer ${renewedToken}`;
             return apiClient(originalRequest);
         }
 
-        // For all other errors, just pass them along
+        // for all other errors, just pass them along
         throw error;
     },
 );

@@ -10,27 +10,27 @@ import {
 } from "@chakra-ui/react";
 
 /**
- * Toast status types for styling and duration configuration.
+ * toast status types for styling and duration configuration
  */
 type ToastType = "success" | "error" | "warning" | "info" | "loading";
 
 /**
- * Default duration for each toast status, in milliseconds:
- * - Success: 4 seconds (quick confirmation)
- * - Info: 5 seconds (time to read)
- * - Warning: 6 seconds (needs attention)
- * - Error: 8 seconds (critical, needs action)
- * - Loading: Persists until dismissed programmatically
+ * default duration for each toast status, in milliseconds:
+ * - success: 4 seconds (quick confirmation)
+ * - info: 5 seconds (time to read)
+ * - warning: 6 seconds (needs attention)
+ * - error: 8 seconds (critical, needs action)
+ * - loading: persists until dismissed programmatically
  */
 const statusDurations: Record<ToastType, number | undefined> = {
   success: 4000,
   info: 5000,
   warning: 6000,
   error: 8000,
-  loading: undefined, // Persists until dismissed
+  loading: undefined, // persists until dismissed
 };
 
-// Toast options type (matches Chakra's toast options)
+// toast options type (matches Chakra's toast options)
 type ToastOptions = {
   id?: string;
   title?: React.ReactNode;
@@ -42,10 +42,10 @@ type ToastOptions = {
 };
 
 /**
- * Wraps a Chakra toaster with policy-based duration defaults.
- * Call sites get policy compliance by default, with override capability.
+ * wraps a Chakra toaster with policy-based duration defaults.
+ * call sites get policy compliance by default, with override capability.
  *
- * Usage:
+ * usage:
  *   toaster.success({ title: "Saved" })           // Uses 4s default
  *   toaster.success({ title: "Saved", duration: 6000 })  // Override to 6s
  */
@@ -54,15 +54,15 @@ function wrapWithDurationDefaults(baseToaster: typeof rawToaster) {
     const defaultDuration = statusDurations[type];
     return baseToaster[type]({
       ...options,
-      // Use explicit duration if provided, otherwise use policy default
+      // use explicit duration if provided, otherwise use policy default
       duration: options.duration ?? defaultDuration,
     });
   };
 
   return {
-    // Preserve all base toaster functionality
+    // preserve all base toaster functionality
     ...baseToaster,
-    // Override status methods with duration-aware versions
+    // override status methods with duration-aware versions
     success: withDefaults("success"),
     error: withDefaults("error"),
     warning: withDefaults("warning"),
@@ -71,7 +71,7 @@ function wrapWithDurationDefaults(baseToaster: typeof rawToaster) {
   };
 }
 
-// Create raw toasters (internal use only)
+// create raw toasters (internal use only)
 const rawToaster = createToaster({
   placement: "bottom-end",
   pauseOnPageIdle: true,
@@ -83,24 +83,24 @@ const rawPriorityToaster = createToaster({
 });
 
 /**
- * Default toaster - bottom-right positioning for routine feedback.
- * Use for: save confirmations, background updates, non-critical notifications.
- * Duration defaults applied per status type (see statusDurations).
+ * default toaster - bottom-right positioning for routine feedback.
+ * use for: save confirmations, background updates, non-critical notifications.
+ * duration defaults applied per status type (see statusDurations).
  */
 export const toaster = wrapWithDurationDefaults(rawToaster);
 
 /**
- * Priority toaster - top-right positioning for important notifications.
- * Use for: confirmations a visitor would miss after an auth flow moves them (a password reset that signs them in),
- * critical confirmations. Notices on the sign-in page itself are alerts in its card.
- * Duration defaults applied per status type (see statusDurations).
+ * priority toaster - top-right positioning for important notifications.
+ * use for: confirmations a visitor would miss after an auth flow moves them (a password reset that signs them in),
+ * critical confirmations. notices on the sign-in page itself are alerts in its card.
+ * duration defaults applied per status type (see statusDurations).
  */
 export const priorityToaster = wrapWithDurationDefaults(rawPriorityToaster);
 
 /**
- * Status-based styling for toasts using semantic tokens.
- * Uses solid layer background with colored left accent for readability over content.
- * Unlike inline alerts (10% opacity), toasts overlay UI and need higher contrast.
+ * status-based styling for toasts using semantic tokens.
+ * uses solid layer background with colored left accent for readability over content.
+ * unlike inline alerts (10% opacity), toasts overlay UI and need higher contrast.
  */
 const statusStyles: Record<
   ToastType,
@@ -114,7 +114,7 @@ const statusStyles: Record<
 };
 
 /**
- * Shared toast renderer for consistent styling across both toaster instances.
+ * shared toast renderer for consistent styling across both toaster instances
  */
 const renderToast = (toast: {
   type?: string;
@@ -183,8 +183,8 @@ const renderToast = (toast: {
 };
 
 /**
- * Layout-aware offsets for toaster positioning.
- * Uses CSS calc with layout tokens so toasts don't overlap navbar/footer.
+ * layout-aware offsets for toaster positioning.
+ * uses CSS calc with layout tokens so toasts don't overlap navbar/footer.
  */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
@@ -192,9 +192,9 @@ const bottomOffset =
   "calc(var(--chakra-sizes-layout-footer) + var(--chakra-spacing-4))";
 
 /**
- * Default Toaster - renders bottom-right toasts.
- * Positioned above footer using layout token.
- * Include this in your app layout.
+ * default Toaster - renders bottom-right toasts.
+ * positioned above footer using layout token.
+ * include this in your app layout.
  */
 export const Toaster = () => {
   return (
@@ -202,7 +202,7 @@ export const Toaster = () => {
       <ChakraToaster
         toaster={rawToaster}
         insetInline={{ mdDown: "4" }}
-        // Override default bottom: 0 to account for footer height
+        // override default bottom: 0 to account for footer height
         style={{ bottom: bottomOffset, top: "auto" }}
       >
         {renderToast}
@@ -212,9 +212,9 @@ export const Toaster = () => {
 };
 
 /**
- * Priority Toaster - renders top-right toasts.
- * Positioned below navbar using layout token.
- * Include this in your app layout alongside the default Toaster.
+ * priority Toaster - renders top-right toasts.
+ * positioned below navbar using layout token.
+ * include this in your app layout alongside the default Toaster.
  */
 export const PriorityToaster = () => {
   return (
@@ -222,7 +222,7 @@ export const PriorityToaster = () => {
       <ChakraToaster
         toaster={rawPriorityToaster}
         insetInline={{ mdDown: "4" }}
-        // Override default top: 0 to account for navbar height
+        // override default top: 0 to account for navbar height
         style={{ top: topOffset, bottom: "auto" }}
       >
         {renderToast}

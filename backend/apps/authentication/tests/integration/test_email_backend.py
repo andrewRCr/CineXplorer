@@ -1,15 +1,15 @@
-"""Tests for integration with the project ZeptoMail backend.
+"""tests for integration with the project ZeptoMail backend.
 
-These tests verify:
-1. Test environment uses locmem backend (emails captured, not sent)
-2. Email verification flow sends emails to outbox
-3. Resend verification sends emails to outbox
-4. Registration sends verification email to outbox
-5. Email content is correct (subject, recipients, body)
+these tests verify:
+1. test environment uses locmem backend (emails captured, not sent)
+2. email verification flow sends emails to outbox
+3. resend verification sends emails to outbox
+4. registration sends verification email to outbox
+5. email content is correct (subject, recipients, body)
 6. EmailDeliveryError raised when send fails
-7. Email templates render with expected context variables
+7. email templates render with expected context variables
 
-Uses Django's in-memory email backend (locmem) which captures all sent
+uses Django's in-memory email backend (locmem) which captures all sent
 emails in django.core.mail.outbox for assertion.
 """
 
@@ -40,15 +40,15 @@ if TYPE_CHECKING:
 
 
 # ============================================================================
-# Test: Email Backend Configuration
+# test: email backend configuration
 # ============================================================================
 
 
 @pytest.mark.django_db
 def test_email_backend_is_locmem_in_tests() -> None:
-    """Verify test settings use locmem email backend.
+    """verify test settings use locmem email backend.
 
-    This ensures emails are captured in outbox, not actually sent.
+    this ensures emails are captured in outbox, not actually sent.
     """
     from django.conf import settings
 
@@ -57,16 +57,16 @@ def test_email_backend_is_locmem_in_tests() -> None:
 
 @pytest.mark.django_db
 def test_email_outbox_starts_empty() -> None:
-    """Verify email outbox is empty at test start."""
+    """verify email outbox is empty at test start"""
     assert len(mail.outbox) == 0
 
 
 # ============================================================================
-# Test: Email Sent During Resend Verification (Token-Based Flow)
+# test: email sent during resend verification (token-based flow)
 # ============================================================================
 #
-# The resend-verification endpoint uses token-based authentication.
-# Tokens are generated when login fails due to unverified email.
+# the resend-verification endpoint uses token-based authentication.
+# tokens are generated when login fails due to unverified email.
 # ============================================================================
 
 
@@ -75,12 +75,12 @@ def test_resend_verification_sends_email_to_outbox(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Verify resend verification actually sends email to outbox.
+    """verify resend verification actually sends email to outbox.
 
-    With the new email backend, we can verify emails are captured
+    with the new email backend, we can verify emails are captured
     in django.core.mail.outbox instead of mocking send_confirmation.
     """
-    # Create unverified EmailAddress
+    # create unverified EmailAddress
     EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -88,11 +88,11 @@ def test_resend_verification_sends_email_to_outbox(
         verified=False,
     )
 
-    # Get resend token by attempting login
+    # get resend token by attempting login
     resend_token = get_resend_token_from_login(api_client, unverified_user.username, "testpass123")
     assert resend_token is not None
 
-    # Clear any existing emails (login attempt may send verification email)
+    # clear any existing emails (login attempt may send verification email)
     mail.outbox.clear()
 
     resend_data = {"resend_token": resend_token}
@@ -105,14 +105,14 @@ def test_resend_verification_sends_email_to_outbox(
 
     assert response.status_code == HTTPStatus.OK
 
-    # Verify email was sent to outbox
+    # verify email was sent to outbox
     assert len(mail.outbox) == 1
     sent_email = mail.outbox[0]
 
-    # Verify recipient
+    # verify recipient
     assert unverified_user.email in sent_email.to
 
-    # Verify subject contains expected text
+    # verify subject contains expected text
     assert "confirm" in sent_email.subject.lower() or "verify" in sent_email.subject.lower()
 
 
@@ -121,8 +121,8 @@ def test_resend_verification_email_contains_verification_link(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Verify resent verification email contains verification link."""
-    # Create unverified EmailAddress
+    """verify resent verification email contains verification link"""
+    # create unverified EmailAddress
     EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -130,7 +130,7 @@ def test_resend_verification_email_contains_verification_link(
         verified=False,
     )
 
-    # Get resend token by attempting login
+    # get resend token by attempting login
     resend_token = get_resend_token_from_login(api_client, unverified_user.username, "testpass123")
     assert resend_token is not None
 
@@ -149,16 +149,16 @@ def test_resend_verification_email_contains_verification_link(
 
     sent_email = mail.outbox[0]
 
-    # Check email body contains verification URL
-    # The body could be plain text or HTML
+    # check email body contains verification URL.
+    # the body could be plain text or HTML.
     email_body = sent_email.body
     if isinstance(sent_email, EmailMultiAlternatives) and sent_email.alternatives:
-        # Get HTML body if available
+        # get HTML body if available
         html_body = sent_email.alternatives[0][0]
         email_body = str(html_body)
 
-    # Verify the email contains a verification link
-    # allauth uses either /verify-email/ or /auth/verify-email based on HEADLESS_FRONTEND_URLS
+    # verify the email contains a verification link.
+    # allauth uses either /verify-email/ or /auth/verify-email based on HEADLESS_FRONTEND_URLS.
     assert "verify" in email_body.lower()
 
 
@@ -166,7 +166,7 @@ def test_resend_verification_email_contains_verification_link(
 def test_resend_verification_does_not_send_email_for_invalid_token(
     api_client: Client,
 ) -> None:
-    """Verify no email is sent for an invalid token, which is refused."""
+    """verify no email is sent for an invalid token, which is refused"""
     mail.outbox.clear()
 
     resend_data = {"resend_token": "invalid-token-that-does-not-exist"}
@@ -186,12 +186,12 @@ def test_resend_verification_does_not_send_email_for_already_verified(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Verify no email sent if user verified between token generation and use.
+    """verify no email sent if user verified between token generation and use.
 
-    Edge case: User gets token, then verifies email through another means,
-    then tries to use the resend token. No email should be sent.
+    edge case: user gets token, then verifies email through another means,
+    then tries to use the resend token. no email should be sent.
     """
-    # Create unverified EmailAddress
+    # create unverified EmailAddress
     email_address = EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -199,11 +199,11 @@ def test_resend_verification_does_not_send_email_for_already_verified(
         verified=False,
     )
 
-    # Get resend token while unverified
+    # get resend token while unverified
     resend_token = get_resend_token_from_login(api_client, unverified_user.username, "testpass123")
     assert resend_token is not None
 
-    # Now verify the email (simulating user verified via another path)
+    # now verify the email (simulating user verified via another path)
     email_address.verified = True
     email_address.save()
 
@@ -217,15 +217,15 @@ def test_resend_verification_does_not_send_email_for_already_verified(
         content_type="application/json",
     )
 
-    # Returns success (security - don't reveal verification status)
+    # returns success (security - don't reveal verification status)
     assert response.status_code == HTTPStatus.OK
 
-    # No email should be sent since already verified
+    # no email should be sent since already verified
     assert len(mail.outbox) == 0
 
 
 # ============================================================================
-# Test: Email Verification Success (no email sent on verify, just confirmation)
+# test: email verification success (no email sent on verify, just confirmation)
 # ============================================================================
 
 
@@ -234,8 +234,8 @@ def test_email_verification_success_sends_welcome_email(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Verify successful email verification sends welcome email."""
-    # Create EmailAddress for unverified user
+    """verify successful email verification sends welcome email"""
+    # create EmailAddress for unverified user
     email_address = EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -243,7 +243,7 @@ def test_email_verification_success_sends_welcome_email(
         verified=False,
     )
 
-    # Generate valid confirmation key
+    # generate valid confirmation key
     confirmation = EmailConfirmationHMAC(email_address)
     valid_key = confirmation.key
 
@@ -259,14 +259,14 @@ def test_email_verification_success_sends_welcome_email(
 
     assert response.status_code == HTTPStatus.OK
 
-    # Welcome email should be sent after successful verification
+    # welcome email should be sent after successful verification
     assert len(mail.outbox) == 1
     welcome_email = mail.outbox[0]
 
-    # Verify recipient
+    # verify recipient
     assert unverified_user.email in welcome_email.to
 
-    # Verify it's a welcome email (not verification email)
+    # verify it's a welcome email (not verification email)
     assert "welcome" in welcome_email.subject.lower()
 
 
@@ -275,7 +275,7 @@ def test_welcome_email_contains_username(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Verify welcome email contains the user's username."""
+    """verify welcome email contains the user's username"""
     email_address = EmailAddress.objects.create(
         user=unverified_user,
         email=unverified_user.email,
@@ -299,7 +299,7 @@ def test_welcome_email_contains_username(
 
     welcome_email = mail.outbox[0]
 
-    # Check email body contains username
+    # check email body contains username
     email_body: str = welcome_email.body
     if isinstance(welcome_email, EmailMultiAlternatives) and welcome_email.alternatives:
         email_body = str(welcome_email.alternatives[0][0])
@@ -312,7 +312,7 @@ def test_welcome_email_contains_frontend_link(
     api_client: Client,
     unverified_user: User,
 ) -> None:
-    """Verify welcome email contains link to frontend."""
+    """verify welcome email contains link to frontend"""
     from django.conf import settings
 
     email_address = EmailAddress.objects.create(
@@ -338,7 +338,7 @@ def test_welcome_email_contains_frontend_link(
 
     welcome_email = mail.outbox[0]
 
-    # Check email body contains frontend URL
+    # check email body contains frontend URL
     email_body: str = welcome_email.body
     if isinstance(welcome_email, EmailMultiAlternatives) and welcome_email.alternatives:
         email_body = str(welcome_email.alternatives[0][0])
@@ -348,7 +348,7 @@ def test_welcome_email_contains_frontend_link(
 
 
 # ============================================================================
-# Test: Registration Sends Verification Email
+# test: registration sends verification email
 # ============================================================================
 
 
@@ -356,14 +356,14 @@ def test_welcome_email_contains_frontend_link(
 def test_registration_sends_verification_email_to_outbox(
     api_client: Client,
 ) -> None:
-    """Verify user registration sends verification email to mail.outbox.
+    """verify user registration sends verification email to mail.outbox.
 
-    This is the critical integration test that ensures the full registration
+    this is the critical integration test that ensures the full registration
     flow actually sends an email, not just that mocks are configured correctly.
     """
     mail.outbox.clear()
 
-    # Use unique email to avoid conflicts with fixtures
+    # use unique email to avoid conflicts with fixtures
     register_data = {
         "username": "emailtestuser",
         "email": "emailtest@example.com",
@@ -380,14 +380,14 @@ def test_registration_sends_verification_email_to_outbox(
 
     assert response.status_code == HTTPStatus.CREATED
 
-    # Verify email was sent to outbox
+    # verify email was sent to outbox
     assert len(mail.outbox) == 1
     sent_email = mail.outbox[0]
 
-    # Verify recipient matches registered email
+    # verify recipient matches registered email
     assert register_data["email"] in sent_email.to
 
-    # Verify it's a verification email (not welcome)
+    # verify it's a verification email (not welcome)
     assert "confirm" in sent_email.subject.lower() or "verify" in sent_email.subject.lower()
     assert "messages" not in response.cookies
 
@@ -396,7 +396,7 @@ def test_registration_sends_verification_email_to_outbox(
 def test_registration_email_contains_verification_link(
     api_client: Client,
 ) -> None:
-    """Verify registration email contains verification link with frontend URL."""
+    """verify registration email contains verification link with frontend URL"""
     from django.conf import settings
 
     mail.outbox.clear()
@@ -420,13 +420,13 @@ def test_registration_email_contains_verification_link(
 
     sent_email = mail.outbox[0]
 
-    # Get email body (HTML or plain text)
+    # get email body (HTML or plain text)
     email_body: str = sent_email.body
     if isinstance(sent_email, EmailMultiAlternatives) and sent_email.alternatives:
         email_body = str(sent_email.alternatives[0][0])
 
-    # Verify email contains frontend verification URL
-    # CustomAccountAdapter uses /login?verify={key} pattern
+    # verify email contains frontend verification URL.
+    # CustomAccountAdapter uses /login?verify={key} pattern.
     frontend_url = getattr(settings, "FRONTEND_URL", "")
     assert "/login?verify=" in email_body
     assert frontend_url in email_body or "testserver" in email_body  # testserver in tests
@@ -436,7 +436,7 @@ def test_registration_email_contains_verification_link(
 def test_registration_email_contains_username(
     api_client: Client,
 ) -> None:
-    """Verify registration email greets the user by username."""
+    """verify registration email greets the user by username"""
     mail.outbox.clear()
 
     register_data = {
@@ -458,12 +458,12 @@ def test_registration_email_contains_username(
 
     sent_email = mail.outbox[0]
 
-    # Get email body
+    # get email body
     email_body: str = sent_email.body
     if isinstance(sent_email, EmailMultiAlternatives) and sent_email.alternatives:
         email_body = str(sent_email.alternatives[0][0])
 
-    # Verify username appears in email
+    # verify username appears in email
     assert register_data["username"] in email_body
 
 
@@ -511,24 +511,24 @@ def test_password_reset_without_an_active_account_sends_guidance(
 
 
 # ============================================================================
-# Test: EmailDeliveryError Raised on Send Failure
+# test: EmailDeliveryError raised on send failure
 # ============================================================================
 
 
 @pytest.mark.django_db
 def test_adapter_raises_email_delivery_error_when_send_returns_zero() -> None:
-    """Verify CustomAccountAdapter.send_mail raises EmailDeliveryError when send fails.
+    """verify CustomAccountAdapter.send_mail raises EmailDeliveryError when send fails.
 
-    The adapter overrides send_mail to check msg.send() return value.
-    If it returns 0 (no emails sent), EmailDeliveryError should be raised.
+    the adapter overrides send_mail to check msg.send() return value.
+    if it returns 0 (no emails sent), EmailDeliveryError should be raised.
     """
     adapter = CustomAccountAdapter()
 
-    # Create a mock message where send() returns 0
+    # create a mock message where send() returns 0
     mock_message = Mock()
     mock_message.send.return_value = 0
 
-    # Mock render_mail to return our mock message
+    # mock render_mail to return our mock message
     with patch.object(adapter, "render_mail", return_value=mock_message):
         with pytest.raises(EmailDeliveryError) as exc_info:
             adapter.send_mail(
@@ -537,7 +537,7 @@ def test_adapter_raises_email_delivery_error_when_send_returns_zero() -> None:
                 context={"user": Mock(pk=7, username="testuser")},
             )
 
-        # The message reaches the logs: it names the template and user, never the address
+        # the message reaches the logs: it names the template and user, never the address
         assert "test@example.com" not in str(exc_info.value)
         assert "email_confirmation" in str(exc_info.value)
         assert "user ID: 7" in str(exc_info.value)
@@ -545,64 +545,64 @@ def test_adapter_raises_email_delivery_error_when_send_returns_zero() -> None:
 
 @pytest.mark.django_db
 def test_adapter_succeeds_when_send_returns_nonzero() -> None:
-    """Verify CustomAccountAdapter.send_mail succeeds when send returns 1+."""
+    """verify CustomAccountAdapter.send_mail succeeds when send returns 1+"""
     adapter = CustomAccountAdapter()
 
-    # Create a mock message where send() returns 1 (success)
+    # create a mock message where send() returns 1 (success)
     mock_message = Mock()
     mock_message.send.return_value = 1
 
-    # Mock render_mail to return our mock message
+    # mock render_mail to return our mock message
     with patch.object(adapter, "render_mail", return_value=mock_message):
-        # Should not raise
+        # should not raise
         adapter.send_mail(
             template_prefix="account/email/email_confirmation",
             email="test@example.com",
             context={"user": Mock(username="testuser")},
         )
 
-    # Verify send was called
+    # verify send was called
     mock_message.send.assert_called_once()
 
 
 # ============================================================================
-# Test: Email Template Rendering
+# test: email template rendering
 # ============================================================================
 
 
 @pytest.mark.django_db
 def test_email_confirmation_template_renders_with_context() -> None:
-    """Verify email confirmation template renders with expected context variables.
+    """verify email confirmation template renders with expected context variables.
 
-    Smoke test to ensure templates exist and render without errors.
+    smoke test to ensure templates exist and render without errors.
     """
     context = {
         "user": Mock(username="templateuser"),
         "activate_url": "https://example.com/verify-email/abc123",
         "email": "template@example.com",
-        "expiry_days": 3,  # Mimics what CustomAccountAdapter.send_mail injects
+        "expiry_days": 3,  # mimics what CustomAccountAdapter.send_mail injects
     }
 
-    # Test HTML template
+    # test HTML template
     html_content = render_to_string(
         "account/email/email_confirmation_message.html",
         context,
     )
 
-    # Verify context variables appear in rendered output
+    # verify context variables appear in rendered output
     assert "templateuser" in html_content
     assert "https://example.com/verify-email/abc123" in html_content
     assert "template@example.com" in html_content
     assert "CineXplorer" in html_content
     assert "3 day" in html_content  # expiry_days rendered in template
 
-    # Test TXT template
+    # test TXT template
     txt_content = render_to_string(
         "account/email/email_confirmation_message.txt",
         context,
     )
 
-    # Verify context variables appear in plain text version
+    # verify context variables appear in plain text version
     assert "templateuser" in txt_content
     assert "https://example.com/verify-email/abc123" in txt_content
     assert "template@example.com" in txt_content
@@ -611,7 +611,7 @@ def test_email_confirmation_template_renders_with_context() -> None:
 
 @pytest.mark.django_db
 def test_email_confirmation_subject_template_renders() -> None:
-    """Verify email confirmation subject template renders."""
+    """verify email confirmation subject template renders"""
     context = {
         "email": "subject@example.com",
     }
@@ -621,17 +621,17 @@ def test_email_confirmation_subject_template_renders() -> None:
         context,
     )
 
-    # Subject should not be empty and should contain relevant text
+    # subject should not be empty and should contain relevant text
     assert subject.strip()
     assert "confirm" in subject.lower() or "verify" in subject.lower()
 
 
 @pytest.mark.django_db
 def test_password_reset_template_exists() -> None:
-    """Verify password reset email templates exist for future use.
+    """verify password reset email templates exist for future use.
 
-    Note: Password reset API endpoint is not yet implemented.
-    This test ensures templates are available when the feature is added.
+    note: password reset API endpoint is not yet implemented.
+    this test ensures templates are available when the feature is added.
     """
     context = {
         "user": Mock(username="resetuser"),
@@ -644,11 +644,11 @@ def test_password_reset_template_exists() -> None:
         "account/email/password_reset_key_message.html",
         context,
     )
-    assert html_content  # Non-empty
+    assert html_content  # non-empty
 
-    # Subject template should exist
+    # subject template should exist
     subject = render_to_string(
         "account/email/password_reset_key_subject.txt",
         context,
     )
-    assert subject.strip()  # Non-empty
+    assert subject.strip()  # non-empty

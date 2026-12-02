@@ -22,39 +22,39 @@ import { useScrollPersistence } from "@/hooks/movie/useScrollPersistence";
 import { type MovieListItem } from "@/types/movie";
 
 // ============================================================================
-// Virtualization-Specific Constants
+// virtualization-specific constants
 // ============================================================================
 
-/** Poster plus fixed text block; the virtualizer accounts for GAP separately. */
+/** poster plus fixed text block; the virtualizer accounts for GAP separately */
 const ROW_HEIGHT = CARD_WIDTH * 1.5 + CARD_TEXT_HEIGHT;
 
-/** Debounce delay for fetchNextPage calls (ms). */
+/** debounce delay for fetchNextPage calls (ms) */
 const FETCH_DEBOUNCE = 150;
 
 // ============================================================================
-// VirtualizedMovieGrid Component
+// VirtualizedMovieGrid component
 // ============================================================================
 
 /**
  * VirtualizedMovieGrid
  *
- * High-performance movie grid using window-level virtualization.
- * Only renders visible rows, enabling smooth scrolling through large lists.
+ * high-performance movie grid using window-level virtualization.
+ * only renders visible rows, enabling smooth scrolling through large lists.
  *
- * Features:
- * - Window-level virtualization via @tanstack/react-virtual
- * - Responsive column count based on container width
- * - Scroll position persistence for back-navigation UX
- * - Automatic loading when scrolling near bottom (infinite scroll)
- * - Skeleton loading state for initial load
- * - Error handling with retry capability
- * - Empty state for no results
+ * features:
+ * - window-level virtualization via @tanstack/react-virtual
+ * - responsive column count based on container width
+ * - scroll position persistence for back-navigation UX
+ * - automatic loading when scrolling near bottom (infinite scroll)
+ * - skeleton loading state for initial load
+ * - error handling with retry capability
+ * - empty state for no results.
  */
 const VirtualizedMovieGrid = () => {
   const { source, query, finalFetcher, browseParams, title, renderPageHeader } =
     useMovieCollectionContext({});
 
-  // Build stable query key from actual filter values
+  // build stable query key from actual filter values
   const queryKey = useMemo(
     () => virtualizedMoviesKey(source, query, browseParams),
     [source, query, browseParams],
@@ -87,13 +87,13 @@ const VirtualizedMovieGrid = () => {
   });
 
   // --------------------------------------------------------------------------
-  // Responsive Column Count
+  // responsive column count
   // --------------------------------------------------------------------------
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [columnCount, setColumnCount] = useState(4);
 
-  // Calculate column count on resize
+  // calculate column count on resize
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -103,7 +103,7 @@ const VirtualizedMovieGrid = () => {
       setColumnCount(calculateColumnCount(width));
     };
 
-    // Initial calculation
+    // initial calculation
     updateColumnCount();
 
     // ResizeObserver for responsive updates
@@ -114,7 +114,7 @@ const VirtualizedMovieGrid = () => {
   }, []);
 
   // --------------------------------------------------------------------------
-  // Row Calculation
+  // row calculation
   // --------------------------------------------------------------------------
 
   const rowCount = useMemo(() => {
@@ -123,7 +123,7 @@ const VirtualizedMovieGrid = () => {
   }, [movies.length, columnCount]);
 
   // --------------------------------------------------------------------------
-  // Scroll Position Persistence
+  // scroll position persistence
   // --------------------------------------------------------------------------
 
   const { initialOffset } = useScrollPersistence({
@@ -138,7 +138,7 @@ const VirtualizedMovieGrid = () => {
   });
 
   // --------------------------------------------------------------------------
-  // Window Virtualizer
+  // window virtualizer
   // --------------------------------------------------------------------------
 
   const virtualizer = useWindowVirtualizer({
@@ -151,17 +151,17 @@ const VirtualizedMovieGrid = () => {
   const virtualItems = virtualizer.getVirtualItems();
 
   // --------------------------------------------------------------------------
-  // Infinite Scroll (Near-Bottom Detection)
+  // infinite scroll (near-bottom detection)
   // --------------------------------------------------------------------------
 
   const fetchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Detect when scrolled near bottom and trigger fetch
+  // detect when scrolled near bottom and trigger fetch
   useEffect(() => {
     if (!hasNextPage || isFetching || isFetchingNextPage) return;
     if (rowCount === 0) return;
 
-    // Check if we're near the bottom (within last 2 rows)
+    // check if we're near the bottom (within last 2 rows)
     const lastVisibleIndex = virtualItems[virtualItems.length - 1]?.index ?? 0;
     const nearBottom = lastVisibleIndex >= rowCount - 2;
 
@@ -189,18 +189,18 @@ const VirtualizedMovieGrid = () => {
   ]);
 
   // --------------------------------------------------------------------------
-  // Derived State
+  // derived state
   // --------------------------------------------------------------------------
 
   const isEmpty = !isLoading && movies.length === 0;
   const resultText = useInfiniteResultsText(totalResults, isLoading);
   const showHeader = movies.length > 0 || isLoading;
 
-  // Normalize title to string (can be string or {main, secondary} object from routeConfigHelper)
+  // normalize title to string (can be string or {main, secondary} object from routeConfigHelper)
   const normalizedTitle = useMemo(() => {
     if (!title) return undefined;
     if (typeof title === "string") return title;
-    // Object with main/secondary - combine them
+    // object with main/secondary - combine them
     const titleObj = title;
     return titleObj.secondary
       ? `${titleObj.main}${titleObj.secondary}`
@@ -208,12 +208,12 @@ const VirtualizedMovieGrid = () => {
   }, [title]);
 
   // --------------------------------------------------------------------------
-  // Render
+  // render
   // --------------------------------------------------------------------------
 
   return (
     <Box>
-      {/* Grid Header - includes title when PageHeader is not rendered */}
+      {/* grid header - includes title when PageHeader is not rendered */}
       <GridHeader
         title={!renderPageHeader ? normalizedTitle : undefined}
         resultText={resultText}
@@ -223,29 +223,29 @@ const VirtualizedMovieGrid = () => {
         <CatalogWindowTabs />
       </GridHeader>
 
-      {/* Error State */}
+      {/* error state */}
       {isError && (
         <GridErrorState error={error} onRetry={() => void refetch()} />
       )}
 
-      {/* Empty State */}
+      {/* empty state */}
       {isEmpty && !isError && <GridEmptyState />}
 
-      {/* Grid Container - always mounted for ResizeObserver stability */}
+      {/* grid container - always mounted for ResizeObserver stability */}
       <Box ref={containerRef}>
-        {/* Loading Skeletons (Initial Load) */}
+        {/* loading skeletons (initial load) */}
         {isLoading && <GridSkeletonLoader />}
 
-        {/* Virtualized Movie Grid */}
+        {/* virtualized movie grid */}
         {!isLoading && movies.length > 0 && (
           <>
-            {/* Virtualizer container - height matches total content */}
+            {/* virtualizer container - height matches total content */}
             <Box
               position="relative"
               width="100%"
               height={`${virtualizer.getTotalSize()}px`}
             >
-              {/* Render only visible rows */}
+              {/* render only visible rows */}
               {virtualItems.map((virtualRow) => {
                 const rowStartIndex = virtualRow.index * columnCount;
                 const rowMovies = movies.slice(
@@ -286,7 +286,7 @@ const VirtualizedMovieGrid = () => {
         )}
       </Box>
 
-      {/* Loading More Indicator */}
+      {/* loading more indicator */}
       <Box h="20px" mt={4} textAlign="center">
         {isFetchingNextPage && (
           <Box

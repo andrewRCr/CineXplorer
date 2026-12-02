@@ -38,11 +38,11 @@ from .schemas import (
     PersonListResponseSchema,
 )
 
-# Import API boundary transformer (handles vote count policy internally)
+# import API boundary transformer (handles vote count policy internally)
 from .services.api_boundary import SearchServiceParams, transform_to_service_params
 from .services.deduplication_tracker import DeduplicationTracker
 
-# Import service factories
+# import service factories
 from .services.service_factory import (
     get_keyword_service,
     get_movie_service,
@@ -54,7 +54,7 @@ from .throttles import MovieReadThrottle, MovieSuggestionThrottle
 if TYPE_CHECKING:
     from django.contrib.auth.models import AbstractUser
 
-# Module-level service instances (singleton pattern for request handling)
+# module-level service instances (singleton pattern for request handling)
 _movie_service = get_movie_service()
 _movie_suggestion_service = get_movie_suggestion_service()
 _keyword_service = get_keyword_service()
@@ -65,7 +65,7 @@ _browse_throttle = MovieReadThrottle("movie-browse")
 _now_playing_throttle = MovieReadThrottle("movie-now-playing")
 _upcoming_throttle = MovieReadThrottle("movie-upcoming")
 
-# Create separate router instances for logical grouping
+# create separate router instances for logical grouping
 movies_router = Router(tags=["movies"])
 genres_router = Router(tags=["genres"])
 keywords_router = Router(tags=["keywords"])
@@ -75,7 +75,7 @@ people_router = Router(tags=["people"])
 def _get_throttled_catalog_user(
     request: HttpRequest, throttle: MovieReadThrottle
 ) -> AbstractUser | None:
-    # Resolve sign-in after Ninja validates the query, preserving the order of errors.
+    # resolve sign-in after Ninja validates the query, preserving the order of errors
     user = get_current_user_optional(request)
     request.auth = user  # pyright: ignore[reportAttributeAccessIssue] - Ninja adds auth at runtime
     if not throttle.allow_request(request):
@@ -89,11 +89,11 @@ def _create_dedup_tracker(request: HttpRequest) -> DeduplicationTracker:
     Handles anonymous sessions by creating a session if none exists.
     Extracts context_id from X-Pagination-Context header for multi-tab isolation.
     """
-    # Ensure session exists for anonymous users
+    # ensure session exists for anonymous users
     if not request.session.session_key:
         request.session.create()
-        # Mark session as modified to ensure it gets saved
-        # Django sessions are lazy - they only save if modified
+        # mark session as modified to ensure it gets saved.
+        # Django sessions are lazy - they only save if modified.
         request.session.modified = True
 
     session_id = request.session.session_key or ""
@@ -102,10 +102,10 @@ def _create_dedup_tracker(request: HttpRequest) -> DeduplicationTracker:
     return DeduplicationTracker(session_id=session_id, context_id=context_id)
 
 
-# Reusable type aliases for query parameters (Django Ninja + FastAPI pattern)
-# Note: We use the bracket syntax Query[Schema] rather than Annotated[Schema, Query()]
+# reusable type aliases for query parameters (Django Ninja + FastAPI pattern)
+# note: we use the bracket syntax Query[Schema] rather than Annotated[Schema, Query()]
 # because Django Ninja's Query is already typed as Annotated, leading to typing conflicts
-# This is a known Django Ninja typing limitation - the bracket syntax works at runtime
+# this is a known Django Ninja typing limitation - the bracket syntax works at runtime
 # Reference: https://github.com/vitalik/django-ninja/issues/1335
 PaginationParams = Query[PaginationParamsSchema]
 SearchParams = Query[MovieSearchParamsSchema]
@@ -113,7 +113,7 @@ FilterParams = Query[MovieDiscoverFilterSchema]
 
 
 # =========================
-# Genres Endpoints
+# genres endpoints
 # =========================
 
 
@@ -124,7 +124,7 @@ def get_movie_genres(request: HttpRequest):
 
 
 # =========================
-# Keywords Endpoints
+# keywords endpoints
 # =========================
 
 
@@ -144,7 +144,7 @@ def search_keywords(request: HttpRequest, query: str):
 
 
 # =========================
-# People Endpoints
+# people endpoints
 # =========================
 
 
@@ -164,7 +164,7 @@ def search_people(request: HttpRequest, query: str):
 
 
 # =========================
-# Movie Endpoints
+# movie endpoints
 # =========================
 
 
@@ -191,17 +191,17 @@ def get_now_playing_movies(
     """
     user = _get_throttled_catalog_user(request, _now_playing_throttle)
 
-    # Create deduplication tracker from request context
+    # create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
 
-    # Transform HTTP params to service params and delegate to service layer
+    # transform HTTP params to service params and delegate to service layer
     response = _movie_service.get_now_playing_movies(
         page=filters.page or 1,
         params=transform_to_service_params(filters),
         dedup_tracker=dedup_tracker,
     )
 
-    # Enrich with user data if authenticated
+    # enrich with user data if authenticated
     return enrich_response_with_user_movie_data(response, user)
 
 
@@ -228,17 +228,17 @@ def get_upcoming_movies(
     """
     user = _get_throttled_catalog_user(request, _upcoming_throttle)
 
-    # Create deduplication tracker from request context
+    # create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
 
-    # Transform HTTP params to service params and delegate to service layer
+    # transform HTTP params to service params and delegate to service layer
     response = _movie_service.get_upcoming_movies(
         page=filters.page or 1,
         params=transform_to_service_params(filters),
         dedup_tracker=dedup_tracker,
     )
 
-    # Enrich with user data if authenticated
+    # enrich with user data if authenticated
     return enrich_response_with_user_movie_data(response, user)
 
 
@@ -254,23 +254,23 @@ def search_movies(
     """
     user = _get_throttled_catalog_user(request, _search_throttle)
 
-    # Create deduplication tracker from request context
+    # create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
 
-    # Create SearchServiceParams from HTTP params
+    # create SearchServiceParams from HTTP params
     search_params = SearchServiceParams(
         query=params.query,
         tmdb_page_start=params.tmdb_page_start,
     )
 
-    # Fetch movies from TMDB
+    # fetch movies from TMDB
     response = _movie_service.search_movies(
         page=params.page or 1,
         params=search_params,
         dedup_tracker=dedup_tracker,
     )
 
-    # Enrich with user data if authenticated
+    # enrich with user data if authenticated
     return enrich_response_with_user_movie_data(response, user)
 
 
@@ -322,22 +322,22 @@ def browse_movies(
     """
     user = _get_throttled_catalog_user(request, _browse_throttle)
 
-    # Create deduplication tracker from request context
+    # create deduplication tracker from request context
     dedup_tracker = _create_dedup_tracker(request)
 
-    # Transform HTTP params to service layer parameters
-    # Note: min_vote_count is computed by transform_to_service_params via VoteCountPolicy
+    # transform HTTP params to service layer parameters
+    # note: min_vote_count is computed by transform_to_service_params via VoteCountPolicy
     # with full context (sort_by, year_max, rating_min, rating_max)
     params = transform_to_service_params(filters)
 
-    # Fetch movies from TMDB with two-pass filtering
+    # fetch movies from TMDB with two-pass filtering
     response = _movie_service.discover_movies(
         page=filters.page or 1,
         params=params,
         dedup_tracker=dedup_tracker,
     )
 
-    # Enrich with user data if authenticated
+    # enrich with user data if authenticated
     return enrich_response_with_user_movie_data(response, user)
 
 
@@ -378,8 +378,8 @@ def get_movie_detail(request: HttpRequest, tmdb_id: int) -> MovieDetailSchema:
     """
     user = get_current_user_optional(request)
 
-    # Fetch movie details from TMDB
+    # fetch movie details from TMDB
     movie_data = _movie_service.get_movie_by_id(tmdb_id)
 
-    # Enrich with user data if authenticated
+    # enrich with user data if authenticated
     return enrich_single_movie_with_user_movie_data(movie_data, user)  # pyright: ignore[reportReturnType]

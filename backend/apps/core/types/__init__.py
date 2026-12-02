@@ -1,6 +1,6 @@
-"""Core type definitions for the CineXplorer application.
+"""core type definitions for the CineXplorer application.
 
-This package provides type aliases, utilities, and infrastructure
+this package provides type aliases, utilities, and infrastructure
 for maintaining type safety across the application layers.
 """
 

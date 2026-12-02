@@ -29,7 +29,7 @@ const scrollTo = (position: number) =>
     window.scrollTo(0, position);
   });
 const movie = (id: number) => ({ name: `Movie ${id}` });
-// Allow the 150 ms debounce and the request to reach MSW.
+// allow the 150 ms debounce and the request to reach MSW
 const waitForFetchDebounce = () =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)));
 
@@ -101,7 +101,7 @@ describe("VirtualizedMovieGrid", () => {
     await screen.findByRole("article", movie(1));
 
     // 194px-wide 2:3 poster + 128px text + 16px gap = 435px per row.
-    // The first row leaves the overscan when the third row starts at 870px.
+    // the first row leaves the overscan when the third row starts at 870px.
     await scrollTo(869);
     expect(screen.getByRole("article", movie(1))).toBeVisible();
 
@@ -129,7 +129,7 @@ describe("VirtualizedMovieGrid", () => {
       expect(screen.getByRole("article", movie(20))).toBeVisible();
       await scrollTo(1450);
       await waitFor(() => expect(cursors).toEqual([null, "6"]));
-      // Allow another near-bottom debounce while the first response is held.
+      // allow another near-bottom debounce while the first response is held
       await waitForFetchDebounce();
       expect(cursors).toEqual([null, "6"]);
     } finally {
@@ -143,7 +143,7 @@ describe("VirtualizedMovieGrid", () => {
 
   it("loads the next page automatically when the first page fits in the viewport", async () => {
     const cursors = serveBrowse((cursor) => {
-      // Each short response consumes six of the twelve upstream pages.
+      // each short response consumes six of the twelve upstream pages
       if (cursor === null) return browsePage(1, 3, 240, 7);
       if (cursor === "7") return browsePage(4, 1, 240);
       return undefined;
@@ -243,7 +243,7 @@ describe("VirtualizedMovieGrid", () => {
     visit.unmount();
     await scrollTo(0);
 
-    // The loading grid is shorter than the saved position, so the browser stops a scroll at its end
+    // the loading grid is shorter than the saved position, so the browser stops a scroll at its end
     const placeScroll = vi.mocked(window.scrollTo).getMockImplementation();
     assert.isDefined(placeScroll);
     vi.mocked(window.scrollTo).mockImplementation(
@@ -259,10 +259,10 @@ describe("VirtualizedMovieGrid", () => {
       pathname: "/browse",
       state: { restoreScroll: true },
     });
-    // The grid has placed itself at the position, and stopped short of it
+    // the grid has placed itself at the position, and stopped short of it
     expect(window.scrollY).toBe(600);
 
-    // Results held back for longer than the save delay
+    // results held back for longer than the save delay
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
     expect(Object.values(sessionStorage)).toContainEqual(
       expect.stringContaining('"position":1200'),

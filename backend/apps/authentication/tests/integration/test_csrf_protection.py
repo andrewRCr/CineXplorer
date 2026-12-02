@@ -1,4 +1,4 @@
-"""Django CSRF checks protect public, JWT and session-only unsafe requests."""
+"""Django CSRF checks protect public, JWT and session-only unsafe requests"""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def request_data(case: str, entry: UserMovieData) -> tuple[str, str, dict[str, o
 
 
 def assert_session_movie_write(case: str, entry: UserMovieData) -> None:
-    """Pin persisted results for the session-signed movie writes in the matrix."""
+    """pin persisted results for the session-signed movie writes in the matrix"""
     if case == "session_patch":
         entry.refresh_from_db()
         assert entry.user_rating == 8
@@ -124,7 +124,7 @@ def test_unsafe_requests_require_matching_csrf(
     client = Client(enforce_csrf_checks=True)
     method, path, payload = request_data(case, entry)
     if case.startswith("session_"):
-        # The Django test-client stub does not recognize the project model inheritance.
+        # the Django test-client stub does not recognize the project model inheritance
         client.force_login(cast(AbstractBaseUser, entry.user))
         assert "access_token" not in client.cookies
     if case == "logout":

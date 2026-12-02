@@ -14,27 +14,27 @@ import { FormField } from "./FormField";
 /**
  * PasswordResetDialog
  *
- * Modal dialog for completing password reset flow. Shown when user navigates to
+ * modal dialog for completing password reset flow. shown when user navigates to
  * `/login?reset=KEY` from the password reset email link.
  *
- * States:
- * - form: Shows password input form
- * - submitting: Shows spinner while API call in progress
- * - success: Shows confirmation and prompts signed-out visitors to log in
- * - error: Shows error message with guidance
+ * states:
+ * - form: shows password input form
+ * - submitting: shows spinner while API call in progress
+ * - success: shows confirmation and prompts signed-out visitors to log in
+ * - error: shows error message with guidance.
  */
 
 export type ResetState = "form" | "submitting" | "success" | "error" | null;
 
 interface PasswordResetDialogProps {
-  /** Password reset key from URL */
+  /** password reset key from URL */
   resetKey: string | null;
   isSignedIn: boolean;
-  /** Handles a successful reset while the dialog shows its success message. */
+  /** handles a successful reset while the dialog shows its success message */
   onSuccess: (autoLoggedIn: boolean) => void;
-  /** Handler for dialog dismiss */
+  /** handler for dialog dismiss */
   onDismiss: () => void;
-  /** Function to submit the password reset */
+  /** function to submit the password reset */
   onSubmit: (
     key: string,
     password: string,
@@ -105,7 +105,7 @@ export const PasswordResetDialog = ({
   };
 
   const handleDismiss = () => {
-    // Reset form state
+    // reset form state
     setPassword("");
     setConfirmPassword("");
     setPasswordError("");
@@ -214,7 +214,7 @@ export const PasswordResetDialog = ({
                 </VStack>
               )}
             </Dialog.Body>
-            {/* Show footer with dismiss option for form/error states */}
+            {/* show footer with dismiss option for form/error states */}
             {(resetState === "form" || resetState === "error") && (
               <Dialog.Footer>
                 <Dialog.ActionTrigger asChild>
@@ -224,7 +224,7 @@ export const PasswordResetDialog = ({
                 </Dialog.ActionTrigger>
               </Dialog.Footer>
             )}
-            {/* Close button for error state */}
+            {/* close button for error state */}
             {resetState === "error" && (
               <Dialog.CloseTrigger asChild>
                 <CloseButton size="sm" position="absolute" top={2} right={2} />

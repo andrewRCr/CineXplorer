@@ -118,7 +118,7 @@ it("keeps the list inside the search form so it hides with the field", async () 
 it("uses the popover surface and gives only the highlighted row tertiary fill and on-tertiary text", async () => {
   const held = holdSuggestions("al");
   const user = userEvent.setup();
-  // Production palettes share colors across roles. Distinguish these three in this search field.
+  // production palettes share colors across roles. distinguish these three in this search field.
   render(
     <Box
       css={{

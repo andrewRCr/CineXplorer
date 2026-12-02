@@ -1,4 +1,4 @@
-"""Tests for core models."""
+"""tests for core models"""
 
 from typing import TYPE_CHECKING, cast
 
@@ -16,13 +16,13 @@ User = get_user_model()
 
 
 # ============================================================================
-# User Creation Tests
+# User creation tests
 # ============================================================================
 
 
 @pytest.mark.django_db
 def test_create_user_with_username_and_email_successful() -> None:
-    """Tests creating a user with both a username and email; case: success."""
+    """tests creating a user with both a username and email; case: success"""
     username: str = "testUser"
     email: str = "test@example.com"
     password: str = "testpass123"
@@ -44,7 +44,7 @@ def test_create_user_with_username_and_email_successful() -> None:
 
 @pytest.mark.django_db
 def test_new_user_email_normalized() -> None:
-    """Tests newly created user's email is normalized."""
+    """tests newly created user's email is normalized"""
     sample_emails: list[list[str]] = [
         ["test1@EXAMPLE.com", "test1@example.com"],
         ["Test2@Example.com", "Test2@example.com"],
@@ -63,7 +63,7 @@ def test_new_user_email_normalized() -> None:
 
 @pytest.mark.django_db
 def test_new_user_without_username_raises_error() -> None:
-    """Tests that creating a user without a username raises a ValueError."""
+    """tests that creating a user without a username raises a ValueError"""
     with pytest.raises(ValueError, match="The given username must be set"):
         # django-types limitation - UserManager.create_user type not inferred
         User.objects.create_user("", "testUser@example.com")  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
@@ -71,26 +71,26 @@ def test_new_user_without_username_raises_error() -> None:
 
 @pytest.mark.django_db
 def test_user_model_allows_empty_email_at_model_level() -> None:
-    """Tests the user model allows an empty email at the model layer.
+    """tests the user model allows an empty email at the model layer
 
-    Note: Application policy enforces email requirement via allauth
-    ACCOUNT_SIGNUP_FIELDS configuration. This test verifies model-level
-    behavior only. Serializer/form-level validation is tested separately.
+    Note: application policy enforces email requirement via allauth
+    ACCOUNT_SIGNUP_FIELDS configuration. this test verifies model-level
+    behavior only. serializer/form-level validation is tested separately.
     """
-    # The user model allows an empty email at the model level
+    # the user model allows an empty email at the model level
     # django-types limitation - UserManager.create_user type not inferred
     user = cast(
         "UserType",
         User.objects.create_user("testUser", ""),  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
     )
-    assert user.pk is not None  # Verify user was persisted
+    assert user.pk is not None  # verify user was persisted
     assert user.username == "testUser"
-    assert user.email == ""  # Model layer allows empty email
+    assert user.email == ""  # model layer allows empty email
 
 
 @pytest.mark.django_db
 def test_create_superuser() -> None:
-    """Tests creating a new superuser."""
+    """tests creating a new superuser"""
     # django-types limitation - UserManager.create_superuser type not inferred
     user = cast(
         "UserType",
@@ -104,13 +104,13 @@ def test_create_superuser() -> None:
 
 
 # ============================================================================
-# UserMovieData Model Tests
+# UserMovieData model tests
 # ============================================================================
 
 
 @pytest.mark.django_db
 def test_create_default_user_movie_data() -> None:
-    """Tests that creating a default UserMovieData object for a user is successful."""
+    """tests that creating a default UserMovieData object for a user is successful"""
     # django-types limitation - UserManager.create_user type not inferred
     user = cast(
         "UserType",
@@ -137,7 +137,7 @@ def test_create_default_user_movie_data() -> None:
 
 @pytest.mark.django_db
 def test_create_nondefault_user_movie_data() -> None:
-    """Tests that creating a non-default UserMovieData object for a user is successful."""
+    """tests that creating a non-default UserMovieData object for a user is successful"""
     # django-types limitation - UserManager.create_user type not inferred
     user = cast(
         "UserType",
@@ -238,7 +238,7 @@ def test_movie_card_migration_applies_to_existing_rows_and_reverses() -> None:
         with freeze_time("2026-01-01 10:00:00"):
             executor = MigrationExecutor(connection)
             executor.migrate(latest)
-        # The leaf migration state has the same fields as the current Movie model.
+        # the leaf migration state has the same fields as the current Movie model
         movie = cast(
             models.Movie,
             executor.loader.project_state(latest)

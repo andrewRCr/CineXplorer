@@ -1,4 +1,4 @@
-"""Set Django's Site identity from the deployment environment."""
+"""set Django's Site identity from the deployment environment"""
 
 from django.conf import settings
 from django.contrib.sites.models import Site
@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    """Configure the current Site without requiring admin changes after a deploy."""
+    """configure the current Site without requiring admin changes after a deploy"""
 
     help = "Set the deployment Site domain and name."
 

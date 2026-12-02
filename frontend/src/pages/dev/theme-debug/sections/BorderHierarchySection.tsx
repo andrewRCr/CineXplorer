@@ -1,7 +1,7 @@
 import { Box, Text, VStack, Code } from "@chakra-ui/react";
 
 /**
- * Border Hierarchy Section - Per-Layer Border System
+ * border hierarchy section - per-layer border system
  */
 export function BorderHierarchySection() {
   return (

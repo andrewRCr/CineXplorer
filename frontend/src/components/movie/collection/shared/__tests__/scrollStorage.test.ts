@@ -1,12 +1,12 @@
 /**
- * Tests for scroll position persistence utilities.
+ * tests for scroll position persistence utilities.
  *
- * These utilities handle sessionStorage-based scroll position saving and
- * restoration for back-navigation UX. Tests verify:
- * - Deterministic key generation from filter params
- * - Scroll position save/retrieve round-trips
- * - Cleanup logic when storage limit exceeded
- * - Graceful error handling when sessionStorage fails
+ * these utilities handle sessionStorage-based scroll position saving and
+ * restoration for back-navigation UX. tests verify:
+ * - deterministic key generation from filter params
+ * - scroll position save/retrieve round-trips
+ * - cleanup logic when storage limit exceeded
+ * - graceful error handling when sessionStorage fails.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -18,13 +18,13 @@ import {
     cleanupOldScrollPositions,
 } from "../scrollStorage";
 
-/** Helper to create JSON storage entry format */
+/** helper to create JSON storage entry format */
 const createStorageEntry = (position: number, timestamp = Date.now()) =>
     JSON.stringify({ position, timestamp });
 
 describe("scrollStorage", () => {
     beforeEach(() => {
-        // Clear sessionStorage before each test
+        // clear sessionStorage before each test
         sessionStorage.clear();
     });
 
@@ -52,14 +52,14 @@ describe("scrollStorage", () => {
 
         describe("param sorting for determinism", () => {
             it("sorts params alphabetically for deterministic keys", () => {
-                // Pass params in non-alphabetical order
+                // pass params in non-alphabetical order
                 const key = getScrollStorageKey("browse", {
                     sortBy: "popularity.desc",
                     minYear: "2020",
                     language: "en",
                 });
 
-                // Should be sorted: language, minYear, sortBy
+                // should be sorted: language, minYear, sortBy
                 expect(key).toBe(
                     "scroll-browse-language=en&minYear=2020&sortBy=popularity.desc",
                 );
@@ -105,7 +105,7 @@ describe("scrollStorage", () => {
                     minYear: "2020",
                 });
 
-                // Empty genres should not appear in key
+                // empty genres should not appear in key
                 expect(key).toBe("scroll-browse-minYear=2020");
                 expect(key).not.toContain("genres");
             });
@@ -153,7 +153,7 @@ describe("scrollStorage", () => {
             });
 
             it("keeps zero as a valid value", () => {
-                // Zero is a valid numeric value that shouldn't be filtered
+                // zero is a valid numeric value that shouldn't be filtered
                 const key = getScrollStorageKey("browse", {
                     minRating: "0",
                 });
@@ -252,7 +252,7 @@ describe("scrollStorage", () => {
 
             saveScrollPosition(key, 750);
 
-            // Verify via round-trip (tests behavior, not storage format)
+            // verify via round-trip (tests behavior, not storage format)
             expect(getSavedScrollPosition(key)).toBe(750);
         });
 
@@ -262,7 +262,7 @@ describe("scrollStorage", () => {
 
             saveScrollPosition(key, 500);
 
-            // Verify via round-trip (tests behavior, not storage format)
+            // verify via round-trip (tests behavior, not storage format)
             expect(getSavedScrollPosition(key)).toBe(500);
         });
 
@@ -271,13 +271,13 @@ describe("scrollStorage", () => {
 
             saveScrollPosition(key, 0);
 
-            // Verify via round-trip (tests behavior, not storage format)
+            // verify via round-trip (tests behavior, not storage format)
             expect(getSavedScrollPosition(key)).toBe(0);
         });
 
         it("triggers cleanup after save", () => {
-            // Fill storage to max capacity with entries having ascending timestamps
-            const baseTime = Date.now() - 30000; // Start 30 seconds ago
+            // fill storage to max capacity with entries having ascending timestamps
+            const baseTime = Date.now() - 30000; // start 30 seconds ago
             for (let i = 0; i < 25; i++) {
                 sessionStorage.setItem(
                     `scroll-old-${i}`,
@@ -285,10 +285,10 @@ describe("scrollStorage", () => {
                 );
             }
 
-            // Save new position - should trigger cleanup
+            // save new position - should trigger cleanup
             saveScrollPosition("scroll-new-key", 1000);
 
-            // Verify cleanup happened (total keys should be at or under limit)
+            // verify cleanup happened (total keys should be at or under limit)
             const keys = getScrollKeys();
             expect(keys.length).toBeLessThanOrEqual(21); // MAX + 1 for the new key
         });
@@ -337,7 +337,7 @@ describe("scrollStorage", () => {
 
     describe("cleanupOldScrollPositions", () => {
         it("does not remove keys when under limit", () => {
-            // Add 5 keys (well under the 20 limit)
+            // add 5 keys (well under the 20 limit)
             for (let i = 0; i < 5; i++) {
                 sessionStorage.setItem(
                     `scroll-key-${i}`,
@@ -352,7 +352,7 @@ describe("scrollStorage", () => {
         });
 
         it("removes oldest keys when at limit", () => {
-            // Add exactly MAX_STORED_POSITIONS keys with ascending timestamps
+            // add exactly MAX_STORED_POSITIONS keys with ascending timestamps
             const baseTime = Date.now() - 30000;
             for (let i = 0; i < 20; i++) {
                 sessionStorage.setItem(
@@ -364,12 +364,12 @@ describe("scrollStorage", () => {
             cleanupOldScrollPositions("scroll-current");
 
             const keys = getScrollKeys();
-            // Should have removed 1 to make room (20 - 1 = 19, plus current = 20)
+            // should have removed 1 to make room (20 - 1 = 19, plus current = 20)
             expect(keys.length).toBeLessThanOrEqual(20);
         });
 
         it("never removes the current key during cleanup", () => {
-            // Fill storage with ascending timestamps
+            // fill storage with ascending timestamps
             const baseTime = Date.now() - 30000;
             for (let i = 0; i < 25; i++) {
                 sessionStorage.setItem(
@@ -381,12 +381,12 @@ describe("scrollStorage", () => {
             const currentKey = "scroll-key-10";
             cleanupOldScrollPositions(currentKey);
 
-            // Current key should still exist
+            // current key should still exist
             expect(sessionStorage.getItem(currentKey)).not.toBeNull();
         });
 
         it("removes oldest entries first (by timestamp)", () => {
-            // Add 25 keys with explicit timestamps - older entries have lower timestamps
+            // add 25 keys with explicit timestamps - older entries have lower timestamps
             const baseTime = Date.now() - 30000;
             for (let i = 0; i < 25; i++) {
                 sessionStorage.setItem(
@@ -399,16 +399,16 @@ describe("scrollStorage", () => {
 
             const keys = getScrollKeys();
 
-            // Oldest keys (key-0, key-1, etc.) should have been removed
-            // Newer keys (key-20+) should remain
+            // oldest keys (key-0, key-1, etc.) should have been removed.
+            // newer keys (key-20+) should remain.
             expect(keys).not.toContain("scroll-key-0");
             expect(keys).not.toContain("scroll-key-1");
-            expect(keys).toContain("scroll-key-24"); // Newest should remain
+            expect(keys).toContain("scroll-key-24"); // newest should remain
         });
     });
 
     describe("error handling", () => {
-        // Store original sessionStorage to restore after tests
+        // store original sessionStorage to restore after tests
         let originalSessionStorage: Storage;
         let mockStorage: {
             getItem: ReturnType<typeof vi.fn>;
@@ -420,10 +420,10 @@ describe("scrollStorage", () => {
         };
 
         beforeEach(() => {
-            // Save original sessionStorage
+            // save original sessionStorage
             originalSessionStorage = window.sessionStorage;
 
-            // Create mock that can throw errors
+            // create mock that can throw errors
             mockStorage = {
                 getItem: vi.fn(),
                 setItem: vi.fn(),
@@ -433,7 +433,7 @@ describe("scrollStorage", () => {
                 length: 0,
             };
 
-            // Replace sessionStorage with mock
+            // replace sessionStorage with mock
             Object.defineProperty(window, "sessionStorage", {
                 value: mockStorage,
                 writable: true,
@@ -442,7 +442,7 @@ describe("scrollStorage", () => {
         });
 
         afterEach(() => {
-            // Restore original sessionStorage
+            // restore original sessionStorage
             Object.defineProperty(window, "sessionStorage", {
                 value: originalSessionStorage,
                 writable: true,
@@ -467,7 +467,7 @@ describe("scrollStorage", () => {
             mockStorage.length = 0;
             mockStorage.key.mockReturnValue(null);
 
-            // Should not throw
+            // should not throw
             expect(() => saveScrollPosition("scroll-test", 500)).not.toThrow();
         });
 
@@ -479,7 +479,7 @@ describe("scrollStorage", () => {
             });
             mockStorage.length = 0;
 
-            // Should not throw, just silently fail
+            // should not throw, just silently fail
             expect(() => saveScrollPosition("scroll-test", 500)).not.toThrow();
         });
 
@@ -500,7 +500,7 @@ describe("scrollStorage", () => {
                 throw new Error("Storage error");
             });
 
-            // Should not throw
+            // should not throw
             expect(() =>
                 cleanupOldScrollPositions("scroll-current"),
             ).not.toThrow();

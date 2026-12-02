@@ -179,7 +179,7 @@ describe("Login email link navigation", () => {
     try {
       await submitEmailLink(user, "verify");
       expect(await screen.findByText("The link expired.")).toBeVisible();
-      // Let the router commit the cleared address before the session settles.
+      // let the router commit the cleared address before the session settles
       await act(async () => {});
       expect(new URLSearchParams(window.location.search).has("verify")).toBe(
         false,

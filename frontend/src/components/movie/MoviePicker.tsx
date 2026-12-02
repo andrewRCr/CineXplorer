@@ -39,8 +39,8 @@ export function MoviePicker({
   };
   useEffect(() => {
     if (!isOpen) return;
-    // Opening the list moves the caret to the end of the field in an animation frame it requests after this effect
-    // runs. A frame requested from a microtask runs after that one, in the same frame, so the caret goes back to
+    // opening the list moves the caret to the end of the field in an animation frame it requests after this effect
+    // runs. a frame requested from a microtask runs after that one, in the same frame, so the caret goes back to
     // where it was before anything is drawn or typed.
     let frame = 0;
     let live = true;
@@ -91,8 +91,8 @@ export function MoviePicker({
           onKeyDown={(event) => {
             const input = event.currentTarget;
             keepCaret(input);
-            // With the list open, Home and End still move the caret, as in the search bar, rather than highlighting
-            // the first or last film. Preventing the default here keeps the list from handling them.
+            // with the list open, Home and End still move the caret, as in the search bar, rather than highlighting
+            // the first or last film. preventing the default here keeps the list from handling them.
             const modified =
               event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
             if (!isOpen || modified) return;

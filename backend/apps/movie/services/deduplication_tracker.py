@@ -1,33 +1,33 @@
-"""DeduplicationTracker - Session-based cross-page deduplication via Redis.
+"""DeduplicationTracker - session-based cross-page deduplication via Redis.
 
-This module provides session-scoped tracking of returned movie IDs to prevent
-duplicates across pagination boundaries. Uses atomic Redis SET operations for
+this module provides session-scoped tracking of returned movie IDs to prevent
+duplicates across pagination boundaries. uses atomic Redis SET operations for
 thread-safe concurrent request handling.
 
-Architecture:
-    - Session isolation: Each user session has separate pagination state
-    - Context isolation: Multi-tab support via X-Pagination-Context header
-    - Filter isolation: Different filter combinations have separate state
-    - Atomic operations: SADD/SMEMBERS/DEL prevent race conditions
+architecture:
+    - session isolation: each user session has separate pagination state
+    - context isolation: multi-tab support via X-Pagination-Context header
+    - filter isolation: different filter combinations have separate state
+    - atomic operations: SADD/SMEMBERS/DEL prevent race conditions
 
-Cache Key Format:
+cache key format:
     pagination_session:{session_id}:{context_id}:{params_hash}
 
-Thread Safety:
-    Uses Redis SADD (atomic set-add) instead of read-modify-write pattern.
-    This prevents data loss when concurrent requests modify the same session:
+thread safety:
+    uses Redis SADD (atomic set-add) instead of read-modify-write pattern.
+    this prevents data loss when concurrent requests modify the same session:
 
-    Without SADD (race condition):
-        Request A reads {1-20}, Request B reads {1-20} (before A writes)
+    without SADD (race condition):
+        request A reads {1-20}, Request B reads {1-20} (before A writes)
         A writes {1-40}, B writes {1-20, 41-60} -> IDs {21-40} lost!
 
-    With SADD (atomic):
-        Both requests atomically add their IDs - no data loss.
+    with SADD (atomic):
+        both requests atomically add their IDs - no data loss.
 
-Type Safety:
-    This module achieves zero type ignores by:
-    - Depending on AtomicSetOperations Protocol (not raw Redis client)
-    - Using HashableParams Protocol (satisfied by any Pydantic model)
+type safety:
+    this module achieves zero type ignores by:
+    - depending on AtomicSetOperations Protocol (not raw Redis client)
+    - using HashableParams Protocol (satisfied by any Pydantic model).
 """
 
 from __future__ import annotations
@@ -45,33 +45,33 @@ logger = logging.getLogger("cinexplorer.pagination")
 
 
 class HashableParams(Protocol):
-    """Protocol for params that can be hashed for cache key generation.
+    """protocol for params that can be hashed for cache key generation.
 
-    Any Pydantic BaseModel satisfies this protocol automatically.
-    This allows DeduplicationTracker to work with BrowseServiceParams,
+    any Pydantic BaseModel satisfies this protocol automatically.
+    this allows DeduplicationTracker to work with BrowseServiceParams,
     SearchServiceParams, or any future params type.
     """
 
     def model_dump(self, *, exclude_none: bool = False) -> dict[str, object]:
-        """Serialize params to dict for hashing."""
+        """serialize params to dict for hashing"""
         ...
 
 
-# Constants
+# constants
 CACHE_KEY_PREFIX = "pagination_session"
 SESSION_TTL_SECONDS = 3600  # 1 hour
 
 
 class DeduplicationTracker:
-    """Tracks returned movie IDs for cross-page deduplication.
+    """tracks returned movie IDs for cross-page deduplication.
 
-    Manages session-scoped state to prevent duplicate movies when paginating
-    through TMDB results. Uses Redis SET operations for thread-safe concurrent
+    manages session-scoped state to prevent duplicate movies when paginating
+    through TMDB results. uses Redis SET operations for thread-safe concurrent
     request handling.
 
     Attributes:
         session_id: Django session key for user isolation
-        context_id: Optional tab isolation ID from X-Pagination-Context header
+        context_id: optional tab isolation ID from X-Pagination-Context header
 
     Example:
         tracker = DeduplicationTracker(
@@ -90,27 +90,27 @@ class DeduplicationTracker:
     """
 
     def __init__(self, session_id: str, context_id: str = "") -> None:
-        """Initialize deduplication tracker.
+        """initialize deduplication tracker
 
         Args:
             session_id: Django session key (from request.session.session_key)
-            context_id: Optional tab isolation ID (from X-Pagination-Context header).
-                       Defaults to empty string for backwards compatibility.
+            context_id: optional tab isolation ID (from X-Pagination-Context header).
+                       defaults to empty string for backwards compatibility.
         """
         self._session_id = session_id
         self._context_id = context_id
 
     def get_returned_ids(self, params: HashableParams) -> set[int]:
-        """Retrieve IDs of movies already returned in this session.
+        """retrieve IDs of movies already returned in this session.
 
-        Uses Redis SMEMBERS for atomic retrieval of all set members.
+        uses Redis SMEMBERS for atomic retrieval of all set members.
 
         Args:
-            params: Service parameters (Pydantic-validated at API boundary)
+            params: service parameters (Pydantic-validated at API boundary)
 
         Returns:
-            Set of TMDB movie IDs previously returned, or empty set if none
-            or Redis unavailable.
+            set of TMDB movie IDs previously returned, or empty set if none
+            or Redis unavailable
         """
         cache_key = self._generate_cache_key(params)
 
@@ -131,14 +131,14 @@ class DeduplicationTracker:
             return set()
 
     def add_returned_ids(self, params: HashableParams, ids: list[int]) -> None:
-        """Add movie IDs to the session's returned set.
+        """add movie IDs to the session's returned set.
 
-        Uses Redis SADD for atomic set-add operation, preventing race conditions
+        uses Redis SADD for atomic set-add operation, preventing race conditions
         when concurrent requests modify the same session.
 
         Args:
-            params: Service parameters (Pydantic-validated at API boundary)
-            ids: List of TMDB movie IDs to track as returned
+            params: service parameters (Pydantic-validated at API boundary)
+            ids: list of TMDB movie IDs to track as returned
         """
         if not ids:
             return
@@ -163,12 +163,12 @@ class DeduplicationTracker:
             )
 
     def clear_session(self, params: HashableParams) -> None:
-        """Clear all returned IDs for this filter combination.
+        """clear all returned IDs for this filter combination.
 
-        Called when user navigates to page 1 for a fresh start.
+        called when user navigates to page 1 for a fresh start.
 
         Args:
-            params: Service parameters (Pydantic-validated at API boundary)
+            params: service parameters (Pydantic-validated at API boundary)
         """
         cache_key = self._generate_cache_key(params)
 
@@ -188,29 +188,29 @@ class DeduplicationTracker:
             )
 
     def _generate_cache_key(self, params: HashableParams) -> str:
-        """Generate cache key for this session + context + params combination.
+        """generate cache key for this session + context + params combination.
 
-        Format: pagination_session:{session_id}:{context_id}:{params_hash}
+        format: pagination_session:{session_id}:{context_id}:{params_hash}.
 
         Args:
-            params: Service parameters to include in key
+            params: service parameters to include in key
 
         Returns:
-            Unique cache key string
+            unique cache key string
         """
         params_hash = self._generate_params_hash(params)
         return f"{CACHE_KEY_PREFIX}:{self._session_id}:{self._context_id}:{params_hash}"
 
     def _generate_params_hash(self, params: HashableParams) -> str:
-        """Generate deterministic hash of service parameters.
+        """generate deterministic hash of service parameters.
 
-        Uses Pydantic's model_dump() for consistent serialization.
-        Excludes None values to ensure params with same non-None values hash equally.
-        Excludes pagination-related fields (tmdb_page_start) so the same filter
+        uses Pydantic's model_dump() for consistent serialization.
+        excludes None values to ensure params with same non-None values hash equally.
+        excludes pagination-related fields (tmdb_page_start) so the same filter
         combination shares a session across pages.
 
         Args:
-            params: Service parameters to hash
+            params: service parameters to hash
 
         Returns:
             8-character hex hash of parameters
@@ -219,11 +219,11 @@ class DeduplicationTracker:
         # sort_keys in json.dumps ensures key order independence
         params_dict = params.model_dump(exclude_none=True)
 
-        # Exclude pagination-related fields from hash - these don't affect
+        # exclude pagination-related fields from hash - these don't affect
         # which movies should be deduplicated, only which page we're on
         params_dict.pop("tmdb_page_start", None)
 
         sorted_json = json.dumps(params_dict, sort_keys=True, separators=(",", ":"))
 
-        # Generate short hash (8 chars is sufficient for uniqueness)
+        # generate short hash (8 chars is sufficient for uniqueness)
         return hashlib.sha256(sorted_json.encode()).hexdigest()[:8]

@@ -1,19 +1,19 @@
 import { Box, Text, VStack, HStack, Button } from "@chakra-ui/react";
 
 /**
- * Button Patterns Section - Finalized Button Variant Showcase
+ * button patterns section - finalized button variant showcase
  *
- * Demonstrates 5 finalized button patterns with consistent appearance
+ * demonstrates 5 finalized button patterns with consistent appearance
  * and interaction states across all themes.
  *
- * Patterns (in visual hierarchy order):
- * - Solid: Primary action button (highest emphasis)
- * - Secondary: Form pair secondary action (primary text + grey border)
- * - Outline: Standalone utility action (grey text + primary hover)
- * - Subtle: Low-emphasis button with optional selection state
- * - Ghost: Minimal tertiary action button (lowest emphasis)
+ * patterns (in visual hierarchy order):
+ * - solid: primary action button (highest emphasis)
+ * - secondary: form pair secondary action (primary text + grey border)
+ * - outline: standalone utility action (grey text + primary hover)
+ * - subtle: low-emphasis button with optional selection state
+ * - ghost: minimal tertiary action button (lowest emphasis)
  *
- * Implementation: Uses Chakra UI v3 recipe system for centralized styling.
+ * implementation: uses Chakra UI v3 recipe system for centralized styling.
  */
 export function ButtonPatternsSection() {
   return (
@@ -29,7 +29,7 @@ export function ButtonPatternsSection() {
         Button Patterns (5 Finalized Variants)
       </Text>
       <VStack align="stretch" gap={4}>
-        {/* Solid Button */}
+        {/* solid button */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Solid (Primary Action)
@@ -58,7 +58,7 @@ export function ButtonPatternsSection() {
           </Box>
         </Box>
 
-        {/* Secondary Button */}
+        {/* secondary button */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Secondary (Form Pair Secondary Action)
@@ -87,7 +87,7 @@ export function ButtonPatternsSection() {
           </Box>
         </Box>
 
-        {/* Outline Button */}
+        {/* outline button */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Outline (Standalone Utility Action)
@@ -116,7 +116,7 @@ export function ButtonPatternsSection() {
           </Box>
         </Box>
 
-        {/* Subtle Button */}
+        {/* subtle button */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Subtle (Low-Emphasis with Selection Support)
@@ -154,7 +154,7 @@ export function ButtonPatternsSection() {
           </Box>
         </Box>
 
-        {/* Ghost Button */}
+        {/* ghost button */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Ghost (Minimal Tertiary Action)
@@ -183,7 +183,7 @@ export function ButtonPatternsSection() {
           </Box>
         </Box>
 
-        {/* Implementation Note */}
+        {/* implementation note */}
         <Box
           bg="layer-02"
           p={3}

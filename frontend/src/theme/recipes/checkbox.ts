@@ -2,24 +2,24 @@ import { defineSlotRecipe } from "@chakra-ui/react";
 import { checkboxAnatomy } from "@chakra-ui/react/anatomy";
 
 /**
- * Checkbox slot recipe implementing form control patterns
+ * checkbox slot recipe implementing form control patterns
  *
- * Multi-part component with slots:
- * - root: Container/label element
- * - control: The checkbox box itself (border, background)
- * - indicator: The checkmark icon inside
- * - label: Text label
+ * multi-part component with slots:
+ * - root: container/label element
+ * - control: the checkbox box itself (border, background)
+ * - indicator: the checkmark icon inside
+ * - label: text label
  *
- * Variants:
- * - solid: Primary background when checked (our main pattern)
- * - outline: Border-only variant
- * - subtle: Subtle variant
+ * variants:
+ * - solid: primary background when checked (our main pattern)
+ * - outline: border-only variant
+ * - subtle: subtle variant
  *
- * Pattern: 2px border differentiation from text inputs (1px)
- * - Default (unchecked): border-strong-01 (2px)
- * - Checked state: primary background + primary border
- * - Indicator (checkmark): on-primary (high contrast)
- * - Focus state: 2px ring outline with 2px offset
+ * pattern: 2px border differentiation from text inputs (1px)
+ * - default (unchecked): border-strong-01 (2px)
+ * - checked state: primary background + primary border
+ * - indicator (checkmark): on-primary (high contrast)
+ * - focus state: 2px ring outline with 2px offset
  */
 export const checkboxRecipe = defineSlotRecipe({
     className: "checkbox",
@@ -28,33 +28,33 @@ export const checkboxRecipe = defineSlotRecipe({
 
     base: {
         root: {
-            // Container/label styling (includes control + label)
+            // container/label styling (includes control + label)
             display: "inline-flex",
             alignItems: "center",
             gap: "2",
             cursor: "pointer",
             _disabled: {
                 cursor: "not-allowed",
-                opacity: 0.6, // Increased from 0.38 for better readability (matching radio appearance)
+                opacity: 0.6, // increased from 0.38 for better readability (matching radio appearance)
             },
         },
         control: {
-            // The checkbox box itself
+            // the checkbox box itself
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
             borderRadius: "sm",
             transition: "all 0.2s",
-            // Replaces Chakra's fixed white on the unchecked control; the check mark's color is the indicator's
+            // replaces Chakra's fixed white on the unchecked control; the check mark's color is the indicator's
             color: "on-primary",
         },
         indicator: {
-            // Checkmark icon
+            // checkmark icon
             display: "inline-flex",
         },
         label: {
-            // Text label
+            // text label
             userSelect: "none",
         },
     },
@@ -62,11 +62,11 @@ export const checkboxRecipe = defineSlotRecipe({
     variants: {
         variant: {
             /**
-             * Solid variant (default): Primary background when checked
+             * solid variant (default): primary background when checked
              * - 2px border (stronger than text inputs)
-             * - Unchecked: border-strong-01
-             * - Checked: primary bg + primary border
-             * - Indicator: on-primary (high contrast)
+             * - unchecked: border-strong-01
+             * - checked: primary bg + primary border
+             * - indicator: on-primary (high contrast)
              */
             solid: {
                 control: {
@@ -99,8 +99,8 @@ export const checkboxRecipe = defineSlotRecipe({
             },
 
             /**
-             * Outline variant: Border-only, no background
-             * - Similar to solid but no bg on checked
+             * outline variant: border-only, no background
+             * - similar to solid but no bg on checked
              */
             outline: {
                 control: {
@@ -124,8 +124,8 @@ export const checkboxRecipe = defineSlotRecipe({
             },
 
             /**
-             * Subtle variant: Subtle background tint
-             * - Less prominent than solid variant
+             * subtle variant: subtle background tint
+             * - less prominent than solid variant
              */
             subtle: {
                 control: {

@@ -1,4 +1,4 @@
-"""Access tokens use Bearer headers; refresh credentials stay in cookies."""
+"""access tokens use Bearer headers; refresh credentials stay in cookies"""
 
 from __future__ import annotations
 

@@ -14,7 +14,7 @@ const GIT_ENV = {
     GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com",
     GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com",
 };
-// Fixture project selection must not inherit the host shell's Compose project.
+// fixture project selection must not inherit the host shell's Compose project
 delete GIT_ENV.COMPOSE_PROJECT_NAME;
 const COMPOSE = ["compose", "-f", "infrastructure/docker-compose.yml", "-f", "infrastructure/docker-compose.worktree.yml"];
 

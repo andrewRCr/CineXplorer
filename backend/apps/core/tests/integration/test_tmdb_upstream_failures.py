@@ -1,4 +1,4 @@
-"""Real TMDB connection failures expose neither credential nor upstream text."""
+"""real TMDB connection failures expose neither credential nor upstream text"""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ READ_TOKEN = "tmdb-read-token-that-must-not-leak"
 
 @pytest.fixture
 def silent_port() -> Iterator[int]:
-    """Yield a local port that accepts connections but never answers."""
+    """yield a local port that accepts connections but never answers"""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         sock.listen()
@@ -27,7 +27,7 @@ def silent_port() -> Iterator[int]:
 
 @pytest.fixture
 def tmdb_log_records() -> Iterator[list[logging.LogRecord]]:
-    """Collect the TMDB client's log records, which do not propagate to the root logger."""
+    """collect the TMDB client's log records, which do not propagate to the root logger"""
     records: list[logging.LogRecord] = []
 
     class Collect(logging.Handler):
@@ -44,14 +44,14 @@ def tmdb_log_records() -> Iterator[list[logging.LogRecord]]:
 
 
 def client_for(port: int, timeout: int = 5) -> TMDBApiClient:
-    """Build a TMDB client that sends its requests to a local port."""
+    """build a TMDB client that sends its requests to a local port"""
     client = TMDBApiClient(timeout=timeout)
     client.base_url = f"http://127.0.0.1:{port}/3"
     return client
 
 
 def logged_field(records: list[logging.LogRecord], message: str, field: str) -> str:
-    """Return one extra field of the single record logged with the given message."""
+    """return one extra field of the single record logged with the given message"""
     [record] = [r for r in records if r.getMessage() == message]
     return str(record.__dict__[field])
 

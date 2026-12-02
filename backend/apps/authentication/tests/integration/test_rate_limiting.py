@@ -1,11 +1,11 @@
-"""Rate limiting tests for authentication endpoints.
+"""rate limiting tests for authentication endpoints.
 
-Tests the throttling behavior:
-- Login endpoint: 5 requests per minute (AnonRateThrottle)
-- Registration endpoint: 3 requests per hour (AnonRateThrottle)
-- Token refresh endpoint: 10 requests per minute (UserRateThrottle)
+tests the throttling behavior:
+- login endpoint: 5 requests per minute (AnonRateThrottle)
+- registration endpoint: 3 requests per hour (AnonRateThrottle)
+- token refresh endpoint: 10 requests per minute (UserRateThrottle)
 
-Uses test-aware throttle infrastructure with @pytest.mark.enable_throttling
+uses test-aware throttle infrastructure with @pytest.mark.enable_throttling
 marker for selective throttling in tests.
 """
 
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 
 # ============================================================================
-# Login Endpoint Rate Limiting (5/minute)
+# login endpoint rate limiting (5/minute)
 # ============================================================================
 
 
@@ -50,13 +50,13 @@ def test_login_allows_5_rapid_attempts(
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 5 rapid login attempts succeed within rate limit."""
+    """test that 5 rapid login attempts succeed within rate limit"""
     login_data = {
         "login": verified_user.username,
         "password": "testpass123",
     }
 
-    # Make 5 rapid login attempts - all should succeed
+    # make 5 rapid login attempts - all should succeed
     for attempt in range(1, 6):
         response = api_client.post(
             "/api/token/",
@@ -75,8 +75,8 @@ def test_login_allows_5_rapid_attempts(
 @pytest.mark.enable_throttling
 @pytest.mark.django_db
 @override_settings(
-    TESTING=False,  # Required: TestAware throttles bypass when TESTING=True
-    ZEPTOMAIL_API_KEY="",  # Prevent real email sending (triggers dev_mode in adapters)
+    TESTING=False,  # required: TestAware throttles bypass when TESTING=True
+    ZEPTOMAIL_API_KEY="",  # prevent real email sending (triggers dev_mode in adapters)
 )
 def test_login_throttles_6th_attempt(
     api_client: Client,
@@ -84,13 +84,13 @@ def test_login_throttles_6th_attempt(
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 6th login attempt within minute returns 429 Too Many Requests."""
+    """test that 6th login attempt within minute returns 429 Too Many Requests"""
     login_data = {
         "login": verified_user.username,
         "password": "testpass123",
     }
 
-    # Make 5 successful attempts
+    # make 5 successful attempts
     for _ in range(5):
         response = api_client.post(
             "/api/token/",
@@ -113,7 +113,7 @@ def test_login_throttles_6th_attempt(
 
 
 # ============================================================================
-# Registration Endpoint Rate Limiting (3/hour)
+# registration endpoint rate limiting (3/hour)
 # ============================================================================
 
 
@@ -124,8 +124,8 @@ def test_registration_allows_3_attempts_in_hour(
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 3 registration attempts succeed within rate limit."""
-    # Make 3 registration attempts with unique usernames
+    """test that 3 registration attempts succeed within rate limit"""
+    # make 3 registration attempts with unique usernames
     for i in range(1, 4):
         register_data = {
             "username": f"newuser{i}",
@@ -145,16 +145,16 @@ def test_registration_allows_3_attempts_in_hour(
 @pytest.mark.enable_throttling
 @pytest.mark.django_db
 @override_settings(
-    TESTING=False,  # Required: TestAware throttles bypass when TESTING=True
-    ZEPTOMAIL_API_KEY="",  # Prevent real email sending (triggers dev_mode in adapters)
+    TESTING=False,  # required: TestAware throttles bypass when TESTING=True
+    ZEPTOMAIL_API_KEY="",  # prevent real email sending (triggers dev_mode in adapters)
 )
 def test_registration_throttles_4th_attempt(
     api_client: Client,
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 4th registration attempt within hour returns 429."""
-    # Make 3 successful registrations
+    """test that 4th registration attempt within hour returns 429"""
+    # make 3 successful registrations
     for i in range(1, 4):
         register_data = {
             "username": f"newuser{i}",
@@ -187,7 +187,7 @@ def test_registration_throttles_4th_attempt(
 
 
 # ============================================================================
-# Token Refresh Endpoint Rate Limiting (10/minute)
+# token refresh endpoint rate limiting (10/minute)
 # ============================================================================
 
 
@@ -198,15 +198,15 @@ def test_token_refresh_allows_10_rapid_attempts(
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 10 rapid token refresh attempts succeed within rate limit."""
-    # Client is already authenticated with JWT tokens via fixture
-    # Get CSRF token for refresh endpoint (required per Task 5)
+    """test that 10 rapid token refresh attempts succeed within rate limit"""
+    # client is already authenticated with JWT tokens via fixture.
+    # get CSRF token for refresh endpoint (required per Task 5).
     csrf_token = get_csrf_token(authenticated_client_with_throttling)
 
-    # Now make 10 rapid refresh attempts - all should succeed
-    # Note: We're testing throttling, not token rotation, so we expect
-    # some failures from token blacklisting after rotation (that's correct behavior)
-    # We just need to verify that throttling doesn't kick in before 10 attempts
+    # now make 10 rapid refresh attempts - all should succeed.
+    # note: we're testing throttling, not token rotation, so we expect
+    # some failures from token blacklisting after rotation (that's correct behavior).
+    # we just need to verify that throttling doesn't kick in before 10 attempts.
     success_count = 0
     for attempt in range(1, 11):
         response = authenticated_client_with_throttling.post(
@@ -214,7 +214,7 @@ def test_token_refresh_allows_10_rapid_attempts(
             content_type="application/json",
             HTTP_X_CSRFTOKEN=csrf_token,
         )
-        # Either success (200) or blacklist error (401) is acceptable
+        # either success (200) or blacklist error (401) is acceptable
         # as long as we're not throttled (429)
         assert response.status_code in (HTTPStatus.OK, HTTPStatus.UNAUTHORIZED), (
             f"Attempt {attempt}: expected 200 or 401, got {response.status_code}"
@@ -222,27 +222,27 @@ def test_token_refresh_allows_10_rapid_attempts(
         if response.status_code == HTTPStatus.OK:
             success_count += 1
 
-    # At least the first refresh should succeed
+    # at least the first refresh should succeed
     assert success_count >= 1, "Expected at least 1 successful refresh"
 
 
 @pytest.mark.enable_throttling
 @pytest.mark.django_db
 @override_settings(
-    TESTING=False,  # Required: TestAware throttles bypass when TESTING=True
-    ZEPTOMAIL_API_KEY="",  # Prevent real email sending (triggers dev_mode in adapters)
+    TESTING=False,  # required: TestAware throttles bypass when TESTING=True
+    ZEPTOMAIL_API_KEY="",  # prevent real email sending (triggers dev_mode in adapters)
 )
 def test_token_refresh_throttles_11th_attempt(
     authenticated_client_with_throttling: Client,
     clear_throttle_cache: Iterator[None],
     enable_throttling_for_test: Iterator[None],
 ) -> None:
-    """Test that 11th token refresh attempt within minute returns 429."""
-    # Client is already authenticated with JWT tokens via fixture
-    # Get CSRF token for refresh endpoint (required per Task 5)
+    """test that 11th token refresh attempt within minute returns 429"""
+    # client is already authenticated with JWT tokens via fixture.
+    # get CSRF token for refresh endpoint (required per Task 5).
     csrf_token = get_csrf_token(authenticated_client_with_throttling)
 
-    # Make 10 refresh attempts (some may fail due to blacklist, that's OK)
+    # make 10 refresh attempts (some may fail due to blacklist, that's OK)
     for _ in range(10):
         authenticated_client_with_throttling.post(
             "/api/auth/refresh",
@@ -265,7 +265,7 @@ def test_token_refresh_throttles_11th_attempt(
 
 @pytest.fixture
 def staging_proxy_settings() -> dict[str, int]:
-    """Use proxy counts read from the real deployed configuration."""
+    """use proxy counts read from the real deployed configuration"""
     from apps.core.tests.test_helpers import load_settings
 
     values = load_settings(
@@ -458,11 +458,11 @@ def test_other_auth_attempts_do_not_consume_login_limit(
 
 
 # ============================================================================
-# Limits while Redis is unavailable
+# limits while Redis is unavailable
 # ============================================================================
 
 
-# The error each failure raises.
+# the error each failure raises
 REDIS_FAILURES = {
     "refused": "ConnectionError",
     "silent": "TimeoutError",
@@ -472,7 +472,7 @@ REDIS_FAILURES = {
 
 @contextmanager
 def read_only_redis() -> Generator[int]:
-    """Run a stand-in Redis that holds no keys and refuses writes, as a replica does."""
+    """run a stand-in Redis that holds no keys and refuses writes, as a replica does"""
     with socket.create_server(("127.0.0.1", 0)) as listener:
 
         def serve() -> None:
@@ -480,9 +480,9 @@ def read_only_redis() -> Generator[int]:
                 try:
                     connection, _ = listener.accept()
                 except OSError:
-                    return  # The listener was shut down.
+                    return  # the listener was shut down
                 with connection, connection.makefile("rb") as commands:
-                    # Each command is an argument count, then a length and a value for each.
+                    # each command is an argument count, then a length and a value for each
                     while count := commands.readline()[1:]:
                         parts = [
                             commands.read(int(commands.readline()[1:]) + 2)[:-2]
@@ -502,7 +502,7 @@ def read_only_redis() -> Generator[int]:
 
 @contextmanager
 def failing_redis(failure: str) -> Generator[None]:
-    """Count against a Redis that refuses connections, never answers, or refuses writes."""
+    """count against a Redis that refuses connections, never answers, or refuses writes"""
     caches = deepcopy(settings.CACHES)
     with silent_server() as silent, read_only_redis() as read_only:
         ports = {"refused": closed_local_port(), "silent": silent.port, "read-only": read_only}
@@ -577,7 +577,7 @@ def test_sign_up_and_resend_are_refused_while_their_attempts_cannot_be_counted(
     client = Client(raise_request_exception=False)
 
     with failing_redis(failure):
-        # An empty request answers 422 once it passes the limit.
+        # an empty request answers 422 once it passes the limit
         response = client.post(path, {}, content_type="application/json")
 
     assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR

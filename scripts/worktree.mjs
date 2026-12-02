@@ -176,7 +176,7 @@ function provision(root, main, { install = true } = {}) {
     const codexTarget = join(root, ".codex");
     const codexState = lstatSync(codexTarget, { throwIfNoEntry: false });
     if (existsSync(codexSource) && (!codexState || codexState.isDirectory())) {
-        // Codex's sandbox requires a real .codex folder; its entries can remain shared.
+        // Codex's sandbox requires a real .codex folder; its entries can remain shared
         mkdirSync(codexTarget, { recursive: true });
         for (const entry of readdirSync(codexSource, { withFileTypes: true })) {
             const target = join(codexTarget, entry.name);
@@ -247,12 +247,12 @@ function browse(root, main) {
         if (!envValue(contents, key)) throw new Error(`Missing ${key}; run node scripts/worktree.mjs provision first.`);
     }
     checkedProject(root, main);
-    // Create the bind source as the host user before Docker can create it as root.
+    // create the bind source as the host user before Docker can create it as root
     mkdirSync(join(root, "frontend/logs"), { recursive: true });
     const compose = [...COMPOSE, "--profile", "browser"];
     console.log(run(root, "docker", [...compose, "up", "-d", "--wait"]));
     for (const args of [["migrate", "--noinput"], ["seed_dev_data"]]) {
-        // Keep setup status and errors visible while suppressing DEBUG SQL on the console.
+        // keep setup status and errors visible while suppressing DEBUG SQL on the console
         console.log(run(root, "docker", [
             ...compose, "exec", "-T", "-e", "DJANGO_CONSOLE_LOG_LEVEL=INFO",
             "backend", "python", "manage.py", ...args,
@@ -261,7 +261,7 @@ function browse(root, main) {
     console.log(`https://localhost:${envValue(contents, "SITE_PORT")}\nSign in: dev / cinexplorer-dev`);
 }
 
-// Processes whose working directory is inside the worktree, such as a session still running there. /proc is read
+// processes whose working directory is inside the worktree, such as a session still running there. /proc is read
 // where it exists; another user's processes, and ones that exit while being read, are skipped.
 function processesIn(path) {
     if (!existsSync("/proc") || !existsSync(path)) return [];
@@ -371,9 +371,9 @@ function checkRemoval(main, name, keepBranch) {
 }
 
 // Compose names the images it builds {project}-{service}. Podman's Docker-compatible API builds them without Compose's
-// project label, so teardown also matches these exact names; podman lists them under docker.io/library/. A build
+// project label, so teardown also matches these exact names; podman lists them under docker.io/library/. a build
 // identical to the primary's shares its image ID under a second name, and an image with two names can't be removed by
-// ID without force, which would take the primary's too. So each is removed by its name, which deletes the image only
+// ID without force, which would take the primary's too. so each is removed by its name, which deletes the image only
 // when no other name is left on it.
 const BUILT_SERVICES = ["backend", "frontend"];
 
@@ -457,7 +457,7 @@ function finish(root, main, name, noStack) {
         throw new Error(`${error.message}\nRemoval stopped partway; resolve it, then run node scripts/worktree.mjs finish ${name} ` +
             `again while the worktree is still registered, or else node ${CLOSING} after-remove ${name}.`);
     }
-    // The remote branch is the one step that can wait: report a failure and carry on to the closing steps.
+    // the remote branch is the one step that can wait: report a failure and carry on to the closing steps
     try {
         deleteRemoteBranch(main, removal.branch);
     } catch (error) {

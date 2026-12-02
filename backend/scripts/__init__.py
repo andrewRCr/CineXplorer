@@ -1,1 +1,1 @@
-"""Development scripts and utilities for the CineXplorer backend."""
+"""development scripts and utilities for the CineXplorer backend"""

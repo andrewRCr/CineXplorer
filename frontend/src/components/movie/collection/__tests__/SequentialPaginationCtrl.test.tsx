@@ -1,16 +1,16 @@
 import { within } from "@testing-library/react";
 /**
- * Tests for SequentialPaginationCtrl component
+ * tests for SequentialPaginationCtrl component
  *
- * A simple prev/next pagination control without page numbers or random access.
- * Used as alternative to infinite scroll for A/B comparison testing.
+ * a simple prev/next pagination control without page numbers or random access.
+ * used as alternative to infinite scroll for A/B comparison testing.
  *
- * Test coverage:
- * - Prev button disabled state (first page / no previous)
- * - Next button disabled state (last page / no next)
- * - Click handlers fire correctly
- * - Loading state disables both buttons
- * - Accessibility (aria-labels, keyboard navigation)
+ * test coverage:
+ * - prev button disabled state (first page / no previous)
+ * - next button disabled state (last page / no next)
+ * - click handlers fire correctly
+ * - loading state disables both buttons
+ * - accessibility (aria-labels, keyboard navigation).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -185,7 +185,7 @@ describe("SequentialPaginationCtrl", () => {
       const prevButton = screen.getByRole("button", { name: /previous/i });
       const nextButton = screen.getByRole("button", { name: /next/i });
 
-      // Buttons should be focusable
+      // buttons should be focusable
       expect(prevButton).not.toHaveAttribute("tabIndex", "-1");
       expect(nextButton).not.toHaveAttribute("tabIndex", "-1");
     });
@@ -198,7 +198,7 @@ describe("SequentialPaginationCtrl", () => {
       const prevButton = screen.getByRole("button", { name: /previous/i });
       const nextButton = screen.getByRole("button", { name: /next/i });
 
-      // Both buttons should contain SVG icons
+      // both buttons should contain SVG icons
       expect(
         within(prevButton).getByTestId("previous-page-icon"),
       ).toBeInTheDocument();
@@ -237,7 +237,7 @@ describe("SequentialPaginationCtrl", () => {
       const onPrev = vi.fn();
       const onNext = vi.fn();
 
-      // Only required props
+      // only required props
       render(
         <SequentialPaginationCtrl
           hasPrev={false}

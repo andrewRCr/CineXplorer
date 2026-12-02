@@ -13,7 +13,7 @@ export async function tabTo(page: Page, control: Locator) {
             )
         )
             return;
-        // Toast keyboard focus returns to its entry point on blur; Escape dismisses it before continuing.
+        // toast keyboard focus returns to its entry point on blur; Escape dismisses it before continuing
         if (
             await page
                 .getByRole("region", { name: /^Notifications/ })

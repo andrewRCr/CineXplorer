@@ -8,7 +8,7 @@ interface AuthLayoutProps {
 const AuthLayout = ({ children }: AuthLayoutProps) => {
   return (
     <BaseLayout>
-      {/* Full viewport container for auth pages */}
+      {/* full viewport container for auth pages */}
       <Box position="relative" flex="1" w="100%">
         {children}
       </Box>

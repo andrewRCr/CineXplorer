@@ -1,4 +1,4 @@
-"""Read an owner's private timeline from stored entries, changes and movie cards."""
+"""read an owner's private timeline from stored entries, changes and movie cards"""
 
 from datetime import date
 from math import ceil
@@ -30,13 +30,13 @@ group_key_adapter = TypeAdapter(tuple[date, str])
 
 
 class UserMovieHistoryService:
-    """Page one stable timeline and sample its change groups in one additional query."""
+    """page one stable timeline and sample its change groups in one additional query"""
 
     def get_history(
         self, user: AbstractBaseUser, query: HistoryQuerySchema
     ) -> PaginatedResponse[HistoryRowSchema]:
         parameters = [user.pk, user.pk]
-        # COUNT(*) has one integer column; the SQL driver cannot encode this contract.
+        # COUNT(*) has one integer column; the SQL driver cannot encode this contract
         total = cast(int, fetch_rows(COUNT_HISTORY, parameters)[0][0])
         values = fetch_rows(
             PAGE_HISTORY, [*parameters, query.page_size, (query.page - 1) * query.page_size]
@@ -73,7 +73,7 @@ class UserMovieHistoryService:
         self, user: AbstractBaseUser, query: HistoryChangesQuerySchema
     ) -> PaginatedResponse[HistoryChangeFilmSchema]:
         parameters = [user.pk, query.day.isoformat(), query.field]
-        # COUNT(*) has one integer column, as in the timeline count above.
+        # COUNT(*) has one integer column, as in the timeline count above
         total = cast(int, fetch_rows(COUNT_GROUP, parameters)[0][0])
         values = fetch_rows(
             PAGE_GROUP, [*parameters, query.page_size, (query.page - 1) * query.page_size]

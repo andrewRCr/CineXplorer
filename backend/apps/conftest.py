@@ -1,33 +1,33 @@
-"""Root-level pytest configuration for CineXplorer backend tests.
+"""root-level pytest configuration for CineXplorer backend tests.
 
-Provides common fixtures that can be used across all Django apps.
-App-specific fixtures should be defined in their respective conftest.py files.
+provides common fixtures that can be used across all Django apps.
+app-specific fixtures should be defined in their respective conftest.py files.
 
-**Test Infrastructure Hierarchy:**
-    1. **Core Shared Helpers**: `core/tests/test_helpers.py`
+**test infrastructure hierarchy:**
+    1. **core shared helpers**: `core/tests/test_helpers.py`
        - HTTP helpers (json_post, json_patch, json_put, get_csrf_token)
-       - User creation (create_user)
-       - Auth helpers (login_and_get_tokens, authenticate_client, create_fresh_client)
-       - Types (HTTPStatus, UserParams)
-    2. **Root Fixtures**: This file (api_client, user, auth_client)
-    3. **Domain Fixtures**: `{app}/tests/conftest.py` (app-specific fixtures)
-    4. **Domain Factories**: `{app}/tests/fixtures.py` (factory functions for test data)
+       - user creation (create_user)
+       - auth helpers (login_and_get_tokens, authenticate_client, create_fresh_client)
+       - types (HTTPStatus, UserParams)
+    2. **root fixtures**: this file (api_client, user, auth_client)
+    3. **domain fixtures**: `{app}/tests/conftest.py` (app-specific fixtures)
+    4. **domain factories**: `{app}/tests/fixtures.py` (factory functions for test data)
 
-Fixtures:
+fixtures:
     - api_client: Django test client for API requests
-    - user: Test user instance with standard credentials
-    - auth_client: Authenticated Django test client
+    - user: test user instance with standard credentials
+    - auth_client: authenticated Django test client
     - transactional_api_client: Client with transactional DB for session persistence
 
-Note on `client` vs `api_client`:
+note on `client` vs `api_client`:
     pytest-django provides a built-in `client` fixture that returns `Client()`.
-    Our `api_client` fixture is identical but explicitly defined for clarity.
-    Some fixtures (like `transactional_api_client`) use the built-in `client`
+    our `api_client` fixture is identical but explicitly defined for clarity.
+    some fixtures (like `transactional_api_client`) use the built-in `client`
     to avoid circular dependencies while achieving the same result.
 
-Type Safety:
-    All fixtures include full type annotations for Pyright strict mode.
-    Uses django-stubs for complete Django type coverage.
+type safety:
+    all fixtures include full type annotations for Pyright strict mode.
+    uses django-stubs for complete Django type coverage.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from apps.users.models import User
 
 
-# Pytest measures setup/call/teardown here; keep its clock real across frozen fixtures.
+# pytest measures setup/call/teardown here; keep its clock real across frozen fixtures
 configure(extend_ignore_list=["_pytest.timing"])
 
 
@@ -61,10 +61,10 @@ def production_formatter() -> Formatter:
 
 @pytest.fixture
 def api_client() -> Client:
-    """Provide Django test client for API requests.
+    """provide Django test client for API requests.
 
-    This is the base client fixture without authentication.
-    Use for testing public endpoints or when you need to
+    this is the base client fixture without authentication.
+    use for testing public endpoints or when you need to
     explicitly handle authentication in the test.
 
     Returns:
@@ -82,16 +82,16 @@ def api_client() -> Client:
 
 @pytest.fixture
 def user(db: None) -> User:
-    """Create and return a test user with standard credentials.
+    """create and return a test user with standard credentials.
 
-    Requires database access (uses db fixture from pytest-django).
-    Creates a user with predictable credentials for testing.
+    requires database access (uses db fixture from pytest-django).
+    creates a user with predictable credentials for testing.
 
     Args:
         db: pytest-django database fixture (ensures DB access)
 
     Returns:
-        Created User instance
+        created User instance
 
     Example:
         def test_user_profile(user, api_client):
@@ -115,39 +115,39 @@ def user(db: None) -> User:
 
 @pytest.fixture
 def auth_client(api_client: Client, user: User) -> Client:
-    """Provide authenticated Django test client.
+    """provide authenticated Django test client.
 
-    Combines api_client and user fixtures to provide a client
-    that's already authenticated with the test user. Useful for
+    combines api_client and user fixtures to provide a client
+    that's already authenticated with the test user. useful for
     testing protected endpoints without repetitive login code.
 
     Args:
-        api_client: Base Django test client
-        user: Test user instance
+        api_client: base Django test client
+        user: test user instance
 
     Returns:
-        Authenticated Django test client (same instance as api_client)
+        authenticated Django test client (same instance as api_client)
 
     Example:
         def test_protected_endpoint(auth_client):
             response = auth_client.get('/api/me/')
             assert response.status_code == 200
     """
-    # Force login with the test user
+    # force login with the test user
     api_client.force_login(user)  # pyright: ignore[reportArgumentType]  # Django test client accepts AbstractBaseUser
     return api_client
 
 
 @pytest.fixture
 def transactional_api_client(client: Client, transactional_db: None) -> Client:
-    """Provide Django test client with transactional database access.
+    """provide Django test client with transactional database access.
 
-    Use this fixture when tests require session persistence across multiple
-    requests (e.g., cross-page deduplication tests). The transactional_db
+    use this fixture when tests require session persistence across multiple
+    requests (e.g., cross-page deduplication tests). the transactional_db
     fixture ensures database writes are committed between requests, allowing
     SessionMiddleware to load sessions created in previous requests.
 
-    Without this fixture, sessions created via `request.session.create()` in
+    without this fixture, sessions created via `request.session.create()` in
     one request won't be visible to subsequent requests because pytest-django
     wraps tests in transactions that aren't committed until test completion.
 
@@ -161,10 +161,10 @@ def transactional_api_client(client: Client, transactional_db: None) -> Client:
     Example:
         def test_session_persists(transactional_api_client):
             response1 = transactional_api_client.get('/api/movies/?page=1')
-            # Session created and committed to DB
+            # session created and committed to DB
 
             response2 = transactional_api_client.get('/api/movies/?page=2')
-            # SessionMiddleware loads session from previous request
-            # Cross-page deduplication now works correctly
+            # SessionMiddleware loads session from previous request.
+            # cross-page deduplication now works correctly.
     """
     return client

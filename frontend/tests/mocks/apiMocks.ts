@@ -1,10 +1,10 @@
 import { vi } from "vitest";
 import { mockPaginatedResponse, mockGenres } from "./movieData";
 
-// Mock fetch function
+// mock fetch function
 export const mockFetch = vi.fn();
 
-// Common API response helpers
+// common API response helpers
 export const createMockApiResponse = <T>(data: T, status = 200) => ({
     ok: status >= 200 && status < 300,
     status,
@@ -12,7 +12,7 @@ export const createMockApiResponse = <T>(data: T, status = 200) => ({
     text: vi.fn().mockResolvedValue(JSON.stringify({ data })),
 });
 
-// Mock movie service functions
+// mock movie service functions
 export const mockMovieService = {
     fetchNowPlaying: vi
         .fn()
@@ -34,7 +34,7 @@ export const mockMovieService = {
             id: 1,
             title: "Test Movie Details",
             overview: "Detailed test movie",
-            // Add more detail fields as needed
+            // add more detail fields as needed
         }),
     ),
     fetchGenres: vi
@@ -42,7 +42,7 @@ export const mockMovieService = {
         .mockResolvedValue(createMockApiResponse({ genres: mockGenres })),
 };
 
-// Mock hooks
+// mock hooks
 export const mockUseMovieCollectionState = {
     filters: {
         genre: "",
@@ -62,7 +62,7 @@ export const mockUseMovieCollectionState = {
     resetToDefaults: vi.fn(),
 };
 
-// Mock router hooks
+// mock router hooks
 export const mockUseLocation = {
     pathname: "/popular",
     search: "",
@@ -73,7 +73,7 @@ export const mockUseLocation = {
 
 export const mockUseNavigate = vi.fn();
 
-// Reset all mocks helper
+// reset all mocks helper
 export const resetAllMocks = () => {
     vi.clearAllMocks();
     Object.values(mockMovieService).forEach((mock) => mock.mockClear());

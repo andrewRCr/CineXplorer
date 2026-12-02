@@ -1,10 +1,10 @@
-"""Integration tests for MovieEnrichmentService query optimization.
+"""integration tests for MovieEnrichmentService query optimization.
 
-This module tests the bulk query optimization of the enrichment service,
+this module tests the bulk query optimization of the enrichment service,
 verifying that it uses a single database query regardless of movie count
 (no N+1 problem).
 
-These tests require real database access to verify query behavior using
+these tests require real database access to verify query behavior using
 Django's django_assert_num_queries fixture.
 """
 
@@ -25,19 +25,19 @@ from apps.user_movie_data.tests.test_helpers import create_user_movie_data
 from apps.users.models import User
 
 # =========================
-# Test Fixtures
+# test fixtures
 # =========================
 
 
 @pytest.fixture
 def user(db: None) -> User:
-    """Create a test user for enrichment tests."""
+    """create a test user for enrichment tests"""
     return create_user(username="testuser", email="testuser@example.com", password="testpass123")
 
 
 @pytest.fixture
 def movie1(db: None) -> Movie:
-    """Create first test movie."""
+    """create first test movie"""
     return Movie.objects.create(
         tmdb_id=12345,
         title="Blade Runner",
@@ -48,7 +48,7 @@ def movie1(db: None) -> Movie:
 
 @pytest.fixture
 def movie2(db: None) -> Movie:
-    """Create second test movie."""
+    """create second test movie"""
     return Movie.objects.create(
         tmdb_id=54321, title="Chinatown", poster_path="/chinatown.jpg", release_date="1974-06-20"
     )
@@ -56,7 +56,7 @@ def movie2(db: None) -> Movie:
 
 @pytest.fixture
 def user_movie_data1(user: User, movie1: Movie) -> UserMovieData:
-    """Create UserMovieData for movie1."""
+    """create UserMovieData for movie1"""
     return create_user_movie_data(
         user=user,
         movie=movie1,
@@ -69,7 +69,7 @@ def user_movie_data1(user: User, movie1: Movie) -> UserMovieData:
 
 @pytest.fixture
 def user_movie_data2(user: User, movie2: Movie) -> UserMovieData:
-    """Create UserMovieData for movie2."""
+    """create UserMovieData for movie2"""
     return create_user_movie_data(
         user=user,
         movie=movie2,
@@ -81,7 +81,7 @@ def user_movie_data2(user: User, movie2: Movie) -> UserMovieData:
 
 
 # =========================
-# Query Optimization Tests
+# query optimization tests
 # =========================
 
 
@@ -94,8 +94,8 @@ def test_bulk_query_optimization_single_query(
     user_movie_data2: UserMovieData,
     django_assert_num_queries: Callable[[int], AbstractContextManager[object]],
 ) -> None:
-    """Test that enrichment uses single bulk query (no N+1 problem)."""
-    # Arrange
+    """test that enrichment uses single bulk query (no N+1 problem)"""
+    # arrange
     service = MovieEnrichmentService()
     movies = [
         MovieListItemSchema(
@@ -112,11 +112,11 @@ def test_bulk_query_optimization_single_query(
         ),
     ]
 
-    # Act & Assert: Should execute exactly 1 query regardless of movie count
+    # act & assert: should execute exactly 1 query regardless of movie count
     with django_assert_num_queries(1):
         enriched_movies = service.enrich_movies_with_user_movie_data(movies, user)
 
-    # Verify both movies were enriched
+    # verify both movies were enriched
     assert len(enriched_movies) == 2
     assert enriched_movies[0].user_movie_data is not None
     assert enriched_movies[1].user_movie_data is not None
@@ -127,8 +127,8 @@ def test_bulk_query_with_many_movies(
     user: User,
     django_assert_num_queries: Callable[[int], AbstractContextManager[object]],
 ) -> None:
-    """Test that query count stays at 1 even with many movies."""
-    # Arrange: Create 10 movies with user data
+    """test that query count stays at 1 even with many movies"""
+    # arrange: create 10 movies with user data
     movies_data: list[MovieListItemSchema] = []
     for i in range(10):
         movie = Movie.objects.create(
@@ -149,10 +149,10 @@ def test_bulk_query_with_many_movies(
 
     service = MovieEnrichmentService()
 
-    # Act & Assert: Still only 1 query for 10 movies
+    # act & assert: still only 1 query for 10 movies
     with django_assert_num_queries(1):
         enriched_movies = service.enrich_movies_with_user_movie_data(movies_data, user)
 
-    # Verify all movies were enriched
+    # verify all movies were enriched
     assert len(enriched_movies) == 10
     assert all(m.user_movie_data is not None for m in enriched_movies)

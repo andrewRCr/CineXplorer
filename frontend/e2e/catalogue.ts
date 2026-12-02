@@ -127,7 +127,7 @@ export function catalogueResponse(url: URL): object | undefined {
     }
 }
 
-/** Serves browse pages from `browse` and film details, leaving every other request to the site. */
+/** serves browse pages from `browse` and film details, leaving every other request to the site */
 async function routeRestoreCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,
@@ -152,19 +152,19 @@ async function routeRestoreCatalogue(
     });
 }
 
-/** Keep the layout scenario deterministic even when the rest of staging uses live data. */
+/** keep the layout scenario deterministic even when the rest of staging uses live data */
 export async function useRestoreCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,
 ): Promise<void> {
     await routeRestoreCatalogue(page, baseURL, async () => {
-        // Results must arrive after the shorter loading grid has mounted.
+        // results must arrive after the shorter loading grid has mounted
         await new Promise((resolve) => setTimeout(resolve, 400));
         return moviePage(1, 39, null);
     });
 }
 
-/** Several pages of 20 films, so a position can sit past the first page. */
+/** several pages of 20 films, so a position can sit past the first page */
 export async function useDeepRestoreCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,
@@ -179,7 +179,7 @@ export async function useDeepRestoreCatalogue(
     });
 }
 
-/** Home's color-mode checks use the same deterministic reads on every target. */
+/** Home's color-mode checks use the same deterministic reads on every target */
 export async function useHomeCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,

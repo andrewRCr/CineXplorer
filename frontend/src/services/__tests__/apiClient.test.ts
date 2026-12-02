@@ -108,7 +108,7 @@ it("sends CSRF on the refresh request after a 401", async () => {
 
 const queueToken = (exp: number) =>
     `e30.${btoa(JSON.stringify({ user_id: 42, exp }))}.signature`;
-// Keep this token current so these requests exercise server-driven 401 recovery.
+// keep this token current so these requests exercise server-driven 401 recovery
 const oldToken = queueToken(Math.floor(Date.now() / 1000) + 300);
 const newToken = queueToken(4102444800);
 
@@ -177,14 +177,14 @@ describe("concurrent token refresh", () => {
             }),
         );
 
-        // Attach rejection handlers before either request can reject.
+        // attach rejection handlers before either request can reject
         const outcomes = Promise.allSettled([
             client.get("/refresh-queue/first"),
             client.get("/refresh-queue/second"),
         ]);
         try {
             await waitFor(() => expect(requests).toHaveLength(2));
-            // Let both completed 401 responses reach their interceptors before release.
+            // let both completed 401 responses reach their interceptors before release
             await new Promise((resolve) => setTimeout(resolve, 20));
         } finally {
             gate.release();
@@ -212,9 +212,13 @@ describe("concurrent token refresh", () => {
             ]);
             expect(refreshes).toBe(1);
             expect(requests.sort()).toEqual(["first", "second"]);
-            expect(localStorage.getItem("access_token")).toBeNull();
+            expect(localStorage.getItem("access_token")).toBe(
+                scenario === "rejected refresh" ? null : oldToken,
+            );
             expect(window.location.href).toBe(
-                "/login?next=%2F&session_expired=true",
+                scenario === "rejected refresh"
+                    ? "/login?next=%2F&session_expired=true"
+                    : "http://localhost:3000",
             );
         },
     );

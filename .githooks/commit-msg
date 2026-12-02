@@ -1,22 +1,22 @@
 #!/bin/bash
-# Git commit-msg hook - Validates commit message format
-# Location: .githooks/commit-msg
+# Git commit-msg hook - validates commit message format
+# location: .githooks/commit-msg
 #
-# Setup: git config core.hooksPath .githooks
-# NOTE: Never use --no-verify to bypass hooks. Fix the issue instead.
+# setup: git config core.hooksPath .githooks
+# NOTE: never use --no-verify to bypass hooks. fix the issue instead.
 
 set -e
 
 commit_msg_file="$1"
 commit_msg=$(cat "$commit_msg_file")
 
-# Colors for output
+# colors for output
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
 GREEN='\033[0;32m'
 NC='\033[0m' # No Color
 
-# Extract components
+# extract components
 subject=$(echo "$commit_msg" | head -n1)
 subject_length=${#subject}
 body=$(echo "$commit_msg" | tail -n +3) # Skip subject and blank line
@@ -28,7 +28,7 @@ warnings=0
 echo -e "${GREEN}🔍 Validating commit message...${NC}"
 
 # ============================================================================
-# RULE 1: Conventional Commit Format
+# RULE 1: Conventional Commit format
 # ============================================================================
 if ! echo "$subject" | grep -qE '^(feat|fix|docs|style|refactor|content|test|chore|perf|build|ci|config|revert)\([a-z][a-z0-9-]*\): .+'; then
     echo -e "${RED}❌ Error: Subject must follow Conventional Commits format${NC}"
@@ -41,7 +41,7 @@ if ! echo "$subject" | grep -qE '^(feat|fix|docs|style|refactor|content|test|cho
 fi
 
 # ============================================================================
-# RULE 2: Subject Line Length (50-72 chars)
+# RULE 2: subject line length (50-72 chars)
 # ============================================================================
 if [ "$subject_length" -lt 10 ]; then
     echo -e "${RED}❌ Error: Subject line too short (${subject_length} chars, minimum 10)${NC}"
@@ -55,7 +55,7 @@ elif [ "$subject_length" -gt 50 ]; then
 fi
 
 # ============================================================================
-# RULE 3: Context Footer Present
+# RULE 3: Context footer present
 # ============================================================================
 if ! echo "$commit_msg" | grep -qE '^Context: '; then
     echo -e "${RED}❌ Error: Missing 'Context:' footer${NC}"
@@ -77,21 +77,21 @@ if ! echo "$commit_msg" | grep -qE '^Context: '; then
     echo "   Context: planning (atomic / no associated task list)"
     errors=$((errors + 1))
 else
-    # Extract Context line for further validation
+    # extract Context line for further validation
     context_line=$(echo "$commit_msg" | grep '^Context: ' | head -n1)
 
     # ============================================================================
-    # RULE 4: Context Footer Format
+    # RULE 4: Context footer format
     # ============================================================================
 
-    # Check for task list reference
+    # check for task list reference
     if echo "$context_line" | grep -qE '^Context: tasks-[a-z0-9-]+\.md'; then
-        # Task list reference format
+        # task list reference format
 
-        # Extract filename
+        # extract filename
         task_file=$(echo "$context_line" | sed -E 's/Context: (tasks-[a-z0-9-]+\.md).*/\1/')
 
-        # Check if task list file exists
+        # check if task list file exists
         if [ ! -f ".arc/active/feature/$task_file" ] &&
            [ ! -f ".arc/active/technical/$task_file" ] &&
            [ ! -f ".arc/active/incidental/$task_file" ]; then
@@ -100,31 +100,31 @@ else
             warnings=$((warnings + 1))
         fi
 
-        # Validate task reference format
-        # Support multi-level task numbering: X.Y, X.Y.a, X.Y.a.1, etc.
-        # Level 3 uses letters for readability (strategy v1.4): 2.3.a, 2.3.b
-        # Special case: 'R' (capital) for revised/remedial/remaining work: X.Y.R, X.Y.R.1, X.Y.a.R
-        # Ranges can be abbreviated (e.g., 2.3.c-e means 2.3.c-2.3.e)
-        # Matches: (Task 2.3), (Task 2.3.a), (Task 2.3.a.1), (Task 2.3.R)
+        # validate task reference format
+        # support multi-level task numbering: X.Y, X.Y.a, X.Y.a.1, etc
+        # level 3 uses letters for readability (strategy v1.4): 2.3.a, 2.3.b
+        # special case: 'R' (capital) for revised/remedial/remaining work: X.Y.R, X.Y.R.1, X.Y.a.R
+        # ranges can be abbreviated (e.g., 2.3.c-e means 2.3.c-2.3.e)
+        # matches: (Task 2.3), (Task 2.3.a), (Task 2.3.a.1), (Task 2.3.R)
         if echo "$context_line" | grep -qE '\(Task [0-9]+(\.[0-9A-Za-z]+)+\)$'; then
             :
-        # Matches: (Tasks 2.2-2.3), (Tasks 2.3.a-2.3.d), (Tasks 2.3.c-e)
+        # matches: (Tasks 2.2-2.3), (Tasks 2.3.a-2.3.d), (Tasks 2.3.c-e)
         elif echo "$context_line" | grep -qE '\(Tasks [0-9]+(\.[0-9A-Za-z]+)+-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*\)$'; then
             :
-        # Matches: (Tasks 2.3, 4.5), (Tasks 2.3.a, 4.5.b, 6.7), (Tasks 4.3, 5.1.a-c)
-        # Each element can be simple (4.3, 5.1.a) or range (5.1.a-c, 2.3-2.5)
+        # matches: (Tasks 2.3, 4.5), (Tasks 2.3.a, 4.5.b, 6.7), (Tasks 4.3, 5.1.a-c)
+        # each element can be simple (4.3, 5.1.a) or range (5.1.a-c, 2.3-2.5)
         elif echo "$context_line" | grep -qE '\(Tasks [0-9]+(\.[0-9A-Za-z]+)+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?(, [0-9]+(\.[0-9A-Za-z]+)+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?)+\)$'; then
             :
-        # Matches: (Task 7.2.c; planning), (Task 2.3.a; maintenance)
+        # matches: (Task 7.2.c; planning), (Task 2.3.a; maintenance)
         elif echo "$context_line" | grep -qE '\(Task [0-9]+(\.[0-9A-Za-z]+)+; (planning|maintenance)\)$'; then
             :
-        # Matches: (Tasks 6.1.h, 6.2.a-d; maintenance), (Tasks 2.3.a-c; planning)
+        # matches: (Tasks 6.1.h, 6.2.a-d; maintenance), (Tasks 2.3.a-c; planning)
         elif echo "$context_line" | grep -qE '\(Tasks .+; (planning|maintenance)\)$'; then
             :
-        # Matches: (incidental - discovered during Task 2.3), (incidental - discovered during code review)
+        # matches: (incidental - discovered during Task 2.3), (incidental - discovered during code review)
         elif echo "$context_line" | grep -qE '\(incidental - discovered during (Task [0-9]+(\.[0-9A-Za-z]+)+|code review)\)$'; then
             :
-        # Matches: (planning), (maintenance)
+        # matches: (planning), (maintenance)
         elif echo "$context_line" | grep -qE '\((planning|maintenance)\)$'; then
             :
         else
@@ -148,7 +148,7 @@ else
             errors=$((errors + 1))
         fi
 
-    # Matches: Context: planning (no associated task list), Context: maintenance (atomic / no associated task list)
+    # matches: Context: planning (no associated task list), Context: maintenance (atomic / no associated task list)
     elif echo "$context_line" | grep -qE '^Context: (planning|documentation|maintenance|refactor|content) \((atomic / )?no associated task list\)$'; then
         :
     else
@@ -171,7 +171,7 @@ else
 fi
 
 # ============================================================================
-# RULE 5: Body Length Limits (warnings only)
+# RULE 5: body length limits (warnings only)
 # ============================================================================
 body_lines=$(echo "$body" | grep -v '^$' | wc -l)
 
@@ -184,17 +184,17 @@ elif [ "$body_lines" -gt 15 ]; then
 fi
 
 # ============================================================================
-# RULE 6: Common Mistakes
+# RULE 6: common mistakes
 # ============================================================================
 
-# Check for "Phase X.Y" instead of "Task X.Y"
+# check for "Phase X.Y" instead of "Task X.Y"
 if echo "$commit_msg" | grep -qE 'Phase [0-9]+\.[0-9]+'; then
     echo -e "${YELLOW}⚠️  Warning: Found 'Phase X.Y' in commit message${NC}"
     echo "   Use 'Task X.Y' to reference specific tasks (phases contain tasks)"
     warnings=$((warnings + 1))
 fi
 
-# Check for referencing PRD instead of task list
+# check for referencing PRD instead of task list
 if echo "$commit_msg" | grep -qE 'Related to:.*PRD'; then
     echo -e "${YELLOW}⚠️  Warning: Found 'Related to: ... PRD' in commit message${NC}"
     echo "   Use 'Context: tasks-[name].md' instead to reference task list"
@@ -202,7 +202,7 @@ if echo "$commit_msg" | grep -qE 'Related to:.*PRD'; then
 fi
 
 # ============================================================================
-# Summary
+# summary
 # ============================================================================
 echo ""
 if [ $errors -gt 0 ]; then

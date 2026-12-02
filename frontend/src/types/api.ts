@@ -1146,16 +1146,6 @@ export interface components {
          *     Password field excluded from responses (write_only in updates).
          */
         UserProfileSchema: {
-            /**
-             * Email Verified
-             * @description Whether user's email is verified (computed from allauth)
-             */
-            email_verified?: boolean | null;
-            /**
-             * Full Name
-             * @description User's full name (first_name + last_name)
-             */
-            full_name?: string | null;
             /** ID */
             id?: number | null;
             /**
@@ -1169,6 +1159,16 @@ export interface components {
             first_name?: string | null;
             /** Last Name */
             last_name?: string | null;
+            /**
+             * Email Verified
+             * @description Whether user's email is verified (computed from allauth)
+             */
+            email_verified?: boolean | null;
+            /**
+             * Full Name
+             * @description User's full name (first_name + last_name)
+             */
+            full_name?: string | null;
         };
         /**
          * EmailVerificationResponseSchema

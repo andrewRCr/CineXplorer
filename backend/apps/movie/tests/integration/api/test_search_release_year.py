@@ -1,4 +1,4 @@
-"""Search and detail identify a film by its primary release date."""
+"""search and detail identify a film by its primary release date"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def regional_tmdb(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Model TMDB's regional search date and primary detail date at HTTP transport."""
+    """model TMDB's regional search date and primary detail date at HTTP transport"""
 
     def respond(
         _adapter: HTTPAdapter, request: requests.PreparedRequest, *_args: object, **_kwargs: object
@@ -32,7 +32,7 @@ def regional_tmdb(monkeypatch: pytest.MonkeyPatch) -> None:
         assert request.url is not None
         url = urlsplit(request.url)
         if url.path == "/3/search/movie":
-            # TMDB presents a country's date when region is supplied, primary otherwise.
+            # TMDB presents a country's date when region is supplied, primary otherwise
             query = parse_qs(url.query)
             release = "1998-03-11" if query.get("region") == ["US"] else "1997-09-11"
             movie = create_tmdb_movie(10234, "Funny Games", release, 7.3)

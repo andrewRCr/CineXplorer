@@ -56,7 +56,7 @@ it("draws all four dividers in the theme's subtle border", async () => {
 it("draws genre and company tags without a palette inset ring", async () => {
   await renderDetail();
   for (const name of ["Action", "Example Studio"]) {
-    // The tag label's enclosing root owns the recipe's box shadow.
+    // the tag label's enclosing root owns the recipe's box shadow
     const tag = screen.getByText(name).parentElement;
     if (!tag) throw new Error("Tag label must have a root");
     expect(getComputedStyle(tag).boxShadow).toBe("none");

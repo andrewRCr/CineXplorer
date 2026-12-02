@@ -1,4 +1,4 @@
-"""Browse pagination sends only TMDB query parameters upstream."""
+"""browse pagination sends only TMDB query parameters upstream"""
 
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
-"""Endpoint configuration for parametrized API tests.
+"""endpoint configuration for parametrized API tests.
 
-Defines endpoint configurations used by parametrized tests to run the same
+defines endpoint configurations used by parametrized tests to run the same
 test logic against all movie discovery endpoints (browse, now-playing, upcoming).
 
-Usage:
+usage:
     from apps.movie.tests.integration.api.endpoint_configs import ALL_ENDPOINTS, EndpointConfig
 
     @pytest.mark.parametrize("config", ALL_ENDPOINTS, ids=lambda c: c.name)
@@ -20,13 +20,13 @@ from apps.movie.services.data_quality.policy import VoteCountPolicy
 
 
 class EndpointConfig(NamedTuple):
-    """Configuration for parametrized endpoint tests.
+    """configuration for parametrized endpoint tests
 
     Attributes:
-        name: Display name for test output (used in parametrize ids)
+        name: display name for test output (used in parametrize ids)
         url: API endpoint path
-        has_date_preset: Whether endpoint has date constraints
-        min_vote_count_applied: Whether vote count filtering is enforced (from VoteCountPolicy)
+        has_date_preset: whether endpoint has date constraints
+        min_vote_count_applied: whether vote count filtering is enforced (from VoteCountPolicy)
         protected_keys: TMDB parameter keys that user cannot override
     """
 
@@ -37,7 +37,7 @@ class EndpointConfig(NamedTuple):
     protected_keys: list[str]
 
 
-# Endpoint configurations - min_vote_count_applied derived from VoteCountPolicy
+# endpoint configurations - min_vote_count_applied derived from VoteCountPolicy
 BROWSE_CONFIG = EndpointConfig(
     name="browse",
     url="/api/movies/browse",
@@ -70,6 +70,6 @@ UPCOMING_CONFIG = EndpointConfig(
     ],
 )
 
-# Endpoint lists for parametrization
+# endpoint lists for parametrization
 ALL_ENDPOINTS = [BROWSE_CONFIG, NOW_PLAYING_CONFIG, UPCOMING_CONFIG]
 DATE_CONSTRAINED_ENDPOINTS = [NOW_PLAYING_CONFIG, UPCOMING_CONFIG]

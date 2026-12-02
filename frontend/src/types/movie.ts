@@ -1,49 +1,49 @@
 /**
- * Movie Types
+ * movie types
  *
- * Type aliases from auto-generated API types (Django Ninja OpenAPI).
- * Uses semantic names that reflect frontend usage context.
+ * type aliases from auto-generated API types (Django Ninja OpenAPI).
+ * uses semantic names that reflect frontend usage context.
  *
- * Type Architecture:
- * - MovieListItem: Used in grids, lists, cards (browse, search, discover endpoints)
- * - MovieDetail: Used on movie detail pages (single movie endpoint)
+ * type architecture:
+ * - MovieListItem: used in grids, lists, cards (browse, search, discover endpoints)
+ * - MovieDetail: used on movie detail pages (single movie endpoint)
  *
- * Key difference: MovieListItem has `genre_ids: number[]`, MovieDetail has
- * `genres: GenreSchema[]`. This mirrors TMDB's API design where list endpoints
+ * key difference: MovieListItem has `genre_ids: number[]`, MovieDetail has
+ * `genres: GenreSchema[]`. this mirrors TMDB's API design where list endpoints
  * return compact data and detail endpoints return full objects.
  */
 
 import type { components } from "./api";
 
 // ============================================================================
-// Core Movie Types
+// core movie types
 // ============================================================================
 
 /**
- * Movie data for list/grid views (browse, search, discover endpoints).
- * Contains compact representation with genre_ids (not full genre objects).
+ * movie data for list/grid views (browse, search, discover endpoints).
+ * contains compact representation with genre_ids (not full genre objects).
  */
 export type MovieListItem = components["schemas"]["MovieListItemSchema"];
 
 /**
- * Full movie data for detail pages (single movie endpoint).
- * Contains complete data including genres, cast, crew, etc.
+ * full movie data for detail pages (single movie endpoint).
+ * contains complete data including genres, cast, crew, etc.
  */
 export type MovieDetail = components["schemas"]["MovieDetailSchema"];
 
 // ============================================================================
-// Pagination Types
+// pagination types
 // ============================================================================
 
 /**
- * Paginated response wrapper for movie list endpoints.
- * Contains results as MovieListItem[] (not MovieDetail[]).
+ * paginated response wrapper for movie list endpoints.
+ * contains results as MovieListItem[] (not MovieDetail[]).
  */
 export type MovieListResponse =
     components["schemas"]["MovieListResponseSchema"];
 
 // ============================================================================
-// Supporting Types
+// supporting types
 // ============================================================================
 
 export type Genre = components["schemas"]["GenreSchema"];
@@ -58,14 +58,14 @@ export type PersonListResponse =
     components["schemas"]["PersonListResponseSchema"];
 
 // ============================================================================
-// Response Types
+// response types
 // ============================================================================
 
 export interface GenresResponse {
     genres: Genre[];
 }
 
-/** The compact film identity shown by a picker and an entry form. */
+/** the compact film identity shown by a picker and an entry form */
 export interface MoviePickerItem {
     tmdbId: number;
     title: string;

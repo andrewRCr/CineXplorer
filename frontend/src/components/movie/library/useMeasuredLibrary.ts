@@ -31,7 +31,7 @@ type MeasuredOptions = Pick<
     | "overscan"
 >;
 
-/** Preserve the window position together with this collection's measured rows. */
+/** preserve the window position together with this collection's measured rows */
 export function useMeasuredLibrary({
     source,
     params,

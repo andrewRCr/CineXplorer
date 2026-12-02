@@ -1,60 +1,60 @@
-"""Pytest configuration for authentication app tests.
+"""pytest configuration for authentication app tests.
 
-Provides pytest fixtures for authentication testing. This module combines
+provides pytest fixtures for authentication testing. this module combines
 throttling infrastructure, OAuth mocks, and convenience wrappers around
 factory functions for common test data needs.
 
-**Test Infrastructure Hierarchy:**
-    1. **Core Shared Helpers**: `core/tests/test_helpers.py`
+**test infrastructure hierarchy:**
+    1. **core shared helpers**: `core/tests/test_helpers.py`
        - HTTP helpers (json_post, json_patch, json_put, get_csrf_token)
-       - User creation (create_user)
-       - Auth helpers (login_and_get_tokens, authenticate_client, create_fresh_client)
-       - Types (HTTPStatus, UserParams)
-    2. **Root Fixtures**: `apps/conftest.py`
+       - user creation (create_user)
+       - auth helpers (login_and_get_tokens, authenticate_client, create_fresh_client)
+       - types (HTTPStatus, UserParams)
+    2. **root fixtures**: `apps/conftest.py`
        - api_client, user, auth_client
-    3. **Domain Fixtures**: This file (authentication-specific fixtures)
-    4. **Domain Factories**: `fixtures.py` (create_social_app, create_register_payload, etc.)
+    3. **domain fixtures**: this file (authentication-specific fixtures)
+    4. **domain factories**: `fixtures.py` (create_social_app, create_register_payload, etc.)
 
-Fixture Architecture:
-    This conftest.py provides pytest fixtures (dependency-injected, single instance).
-    For tests needing multiple instances or custom parameters, use the factory
+fixture architecture:
+    this conftest.py provides pytest fixtures (dependency-injected, single instance).
+    for tests needing multiple instances or custom parameters, use the factory
     functions in fixtures.py instead (e.g., create_user(), create_social_app()).
 
-Available Fixtures:
+available fixtures:
 
-    Throttling Infrastructure:
-        - use_dummy_cache: Autouse settings lifetime; default cache is unchanged
-        - enable_throttling_for_test: Switches to LocMemCache for marked tests
-        - clear_throttle_cache: Clears throttle cache between tests
-        - authenticated_client_with_throttling: Authenticated client with throttling
+    throttling infrastructure:
+        - use_dummy_cache: autouse settings lifetime; default cache is unchanged
+        - enable_throttling_for_test: switches to LocMemCache for marked tests
+        - clear_throttle_cache: clears throttle cache between tests
+        - authenticated_client_with_throttling: authenticated client with throttling
 
-    OAuth Mocking:
-        - google_oauth_provider: Mock Google OAuth provider
-        - github_oauth_provider: Mock GitHub OAuth provider
-        - oauth_request_patcher: Context manager for patching OAuth HTTP requests
+    OAuth mocking:
+        - google_oauth_provider: mock Google OAuth provider
+        - github_oauth_provider: mock GitHub OAuth provider
+        - oauth_request_patcher: context manager for patching OAuth HTTP requests
 
-    Test Data (convenience wrappers around fixtures.py factory functions):
-        - verified_user: User with verified email (standard credentials)
-        - unverified_user: User with unverified email
-        - register_payload: Registration API payload dict
-        - login_payload: Login API payload dict
+    test data (convenience wrappers around fixtures.py factory functions):
+        - verified_user: user with verified email (standard credentials)
+        - unverified_user: user with unverified email
+        - register_payload: registration API payload dict
+        - login_payload: login API payload dict
 
-Pytest Markers:
-    - enable_throttling: Mark tests that need real throttling behavior
+pytest markers:
+    - enable_throttling: mark tests that need real throttling behavior
 
-Example Usage:
-    # Simple case: use fixtures (this file)
+example usage:
+    # simple case: use fixtures (this file)
     def test_user_profile(verified_user):
         assert verified_user.emailaddress_set.filter(verified=True).exists()
 
-    # Complex case: use factory functions (fixtures.py)
+    # complex case: use factory functions (fixtures.py)
     def test_email_verification_states():
         user1 = create_user(email='user1@example.com', email_verified=True)
         user2 = create_user(email='user2@example.com', email_verified=False)
         assert user1.emailaddress_set.filter(verified=True).exists()
         assert not user2.emailaddress_set.filter(verified=True).exists()
 
-    # Throttling test
+    # throttling test
     @pytest.mark.enable_throttling
     def test_login_rate_limiting(client, clear_throttle_cache):
         for i in range(5):
@@ -86,7 +86,7 @@ from django.core.cache import cache
 if TYPE_CHECKING:
     from django.test import Client
 
-# Import OAuth mock classes from oauth_mocks module
+# import OAuth mock classes from oauth_mocks module
 from apps.authentication.tests.oauth_mocks import (
     MockGitHubOAuth,
     MockGoogleOAuth,
@@ -95,13 +95,13 @@ from apps.authentication.tests.oauth_mocks import (
 
 @pytest.fixture(autouse=True)  # pytest decorator type
 def use_dummy_cache(settings: object) -> None:
-    """Keep the default cache while test-aware throttles bypass limits.
+    """keep the default cache while test-aware throttles bypass limits.
 
-    Marked tests request enable_throttling_for_test to configure LocMemCache
-    for real throttling. This fixture does not replace the default cache.
+    marked tests request enable_throttling_for_test to configure LocMemCache
+    for real throttling. this fixture does not replace the default cache.
 
     Args:
-        settings: Keep Django's settings fixture active for the test.
+        settings: keep Django's settings fixture active for the test
     """
 
 
@@ -110,24 +110,24 @@ def enable_throttling_for_test(
     request: Any,  # noqa: ANN401 - pytest.FixtureRequest not in stubs
     settings: Any,  # noqa: ANN401 - Django settings dynamic
 ) -> Iterator[None]:
-    """Switch to LocMemCache for tests marked with @pytest.mark.enable_throttling.
+    """switch to LocMemCache for tests marked with @pytest.mark.enable_throttling.
 
     clear_throttle_cache depends on this fixture, so marked tests install
-    LocMemCache before any cache clearing. Both fixtures finish their cleanup
+    LocMemCache before any cache clearing. both fixtures finish their cleanup
     before the settings fixture restores the original cache configuration.
 
     Args:
-        request: Pytest fixture request object (provides marker info)
+        request: pytest fixture request object (provides marker info)
         settings: Django settings fixture from pytest-django
 
     Yields:
-        None: Context manager for test execution
+        None: context manager for test execution
     """
-    # Check if test has enable_throttling marker
+    # check if test has enable_throttling marker
     if request.node.get_closest_marker("enable_throttling"):
-        # Switch to LocMemCache for real throttling
+        # switch to LocMemCache for real throttling
         # LocMemCache is in-memory cache suitable for testing (no Redis needed)
-        # Override CACHES setting for this test only
+        # override CACHES setting for this test only
         settings.CACHES = {  # Django settings dynamic
             "default": {
                 "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -137,107 +137,107 @@ def enable_throttling_for_test(
 
     yield
 
-    # Teardown: Clear cache after test
+    # teardown: clear cache after test
     cache.clear()
 
 
 @pytest.fixture  # pytest decorator type
 def clear_throttle_cache(enable_throttling_for_test: None) -> Iterator[None]:
-    """Clear throttle cache before and after test execution.
+    """clear throttle cache before and after test execution.
 
-    Use this fixture in tests that need a clean throttle state,
+    use this fixture in tests that need a clean throttle state,
     especially when testing rate limiting boundaries (e.g., "exactly
     5 requests should succeed, 6th should fail").
 
     Example:
         @pytest.mark.enable_throttling
         def test_rate_limit(client, clear_throttle_cache):
-            # Cache is guaranteed clean here
+            # cache is guaranteed clean here
             ...
 
     Args:
-        enable_throttling_for_test: Configure the marked test's cache before clearing.
+        enable_throttling_for_test: configure the marked test's cache before clearing
 
     Yields:
-        None: Context manager for test execution
+        None: context manager for test execution
     """
-    # Clear cache before test
+    # clear cache before test
     cache.clear()
 
     yield
 
-    # Clear cache after test (cleanup)
+    # clear cache after test (cleanup)
     cache.clear()
 
 
 @pytest.fixture  # pytest decorator type
 def authenticated_client_with_throttling(client: Client, verified_user: Any) -> Client:  # noqa: ANN401
-    """Provide authenticated client with throttling enabled.
+    """provide authenticated client with throttling enabled.
 
-    This fixture combines authentication setup with the throttling flag,
+    this fixture combines authentication setup with the throttling flag,
     useful for testing authenticated endpoints with rate limiting.
 
-    Uses the hybrid JWT authentication pattern (Bearer access token + refresh-token cookie)
+    uses the hybrid JWT authentication pattern (Bearer access token + refresh-token cookie)
     to authenticate the client with a verified user.
 
     Args:
         client: Django test client fixture
-        verified_user: User fixture with verified email
+        verified_user: user fixture with verified email
 
     Returns:
-        Authenticated client with Bearer header and refresh-token cookie
+        authenticated client with Bearer header and refresh-token cookie
 
     Example:
         @pytest.mark.enable_throttling
         def test_refresh_rate_limit(authenticated_client_with_throttling):
-            # Client is authenticated with JWT tokens, throttling enabled
+            # client is authenticated with JWT tokens, throttling enabled
             response = authenticated_client_with_throttling.post('/api/auth/refresh')
             assert response.status_code in (200, 429)
 
     Note:
-        This fixture uses verified_user fixture internally, so the user
+        this fixture uses verified_user fixture internally, so the user
         has username 'testuser' and password 'testpass123' by default.
-        See authentication.tests.fixtures.create_user() for details.
+        see authentication.tests.fixtures.create_user() for details.
     """
     from apps.core.tests.test_helpers import authenticate_client
 
-    # Authenticate using hybrid JWT pattern (sets Bearer access token + refresh-token cookie)
+    # authenticate using hybrid JWT pattern (sets Bearer access token + refresh-token cookie)
     authenticate_client(client, verified_user.username, "testpass123")
 
-    # Set throttling flag for test-aware throttle classes
+    # set throttling flag for test-aware throttle classes
     client._test_enable_throttling = True  # pyright: ignore[reportAttributeAccessIssue]
 
     return client
 
 
 # ============================================================================
-# OAuth Mock Fixtures
+# OAuth mock fixtures
 # ============================================================================
-# These fixtures provide mock OAuth providers for testing OAuth authentication
-# flows without requiring real external API calls to Google, GitHub, etc.
+# these fixtures provide mock OAuth providers for testing OAuth authentication
+# flows without requiring real external API calls to Google, GitHub, etc
 # ============================================================================
 
 
 @pytest.fixture  # pytest decorator type
 def google_oauth_provider() -> MockGoogleOAuth:
-    """Provide a mock Google OAuth provider for testing OAuth flows.
+    """provide a mock Google OAuth provider for testing OAuth flows.
 
-    Returns a fully configured MockGoogleOAuth instance that can simulate
-    Google's OAuth 2.0 authentication flow. Use the provider's methods to
+    returns a fully configured MockGoogleOAuth instance that can simulate
+    Google's OAuth 2.0 authentication flow. use the provider's methods to
     create mock responses for token exchange and user info requests.
 
     Returns:
-        Configured MockGoogleOAuth instance
+        configured MockGoogleOAuth instance
 
     Example:
         def test_google_login(client, google_oauth_provider):
-            # Create mock OAuth responses
+            # create mock OAuth responses
             token_mock, user_info_mock = google_oauth_provider.mock_complete_flow(
                 user_email='test@example.com',
                 user_id='google_123'
             )
 
-            # Use with oauth_request_patcher to test the full flow
+            # use with oauth_request_patcher to test the full flow
             with oauth_request_patcher('google') as (mock_post, mock_get):
                 mock_post.return_value = token_mock
                 mock_get.return_value = user_info_mock
@@ -245,31 +245,31 @@ def google_oauth_provider() -> MockGoogleOAuth:
                     'code': 'test_code',
                     'state': 'test_state'
                 })
-                assert response.status_code == 302  # Redirect after successful login
+                assert response.status_code == 302  # redirect after successful login
     """
     return MockGoogleOAuth()
 
 
 @pytest.fixture  # pytest decorator type
 def github_oauth_provider() -> MockGitHubOAuth:
-    """Provide a mock GitHub OAuth provider for testing OAuth flows.
+    """provide a mock GitHub OAuth provider for testing OAuth flows.
 
-    Returns a fully configured MockGitHubOAuth instance that can simulate
+    returns a fully configured MockGitHubOAuth instance that can simulate
     GitHub's OAuth 2.0 authentication flow. GitHub requires an additional
     email verification endpoint, which is handled by the provider.
 
     Returns:
-        Configured MockGitHubOAuth instance
+        configured MockGitHubOAuth instance
 
     Example:
         def test_github_login(client, github_oauth_provider):
-            # Create mock OAuth responses (includes email verification)
+            # create mock OAuth responses (includes email verification)
             token_mock, user_info_mock, email_mock = github_oauth_provider.mock_complete_flow(
                 user_email='test@example.com',
                 user_id='github_456'
             )
 
-            # Use with oauth_request_patcher to test the full flow
+            # use with oauth_request_patcher to test the full flow
             with oauth_request_patcher('github') as (mock_post, mock_get):
                 mock_post.return_value = token_mock
                 # GitHub needs two GET requests (user info + email)
@@ -278,21 +278,21 @@ def github_oauth_provider() -> MockGitHubOAuth:
                     'code': 'test_code',
                     'state': 'test_state'
                 })
-                assert response.status_code == 302  # Redirect after successful login
+                assert response.status_code == 302  # redirect after successful login
     """
     return MockGitHubOAuth()
 
 
 @pytest.fixture  # pytest decorator type
 def oauth_request_patcher() -> Any:  # noqa: ANN401 - complex callable type
-    """Provide a context manager for patching OAuth HTTP requests.
+    """provide a context manager for patching OAuth HTTP requests.
 
-    This fixture returns a function that creates a context manager for patching
-    the requests.post and requests.get calls made during OAuth flows. Use this
+    this fixture returns a function that creates a context manager for patching
+    the requests.post and requests.get calls made during OAuth flows. use this
     to mock the external HTTP requests to OAuth providers.
 
     Returns:
-        Function that takes provider name and returns context manager yielding
+        function that takes provider name and returns context manager yielding
         (mock_post, mock_get) tuple
 
     Example:
@@ -300,38 +300,38 @@ def oauth_request_patcher() -> Any:  # noqa: ANN401 - complex callable type
             token_mock, user_info_mock = google_oauth_provider.mock_complete_flow()
 
             with oauth_request_patcher('google') as (mock_post, mock_get):
-                # Configure mocks for OAuth flow
+                # configure mocks for OAuth flow
                 mock_post.return_value = token_mock
                 mock_get.return_value = user_info_mock
 
-                # Test OAuth callback
+                # test OAuth callback
                 response = client.get('/accounts/google/login/callback/', {
                     'code': 'auth_code',
                     'state': 'csrf_state'
                 })
 
-                # Verify mocks were called
+                # verify mocks were called
                 assert mock_post.called
                 assert mock_get.called
                 assert response.status_code == 302
 
     Note:
-        Supported providers: 'google', 'github'
-        Raises ValueError for unsupported provider names
+        supported providers: 'google', 'github'
+        raises ValueError for unsupported provider names
     """
 
     @contextmanager
     def _patch_oauth_requests(provider: str) -> Generator[tuple[Mock, Mock]]:
-        """Context manager for patching OAuth HTTP requests.
+        """context manager for patching OAuth HTTP requests
 
         Args:
             provider: OAuth provider name ('google' or 'github')
 
         Yields:
-            Tuple of (mock_post, mock_get) for patched requests
+            tuple of (mock_post, mock_get) for patched requests
 
         Raises:
-            ValueError: If provider is not 'google' or 'github'
+            ValueError: if provider is not 'google' or 'github'
         """
         if provider not in ("google", "github"):
             raise ValueError(f"Unsupported provider: {provider}")
@@ -343,20 +343,20 @@ def oauth_request_patcher() -> Any:  # noqa: ANN401 - complex callable type
 
 
 # ============================================================================
-# Test Data Convenience Fixtures
+# test data convenience fixtures
 # ============================================================================
-# These fixtures wrap factory functions from fixtures.py for common single-
-# instance test data needs. For tests requiring multiple instances or custom
+# these fixtures wrap factory functions from fixtures.py for common single-
+# instance test data needs. for tests requiring multiple instances or custom
 # parameters, import and call the factory functions directly.
 # ============================================================================
 
 
 @pytest.fixture  # pytest decorator type
 def verified_user(db: None) -> Any:  # noqa: ANN401 - User type from fixtures module
-    """Provide a user with verified email address.
+    """provide a user with verified email address.
 
-    Wraps fixtures.create_user() with default parameters and email_verified=True.
-    For single-instance tests that need a standard verified user.
+    wraps fixtures.create_user() with default parameters and email_verified=True.
+    for single-instance tests that need a standard verified user.
 
     Args:
         db: pytest-django database fixture (ensures DB access)
@@ -373,7 +373,7 @@ def verified_user(db: None) -> Any:  # noqa: ANN401 - User type from fixtures mo
             assert response.status_code == 200
 
     Note:
-        For multiple users or custom parameters, use create_user() directly:
+        for multiple users or custom parameters, use create_user() directly:
         user1 = create_user(username='first', email='custom1@example.com')
         user2 = create_user(username='second', email='custom2@example.com', email_verified=False)
     """
@@ -384,9 +384,9 @@ def verified_user(db: None) -> Any:  # noqa: ANN401 - User type from fixtures mo
 
 @pytest.fixture  # pytest decorator type
 def unverified_user(db: None) -> Any:  # noqa: ANN401 - User type from fixtures module
-    """Provide a user with unverified email address.
+    """provide a user with unverified email address.
 
-    Wraps fixtures.create_unverified_user() for single-instance tests
+    wraps fixtures.create_unverified_user() for single-instance tests
     that need a user without email verification.
 
     Args:
@@ -408,13 +408,13 @@ def unverified_user(db: None) -> Any:  # noqa: ANN401 - User type from fixtures 
 
 @pytest.fixture  # pytest decorator type
 def register_payload() -> Any:  # noqa: ANN401 - RegisterPayload type from fixtures
-    """Provide a registration API payload with default values.
+    """provide a registration API payload with default values.
 
-    Wraps fixtures.create_register_payload() for tests that need standard
+    wraps fixtures.create_register_payload() for tests that need standard
     registration data without customization.
 
     Returns:
-        Registration payload dict with standard test values
+        registration payload dict with standard test values
 
     Example:
         def test_user_registration(api_client, register_payload):
@@ -422,7 +422,7 @@ def register_payload() -> Any:  # noqa: ANN401 - RegisterPayload type from fixtu
             assert response.status_code == 201
 
     Note:
-        For custom registration data, use create_register_payload() directly:
+        for custom registration data, use create_register_payload() directly:
         payload = create_register_payload(
             username='customuser',
             email='custom@example.com'
@@ -435,13 +435,13 @@ def register_payload() -> Any:  # noqa: ANN401 - RegisterPayload type from fixtu
 
 @pytest.fixture  # pytest decorator type
 def login_payload() -> Any:  # noqa: ANN401 - LoginPayload type from fixtures
-    """Provide a login API payload with default values (username-based).
+    """provide a login API payload with default values (username-based).
 
-    Wraps fixtures.create_login_payload() for tests that need standard
+    wraps fixtures.create_login_payload() for tests that need standard
     login credentials without customization.
 
     Returns:
-        Login payload dict with username and password
+        login payload dict with username and password
 
     Example:
         def test_user_login(api_client, verified_user, login_payload):
@@ -449,7 +449,7 @@ def login_payload() -> Any:  # noqa: ANN401 - LoginPayload type from fixtures
             assert response.status_code == 200
 
     Note:
-        For email-based login or custom credentials, use create_login_payload():
+        for email-based login or custom credentials, use create_login_payload():
         payload = create_login_payload(
             identifier='user@example.com',
             password='custom123',
@@ -462,10 +462,10 @@ def login_payload() -> Any:  # noqa: ANN401 - LoginPayload type from fixtures
 
 
 def pytest_configure(config: Any) -> None:  # noqa: ANN401 - pytest.Config not in stubs
-    """Register custom pytest markers.
+    """register custom pytest markers
 
-    Markers:
-        enable_throttling: Mark tests that need real throttling behavior
+    markers:
+        enable_throttling: mark tests that need real throttling behavior
                           (uses LocMemCache instead of DummyCache)
     """
     config.addinivalue_line(

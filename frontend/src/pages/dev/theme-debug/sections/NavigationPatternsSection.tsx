@@ -11,10 +11,10 @@ import { TextLink } from "@/components/common/TextLink";
 import { LuHouse, LuChevronRight } from "react-icons/lu";
 
 /**
- * Navigation Patterns Section
+ * navigation patterns section
  *
- * Demonstrates navigation UI patterns: inline text links, tabs, and breadcrumbs.
- * Per semantic token strategy: Links use tertiary color with underline for accessibility.
+ * demonstrates navigation UI patterns: inline text links, tabs, and breadcrumbs.
+ * per semantic token strategy: links use tertiary color with underline for accessibility.
  */
 export function NavigationPatternsSection() {
   return (
@@ -30,7 +30,7 @@ export function NavigationPatternsSection() {
         Navigation Patterns
       </Text>
       <VStack align="stretch" gap={4}>
-        {/* Inline Text Links */}
+        {/* inline text links */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Inline Text Links
@@ -43,7 +43,7 @@ export function NavigationPatternsSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Link in context (matches Register.tsx usage) */}
+              {/* link in context (matches Register.tsx usage) */}
               <Text color="foreground">
                 Already have an account? <TextLink to="/">Sign in</TextLink>
               </Text>
@@ -67,7 +67,7 @@ export function NavigationPatternsSection() {
           </Box>
         </Box>
 
-        {/* Tab Patterns */}
+        {/* tab patterns */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Tab Patterns
@@ -80,7 +80,7 @@ export function NavigationPatternsSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Basic tabs with states */}
+              {/* basic tabs with states */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Tab States (default, hover, active/selected):
@@ -118,13 +118,13 @@ export function NavigationPatternsSection() {
                 </Tabs.Root>
               </VStack>
 
-              {/* Variant demonstration */}
+              {/* variant demonstration */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Tab Variants:
                 </Text>
                 <HStack gap={4} wrap="wrap" align="start" justify="center">
-                  {/* Line variant */}
+                  {/* line variant */}
                   <VStack gap={1} align="start">
                     <Text fontSize="xs" color="foreground/60">
                       line (default)
@@ -137,7 +137,7 @@ export function NavigationPatternsSection() {
                     </Tabs.Root>
                   </VStack>
 
-                  {/* Enclosed variant */}
+                  {/* enclosed variant */}
                   <VStack gap={1} align="start">
                     <Text fontSize="xs" color="foreground/60">
                       enclosed
@@ -150,7 +150,7 @@ export function NavigationPatternsSection() {
                     </Tabs.Root>
                   </VStack>
 
-                  {/* Outline variant */}
+                  {/* outline variant */}
                   <VStack gap={1} align="start">
                     <Text fontSize="xs" color="foreground/60">
                       outline
@@ -180,7 +180,7 @@ export function NavigationPatternsSection() {
           </Box>
         </Box>
 
-        {/* Breadcrumb Patterns */}
+        {/* breadcrumb patterns */}
         <Box>
           <Text fontSize="lg" fontWeight="bold" mb={2}>
             Breadcrumb Patterns
@@ -193,7 +193,7 @@ export function NavigationPatternsSection() {
             borderColor="border-subtle-00"
           >
             <VStack gap={4} align="center">
-              {/* Basic breadcrumb */}
+              {/* basic breadcrumb */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Standard Breadcrumb:
@@ -249,7 +249,7 @@ export function NavigationPatternsSection() {
                 </Breadcrumb.Root>
               </VStack>
 
-              {/* Separator variations */}
+              {/* separator variations */}
               <VStack gap={2} align="center">
                 <Text fontSize="sm" fontWeight="medium">
                   Separator Styling:

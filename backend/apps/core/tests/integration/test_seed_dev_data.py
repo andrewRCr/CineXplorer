@@ -1,4 +1,4 @@
-"""Development seeding through the command, database and sign-in endpoint."""
+"""development seeding through the command, database and sign-in endpoint"""
 
 from io import StringIO
 

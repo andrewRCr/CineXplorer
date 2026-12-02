@@ -1,4 +1,4 @@
-"""Unit tests for AuthenticationService profile operations."""
+"""unit tests for AuthenticationService profile operations"""
 
 from __future__ import annotations
 

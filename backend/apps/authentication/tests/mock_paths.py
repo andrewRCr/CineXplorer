@@ -1,10 +1,10 @@
-"""Centralized mock target paths for authentication app tests.
+"""centralized mock target paths for authentication app tests.
 
-This module provides constants for commonly-mocked module paths,
+this module provides constants for commonly-mocked module paths,
 eliminating string duplication across test files and ensuring
 path updates only need to happen in one place.
 
-Usage:
+usage:
     from apps.authentication.tests.mock_paths import AUTH_SERVICE_SEND_VERIFICATION_EMAIL
 
     with patch(AUTH_SERVICE_SEND_VERIFICATION_EMAIL):
@@ -12,18 +12,18 @@ Usage:
 """
 
 # =============================================================================
-# Authentication Service Paths
+# authentication service paths
 # =============================================================================
 
-# Email sending (registration flow)
+# email sending (registration flow)
 AUTH_SERVICE_SEND_VERIFICATION_EMAIL = (
     "apps.authentication.services.authentication_service.send_verification_email_to_address"
 )
 
-# Transaction management (for unit test isolation)
+# transaction management (for unit test isolation)
 AUTH_SERVICE_TRANSACTION_ATOMIC = (
     "apps.authentication.services.authentication_service.transaction.atomic"
 )
 
-# Schema paths
+# schema paths
 AUTH_SCHEMA_PROFILE_MODEL_VALIDATE = "apps.authentication.schemas.UserProfileSchema.model_validate"

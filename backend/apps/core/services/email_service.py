@@ -1,6 +1,6 @@
-"""Email utilities for sending transactional emails.
+"""email utilities for sending transactional emails.
 
-Uses Django's email API with the project's bounded ZeptoMail backend.
+uses Django's email API with the project's bounded ZeptoMail backend.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 class UserEmailProtocol(Protocol):
-    """User interface required for sending emails."""
+    """user interface required for sending emails"""
 
     id: int
     username: str
@@ -24,9 +24,9 @@ class UserEmailProtocol(Protocol):
 
 
 def send_welcome_email(user: UserEmailProtocol) -> bool:
-    """Send welcome email after successful email verification.
+    """send welcome email after successful email verification.
 
-    Uses Django's email API (the project's ZeptoMail backend in production,
+    uses Django's email API (the project's ZeptoMail backend in production,
     locmem in tests) to send the welcome email.
 
     Args:
@@ -45,7 +45,7 @@ def send_welcome_email(user: UserEmailProtocol) -> bool:
             },
         )
 
-        # Create plain text version from HTML (basic fallback)
+        # create plain text version from HTML (basic fallback)
         plain_text = f"""Welcome to CineXplorer!
 
 Hello {user.username}!
@@ -62,13 +62,13 @@ The CineXplorer Team
         sent_count = send_mail(
             subject=subject,
             message=plain_text,
-            from_email=None,  # Uses DEFAULT_FROM_EMAIL
+            from_email=None,  # uses DEFAULT_FROM_EMAIL
             recipient_list=[user.email],
             html_message=html_body,
             fail_silently=False,
         )
         if sent_count == 0:
-            # The backend reports that it sent nothing, as when the provider declines the message.
+            # the backend reports that it sent nothing, as when the provider declines the message
             logger.error("Welcome email not sent", extra={"user_id": user.id})
             return False
 
@@ -76,7 +76,7 @@ The CineXplorer Team
         return True
 
     except Exception as e:
-        # The exception's text can carry the address, so only its type is logged.
+        # the exception's text can carry the address, so only its type is logged
         logger.error(
             "Error sending welcome email | error_type=%s",
             type(e).__name__,

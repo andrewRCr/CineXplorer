@@ -335,3 +335,67 @@ test("failed verification reports omit the browser referrer", async ({
         /fixture-failed-verification|fixture-fragment/,
     );
 });
+
+test("a sign-in whose session can't be read retires its refresh cookie", async ({
+    page,
+}, info) => {
+    await page.route("**/api/profile/", (route) =>
+        route.fulfill({
+            status: 503,
+            json: { detail: "Service unavailable." },
+        }),
+    );
+    await page.goto("/login");
+    await page
+        .getByLabel("Username or Email Address", { exact: true })
+        .fill(target.username);
+    await page.getByLabel("Password", { exact: true }).fill(target.password);
+    const signedIn = page.waitForResponse(
+        (response) =>
+            new URL(response.url()).pathname === "/api/token/" &&
+            response.status() === 200,
+    );
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: "Login", exact: true }).click(),
+    );
+    const issued = (await (await signedIn).headerValues("set-cookie"))
+        .map((header) => /^refresh_token=([^;]+)/.exec(header)?.[1])
+        .find(Boolean);
+    if (!issued) throw new Error("The sign-in must set a refresh cookie");
+
+    await expect(
+        page.getByRole("alert").filter({ hasText: "Login failed" }),
+    ).toBeVisible();
+    const refreshCookie = async () =>
+        (await page.context().cookies()).find(
+            (cookie) => cookie.name === "refresh_token",
+        );
+    await expect.poll(refreshCookie).toBeUndefined();
+
+    // A copy of the cookie taken before the failure can no longer renew
+    await page.context().addCookies([
+        {
+            name: "refresh_token",
+            value: issued,
+            url: target.baseURL,
+            httpOnly: true,
+            secure: true,
+            sameSite: "Lax",
+        },
+    ]);
+    const csrf = (await page.context().cookies()).find(
+        (cookie) => cookie.name === "csrftoken",
+    );
+    const renewed = await page.request.post(
+        new URL("/api/auth/refresh", target.baseURL).href,
+        {
+            data: {},
+            headers: {
+                "X-CSRFToken": csrf?.value ?? "",
+                Origin: new URL(target.baseURL).origin,
+                Referer: new URL("/", target.baseURL).href,
+            },
+        },
+    );
+    expect(renewed.status()).toBe(401);
+});

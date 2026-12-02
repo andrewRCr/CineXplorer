@@ -6,8 +6,8 @@ import type { ReactNode, ChangeEvent, FocusEvent } from "react";
 /**
  * FormField
  *
- * Reusable form field with consistent styling for authentication forms.
- * Wraps Field.Root, Field.Label, StyledInput, and Field.ErrorText with
+ * reusable form field with consistent styling for authentication forms.
+ * wraps Field.Root, Field.Label, StyledInput, and Field.ErrorText with
  * the standard layout pattern (fixed height container, absolute error positioning).
  *
  * @example
@@ -45,39 +45,39 @@ import type { ReactNode, ChangeEvent, FocusEvent } from "react";
  */
 
 interface FormFieldProps {
-  /** Field name used by the form */
+  /** field name used by the form */
   name: string;
-  /** Label text displayed above the input */
+  /** label text displayed above the input */
   label: string;
-  /** Input type - defaults to "text" */
+  /** input type - defaults to "text" */
   type?: "text" | "email" | "password";
-  /** Current field value */
+  /** current field value */
   value: string;
-  /** Validation error message (displayed when touched) */
+  /** validation error message (displayed when touched) */
   error?: string;
-  /** Whether the field has been touched/blurred */
+  /** whether the field has been touched/blurred */
   touched?: boolean;
-  /** Change handler */
+  /** change handler */
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  /** Blur handler */
+  /** blur handler */
   onBlur?: (e: FocusEvent<HTMLInputElement>) => void;
-  /** Whether to auto-focus this field */
+  /** whether to auto-focus this field */
   autoFocus?: boolean;
-  /** Whether the field is required - defaults to true */
+  /** whether the field is required - defaults to true */
   required?: boolean;
-  /** Top margin for spacing between fields */
+  /** top margin for spacing between fields */
   mt?: number | string;
-  /** Minimum height for the field container - defaults to "80px" */
+  /** minimum height for the field container - defaults to "80px" */
   minH?: string;
-  /** Placeholder text for the input */
+  /** placeholder text for the input */
   placeholder?: string;
   /** HTML autocomplete attribute */
   autoComplete?: string;
-  /** Maximum character length */
+  /** maximum character length */
   maxLength?: number;
-  /** Whether the field is disabled */
+  /** whether the field is disabled */
   disabled?: boolean;
-  /** Optional helper content rendered below the field (e.g., "Forgot password?" link) */
+  /** optional helper content rendered below the field (e.g., "Forgot password?" link) */
   children?: ReactNode;
 }
 

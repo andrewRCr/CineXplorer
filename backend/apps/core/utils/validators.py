@@ -1,18 +1,18 @@
 """Pydantic field validators for common data transformations.
 
-This module provides reusable Pydantic validators that can be applied
+this module provides reusable Pydantic validators that can be applied
 across different schemas in the application.
 """
 
 
 def empty_str_to_none(v: object) -> object:
-    """Convert empty strings to None for optional fields.
+    """convert empty strings to None for optional fields.
 
-    Useful for query parameters and form fields where empty strings
+    useful for query parameters and form fields where empty strings
     should be treated as None/null for database queries.
 
     Args:
-        v: The value to validate (can be any type)
+        v: the value to validate (can be any type)
 
     Returns:
         None if v is an empty string, otherwise returns v unchanged

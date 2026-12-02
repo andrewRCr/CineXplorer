@@ -96,7 +96,7 @@ it.each([
         const input = searchField();
         const row = suggestionRow(list, title);
         const pointer = { pointerType: "mouse", relatedTarget: input };
-        // A stationary mouse can receive boundary events when rows appear under it.
+        // a stationary mouse can receive boundary events when rows appear under it
         fireEvent.pointerOut(input, {
           pointerType: "mouse",
           relatedTarget: row,

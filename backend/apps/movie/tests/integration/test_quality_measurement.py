@@ -1,4 +1,4 @@
-"""Tests for measuring how much of TMDB's results each data quality stage removes.
+"""tests for measuring how much of TMDB's results each data quality stage removes.
 
 TMDB is replaced at its client; the blacklist, the session tracker and the movie service run for
 real.
@@ -53,13 +53,13 @@ LANGUAGE, BLACKLIST, COMPLETENESS, RELEASE_DATE, VOTES = STAGES
 
 
 def movie(tmdb_id: int, **overrides: object) -> TMDBMovieBase:
-    """A title that passes every stage unless an override says otherwise."""
+    """a title that passes every stage unless an override says otherwise"""
     base = create_tmdb_movie(tmdb_id, f"Movie {tmdb_id}", "2001-01-01", 7.0)
     return base.model_copy(update=overrides)
 
 
 def tmdb_pages(pages: list[list[TMDBMovieBase]]) -> Mock:
-    """Answer TMDB's discover endpoint with these pages, by the page number requested."""
+    """answer TMDB's discover endpoint with these pages, by the page number requested"""
 
     def answer(
         endpoint: str, params: dict[str, object] | None = None, *args: object, **kwargs: object
@@ -75,7 +75,7 @@ def tmdb_pages(pages: list[list[TMDBMovieBase]]) -> Mock:
 
 
 def every_page(movies: list[TMDBMovieBase]) -> Mock:
-    """Answer every discover page with these titles, as if TMDB served its full 500 pages."""
+    """answer every discover page with these titles, as if TMDB served its full 500 pages"""
 
     def answer(
         endpoint: str, params: dict[str, object] | None = None, *args: object, **kwargs: object
@@ -102,7 +102,7 @@ def test_each_title_counts_at_the_first_stage_that_removes_it() -> None:
         movie(4, poster_path=""),
         movie(5, release_date=""),
         movie(6, vote_count=1),
-        # Removed by the language-script stage before completeness sees its missing poster
+        # removed by the language-script stage before completeness sees its missing poster
         movie(7, original_title="東京物語", poster_path=""),
     ]
     params = BrowseServiceParams(language="en", min_vote_count=3)
@@ -144,7 +144,7 @@ def test_a_browse_follows_the_cursor_and_counts_the_pages_a_top_up_reads(
         requests=5,
     )
 
-    # Request 1 reads pages 1 and 2 to top up its 19 titles; request 2 reads page 3, the last
+    # request 1 reads pages 1 and 2 to top up its 19 titles; request 2 reads page 3, the last
     assert tally == Tally(
         read=60,
         removed={LANGUAGE: 0, BLACKLIST: 0, COMPLETENESS: 1, RELEASE_DATE: 0, VOTES: 1},
@@ -209,10 +209,10 @@ def test_without_the_query_floor_the_backend_vote_stage_removes_what_tmdb_sends(
 ) -> None:
     page = [
         movie(1, vote_count=2),
-        # Under the floor too, but completeness removes it first
+        # under the floor too, but completeness removes it first
         movie(2, vote_count=0, poster_path=""),
         movie(3, vote_count=None),
-        # At the floor, so kept
+        # at the floor, so kept
         movie(4, vote_count=3),
         *(movie(i) for i in range(5, 24)),
     ]
@@ -245,19 +245,19 @@ def test_without_the_query_floor_the_backend_vote_stage_removes_what_tmdb_sends(
 def test_measurement_removes_its_sessions_and_preserves_another_browse(
     mock_get: Mock, endpoint: Endpoint, upstream_fails: bool
 ) -> None:
-    # A unique title identifies this test's raw Redis sets across parallel workers.
+    # a unique title identifies this test's raw Redis sets across parallel workers
     first_id = uuid4().int % 100_000_000 + 1
     sentinel = DeduplicationTracker(session_id=f"quality-measurement-unrelated-{uuid4().hex}")
     sentinel_params = BrowseServiceParams()
     sentinel.add_returned_ids(sentinel_params, [first_id])
-    # redis-py leaves from_url's optional **kwargs untyped.
+    # redis-py leaves from_url's optional **kwargs untyped
     redis_client = Redis.from_url(  # pyright: ignore[reportUnknownMemberType]
         settings.CACHES["default"]["LOCATION"], decode_responses=True
     )
 
     def matching_keys() -> set[str]:
         keys: set[str] = set()
-        # Redis leaves scan_iter's key type unspecified; validate each value below.
+        # Redis leaves scan_iter's key type unspecified; validate each value below
         scanned = cast(
             "Iterator[object]",
             redis_client.scan_iter(  # pyright: ignore[reportUnknownMemberType]
@@ -307,7 +307,7 @@ def test_measurement_removes_its_sessions_and_preserves_another_browse(
         assert matching_keys() == sentinel_keys
         assert sentinel.get_returned_ids(sentinel_params) == {first_id}
     finally:
-        # Remove only this test's uniquely identified sets, including after a failing assertion.
+        # remove only this test's uniquely identified sets, including after a failing assertion
         for key in matching_keys():
             redis_client.delete(key)
         redis_client.close()
@@ -480,7 +480,7 @@ def test_the_command_runs_only_in_development(mock_get: Mock) -> None:
 def test_the_command_measures_the_sample_and_writes_the_table(
     mock_get: Mock, tmp_path: Path
 ) -> None:
-    # Released in 1985 with 500 votes, so every browse in the sample keeps all 20
+    # released in 1985 with 500 votes, so every browse in the sample keeps all 20
     titles = [movie(i, release_date="1985-06-01", vote_count=500) for i in range(1, 21)]
     mock_get.side_effect = every_page(titles).side_effect
     output = tmp_path / "table.md"
@@ -545,7 +545,7 @@ def test_the_command_can_leave_the_vote_floor_off_tmdbs_query(
 
     table = output.read_text()
     assert table.startswith("## What the vote floor keeps out")
-    # The nine browses with a vote floor, one request each, each reading 21 results
+    # the nine browses with a vote floor, one request each, each reading 21 results
     assert "| Total | 189 | 4.8% |" in table
     assert "| Newest |" not in table
     assert "| Now Playing |" not in table

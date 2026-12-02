@@ -3,31 +3,31 @@ import type { ReactNode } from "react";
 
 interface LoadingContentProps {
   /**
-   * Custom message to display
+   * custom message to display
    * @default "Loading..."
    */
   message?: string;
   /**
-   * Icon or logo to display above the message
+   * icon or logo to display above the message
    */
   icon?: ReactNode;
   /**
-   * Display mode:
-   * - 'content': Just the spinner/message (for use within existing layouts)
-   * - 'layout': Full-page layout with background (for Suspense fallback)
+   * display mode:
+   * - 'content': just the spinner/message (for use within existing layouts)
+   * - 'layout': full-page layout with background (for Suspense fallback)
    * @default 'layout'
    */
   mode?: "content" | "layout";
 }
 
 /**
- * Reusable loading component with consistent styling
+ * reusable loading component with consistent styling
  *
- * Modes:
- * - 'content': Use within existing page layouts (e.g., OAuth loading within AuthLayout)
- * - 'layout': Full-page loading screen (e.g., Suspense fallback for lazy-loaded routes)
+ * modes:
+ * - 'content': use within existing page layouts (e.g., OAuth loading within AuthLayout)
+ * - 'layout': full-page loading screen (e.g., Suspense fallback for lazy-loaded routes)
  *
- * Provides consistent spinner styling, spacing, and typography across the app.
+ * provides consistent spinner styling, spacing, and typography across the app
  */
 const LoadingContent = ({
   message = "Loading...",
@@ -36,7 +36,7 @@ const LoadingContent = ({
 }: LoadingContentProps) => {
   const content = (
     <VStack gap={icon ? 6 : 4}>
-      {/* Optional icon/logo */}
+      {/* optional icon/logo */}
       {icon && (
         <Box
           bg="layer-02"
@@ -51,7 +51,7 @@ const LoadingContent = ({
         </Box>
       )}
 
-      {/* Loading text and spinner */}
+      {/* loading text and spinner */}
       <VStack gap={4}>
         <Text
           fontSize={icon ? "2xl" : "lg"}
@@ -66,7 +66,7 @@ const LoadingContent = ({
   );
 
   if (mode === "content") {
-    // Content-only mode (for use within existing layouts)
+    // content-only mode (for use within existing layouts)
     return (
       <Box
         display="flex"
@@ -80,7 +80,7 @@ const LoadingContent = ({
     );
   }
 
-  // Layout mode (full-page with background for Suspense fallback)
+  // layout mode (full-page with background for Suspense fallback)
   return (
     <Box minH="100vh" display="flex" flexDirection="column" bg="background">
       <Box flex="1" display="flex" alignItems="center" justifyContent="center">

@@ -1,8 +1,8 @@
-"""Response processing pipelines.
+"""response processing pipelines.
 
-This package provides multi-stage processing workflows for movie data:
-- paginated: Fetch-filter-buffer pipeline for paginated list responses
+this package provides multi-stage processing workflows for movie data:
+- paginated: fetch-filter-buffer pipeline for paginated list responses
 
-Import directly from submodules:
+import directly from submodules:
     from apps.movie.services.pipelines.paginated import fetch_with_filters_and_buffer
 """

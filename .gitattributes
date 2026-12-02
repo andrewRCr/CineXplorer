@@ -1,9 +1,9 @@
-# Set the default behavior to automatically handle text files.
+# set the default behavior to automatically handle text files.
 # Git will normalize all text files to LF endings in the repository
 # and convert them to the OS-native endings upon checkout.
 * text=auto
 
-# Force LF endings for files that must work consistently across Windows/Linux
+# force LF endings for files that must work consistently across Windows/Linux
 # (especially important for Docker containers and CI/CD)
 *.sh eol=lf
 *.bash eol=lf
@@ -33,7 +33,7 @@ docker-compose*.yaml eol=lf
 compose.yml eol=lf
 compose.yaml eol=lf
 
-# Configuration files that should be consistent across platforms
+# configuration files that should be consistent across platforms
 .gitignore eol=lf
 .gitattributes eol=lf
 .editorconfig eol=lf
@@ -46,17 +46,17 @@ setup.py eol=lf
 requirements*.txt eol=lf
 package*.json eol=lf
 
-# Documentation files
+# documentation files
 *.md eol=lf
 *.rst eol=lf
 *.txt eol=lf
 
-# Template files
+# template files
 *.html eol=lf
 *.xml eol=lf
 *.svg eol=lf
 
-# Binary files that should not be modified
+# binary files that should not be modified
 *.png binary
 *.jpg binary
 *.jpeg binary

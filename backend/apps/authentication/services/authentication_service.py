@@ -49,7 +49,7 @@ from apps.authentication.utils import (
     get_jwt_settings,
     set_auth_cookie,
 )
-from apps.core.exceptions import InvalidInputError, UpstreamError
+from apps.core.exceptions import InvalidInputError, ServiceUnavailableError, UpstreamError
 from apps.core.services.email_service import UserEmailProtocol, send_welcome_email
 from apps.core.utils import build_error_response, get_client_info
 from middleware.logging import get_correlation_id
@@ -420,42 +420,42 @@ class AuthenticationService:
         response: HttpResponse,
     ) -> tuple[int, HybridTokenRefreshResponseSchema | dict[str, object]]:
         """Refresh access token and rotate refresh cookie (hybrid auth)."""
-        jwt_settings = self._jwt_settings_provider()
-        correlation_id = get_correlation_id(request) or "unknown"
-        log_context = {"correlation_id": correlation_id}
-        _, user_agent = self._client_info_getter(request)
-        refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
-
-        if not refresh_token_value:
-            return 400, {"error": "No valid refresh token found in cookies."}
-
         try:
-            old_refresh = self._refresh_token_cls(refresh_token_value)
+            jwt_settings = self._jwt_settings_provider()
+            refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
+            if not refresh_token_value:
+                return 400, {"error": "No valid refresh token found in cookies."}
 
-            if self._check_token_blacklist_fn(old_refresh):
-                user_id = self._extract_user_id_fn(refresh_token_value)
-                self._logger.warning(
-                    "SECURITY: Blacklisted token reuse attempt (hybrid auth) | "
-                    f"user_id={user_id} | cid={correlation_id} | user_agent={user_agent}",
-                    extra=log_context,
-                )
-                return 401, self._build_error_response_fn(
-                    "Token has been revoked. Please login again.",
-                    debug_detail=(
-                        "This refresh token has already been used and is no longer valid."
-                    ),
-                )
+            try:
+                old_refresh = self._refresh_token_cls(refresh_token_value)
+                revoked = self._check_token_blacklist_fn(old_refresh)
+            except TokenError as exc:
+                if "blacklist" not in str(exc).lower():
+                    return 400, {"error": f"Invalid or expired refresh token: {exc!s}"}
+                return self._refuse_revoked_refresh(request, refresh_token_value)
 
-            access_token = str(old_refresh.access_token)
+            if revoked:
+                return self._refuse_revoked_refresh(request, refresh_token_value)
+
             user_id = old_refresh.payload.get("user_id")
-            user = self._user_model.objects.get(id=user_id)
+            try:
+                user = self._user_model.objects.get(id=user_id)
+            except self._user_model.DoesNotExist:
+                return 400, {"error": "Refresh token user could not be found."}
+
+            body: dict[str, object] = {
+                "access_token": str(old_refresh.access_token),
+                "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
+                "issued_at": datetime.now(UTC).isoformat(),
+            }
             # Older refresh tokens were issued with persistent cookies.
             remember_me = old_refresh.payload.get("remember_me", True) is True
-            new_refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user))
+            # Issue the new token only if the old one is revoked, so the old one can't renew too
+            with transaction.atomic():
+                new_refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user))
+                self._blacklist_token_fn(old_refresh)
             new_refresh.payload["remember_me"] = remember_me
             new_refresh_token = str(new_refresh)
-
-            self._blacklist_token_fn(old_refresh)
 
             self._set_cookie(
                 response,
@@ -465,41 +465,37 @@ class AuthenticationService:
                 jwt_settings.samesite,
             )
 
-            issued_at = datetime.now(UTC)
-
+            correlation_id = get_correlation_id(request) or "unknown"
             self._logger.info(
                 f"Hybrid token refresh successful | user_id={user_id} | cid={correlation_id}",
-                extra=log_context,
+                extra={"correlation_id": correlation_id},
             )
-
-            return 200, {
-                "access_token": access_token,
-                "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
-                "issued_at": issued_at.isoformat(),
-            }
-        except TokenError as exc:
-            error_message = str(exc).lower()
-            if "blacklist" in error_message or "blacklisted" in error_message:
-                user_id = self._extract_user_id_fn(refresh_token_value)
-                self._logger.warning(
-                    "SECURITY: Blacklisted token reuse attempt (hybrid auth) | "
-                    f"user_id={user_id} | cid={correlation_id} | user_agent={user_agent}",
-                    extra=log_context,
-                )
-                return 401, self._build_error_response_fn(
-                    "Token has been revoked. Please login again.",
-                    debug_detail=(
-                        "This refresh token has already been used and is no longer valid."
-                    ),
-                )
-            return 400, {"error": f"Invalid or expired refresh token: {exc!s}"}
+            return 200, body
         except Exception as exc:
             self._logger.error(
                 "Unexpected error during hybrid token refresh | error_type=%s",
                 type(exc).__name__,
                 extra={"error_type": type(exc).__name__},
             )
-            return 400, {"error": "An error occurred during token refresh. Please try again."}
+            raise ServiceUnavailableError(
+                "Couldn't renew your session. Try again shortly."
+            ) from None
+
+    def _refuse_revoked_refresh(
+        self, request: HttpRequest, refresh_token_value: str
+    ) -> tuple[int, dict[str, object]]:
+        user_id = self._extract_user_id_fn(refresh_token_value)
+        correlation_id = get_correlation_id(request) or "unknown"
+        _, user_agent = self._client_info_getter(request)
+        self._logger.warning(
+            "SECURITY: Blacklisted token reuse attempt (hybrid auth) | "
+            f"user_id={user_id} | cid={correlation_id} | user_agent={user_agent}",
+            extra={"correlation_id": correlation_id},
+        )
+        return 401, self._build_error_response_fn(
+            "Token has been revoked. Please login again.",
+            debug_detail="This refresh token has already been used and is no longer valid.",
+        )
 
     def logout(
         self, request: HttpRequest, response: HttpResponse

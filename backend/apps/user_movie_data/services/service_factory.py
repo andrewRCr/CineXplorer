@@ -1,4 +1,4 @@
-"""Production factories for user-movie services."""
+"""production factories for user-movie services"""
 
 from apps.user_movie_data.services.movie_enrichment_service import MovieEnrichmentService
 from apps.user_movie_data.services.user_movie_data_service import UserMovieDataService

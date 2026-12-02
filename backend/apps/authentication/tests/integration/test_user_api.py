@@ -1,10 +1,10 @@
-"""Tests for the user API.
+"""tests for the user API.
 
-Rate Limiting Tests:
-    By default, all tests bypass throttling using DummyCache (configured in conftest.py).
-    This enables fast test execution while still testing business logic.
+rate limiting tests:
+    by default, all tests bypass throttling using DummyCache (configured in conftest.py).
+    this enables fast test execution while still testing business logic.
 
-    To test rate limiting behavior, use @pytest.mark.enable_throttling decorator:
+    to test rate limiting behavior, use @pytest.mark.enable_throttling decorator:
 
 Example:
         @pytest.mark.enable_throttling
@@ -17,11 +17,11 @@ Example:
             response = client.post('/api/token/', data)
             assert response.status_code == 429
 
-    Available fixtures:
-        - clear_throttle_cache: Clears cache before/after test (use with enable_throttling)
-        - enable_throttling_for_test: Auto-applied to tests with enable_throttling marker
+    available fixtures:
+        - clear_throttle_cache: clears cache before/after test (use with enable_throttling)
+        - enable_throttling_for_test: auto-applied to tests with enable_throttling marker
 
-    See conftest.py for full fixture documentation.
+    see conftest.py for full fixture documentation.
 """
 
 from __future__ import annotations
@@ -50,15 +50,15 @@ ME_URL: str = "/api/profile/"
 
 
 # =========================
-# Fixtures
+# fixtures
 # =========================
 
 
 @pytest.fixture
 def authenticated_user(api_client: Client) -> tuple[Client, User]:
-    """Create a user and authenticate them, returning (client, user).
+    """create a user and authenticate them, returning (client, user).
 
-    The client has JWT cookies set and is ready for authenticated requests.
+    the client has JWT cookies set and is ready for authenticated requests.
     """
     from apps.core.tests.test_helpers import authenticate_client
 
@@ -70,7 +70,7 @@ def authenticated_user(api_client: Client) -> tuple[Client, User]:
         last_name="User",
     )  # create_user() creates verified email by default
 
-    # Authenticate client (handles hybrid auth pattern automatically)
+    # authenticate client (handles hybrid auth pattern automatically)
     authenticate_client(api_client, "privateUser", "testpass123")
 
     return api_client, user
@@ -78,9 +78,9 @@ def authenticated_user(api_client: Client) -> tuple[Client, User]:
 
 @pytest.fixture
 def registered_user(api_client: Client) -> tuple[Client, dict[str, str]]:
-    """Register a new user via the API and return (client, user_data).
+    """register a new user via the API and return (client, user_data).
 
-    Marks the email as verified to allow login. Supports --reuse-db flag.
+    marks the email as verified to allow login. supports --reuse-db flag.
     """
     user_data = {
         "username": "testuser",
@@ -91,15 +91,15 @@ def registered_user(api_client: Client) -> tuple[Client, dict[str, str]]:
     }
     json_post(api_client, CREATE_USER_URL, cast(dict[str, object], user_data))
 
-    # Mark email as verified for the test user to allow login
-    # Use get_or_create + update to support --keepdb flag (reusing test database)
+    # mark email as verified for the test user to allow login.
+    # use get_or_create + update to support --keepdb flag (reusing test database).
     user = get_user_model().objects.get(email=user_data["email"])
     email_address, created = EmailAddress.objects.get_or_create(
         user=user,
         email=user.email,  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]  # _UserModel has email attribute
         defaults={"verified": True, "primary": True},
     )
-    # If EmailAddress already existed (from previous test run), ensure it's verified
+    # if EmailAddress already existed (from previous test run), ensure it's verified
     if not created and not email_address.verified:
         email_address.verified = True
         email_address.save()
@@ -108,13 +108,13 @@ def registered_user(api_client: Client) -> tuple[Client, dict[str, str]]:
 
 
 # =========================
-# Public User API Tests
+# public user API tests
 # =========================
 
 
 @pytest.mark.django_db
 def test_create_user_success(api_client: Client) -> None:
-    """Tests creating a user; case: successful."""
+    """tests creating a user; case: successful"""
     payload = create_register_payload()
     res = json_post(api_client, CREATE_USER_URL, cast(dict[str, object], payload))
 
@@ -127,7 +127,7 @@ def test_create_user_success(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_user_with_username_exists_error(api_client: Client) -> None:
-    """Tests that an error is returned if user with same username already exists."""
+    """tests that an error is returned if user with same username already exists"""
     control_payload = create_register_payload()
     test_payload = create_register_payload(email="differentEmail@example.com")
 
@@ -141,7 +141,7 @@ def test_user_with_username_exists_error(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_user_with_same_email_exists_error(api_client: Client) -> None:
-    """Tests that an error is returned if user with same email already exists."""
+    """tests that an error is returned if user with same email already exists"""
     control_payload = create_register_payload()
     test_payload = create_register_payload(username="differentUsername")
 
@@ -155,7 +155,7 @@ def test_user_with_same_email_exists_error(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_user_with_same_email_in_another_case_exists_error(api_client: Client) -> None:
-    """An email that differs from an existing account's only in case is already taken."""
+    """an email that differs from an existing account's only in case is already taken"""
     create_user(**create_register_payload(email="Taken@Example.com"))
     test_payload = create_register_payload(username="differentUsername", email="taken@EXAMPLE.com")
     res = json_post(api_client, CREATE_USER_URL, cast(dict[str, object], test_payload))
@@ -167,7 +167,7 @@ def test_user_with_same_email_in_another_case_exists_error(api_client: Client) -
 
 @pytest.mark.django_db
 def test_registration_stores_email_in_lowercase(api_client: Client) -> None:
-    """Registration stores the address in lowercase on the user and on its email record."""
+    """registration stores the address in lowercase on the user and on its email record"""
     payload = create_register_payload(email="Mixed.Case@Example.COM")
     res = json_post(api_client, CREATE_USER_URL, cast(dict[str, object], payload))
 
@@ -180,8 +180,8 @@ def test_registration_stores_email_in_lowercase(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_password_too_short_error(api_client: Client) -> None:
-    """Tests an error is returned if password < PASSWORD_MIN_LENGTH."""
-    # Use password shorter than minimum (currently 8 characters)
+    """tests an error is returned if password < PASSWORD_MIN_LENGTH"""
+    # use password shorter than minimum (currently 8 characters)
     short_password = "x" * (PASSWORD_MIN_LENGTH - 1)
     payload = create_register_payload(password=short_password)
     res = json_post(api_client, CREATE_USER_URL, cast(dict[str, object], payload))
@@ -193,7 +193,7 @@ def test_password_too_short_error(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_create_token_for_user_via_username(api_client: Client) -> None:
-    """Tests generating a token via username/pw for user authentication."""
+    """tests generating a token via username/pw for user authentication"""
     user_details = create_register_payload()
     create_user(**user_details)
 
@@ -204,7 +204,7 @@ def test_create_token_for_user_via_username(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_create_token_for_user_via_email(api_client: Client) -> None:
-    """Tests generating a token via email/pw for user authentication."""
+    """tests generating a token via email/pw for user authentication"""
     user_details = create_register_payload()
     create_user(**user_details)
 
@@ -215,7 +215,7 @@ def test_create_token_for_user_via_email(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_sign_in_by_email_ignores_case(api_client: Client) -> None:
-    """A user who registered with capitals in the address signs in with it typed in any case."""
+    """a user who registered with capitals in the address signs in with it typed in any case"""
     payload = create_register_payload(email="Mixed.Case@Example.com")
     res = json_post(api_client, CREATE_USER_URL, cast(dict[str, object], payload))
     assert res.status_code == HTTPStatus.CREATED
@@ -229,7 +229,7 @@ def test_sign_in_by_email_ignores_case(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_create_token_bad_password(api_client: Client) -> None:
-    """Tests that an error is returned if user password is invalid."""
+    """tests that an error is returned if user password is invalid"""
     user_details = create_register_payload(password="goodPassword")
     create_user(**user_details)
 
@@ -240,7 +240,7 @@ def test_create_token_bad_password(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_create_token_blank_username(api_client: Client) -> None:
-    """Tests that an error is returned if username is blank and no email provided."""
+    """tests that an error is returned if username is blank and no email provided"""
     auth_payload = {"login": "", "password": "testPassword"}
     res = json_post(api_client, TOKEN_URL, cast(dict[str, object], auth_payload))
     assert res.status_code == HTTPStatus.BAD_REQUEST
@@ -248,7 +248,7 @@ def test_create_token_blank_username(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_create_token_blank_email(api_client: Client) -> None:
-    """Tests that an error is returned if email is blank and no username provided."""
+    """tests that an error is returned if email is blank and no username provided"""
     auth_payload = {"login": "", "password": "testPassword"}
     res = json_post(api_client, TOKEN_URL, cast(dict[str, object], auth_payload))
     assert res.status_code == HTTPStatus.BAD_REQUEST
@@ -256,7 +256,7 @@ def test_create_token_blank_email(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_create_token_blank_password(api_client: Client) -> None:
-    """Tests that posting a blank password returns an error."""
+    """tests that posting a blank password returns an error"""
     auth_payload = {"login": "testUser", "password": ""}
     res = json_post(api_client, TOKEN_URL, cast(dict[str, object], auth_payload))
     assert res.status_code == HTTPStatus.BAD_REQUEST
@@ -264,21 +264,21 @@ def test_create_token_blank_password(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_retrieve_profile_unauthorized(api_client: Client) -> None:
-    """Tests that authentication is required to manage a user profile."""
+    """tests that authentication is required to manage a user profile"""
     res: HttpResponse = api_client.get(ME_URL)
     assert res.status_code == HTTPStatus.UNAUTHORIZED
 
 
 # =========================
-# Private User API Tests
+# private user API tests
 # =========================
 
 
 @pytest.mark.django_db
 def test_retrieve_profile_success(authenticated_user: tuple[Client, User]) -> None:
-    """Authenticated user can retrieve their profile (GET is not CSRF-protected).
+    """authenticated user can retrieve their profile (GET is not CSRF-protected).
 
-    Expect 200 OK.
+    expect 200 OK.
     """
     client, user = authenticated_user
 
@@ -295,7 +295,7 @@ def test_retrieve_profile_success(authenticated_user: tuple[Client, User]) -> No
 def test_profile_cannot_be_changed_through_the_api(
     authenticated_user: tuple[Client, User],
 ) -> None:
-    """The profile is read-only: a valid PATCH changes neither password, email nor name."""
+    """the profile is read-only: a valid PATCH changes neither password, email nor name"""
     client, user = authenticated_user
     payload = {
         "password": "takenOver123",
@@ -319,22 +319,22 @@ def test_profile_cannot_be_changed_through_the_api(
 
 @pytest.mark.django_db
 def test_unauthenticated_profile_access(api_client: Client) -> None:
-    """Unauthenticated GET to profile endpoint.
+    """unauthenticated GET to profile endpoint.
 
-    Expect 401 Unauthorized.
+    expect 401 Unauthorized.
     """
     res = api_client.get(ME_URL)
     assert res.status_code == HTTPStatus.UNAUTHORIZED
 
 
 # =========================
-# Integration tests (Django Client)
+# integration tests (Django Client)
 # =========================
 
 
 @pytest.mark.django_db
 def test_token_obtain_sets_jwt_cookies(registered_user: tuple[Client, dict[str, str]]) -> None:
-    """Sign-in exposes only access credentials and renewal uses the refresh cookie."""
+    """sign-in exposes only access credentials and renewal uses the refresh cookie"""
     client, _user_data = registered_user
     response = json_post(client, TOKEN_URL, {"login": "testuser", "password": "testpass123"})
     assert response.status_code == HTTPStatus.OK
@@ -366,14 +366,14 @@ def test_token_obtain_sets_jwt_cookies(registered_user: tuple[Client, dict[str, 
 
 @pytest.mark.django_db
 def test_logout_clears_jwt_cookies(registered_user: tuple[Client, dict[str, str]]) -> None:
-    """Logout clears JWT cookies."""
+    """logout clears JWT cookies"""
     client, _user_data = registered_user
 
-    # Login first
+    # login first
     login_data = {"login": "testuser", "password": "testpass123"}
     json_post(client, TOKEN_URL, cast(dict[str, object], login_data))
 
-    # Logout
+    # logout
     logout_url = "/api/logout/"
     response = client.post(logout_url, content_type="application/json")
     assert response.status_code == 200
@@ -387,37 +387,37 @@ def test_logout_clears_jwt_cookies(registered_user: tuple[Client, dict[str, str]
 
 @pytest.mark.django_db
 def test_refresh_token_cookie_updated(registered_user: tuple[Client, dict[str, str]]) -> None:
-    """Refresh endpoint updates the refresh token cookie."""
+    """refresh endpoint updates the refresh token cookie"""
     client, _user_data = registered_user
 
-    # Login first
+    # login first
     login_data = {"login": "testuser", "password": "testpass123"}
     json_post(client, TOKEN_URL, cast(dict[str, object], login_data))
 
-    # Get current refresh token
+    # get current refresh token
     old_refresh_cookie = client.cookies.get("refresh_token")
     old_refresh = old_refresh_cookie.value if old_refresh_cookie else None
     refresh_url = "/api/auth/refresh"
 
-    # Refresh requests carry Django's csrftoken cookie and X-CSRFToken header.
+    # refresh requests carry Django's csrftoken cookie and X-CSRFToken header
     csrf_token = "test_csrf_token"
     client.cookies["csrftoken"] = csrf_token  # Django's default CSRF_COOKIE_NAME
     response = client.post(
         refresh_url,
         {},
         content_type="application/json",
-        HTTP_X_CSRFTOKEN=csrf_token,  # Set matching header
+        HTTP_X_CSRFTOKEN=csrf_token,  # set matching header
     )
     assert response.status_code == 200
     new_refresh_cookie = response.cookies.get("refresh_token")
     new_refresh = new_refresh_cookie.value if new_refresh_cookie else None
-    # Assert the refresh token cookie value changed
+    # assert the refresh token cookie value changed
     assert old_refresh != new_refresh
 
 
 @pytest.mark.django_db
 def test_csrf_token_endpoint_sets_cookie(api_client: Client) -> None:
-    """CSRF token endpoint sets csrftoken cookie and returns token in body."""
+    """CSRF token endpoint sets csrftoken cookie and returns token in body"""
     from django.conf import settings
     from django.test import Client
 
@@ -426,17 +426,17 @@ def test_csrf_token_endpoint_sets_cookie(api_client: Client) -> None:
     response = client.get(csrf_url)
     assert response.status_code == 200
 
-    # Check that Django's CSRF cookie is set (configurable via CSRF_COOKIE_NAME)
+    # check that Django's CSRF cookie is set (configurable via CSRF_COOKIE_NAME)
     csrf_cookie_name = settings.CSRF_COOKIE_NAME
     assert csrf_cookie_name in response.cookies, (
         f"Expected cookie '{csrf_cookie_name}' not found. "
         f"Available cookies: {list(response.cookies.keys())}"
     )
 
-    # Verify token is also returned in response body
+    # verify token is also returned in response body
     body = response.content.decode(response.charset or "utf-8")
     token_in_body = json.loads(body)["csrf_token"]
-    # Django masks the response token; prove it validates against the cookie.
+    # Django masks the response token; prove it validates against the cookie
     logout_response = client.post(
         "/api/logout/", content_type="application/json", HTTP_X_CSRFTOKEN=token_in_body
     )
@@ -444,23 +444,23 @@ def test_csrf_token_endpoint_sets_cookie(api_client: Client) -> None:
 
 
 # =========================
-# Throttling smoke tests
+# throttling smoke tests
 # =========================
 
 
 @pytest.mark.django_db
 def test_throttling_bypassed_by_default(api_client: Client) -> None:
-    """Verify throttling is bypassed by default in tests.
+    """verify throttling is bypassed by default in tests.
 
-    Without @pytest.mark.enable_throttling, rapid requests should all succeed
-    regardless of configured rate limits. This enables fast test execution.
+    without @pytest.mark.enable_throttling, rapid requests should all succeed
+    regardless of configured rate limits. this enables fast test execution.
     """
     user_data = {
         "username": "throttletest",
         "email": "throttle@example.com",
         "password": "testpass123",
     }
-    # Create user with verified email
+    # create user with verified email
     create_user(
         username=user_data["username"],
         email=user_data["email"],
@@ -469,8 +469,8 @@ def test_throttling_bypassed_by_default(api_client: Client) -> None:
 
     login_data = {"login": user_data["username"], "password": user_data["password"]}
 
-    # Make 10 rapid login attempts (exceeds 5/minute limit)
-    # All should succeed because throttling is bypassed
+    # make 10 rapid login attempts (exceeds 5/minute limit).
+    # all should succeed because throttling is bypassed.
     for i in range(10):
         response = json_post(api_client, TOKEN_URL, cast(dict[str, object], login_data))
         assert response.status_code == HTTPStatus.OK, (
@@ -481,35 +481,35 @@ def test_throttling_bypassed_by_default(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_throttling_infrastructure_ready() -> None:
-    """Verify throttling infrastructure is properly configured.
+    """verify throttling infrastructure is properly configured.
 
-    This test documents that:
+    this test documents that:
     1. TestAwareAnonThrottle classes are imported correctly
-    2. Throttle parameters are properly configured on endpoints
+    2. throttle parameters are properly configured on endpoints
     3. settings.TESTING flag controls throttling behavior
 
-    Note: Comprehensive rate limiting tests with actual throttling behavior
+    Note: comprehensive rate limiting tests with actual throttling behavior
     are in test_rate_limiting.py using pytest.mark.enable_throttling decorator
     and LocMemCache for realistic throttle testing.
 
-    This smoke test just confirms the infrastructure is in place and won't
+    this smoke test just confirms the infrastructure is in place and won't
     cause import errors or configuration issues.
     """
-    # Import throttle classes to verify they're properly defined
+    # import throttle classes to verify they're properly defined
     from django.conf import settings
 
     from apps.authentication.throttles import TestAwareAnonThrottle, TestAwareUserThrottle
 
-    # Verify TESTING flag exists and is True in test environment
+    # verify TESTING flag exists and is True in test environment
     assert getattr(settings, "TESTING", False), (
         "settings.TESTING should be True in test environment"
     )
 
-    # Verify throttle classes can be instantiated
+    # verify throttle classes can be instantiated
     anon_throttle = TestAwareAnonThrottle("5/m")
     user_throttle = TestAwareUserThrottle("10/m")
 
-    # Verify throttle classes have allow_request method
+    # verify throttle classes have allow_request method
     assert hasattr(anon_throttle, "allow_request"), (
         "TestAwareAnonThrottle should have allow_request method"
     )

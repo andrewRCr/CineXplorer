@@ -1,4 +1,4 @@
-"""The stored card mapping validates TMDB details and preserves unknown values."""
+"""the stored card mapping validates TMDB details and preserves unknown values"""
 
 from datetime import date
 

@@ -1,43 +1,43 @@
 """Django logging configuration for CineXplorer.
 
-This module provides logging configuration that supports:
-- Environment-based log levels (DJANGO_LOG_LEVEL)
-- Multiple optimized formatters for different use cases:
-  * console: Clean terminal output for development
-  * development: Human-readable with timestamps
-  * detailed: Verbose debugging information
-  * production: Structured JSON for parsing/monitoring
-  * error: Enhanced context for error tracking
-- File rotation to manage disk usage
-- Separate log files for apps, Django, requests, and errors
-- Console + file dual logging for development workflow
-- Stdout-only logging in staging and production, defaulting to INFO
+this module provides logging configuration that supports:
+- environment-based log levels (DJANGO_LOG_LEVEL)
+- multiple optimized formatters for different use cases:
+  * console: clean terminal output for development
+  * development: human-readable with timestamps
+  * detailed: verbose debugging information
+  * production: structured JSON for parsing/monitoring
+  * error: enhanced context for error tracking
+- file rotation to manage disk usage
+- separate log files for apps, Django, requests, and errors
+- console + file dual logging for development workflow
+- stdout-only logging in staging and production, defaulting to INFO
 
-Environment Variables:
-    DJANGO_LOG_LEVEL: Set file logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
-                     Controls verbosity of log files
-                     Example: DJANGO_LOG_LEVEL=DEBUG
+environment variables:
+    DJANGO_LOG_LEVEL: set file logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+                     controls verbosity of log files
+                     example: DJANGO_LOG_LEVEL=DEBUG
 
-    DJANGO_CONSOLE_LOG_LEVEL: Set console logging level (separate from file level)
-                             Controls verbosity of console output during development
-                             Defaults to INFO when deployed or in debug mode; WARNING otherwise
-                             Example: DJANGO_CONSOLE_LOG_LEVEL=WARNING
+    DJANGO_CONSOLE_LOG_LEVEL: set console logging level (separate from file level)
+                             controls verbosity of console output during development
+                             defaults to INFO when deployed or in debug mode; WARNING otherwise
+                             example: DJANGO_CONSOLE_LOG_LEVEL=WARNING
 
     DEBUG: Django debug mode (True/False)
-          When True: defaults to DEBUG file level, INFO console level
-          When False in development: INFO file level, WARNING console level
+          when True: defaults to DEBUG file level, INFO console level
+          when False in development: INFO file level, WARNING console level
 
-Usage Examples:
-    # Clean console with detailed files
+usage examples:
+    # clean console with detailed files
     DEBUG=True docker-compose up  # INFO console, DEBUG files
 
-    # Very quiet console, normal file logging
+    # very quiet console, normal file logging
     DEBUG=True DJANGO_CONSOLE_LOG_LEVEL=WARNING docker-compose up
 
-    # Debug everything (noisy console)
+    # debug everything (noisy console)
     DEBUG=True DJANGO_CONSOLE_LOG_LEVEL=DEBUG docker-compose up
 
-    # Production-like logging
+    # production-like logging
     DEBUG=False DJANGO_LOG_LEVEL=INFO docker-compose up
 """
 
@@ -52,68 +52,68 @@ from pythonjsonlogger.core import RESERVED_ATTRS
 
 
 class HealthCheckFilter(logging.Filter):
-    """Custom filter to suppress health check requests from console output.
+    """custom filter to suppress health check requests from console output.
 
-    This filter detects health check requests and prevents them from
+    this filter detects health check requests and prevents them from
     cluttering the console during development while preserving them
     in log files for debugging purposes.
 
-    However, unhealthy health checks (4xx/5xx status codes) are allowed
+    however, unhealthy health checks (4xx/5xx status codes) are allowed
     through as they indicate real problems that should be visible.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        # Check if this is a health check related message
+        # check if this is a health check related message
         message = getattr(record, "getMessage", lambda: str(record.msg))()
 
-        # Common health check patterns to detect
+        # common health check patterns to detect
         health_check_patterns = [
             "/api/health-check/",
             "health-check",
             "GET /api/health-check",
             '"GET /api/health-check/',  # Werkzeug format
-            "api/health-check",  # Our new format patterns
+            "api/health-check",  # our new format patterns
         ]
 
-        # Check if this message is about a health check
+        # check if this message is about a health check
         is_health_check = any(pattern in message for pattern in health_check_patterns)
 
         if not is_health_check:
-            return True  # Not a health check, allow it through
+            return True  # not a health check, allow it through
 
-        # This is a health check - only allow it if it indicates an error
-        # Look for error status codes (4xx, 5xx) or error indicators
+        # this is a health check - only allow it if it indicates an error.
+        # look for error status codes (4xx, 5xx) or error indicators.
         error_indicators = [
-            "❌",  # Our error emoji
-            "⚠️",  # Our warning emoji
-            " 4",  # Status codes 4xx
-            " 5",  # Status codes 5xx
+            "❌",  # our error emoji
+            "⚠️",  # our warning emoji
+            " 4",  # status codes 4xx
+            " 5",  # status codes 5xx
             "ERROR",
             "EXCEPTION",
             "CRITICAL",
             "WARNING",
         ]
 
-        # Allow through if this health check message indicates an error
-        # Return True if error indicators found, False otherwise (suppress healthy checks)
+        # allow through if this health check message indicates an error.
+        # return True if error indicators found, False otherwise (suppress healthy checks).
         return any(indicator in message for indicator in error_indicators)
 
 
-# A query runs to the last HTTP version, since Werkzeug decodes non-ASCII spaces in it.
+# a query runs to the last HTTP version, since Werkzeug decodes non-ASCII spaces in it
 _REQUEST_QUERY = re.compile(r"\?.*(?= HTTP/[\d.]+)|\?.*", re.DOTALL)
-# runserver_plus formats the line itself, so its records carry no arguments. Only a quoted request
+# runserver_plus formats the line itself, so its records carry no arguments. only a quoted request
 # line is cut there: Werkzeug also logs error tracebacks as finished messages.
-# Colour codes can sit between the version and its closing quote.
+# colour codes can sit between the version and its closing quote.
 _FORMATTED_REQUEST_QUERY = re.compile(
     r'("[^\s"]+ [^"?]*)\?.*(?= HTTP/[\d.]+(?:\x1b\[[\d;]*m)*")', re.DOTALL
 )
 
 
 class AccessQueryFilter(logging.Filter):
-    """Cut the query from the request line in the development server's access records.
+    """cut the query from the request line in the development server's access records.
 
-    Queries can hold search text, sign-in keys and callback codes. The request log already
-    redacts them. It sits on the logger rather than a handler, so a handler added later, such as
+    queries can hold search text, sign-in keys and callback codes. the request log already
+    redacts them. it sits on the logger rather than a handler, so a handler added later, such as
     the one runserver_plus adds, gets the cut record too.
     """
 
@@ -127,13 +127,13 @@ class AccessQueryFilter(logging.Filter):
         return True
 
 
-# Valid log levels for environment variable validation
+# valid log levels for environment variable validation
 VALID_LOG_LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
-# Type-safe log rotation configuration
+# type-safe log rotation configuration
 class LogRotationConfig(TypedDict):
-    """Type definition for log rotation configuration."""
+    """type definition for log rotation configuration"""
 
     max_bytes: int
     backup_count_default: int
@@ -141,22 +141,22 @@ class LogRotationConfig(TypedDict):
     encoding: str
 
 
-# Log rotation configuration with precise types
+# log rotation configuration with precise types
 LOG_ROTATION_CONFIG: LogRotationConfig = {
     "max_bytes": 10 * 1024 * 1024,  # 10MB per file
-    "backup_count_default": 5,  # Keep 5 backup files for most logs
-    "backup_count_errors": 10,  # Keep 10 backup files for errors (more important)
+    "backup_count_default": 5,  # keep 5 backup files for most logs
+    "backup_count_errors": 10,  # keep 10 backup files for errors (more important)
     "encoding": "utf8",  # UTF-8 encoding for all log files
 }
 
-# Database query performance thresholds (in seconds)
+# database query performance thresholds (in seconds)
 DB_QUERY_PERFORMANCE = {
     "slow_query_threshold": 0.1,  # 100ms - log queries slower than this
     "warning_threshold": 0.5,  # 500ms - warn about very slow queries
     "critical_threshold": 2.0,  # 2s - critical slow queries
 }
 
-# Estimated storage usage per log type (for documentation)
+# estimated storage usage per log type (for documentation)
 LOG_STORAGE_ESTIMATES = {
     "cinexplorer.log": "~55MB (5 backups x 10MB + current)",
     "django.log": "~55MB (5 backups x 10MB + current)",
@@ -168,18 +168,18 @@ LOG_STORAGE_ESTIMATES = {
 
 
 def validate_log_level(level: str | None) -> str:
-    """Validate and normalize log level from environment variable.
+    """validate and normalize log level from environment variable
 
     Args:
-        level (str): Log level string to validate
+        level (str): log level string to validate
 
     Returns:
-        str: Valid log level or default 'INFO'
+        str: valid log level or default 'INFO'
     """
     if level and level.upper() in VALID_LOG_LEVELS:
         return level.upper()
 
-    # Log invalid level (but use print since logging isn't configured yet)
+    # log invalid level (but use print since logging isn't configured yet)
     if level:
         levels_str = ", ".join(VALID_LOG_LEVELS)
         print(
@@ -199,7 +199,7 @@ def _get_handlers_config(
     is_testing: bool,
     log_dir: str,
 ) -> dict[str, dict[str, object]]:
-    """Get handlers configuration, excluding file handlers in CI or minimal in testing."""
+    """get handlers configuration, excluding file handlers in CI or minimal in testing"""
     handlers: dict[str, dict[str, object]] = {
         "console": {
             "class": "logging.StreamHandler",
@@ -210,12 +210,12 @@ def _get_handlers_config(
         },
     }
 
-    # Add null handler for testing environment (complete suppression)
+    # add null handler for testing environment (complete suppression)
     if is_testing:
         handlers["null"] = {
             "class": "logging.NullHandler",
         }
-    # Only add file handlers if not in CI or testing environment
+    # only add file handlers if not in CI or testing environment
     if not disable_files and not is_testing:
         handlers.update(
             {
@@ -277,9 +277,9 @@ def _get_loggers_config(
     disable_files: bool,
     is_testing: bool,
 ) -> dict[str, dict[str, object]]:
-    """Get loggers configuration, with console-only/minimal handlers based on environment."""
+    """get loggers configuration, with console-only/minimal handlers based on environment"""
     loggers: dict[str, dict[str, object]] = {
-        # Root logger - catches everything not specifically configured
+        # root logger - catches everything not specifically configured
         "": {
             "handlers": ["console"],
             "level": console_log_level,
@@ -341,7 +341,7 @@ def _get_loggers_config(
             "level": "INFO",
             "propagate": False,
         },
-        # Request/response logging
+        # request/response logging
         "cinexplorer.requests": {
             "handlers": (
                 ["null"]
@@ -359,16 +359,16 @@ def _get_loggers_config(
             "handlers": (
                 ["console"] + (["file_app"] if not disable_files and not is_testing else [])
             ),
-            # Enable DEBUG in development for detailed TMDB diagnostics
+            # enable DEBUG in development for detailed TMDB diagnostics
             "level": "DEBUG" if debug_mode else "INFO",
             "propagate": False,
         },
-        # Movie service logging (including rating filter debugging)
+        # movie service logging (including rating filter debugging)
         "cinexplorer.movie": {
             "handlers": (
                 ["console"] + (["file_app"] if not disable_files and not is_testing else [])
             ),
-            # Enable DEBUG in development for detailed service diagnostics
+            # enable DEBUG in development for detailed service diagnostics
             "level": "DEBUG" if debug_mode else "INFO",
             "propagate": False,
         },
@@ -383,7 +383,7 @@ def _get_loggers_config(
         },
     }
 
-    # Add suppressed loggers only if not in CI or testing
+    # add suppressed loggers only if not in CI or testing
     # (to avoid referencing non-existent file handlers)
     if not disable_files and not is_testing:
         loggers.update(
@@ -422,28 +422,28 @@ def _get_loggers_config(
 def get_logging_config(
     log_dir: str | None = None, *, environment: str = "development"
 ) -> dict[str, object]:
-    """Return Django logging configuration dictionary.
+    """return Django logging configuration dictionary
 
     Args:
-        log_dir (str, optional): Directory for log files. If None, uses default.
-        environment: Validated deployment environment from settings.
+        log_dir (str, optional): directory for log files. if None, uses default.
+        environment: validated deployment environment from settings
 
-    Environment Variables:
-    - DJANGO_LOG_LEVEL: Override default log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+    environment variables:
+    - DJANGO_LOG_LEVEL: override default log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
     - DEBUG: Django debug mode affects some logging behavior
-    - CI: If 'true', disables file logging to avoid permission issues
+    - CI: if 'true', disables file logging to avoid permission issues
 
-    Default Behavior:
-    - DEBUG=True: Uses DEBUG level logging with detailed console output
-    - DEBUG=False: Uses INFO level logging with production formatting
+    default behavior:
+    - DEBUG=True: uses DEBUG level logging with detailed console output
+    - DEBUG=False: uses INFO level logging with production formatting
     - DJANGO_LOG_LEVEL always takes precedence if set
-    - CI=True, staging and production: Only console logging, no file handlers
-    - Staging and production: Console defaults to INFO
+    - CI=True, staging and production: only console logging, no file handlers
+    - staging and production: console defaults to INFO
     """
-    # Get environment variables with multiple environment detection methods
+    # get environment variables with multiple environment detection methods
     debug_mode = os.getenv("DEBUG", "False").lower() == "true"
 
-    # Check if we're in testing environment (takes precedence over CI)
+    # check if we're in testing environment (takes precedence over CI)
     is_testing = (
         "test" in sys.argv
         or os.getenv("TESTING", "False").lower() == "true"
@@ -451,7 +451,7 @@ def get_logging_config(
         or "unittest" in sys.modules
     )
 
-    # Multiple ways to detect CI environment
+    # multiple ways to detect CI environment
     is_ci = (
         os.getenv("CI", "False").lower() == "true"
         or os.getenv("GITHUB_ACTIONS", "False").lower() == "true"
@@ -461,8 +461,8 @@ def get_logging_config(
 
     disable_files = is_ci or environment in ("staging", "production")
 
-    # Debug output for CI/testing detection (only when relevant to avoid noise in dev)
-    # Use stderr to avoid corrupting stdout-based outputs (e.g., OpenAPI schema export)
+    # debug output for CI/testing detection (only when relevant to avoid noise in dev)
+    # use stderr to avoid corrupting stdout-based outputs (e.g., OpenAPI schema export)
     if is_testing:
         print(
             "Testing environment detected. Using minimal logging for clean test output.",
@@ -477,19 +477,19 @@ def get_logging_config(
     raw_log_level = os.getenv("DJANGO_LOG_LEVEL", default_level)
     log_level = validate_log_level(raw_log_level)
 
-    # Console log level - more conservative for development usability
-    # Can be overridden with DJANGO_CONSOLE_LOG_LEVEL for specific console control
+    # console log level - more conservative for development usability
+    # can be overridden with DJANGO_CONSOLE_LOG_LEVEL for specific console control
     console_default = (
         "INFO" if debug_mode or environment in ("staging", "production") else "WARNING"
     )
     raw_console_level = os.getenv("DJANGO_CONSOLE_LOG_LEVEL", console_default)
     console_log_level = validate_log_level(raw_console_level)
 
-    # Base directory for log files (not used in CI or testing)
+    # base directory for log files (not used in CI or testing)
     if log_dir is None:
         log_dir = "/backend/logs"
 
-    # Ensure log directory exists before creating handlers (unless in CI/testing)
+    # ensure log directory exists before creating handlers (unless in CI/testing)
     if not disable_files and not is_testing:
         os.makedirs(log_dir, mode=0o755, exist_ok=True)
 
@@ -497,16 +497,16 @@ def get_logging_config(
         "version": 1,
         "disable_existing_loggers": False,
         "formatters": {
-            # Development formatter - human-readable, colorful output for terminal
+            # development formatter - human-readable, colorful output for terminal
             "development": {
                 "format": "[{asctime}] {levelname:8s} {name}: {message}",
                 "style": "{",
-                "datefmt": "%H:%M:%S",  # Shorter time format for development
+                "datefmt": "%H:%M:%S",  # shorter time format for development
             },
-            # Production formatter - structured JSON for parsing and monitoring
+            # production formatter - structured JSON for parsing and monitoring
             "production": {
                 "()": "pythonjsonlogger.json.JsonFormatter",
-                # Django attaches an HttpRequest whose repr includes raw query values.
+                # Django attaches an HttpRequest whose repr includes raw query values
                 "reserved_attrs": [*RESERVED_ATTRS, "request"],
                 "fmt": ["asctime", "levelname", "name", "message", "module", "funcName", "lineno"],
                 "rename_fields": {
@@ -518,7 +518,7 @@ def get_logging_config(
                 },
                 "datefmt": "%Y-%m-%d %H:%M:%S",
             },
-            # Detailed formatter - verbose output for debugging
+            # detailed formatter - verbose output for debugging
             "detailed": {
                 "format": (
                     "[{asctime}] {levelname:8s} {name} | "
@@ -527,12 +527,12 @@ def get_logging_config(
                 "style": "{",
                 "datefmt": "%Y-%m-%d %H:%M:%S",
             },
-            # Console formatter - clean output optimized for terminal reading
+            # console formatter - clean output optimized for terminal reading
             "console": {
                 "format": "{levelname:8s} | {name:20s} | {message}",
                 "style": "{",
             },
-            # Error formatter - includes extra context for errors
+            # error formatter - includes extra context for errors
             "error": {
                 "format": (
                     "[{asctime}] {levelname:8s} {name} | "
@@ -541,11 +541,11 @@ def get_logging_config(
                 "style": "{",
                 "datefmt": "%Y-%m-%d %H:%M:%S",
             },
-            # Database formatter - optimized for SQL query logging
+            # database formatter - optimized for SQL query logging
             "database": {
                 "format": "[{asctime}] DB-{levelname:5s} | {message}",
                 "style": "{",
-                "datefmt": "%H:%M:%S",  # Simple time format for database logs
+                "datefmt": "%H:%M:%S",  # simple time format for database logs
             },
         },
         "filters": {
@@ -565,20 +565,20 @@ def get_logging_config(
     }
 
 
-# Create logger instances for easy import
+# create logger instances for easy import
 def get_logger(name: str = "cinexplorer") -> logging.Logger:
-    """Get a logger instance for the specified name.
+    """get a logger instance for the specified name
 
     Args:
-        name (str): Logger name, defaults to 'cinexplorer'
+        name (str): logger name, defaults to 'cinexplorer'
 
     Returns:
-        logging.Logger: Configured logger instance
+        logging.Logger: configured logger instance
     """
     return logging.getLogger(name)
 
 
-# Convenience loggers for common use cases
+# convenience loggers for common use cases
 app_logger = get_logger("cinexplorer")
 request_logger = get_logger("cinexplorer.requests")
 tmdb_logger = get_logger("cinexplorer.tmdb")
@@ -586,13 +586,13 @@ db_logger = get_logger("django.db.backends")
 
 
 def demo_formatters():
-    """Demonstrate different formatter outputs.
+    """demonstrate different formatter outputs.
 
-    This function can be called during development to see how different
-    formatters render the same log message. Useful for testing and
+    this function can be called during development to see how different
+    formatters render the same log message. useful for testing and
     formatter configuration validation.
     """
-    # Create test message
+    # create test message
     test_record = logging.LogRecord(
         name="cinexplorer.test",
         level=logging.INFO,
@@ -605,14 +605,14 @@ def demo_formatters():
     )
 
     config = get_logging_config()
-    # Every formatter definition above is a dictionary of constructor options.
+    # every formatter definition above is a dictionary of constructor options
     formatters = cast(dict[str, dict[str, object]], config["formatters"])
     print("\n=== Formatter Demonstration ===")
     configurator = logging.config.DictConfigurator(config)
     for formatter_name, formatter_config in formatters.items():
         formatter = configurator.configure_formatter(formatter_config.copy())
 
-        # Format the test record
+        # format the test record
         formatted_message = formatter.format(test_record)
         print(f"\n{formatter_name.upper()}:")
         print(f"  {formatted_message}")
@@ -620,13 +620,13 @@ def demo_formatters():
 
 
 def get_log_file_info(log_dir: str = "/backend/logs") -> dict[str, object]:
-    """Get information about current log files and their sizes.
+    """get information about current log files and their sizes
 
     Args:
-        log_dir (str): Directory containing log files
+        log_dir (str): directory containing log files
 
     Returns:
-        dict: Dictionary containing log file information
+        dict: dictionary containing log file information
     """
     import glob
     import os
@@ -641,7 +641,7 @@ def get_log_file_info(log_dir: str = "/backend/logs") -> dict[str, object]:
     if not os.path.exists(log_dir):
         info["status"] = "Log directory does not exist yet"
         return info
-    # Find all log files (including rotated ones)
+    # find all log files (including rotated ones)
     log_patterns = ["*.log", "*.log.*"]
     all_files = []
 
@@ -672,10 +672,10 @@ def get_log_file_info(log_dir: str = "/backend/logs") -> dict[str, object]:
 
 
 def print_log_status(log_dir: str = "/backend/logs") -> None:
-    """Print a formatted summary of log file status.
+    """print a formatted summary of log file status
 
     Args:
-        log_dir (str): Directory containing log files
+        log_dir (str): directory containing log files
     """
     info = get_log_file_info(log_dir)
     print("\n=== Log File Status ===")
@@ -685,7 +685,7 @@ def print_log_status(log_dir: str = "/backend/logs") -> None:
         return
     print(f"Total Files: {info['file_count']}")
     print(f"Total Size: {info['total_size_mb']:.2f} MB")
-    # Group files by type
+    # group files by type
     file_groups: dict[str, list[dict[str, object]]] = {}
     files_list = info["files"]
     if not isinstance(files_list, list):
@@ -723,17 +723,17 @@ def print_log_status(log_dir: str = "/backend/logs") -> None:
 def log_slow_query(
     query_sql: str, query_time: float, params: tuple[object, ...] | None = None
 ) -> None:
-    """Log slow database queries with performance analysis.
+    """log slow database queries with performance analysis
 
     Args:
-        query_sql (str): The SQL query that was executed
-        query_time (float): Query execution time in seconds
-        params (tuple): Query parameters (optional)
+        query_sql (str): the SQL query that was executed
+        query_time (float): query execution time in seconds
+        params (tuple): query parameters (optional)
     """
     import logging
 
     db_logger = logging.getLogger("django.db.backends")
-    # Determine log level based on query performance
+    # determine log level based on query performance
     if query_time >= DB_QUERY_PERFORMANCE["critical_threshold"]:
         level = logging.CRITICAL
         category = "CRITICAL SLOW"
@@ -746,16 +746,16 @@ def log_slow_query(
     else:
         level = logging.DEBUG
         category = "FAST"
-    # Clean up SQL for logging (remove extra whitespace, limit length)
+    # clean up SQL for logging (remove extra whitespace, limit length)
     clean_sql = " ".join(query_sql.split())
     if len(clean_sql) > 200:
         clean_sql = clean_sql[:200] + "..."
-    # Format query time
+    # format query time
     time_ms = query_time * 1000
-    # Create log message
+    # create log message
     log_message = f"{category} QUERY ({time_ms:.2f}ms): {clean_sql}"
     if params:
-        # Only log first few parameters to avoid noise
+        # only log first few parameters to avoid noise
         param_str = str(params)[:100]
         if len(str(params)) > 100:
             param_str += "..."
@@ -764,10 +764,10 @@ def log_slow_query(
 
 
 def get_database_performance_summary():
-    """Get summary of database performance thresholds for monitoring.
+    """get summary of database performance thresholds for monitoring
 
     Returns:
-        dict: Database performance configuration and thresholds
+        dict: database performance configuration and thresholds
     """
     return {
         "thresholds_ms": {
@@ -797,7 +797,7 @@ def get_database_performance_summary():
 
 
 def print_database_logging_info():
-    """Print formatted information about database logging configuration."""
+    """print formatted information about database logging configuration"""
     perf_summary = get_database_performance_summary()
     print("\n=== Database Logging Configuration ===")
     print("Performance Thresholds:")

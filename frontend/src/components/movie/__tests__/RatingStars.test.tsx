@@ -37,7 +37,7 @@ it.each(["sm", "lg"] as const)(
         size === "sm" ? "14px" : "20px",
       );
       expectResolvedColor(image, "color", "var(--chakra-colors-imdb-gold)");
-      // Inspect decorative SVG ink: full stars have a right-hand point, half stars stop at the centre.
+      // inspect decorative SVG ink: full stars have a right-hand point, half stars stop at the centre
       // eslint-disable-next-line testing-library/no-node-access
       const paths = [...image.querySelectorAll("svg path")];
       expect(paths).toHaveLength(whole + half);

@@ -1,17 +1,17 @@
 /**
- * Tests for CollapsibleSubNav component
+ * tests for CollapsibleSubNav component
  *
- * A fixed-position sub-navigation bar that sits below the navbar and
- * collapses/expands based on scroll state. Used for QuickBrowseBar on
+ * a fixed-position sub-navigation bar that sits below the navbar and
+ * collapses/expands based on scroll state. used for QuickBrowseBar on
  * list-view pages.
  *
- * Test coverage:
- * - Renders children when visible
- * - Hides (animates out) when isCollapsed prop is true
- * - Full viewport width positioning
- * - Sits directly below navbar (uses layout-navbar token)
- * - Proper z-index (below navbar, above content)
- * - Accessibility attributes
+ * test coverage:
+ * - renders children when visible
+ * - hides (animates out) when isCollapsed prop is true
+ * - full viewport width positioning
+ * - sits directly below navbar (uses layout-navbar token)
+ * - proper z-index (below navbar, above content)
+ * - accessibility attributes
  */
 
 import { describe, it, expect } from "vitest";
@@ -19,14 +19,14 @@ import { render, screen } from "@tests/helpers/test-renderer";
 import { CollapsibleSubNav } from "../CollapsibleSubNav";
 
 // =============================================================================
-// Test Helpers
+// test helpers
 // =============================================================================
 
-/** Test ID for the sub-nav container */
+/** test ID for the sub-nav container */
 const SUB_NAV_TEST_ID = "collapsible-sub-nav";
 const DRAWER_TEST_ID = "collapsible-sub-nav-drawer";
 
-/** Renders CollapsibleSubNav with default props and optional overrides */
+/** renders CollapsibleSubNav with default props and optional overrides */
 function renderSubNav(
   props: {
     isCollapsed?: boolean;
@@ -57,7 +57,7 @@ function renderSubNav(
 }
 
 // =============================================================================
-// Tests
+// tests
 // =============================================================================
 
 describe("CollapsibleSubNav", () => {
@@ -103,7 +103,7 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // Should have transform to slide up (translateY with negative value)
+      // should have transform to slide up (translateY with negative value)
       expect(subNav).toHaveStyle({ transform: "translateY(-100%)" });
     });
 
@@ -112,7 +112,7 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // Should have no transform or translateY(0)
+      // should have no transform or translateY(0)
       const transform = subNav.style.transform;
       expect(transform === "" || transform === "translateY(0%)").toBe(true);
     });
@@ -123,7 +123,7 @@ describe("CollapsibleSubNav", () => {
         children: <span>Still Here</span>,
       });
 
-      // Children should still be in DOM even when collapsed
+      // children should still be in DOM even when collapsed
       // (visibility hidden or transform off-screen, not removed)
       expect(screen.getByText("Still Here")).toBeInTheDocument();
     });
@@ -133,7 +133,7 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // Should have transition property for smooth animation
+      // should have transition property for smooth animation
       const style = window.getComputedStyle(subNav);
       expect(style.transition).toBeTruthy();
     });
@@ -153,7 +153,7 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // Full width via 100% + fixed positioning with left: 0
+      // full width via 100% + fixed positioning with left: 0
       expect(subNav).toHaveStyle({ width: "100%" });
       expect(subNav).toHaveStyle({ left: "0" });
     });
@@ -163,13 +163,13 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // In jsdom, CSS variables are set as raw strings in style attribute
-      // Check the element's inline style or computed style contains the variable reference
+      // in jsdom, CSS variables are set as raw strings in style attribute.
+      // check the element's inline style or computed style contains the variable reference.
       const topStyle = subNav.style.top;
       const computedTop = window.getComputedStyle(subNav).top;
 
-      // Either inline style has the var() or it's been applied via Chakra's style system
-      // Chakra may apply styles differently, so we check that top is defined (not empty/auto)
+      // either inline style has the var() or it's been applied via Chakra's style system.
+      // Chakra may apply styles differently, so we check that top is defined (not empty/auto).
       const hasTopPosition =
         topStyle.includes("var(") ||
         topStyle.includes("layout-navbar") ||
@@ -184,11 +184,11 @@ describe("CollapsibleSubNav", () => {
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
       const style = window.getComputedStyle(subNav);
 
-      // z-index should be a reasonable value (typically 5-10 range)
-      // Navbar is typically higher (like 1000+)
+      // z-index should be a reasonable value (typically 5-10 range).
+      // navbar is typically higher (like 1000+).
       const zIndex = parseInt(style.zIndex, 10);
       expect(zIndex).toBeGreaterThan(0);
-      expect(zIndex).toBeLessThan(100); // Below navbar z-index
+      expect(zIndex).toBeLessThan(100); // below navbar z-index
     });
   });
 
@@ -198,13 +198,13 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // In jsdom, semantic tokens don't resolve to actual colors
-      // Verify the component has the bg prop applied by checking data attributes
-      // or that the element exists with styling intent (Chakra applies tokens via CSS-in-JS)
-      // The actual color resolution happens in browser, not jsdom
+      // in jsdom, semantic tokens don't resolve to actual colors.
+      // verify the component has the bg prop applied by checking data attributes
+      // or that the element exists with styling intent (Chakra applies tokens via CSS-in-JS).
+      // the actual color resolution happens in browser, not jsdom.
       expect(subNav).toBeInTheDocument();
 
-      // Component implementation uses bg="layer-01" - verify structure is correct
+      // component implementation uses bg="layer-01" - verify structure is correct
       // by checking other style properties that DO resolve in jsdom
       expect(subNav).toHaveStyle({ position: "fixed" });
     });
@@ -215,7 +215,7 @@ describe("CollapsibleSubNav", () => {
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
       const style = window.getComputedStyle(subNav);
 
-      // Should have bottom border
+      // should have bottom border
       expect(style.borderBottomWidth).not.toBe("0px");
     });
   });
@@ -224,7 +224,7 @@ describe("CollapsibleSubNav", () => {
     it("has appropriate role for navigation", () => {
       renderSubNav();
 
-      // Should be a navigation landmark or have appropriate role
+      // should be a navigation landmark or have appropriate role
       const nav = screen.getByRole("navigation");
       expect(nav).toBeInTheDocument();
     });
@@ -234,7 +234,7 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // When collapsed, should be hidden from assistive tech
+      // when collapsed, should be hidden from assistive tech
       expect(subNav).toHaveAttribute("aria-hidden", "true");
     });
 
@@ -243,7 +243,7 @@ describe("CollapsibleSubNav", () => {
 
       const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
 
-      // When expanded, should be visible to assistive tech
+      // when expanded, should be visible to assistive tech
       expect(subNav.getAttribute("aria-hidden")).not.toBe("true");
     });
 
@@ -273,7 +273,7 @@ describe("CollapsibleSubNav", () => {
         </CollapsibleSubNav>,
       );
 
-      // Rapid toggles
+      // rapid toggles
       rerender(
         <CollapsibleSubNav isCollapsed={true}>
           <span>Content</span>
@@ -290,7 +290,7 @@ describe("CollapsibleSubNav", () => {
         </CollapsibleSubNav>,
       );
 
-      // Should still render correctly
+      // should still render correctly
       expect(screen.getByText("Content")).toBeInTheDocument();
     });
 

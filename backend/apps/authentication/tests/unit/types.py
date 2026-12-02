@@ -1,4 +1,4 @@
-"""Shared typing definitions for AuthenticationService unit tests."""
+"""shared typing definitions for AuthenticationService unit tests"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from apps.authentication.services.authentication_service import AuthenticationSe
 
 @dataclass
 class AuthServiceDeps:
-    """Container for AuthenticationService dependency mocks."""
+    """container for AuthenticationService dependency mocks"""
 
     user_model: Mock
     email_address_model: Mock

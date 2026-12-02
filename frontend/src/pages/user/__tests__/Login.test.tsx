@@ -66,20 +66,20 @@ afterEach(() => {
 });
 
 /**
- * Asserts the card shows the notice and screen readers hear it through the app's live region (the one status region
- * holding it), with no priority toast alongside.
+ * asserts the card shows the notice and screen readers hear it through the app's live region (the one status region
+ * holding it), with no priority toast alongside
  */
 function expectNotice(text: string) {
   const regions = screen
     .getAllByRole("status")
     .filter((region) => within(region).queryByText(text));
   expect(regions).toHaveLength(1);
-  // One copy in the card, one in the live region
+  // one copy in the card, one in the live region
   expect(screen.getAllByText(text)).toHaveLength(2);
   expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
 }
 
-/** Asserts the card shows the error as its one alert, with no priority toast alongside. */
+/** asserts the card shows the error as its one alert, with no priority toast alongside */
 function expectErrorInCard(text: string) {
   expect(screen.getByRole("alert")).toHaveTextContent(text);
   expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
@@ -347,7 +347,7 @@ describe("notices the sign-in page opens with", () => {
       pathname: "/login",
       state: { registrationSuccess: true, message: created },
     });
-    // The card shows it at once; the live region, new with the page, waits until screen readers track it
+    // the card shows it at once; the live region, new with the page, waits until screen readers track it
     await screen.findByText(created);
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     await waitFor(() => expectNotice(created));
@@ -357,7 +357,7 @@ describe("notices the sign-in page opens with", () => {
     window.history.replaceState({}, "", "/login?session_expired=true");
     renderLoginWith("/login?session_expired=true");
     const expired = "Session expired. Please log in again.";
-    // The card shows it at once; the live region, new with the page, waits until screen readers track it
+    // the card shows it at once; the live region, new with the page, waits until screen readers track it
     await screen.findByText(expired);
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     await waitFor(() => expectNotice(expired));
@@ -437,7 +437,7 @@ describe("notices the sign-in page opens with", () => {
     await user.click(
       await screen.findByRole("button", { name: "Complete Verification" }),
     );
-    // Heard while the dialog still shows its success: the live region sits outside the dialog's page hiding
+    // heard while the dialog still shows its success: the live region sits outside the dialog's page hiding
     const verified = "Email verified. You can now log in.";
     await waitFor(() => expectNotice(verified));
     expect(screen.getByRole("dialog")).toBeVisible();
@@ -452,7 +452,7 @@ describe("notices the sign-in page opens with", () => {
 
   const reset = "Password reset. You can now log in with your new password.";
 
-  /** Opens the reset dialog, submits a new password the server accepts without signing in, and returns the dialog. */
+  /** opens the reset dialog, submits a new password the server accepts without signing in, and returns the dialog */
   async function submitPasswordReset(user: ReturnType<typeof userEvent.setup>) {
     server.use(
       http.post(`${siteOrigin}/_allauth/browser/v1/auth/password/reset`, () =>
@@ -631,7 +631,7 @@ describe("signed-out notice", () => {
     );
     await renderSignedOut();
     await entered.wait;
-    // The notice region is on the page, empty, before the notice arrives, so screen readers announce the arrival
+    // the notice region is on the page, empty, before the notice arrives, so screen readers announce the arrival
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     held.release();
     await waitFor(() => expectNotice(signedOut));

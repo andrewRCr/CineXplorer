@@ -12,10 +12,10 @@ export default tseslint.config([
             "dist",
             "coverage",
             // Chakra UI v3 "snippet" system: CLI-installed utility files that intentionally
-            // export both components and hooks in single files for cohesion. This violates
+            // export both components and hooks in single files for cohesion. this violates
             // react-refresh/only-export-components but aligns with Chakra's documented
             // snippet architecture.
-            // See: https://www.chakra-ui.com/docs/components/concepts/color-mode
+            // see: https://www.chakra-ui.com/docs/components/concepts/color-mode
             "src/components/core/chakra/**",
         ],
     },
@@ -61,7 +61,7 @@ export default tseslint.config([
         files: [
             "src/services/logger.ts",
             "src/services/consoleCapture.ts",
-            // The capture tests exercise and observe the browser console boundary.
+            // the capture tests exercise and observe the browser console boundary
             "src/services/__tests__/consoleCapture.test.ts",
         ],
         rules: { "no-console": "off" },

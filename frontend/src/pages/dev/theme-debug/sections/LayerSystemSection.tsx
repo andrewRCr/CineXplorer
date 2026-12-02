@@ -2,7 +2,7 @@ import { Box, Text, VStack, HStack } from "@chakra-ui/react";
 import { useColorMode } from "@/components/core/chakra/color-mode";
 
 /**
- * Layer System Section - Elevation Hierarchy
+ * layer system section - elevation hierarchy
  */
 export function LayerSystemSection() {
   const { colorMode } = useColorMode();
@@ -20,7 +20,7 @@ export function LayerSystemSection() {
         Layers: Surfaces & Containers
       </Text>
       <VStack align="stretch" gap={6}>
-        {/* Basic Hierarchy */}
+        {/* basic hierarchy */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Basic Layer Hierarchy
@@ -81,7 +81,7 @@ export function LayerSystemSection() {
           </VStack>
         </Box>
 
-        {/* ADR-008 Explanation */}
+        {/* ADR-008 explanation */}
         <Box
           bg="muted"
           p={4}
@@ -111,7 +111,7 @@ export function LayerSystemSection() {
           </VStack>
         </Box>
 
-        {/* Nested Example - Demonstrates Alternating */}
+        {/* nested example - demonstrates alternating */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Nested Surfaces Example
@@ -163,7 +163,7 @@ export function LayerSystemSection() {
           </Box>
         </Box>
 
-        {/* Card with Hover State */}
+        {/* card with hover state */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Interactive Card (Hover State)
@@ -212,7 +212,7 @@ export function LayerSystemSection() {
           </HStack>
         </Box>
 
-        {/* Modal/Dialog Example */}
+        {/* modal/dialog example */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Modal/Dialog Pattern
@@ -220,7 +220,7 @@ export function LayerSystemSection() {
           <Text fontSize="sm" color="on-muted" mb={3}>
             Shows backdrop overlay and <code>layer-02</code> surface
           </Text>
-          {/* Simulated backdrop */}
+          {/* simulated backdrop */}
           <Box
             position="relative"
             bg="background"
@@ -229,7 +229,7 @@ export function LayerSystemSection() {
             borderWidth="1px"
             borderColor="border-strong-01"
           >
-            {/* Backdrop overlay */}
+            {/* backdrop overlay */}
             <Box
               position="absolute"
               top={0}
@@ -239,7 +239,7 @@ export function LayerSystemSection() {
               bg="foreground/30"
               borderRadius="md"
             />
-            {/* Modal */}
+            {/* modal */}
             <Box
               position="relative"
               bg="layer-02"
@@ -295,7 +295,7 @@ export function LayerSystemSection() {
           </Box>
         </Box>
 
-        {/* Popover/Menu Dropdown */}
+        {/* popover/menu dropdown */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Popover/Menu Dropdown
@@ -305,7 +305,7 @@ export function LayerSystemSection() {
             Trigger follows outline button pattern.
           </Text>
           <Box position="relative">
-            {/* Trigger button - uses outline button pattern */}
+            {/* trigger button - uses outline button pattern */}
             <Box
               as="button"
               px={4}
@@ -326,7 +326,7 @@ export function LayerSystemSection() {
             >
               Options ▼
             </Box>
-            {/* Dropdown menu (popover surface) */}
+            {/* dropdown menu (popover surface) */}
             <Box
               bg="popover"
               borderRadius="md"
@@ -355,7 +355,7 @@ export function LayerSystemSection() {
           </Box>
         </Box>
 
-        {/* Validation Note */}
+        {/* validation note */}
         <Box p={4} borderTopWidth="1px" borderColor="border-subtle-02">
           <Text fontSize="sm" color="foreground/80" fontStyle="italic">
             Expected: Each layer should be visually distinct. Layer-03 should

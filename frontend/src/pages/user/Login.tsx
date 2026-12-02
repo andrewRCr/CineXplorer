@@ -46,16 +46,16 @@ import {
 import logger from "@/services/logger";
 
 // ============================================================================
-// Login Page
+// login page
 // ============================================================================
 //
-// This page handles multiple authentication flows:
+// this page handles multiple authentication flows:
 //
-// 1. FORM LOGIN - Username/email + password authentication
+// 1. FORM LOGIN - username/email + password authentication
 // 2. OAUTH LOGIN - Google/GitHub social authentication
 // 3. EMAIL VERIFICATION - ?verify=TOKEN param triggers verification dialog
 // 4. PASSWORD RESET - ?reset=KEY param triggers reset dialog
-// 5. REDIRECT HANDLING - Messages from registration, OAuth callback, etc.
+// 5. REDIRECT HANDLING - messages from registration, OAuth callback, etc.
 //
 // ============================================================================
 
@@ -82,7 +82,7 @@ function isLiveLogin(location: Pick<Location, "pathname" | "search" | "hash">) {
 
 const Login = () => {
   // ==========================================================================
-  // Core Hooks & Context
+  // core hooks & context
   // ==========================================================================
 
   const authContext = useAuthContext();
@@ -92,7 +92,7 @@ const Login = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  // Alert state (general errors, email verification, notices), shown in the card above the form
+  // alert state (general errors, email verification, notices), shown in the card above the form
   const {
     alert,
     showGeneralError,
@@ -104,7 +104,7 @@ const Login = () => {
   } = useLoginAlerts();
 
   // OAuth flow (Google/GitHub)
-  // Note: clearLoading is not destructured - automatic sync in useOAuthFlow handles it
+  // note: clearLoading is not destructured - automatic sync in useOAuthFlow handles it
   const {
     isLoading: isOAuthLoading,
     provider: oauthProvider,
@@ -113,7 +113,7 @@ const Login = () => {
   } = useOAuthFlow((error) => showGeneralError(error));
 
   // ==========================================================================
-  // Form Login State
+  // form login state
   // ==========================================================================
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -132,7 +132,7 @@ const Login = () => {
       if (!values.password) {
         errors.password = "Required";
       }
-      // Field validation errors replace an alert error; a notice stays until the visitor types or dismisses it
+      // field validation errors replace an alert error; a notice stays until the visitor types or dismisses it
       if (Object.keys(errors).length > 0) {
         clearErrorAlert();
       }
@@ -142,7 +142,7 @@ const Login = () => {
       const { username, password } = values;
       if (!login) return;
 
-      // The submit button shows the sign-in's progress (formik.isSubmitting)
+      // the submit button shows the sign-in's progress (formik.isSubmitting)
       setIsLoggingIn(true);
       const response = await login(
         username,
@@ -176,8 +176,8 @@ const Login = () => {
   }) => {
     const { status, message, code, email: maskedEmail, resend_token } = error;
 
-    // Check for email verification error (special case with resend action)
-    // Backend returns 403 for unverified email with resend_token
+    // check for email verification error (special case with resend action)
+    // backend returns 403 for unverified email with resend_token
     const isEmailVerificationError =
       status === 403 &&
       (code === ERROR_CODES.EMAIL_NOT_VERIFIED ||
@@ -186,13 +186,13 @@ const Login = () => {
         message.toLowerCase().includes("verify email"));
 
     if (isEmailVerificationError && resend_token) {
-      // Token-based resend works for all login methods (email or username)
+      // token-based resend works for all login methods (email or username)
       const alertMessage = maskedEmail
         ? `We've sent a verification link to ${maskedEmail}. Please check your inbox.`
         : "Please check your inbox for a verification link.";
       showEmailVerificationError(alertMessage, resend_token);
     } else if (isEmailVerificationError) {
-      // Fallback: no token (shouldn't happen with current backend)
+      // fallback: no token (shouldn't happen with current backend)
       showGeneralError(message);
     } else {
       showGeneralError(message);
@@ -200,7 +200,7 @@ const Login = () => {
   };
 
   // ==========================================================================
-  // Email Links (?verify=TOKEN or ?reset=KEY)
+  // email links (?verify=TOKEN or ?reset=KEY)
   // ==========================================================================
 
   const urlLink = readEmailLink(searchParams);
@@ -215,7 +215,7 @@ const Login = () => {
     message?: string;
   }>({ state: "pending" });
 
-  // Only a new link replaces the dialog. Clearing the URL leaves its result visible.
+  // only a new link replaces the dialog. clearing the URL leaves its result visible.
   if (
     urlLink &&
     (emailLink?.action !== urlLink.action || emailLink.token !== urlLink.token)
@@ -282,7 +282,7 @@ const Login = () => {
     null,
   );
 
-  // Cleanup verification timeout on unmount
+  // cleanup verification timeout on unmount
   useEffect(() => {
     return () => {
       if (verificationTimeoutRef.current) {
@@ -310,7 +310,7 @@ const Login = () => {
         message: response.message || "Email verified successfully!",
       });
 
-      // Pre-fill the username field with verified email (reduces friction)
+      // pre-fill the username field with verified email (reduces friction)
       if (response.email) {
         void formik.setFieldValue("username", response.email);
       }
@@ -323,7 +323,7 @@ const Login = () => {
         showNotice(notice);
       }
 
-      // Clear verification UI after short delay to let user see success
+      // clear verification UI after short delay to let user see success
       verificationTimeoutRef.current = setTimeout(() => {
         if (ownsEmailLink()) setEmailDialogOpen(false);
       }, 1500);
@@ -332,7 +332,7 @@ const Login = () => {
       if (!legalPageOpen && !ownsEmailLink()) return;
       logger.error("Email verification error:", error);
 
-      // Extract error message
+      // extract error message
       let errorMessage =
         "Verification failed. The link may be expired or invalid.";
       if (isAxiosError(error)) {
@@ -350,7 +350,7 @@ const Login = () => {
   };
 
   // ==========================================================================
-  // Password Reset Flow (?reset=KEY)
+  // password reset flow (?reset=KEY)
   // ==========================================================================
 
   const handlePasswordResetSuccess = (autoLoggedIn: boolean) => {
@@ -398,7 +398,7 @@ const Login = () => {
   };
 
   // ==========================================================================
-  // Redirect Handling (location.state from other pages)
+  // redirect handling (location.state from other pages)
   // ==========================================================================
 
   useEffect(() => {
@@ -409,13 +409,13 @@ const Login = () => {
         ? state.message
         : undefined;
 
-    // Email verified redirect (from verification link)
+    // email verified redirect (from verification link)
     if (state.emailVerified === true) {
       showNotice(message || "Email verified. You can now log in.");
       void navigate(location.pathname, { replace: true, state: {} });
     }
 
-    // Registration success redirect
+    // registration success redirect
     if (state.registrationSuccess === true) {
       showNotice(
         message ||
@@ -436,11 +436,11 @@ const Login = () => {
     }
   }, [location, navigate, showGeneralError, showNotice]);
 
-  // Session expired redirect (from 401 interceptor)
+  // session expired redirect (from 401 interceptor)
   useEffect(() => {
     if (searchParams.get("session_expired") === "true") {
       showNotice("Session expired. Please log in again.", "info");
-      // Clear the param from URL to prevent re-showing on refresh
+      // clear the param from URL to prevent re-showing on refresh
       window.history.replaceState({}, "", ROUTES.LOGIN);
     }
   }, [searchParams, showNotice]);
@@ -460,7 +460,7 @@ const Login = () => {
   }, [authContext?.status, location, searchParams, showNotice]);
 
   // ==========================================================================
-  // Auth Redirect (already authenticated users)
+  // auth redirect (already authenticated users)
   // ==========================================================================
 
   useEffect(() => {
@@ -489,14 +489,14 @@ const Login = () => {
   ]);
 
   // ==========================================================================
-  // OAuth Handlers
+  // OAuth handlers
   // ==========================================================================
 
   const handleGoogleLogin = () => initializeOAuth("google", returnTo);
   const handleGithubLogin = () => initializeOAuth("github", returnTo);
 
   // ==========================================================================
-  // Render: OAuth Loading State
+  // render: OAuth loading state
   // ==========================================================================
 
   if (isOAuthLoading && oauthProvider) {
@@ -518,7 +518,7 @@ const Login = () => {
   }
 
   // ==========================================================================
-  // Render: Main Login Page
+  // render: main login page
   // ==========================================================================
 
   return (
@@ -534,8 +534,8 @@ const Login = () => {
         <h1>Sign in</h1>
       </VisuallyHidden>
       <AuthFormCard>
-        {/* The card's one alert. Screen readers hear notices through the app's live region (useLoginAlerts) and errors
-            through their own role="alert" */}
+        {/* the card's one alert. screen readers hear notices through the app's live region (useLoginAlerts) and errors
+            through their own role="alert". */}
         {alert && (
           <Box w="full" mb={6}>
             {alert.type === "emailVerification" && (
@@ -641,7 +641,7 @@ const Login = () => {
               Login
             </Button>
 
-            {/* Divider */}
+            {/* divider */}
             <Box position="relative" w="100%" mt={4}>
               <Box
                 position="absolute"
@@ -665,7 +665,7 @@ const Login = () => {
               </Text>
             </Box>
 
-            {/* OAuth Buttons */}
+            {/* OAuth buttons */}
             <HStack gap={3} w="100%" mt={4}>
               <Button
                 flex="1"
@@ -704,10 +704,10 @@ const Login = () => {
       </AuthFormCard>
 
       {/* ====================================================================
-          Dialogs
+          dialogs
           ==================================================================== */}
 
-      {/* Email verification dialog - shown when ?verify=TOKEN in URL */}
+      {/* email verification dialog - shown when ?verify=TOKEN in URL */}
       <EmailVerificationDialog
         verificationState={
           emailDialogOpen && emailLink?.action === "verify"
@@ -719,7 +719,7 @@ const Login = () => {
         onDismiss={dismissEmailLink}
       />
 
-      {/* Password reset dialog - shown when ?reset=KEY in URL */}
+      {/* password reset dialog - shown when ?reset=KEY in URL */}
       <PasswordResetDialog
         key={emailLink?.action === "reset" ? emailLink.token : undefined}
         resetKey={

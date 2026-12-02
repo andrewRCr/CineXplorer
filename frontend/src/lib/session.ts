@@ -1,5 +1,5 @@
 import { clearLibraryScrollMemory } from "@/components/movie/library/libraryScrollMemory";
-import { isCancel, CanceledError } from "axios";
+import { isAxiosError, isCancel, CanceledError } from "axios";
 import { siteOrigin } from "@/config/baseUrls";
 import { isRecord } from "@/utilities/typeGuards";
 import {
@@ -12,13 +12,15 @@ import {
     beginSessionResolution,
     invalidateAuthSession,
     refreshAccessToken,
+    isRenewalRefusal,
+    isRenewalResponse,
 } from "@/services/apiClient";
 import * as authService from "@/services/authService";
 import type { components } from "@/types/api";
 import type { QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
 
-/** A tab's save ownership changes whenever its signed-in user changes. */
+/** a tab's save ownership changes whenever its signed-in user changes */
 let changeCount = 0;
 let saveController: AbortController | null = null;
 let toastSequence = 0;
@@ -26,7 +28,7 @@ const saveToastPrefix = "movie-save:";
 const saveToastIds = new Set<string>();
 
 export const getChangeCount = () => changeCount;
-/** Bind a save to its invocation's user before asynchronous request preparation. */
+/** bind a save to its invocation's user before asynchronous request preparation */
 export function getSaveSignal(change: number): AbortSignal {
     if (change !== changeCount)
         throw new CanceledError("Save belongs to an earlier user");
@@ -47,7 +49,7 @@ export function beginUserChange(client: QueryClient) {
     saveController = null;
     previousController?.abort();
     client.getMutationCache().clear();
-    // remove(id) also removes a toast queued behind the visible limit.
+    // remove(id) also removes a toast queued behind the visible limit
     for (const id of saveToastIds) toaster.remove(id);
     saveToastIds.clear();
 }
@@ -84,7 +86,7 @@ const isUserProfile = (value: unknown): value is UserProfile => {
 };
 
 /**
- * A 401 confirms an anonymous provider session. An unavailable read has no result.
+ * a 401 confirms an anonymous provider session. an unavailable read has no result.
  */
 async function checkOAuthSession(
     signal?: AbortSignal,
@@ -120,12 +122,28 @@ export interface FirstReadContext {
     requireConfirmedProviderSignOut?: boolean;
 }
 
+export class RetryableSessionReadError extends Error {
+    constructor(cause: unknown) {
+        super("Could not read the password session", { cause });
+    }
+}
+
+// each query fetch reuses its signal across attempts
+const retryVersions = new WeakMap<AbortSignal, number>();
+
+function isPasswordSessionRefusal(error: unknown): boolean {
+    if (isRenewalResponse(error)) return isRenewalRefusal(error);
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    return status === 401 || status === 403;
+}
+
 export async function readSession(
     client: QueryClient,
     firstRead?: FirstReadContext,
     signal?: AbortSignal,
 ): Promise<UserProfile | null> {
-    const version = getAuthSessionVersion();
+    const version =
+        (signal && retryVersions.get(signal)) ?? getAuthSessionVersion();
     const assertCurrent = () => {
         if (signal?.aborted || version !== getAuthSessionVersion())
             throw new CanceledError("Authentication session read changed");
@@ -158,6 +176,13 @@ export async function readSession(
             } catch (error) {
                 assertCurrent();
                 if (isCancel(error)) throw error;
+                if (
+                    !firstRead?.providerReturn &&
+                    !isPasswordSessionRefusal(error)
+                ) {
+                    if (signal) retryVersions.set(signal, version);
+                    throw new RetryableSessionReadError(error);
+                }
                 clearAuthTokens();
                 if (firstRead) void changeOfUser(client);
             }

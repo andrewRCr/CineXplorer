@@ -55,6 +55,8 @@ select = [
 # Ignore specific rules
 ignore = [
     "D1",      # Missing docstrings: not every module, class and function needs one
+    "D403",    # comments and docstrings are lowercase, so a docstring needn't start with a capital
+    "D415",    # a one-sentence docstring has no final period
     "DJ001",   # Django model without __str__ (not always needed)
     "RUF012",  # Mutable class attributes (Django/DRF/Pydantic Meta classes)
 ]
@@ -98,9 +100,6 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 # Registration, refresh and verification preserve safe failure responses even when an
 # arbitrary identity/mail dependency fails; its text and traceback may contain PII.
 "apps/authentication/services/authentication_service.py" = ["BLE001", "TRY400"]
-# Blacklist writes are explicitly best effort during rotation, including unexpected
-# dependency failures. Their exceptions can quote token/user data, so log only types.
-"apps/authentication/utils.py" = ["BLE001", "TRY400"]
 # Logging endpoints are best effort, including custom handler failures; client payloads
 # and file-write exceptions must not reach a second log record or traceback.
 "apps/core/api.py" = ["BLE001", "TRY400"]

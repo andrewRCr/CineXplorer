@@ -1,7 +1,7 @@
-"""Tests that the backend's logs hold no email address or email-verification key.
+"""tests that the backend's logs hold no email address or email-verification key.
 
-A typed sign-in name can be an email address, and an exception's text can quote the recipient,
-so the authentication and email logs identify a user by ID. These loggers don't propagate to the
+a typed sign-in name can be an email address, and an exception's text can quote the recipient,
+so the authentication and email logs identify a user by ID. these loggers don't propagate to the
 root logger, so the tests attach a handler to each one directly.
 """
 
@@ -33,14 +33,14 @@ LOGGERS = ("cinexplorer.auth", "apps.core.services.email_service")
 
 
 class RefusingEmailBackend(BaseEmailBackend):
-    """Sends nothing, as when the email provider declines a message."""
+    """sends nothing, as when the email provider declines a message"""
 
     def send_messages(self, email_messages: Iterable[EmailMessage]) -> int:
         return 0
 
 
 class RejectingEmailBackend(BaseEmailBackend):
-    """Raises the error SMTP gives for a refused recipient, whose text quotes the address."""
+    """raises the error SMTP gives for a refused recipient, whose text quotes the address"""
 
     def send_messages(self, email_messages: Iterable[EmailMessage]) -> int:
         refused = {
@@ -62,7 +62,7 @@ class _Collector(logging.Handler):
 
 @contextmanager
 def captured_logs() -> Generator[list[logging.LogRecord]]:
-    """Collect every record the authentication and email loggers emit, at any level."""
+    """collect every record the authentication and email loggers emit, at any level"""
     collector = _Collector()
     loggers = [logging.getLogger(name) for name in LOGGERS]
     levels = [logger.level for logger in loggers]
@@ -78,12 +78,12 @@ def captured_logs() -> Generator[list[logging.LogRecord]]:
 
 
 def logged_text(records: list[logging.LogRecord]) -> str:
-    """Each record's message and attributes, extra fields and exception included."""
+    """each record's message and attributes, extra fields and exception included"""
     return "\n".join(f"{record.getMessage()} {vars(record)}" for record in records)
 
 
 def register(client: Client, username: str) -> int:
-    """Register an account with ADDRESS and return the response status."""
+    """register an account with ADDRESS and return the response status"""
     payload: dict[str, object] = {
         "username": username,
         "email": ADDRESS,
@@ -93,19 +93,19 @@ def register(client: Client, username: str) -> int:
 
 
 def sign_in(client: Client, login: str, password: str) -> int:
-    """Sign in and return the response status."""
+    """sign in and return the response status"""
     return json_post(client, "/api/token/", {"login": login, "password": password}).status_code
 
 
 def verify(client: Client, key: str) -> int:
-    """Submit an email verification key and return the response status."""
+    """submit an email verification key and return the response status"""
     return json_post(client, "/api/verify-email/", {"key": key}).status_code
 
 
 def verification_key() -> str:
-    """Create an account with an unverified ADDRESS and return a stored verification key.
+    """create an account with an unverified ADDRESS and return a stored verification key.
 
-    A stored key, unlike allauth's signed one, still resolves once the address is verified,
+    a stored key, unlike allauth's signed one, still resolves once the address is verified,
     so a second use reaches the already-verified branch.
     """
     user = create_user(username="privateperson", email=ADDRESS, email_verified=False)
@@ -118,7 +118,7 @@ def verification_key() -> str:
 
 @pytest.mark.django_db
 def test_registration_logs_no_address(api_client: Client) -> None:
-    """Registering, then registering the same address again, logs no address."""
+    """registering, then registering the same address again, logs no address"""
     with captured_logs() as records:
         assert register(api_client, "privateperson") == HTTPStatus.CREATED
         assert register(api_client, "someoneelse") == HTTPStatus.CONFLICT
@@ -131,7 +131,7 @@ def test_registration_logs_no_address(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_declined_verification_email_logs_no_address(api_client: Client) -> None:
-    """A verification email the provider declines is logged by error type, not by address."""
+    """a verification email the provider declines is logged by error type, not by address"""
     with (
         override_settings(EMAIL_BACKEND=f"{__name__}.RefusingEmailBackend"),
         captured_logs() as records,
@@ -145,7 +145,7 @@ def test_declined_verification_email_logs_no_address(api_client: Client) -> None
 
 @pytest.mark.django_db
 def test_sign_in_by_email_logs_no_address(api_client: Client) -> None:
-    """Signing in by email logs the user's ID or nothing about them, never the address."""
+    """signing in by email logs the user's ID or nothing about them, never the address"""
     unverified = "unverified.person@example.com"
     create_user(username="privateperson", email=ADDRESS, password=PASSWORD)
     create_user(username="unverified", email=unverified, password=PASSWORD, email_verified=False)
@@ -165,7 +165,7 @@ def test_sign_in_by_email_logs_no_address(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_email_verification_logs_no_address_or_key(api_client: Client) -> None:
-    """Verifying an address, then verifying it again, logs neither the address nor the key."""
+    """verifying an address, then verifying it again, logs neither the address nor the key"""
     key = verification_key()
 
     with captured_logs() as records:
@@ -181,7 +181,7 @@ def test_email_verification_logs_no_address_or_key(api_client: Client) -> None:
 
 @pytest.mark.django_db
 def test_failed_welcome_email_logs_no_address(api_client: Client) -> None:
-    """A welcome email the mail server refuses is logged by error type, not by address."""
+    """a welcome email the mail server refuses is logged by error type, not by address"""
     key = verification_key()
 
     with (

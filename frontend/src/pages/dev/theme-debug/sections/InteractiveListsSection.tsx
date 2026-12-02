@@ -2,7 +2,7 @@ import { Box, Text, VStack, HStack, Collapsible } from "@chakra-ui/react";
 import { useState } from "react";
 
 /**
- * Interactive Lists Section - List Items, Menus, Accordions
+ * interactive lists section - list items, menus, accordions
  */
 export function InteractiveListsSection() {
   const [selectedItem, setSelectedItem] = useState<number | null>(1);
@@ -27,7 +27,7 @@ export function InteractiveListsSection() {
         Interactive Lists
       </Text>
       <VStack align="stretch" gap={6}>
-        {/* List Item States - 5.6.a */}
+        {/* list item states - 5.6.a */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             List Item States
@@ -43,7 +43,7 @@ export function InteractiveListsSection() {
             borderWidth="1px"
             borderColor="border-strong-01"
           >
-            {/* Hover state */}
+            {/* hover state */}
             <Box
               px={4}
               py={3}
@@ -66,7 +66,7 @@ export function InteractiveListsSection() {
               </HStack>
             </Box>
 
-            {/* Selected state */}
+            {/* selected state */}
             <Box
               px={4}
               py={3}
@@ -88,7 +88,7 @@ export function InteractiveListsSection() {
               </HStack>
             </Box>
 
-            {/* Active state */}
+            {/* active state */}
             <Box
               px={4}
               py={3}
@@ -112,7 +112,7 @@ export function InteractiveListsSection() {
               </HStack>
             </Box>
 
-            {/* Disabled state */}
+            {/* disabled state */}
             <Box px={4} py={3} opacity={0.6} cursor="not-allowed">
               <HStack justify="space-between">
                 <VStack align="start" gap={0}>
@@ -131,7 +131,7 @@ export function InteractiveListsSection() {
           </VStack>
         </Box>
 
-        {/* Layer-02 Variants */}
+        {/* layer-02 variants */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             List Item States (Layer-02 Variant)
@@ -175,7 +175,7 @@ export function InteractiveListsSection() {
           </VStack>
         </Box>
 
-        {/* Menu Item Examples - 5.6.b */}
+        {/* menu item examples - 5.6.b */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Menu Items in Popover
@@ -185,7 +185,7 @@ export function InteractiveListsSection() {
             and focus indicators
           </Text>
           <Box>
-            {/* Menu container */}
+            {/* menu container */}
             <Box
               bg="popover"
               borderRadius="md"
@@ -249,7 +249,7 @@ export function InteractiveListsSection() {
           </Box>
         </Box>
 
-        {/* Accordion Examples - 5.6.c */}
+        {/* accordion examples - 5.6.c */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Accordion Examples
@@ -334,7 +334,7 @@ export function InteractiveListsSection() {
           </VStack>
         </Box>
 
-        {/* Interactive Selection Example */}
+        {/* interactive selection example */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Selectable List (Click to Select)

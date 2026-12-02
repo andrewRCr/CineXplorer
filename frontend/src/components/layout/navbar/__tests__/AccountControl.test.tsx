@@ -87,13 +87,13 @@ it("opens a two-item keyboard menu and returns focus on Escape", async () => {
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   expectResolvedColor(trigger, "color", "var(--chakra-colors-foreground)");
   const name = screen.getByText(profile.username);
-  // Computed lengths resolve rem against this document's root font size.
+  // computed lengths resolve rem against this document's root font size
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   expect(getComputedStyle(name).maxWidth).toBe(`${12 * rem}px`);
   expect(getComputedStyle(name).whiteSpace).toBe("nowrap");
   expect(getComputedStyle(name).overflow).toBe("hidden");
   expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
-  // The decorative avatar is outside the accessibility tree; inspect its rendered colors through the trigger.
+  // the decorative avatar is outside the accessibility tree; inspect its rendered colors through the trigger
   // eslint-disable-next-line testing-library/no-node-access
   const avatar = trigger.lastElementChild;
   if (!(avatar instanceof HTMLElement)) throw new Error("Missing avatar");

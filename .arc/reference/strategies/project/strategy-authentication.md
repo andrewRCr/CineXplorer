@@ -524,8 +524,11 @@ Session writers cancel any in-flight session read before replacing it:
   without retrying or waiting for the browser to report a connection, and resolves after that result. It succeeds
   only when the read finds the user's profile. For the current attempt, a refused read has already cleared the new
   token, and any other failure clears it too and writes `null` over any profile an earlier read cached; either way the
-  sign-in fails with the form's general error and the visitor stays signed out. Other queries reset after the current
-  attempt's read whatever its result, so nothing read with the new token outlives a failed sign-in.
+  sign-in fails with the form's general error and the visitor stays signed out. Before giving that error it waits for
+  the password logout request, which revokes the refresh cookie the sign-in received and deletes it, unless a newer
+  sign-in or sign-out has taken over; if that request fails too, the cookie stays until it expires or the next sign-in
+  replaces it, unused while no access token is stored. Other queries reset after the current attempt's read whatever its
+  result, so nothing read with the new token outlives a failed sign-in.
 - Sign-out invalidates renewal, clears tokens, writes `null`, runs the change-of-user step and navigates to Login
   immediately. It sends the password logout request or allauth's CSRF-protected session DELETE. After success or
   failure it reloads the current legal URL if one is open or loads `/login?signed_out=true` for other routes.

@@ -11,7 +11,7 @@ import type {
     PersonListResponse,
 } from "@/types/movie";
 
-// Query parameter types for type-safe API calls
+// query parameter types for type-safe API calls
 export interface MovieQueryParams {
     page?: number;
     query?: string;
@@ -46,11 +46,11 @@ export interface PersonQueryParams {
     query?: string;
 }
 
-// Re-export commonly used types for external consumers
+// re-export commonly used types for external consumers
 export type { MovieListResponse, MovieListItem };
 
-// Service instances for clean Django Ninja API endpoints
-// Note: baseURL already includes /api, so paths are relative to /api/
+// service instances for clean Django Ninja API endpoints
+// note: baseURL already includes /api, so paths are relative to /api/
 export const fetchNowPlayingMoviesService = create("/movies/now-playing");
 export const fetchUpcomingMovies = () => create("/movies/upcoming");
 export const fetchMovieDetail = () => create("/movies");
@@ -58,16 +58,16 @@ export const fetchBrowseMoviesService = create("/movies/browse");
 export const fetchMovieGenresService = create("/genres");
 export const fetchSearchMoviesService = create("/movies/search");
 
-// Supporting data endpoints from Django Ninja API
+// supporting data endpoints from Django Ninja API
 export const fetchKeywordsService = create("/keywords");
 export const fetchSearchKeywordsService = create("/keywords/search");
 export const fetchPeopleService = create("/people");
 export const fetchSearchPeopleService = create("/people/search");
 
-// Type-safe wrapper functions for common operations
+// type-safe wrapper functions for common operations
 
 /**
- * Fetch paginated movies using auto-generated response types
+ * fetch paginated movies using auto-generated response types
  */
 export const fetchPaginatedMovies = (
     service: ReturnType<typeof create>,
@@ -78,7 +78,7 @@ export const fetchPaginatedMovies = (
 };
 
 /**
- * Fetch single movie by TMDB ID using auto-generated types
+ * fetch single movie by TMDB ID using auto-generated types
  */
 export const fetchSingleMovie = (
     service: ReturnType<typeof create>,
@@ -88,14 +88,14 @@ export const fetchSingleMovie = (
 };
 
 /**
- * Fetch movie genres using auto-generated response types
+ * fetch movie genres using auto-generated response types
  */
 export const fetchGenres = (service: ReturnType<typeof create>) => {
     return service.get<GenresResponse>("");
 };
 
 /**
- * Fetch paginated keywords using auto-generated response types
+ * fetch paginated keywords using auto-generated response types
  */
 export const fetchPaginatedKeywords = (
     service: ReturnType<typeof create>,
@@ -105,7 +105,7 @@ export const fetchPaginatedKeywords = (
 };
 
 /**
- * Fetch paginated people using auto-generated response types
+ * fetch paginated people using auto-generated response types
  */
 export const fetchPaginatedPeople = (
     service: ReturnType<typeof create>,
@@ -114,10 +114,10 @@ export const fetchPaginatedPeople = (
     return service.getPaginated<PersonListResponse>(params);
 };
 
-// Convenience functions for common movie operations
+// convenience functions for common movie operations
 
 /**
- * Fetch now playing movies with optional pagination and filtering
+ * fetch now playing movies with optional pagination and filtering
  */
 export const getNowPlayingMovies = (
     params?: MovieQueryParams,
@@ -127,7 +127,7 @@ export const getNowPlayingMovies = (
 };
 
 /**
- * Fetch upcoming movies with optional pagination and filtering
+ * fetch upcoming movies with optional pagination and filtering
  */
 export const getUpcomingMovies = (
     params?: MovieQueryParams,
@@ -137,14 +137,14 @@ export const getUpcomingMovies = (
 };
 
 /**
- * Fetch movie details by TMDB ID
+ * fetch movie details by TMDB ID
  */
 export const getMovieDetail = (tmdb_id: string | number) => {
     return fetchSingleMovie(fetchMovieDetail(), tmdb_id);
 };
 
 /**
- * Browse movies with full filter control (no protected keys)
+ * browse movies with full filter control (no protected keys)
  */
 export const browseMovies = (params?: MovieQueryParams) => {
     return fetchPaginatedMovies(fetchBrowseMoviesService, params);
@@ -162,37 +162,37 @@ export const getMovieSuggestions = async (
 };
 
 /**
- * Get all available movie genres
+ * get all available movie genres
  */
 export const getMovieGenres = () => {
     return fetchGenres(fetchMovieGenresService);
 };
 
 /**
- * Search keywords with pagination
+ * search keywords with pagination
  */
 export const searchKeywords = (params?: KeywordQueryParams) => {
     return fetchPaginatedKeywords(fetchSearchKeywordsService, params);
 };
 
 /**
- * Search people with pagination
+ * search people with pagination
  */
 export const searchPeople = (params?: PersonQueryParams) => {
     return fetchPaginatedPeople(fetchSearchPeopleService, params);
 };
 
-// Migration Notes:
-// 1. Updated all endpoints to use clean Django Ninja API paths (/api/movies/*, /api/genres, etc.)
-// 2. Replaced @shared imports with @types/movie for auto-generated types
-// 3. Added new endpoints for keywords and people search with clean URLs
-// 4. Updated parameter naming to match backend (tmdb_id instead of id)
-// 5. All response types now use auto-generated schemas from OpenAPI
-// 6. Implemented multiple router structure: /api/movies, /api/genres, /api/keywords, /api/people
+// migration notes:
+// 1. updated all endpoints to use clean Django Ninja API paths (/api/movies/*, /api/genres, etc.).
+// 2. replaced @shared imports with @types/movie for auto-generated types.
+// 3. added new endpoints for keywords and people search with clean URLs.
+// 4. updated parameter naming to match backend (tmdb_id instead of id).
+// 5. all response types now use auto-generated schemas from OpenAPI.
+// 6. implemented multiple router structure: /api/movies, /api/genres, /api/keywords, /api/people.
 
 export type FeaturedMovie = components["schemas"]["FeaturedMovieSchema"];
 
-/** Read the homepage credit, optionally previewing a candidate film. */
+/** read the homepage credit, optionally previewing a candidate film */
 export const getFeaturedMovie = (film?: number) => {
     const controller = new AbortController();
     const request = apiClient

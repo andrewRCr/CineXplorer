@@ -1,4 +1,4 @@
-"""Unit tests for AuthenticationService registration flow."""
+"""unit tests for AuthenticationService registration flow"""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_register_user_success(
     deps.user_model.objects.create_user.return_value = mock_user
     mock_email_address = Mock()
     deps.email_address_model.objects.create.return_value = mock_email_address
-    mock_send_email.return_value = True  # Email sent successfully
+    mock_send_email.return_value = True  # email sent successfully
 
     status, data = service.register_user(request, payload)
 
@@ -133,10 +133,10 @@ def test_register_user_returns_500_on_email_failure(
     mock_send_email: Mock,
     auth_service_factory: AuthServiceFactory,
 ) -> None:
-    """Test that email sending failure returns 500 and logs error.
+    """test that email sending failure returns 500 and logs error
 
-    Note: With transaction.atomic(), rollback is automatic - no manual delete() needed.
-    The transaction ensures atomicity; this test verifies error handling behavior.
+    Note: with transaction.atomic(), rollback is automatic - no manual delete() needed.
+    the transaction ensures atomicity; this test verifies error handling behavior.
     """
     service, deps = auth_service_factory()
     payload = create_register_input()
@@ -147,7 +147,7 @@ def test_register_user_returns_500_on_email_failure(
     deps.user_model.objects.create_user.return_value = mock_user
     mock_email_address = Mock()
     deps.email_address_model.objects.create.return_value = mock_email_address
-    mock_send_email.return_value = False  # Email send failed
+    mock_send_email.return_value = False  # email send failed
 
     status, data = service.register_user(request, payload)
 

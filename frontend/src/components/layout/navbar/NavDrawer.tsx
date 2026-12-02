@@ -15,7 +15,7 @@ export default function NavDrawer() {
   const auth = useAuthContext();
   const openLog = useLogDialog();
   const trigger = useRef<HTMLButtonElement>(null);
-  // Reset portalled interaction state when its CSS-controlled row changes layout.
+  // reset portalled interaction state when its CSS-controlled row changes layout
   const layout = useBreakpointValue(
     { base: "phone", lg: "wide" },
     { ssr: false },

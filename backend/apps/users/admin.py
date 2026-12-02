@@ -1,4 +1,4 @@
-"""Django admin for the project's user model."""
+"""Django admin for the project's user model"""
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin

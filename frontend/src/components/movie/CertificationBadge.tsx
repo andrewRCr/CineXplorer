@@ -7,10 +7,10 @@ interface CertificationBadgeProps {
 }
 
 /**
- * Displays a neutral badge for US MPAA movie certification
+ * displays a neutral badge for US MPAA movie certification
  *
- * Uses the neutral badge/on-badge pair for every certification.
- * Returns null if certification is not provided (graceful omission).
+ * uses the neutral badge/on-badge pair for every certification.
+ * returns null if certification is not provided (graceful omission).
  *
  * @example
  * <CertificationBadge certification="PG-13" />
@@ -23,7 +23,7 @@ interface CertificationBadgeProps {
 const CertificationBadge: React.FC<CertificationBadgeProps> = ({
   certification,
 }) => {
-  // Return null if no certification - layout handles absence gracefully
+  // return null if no certification - layout handles absence gracefully
   if (!certification) {
     return null;
   }

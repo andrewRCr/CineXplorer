@@ -4,7 +4,7 @@ import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import { movieDetailQuery } from "@/lib/queries";
 import type { MovieDetail } from "@/types/movie";
 
-/** Read the film page's current query state only when Log is pressed. */
+/** read the film page's current query state only when Log is pressed */
 export function useLogDialog() {
     const match = useMatch("/movie/:id");
     const client = useQueryClient();

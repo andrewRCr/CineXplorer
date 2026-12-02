@@ -1,10 +1,10 @@
-"""Tests that a registration losing a race to a rival account answers 409.
+"""tests that a registration losing a race to a rival account answers 409.
 
-Registration checks for an existing username or address, validates the password,
+registration checks for an existing username or address, validates the password,
 then creates the account, so a rival that registers in between reaches the
-database's unique constraints rather than the checks. The service takes its password
+database's unique constraints rather than the checks. the service takes its password
 validator by injection; these tests give it one that registers the rival at that
-moment. The real checks run and pass, and the insert meets the rival's row.
+moment. the real checks run and pass, and the insert meets the rival's row.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ CONFLICT_ERROR = "Username or email address already associated with an existing 
 
 
 def rival_registers(password: str) -> None:
-    """Stand in for password validation, registering a rival account meanwhile."""
+    """stand in for password validation, registering a rival account meanwhile"""
     create_user(username="rival", email="rival@example.com")
 
 

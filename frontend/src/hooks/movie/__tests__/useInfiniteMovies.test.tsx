@@ -1,15 +1,15 @@
 /**
- * Tests for useInfiniteMovies hook
+ * tests for useInfiniteMovies hook
  *
- * This hook wraps TanStack Query's useInfiniteQuery for movie fetching,
+ * this hook wraps TanStack Query's useInfiniteQuery for movie fetching,
  * handling cursor-based pagination via next_tmdb_page_start.
  *
- * Test coverage:
- * - Returns paginated results correctly
+ * test coverage:
+ * - returns paginated results correctly
  * - fetchNextPage triggers next page load with correct tmdb_page_start
  * - hasNextPage reflects API response (next_tmdb_page_start presence)
- * - Filter changes reset query (new query key)
- * - Error states handled correctly
+ * - filter changes reset query (new query key)
+ * - error states handled correctly.
  */
 
 import { renderHook, waitFor } from "@testing-library/react";
@@ -19,13 +19,13 @@ import type { ReactNode } from "react";
 import { useInfiniteMovies } from "../useInfiniteMovies";
 import type { MovieListResponse } from "@/types/movie";
 
-// Helper to create QueryClient wrapper for tests
+// helper to create QueryClient wrapper for tests
 function createWrapper() {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
-        retry: false, // Don't retry in tests
-        gcTime: 0, // Don't cache between tests
+        retry: false, // don't retry in tests
+        gcTime: 0, // don't cache between tests
       },
     },
   });
@@ -38,7 +38,7 @@ function createWrapper() {
 }
 
 /**
- * Helper to create mock paginated response
+ * helper to create mock paginated response
  */
 function createMockResponse(
   overrides?: Partial<MovieListResponse>,
@@ -88,21 +88,21 @@ describe("useInfiniteMovies", () => {
         { wrapper: createWrapper() },
       );
 
-      // Initially loading
+      // initially loading
       expect(result.current.isLoading).toBe(true);
       expect(result.current.movies).toEqual([]);
 
-      // Wait for data
+      // wait for data
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Should have movies flattened from pages
+      // should have movies flattened from pages
       expect(result.current.movies).toHaveLength(2);
       expect(result.current.movies[0]?.tmdb_id).toBe(123);
       expect(result.current.movies[1]?.tmdb_id).toBe(456);
 
-      // Should expose raw pages array for sequential pagination
+      // should expose raw pages array for sequential pagination
       expect(result.current.pages).toHaveLength(1);
       expect(result.current.pageCount).toBe(1);
       expect(result.current.pages[0]?.results).toHaveLength(2);
@@ -157,14 +157,14 @@ describe("useInfiniteMovies", () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Fetch next page
+      // fetch next page
       await result.current.fetchNextPage();
 
       await waitFor(() => {
         expect(result.current.movies).toHaveLength(2);
       });
 
-      // Movies should be flattened from both pages
+      // movies should be flattened from both pages
       expect(result.current.movies[0]?.tmdb_id).toBe(1);
       expect(result.current.movies[1]?.tmdb_id).toBe(2);
     });
@@ -174,7 +174,7 @@ describe("useInfiniteMovies", () => {
     it("should pass next_tmdb_page_start to fetcher for subsequent pages", async () => {
       const page1 = createMockResponse({
         page: 1,
-        next_tmdb_page_start: 5, // Buffer consumed TMDB pages 1-4
+        next_tmdb_page_start: 5, // buffer consumed TMDB pages 1-4
       });
 
       const page2 = createMockResponse({
@@ -200,20 +200,20 @@ describe("useInfiniteMovies", () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // First call should have no pageParam (initial fetch)
+      // first call should have no pageParam (initial fetch)
       expect(mockFetcher).toHaveBeenCalledTimes(1);
       expect(mockFetcher).toHaveBeenCalledWith(
         expect.objectContaining({ pageParam: undefined }),
       );
 
-      // Trigger next page
+      // trigger next page
       await result.current.fetchNextPage();
 
       await waitFor(() => {
         expect(mockFetcher).toHaveBeenCalledTimes(2);
       });
 
-      // Second call should have tmdb_page_start from first response
+      // second call should have tmdb_page_start from first response
       expect(mockFetcher).toHaveBeenLastCalledWith(
         expect.objectContaining({ pageParam: 5 }),
       );
@@ -340,14 +340,14 @@ describe("useInfiniteMovies", () => {
 
       expect(result.current.movies[0]?.tmdb_id).toBe(100);
 
-      // Change filter (query key)
+      // change filter (query key)
       rerender({ queryKey: ["movies", { genre: "comedy" }] });
 
       await waitFor(() => {
         expect(result.current.movies[0]?.tmdb_id).toBe(200);
       });
 
-      // Should have made two separate fetches
+      // should have made two separate fetches
       expect(mockFetcher).toHaveBeenCalledTimes(2);
     });
   });
@@ -419,14 +419,14 @@ describe("useInfiniteMovies", () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Start fetching next page
+      // start fetching next page
       result.current.fetchNextPage();
 
       await waitFor(() => {
         expect(result.current.isFetchingNextPage).toBe(true);
       });
 
-      // Resolve the second page
+      // resolve the second page
       resolveSecondPage!(createMockResponse({ page: 2 }));
 
       await waitFor(() => {
@@ -437,7 +437,7 @@ describe("useInfiniteMovies", () => {
 
   describe("edge cases", () => {
     it("handles empty page in middle of results", async () => {
-      // Page 1 has movies, page 2 is empty, page 3 has movies
+      // page 1 has movies, page 2 is empty, page 3 has movies
       const page1 = createMockResponse({
         page: 1,
         next_tmdb_page_start: 3,
@@ -456,12 +456,12 @@ describe("useInfiniteMovies", () => {
       const page2Empty = createMockResponse({
         page: 2,
         next_tmdb_page_start: 5,
-        results: [], // Empty page
+        results: [], // empty page
       });
 
       const page3 = createMockResponse({
         page: 3,
-        next_tmdb_page_start: null, // Last page
+        next_tmdb_page_start: null, // last page
         results: [
           {
             tmdb_id: 3,
@@ -493,15 +493,15 @@ describe("useInfiniteMovies", () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Fetch page 2 (empty)
+      // fetch page 2 (empty)
       await result.current.fetchNextPage();
       await waitFor(() => expect(result.current.pageCount).toBe(2));
 
-      // Fetch page 3
+      // fetch page 3
       await result.current.fetchNextPage();
       await waitFor(() => expect(result.current.pageCount).toBe(3));
 
-      // Movies should be flattened correctly, skipping empty page
+      // movies should be flattened correctly, skipping empty page
       expect(result.current.movies).toHaveLength(2);
       expect(result.current.movies[0]?.tmdb_id).toBe(1);
       expect(result.current.movies[1]?.tmdb_id).toBe(3);
@@ -510,12 +510,12 @@ describe("useInfiniteMovies", () => {
     it("handles cursor becoming null after non-null (end of results)", async () => {
       const page1 = createMockResponse({
         page: 1,
-        next_tmdb_page_start: 3, // Has more
+        next_tmdb_page_start: 3, // has more
       });
 
       const page2Last = createMockResponse({
         page: 2,
-        next_tmdb_page_start: null, // No more pages
+        next_tmdb_page_start: null, // no more pages
         results: [
           {
             tmdb_id: 999,
@@ -552,14 +552,14 @@ describe("useInfiniteMovies", () => {
         expect(result.current.hasNextPage).toBe(false);
       });
 
-      // Should have movies from both pages
+      // should have movies from both pages
       expect(result.current.movies).toHaveLength(3); // 2 from page1 + 1 from page2
     });
 
     it("does not refetch when query key has same values but different reference", async () => {
       const mockFetcher = vi.fn().mockResolvedValue(createMockResponse());
 
-      // Use a stable query key format
+      // use a stable query key format
       const queryKeyValue = { genre: "action", year: 2024 };
 
       const { result, rerender } = renderHook(
@@ -580,14 +580,14 @@ describe("useInfiniteMovies", () => {
 
       expect(mockFetcher).toHaveBeenCalledTimes(1);
 
-      // Rerender with structurally identical but different reference object
+      // rerender with structurally identical but different reference object
       rerender({ queryKey: { ...queryKeyValue } });
 
-      // Allow any potential async effects to settle
+      // allow any potential async effects to settle
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      // Should NOT refetch since TanStack Query compares by value, not reference
-      // This tests that the query key serialization works correctly
+      // should NOT refetch since TanStack Query compares by value, not reference.
+      // this tests that the query key serialization works correctly.
       expect(mockFetcher).toHaveBeenCalledTimes(1);
     });
 
@@ -608,28 +608,28 @@ describe("useInfiniteMovies", () => {
         { wrapper: createWrapper() },
       );
 
-      // Initial fetch is in progress
+      // initial fetch is in progress
       expect(result.current.isLoading).toBe(true);
 
-      // Try to fetch next page while still loading
-      // This should be a no-op or handled gracefully
+      // try to fetch next page while still loading.
+      // this should be a no-op or handled gracefully.
       result.current.fetchNextPage();
       result.current.fetchNextPage();
 
-      // Resolve the initial fetch
+      // resolve the initial fetch
       resolveFirstFetch!(createMockResponse());
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Should only have made one call (initial fetch)
+      // should only have made one call (initial fetch)
       expect(mockFetcher).toHaveBeenCalledTimes(1);
     });
 
     it("handles response with page 0 (edge case)", async () => {
       const page0 = createMockResponse({
-        page: 0, // Some APIs might return 0-indexed pages
+        page: 0, // some APIs might return 0-indexed pages
         next_tmdb_page_start: 2,
         results: [
           {
@@ -658,7 +658,7 @@ describe("useInfiniteMovies", () => {
         expect(result.current.isLoading).toBe(false);
       });
 
-      // Should still work correctly
+      // should still work correctly
       expect(result.current.movies).toHaveLength(1);
       expect(result.current.hasNextPage).toBe(true);
     });

@@ -1,8 +1,8 @@
 import { vi } from "vitest";
 
-/** Native-like geometry with row measurements that can be unavailable on return. */
+/** native-like geometry with row measurements that can be unavailable on return */
 export function measuredCollectionGeometry(
-    // A controllable delivery boundary lets tests finish measuring before observing scroll.
+    // a controllable delivery boundary lets tests finish measuring before observing scroll
     scheduleMeasurement: (deliver: () => void) => void = queueMicrotask,
 ) {
     let measurable = true;
@@ -11,7 +11,7 @@ export function measuredCollectionGeometry(
         constructor(private callback: ResizeObserverCallback) {}
         observe(target: Element) {
             this.targets.add(target);
-            // The real virtualizer waits for ResizeObserver while the visitor scrolls.
+            // the real virtualizer waits for ResizeObserver while the visitor scrolls
             if (
                 !(target instanceof HTMLElement) ||
                 !target.hasAttribute("data-index")
@@ -42,7 +42,7 @@ export function measuredCollectionGeometry(
         }
     }
     vi.stubGlobal("ResizeObserver", MeasuredRowsObserver);
-    // Keep viewport coordinates consistent with a container at document position zero.
+    // keep viewport coordinates consistent with a container at document position zero
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
         () => new DOMRect(0, -window.scrollY, 374, 0),
     );

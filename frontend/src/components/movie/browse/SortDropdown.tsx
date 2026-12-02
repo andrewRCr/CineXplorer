@@ -23,13 +23,13 @@ const SortDropdown = ({
   const labelId = useId();
   const currentSortValue = browseParams.sortBy;
 
-  // Get available sort options based on language (hides title sorts for non-Latin)
+  // get available sort options based on language (hides title sorts for non-Latin)
   const availableSortOptions = useMemo(
     () => getAvailableSortOptions(browseParams.language),
     [browseParams.language],
   );
 
-  // Disable "Highest Rated" in Upcoming view - upcoming movies have few/no votes,
+  // disable "Highest Rated" in Upcoming view - upcoming movies have few/no votes,
   // so the STRICT vote threshold (200) filters out everything
   const sortCollection = useMemo(
     () =>
@@ -46,10 +46,10 @@ const SortDropdown = ({
 
   return (
     <>
-      {/* Spacer to separate filters from sort */}
+      {/* spacer to separate filters from sort */}
       <Box width="20px" flexShrink={0} />
 
-      {/* Sort by label */}
+      {/* sort by label */}
       <Text
         id={labelId}
         fontSize="sm"
@@ -63,7 +63,7 @@ const SortDropdown = ({
         Sort by
       </Text>
 
-      {/* Sort dropdown */}
+      {/* sort dropdown */}
       <Box position="relative">
         <Select.Root
           ids={{ label: labelId }}
@@ -80,7 +80,7 @@ const SortDropdown = ({
             w={SORT_WIDTH}
             {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
             borderRadius="4px"
-            // DESIGN: Uses button-outline (not input) for visual consistency with adjacent filter dropdowns
+            // DESIGN: uses button-outline (not input) for visual consistency with adjacent filter dropdowns
             css={BROWSE_SELECT_TRIGGER_CSS}
           >
             <Select.ValueText placeholder="Sort by" />

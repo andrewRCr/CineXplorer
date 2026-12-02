@@ -1,4 +1,4 @@
-"""Viewing history writes exercise real transactions and the TMDB boundary."""
+"""viewing history writes exercise real transactions and the TMDB boundary"""
 
 from datetime import UTC, date, datetime
 

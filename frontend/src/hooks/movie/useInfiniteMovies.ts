@@ -8,32 +8,32 @@ import { useMemo } from "react";
 import type { MovieListResponse, MovieListItem } from "@/types/movie";
 
 /**
- * Options for useInfiniteMovies hook
+ * options for useInfiniteMovies hook
  */
 export interface UseInfiniteMoviesOptions {
     /**
-     * Query key for TanStack Query cache management.
-     * Should include all dependencies that affect results (filters, sort, source).
-     * Example: ['movies', 'discover', { genre: 'action', sort: 'popularity' }]
+     * query key for TanStack Query cache management.
+     * should include all dependencies that affect results (filters, sort, source).
+     * example: ['movies', 'discover', { genre: 'action', sort: 'popularity' }].
      */
     queryKey: QueryKey;
 
     /**
-     * Fetcher function that returns paginated movie response.
-     * Receives pageParam (tmdb_page_start) for subsequent pages.
+     * fetcher function that returns paginated movie response.
+     * receives pageParam (tmdb_page_start) for subsequent pages.
      */
     fetcher: (context: {
         pageParam: number | undefined;
     }) => Promise<MovieListResponse>;
 
     /**
-     * Whether the query is enabled. Defaults to true.
+     * whether the query is enabled. defaults to true.
      */
     enabled?: boolean;
 }
 
 /**
- * Return type for useInfiniteMovies hook
+ * return type for useInfiniteMovies hook
  */
 type MovieInfiniteQueryResult = UseInfiniteQueryResult<
     InfiniteData<MovieListResponse>,
@@ -41,50 +41,50 @@ type MovieInfiniteQueryResult = UseInfiniteQueryResult<
 >;
 
 export interface UseInfiniteMoviesResult {
-    /** Flattened array of movies from all fetched pages */
+    /** flattened array of movies from all fetched pages */
     movies: MovieListItem[];
 
-    /** Raw pages array from TanStack Query (for sequential/discrete page access) */
+    /** raw pages array from TanStack Query (for sequential/discrete page access) */
     pages: MovieListResponse[];
 
-    /** Total number of fetched pages */
+    /** total number of fetched pages */
     pageCount: number;
 
-    /** Total results from API (from first page response) */
+    /** total results from API (from first page response) */
     totalResults: number | undefined;
 
-    /** Fetch the next page of results */
+    /** fetch the next page of results */
     fetchNextPage: MovieInfiniteQueryResult["fetchNextPage"];
 
-    /** Whether there are more pages to fetch */
+    /** whether there are more pages to fetch */
     hasNextPage: boolean;
 
-    /** Whether the initial load is in progress */
+    /** whether the initial load is in progress */
     isLoading: boolean;
 
-    /** Whether any fetch is in progress (initial or subsequent) */
+    /** whether any fetch is in progress (initial or subsequent) */
     isFetching: boolean;
 
-    /** Whether a subsequent page fetch is in progress */
+    /** whether a subsequent page fetch is in progress */
     isFetchingNextPage: boolean;
 
-    /** Error object if the query failed */
+    /** error object if the query failed */
     error: Error | null;
 
-    /** Whether the query is in an error state */
+    /** whether the query is in an error state */
     isError: boolean;
 
-    /** Refetch the query */
+    /** refetch the query */
     refetch: MovieInfiniteQueryResult["refetch"];
 }
 
 /**
- * Infinite scroll hook for movie fetching
+ * infinite scroll hook for movie fetching
  *
- * Wraps TanStack Query's useInfiniteQuery with movie-specific logic:
- * - Uses next_tmdb_page_start for cursor-based pagination
- * - Flattens pages into single movies array for consumers
- * - Handles loading, error, and pagination states
+ * wraps TanStack Query's useInfiniteQuery with movie-specific logic:
+ * - uses next_tmdb_page_start for cursor-based pagination
+ * - flattens pages into single movies array for consumers
+ * - handles loading, error, and pagination states
  *
  * @example
  * ```typescript
@@ -105,26 +105,26 @@ export function useInfiniteMovies({
         enabled,
         initialPageParam: undefined as number | undefined,
         getNextPageParam: (lastPage) => {
-            // Use next_tmdb_page_start as cursor for next page
-            // Returns undefined when null/undefined (signals no more pages)
+            // use next_tmdb_page_start as cursor for next page.
+            // returns undefined when null/undefined (signals no more pages).
             return lastPage.next_tmdb_page_start ?? undefined;
         },
     });
 
     const queryPages = query.data?.pages;
 
-    // Flatten all pages into single movies array (for infinite scroll)
+    // flatten all pages into single movies array (for infinite scroll)
     const movies = useMemo(() => {
         if (!queryPages) return [];
         return queryPages.flatMap((page) => page.results ?? []);
     }, [queryPages]);
 
-    // Raw pages array (for sequential/discrete page access)
+    // raw pages array (for sequential/discrete page access)
     const pages = useMemo(() => {
         return queryPages ?? [];
     }, [queryPages]);
 
-    // Total results from first page (consistent across all pages)
+    // total results from first page (consistent across all pages)
     const totalResults = pages[0]?.total_results;
 
     return {

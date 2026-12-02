@@ -20,7 +20,7 @@ describe("ClearBrowseParamsButton Component", () => {
     it("does not render when no params are active", () => {
       render(<ClearBrowseParamsButton {...defaultProps} />);
 
-      // Component returns null when no active filters
+      // component returns null when no active filters
       const button = screen.queryByRole("button", { name: /clear/i });
       expect(button).not.toBeInTheDocument();
     });
@@ -121,7 +121,7 @@ describe("ClearBrowseParamsButton Component", () => {
         />,
       );
 
-      // Component returns null when advanced panel is open
+      // component returns null when advanced panel is open
       const button = screen.queryByRole("button", { name: /clear/i });
       expect(button).not.toBeInTheDocument();
     });
@@ -143,7 +143,7 @@ describe("ClearBrowseParamsButton Component", () => {
 
     it("correctly identifies active params with empty arrays", () => {
       const paramsWithEmptyGenres = createMockBrowseParams({
-        genres: [], // Empty array should not count as active
+        genres: [], // empty array should not count as active
       });
       render(
         <ClearBrowseParamsButton
@@ -158,7 +158,7 @@ describe("ClearBrowseParamsButton Component", () => {
 
     it("correctly identifies active params with empty strings", () => {
       const paramsWithEmptyStrings = createMockBrowseParams({
-        minYear: "", // Empty string should not count as active
+        minYear: "", // empty string should not count as active
         maxYear: "",
       });
       render(
@@ -173,7 +173,7 @@ describe("ClearBrowseParamsButton Component", () => {
     });
 
     it("renders button when genres are active", () => {
-      // Uses hasActiveFilters which detects active filters
+      // uses hasActiveFilters which detects active filters
       const paramsWithGenres = createMockBrowseParams({
         genres: [28],
       });
@@ -188,9 +188,9 @@ describe("ClearBrowseParamsButton Component", () => {
       expect(button).toBeInTheDocument();
     });
 
-    // KEY BEHAVIORAL CHANGE: Sort is NOT a filter
+    // KEY BEHAVIORAL CHANGE: sort is NOT a filter
     it("does NOT render button when ONLY sortBy is non-default", () => {
-      // Sort is a user preference, not a filter - "Clear" should not appear
+      // sort is a user preference, not a filter - "Clear" should not appear
       const paramsWithSort = createMockBrowseParams({
         sortBy: "vote_average.desc",
       });
@@ -206,7 +206,7 @@ describe("ClearBrowseParamsButton Component", () => {
     });
 
     it("renders button when filters are active even with non-default sort", () => {
-      // If actual filters are active, button shows (sort doesn't affect visibility)
+      // if actual filters are active, button shows (sort doesn't affect visibility)
       const paramsWithFilterAndSort = createMockBrowseParams({
         genres: [28],
         sortBy: "vote_average.desc",
@@ -301,17 +301,17 @@ describe("ClearBrowseParamsButton Component", () => {
     it("renders placeholder when not visible to prevent layout shift", () => {
       render(<ClearBrowseParamsButton {...defaultProps} />);
 
-      // Should render a placeholder div, not a button
+      // should render a placeholder div, not a button
       const button = screen.queryByRole("button");
       expect(button).not.toBeInTheDocument();
 
-      // Placeholder should exist
+      // placeholder should exist
       const placeholder = screen.getByTestId("browse-reset-placeholder");
       expect(placeholder).toBeInTheDocument();
     });
 
     it("renders consistently across different param combinations", () => {
-      // Test with different param combinations to ensure consistent rendering
+      // test with different param combinations to ensure consistent rendering
       const testCases = [
         { genres: [28] },
         { minYear: "2020" },
@@ -332,7 +332,7 @@ describe("ClearBrowseParamsButton Component", () => {
         expect(button).toBeVisible();
         expect(button).toBeEnabled();
 
-        unmount(); // Clean up for next iteration
+        unmount(); // clean up for next iteration
       });
     });
   });
@@ -357,7 +357,7 @@ describe("ClearBrowseParamsButton Component", () => {
     it("renders placeholder (not button) when hidden", () => {
       render(<ClearBrowseParamsButton {...defaultProps} />);
 
-      // Component returns placeholder div, not a button
+      // component returns placeholder div, not a button
       const button = screen.queryByRole("button");
       expect(button).not.toBeInTheDocument();
     });
@@ -376,11 +376,11 @@ describe("ClearBrowseParamsButton Component", () => {
 
       const button = screen.getByRole("button", { name: /clear filters/i });
 
-      // Should be focusable
+      // should be focusable
       button.focus();
       expect(button).toHaveFocus();
 
-      // For Chakra UI buttons, test the actual click rather than keydown
+      // for Chakra UI buttons, test the actual click rather than keydown
       // since the framework handles the keyboard to click conversion
       fireEvent.click(button);
       expect(mockOnClear).toHaveBeenCalledTimes(1);
@@ -400,7 +400,7 @@ describe("ClearBrowseParamsButton Component", () => {
 
       const button = screen.getByRole("button", { name: /clear filters/i });
 
-      // Test focus and click pattern (standard interaction)
+      // test focus and click pattern (standard interaction)
       button.focus();
       expect(button).toHaveFocus();
 
@@ -411,11 +411,11 @@ describe("ClearBrowseParamsButton Component", () => {
 
   describe("Edge Cases", () => {
     it("handles undefined or null param values gracefully", () => {
-      // Test with potentially undefined values that might come from form state
-      // Note: Component logic uses !== '', so undefined and null are truthy
+      // test with potentially undefined values that might come from form state.
+      // note: component logic uses !== '', so undefined and null are truthy.
       const edgeCaseParams = createMockBrowseParams({
-        genres: [], // Empty array - falsy
-        minYear: "", // Empty string - falsy
+        genres: [], // empty array - falsy
+        minYear: "", // empty string - falsy
         maxYear: undefined as string | undefined, // undefined !== '' is true - will show button
         minRating: null as unknown as string | undefined, // null !== '' is true - will show button
       });
@@ -428,7 +428,7 @@ describe("ClearBrowseParamsButton Component", () => {
       );
 
       const button = screen.getByRole("button", { name: /clear filters/i });
-      // Button should be visible because undefined !== '' and null !== ''
+      // button should be visible because undefined !== '' and null !== ''
       expect(button).toBeVisible();
     });
 
@@ -437,10 +437,10 @@ describe("ClearBrowseParamsButton Component", () => {
         <ClearBrowseParamsButton {...defaultProps} />,
       );
 
-      // Initially no params - placeholder rendered
+      // initially no params - placeholder rendered
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
-      // Add params
+      // add params
       const paramsWithGenres = createMockBrowseParams({ genres: [28] });
       rerender(
         <ClearBrowseParamsButton
@@ -452,7 +452,7 @@ describe("ClearBrowseParamsButton Component", () => {
       const button = screen.getByRole("button", { name: /clear filters/i });
       expect(button).toBeVisible();
 
-      // Remove params
+      // remove params
       rerender(<ClearBrowseParamsButton {...defaultProps} />);
 
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -469,11 +469,11 @@ describe("ClearBrowseParamsButton Component", () => {
         />,
       );
 
-      // Initially visible
+      // initially visible
       const button = screen.getByRole("button", { name: /clear filters/i });
       expect(button).toBeVisible();
 
-      // Hide when isAdvancedOpen becomes true
+      // hide when isAdvancedOpen becomes true
       rerender(
         <ClearBrowseParamsButton
           {...defaultProps}
@@ -482,7 +482,7 @@ describe("ClearBrowseParamsButton Component", () => {
         />,
       );
 
-      // Now placeholder, not button
+      // now placeholder, not button
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 
@@ -496,12 +496,12 @@ describe("ClearBrowseParamsButton Component", () => {
         />,
       );
 
-      // Click initial button
+      // click initial button
       let button = screen.getByRole("button", { name: /clear filters/i });
       fireEvent.click(button);
       expect(mockOnClear).toHaveBeenCalledTimes(1);
 
-      // Update params and click again
+      // update params and click again
       const updatedParams = createMockBrowseParams({ minYear: "2020" });
       rerender(
         <ClearBrowseParamsButton

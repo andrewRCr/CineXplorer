@@ -11,7 +11,7 @@ interface QuickBrowseBarProps {
     params: Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
   ) => void;
   isAdvancedOpen?: boolean;
-  /** Whether advanced filters are currently applied (for toggle button indicator) */
+  /** whether advanced filters are currently applied (for toggle button indicator) */
   hasActiveAdvancedFilters?: boolean;
   onToggleAdvanced?: () => void;
   pageSource?: string;
@@ -34,11 +34,11 @@ const QuickBrowseBar = ({
     });
   };
 
-  // Clear filters but preserve sort (sort is user preference, not a filter)
+  // clear filters but preserve sort (sort is user preference, not a filter)
   const clearFilters = () => {
     onBrowseParamsChange({
       ...DEFAULT_BROWSE_PARAMS,
-      sortBy: browseParams.sortBy, // Preserve current sort preference
+      sortBy: browseParams.sortBy, // preserve current sort preference
     });
   };
 
@@ -48,7 +48,7 @@ const QuickBrowseBar = ({
 
   return (
     <HStack w="100%" py={2} justify="center" align="center" gap={0}>
-      {/* Browse by label */}
+      {/* browse by label */}
       <Text
         fontSize="sm"
         fontWeight="400"
@@ -60,7 +60,7 @@ const QuickBrowseBar = ({
         Browse by
       </Text>
 
-      {/* Filter dropdowns (Genre, Year, Advanced toggle) */}
+      {/* filter dropdowns (Genre, Year, Advanced toggle) */}
       <ConnectedDropdowns
         filters={browseParams}
         onFiltersChange={onBrowseParamsChange}
@@ -70,14 +70,14 @@ const QuickBrowseBar = ({
         pageSource={pageSource}
       />
 
-      {/* Clear filters - icon button after filters, before sort (clears filters only) */}
+      {/* clear filters - icon button after filters, before sort (clears filters only) */}
       <ClearBrowseParamsButton
         browseParams={browseParams}
         onClear={clearFilters}
         isAdvancedOpen={isAdvancedOpen}
       />
 
-      {/* Sort dropdown */}
+      {/* sort dropdown */}
       <SortDropdown
         browseParams={browseParams}
         onSortChange={handleSortChange}

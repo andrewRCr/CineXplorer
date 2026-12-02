@@ -1,8 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 
-// Every sign-in through the form shares the backend's IP-based login window (five per minute) with the other specs
-// and with manual checks, and a fast host can run more than five inside a minute. A throttled sign-in waits out the
+// every sign-in through the form shares the backend's IP-based login window (five per minute) with the other specs
+// and with manual checks, and a fast host can run more than five inside a minute. a throttled sign-in waits out the
 // window once, and the test's timeout grows by that wait.
 export async function submitLogin(
     page: Page,

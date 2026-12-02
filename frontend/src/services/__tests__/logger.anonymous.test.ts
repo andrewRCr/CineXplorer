@@ -44,7 +44,7 @@ it.each([201, 500])(
                 );
             }),
         );
-        // Explicit reporting is awaitable; disable additional automatic reports.
+        // explicit reporting is awaitable; disable additional automatic reports
         const logger = new Logger({
             enableConsole: false,
             enableBackendReporting: false,

@@ -8,8 +8,8 @@ declare global {
 }
 
 /**
- * Wrapper for TanStack Query Devtools with toggle functionality.
- * Hidden by default - call `window.toggleQueryDevtools()` in browser console to show/hide.
+ * wrapper for TanStack Query Devtools with toggle functionality.
+ * hidden by default - call `window.toggleQueryDevtools()` in browser console to show/hide.
  */
 export function QueryDevtoolsToggle() {
   const [showQueryDevtools, setShowQueryDevtools] = useState(false);

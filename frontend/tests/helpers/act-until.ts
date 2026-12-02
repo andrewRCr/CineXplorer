@@ -29,7 +29,7 @@ export async function actUntil<T>(
         }
     });
 
-    // Let React drain the act queue before a failed wait leaves the test.
+    // let React drain the act queue before a failed wait leaves the test
     if ("error" in outcome) throw outcome.error;
     return outcome.value;
 }

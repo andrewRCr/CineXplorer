@@ -3,13 +3,13 @@ import { render, screen, fireEvent } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import YearSelector from "../YearSelector";
 
-// Mock lodash debounce
+// mock lodash debounce
 vi.mock("lodash", async () => {
   const actual = await vi.importActual("lodash");
   return {
     ...actual,
     debounce: vi.fn((fn) => {
-      // For testing, we'll use immediate execution but track that debounce was called
+      // for testing, we'll use immediate execution but track that debounce was called
       const debouncedFn = (...args: Parameters<typeof fn>) => fn(...args);
       debouncedFn.cancel = vi.fn();
       return debouncedFn;
@@ -122,12 +122,12 @@ describe("YearSelector Component", () => {
     });
 
     it("shows red border for invalid input", () => {
-      render(<YearSelector {...defaultProps} minYear="1800" />); // Invalid year (before 1900)
+      render(<YearSelector {...defaultProps} minYear="1800" />); // invalid year (before 1900)
 
       const minInput = screen.getByPlaceholderText("1900");
 
-      // Component should apply red border for invalid year
-      // This tests the validation logic and conditional styling
+      // component should apply red border for invalid year
+      // this tests the validation logic and conditional styling
       expect(minInput).toBeInTheDocument();
     });
 
@@ -174,14 +174,14 @@ describe("YearSelector Component", () => {
         currentYear.toString(),
       ) as HTMLInputElement;
 
-      // Update only min year
+      // update only min year
       rerender(
         <YearSelector {...defaultProps} minYear="2021" maxYear="2023" />,
       );
       expect(minInput.value).toBe("2021");
       expect(maxInput.value).toBe("2023");
 
-      // Update only max year
+      // update only max year
       rerender(
         <YearSelector {...defaultProps} minYear="2021" maxYear="2024" />,
       );
@@ -199,7 +199,7 @@ describe("YearSelector Component", () => {
 
       await user.type(minInput, "2020");
 
-      // Local state should update immediately
+      // local state should update immediately
       expect(minInput.value).toBe("2020");
     });
 
@@ -211,7 +211,7 @@ describe("YearSelector Component", () => {
 
       await user.type(minInput, "2020");
 
-      // Should call onChange (with our mocked debounce, this is immediate)
+      // should call onChange (with our mocked debounce, this is immediate)
       expect(mockOnMinYearChange).toHaveBeenCalled();
     });
 
@@ -223,7 +223,7 @@ describe("YearSelector Component", () => {
 
       await user.clear(minInput);
 
-      // Should call onChange immediately for empty value (no debouncing)
+      // should call onChange immediately for empty value (no debouncing)
       expect(mockOnMinYearChange).toHaveBeenCalledWith("");
     });
 
@@ -253,7 +253,7 @@ describe("YearSelector Component", () => {
 
       await user.type(minInput, "2020");
 
-      // Verify debounce was called (mocked to execute immediately)
+      // verify debounce was called (mocked to execute immediately)
       expect(debounce).toHaveBeenCalled();
     });
 
@@ -265,7 +265,7 @@ describe("YearSelector Component", () => {
 
       await user.clear(minInput);
 
-      // Should call onChange immediately without debouncing
+      // should call onChange immediately without debouncing
       expect(mockOnMinYearChange).toHaveBeenCalledWith("");
     });
 
@@ -275,10 +275,10 @@ describe("YearSelector Component", () => {
 
       const minInput = screen.getByPlaceholderText("1900");
 
-      // Type something first
+      // type something first
       await user.type(minInput, "2020");
 
-      // Then clear it
+      // then clear it
       await user.clear(minInput);
 
       expect(mockOnMinYearChange).toHaveBeenCalledWith("");
@@ -287,7 +287,7 @@ describe("YearSelector Component", () => {
 
   describe("Year Validation Logic", () => {
     it("validates years within the acceptable range", () => {
-      // Test by rendering with various years and checking if component behaves correctly
+      // test by rendering with various years and checking if component behaves correctly
       const validYear = "2020";
       render(<YearSelector {...defaultProps} minYear={validYear} />);
 
@@ -357,7 +357,7 @@ describe("YearSelector Component", () => {
       expect(minInput.value).toBe("2020");
       expect(maxInput.value).toBe("2023");
 
-      // Simulate parent state change
+      // simulate parent state change
       rerender(
         <YearSelector {...defaultProps} minYear="2019" maxYear="2022" />,
       );
@@ -406,7 +406,7 @@ describe("YearSelector Component", () => {
 
       const minInput = screen.getByPlaceholderText("1900");
       expect(minInput).toBeInTheDocument();
-      // Red border styling should be applied for invalid year
+      // red border styling should be applied for invalid year
     });
   });
 
@@ -415,9 +415,9 @@ describe("YearSelector Component", () => {
       render(<YearSelector {...defaultProps} minYear="invalid" />);
 
       const minInput = screen.getByPlaceholderText("1900") as HTMLInputElement;
-      // Component should clamp invalid input to valid boundaries for better UX
-      expect(minInput.value).toBe("1900"); // Clamps to minimum valid year
-      // Component should render without crashing
+      // component should clamp invalid input to valid boundaries for better UX
+      expect(minInput.value).toBe("1900"); // clamps to minimum valid year
+      // component should render without crashing
     });
 
     it("handles years outside valid range", () => {
@@ -433,9 +433,9 @@ describe("YearSelector Component", () => {
         currentYear.toString(),
       ) as HTMLInputElement;
 
-      // Component should clamp invalid years to valid boundaries for better UX
-      expect(minInput.value).toBe("1900"); // Clamps to minimum valid year
-      expect(maxInput.value).toBe(currentYear.toString()); // Clamps to current year
+      // component should clamp invalid years to valid boundaries for better UX
+      expect(minInput.value).toBe("1900"); // clamps to minimum valid year
+      expect(maxInput.value).toBe(currentYear.toString()); // clamps to current year
     });
 
     it("handles missing callback props gracefully", () => {
@@ -454,11 +454,11 @@ describe("YearSelector Component", () => {
     it("handles rapid state changes", async () => {
       const user = userEvent.setup();
       const { rerender } = render(<YearSelector {...defaultProps} />);
-      // Using rerender for prop changes
+      // using rerender for prop changes
 
       const minInput = screen.getByPlaceholderText("1900");
 
-      // User types while props are changing
+      // user types while props are changing
       await user.type(minInput, "2020");
 
       rerender(<YearSelector {...defaultProps} minYear="2021" />);
@@ -476,11 +476,11 @@ describe("YearSelector Component", () => {
     it("cleans up debounced functions on unmount", () => {
       const { unmount } = render(<YearSelector {...defaultProps} />);
 
-      // Component should unmount without errors
+      // component should unmount without errors
       unmount();
 
-      // Cleanup should have been called (tested by no memory leaks)
-      expect(true).toBe(true); // Basic unmount test
+      // cleanup should have been called (tested by no memory leaks)
+      expect(true).toBe(true); // basic unmount test
     });
 
     it("maintains proper state during re-renders", () => {
@@ -488,7 +488,7 @@ describe("YearSelector Component", () => {
         <YearSelector {...defaultProps} minYear="2020" />,
       );
 
-      // Multiple re-renders
+      // multiple re-renders
       rerender(
         <YearSelector {...defaultProps} minYear="2020" maxYear="2023" />,
       );
@@ -518,7 +518,7 @@ describe("YearSelector Component", () => {
         currentYear.toString(),
       ) as HTMLInputElement;
 
-      // Values should be accessible for form submission
+      // values should be accessible for form submission
       expect(minInput.value).toBe("2020");
       expect(maxInput.value).toBe("2023");
     });
@@ -538,7 +538,7 @@ describe("YearSelector Component", () => {
 
     it("clamps invalid values on blur for better UX", async () => {
       const user = userEvent.setup();
-      // Start with invalid prop values to test blur behavior
+      // start with invalid prop values to test blur behavior
       render(<YearSelector {...defaultProps} />);
 
       const minInput = screen.getByPlaceholderText("1900") as HTMLInputElement;
@@ -546,10 +546,10 @@ describe("YearSelector Component", () => {
         currentYear.toString(),
       ) as HTMLInputElement;
 
-      // Focus the inputs first
+      // focus the inputs first
       await user.click(minInput);
-      // Simulate having invalid values (like what might happen with direct DOM manipulation)
-      // We'll use fireEvent to set invalid values directly
+      // simulate having invalid values (like what might happen with direct DOM manipulation)
+      // we'll use fireEvent to set invalid values directly
 
       fireEvent.change(minInput, { target: { value: "1898" } });
 
@@ -557,21 +557,21 @@ describe("YearSelector Component", () => {
         target: { value: (currentYear + 10).toString() },
       });
 
-      // Values should show as set
+      // values should show as set
       expect(minInput.value).toBe("1898");
       expect(maxInput.value).toBe((currentYear + 10).toString());
 
-      // Blur should clamp the values
+      // blur should clamp the values
 
       fireEvent.blur(minInput);
 
       fireEvent.blur(maxInput);
 
-      // Values should be clamped to valid range
+      // values should be clamped to valid range
       expect(minInput.value).toBe("1900");
       expect(maxInput.value).toBe(currentYear.toString());
 
-      // Callbacks should be called with clamped values
+      // callbacks should be called with clamped values
       expect(mockOnMinYearChange).toHaveBeenCalledWith("1900");
       expect(mockOnMaxYearChange).toHaveBeenCalledWith(currentYear.toString());
     });

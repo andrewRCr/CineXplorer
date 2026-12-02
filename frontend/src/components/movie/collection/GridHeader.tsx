@@ -1,50 +1,50 @@
 /**
  * GridHeader - Header section for movie grids
  *
- * Displays a consistent header above movie grids with configurable content:
- * - Optional title (left-aligned, PageHeader styling without underline)
- * - Results count text
- * - Optional pagination controls
- * - Bottom border separator
+ * displays a consistent header above movie grids with configurable content:
+ * - optional title (left-aligned, PageHeader styling without underline)
+ * - results count text
+ * - optional pagination controls
+ * - bottom border separator
  *
- * Layout behavior:
- * - Title + results (no controls): title left, results right
- * - Results + controls (no title): results left, controls right
- * - Results only: results right-aligned
+ * layout behavior:
+ * - title + results (no controls): title left, results right
+ * - results + controls (no title): results left, controls right
+ * - results only: results right-aligned
  *
- * Used by VirtualizedMovieGrid (with title) and SequentialMovieGrid
- * (with pagination controls).
+ * used by VirtualizedMovieGrid (with title) and SequentialMovieGrid
+ * (with pagination controls)
  */
 
 import { Box, Heading, Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
-/** Shared text styles for result count display */
+/** shared text styles for result count display */
 const resultTextStyles = {
   fontSize: "sm",
   fontFamily: "body",
   color: "on-muted",
   fontWeight: "medium",
   lineHeight: "1",
-  mb: -1, // Nudge toward border separator
+  mb: -1, // nudge toward border separator
 } as const;
 
 export interface GridHeaderProps {
   children?: ReactNode;
-  /** Optional page title to display on the left */
+  /** optional page title to display on the left */
   title?: string;
-  /** Results count text to display (e.g., "Showing 40 of 500 results") */
+  /** results count text to display (e.g., "Showing 40 of 500 results") */
   resultText: string;
-  /** Optional pagination controls to render on the right side */
+  /** optional pagination controls to render on the right side */
   paginationControls?: ReactNode;
-  /** Whether data is currently loading (dims the text) */
+  /** whether data is currently loading (dims the text) */
   isLoading?: boolean;
-  /** Whether result count and pagination are visible; the title stays present. */
+  /** whether result count and pagination are visible; the title stays present */
   visible?: boolean;
 }
 
 /**
- * Grid header with optional title, results count, and pagination controls
+ * grid header with optional title, results count, and pagination controls
  *
  * @example
  * ```tsx
@@ -77,10 +77,10 @@ export function GridHeader({
   const hasTitle = !!title;
   const hasControls = !!paginationControls;
 
-  // Layout logic:
-  // - Title present: title left, results right (space-between)
-  // - Controls present (no title): results left, controls right (space-between)
-  // - Neither: results right-aligned (flex-end)
+  // layout logic:
+  // - title present: title left, results right (space-between)
+  // - controls present (no title): results left, controls right (space-between)
+  // - neither: results right-aligned (flex-end)
   const useSpaceBetween = hasTitle || hasControls;
 
   return (
@@ -97,7 +97,7 @@ export function GridHeader({
       borderBottom="1px solid"
       borderBottomColor="border-subtle-00"
     >
-      {/* Left side: Title (when present) or Results (when controls present) */}
+      {/* left side: title (when present) or Results (when controls present) */}
       {hasTitle ? (
         <Heading
           as="h1"
@@ -107,7 +107,7 @@ export function GridHeader({
           fontFamily="heading"
           color="foreground"
           lineHeight="1"
-          mb={-2} // Nudge toward border separator
+          mb={-2} // nudge toward border separator
         >
           {title}
         </Heading>
@@ -123,7 +123,7 @@ export function GridHeader({
         </Text>
       ) : null}
 
-      {/* Right side: Results (when title present) or Controls (when present) or Results (alone) */}
+      {/* right side: results (when title present) or Controls (when present) or Results (alone) */}
       {hasTitle ? (
         <Text
           {...resultTextStyles}

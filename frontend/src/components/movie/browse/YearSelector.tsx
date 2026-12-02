@@ -19,14 +19,14 @@ const YearSelector = ({
   onMaxYearChange,
   pageSource,
 }: YearSelectorProps) => {
-  // Use current year dynamically (will update on component re-render)
+  // use current year dynamically (will update on component re-render)
   const currentYear = new Date().getFullYear();
 
-  // Check if year filter should be disabled due to route constraints
+  // check if year filter should be disabled due to route constraints
   const isRouteConstrained =
     pageSource === "now-playing" || pageSource === "upcoming";
 
-  // Calculate date range for route-constrained pages
+  // calculate date range for route-constrained pages
   const getDateRangeInfo = () => {
     if (!isRouteConstrained) {
       return {
@@ -44,7 +44,7 @@ const YearSelector = ({
     };
 
     if (pageSource === "now-playing") {
-      // Now Playing: today - 30 days to today + 5 days
+      // now playing: today - 30 days to today + 5 days
       const startDate = new Date(today);
       startDate.setDate(today.getDate() - 30);
       const endDate = new Date(today);
@@ -55,7 +55,7 @@ const YearSelector = ({
         endPlaceholder: endDate.getFullYear().toString(),
       };
     } else if (pageSource === "upcoming") {
-      // Upcoming: today + 5 days to today + 65 days
+      // upcoming: today + 5 days to today + 65 days
       const startDate = new Date(today);
       startDate.setDate(today.getDate() + 5);
       const endDate = new Date(today);
@@ -76,19 +76,19 @@ const YearSelector = ({
 
   const dateRangeInfo = getDateRangeInfo();
 
-  // Clamp year to valid bounds for better UX
+  // clamp year to valid bounds for better UX
   const clampYear = useCallback(
     (year: string): string => {
-      if (!year) return year; // Keep empty values
+      if (!year) return year; // keep empty values
       const num = parseInt(year, 10);
       if (isNaN(num)) {
-        // For non-numeric values, clamp to closest valid year
-        return "1900"; // Default to earliest valid year
+        // for non-numeric values, clamp to closest valid year
+        return "1900"; // default to earliest valid year
       }
-      // Clamp numeric values to valid range
+      // clamp numeric values to valid range
       if (num < 1900) return "1900";
       if (num > currentYear) return currentYear.toString();
-      return year; // Already valid
+      return year; // already valid
     },
     [currentYear],
   );
@@ -102,10 +102,10 @@ const YearSelector = ({
     JSON.stringify([maxYear, currentYear]),
   );
 
-  // Validate year input
+  // validate year input
   const isValidYear = useCallback(
     (year: string): boolean => {
-      if (!year) return true; // Empty is valid (clears filter)
+      if (!year) return true; // empty is valid (clears filter)
       const num = parseInt(year, 10);
       return (
         !isNaN(num) && year.length === 4 && num >= 1900 && num <= currentYear
@@ -114,7 +114,7 @@ const YearSelector = ({
     [currentYear],
   );
 
-  // Debounced update functions - only call parent when we have valid input
+  // debounced update functions - only call parent when we have valid input
   const debouncedMinYearUpdate = useMemo(
     () =>
       debounce((year: string) => {
@@ -135,45 +135,45 @@ const YearSelector = ({
     [onMaxYearChange, isValidYear],
   );
 
-  // Handle input changes
+  // handle input changes
   const handleMinYearChange = (value: string) => {
-    // Prevent input beyond 4 characters
+    // prevent input beyond 4 characters
     if (value.length > 4) return;
 
     setLocalMinYear(value);
 
-    // If empty, update immediately to clear filter
+    // if empty, update immediately to clear filter
     if (value === "") {
       debouncedMinYearUpdate.cancel();
       onMinYearChange("");
     } else {
-      // Otherwise, debounce the update
+      // otherwise, debounce the update
       debouncedMinYearUpdate(value);
     }
   };
 
   const handleMaxYearChange = (value: string) => {
-    // Prevent input beyond 4 characters
+    // prevent input beyond 4 characters
     if (value.length > 4) return;
 
     setLocalMaxYear(value);
 
-    // If empty, update immediately to clear filter
+    // if empty, update immediately to clear filter
     if (value === "") {
       debouncedMaxYearUpdate.cancel();
       onMaxYearChange("");
     } else {
-      // Otherwise, debounce the update
+      // otherwise, debounce the update
       debouncedMaxYearUpdate(value);
     }
   };
 
-  // Handle blur events to clamp invalid values for better UX
+  // handle blur events to clamp invalid values for better UX
   const handleMinYearBlur = () => {
     if (localMinYear && !isValidYear(localMinYear)) {
       const clampedValue = clampYear(localMinYear);
       setLocalMinYear(clampedValue);
-      // Cancel any pending debounced update and send the clamped value immediately
+      // cancel any pending debounced update and send the clamped value immediately
       debouncedMinYearUpdate.cancel();
       if (clampedValue && isValidYear(clampedValue)) {
         onMinYearChange(clampedValue);
@@ -185,7 +185,7 @@ const YearSelector = ({
     if (localMaxYear && !isValidYear(localMaxYear)) {
       const clampedValue = clampYear(localMaxYear);
       setLocalMaxYear(clampedValue);
-      // Cancel any pending debounced update and send the clamped value immediately
+      // cancel any pending debounced update and send the clamped value immediately
       debouncedMaxYearUpdate.cancel();
       if (clampedValue && isValidYear(clampedValue)) {
         onMaxYearChange(clampedValue);
@@ -193,7 +193,7 @@ const YearSelector = ({
     }
   };
 
-  // Cleanup debounced functions on unmount
+  // cleanup debounced functions on unmount
   useEffect(() => {
     return () => {
       debouncedMinYearUpdate.cancel();
@@ -233,7 +233,7 @@ const YearSelector = ({
           minH="32px"
           fontSize="14px"
           borderRadius="4px"
-          // Active filter indication: primary color when year has value
+          // active filter indication: primary color when year has value
           color={localMinYear && !isRouteConstrained ? "primary" : "foreground"}
           borderColor={
             localMinYear && !isValidYear(localMinYear)
@@ -264,7 +264,7 @@ const YearSelector = ({
           minH="32px"
           fontSize="14px"
           borderRadius="4px"
-          // Active filter indication: primary color when year has value
+          // active filter indication: primary color when year has value
           color={localMaxYear && !isRouteConstrained ? "primary" : "foreground"}
           borderColor={
             localMaxYear && !isValidYear(localMaxYear)

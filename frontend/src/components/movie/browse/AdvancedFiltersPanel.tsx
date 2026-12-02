@@ -27,7 +27,7 @@ interface AdvancedFiltersPanelProps {
   ) => void;
   onToggleCollapse?: () => void;
   pageSource?: string;
-  /** Whether the drawer containing this panel is open (for auto-closing dropdowns) */
+  /** whether the drawer containing this panel is open (for auto-closing dropdowns) */
   isDrawerOpen?: boolean;
 }
 
@@ -62,24 +62,24 @@ const AdvancedFiltersPanel = ({
     [onBrowseParamsChange],
   );
 
-  // Clear filters but preserve sort (sort is user preference, not a filter)
+  // clear filters but preserve sort (sort is user preference, not a filter)
   const clearFilters = useCallback(() => {
     onBrowseParamsChange({
       ...DEFAULT_BROWSE_PARAMS,
-      sortBy: browseParams.sortBy, // Preserve current sort preference
+      sortBy: browseParams.sortBy, // preserve current sort preference
     });
   }, [onBrowseParamsChange, browseParams.sortBy]);
 
-  // Use hasActiveFilters (excludes sort) for button visibility
+  // use hasActiveFilters (excludes sort) for button visibility
   const hasActiveParams = hasActiveFilters(browseParams);
 
-  // Drawer layout: compact 3-row design
-  // Row 1: Genres (full) | Certifications
-  // Row 2: Language | Year range | Rating range
-  // Row 3: Clear/Collapse buttons (right-aligned)
+  // drawer layout: compact 3-row design
+  // row 1: Genres (full) | Certifications
+  // row 2: Language | Year range | Rating range
+  // row 3: Clear/Collapse buttons (right-aligned)
   return (
     <VStack gap={2} align="center" w="100%">
-      {/* Row 1: Genres + Certifications side by side */}
+      {/* row 1: Genres + Certifications side by side */}
       <Flex gap={6} wrap="wrap" align="flex-start" justify="center">
         <GenrePopover
           selectedGenres={browseParams.genres}
@@ -95,7 +95,7 @@ const AdvancedFiltersPanel = ({
         />
       </Flex>
 
-      {/* Row 2: Language, Year, Rating */}
+      {/* row 2: Language, Year, Rating */}
       <Flex gap={6} wrap="wrap" align="flex-start" justify="center">
         <Box>
           <Text
@@ -116,7 +116,7 @@ const AdvancedFiltersPanel = ({
             }}
             positioning={{ placement: "bottom-start", gutter: 2 }}
           >
-            {/* Custom styling to match StyledInput pattern on layer-01 */}
+            {/* custom styling to match StyledInput pattern on layer-01 */}
             <Select.Trigger
               w={LANGUAGE_WIDTH}
               minH="32px"
@@ -140,7 +140,7 @@ const AdvancedFiltersPanel = ({
               <Select.Indicator color="foreground" />
             </Select.Trigger>
             <Select.Positioner>
-              {/* Content uses selectRecipe base styles; custom overrides for width and scroll */}
+              {/* content uses selectRecipe base styles; custom overrides for width and scroll */}
               <Select.Content
                 w={LANGUAGE_WIDTH}
                 maxH="300px"
@@ -174,7 +174,7 @@ const AdvancedFiltersPanel = ({
         />
       </Flex>
 
-      {/* Row 3: Action buttons - right-aligned */}
+      {/* row 3: action buttons - right-aligned */}
       <HStack gap={0} justify="flex-end" w="100%">
         {hasActiveParams && (
           <Button

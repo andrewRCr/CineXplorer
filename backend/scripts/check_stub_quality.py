@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Stub Quality Gate - Check custom type stubs for quality issues.
+"""stub quality gate - check custom type stubs for quality issues.
 
-This script validates custom .pyi stub files in backend/stubs/ for:
+this script validates custom .pyi stub files in backend/stubs/ for:
 1. typing.Any usage (prohibited except for external library contracts)
-2. Maintenance contract headers (required for all stubs)
-3. Basic import sanity (unused imports)
+2. maintenance contract headers (required for all stubs)
+3. basic import sanity (unused imports)
 
-Run from repository root: python backend/scripts/check_stub_quality.py
+run from repository root: python backend/scripts/check_stub_quality.py
 
-Exit codes:
-0 - All checks passed
-1 - Quality issues found
+exit codes:
+0 - all checks passed
+1 - quality issues found.
 """
 
 import re
@@ -21,7 +21,7 @@ from typing import TypedDict
 
 
 class StubIssue(TypedDict):
-    """Type for reporting stub quality issues."""
+    """type for reporting stub quality issues"""
 
     file: str
     line: int
@@ -30,15 +30,15 @@ class StubIssue(TypedDict):
 
 
 def find_stub_files(stubs_dir: Path) -> list[Path]:
-    """Find all .pyi files in stubs directory."""
+    """find all .pyi files in stubs directory"""
     return sorted(stubs_dir.rglob("*.pyi"))
 
 
 def _iter_code_lines(lines: list[str]) -> Generator[tuple[int, str]]:
-    """Yield (line_num, line) pairs, skipping docstrings and comments.
+    """yield (line_num, line) pairs, skipping docstrings and comments.
 
-    Handles both triple-quoted docstrings and comment lines (#).
-    Line numbers are 1-indexed for error reporting.
+    handles both triple-quoted docstrings and comment lines (#).
+    line numbers are 1-indexed for error reporting.
     """
     in_docstring = False
     docstring_delimiter: str | None = None
@@ -46,22 +46,22 @@ def _iter_code_lines(lines: list[str]) -> Generator[tuple[int, str]]:
     for i, line in enumerate(lines, start=1):
         stripped = line.strip()
 
-        # Track docstring boundaries
+        # track docstring boundaries
         if '"""' in stripped or "'''" in stripped:
             if not in_docstring:
                 in_docstring = True
                 docstring_delimiter = '"""' if '"""' in stripped else "'''"
-                # Single-line docstring (e.g., """text""")
+                # single-line docstring (e.g., """text""")
                 if stripped.count(docstring_delimiter) >= 2:
                     in_docstring = False
                     docstring_delimiter = None
             elif docstring_delimiter is not None and docstring_delimiter in stripped:
-                # Ending a multi-line docstring
+                # ending a multi-line docstring
                 in_docstring = False
                 docstring_delimiter = None
             continue
 
-        # Skip lines inside docstrings or comment-only lines
+        # skip lines inside docstrings or comment-only lines
         if in_docstring or stripped.startswith("#"):
             continue
 
@@ -69,7 +69,7 @@ def _iter_code_lines(lines: list[str]) -> Generator[tuple[int, str]]:
 
 
 def _has_header_any_justification(lines: list[str], justified_patterns: list[str]) -> bool:
-    """Check the first thirty lines for a global Any justification."""
+    """check the first thirty lines for a global Any justification"""
     for line in lines[:30]:
         if "typing.Any" in line or "Any" in line:
             header_context = "\n".join(lines[:30]).lower()
@@ -82,7 +82,7 @@ def _has_header_any_justification(lines: list[str], justified_patterns: list[str
 
 
 def _has_inline_any_justification(lines: list[str], justified_patterns: list[str]) -> bool:
-    """Check code lines for an Any use with a recognized inline justification."""
+    """check code lines for an Any use with a recognized inline justification"""
     for _, line in _iter_code_lines(lines):
         if re.search(r"\bAny\b", line):
             code_part = line.split("#")[0] if "#" in line else line
@@ -95,12 +95,12 @@ def _has_inline_any_justification(lines: list[str], justified_patterns: list[str
 
 
 def check_any_usage(file_path: Path) -> list[StubIssue]:
-    """Check for typing.Any usage that isn't justified."""
+    """check for typing.Any usage that isn't justified"""
     issues: list[StubIssue] = []
     content = file_path.read_text(encoding="utf-8")
     lines = content.splitlines()
 
-    # Patterns that indicate justified Any usage
+    # patterns that indicate justified Any usage
     justified_patterns = [
         r"#.*external library",
         r"#.*third-party",
@@ -113,31 +113,31 @@ def check_any_usage(file_path: Path) -> list[StubIssue]:
         lines, justified_patterns
     )
 
-    # Second pass: check individual Any usages
+    # second pass: check individual Any usages
     for i, line in _iter_code_lines(lines):
-        # Check if line uses typing.Any (not just the word "Any" in comments)
-        # Look for actual type annotations with Any
+        # check if line uses typing.Any (not just the word "Any" in comments)
+        # look for actual type annotations with Any
         if re.search(r"\bAny\b", line):
-            # Exclude lines where Any is only mentioned in inline comments
+            # exclude lines where Any is only mentioned in inline comments
             code_part = line.split("#")[0] if "#" in line else line
             if "Any" not in code_part:
                 continue
 
-            # Allow "from typing import Any" if file has justified uses
+            # allow "from typing import Any" if file has justified uses
             if "from typing import Any" in line and has_justified_any:
                 continue
 
-            # Check if it's justified:
-            # 1. File has global justification in header
+            # check if it's justified:
+            # 1. file has global justification in header
             is_justified = file_has_global_justification
 
-            # 2. Or inline comment on same line
+            # 2. or inline comment on same line
             if not is_justified:
                 is_justified = any(
                     re.search(pattern, line, re.IGNORECASE) for pattern in justified_patterns
                 )
 
-            # 3. Or previous line has justification comment
+            # 3. or previous line has justification comment
             if not is_justified and i > 1:
                 prev_line = lines[i - 2]
                 is_justified = any(
@@ -158,11 +158,11 @@ def check_any_usage(file_path: Path) -> list[StubIssue]:
 
 
 def check_maintenance_header(file_path: Path) -> list[StubIssue]:
-    """Check if stub has required maintenance contract header."""
+    """check if stub has required maintenance contract header"""
     issues: list[StubIssue] = []
     content = file_path.read_text(encoding="utf-8")
 
-    # Required elements in maintenance contract
+    # required elements in maintenance contract
     required_elements = {
         "MAINTENANCE CONTRACT": "Missing maintenance contract section",
         "Last verified": "Missing 'Last verified' date",
@@ -184,7 +184,7 @@ def check_maintenance_header(file_path: Path) -> list[StubIssue]:
 
 
 def _import_is_used(import_name: str, lines: list[str]) -> bool:
-    """Look for import-name text in non-comment lines after its declaration."""
+    """look for import-name text in non-comment lines after its declaration"""
     for line in lines:
         if line.strip().startswith("#"):
             continue
@@ -194,26 +194,26 @@ def _import_is_used(import_name: str, lines: list[str]) -> bool:
 
 
 def check_unused_imports(file_path: Path) -> list[StubIssue]:
-    """Check for imports that aren't used in the file."""
+    """check for imports that aren't used in the file"""
     issues: list[StubIssue] = []
     content = file_path.read_text(encoding="utf-8")
     lines = content.splitlines()
 
-    # Find all imports
+    # find all imports
     imports: dict[str, int] = {}
     for i, line in enumerate(lines, start=1):
-        # Match: from X import Y, Z
+        # match: from X import Y, Z
         match = re.match(r"from\s+[\w.]+\s+import\s+(.+)", line.strip())
         if match:
             imported_items = match.group(1).split(",")
             for item in imported_items:
-                item = item.strip().split(" as ")[0].strip()  # Handle "X as Y"
+                item = item.strip().split(" as ")[0].strip()  # handle "X as Y"
                 if item and not item.startswith("("):
                     imports[item] = i
 
-    # Check if each import is used (simple heuristic)
+    # check if each import is used (simple heuristic)
     for import_name, line_num in imports.items():
-        # Skip known imports that are needed but hard to detect
+        # skip known imports that are needed but hard to detect
         # annotations is used by Python runtime for PEP 563 postponed evaluation
         if import_name == "annotations":
             continue
@@ -232,7 +232,7 @@ def check_unused_imports(file_path: Path) -> list[StubIssue]:
 
 
 def main() -> int:
-    """Run all stub quality checks."""
+    """run all stub quality checks"""
     stubs_dir = Path("backend/stubs")
 
     if not stubs_dir.exists():
@@ -249,13 +249,13 @@ def main() -> int:
 
     all_issues: list[StubIssue] = []
 
-    # Run all checks
+    # run all checks
     for stub_file in stub_files:
         all_issues.extend(check_any_usage(stub_file))
         all_issues.extend(check_maintenance_header(stub_file))
         all_issues.extend(check_unused_imports(stub_file))
 
-    # Report results
+    # report results
     if not all_issues:
         print("✅ All stub quality checks passed!")
         print(f"   - {len(stub_files)} files checked")
@@ -264,14 +264,14 @@ def main() -> int:
         print("   - No unused imports detected")
         return 0
 
-    # Group issues by file
+    # group issues by file
     issues_by_file: dict[str, list[StubIssue]] = {}
     for issue in all_issues:
         if issue["file"] not in issues_by_file:
             issues_by_file[issue["file"]] = []
         issues_by_file[issue["file"]].append(issue)
 
-    # Print issues
+    # print issues
     print(f"❌ Found {len(all_issues)} quality issues in {len(issues_by_file)} files:\n")
 
     for file_path, issues in sorted(issues_by_file.items()):

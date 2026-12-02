@@ -37,7 +37,7 @@ export function LegalDocument({
       const fonts = document.fonts;
       if (fonts?.status !== "loading") return undefined;
 
-      // Font loading can move the heading after the initial scroll.
+      // font loading can move the heading after the initial scroll
       const alignment = new AbortController();
       const cancelAlignment = () => alignment.abort();
       for (const event of ["pointerdown", "wheel", "keydown"]) {

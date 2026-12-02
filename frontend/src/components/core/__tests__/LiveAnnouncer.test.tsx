@@ -57,7 +57,7 @@ describe("the app's live region", () => {
     act(() => vi.advanceTimersByTime(6000));
     act(() => announce("Verification email sent."));
     act(() => vi.advanceTimersByTime(100));
-    // Past when the first message would have emptied
+    // past when the first message would have emptied
     act(() => vi.advanceTimersByTime(6000));
     expect(region).toHaveTextContent("Verification email sent.");
     act(() => vi.advanceTimersByTime(1000));
@@ -81,7 +81,7 @@ describe("the app's live region", () => {
         <LiveAnnouncer />
       </>,
     );
-    // The dialog hides what's behind it from screen readers...
+    // the dialog hides what's behind it from screen readers...
     await waitFor(() =>
       expect(
         screen.queryByRole("button", { name: "Behind the dialog" }),

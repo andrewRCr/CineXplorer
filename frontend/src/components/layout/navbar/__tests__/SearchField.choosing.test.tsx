@@ -148,7 +148,7 @@ it.each([
       const list = await expectOpen();
       const row = suggestionRow(list, name);
       if (press === "click") {
-        // The pointer rests on the row it will press while the keys move the highlight away.
+        // the pointer rests on the row it will press while the keys move the highlight away
         await user.hover(row);
         expectHighlight(list, name);
       }

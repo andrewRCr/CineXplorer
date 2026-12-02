@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-// Headless Chromium hides scrollbars; these pages must fit the window beside one.
+// headless Chromium hides scrollbars; these pages must fit the window beside one
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 const widths = (page: Page) =>

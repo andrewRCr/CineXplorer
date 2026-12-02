@@ -1,4 +1,4 @@
-"""Django admin interface customization for user movie data."""
+"""Django admin interface customization for user movie data"""
 
 from django.contrib import admin
 from django.db.models import Model, QuerySet
@@ -10,7 +10,7 @@ from .services.user_movie_data_service import UserMovieDataService
 
 @admin.register(UserMovieData)
 class UserMovieDataAdmin(admin.ModelAdmin):
-    """Admin interface for UserMovieData model."""
+    """admin interface for UserMovieData model"""
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False

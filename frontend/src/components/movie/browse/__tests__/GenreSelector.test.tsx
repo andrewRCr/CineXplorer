@@ -3,9 +3,9 @@ import { render, screen } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import GenreSelector from "../GenreSelector";
 
-// Mock the COLORS constant and genre options
+// mock the COLORS constant and genre options
 
-// Mock the genre options to have a predictable test set
+// mock the genre options to have a predictable test set
 vi.mock("@/constants/browseOptions", () => ({
   genreOptions: [
     { value: "", label: "Any Genre" },
@@ -27,7 +27,7 @@ describe("GenreSelector Component", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // Clear console.log mock since component has debug logging
+    // clear console.log mock since component has debug logging
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
@@ -41,7 +41,7 @@ describe("GenreSelector Component", () => {
     it("renders all genre options as checkboxes", () => {
       render(<GenreSelector {...defaultProps} />);
 
-      // Should render all genres except "Any Genre" (filtered out by component)
+      // should render all genres except "Any Genre" (filtered out by component)
       expect(screen.getByLabelText("Action")).toBeInTheDocument();
       expect(screen.getByLabelText("Comedy")).toBeInTheDocument();
       expect(screen.getByLabelText("Drama")).toBeInTheDocument();
@@ -105,24 +105,24 @@ describe("GenreSelector Component", () => {
       await user.click(actionCheckbox);
 
       expect(mockOnChange).toHaveBeenCalledTimes(1);
-      expect(mockOnChange).toHaveBeenCalledWith([35]); // Only Comedy remains
+      expect(mockOnChange).toHaveBeenCalledWith([35]); // only Comedy remains
     });
 
     it("handles selecting multiple genres", async () => {
       const user = userEvent.setup();
       const { rerender } = render(<GenreSelector {...defaultProps} />);
 
-      // Select Action
+      // select Action
       const actionCheckbox = screen.getByLabelText("Action");
 
       await user.click(actionCheckbox);
       expect(mockOnChange).toHaveBeenCalledWith([28]);
 
-      // Simulate parent state update
+      // simulate parent state update
 
       rerender(<GenreSelector {...defaultProps} selectedGenres={[28]} />);
 
-      // Select Comedy
+      // select Comedy
       const comedyCheckbox = screen.getByLabelText("Comedy");
 
       await user.click(comedyCheckbox);
@@ -133,7 +133,7 @@ describe("GenreSelector Component", () => {
       const user = userEvent.setup();
       render(<GenreSelector {...defaultProps} selectedGenres={[28, 35, 18]} />);
 
-      // Deselect Comedy (middle item)
+      // deselect Comedy (middle item)
       const comedyCheckbox = screen.getByLabelText("Comedy");
 
       await user.click(comedyCheckbox);
@@ -155,7 +155,7 @@ describe("GenreSelector Component", () => {
 
       let selectedIds: number[] = [];
 
-      // Select each genre one by one
+      // select each genre one by one
       for (const { id, label } of genres) {
         const checkbox = screen.getByLabelText(label);
 
@@ -164,14 +164,14 @@ describe("GenreSelector Component", () => {
         selectedIds = [...selectedIds, id];
         expect(mockOnChange).toHaveBeenCalledWith(selectedIds);
 
-        // Update the component with new selection
+        // update the component with new selection
 
         rerender(
           <GenreSelector {...defaultProps} selectedGenres={selectedIds} />,
         );
       }
 
-      // All checkboxes should be checked
+      // all checkboxes should be checked
       genres.forEach(({ label }) => {
         const checkbox = screen.getByLabelText(label);
         expect(checkbox).toBeChecked();
@@ -188,7 +188,7 @@ describe("GenreSelector Component", () => {
       let actionCheckbox = screen.getByLabelText("Action") as HTMLInputElement;
       expect(actionCheckbox.checked).toBe(true);
 
-      // Update selectedGenres prop
+      // update selectedGenres prop
       rerender(<GenreSelector {...defaultProps} selectedGenres={[35]} />);
 
       actionCheckbox = screen.getByLabelText("Action") as HTMLInputElement;
@@ -205,11 +205,11 @@ describe("GenreSelector Component", () => {
         <GenreSelector {...defaultProps} selectedGenres={[28, 35]} />,
       );
 
-      // Initially some genres are selected
+      // initially some genres are selected
       let actionCheckbox = screen.getByLabelText("Action") as HTMLInputElement;
       expect(actionCheckbox.checked).toBe(true);
 
-      // Clear all selections
+      // clear all selections
       rerender(<GenreSelector {...defaultProps} selectedGenres={[]} />);
 
       actionCheckbox = screen.getByLabelText("Action") as HTMLInputElement;
@@ -243,12 +243,12 @@ describe("GenreSelector Component", () => {
       const user = userEvent.setup();
       render(<GenreSelector {...defaultProps} selectedGenres={[35]} />);
 
-      // Add Action (28) to existing Comedy (35)
+      // add Action (28) to existing Comedy (35)
       const actionCheckbox = screen.getByLabelText("Action");
 
       await user.click(actionCheckbox);
 
-      // Should add to end of array
+      // should add to end of array
       expect(mockOnChange).toHaveBeenCalledWith([35, 28]);
     });
 
@@ -258,24 +258,24 @@ describe("GenreSelector Component", () => {
         <GenreSelector {...defaultProps} selectedGenres={[28, 35, 18, 27]} />,
       );
 
-      // Remove Comedy (35) from middle
+      // remove Comedy (35) from middle
       const comedyCheckbox = screen.getByLabelText("Comedy");
 
       await user.click(comedyCheckbox);
 
-      // Should maintain order of remaining items
+      // should maintain order of remaining items
       expect(mockOnChange).toHaveBeenCalledWith([28, 18, 27]);
     });
 
     it("handles duplicate genre IDs gracefully", () => {
-      // Component shouldn't produce duplicates, but test defensive behavior
+      // component shouldn't produce duplicates, but test defensive behavior
       render(<GenreSelector {...defaultProps} selectedGenres={[28, 28, 35]} />);
 
       const actionCheckbox = screen.getByLabelText(
         "Action",
       ) as HTMLInputElement;
 
-      // Should still show as checked despite duplicate
+      // should still show as checked despite duplicate
       expect(actionCheckbox.checked).toBe(true);
     });
   });
@@ -284,7 +284,7 @@ describe("GenreSelector Component", () => {
     it("renders in a grid layout", () => {
       render(<GenreSelector {...defaultProps} />);
 
-      // Component should render checkboxes in a structured layout
+      // component should render checkboxes in a structured layout
       const genreLabels = [
         "Action",
         "Comedy",
@@ -305,7 +305,7 @@ describe("GenreSelector Component", () => {
 
       const actionCheckbox = screen.getByLabelText("Action");
 
-      // Should be a proper checkbox input
+      // should be a proper checkbox input
       expect(actionCheckbox).toHaveAttribute("type", "checkbox");
       expect(actionCheckbox.tagName).toBe("INPUT");
     });
@@ -315,7 +315,7 @@ describe("GenreSelector Component", () => {
     it("provides accessible labels for all checkboxes", () => {
       render(<GenreSelector {...defaultProps} />);
 
-      // All genres should be accessible by label
+      // all genres should be accessible by label
       const genreLabels = [
         "Action",
         "Comedy",
@@ -362,15 +362,15 @@ describe("GenreSelector Component", () => {
       const title = screen.getByText("Genres");
       expect(title).toBeInTheDocument();
 
-      // Title should be associated with the form section
-      expect(title.tagName).toBe("P"); // Or whatever element it renders as
+      // title should be associated with the form section
+      expect(title.tagName).toBe("P"); // or whatever element it renders as
     });
   });
 
   describe("Edge Cases", () => {
     it("handles invalid genre IDs in selectedGenres", async () => {
       const user = userEvent.setup();
-      // Component should gracefully handle IDs that don't exist in genreOptions
+      // component should gracefully handle IDs that don't exist in genreOptions
       render(<GenreSelector {...defaultProps} selectedGenres={[999, 28]} />);
 
       const actionCheckbox = screen.getByLabelText(
@@ -378,15 +378,15 @@ describe("GenreSelector Component", () => {
       ) as HTMLInputElement;
       expect(actionCheckbox.checked).toBe(true);
 
-      // Component should still function normally
+      // component should still function normally
 
       await user.click(actionCheckbox);
-      expect(mockOnChange).toHaveBeenCalledWith([999]); // Should preserve unknown ID
+      expect(mockOnChange).toHaveBeenCalledWith([999]); // should preserve unknown ID
     });
 
     it("handles empty genre options gracefully", () => {
-      // This would be an edge case if genreOptions was empty
-      // Component should render without crashing
+      // this would be an edge case if genreOptions was empty
+      // component should render without crashing
       const { container } = render(<GenreSelector {...defaultProps} />);
       expect(container).toBeInTheDocument();
     });
@@ -398,32 +398,32 @@ describe("GenreSelector Component", () => {
       const actionCheckbox = screen.getByLabelText("Action");
       const comedyCheckbox = screen.getByLabelText("Comedy");
 
-      // First click: Select Action
+      // first click: select Action
 
       await user.click(actionCheckbox);
       expect(mockOnChange).toHaveBeenCalledWith([28]);
 
-      // Update component state
+      // update component state
 
       rerender(<GenreSelector {...defaultProps} selectedGenres={[28]} />);
 
-      // Second click: Select Comedy (should add to existing selection)
+      // second click: select Comedy (should add to existing selection)
 
       await user.click(comedyCheckbox);
       expect(mockOnChange).toHaveBeenCalledWith([28, 35]);
 
-      // Verify total calls
+      // verify total calls
       expect(mockOnChange).toHaveBeenCalledTimes(2);
     });
 
     it("handles onChange callback errors gracefully", async () => {
-      // Skip this test as it causes unhandled errors in test environment
-      // In real usage, error boundaries would catch these errors
+      // skip this test as it causes unhandled errors in test environment
+      // in real usage, error boundaries would catch these errors
       const user = userEvent.setup();
 
-      // Test with a working onChange that logs error details instead
+      // test with a working onChange that logs error details instead
       const mockOnChangeWithLogging = vi.fn((genres) => {
-        // Component should handle the callback and pass correct data
+        // component should handle the callback and pass correct data
         expect(genres).toEqual([28]);
       });
 
@@ -438,7 +438,7 @@ describe("GenreSelector Component", () => {
 
       await user.click(actionCheckbox);
 
-      // Verify the callback was called with correct arguments
+      // verify the callback was called with correct arguments
       expect(mockOnChangeWithLogging).toHaveBeenCalledTimes(1);
       expect(mockOnChangeWithLogging).toHaveBeenCalledWith([28]);
     });
@@ -449,7 +449,7 @@ describe("GenreSelector Component", () => {
       const allGenreIds = [28, 35, 18, 27, 878];
       render(<GenreSelector {...defaultProps} selectedGenres={allGenreIds} />);
 
-      // All checkboxes should render and be checked efficiently
+      // all checkboxes should render and be checked efficiently
       allGenreIds.forEach((id) => {
         const label = {
           28: "Action",

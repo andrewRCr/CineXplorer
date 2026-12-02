@@ -1,7 +1,7 @@
 /**
- * Empty state display for movie grid components.
+ * empty state display for movie grid components.
  *
- * Shows message when no movies match the current filters.
+ * shows message when no movies match the current filters.
  */
 
 import { Text, Box } from "@chakra-ui/react";
@@ -9,8 +9,8 @@ import { Text, Box } from "@chakra-ui/react";
 /**
  * GridEmptyState
  *
- * Displays a message indicating no results were found.
- * Used by all movie grid components for consistent empty state UX.
+ * displays a message indicating no results were found.
+ * used by all movie grid components for consistent empty state UX.
  */
 export const GridEmptyState = () => {
   return (

@@ -6,7 +6,7 @@ import { TestProviders } from "./test-providers";
 import type { SystemContext } from "@chakra-ui/react";
 
 /**
- * Route configuration for integration tests
+ * route configuration for integration tests
  */
 export interface TestRoute {
   path: string;
@@ -14,29 +14,29 @@ export interface TestRoute {
 }
 
 /**
- * Options for rendering with routes
+ * options for rendering with routes
  */
 export interface RenderWithRoutesOptions extends Omit<
   RenderOptions,
   "wrapper"
 > {
   /**
-   * Initial route to start on (e.g., '/popular?page=2&minYear=1990')
+   * initial route to start on (e.g., '/popular?page=2&minYear=1990')
    */
   initialRoute?: string;
-  /** Override the project system, for example with layer-free recipe styles. */
+  /** override the project system, for example with layer-free recipe styles */
   system?: SystemContext;
   /**
-   * Additional initial entries for history stack
-   * Useful for testing back button behavior
+   * additional initial entries for history stack
+   * useful for testing back button behavior
    */
   initialEntries?: string[];
 }
 
 /**
- * Render component with full routing context for integration tests.
+ * render component with full routing context for integration tests.
  *
- * Use this helper when testing navigation flows that span multiple routes,
+ * use this helper when testing navigation flows that span multiple routes,
  * such as collection page → detail page → back navigation.
  *
  * @example
@@ -50,8 +50,8 @@ export interface RenderWithRoutesOptions extends Omit<
  * );
  * ```
  *
- * @param routes - Array of route configurations
- * @param options - Rendering options including initial route
+ * @param routes - array of route configurations
+ * @param options - rendering options including initial route
  * @returns RTL render result with navigation helpers
  */
 export const renderWithRoutes = (
@@ -65,7 +65,7 @@ export const renderWithRoutes = (
     ...renderOptions
   } = options;
 
-  // Build initial entries array
+  // build initial entries array
   const entries = initialEntries || [initialRoute];
 
   const AllProviders = ({ children }: { children: React.ReactNode }) => {
@@ -91,8 +91,8 @@ export const renderWithRoutes = (
 };
 
 /**
- * Simplified version that renders a single route with full context.
- * Useful when you only need to test one component with routing context.
+ * simplified version that renders a single route with full context.
+ * useful when you only need to test one component with routing context.
  *
  * @example
  * ```tsx
@@ -109,5 +109,5 @@ export const renderWithRoute = (
   return renderWithRoutes([{ path, element }], options);
 };
 
-// Re-export everything from testing library for convenience
+// re-export everything from testing library for convenience
 export * from "@testing-library/react";

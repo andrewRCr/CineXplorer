@@ -1,4 +1,4 @@
-"""Private dated activity pages retain deterministic order and bounded query cost."""
+"""private dated activity pages retain deterministic order and bounded query cost"""
 
 from datetime import date
 

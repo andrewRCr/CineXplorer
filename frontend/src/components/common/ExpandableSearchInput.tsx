@@ -26,19 +26,19 @@ const ExpandableSearchInput = ({
   }, []);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Track focus timeout for cleanup
+  // track focus timeout for cleanup
   const focusTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Cancel pending focus when the externally selected collection changes.
+  // cancel pending focus when the externally selected collection changes
   useEffect(() => {
-    // Clear any pending focus timeout when page source changes
+    // clear any pending focus timeout when page source changes
     if (focusTimeoutRef.current) {
       clearTimeout(focusTimeoutRef.current);
       focusTimeoutRef.current = null;
     }
   }, [pageSource]);
 
-  // Cleanup timeout on unmount to prevent memory leaks
+  // cleanup timeout on unmount to prevent memory leaks
   useEffect(() => {
     return () => {
       if (focusTimeoutRef.current) {
@@ -47,39 +47,39 @@ const ExpandableSearchInput = ({
     };
   }, []);
 
-  // Memoize handlers to prevent unnecessary re-renders
+  // memoize handlers to prevent unnecessary re-renders
   const handleSubmit = useCallback(() => {
     onQueryChange(localQuery);
-    // Don't close the search bar after submitting - let user close manually
+    // don't close the search bar after submitting - let user close manually
   }, [localQuery, onQueryChange]);
 
   const toggleExpanded = useCallback(() => {
     const wasExpanded = isExpanded;
     setIsExpanded(!wasExpanded);
 
-    // Clear any existing focus timeout
+    // clear any existing focus timeout
     if (focusTimeoutRef.current) {
       clearTimeout(focusTimeoutRef.current);
       focusTimeoutRef.current = null;
     }
 
-    // Focus the input when expanding
+    // focus the input when expanding
     if (!wasExpanded) {
       focusTimeoutRef.current = setTimeout(() => {
         inputRef.current?.focus();
-        focusTimeoutRef.current = null; // Clear reference after execution
+        focusTimeoutRef.current = null; // clear reference after execution
       }, 100);
     }
   }, [isExpanded, setIsExpanded]);
 
   const collapse = useCallback(() => {
     setIsExpanded(false);
-    // Clear any pending focus timeout when closing
+    // clear any pending focus timeout when closing
     if (focusTimeoutRef.current) {
       clearTimeout(focusTimeoutRef.current);
       focusTimeoutRef.current = null;
     }
-    // Don't clear the query on close, only when parent calls onQueryChange
+    // don't clear the query on close, only when parent calls onQueryChange
   }, [setIsExpanded]);
 
   const handleKeyDown = useCallback(
@@ -93,7 +93,7 @@ const ExpandableSearchInput = ({
     [handleSubmit, collapse],
   );
 
-  // Memoize input change handler
+  // memoize input change handler
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setLocalQuery(e.target.value);
@@ -107,9 +107,9 @@ const ExpandableSearchInput = ({
       gap={0}
       align="stretch"
       border="1px solid"
-      // DESIGN: Uses button-outline (not input) for visual consistency with adjacent filter dropdowns
+      // DESIGN: uses button-outline (not input) for visual consistency with adjacent filter dropdowns
       borderColor="button-outline"
-      // ACCESSIBILITY: Text inputs get tertiary focus border (WCAG 2.4.7 Focus Visible)
+      // ACCESSIBILITY: text inputs get tertiary focus border (WCAG 2.4.7 Focus Visible)
       _focusWithin={{
         borderColor: "tertiary",
       }}
@@ -117,7 +117,7 @@ const ExpandableSearchInput = ({
       width={isExpanded ? "260px" : "32px"}
       height="32px"
       transition="width 0.3s ease-in-out, border-color 0.2s ease"
-      overflow="hidden" // Prevents content from spilling during animation
+      overflow="hidden" // prevents content from spilling during animation
     >
       <Input
         ref={inputRef}
@@ -145,8 +145,8 @@ const ExpandableSearchInput = ({
         fontSize="14px"
         height="30px"
         flex="1"
-        p={isExpanded ? 2 : 0} // No padding when collapsed
-        minW="0" // Allows input to shrink to 0
+        p={isExpanded ? 2 : 0} // no padding when collapsed
+        minW="0" // allows input to shrink to 0
         opacity={isExpanded ? 1 : 0}
         visibility={isExpanded ? "visible" : "hidden"}
         transition="opacity 0.2s 0.1s, visibility 0.2s 0.1s, padding 0.3s, background-color 0.2s ease"

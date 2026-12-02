@@ -11,11 +11,11 @@ type HeroFilm = Pick<
 >;
 
 const panelPadding = "24px";
-// The page content stops widening at 1440px with a 32px inset, so below a 1456px hero the panel's padding would
-// leave less than 16px of image at the window's edge; the panel runs flush there instead (clipped by the hero).
+// the page content stops widening at 1440px with a 32px inset, so below a 1456px hero the panel's padding would
+// leave less than 16px of image at the window's edge; the panel runs flush there instead (clipped by the hero)
 const flushBelow = "@container hero (min-width: 1456px)";
 
-/** A hard-edged panel behind text, flush to the hero's edge on its outer side where only a sliver would remain. */
+/** a hard-edged panel behind text, flush to the hero's edge on its outer side where only a sliver would remain */
 function textPanel(outer: "left" | "right") {
   return {
     position: "relative",
@@ -33,7 +33,7 @@ function textPanel(outer: "left" | "right") {
   } as const;
 }
 
-/** Film presentation independent of its query, with content slots shared by both arrangements. */
+/** film presentation independent of its query, with content slots shared by both arrangements */
 export function FilmHero({
   film,
   focusPoint,
@@ -53,7 +53,7 @@ export function FilmHero({
   description?: ReactNode;
   actions: ReactNode;
 }) {
-  // Match Chakra's lg/md boundaries and resolve the actual browser viewport on the first render.
+  // match Chakra's lg/md boundaries and resolve the actual browser viewport on the first render
   const [desktop = false, portrait = false, tablet = false] = useMediaQuery(
     ["(min-width: 64rem)", "(orientation: portrait)", "(min-width: 48rem)"],
     { ssr: false },

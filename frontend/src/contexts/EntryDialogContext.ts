@@ -8,7 +8,7 @@ export interface EntryDialogOptions {
     filmChangeable: boolean;
     entry?: MovieEntries["entries"][number];
     returnFocus?: () => HTMLElement | null;
-    /** Prefer the connected target when the opener may disappear after closing. */
+    /** prefer the connected target when the opener may disappear after closing */
     preferReturnFocus?: boolean;
 }
 

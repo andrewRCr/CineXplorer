@@ -3,13 +3,13 @@ import { render, screen, fireEvent } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import RatingSelector from "../RatingSelector";
 
-// Mock lodash debounce
+// mock lodash debounce
 vi.mock("lodash", async () => {
   const actual = await vi.importActual("lodash");
   return {
     ...actual,
     debounce: vi.fn((fn) => {
-      // For testing, we'll use immediate execution but track that debounce was called
+      // for testing, we'll use immediate execution but track that debounce was called
       const debouncedFn = (...args: Parameters<typeof fn>) => fn(...args);
       debouncedFn.cancel = vi.fn();
       return debouncedFn;
@@ -74,7 +74,7 @@ describe("RatingSelector Component", () => {
 
   describe("Native 0-10 Scale Display", () => {
     it("displays TMDB 0-10 scale directly (minRating)", () => {
-      // Uses TMDB 0-10 scale directly (no conversion)
+      // uses TMDB 0-10 scale directly (no conversion)
       render(<RatingSelector {...defaultProps} minRating="7.0" />);
 
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
@@ -82,7 +82,7 @@ describe("RatingSelector Component", () => {
     });
 
     it("displays TMDB 0-10 scale directly (maxRating)", () => {
-      // Uses TMDB 0-10 scale directly (no conversion)
+      // uses TMDB 0-10 scale directly (no conversion)
       render(<RatingSelector {...defaultProps} maxRating="8.5" />);
 
       const maxInput = screen.getByPlaceholderText("10") as HTMLInputElement;
@@ -119,7 +119,7 @@ describe("RatingSelector Component", () => {
 
       await user.type(minInput, "7.5");
 
-      // Should pass 7.5 directly on TMDB scale
+      // should pass 7.5 directly on TMDB scale
       expect(mockOnMinRatingChange).toHaveBeenCalled();
     });
   });
@@ -145,7 +145,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0");
       const maxInput = screen.getByPlaceholderText("10");
 
-      // Both inputs should be relatively narrow (70px as per component)
+      // both inputs should be relatively narrow (70px as per component)
       expect(minInput).toBeInTheDocument();
       expect(maxInput).toBeInTheDocument();
     });
@@ -158,7 +158,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0");
       const maxInput = screen.getByPlaceholderText("10");
 
-      // Component should apply red border when min > max
+      // component should apply red border when min > max
       expect(minInput).toBeInTheDocument();
       expect(maxInput).toBeInTheDocument();
     });
@@ -185,7 +185,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
       const maxInput = screen.getByPlaceholderText("10") as HTMLInputElement;
 
-      // Should still display values but apply visual validation feedback
+      // should still display values but apply visual validation feedback
       expect(minInput.value).toBe("8.0");
       expect(maxInput.value).toBe("6.0");
     });
@@ -246,14 +246,14 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
       const maxInput = screen.getByPlaceholderText("10") as HTMLInputElement;
 
-      // Update only min rating
+      // update only min rating
       rerender(
         <RatingSelector {...defaultProps} minRating="7.0" maxRating="8.0" />,
       );
       expect(minInput.value).toBe("7.0");
       expect(maxInput.value).toBe("8.0");
 
-      // Update only max rating
+      // update only max rating
       rerender(
         <RatingSelector {...defaultProps} minRating="7.0" maxRating="9.0" />,
       );
@@ -282,7 +282,7 @@ describe("RatingSelector Component", () => {
 
       await user.type(minInput, "7.5");
 
-      // Should call onChange (with our mocked debounce, this is immediate)
+      // should call onChange (with our mocked debounce, this is immediate)
       expect(mockOnMinRatingChange).toHaveBeenCalled();
     });
 
@@ -294,7 +294,7 @@ describe("RatingSelector Component", () => {
 
       await user.clear(minInput);
 
-      // Should call onChange immediately for empty value (no debouncing)
+      // should call onChange immediately for empty value (no debouncing)
       expect(mockOnMinRatingChange).toHaveBeenCalledWith("");
     });
 
@@ -324,7 +324,7 @@ describe("RatingSelector Component", () => {
 
       await user.type(minInput, "7.5");
 
-      // Verify debounce was called (mocked to execute immediately)
+      // verify debounce was called (mocked to execute immediately)
       expect(debounce).toHaveBeenCalled();
     });
 
@@ -336,7 +336,7 @@ describe("RatingSelector Component", () => {
 
       await user.clear(minInput);
 
-      // Should call onChange immediately without debouncing
+      // should call onChange immediately without debouncing
       expect(mockOnMinRatingChange).toHaveBeenCalledWith("");
     });
 
@@ -346,20 +346,20 @@ describe("RatingSelector Component", () => {
 
       const minInput = screen.getByPlaceholderText("0.0");
 
-      // Type something first
+      // type something first
       await user.type(minInput, "7.5");
 
-      // Then clear it
+      // then clear it
       await user.clear(minInput);
 
       expect(mockOnMinRatingChange).toHaveBeenCalledWith("");
     });
 
     it("uses consistent debounce delay with YearSelector (500ms)", () => {
-      // This tests that the component uses 500ms debounce (consistent with YearSelector)
+      // this tests that the component uses 500ms debounce (consistent with YearSelector)
       render(<RatingSelector {...defaultProps} />);
 
-      // Component should render without issues (debounce configuration is internal)
+      // component should render without issues (debounce configuration is internal)
       expect(screen.getByText("Average Rating")).toBeInTheDocument();
     });
   });
@@ -391,7 +391,7 @@ describe("RatingSelector Component", () => {
       expect(minInput.value).toBe("6.0");
       expect(maxInput.value).toBe("8.0");
 
-      // Simulate parent state change
+      // simulate parent state change
       rerender(
         <RatingSelector {...defaultProps} minRating="5.5" maxRating="9.0" />,
       );
@@ -422,7 +422,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0");
       const maxInput = screen.getByPlaceholderText("10");
 
-      // Both inputs should have error styling when range is invalid
+      // both inputs should have error styling when range is invalid
       expect(minInput).toBeInTheDocument();
       expect(maxInput).toBeInTheDocument();
     });
@@ -431,7 +431,7 @@ describe("RatingSelector Component", () => {
       render(<RatingSelector {...defaultProps} minRating="15.0" />);
 
       const minInput = screen.getByPlaceholderText("0.0");
-      // Component should handle this case (though validation logic might convert it)
+      // component should handle this case (though validation logic might convert it)
       expect(minInput).toBeInTheDocument();
     });
   });
@@ -476,7 +476,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0");
       const maxInput = screen.getByPlaceholderText("10");
 
-      // Visual feedback should be provided for invalid range
+      // visual feedback should be provided for invalid range
       expect(minInput).toBeInTheDocument();
       expect(maxInput).toBeInTheDocument();
     });
@@ -487,7 +487,7 @@ describe("RatingSelector Component", () => {
       render(<RatingSelector {...defaultProps} minRating="invalid" />);
 
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
-      // Component should handle invalid input (likely convert to empty or default)
+      // component should handle invalid input (likely convert to empty or default)
       expect(minInput).toBeInTheDocument();
     });
 
@@ -499,7 +499,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
       const maxInput = screen.getByPlaceholderText("10") as HTMLInputElement;
 
-      // Component should render values even if out of normal range
+      // component should render values even if out of normal range
       expect(minInput).toBeInTheDocument();
       expect(maxInput).toBeInTheDocument();
     });
@@ -523,7 +523,7 @@ describe("RatingSelector Component", () => {
 
       const minInput = screen.getByPlaceholderText("0.0");
 
-      // User types while props are changing
+      // user types while props are changing
       await user.type(minInput, "7.5");
 
       rerender(<RatingSelector {...defaultProps} minRating="8.0" />);
@@ -533,7 +533,7 @@ describe("RatingSelector Component", () => {
       const updatedInput = screen.getByPlaceholderText(
         "0.0",
       ) as HTMLInputElement;
-      expect(updatedInput.value).toBe("6.5"); // Native 0-10 scale, no conversion
+      expect(updatedInput.value).toBe("6.5"); // native 0-10 scale, no conversion
     });
 
     it("handles boundary values (0 and 10)", async () => {
@@ -556,10 +556,10 @@ describe("RatingSelector Component", () => {
     it("cleans up debounced functions on unmount", () => {
       const { unmount } = render(<RatingSelector {...defaultProps} />);
 
-      // Component should unmount without errors
+      // component should unmount without errors
       unmount();
 
-      // Cleanup should have been called (tested by no memory leaks)
+      // cleanup should have been called (tested by no memory leaks)
       expect(true).toBe(true);
     });
 
@@ -568,7 +568,7 @@ describe("RatingSelector Component", () => {
         <RatingSelector {...defaultProps} minRating="6.0" />,
       );
 
-      // Multiple re-renders (no conversion needed)
+      // multiple re-renders (no conversion needed)
       rerender(
         <RatingSelector {...defaultProps} minRating="6.0" maxRating="8.0" />,
       );
@@ -592,14 +592,14 @@ describe("RatingSelector Component", () => {
       render(<RatingSelector {...defaultProps} minRating="6.73" />);
 
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
-      expect(minInput.value).toBe("6.73"); // Should preserve precision (no conversion)
+      expect(minInput.value).toBe("6.73"); // should preserve precision (no conversion)
     });
 
     it("displays values as-is (no rounding)", () => {
       render(<RatingSelector {...defaultProps} minRating="6.789" />);
 
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
-      // Component displays value as-is (no conversion or rounding)
+      // component displays value as-is (no conversion or rounding)
       expect(minInput.value).toBe("6.789");
     });
 
@@ -611,7 +611,7 @@ describe("RatingSelector Component", () => {
 
       await user.type(minInput, "8.5");
 
-      // Should pass 8.5 directly on TMDB scale (no conversion)
+      // should pass 8.5 directly on TMDB scale (no conversion)
       expect(mockOnMinRatingChange).toHaveBeenCalled();
     });
   });
@@ -625,7 +625,7 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
       const maxInput = screen.getByPlaceholderText("10") as HTMLInputElement;
 
-      // Values should be accessible for form submission in native 0-10 format
+      // values should be accessible for form submission in native 0-10 format
       expect(minInput.value).toBe("7.5");
       expect(maxInput.value).toBe("9.0");
     });
@@ -691,7 +691,7 @@ describe("RatingSelector Component", () => {
           expect(minInput.value).toBe(expectedMinDisplay);
           expect(maxInput.value).toBe(expectedMaxDisplay);
 
-          unmount(); // Clean up for next iteration
+          unmount(); // clean up for next iteration
         },
       );
     });
@@ -702,27 +702,27 @@ describe("RatingSelector Component", () => {
       const minInput = screen.getByPlaceholderText("0.0") as HTMLInputElement;
       const maxInput = screen.getByPlaceholderText("10") as HTMLInputElement;
 
-      // Simulate having invalid values using fireEvent
+      // simulate having invalid values using fireEvent
 
       fireEvent.change(minInput, { target: { value: "-10" } });
 
       fireEvent.change(maxInput, { target: { value: "15" } });
 
-      // Values should show as set initially
+      // values should show as set initially
       expect(minInput.value).toBe("-10");
       expect(maxInput.value).toBe("15");
 
-      // Blur should clamp the values
+      // blur should clamp the values
 
       fireEvent.blur(minInput);
 
       fireEvent.blur(maxInput);
 
-      // Values should be clamped to valid range (0-10 scale)
+      // values should be clamped to valid range (0-10 scale)
       expect(minInput.value).toBe("0");
       expect(maxInput.value).toBe("10");
 
-      // Callbacks should be called with clamped values (native TMDB scale)
+      // callbacks should be called with clamped values (native TMDB scale)
       expect(mockOnMinRatingChange).toHaveBeenCalledWith("0"); // 0.0 TMDB
       expect(mockOnMaxRatingChange).toHaveBeenCalledWith("10"); // 10.0 TMDB
     });

@@ -1,4 +1,4 @@
-"""Service factory for authentication domain."""
+"""service factory for authentication domain"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from apps.authentication.services.authentication_service import AuthenticationSe
 
 
 def get_authentication_service() -> AuthenticationService:
-    """Create AuthenticationService with default dependencies."""
+    """create AuthenticationService with default dependencies"""
     return AuthenticationService()
 
 

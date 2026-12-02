@@ -29,7 +29,7 @@ test("rechecks accessibility after finite motion interrupts an audit", async ({
     const notice = page.getByRole("status");
     const analyze = AxeBuilder.prototype.analyze;
     let audits = 0;
-    // Put a real animation between readiness and the first axe result.
+    // put a real animation between readiness and the first axe result
     AxeBuilder.prototype.analyze = async function () {
         if (++audits === 1) {
             await notice.evaluate(async (element) => {

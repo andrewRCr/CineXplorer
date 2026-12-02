@@ -1,6 +1,6 @@
-"""Unit tests for service factory functions.
+"""unit tests for service factory functions.
 
-This module tests the factory functions that create service instances with
+this module tests the factory functions that create service instances with
 appropriate dependencies injected.
 """
 
@@ -11,19 +11,19 @@ from apps.user_movie_data.services.service_factory import get_movie_enrichment_s
 
 
 def test_get_movie_enrichment_service_returns_service_instance() -> None:
-    """Test that factory returns a MovieEnrichmentService instance."""
-    # Act
+    """test that factory returns a MovieEnrichmentService instance"""
+    # act
     service = get_movie_enrichment_service()
 
-    # Assert
+    # assert
     assert isinstance(service, MovieEnrichmentService)
 
 
 def test_factory_creates_new_instance_each_call() -> None:
-    """Test that factory creates a new service instance on each call."""
-    # Act
+    """test that factory creates a new service instance on each call"""
+    # act
     service1 = get_movie_enrichment_service()
     service2 = get_movie_enrichment_service()
 
-    # Assert: Different instances
+    # assert: different instances
     assert service1 is not service2

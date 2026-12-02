@@ -43,7 +43,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     );
                 }
                 if (name === "Explore") {
-                    // The outgoing Watchlist can still show a link to the same film.
+                    // the outgoing Watchlist can still show a link to the same film
                     await expect(
                         page.getByRole("heading", {
                             name: "Popular films",
@@ -176,7 +176,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     exact: true,
                 });
                 if (mode === "keyboard") {
-                    // Tab enters the radio group at its currently selected star (the first item when unrated).
+                    // Tab enters the radio group at its currently selected star (the first item when unrated)
                     const selected = stars.getByRole("radio", {
                         checked: true,
                     });

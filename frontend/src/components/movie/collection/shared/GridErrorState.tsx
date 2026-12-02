@@ -1,23 +1,23 @@
 /**
- * Error state display for movie grid components.
+ * error state display for movie grid components.
  *
- * Shows error message with retry button when data fetch fails.
+ * shows error message with retry button when data fetch fails.
  */
 
 import { Text, Button, Box } from "@chakra-ui/react";
 
 interface GridErrorStateProps {
-  /** Error object with message to display */
+  /** error object with message to display */
   error: Error | null;
-  /** Callback to retry the failed request (optional for display-only errors) */
+  /** callback to retry the failed request (optional for display-only errors) */
   onRetry?: () => void;
 }
 
 /**
  * GridErrorState
  *
- * Displays an error message with a retry button.
- * Used by all movie grid components for consistent error UX.
+ * displays an error message with a retry button.
+ * used by all movie grid components for consistent error UX.
  */
 export const GridErrorState = ({ error, onRetry }: GridErrorStateProps) => {
   return (

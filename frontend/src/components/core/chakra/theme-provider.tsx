@@ -11,19 +11,19 @@ import {
 } from "@/hooks/useThemeSelect";
 
 /**
- * Theme Selection Provider
+ * theme selection provider
  *
- * Manages theme selection (github, ibm-carbon, etc.) with localStorage persistence.
- * Dynamically creates Chakra UI system when theme changes.
+ * manages theme selection (github, ibm-carbon, etc.) with localStorage persistence.
+ * dynamically creates Chakra UI system when theme changes.
  *
- * Uses provider-based theme switching pattern (Crema article approach):
- * - When user selects a theme, we create a new Chakra system with those colors
+ * uses provider-based theme switching pattern (Crema article approach):
+ * - when user selects a theme, we create a new Chakra system with those colors
  * - ChakraProvider re-renders with the new system
- * - No CSS selectors or data-theme attributes needed
+ * - no CSS selectors or data-theme attributes needed
  *
- * Separate from color mode (light/dark) which is managed by Chakra's color-mode system.
+ * separate from color mode (light/dark) which is managed by Chakra's color-mode system.
  *
- * Usage:
+ * usage:
  * ```tsx
  * import { useThemeSelect } from "@/hooks/useThemeSelect"
  *
@@ -39,14 +39,14 @@ export function ThemeSelectProvider({
   const [themeName, setThemeNameState] =
     React.useState<ThemeName>(getInitialTheme);
 
-  // Initialize system from saved theme (lazy initializer ensures persistence works)
+  // initialize system from saved theme (lazy initializer ensures persistence works)
   const [system, setSystem] = React.useState(() => {
     const initialThemeName = getInitialTheme();
     const initialTheme = getTheme(initialThemeName);
     return createThemeSystem(initialTheme);
   });
 
-  // When theme changes, create new system and update localStorage
+  // when theme changes, create new system and update localStorage
   const setTheme = React.useCallback((newThemeName: ThemeName) => {
     setThemeNameState(newThemeName);
     const theme = getTheme(newThemeName);

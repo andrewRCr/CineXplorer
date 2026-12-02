@@ -1,4 +1,4 @@
-"""Concurrent requests keep their own throttle state on shared throttle objects."""
+"""concurrent requests keep their own throttle state on shared throttle objects"""
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -27,12 +27,12 @@ def throttle_requests(
 ) -> Iterator[tuple[AnonThrottle | UserThrottle, HttpRequest, HttpRequest]]:
     throttle_class = cast(type[AnonThrottle] | type[UserThrottle], request.param)
     throttle = throttle_class("2/m")
-    # Keep the cache private to this case and shared by both request threads.
+    # keep the cache private to this case and shared by both request threads
     throttle.cache = LocMemCache(f"throttle-{uuid4()}", {})
     first = RequestFactory().get("/", REMOTE_ADDR="192.0.2.1")
     second = RequestFactory().get("/", REMOTE_ADDR="192.0.2.2")
     for index, http_request in enumerate((first, second)):
-        # Test-only Django request attributes are absent from the request stubs.
+        # test-only Django request attributes are absent from the request stubs
         setattr(http_request, "_test_enable_throttling", True)  # noqa: B010
         http_request.user = create_user(username=f"concurrent{index}")
     yield throttle, first, second

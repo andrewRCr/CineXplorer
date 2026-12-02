@@ -28,7 +28,7 @@ import {
 import MovieUserScore from "@/components/movie/MovieUserScore";
 
 /* ============================================================
-   MovieDetail Component
+   MovieDetail component
    ============================================================ */
 const MovieDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -42,7 +42,7 @@ const MovieDetail = () => {
   const [searchParams] = useSearchParams();
 
   /* ============================================================
-       Helper Methods & Derived Data
+       helper methods & derived data
        ============================================================ */
 
   // extract key crew members (creative leads)
@@ -61,9 +61,9 @@ const MovieDetail = () => {
 
   const formattedReleaseDate = movie?.release_date
     ? (() => {
-        // Parse ISO date (YYYY-MM-DD) without timezone conversion
-        // Using new Date(iso_string) causes timezone shifts (e.g., "1980-01-01" → "12/31/1979" in US Eastern)
-        // Solution: Parse components directly to avoid UTC → local timezone conversion
+        // parse ISO date (YYYY-MM-DD) without timezone conversion
+        // using new Date(iso_string) causes timezone shifts (e.g., "1980-01-01" → "12/31/1979" in US Eastern)
+        // solution: parse components directly to avoid UTC → local timezone conversion
         const dateParts = movie.release_date.split("-");
         if (dateParts.length !== 3) return "";
 
@@ -80,7 +80,7 @@ const MovieDetail = () => {
     : "";
 
   /* ============================================================
-       Loading/Error States
+       loading/error states
        ============================================================ */
   if (isLoading) {
     return (
@@ -93,7 +93,7 @@ const MovieDetail = () => {
     );
   }
 
-  // Check for non-404 errors first (actual errors)
+  // check for non-404 errors first (actual errors)
   const is404 = getErrorStatus(error) === 404;
 
   if (error && !is404) {
@@ -142,15 +142,15 @@ const MovieDetail = () => {
   }
 
   /* ============================================================
-     Main Render
+     main render
      ============================================================ */
   return (
     <Box maxW="6xl" mx="auto" p={4}>
-      {/* Back to Results Button */}
+      {/* back to results button */}
       <BackToCollectionLink searchParams={searchParams} />
-      {/* Header Section */}
+      {/* header section */}
       <Flex gap={8} align="flex-start" mb={6}>
-        {/* Header: Movie Poster */}
+        {/* header: movie poster */}
         <Box flexShrink={0} width="180px">
           <Image
             src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
@@ -160,15 +160,15 @@ const MovieDetail = () => {
           />
         </Box>
         <Stack gap={2} flex={1}>
-          {/* Header: Movie Title */}
+          {/* header: movie title */}
           <Heading as="h1" size="lg">
             {movie.title}
           </Heading>
-          {/* Header: Release Date */}
+          {/* header: release date */}
           <Text fontSize="md" color="on-muted">
             {formattedReleaseDate}
           </Text>
-          {/* Header: Genres */}
+          {/* header: genres */}
           <Flex gap={2} wrap="wrap" justify="center" align="center">
             {movie.genres?.map((genre: Genre) => (
               <Tag.Root
@@ -181,7 +181,7 @@ const MovieDetail = () => {
               </Tag.Root>
             ))}
           </Flex>
-          {/* Header: Spoken Languages */}
+          {/* header: spoken languages */}
           {movie.spoken_languages && movie.spoken_languages.length > 0 && (
             <Text fontSize="sm" color="on-muted">
               {movie.spoken_languages
@@ -189,7 +189,7 @@ const MovieDetail = () => {
                 .join(", ")}
             </Text>
           )}
-          {/* Header: Certification & Runtime */}
+          {/* header: certification & runtime */}
           {(movie.us_certification || movie.runtime) && (
             <Flex align="center" gap={2} fontSize="sm" color="on-muted">
               <CertificationBadge certification={movie.us_certification} />
@@ -201,7 +201,7 @@ const MovieDetail = () => {
               )}
             </Flex>
           )}
-          {/* Header: User Score */}
+          {/* header: user score */}
           <Text fontWeight="bold">
             User Score:{" "}
             <MovieUserScore
@@ -210,14 +210,14 @@ const MovieDetail = () => {
               presentation="detailed"
             />
           </Text>
-          {/* Header: Key Crew Section (creative leads) */}
+          {/* header: key crew section (creative leads) */}
           <Box mt={2}>
             {director && (
               <Text>
                 Directed by <strong>{director.name}</strong>
               </Text>
             )}
-            {/* Group writers by job and use custom prefix */}
+            {/* group writers by job and use custom prefix */}
             {["Writer", "Screenplay"].map((job) => {
               const jobWriters = writers?.filter(
                 (w: CrewMember) => w.job === job,
@@ -247,7 +247,7 @@ const MovieDetail = () => {
       />
       <Separator mb={6} borderColor="border-subtle-01" />
 
-      {/* Overview Section */}
+      {/* overview section */}
       {movie.overview && (
         <Box mb={6}>
           <Heading size="md" mb={2}>
@@ -258,13 +258,13 @@ const MovieDetail = () => {
       )}
       <Separator mb={6} borderColor="border-subtle-01" />
 
-      {/* Cast Section */}
+      {/* cast section */}
       <Box mb={6}>
         <Heading size="md" mb={2}>
           Cast
         </Heading>
         <Flex gap={4} wrap="wrap" justify="center">
-          {/* Show top N cast members */}
+          {/* show top N cast members */}
           {movie.cast?.slice(0, 5).map((actor: CastMember, idx: number) => (
             <Box
               key={actor.id || idx}
@@ -281,13 +281,13 @@ const MovieDetail = () => {
       </Box>
       <Separator mb={6} borderColor="border-subtle-01" />
 
-      {/* Crew Section */}
+      {/* crew section */}
       <Box mb={6}>
         <Heading size="md" mb={2}>
           Crew
         </Heading>
         <Flex gap={4} wrap="wrap" justify="center">
-          {/* Filter for key roles: Director, Writer, etc. */}
+          {/* filter for key roles: Director, Writer, etc */}
           {movie.crew
             ?.filter(
               (member: CrewMember) =>
@@ -317,7 +317,7 @@ const MovieDetail = () => {
       </Box>
       <Separator mb={6} borderColor="border-subtle-01" />
 
-      {/* Production Companies Section */}
+      {/* production companies section */}
       <Box mb={6}>
         <Heading size="md" mb={2}>
           Production Companies

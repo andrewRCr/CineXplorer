@@ -9,10 +9,10 @@ import {
 /**
  * useMovieCollectionUrl
  *
- * Synchronizes browse params (filters, sort) with URL query string.
- * Provides two-way binding: URL changes update state, state changes update URL.
+ * synchronizes browse params (filters, sort) with URL query string.
+ * provides two-way binding: URL changes update state, state changes update URL.
  *
- * Note: Pagination is handled internally by TanStack Query (infinite scroll),
+ * note: pagination is handled internally by TanStack Query (infinite scroll),
  * not via URL params.
  */
 export const useMovieCollectionUrl = () => {
@@ -24,7 +24,7 @@ export const useMovieCollectionUrl = () => {
         [location.search],
     );
 
-    // Update URL when browse params change
+    // update URL when browse params change
     const handleBrowseParamsChange = useCallback(
         (
             newParamsOrUpdater:
@@ -35,23 +35,23 @@ export const useMovieCollectionUrl = () => {
                     ? newParamsOrUpdater(browseParams)
                     : { ...browseParams, ...newParamsOrUpdater };
 
-            // Generate browse params portion of URL
+            // generate browse params portion of URL
             const browseQueryString = generateBrowseUrl(newParams);
 
-            // Preserve non-browse params (e.g., "query" for movie search)
+            // preserve non-browse params (e.g., "query" for movie search)
             const currentParams = new URLSearchParams(location.search);
 
-            // Build final URL: non-browse params + browse params
+            // build final URL: non-browse params + browse params
             const finalParams = new URLSearchParams();
 
-            // First, add non-browse params from current URL
+            // first, add non-browse params from current URL
             currentParams.forEach((value, key) => {
                 if (!BROWSE_PARAM_KEYS.includes(key as keyof BrowseParams)) {
                     finalParams.set(key, value);
                 }
             });
 
-            // Then, merge in browse params
+            // then, merge in browse params
             const browseParams_ = new URLSearchParams(browseQueryString);
             browseParams_.forEach((value, key) => {
                 finalParams.set(key, value);

@@ -1,4 +1,4 @@
-"""Only the browser authentication operations used by the site are reachable."""
+"""only the browser authentication operations used by the site are reachable"""
 
 from __future__ import annotations
 

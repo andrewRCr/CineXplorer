@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-    base: "/", // Ensure all paths are root-relative
+    base: "/", // ensure all paths are root-relative
     plugins: [react()],
     resolve: {
         tsconfigPaths: true,
@@ -26,9 +26,9 @@ export default defineConfig({
         host: "0.0.0.0", // needed for the Docker Container port mapping to work
         strictPort: true,
         port: 5173,
-        // HTTPS is intentionally disabled - TLS termination happens at Caddy (edge proxy)
-        // This is standard practice: single TLS layer at the edge, HTTP between internal services
-        // Frontend certs are mounted but not used (available if architecture changes)
+        // HTTPS is intentionally disabled - TLS termination happens at Caddy (edge proxy).
+        // this is standard practice: single TLS layer at the edge, HTTP between internal services.
+        // frontend certs are mounted but not used (available if architecture changes).
         // https: {
         //  key: "/certs/frontend/key.pem",
         //  cert: "/certs/frontend/cert.pem",

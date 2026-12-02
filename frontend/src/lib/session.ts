@@ -20,7 +20,7 @@ import type { components } from "@/types/api";
 import type { QueryClient } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
 
-/** A tab's save ownership changes whenever its signed-in user changes. */
+/** a tab's save ownership changes whenever its signed-in user changes */
 let changeCount = 0;
 let saveController: AbortController | null = null;
 let toastSequence = 0;
@@ -28,7 +28,7 @@ const saveToastPrefix = "movie-save:";
 const saveToastIds = new Set<string>();
 
 export const getChangeCount = () => changeCount;
-/** Bind a save to its invocation's user before asynchronous request preparation. */
+/** bind a save to its invocation's user before asynchronous request preparation */
 export function getSaveSignal(change: number): AbortSignal {
     if (change !== changeCount)
         throw new CanceledError("Save belongs to an earlier user");
@@ -49,7 +49,7 @@ export function beginUserChange(client: QueryClient) {
     saveController = null;
     previousController?.abort();
     client.getMutationCache().clear();
-    // remove(id) also removes a toast queued behind the visible limit.
+    // remove(id) also removes a toast queued behind the visible limit
     for (const id of saveToastIds) toaster.remove(id);
     saveToastIds.clear();
 }
@@ -86,7 +86,7 @@ const isUserProfile = (value: unknown): value is UserProfile => {
 };
 
 /**
- * A 401 confirms an anonymous provider session. An unavailable read has no result.
+ * a 401 confirms an anonymous provider session. an unavailable read has no result.
  */
 async function checkOAuthSession(
     signal?: AbortSignal,
@@ -128,7 +128,7 @@ export class RetryableSessionReadError extends Error {
     }
 }
 
-// Each query fetch reuses its signal across attempts.
+// each query fetch reuses its signal across attempts
 const retryVersions = new WeakMap<AbortSignal, number>();
 
 function isPasswordSessionRefusal(error: unknown): boolean {

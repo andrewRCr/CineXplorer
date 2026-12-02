@@ -4,7 +4,7 @@ import { useDeepRestoreCatalogue, useRestoreCatalogue } from "./catalogue";
 import { target } from "./target";
 import type { Page } from "@playwright/test";
 
-/** Waits out the app's 200 ms scroll-save debounce, so the position is saved before leaving the collection. */
+/** waits out the app's 200 ms scroll-save debounce, so the position is saved before leaving the collection */
 async function expectSavedPosition(page: Page, position: number) {
     await expect
         .poll(() =>
@@ -24,7 +24,7 @@ async function expectSavedPosition(page: Page, position: number) {
         .toBe(true);
 }
 
-/** Opens a fully visible card, so opening it doesn't move the saved position. */
+/** opens a fully visible card, so opening it doesn't move the saved position */
 async function openVisibleCard(page: Page) {
     const cards = page.getByRole("link", { name: /^Movie \d+$/, exact: true });
     let opened = false;
@@ -46,7 +46,7 @@ async function openVisibleCard(page: Page) {
     ).toBeVisible();
 }
 
-/** Reloads the film's page, so the results start over from their first page, then goes back to them. */
+/** reloads the film's page, so the results start over from their first page, then goes back to them */
 async function reloadAndReturn(page: Page) {
     await page.reload();
     await expect(
@@ -88,7 +88,7 @@ test("Back to Results returns past the first page after reloading detail", async
     await useDeepRestoreCatalogue(page, target.baseURL);
     await page.goto("/browse");
     await expect(page.getByText("120 results")).toBeVisible();
-    // Load results by scrolling to their end until the page reaches past 6000
+    // load results by scrolling to their end until the page reaches past 6000
     await expect
         .poll(
             () =>
@@ -106,7 +106,7 @@ test("Back to Results returns past the first page after reloading detail", async
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(6000);
     await expectSavedPosition(page, 6000);
     await openVisibleCard(page);
-    // After the reload only the first page loads; the return follows the later pages in
+    // after the reload only the first page loads; the return follows the later pages in
     await reloadAndReturn(page);
     await expectScrolledTo(page, 6000);
 });

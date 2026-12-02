@@ -14,19 +14,19 @@ dist/
 *.egg-info/
 pip-wheel-metadata/
 
-# Virtual environments
+# virtual environments
 .venv/
 venv/
 env/
 
-# Test and CI artifacts
+# test and CI artifacts
 .tox/
 .eggs/
 
 # Python version management
 .python-version
 
-# Logs
+# logs
 logs/
 *.log
 npm-debug.log*
@@ -34,10 +34,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Secret patterns use **/ because .dockerignore matches from the context root:
+# secret patterns use **/ because .dockerignore matches from the context root:
 # a bare `.env` excludes ./.env but not config/.env
 
-# Environment and secrets
+# environment and secrets
 **/*.env
 **/*.env.*
 **/.env
@@ -55,7 +55,7 @@ pnpm-debug.log*
 **/id_dsa
 **/.ssh/
 
-# Generic secrets and credentials
+# generic secrets and credentials
 **/private_key*
 **/credentials*
 **/secret*
@@ -70,7 +70,7 @@ pnpm-debug.log*
 Thumbs.db
 desktop.ini
 
-# Editor and IDE files
+# editor and IDE files
 .vscode/
 .idea/
 *.swp
@@ -80,7 +80,7 @@ desktop.ini
 .classpath
 .settings/
 
-# Tooling metadata
+# tooling metadata
 .coverage
 .pytest_cache/
 .mypy_cache/
@@ -89,5 +89,5 @@ htmlcov/
 coverage.xml
 .tox/
 
-# Collect assets inside the production image instead of copying local output.
+# collect assets inside the production image instead of copying local output
 staticfiles/

@@ -36,7 +36,7 @@ const ForgotPassword = () => {
               "Failed to send the email. Please try again later.",
           );
         } else {
-          // Keep the confirmation independent of whether an account exists.
+          // keep the confirmation independent of whether an account exists
           setSuccess(true);
         }
       }

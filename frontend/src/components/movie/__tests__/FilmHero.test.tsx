@@ -40,7 +40,7 @@ it.each([
     expect(getComputedStyle(image).transform).toBe(
       stacked ? "none" : "scaleX(-1)",
     );
-    // The point is given in the flipped frame, so the unflipped source is positioned at its mirror.
+    // the point is given in the flipped frame, so the unflipped source is positioned at its mirror
     expect(getComputedStyle(image).objectPosition).toBe(
       stacked ? "50% 50%" : "88% 86%",
     );
@@ -88,7 +88,7 @@ it.each([
     const action = screen.getByRole("link", { name: "Create account" });
     expect(screen.getAllByRole("link")[0]).toBe(compact ? title : action);
     expect(title).toHaveAccessibleName("A film");
-    // Browsers can name a capitalized link in capitals, so the title's own case is set explicitly.
+    // browsers can name a capitalized link in capitals, so the title's own case is set explicitly
     expect(title).toHaveAttribute("aria-label", "A film");
     expect(getComputedStyle(title).textTransform).toBe("uppercase");
     expect(title).toHaveAttribute("href", "/movie/62?from=home");

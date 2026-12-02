@@ -3,11 +3,11 @@ import { useState } from "react";
 import { TextLink, StyledInput } from "@/components/common";
 
 /**
- * UI Element Tokens Section - Foundational Structural Tokens
+ * UI element tokens section - foundational structural tokens
  *
- * Demonstrates foundational UI tokens for accessibility and structure:
- * - Focus indicators (ring token for keyboard navigation - WCAG 2.4.7, 2.4.13)
- * - Separators/dividers (border token for visual grouping)
+ * demonstrates foundational UI tokens for accessibility and structure:
+ * - focus indicators (ring token for keyboard navigation - WCAG 2.4.7, 2.4.13)
+ * - separators/dividers (border token for visual grouping)
  */
 export function UIElementTokensSection() {
   const [focusedElement, setFocusedElement] = useState<string | null>(null);
@@ -25,7 +25,7 @@ export function UIElementTokensSection() {
         UI Element Tokens
       </Text>
       <VStack align="stretch" gap={6}>
-        {/* Separator/Divider Examples - 5.7.a */}
+        {/* separator/divider examples - 5.7.a */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Separators & Dividers
@@ -36,14 +36,14 @@ export function UIElementTokensSection() {
             border-strong hierarchy).
           </Text>
 
-          {/* Horizontal Dividers */}
+          {/* horizontal dividers */}
           <VStack align="stretch" gap={4}>
             <Box>
               <Text fontSize="sm" fontWeight="semibold" mb={2}>
                 Horizontal Dividers
               </Text>
 
-              {/* Between list items */}
+              {/* between list items */}
               <Box
                 bg="background"
                 p={4}
@@ -69,7 +69,7 @@ export function UIElementTokensSection() {
                 </VStack>
               </Box>
 
-              {/* Between sections */}
+              {/* between sections */}
               <Box
                 bg="background"
                 p={4}
@@ -103,13 +103,13 @@ export function UIElementTokensSection() {
               </Box>
             </Box>
 
-            {/* Vertical Dividers */}
+            {/* vertical dividers */}
             <Box>
               <Text fontSize="sm" fontWeight="semibold" mb={2}>
                 Vertical Dividers
               </Text>
 
-              {/* In toolbar/button groups */}
+              {/* in toolbar/button groups */}
               <Box
                 bg="background"
                 p={4}
@@ -141,7 +141,7 @@ export function UIElementTokensSection() {
               </Box>
             </Box>
 
-            {/* Semantic Usage Note */}
+            {/* semantic usage note */}
             <Box
               bg="muted"
               p={3}
@@ -171,7 +171,7 @@ export function UIElementTokensSection() {
           </VStack>
         </Box>
 
-        {/* Focus Ring - Enhanced 5.7.b */}
+        {/* focus ring - enhanced 5.7.b */}
         <Box>
           <Text fontSize="md" fontWeight="semibold" mb={3}>
             Focus Ring (Keyboard Navigation)
@@ -190,7 +190,7 @@ export function UIElementTokensSection() {
             borderColor="border-subtle-00"
           >
             <VStack align="stretch" gap={4}>
-              {/* Prominent Tab Key Instruction */}
+              {/* prominent Tab key instruction */}
               <Box
                 bg="tertiary/10"
                 p={3}
@@ -208,7 +208,7 @@ export function UIElementTokensSection() {
                 </Text>
               </Box>
 
-              {/* Button Example */}
+              {/* button example */}
               <Box>
                 <Text
                   fontSize="xs"
@@ -236,7 +236,7 @@ export function UIElementTokensSection() {
                 </Button>
               </Box>
 
-              {/* Input Example */}
+              {/* input example */}
               <Box>
                 <Text
                   fontSize="xs"
@@ -253,7 +253,7 @@ export function UIElementTokensSection() {
                 />
               </Box>
 
-              {/* Link Example */}
+              {/* link example */}
               <Box>
                 <Text
                   fontSize="xs"
@@ -274,7 +274,7 @@ export function UIElementTokensSection() {
                 </TextLink>
               </Box>
 
-              {/* Usage Patterns */}
+              {/* usage patterns */}
               <VStack align="stretch" gap={2}>
                 <Box
                   bg="layer-01"
@@ -352,7 +352,7 @@ export function UIElementTokensSection() {
             </VStack>
           </Box>
 
-          {/* WCAG References */}
+          {/* WCAG references */}
           <Box
             bg="muted"
             p={3}
@@ -385,7 +385,7 @@ export function UIElementTokensSection() {
           </Box>
         </Box>
 
-        {/* Footer Note */}
+        {/* footer note */}
         <Box p={3} borderTopWidth="1px" borderColor="border-subtle-02">
           <Text fontSize="xs" color="foreground/70" fontStyle="italic">
             Form field borders (<code>input</code> token) are demonstrated in

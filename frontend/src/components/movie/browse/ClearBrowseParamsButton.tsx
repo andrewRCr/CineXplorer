@@ -9,29 +9,29 @@ interface ClearBrowseParamsButtonProps {
   isAdvancedOpen: boolean;
 }
 
-/** Width of the icon button - used for placeholder to prevent layout shift */
+/** width of the icon button - used for placeholder to prevent layout shift */
 const BUTTON_SIZE = "24px";
 
 /**
- * Compact clear filters button (icon-only) for QuickBrowseBar.
- * Shows when filters are active and advanced panel is closed.
- * Positioned after filter controls, before sort (since it clears filters, not sort).
+ * compact clear filters button (icon-only) for QuickBrowseBar.
+ * shows when filters are active and advanced panel is closed.
+ * positioned after filter controls, before sort (since it clears filters, not sort).
  *
- * Renders a same-width placeholder when hidden to prevent layout shift.
+ * renders a same-width placeholder when hidden to prevent layout shift.
  */
 const ClearBrowseParamsButton = ({
   browseParams,
   onClear,
   isAdvancedOpen,
 }: ClearBrowseParamsButtonProps) => {
-  // Use hasActiveFilters (excludes sort) - sort is user preference, not a filter
+  // use hasActiveFilters (excludes sort) - sort is user preference, not a filter
   const hasActiveParams = hasActiveFilters(browseParams);
 
-  // Show when filters active AND advanced panel closed
+  // show when filters active AND advanced panel closed
   const isVisible = hasActiveParams && !isAdvancedOpen;
 
   if (!isVisible) {
-    // Placeholder to reserve space and prevent layout shift
+    // placeholder to reserve space and prevent layout shift
     return (
       <Box
         data-testid="browse-reset-placeholder"

@@ -1,4 +1,4 @@
-# Dependency and generated output
+# dependency and generated output
 node_modules/
 dist/
 dist-ssr/
@@ -9,7 +9,7 @@ coverage/
 test-results/
 playwright-report/
 
-# Owned by npm and API generators
+# owned by npm and API generators
 package-lock.json
 openapi.json
 src/types/api.ts

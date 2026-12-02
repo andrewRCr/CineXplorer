@@ -56,7 +56,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     request.signal.addEventListener("abort", retire, { once: true });
     return () => request.signal.removeEventListener("abort", retire);
   }, [request]);
-  // Navigation closes the old draft before rendering the destination, including history traversal.
+  // navigation closes the old draft before rendering the destination, including history traversal
   if (routeKey !== location.key) {
     setRouteKey(location.key);
     setOpen(false);

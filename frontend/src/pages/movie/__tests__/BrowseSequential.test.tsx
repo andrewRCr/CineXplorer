@@ -32,7 +32,7 @@ const browsePage = (
   next_tmdb_page_start: nextCursor,
 });
 
-// Each short page with a continuation reads six TMDB pages. The third request
+// each short page with a continuation reads six TMDB pages. the third request
 // reaches the end of the upstream results on page 13.
 const pagesByCursor = new Map<string | null, MovieListResponse>([
   [null, browsePage(["Alpha One", "Alpha Two", "Alpha Three"], 1, 7)],
@@ -89,7 +89,7 @@ describe("BrowseSequential", () => {
       screen.getAllByText("Showing 4-5 of 260 results").length,
     ).toBeGreaterThan(0);
 
-    // Pages of 3 and 2 come before, so the third page holds results 6-7
+    // pages of 3 and 2 come before, so the third page holds results 6-7
     await showNextPage();
     expect(await screen.findByText("Charlie Two")).toBeInTheDocument();
     expect(

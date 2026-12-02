@@ -1,7 +1,7 @@
 import type { SortOption } from "@/types/browseTypes";
 import { CORE_GENRE_IDS } from "./browseDefaults";
 
-// Master genre map for DRYness
+// master genre map for DRYness
 const GENRE_MAP = {
     "28": "Action",
     "12": "Adventure",
@@ -39,8 +39,8 @@ export const coreGenreOptions = [
     })),
 ];
 
-// Dynamically generate last 2 years, then decade ranges capped at 1970s
-// This creates exactly 9 menu items (including "Any Year") to match genre dropdown height
+// dynamically generate last 2 years, then decade ranges capped at 1970s.
+// this creates exactly 9 menu items (including "Any Year") to match genre dropdown height.
 const CURRENT_YEAR = new Date().getFullYear();
 const last2Years = Array.from({ length: 2 }, (_, i) => {
     const year = (CURRENT_YEAR - i).toString();
@@ -61,8 +61,8 @@ export const yearOptions = [
     ...decadeRanges,
 ];
 
-// Consolidated sort options (5 total) - single dropdown, no advanced/minimal split
-// Only meaningful sort directions included:
+// consolidated sort options (5 total) - single dropdown, no advanced/minimal split
+// only meaningful sort directions included:
 // - popularity.asc removed (produces garbage results - untracked movies)
 // - vote_average.asc removed (produces garbage results - unrated movies)
 // - original_title.desc removed (Z-A broken for Latin languages - Unicode ordering
@@ -76,7 +76,7 @@ export const sortOptions: SortOption[] = [
 ];
 
 // US MPAA certification options for content rating filter
-// Ordered from most permissive to most restrictive
+// ordered from most permissive to most restrictive
 // NR (Not Rated) first since it's the fallback for uncertified content
 export const certificationOptions = [
     { value: "NR", label: "NR" },
@@ -87,9 +87,9 @@ export const certificationOptions = [
     { value: "NC-17", label: "NC-17" },
 ];
 
-// Language options - ordered by TMDB film count (as of 2024)
+// language options - ordered by TMDB film count (as of 2024)
 // ISO 639-1 codes used by TMDB's with_original_language parameter
-// Source: https://www.themoviedb.org/movie (discovery page language filter)
+// source: https://www.themoviedb.org/movie (discovery page language filter)
 export const languageOptions = [
     { value: "", label: "All Languages" },
     { value: "en", label: "English" },

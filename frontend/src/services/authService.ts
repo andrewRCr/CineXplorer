@@ -8,7 +8,7 @@ import {
 } from "@/utilities/csrfTokenFetcher";
 import logger from "./logger";
 
-// Type aliases from generated API schema
+// type aliases from generated API schema
 type TokenObtainInput = components["schemas"]["TokenObtainInputSchema"];
 type TokenResponse = components["schemas"]["TokenResponseSchema"];
 type RegisterInput = components["schemas"]["RegisterInputSchema"];
@@ -17,18 +17,18 @@ type UserProfile = components["schemas"]["UserProfileSchema"];
 type LogoutResponse = components["schemas"]["LogoutResponseSchema"];
 
 /**
- * Authentication service for all auth-related API calls.
- * Uses generated types from Django Ninja OpenAPI schema.
+ * authentication service for all auth-related API calls.
+ * uses generated types from Django Ninja OpenAPI schema.
  */
 
 /**
- * Authenticate user and obtain JWT tokens.
- * The backend returns the access token and sets the HttpOnly refresh cookie.
+ * authenticate user and obtain JWT tokens.
+ * the backend returns the access token and sets the HttpOnly refresh cookie.
  *
- * @param username - Username or email (backend accepts both via 'login' field)
- * @param password - User's password
- * @param rememberMe - Keep the refresh cookie between browser sessions
- * @returns Access token and user details; the refresh token is delivered in its HttpOnly cookie
+ * @param username - username or email (backend accepts both via 'login' field)
+ * @param password - user's password
+ * @param rememberMe - keep the refresh cookie between browser sessions
+ * @returns access token and user details; the refresh token is delivered in its HttpOnly cookie
  */
 export async function login(
     username: string,
@@ -43,7 +43,7 @@ export async function login(
     }
 
     const payload: TokenObtainInput = {
-        login: username, // Backend accepts username or email
+        login: username, // backend accepts username or email
         password,
         remember_me: rememberMe,
     };
@@ -60,15 +60,15 @@ export async function login(
 }
 
 /**
- * Register a new user account.
- * Triggers email verification via allauth CustomAccountAdapter.
+ * register a new user account.
+ * triggers email verification via allauth CustomAccountAdapter.
  *
- * @param username - Unique username
- * @param email - User's email address
- * @param password - Account password
- * @param firstName - User's first name
- * @param lastName - User's last name
- * @returns Registration confirmation with user_id, email, email_sent
+ * @param username - unique username
+ * @param email - user's email address
+ * @param password - account password
+ * @param firstName - user's first name
+ * @param lastName - user's last name
+ * @returns registration confirmation with user_id, email, email_sent
  * and verification instructions
  */
 export async function register(
@@ -109,10 +109,10 @@ export async function register(
 }
 
 /**
- * Log out the current user.
- * Clears JWT cookies and blacklists tokens.
+ * log out the current user.
+ * clears JWT cookies and blacklists tokens.
  *
- * @returns Logout confirmation message
+ * @returns logout confirmation message
  */
 export async function logout(): Promise<LogoutResponse> {
     await ensureCsrfTokenCookie(BASE_URL);
@@ -137,10 +137,10 @@ export async function logout(): Promise<LogoutResponse> {
 }
 
 /**
- * Get the current user's profile information.
- * Includes email_verified status computed from allauth.
+ * get the current user's profile information.
+ * includes email_verified status computed from allauth.
  *
- * @returns User profile with id, username, email, first_name, last_name, email_verified, full_name
+ * @returns user profile with id, username, email, first_name, last_name, email_verified, full_name
  */
 export async function getUserProfile(
     signal?: AbortSignal,
@@ -150,11 +150,11 @@ export async function getUserProfile(
 }
 
 /**
- * Verify user's email address using verification token.
- * Called when user clicks email verification link.
+ * verify user's email address using verification token.
+ * called when user clicks email verification link.
  *
- * @param token - Email verification token from URL
- * @returns Verification result with message and email (for pre-filling login form)
+ * @param token - email verification token from URL
+ * @returns verification result with message and email (for pre-filling login form)
  */
 export async function verifyEmail(
     token: string,
@@ -182,11 +182,11 @@ export async function verifyEmail(
 }
 
 /**
- * Resend email verification using opaque token from login error.
- * Token-based approach works for all login methods (email or username).
+ * resend email verification using opaque token from login error.
+ * token-based approach works for all login methods (email or username).
  *
- * @param resendToken - Opaque token from login error response
- * @returns Confirmation message
+ * @param resendToken - opaque token from login error response
+ * @returns confirmation message
  */
 export async function resendVerificationEmail(
     resendToken: string,
@@ -215,11 +215,11 @@ export async function resendVerificationEmail(
 }
 
 /**
- * Request password reset email.
- * Uses allauth headless API for password reset flow.
+ * request password reset email.
+ * uses allauth headless API for password reset flow.
  *
- * @param email - User's email address
- * @returns Success status (allauth returns 200 OK on success)
+ * @param email - user's email address
+ * @returns success status (allauth returns 200 OK on success)
  */
 export async function requestPasswordReset(email: string): Promise<void> {
     await ensureCsrfTokenCookie(BASE_URL);
@@ -244,16 +244,16 @@ export async function requestPasswordReset(email: string): Promise<void> {
 }
 
 /**
- * Complete password reset with new password.
- * Uses allauth headless API to submit the new password with the reset key.
+ * complete password reset with new password.
+ * uses allauth headless API to submit the new password with the reset key.
  *
- * IMPORTANT: A 401 response means SUCCESS (password changed, user must login).
- * A 200 response means SUCCESS + user was auto-logged in.
- * This is allauth's non-standard behavior documented in their API.
+ * IMPORTANT: a 401 response means SUCCESS (password changed, user must login).
+ * a 200 response means SUCCESS + user was auto-logged in.
+ * this is allauth's non-standard behavior documented in their API.
  *
- * @param key - Password reset key from email link
- * @param password - New password
- * @returns Object with success status and whether user was auto-logged in
+ * @param key - password reset key from email link
+ * @param password - new password
+ * @returns object with success status and whether user was auto-logged in
  */
 export async function resetPassword(
     key: string,

@@ -4,9 +4,9 @@ import { createPortal } from "react-dom";
 import { connectAnnouncer } from "@/lib/announcer";
 
 /**
- * Live Announcer
+ * live announcer
  *
- * The app's one polite live region for notices, fed by `announce` (`@/lib/announcer`). Screen readers announce a
+ * the app's one polite live region for notices, fed by `announce` (`@/lib/announcer`). screen readers announce a
  * change inside a live region they already track, not a region that arrives with its text or one hidden behind a
  * modal dialog, so this region:
  *
@@ -18,14 +18,14 @@ import { connectAnnouncer } from "@/lib/announcer";
  * - empties once a message has had time to be read, so a notice the visitor dismissed or left behind isn't still
  *   there for a screen reader to find later.
  *
- * Visible notices carry no live role of their own: show the notice where it belongs and call `announce` with its
- * text. Errors use `role="alert"` instead (see `FloatingAlert`).
+ * visible notices carry no live role of their own: show the notice where it belongs and call `announce` with its
+ * text. errors use `role="alert"` instead (see `FloatingAlert`).
  */
 
-// The same settle times as the UI library's own live region (@zag-js/live-region)
+// the same settle times as the UI library's own live region (@zag-js/live-region)
 const SETTLE_AFTER_MOUNT_MS = 200;
 const GAP_AFTER_CLEAR_MS = 100;
-// Long enough for a screen reader to reach and speak a short notice; emptying the region doesn't cut speech short
+// long enough for a screen reader to reach and speak a short notice; emptying the region doesn't cut speech short
 const READ_TIME_MS = 7000;
 
 export const LiveAnnouncer = () => {

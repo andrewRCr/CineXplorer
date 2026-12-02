@@ -3,30 +3,30 @@ import { FiX } from "react-icons/fi";
 import type { ReactNode } from "react";
 
 /**
- * Floating Alert Component
+ * floating alert component
  *
- * Thin wrapper around Chakra Alert for floating, dismissible alerts.
- * Uses the Alert recipe for styling - this wrapper handles positioning,
+ * thin wrapper around Chakra Alert for floating, dismissible alerts.
+ * uses the Alert recipe for styling - this wrapper handles positioning,
  * dismiss button, and WCAG accessibility attributes.
  *
- * **Placement:**
- * - In a form's card, above the form (sign-in, forgot password): the card's first child
- * - In `FloatingAlertContainer`: top-center over the page, without shifting its layout (registration)
+ * **placement:**
+ * - in a form's card, above the form (sign-in, forgot password): the card's first child
+ * - in `FloatingAlertContainer`: top-center over the page, without shifting its layout (registration)
  *
- * **Use for:**
- * - Auth errors requiring user action
- * - Notices the visitor arrives with or must act on (account created, email verified, signed out)
- * - Messages requiring user acknowledgment before proceeding
+ * **use for:**
+ * - auth errors requiring user action
+ * - notices the visitor arrives with or must act on (account created, email verified, signed out)
+ * - messages requiring user acknowledgment before proceeding
  *
- * **Pattern:**
- * - Dismissible via close button (optional) or auto-clears on user action
- * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. Other statuses carry no live role: pass the
+ * **pattern:**
+ * - dismissible via close button (optional) or auto-clears on user action
+ * - WCAG compliant: `role="alert"`, `aria-live="assertive"` for errors. other statuses carry no live role: pass the
  *   notice's text to `announce` (`@/lib/announcer`), which screen readers hear through the app's `LiveAnnouncer`
- * - Uses Alert recipe (no inline style overrides)
+ * - uses Alert recipe (no inline style overrides)
  *
- * **Do NOT use for:**
- * - Ephemeral success feedback (use toasts - auto-dismiss)
- * - Inline validation errors (use Field.ErrorText)
+ * **do NOT use for:**
+ * - ephemeral success feedback (use toasts - auto-dismiss)
+ * - inline validation errors (use Field.ErrorText)
  *
  *
  * @example
@@ -57,22 +57,22 @@ interface FloatingAlertAction {
 }
 
 interface FloatingAlertProps {
-  /** Alert status - determines styling and ARIA attributes */
+  /** alert status - determines styling and ARIA attributes */
   status: AlertStatus;
-  /** Alert content */
+  /** alert content */
   children: ReactNode;
-  /** Callback when dismiss button clicked. If omitted, no dismiss button shown. */
+  /** callback when dismiss button clicked. if omitted, no dismiss button shown. */
   onDismiss?: () => void;
-  /** Optional action button (e.g., "Resend" for email verification) */
+  /** optional action button (e.g., "Resend" for email verification) */
   action?: FloatingAlertAction;
-  /** Container width - defaults to 480px (matches login form) */
+  /** container width - defaults to 480px (matches login form) */
   width?: string;
 }
 
 /**
- * Container for floating alerts - positions alerts top-center, above form content
+ * container for floating alerts - positions alerts top-center, above form content
  *
- * @param width - Container width, defaults to 480px (matches the auth forms)
+ * @param width - container width, defaults to 480px (matches the auth forms)
  */
 export const FloatingAlertContainer = ({
   children,
@@ -98,7 +98,7 @@ export const FloatingAlertContainer = ({
 };
 
 /**
- * Individual alert - place it in a form's card or inside FloatingAlertContainer
+ * individual alert - place it in a form's card or inside FloatingAlertContainer
  */
 export const FloatingAlert = ({
   status,
@@ -106,7 +106,7 @@ export const FloatingAlert = ({
   onDismiss,
   action,
 }: Omit<FloatingAlertProps, "width">) => {
-  // Error alerts get assertive ARIA for screen readers; other alerts are announced through the app's live region
+  // error alerts get assertive ARIA for screen readers; other alerts are announced through the app's live region
   const isError = status === "error";
 
   return (

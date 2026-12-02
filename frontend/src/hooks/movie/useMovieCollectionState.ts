@@ -23,17 +23,17 @@ import {
     clearUserOverride,
 } from "@/utilities/advancedPanelOverride";
 
-// Better hook composition with multiple related concerns
+// better hook composition with multiple related concerns
 interface UseMovieCollectionStateConfig {
     releaseWindow?: CatalogWindow | null;
     defaultBrowseParams?: Partial<BrowseParams>;
-    // Hook configuration
+    // hook configuration
     enableUrlSync?: boolean;
     enableAdvancedFilters?: boolean;
 }
 
 interface MovieCollectionState {
-    // Browse params state
+    // browse params state
     browseParams: BrowseParams;
     onBrowseParamsChange: (
         params: Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
@@ -44,23 +44,23 @@ interface MovieCollectionState {
     setIsAdvancedPanelOpen: (open: boolean) => void;
     toggleAdvancedPanel: () => void;
 
-    // Derived state
-    hasActiveFilters: boolean; // Excludes sort (for "Clear Filters" button visibility)
-    hasActiveBrowseParams: boolean; // Includes sort (for full param detection)
-    hasActiveAdvancedFilters: boolean; // Whether advanced filters are currently applied
+    // derived state
+    hasActiveFilters: boolean; // excludes sort (for "Clear Filters" button visibility)
+    hasActiveBrowseParams: boolean; // includes sort (for full param detection)
+    hasActiveAdvancedFilters: boolean; // whether advanced filters are currently applied
     activeParamCount: number;
 
-    // Actions
-    resetBrowseParams: () => void; // Clears filters but preserves sort
+    // actions
+    resetBrowseParams: () => void; // clears filters but preserves sort
 }
 
 /**
  * useMovieCollectionState
  *
- * Manages browse/filter state for movie collection views.
- * Handles URL synchronization, advanced panel state, and derived filter states.
+ * manages browse/filter state for movie collection views.
+ * handles URL synchronization, advanced panel state, and derived filter states.
  *
- * Note: Pagination is handled internally by TanStack Query (infinite scroll),
+ * note: pagination is handled internally by TanStack Query (infinite scroll),
  * not managed by this hook.
  */
 export const useMovieCollectionState = ({
@@ -72,13 +72,13 @@ export const useMovieCollectionState = ({
     // URL management (only if enabled)
     const urlState = useMovieCollectionUrl();
 
-    // Extract specific functions for stable dependencies
+    // extract specific functions for stable dependencies
     const {
         browseParams: urlBrowseParams,
         handleBrowseParamsChange: urlHandleBrowseParamsChange,
     } = urlState;
 
-    // Memoize initial local browse params to prevent recreation
+    // memoize initial local browse params to prevent recreation
     const initialLocalBrowseParams = useMemo(
         () => ({
             ...DEFAULT_BROWSE_PARAMS,
@@ -87,12 +87,12 @@ export const useMovieCollectionState = ({
         [defaultBrowseParams],
     );
 
-    // For non-URL-synced mode, maintain local browse params
+    // for non-URL-synced mode, maintain local browse params
     const [localBrowseParams, setLocalBrowseParams] = useState<BrowseParams>(
         initialLocalBrowseParams,
     );
 
-    // Choose between URL-synced or local state
+    // choose between URL-synced or local state
     const rawBrowseParams = enableUrlSync ? urlBrowseParams : localBrowseParams;
     const needsYearReset =
         (releaseWindow === "now-playing" || releaseWindow === "upcoming") &&
@@ -118,7 +118,7 @@ export const useMovieCollectionState = ({
     );
     if (!enableUrlSync && (needsYearReset || needsSortReset))
         setLocalBrowseParams(browseParams);
-    // Render corrected values before the first fetch, then replace all fixed URL fields together.
+    // render corrected values before the first fetch, then replace all fixed URL fields together
     useEffect(() => {
         if (enableUrlSync && (needsYearReset || needsSortReset))
             urlHandleBrowseParamsChange(browseParams);
@@ -130,7 +130,7 @@ export const useMovieCollectionState = ({
         urlHandleBrowseParamsChange,
     ]);
 
-    // Track previous filter hash to detect filter changes (not initial mount)
+    // track previous filter hash to detect filter changes (not initial mount)
     const prevFilterHashRef = useRef<string | null>(null);
 
     const [panel, setPanel] = useState(() => ({
@@ -169,7 +169,7 @@ export const useMovieCollectionState = ({
         });
     }
 
-    // Persist override changes after the render has committed.
+    // persist override changes after the render has committed
     useEffect(() => {
         if (enableAdvancedFilters && hasAdvancedFilterValues(browseParams)) {
             const hash = getAdvancedFilterHash(browseParams);
@@ -182,7 +182,7 @@ export const useMovieCollectionState = ({
         }
     }, [browseParams, enableAdvancedFilters]);
 
-    // Optimize onBrowseParamsChange with stable references
+    // optimize onBrowseParamsChange with stable references
     const onBrowseParamsChange = useCallback(
         (
             newParams:
@@ -201,7 +201,7 @@ export const useMovieCollectionState = ({
         [enableUrlSync, urlHandleBrowseParamsChange],
     );
 
-    // Advanced panel toggle with better UX
+    // advanced panel toggle with better UX
     const isAdvancedPanelOpen = enableAdvancedFilters ? panelOpen : false;
     const setIsAdvancedPanelOpen = useCallback(
         (open: boolean) => {
@@ -216,14 +216,14 @@ export const useMovieCollectionState = ({
         const newState = !isAdvancedPanelOpen;
         setIsAdvancedPanelOpen(newState);
 
-        // If user is closing panel while advanced filters are active, set override
-        // This prevents auto-expand from re-opening on remount
+        // if user is closing panel while advanced filters are active, set override.
+        // this prevents auto-expand from re-opening on remount.
         if (!newState && hasAdvancedFilterValues(browseParams)) {
             setUserOverride(browseParams);
         }
     }, [isAdvancedPanelOpen, setIsAdvancedPanelOpen, browseParams]);
 
-    // Derived state using centralized utilities
+    // derived state using centralized utilities
     // hasActiveFilters excludes sort (for "Clear Filters" button visibility)
     const hasActiveFilters = useMemo(() => {
         return checkHasActiveFilters(browseParams);
@@ -234,7 +234,7 @@ export const useMovieCollectionState = ({
         return checkHasActiveBrowseParams(browseParams);
     }, [browseParams]);
 
-    // Use centralized function to avoid duplicate logic
+    // use centralized function to avoid duplicate logic
     const hasActiveAdvancedFilters = useMemo(() => {
         return hasAdvancedFilterValues(browseParams);
     }, [browseParams]);
@@ -243,30 +243,30 @@ export const useMovieCollectionState = ({
         return countActiveParams(browseParams);
     }, [browseParams]);
 
-    // Actions: Clear filters but preserve sort (sort is user preference, not a filter)
+    // actions: clear filters but preserve sort (sort is user preference, not a filter)
     const resetBrowseParams = useCallback(() => {
         onBrowseParamsChange({
             ...DEFAULT_BROWSE_PARAMS,
-            sortBy: browseParams.sortBy, // Preserve current sort preference
+            sortBy: browseParams.sortBy, // preserve current sort preference
         });
         setIsAdvancedPanelOpen(false);
     }, [onBrowseParamsChange, browseParams.sortBy, setIsAdvancedPanelOpen]);
 
     return {
-        // State
+        // state
         browseParams,
         onBrowseParamsChange,
         isAdvancedPanelOpen,
         setIsAdvancedPanelOpen,
         toggleAdvancedPanel,
 
-        // Derived state
+        // derived state
         hasActiveFilters,
         hasActiveBrowseParams,
         hasActiveAdvancedFilters,
         activeParamCount,
 
-        // Actions
+        // actions
         resetBrowseParams,
     };
 };

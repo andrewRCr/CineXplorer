@@ -16,7 +16,7 @@ describe("PageHeader Component", () => {
       const header = screen.getByTestId("page-header-title");
       expect(header).toBeInTheDocument();
 
-      // Default size is 'lg' - check for corresponding styles
+      // default size is 'lg' - check for corresponding styles
       expect(header).toHaveStyle({ fontSize: "3xl" });
     });
   });
@@ -98,12 +98,12 @@ describe("PageHeader Component", () => {
     it('renders as different HTML elements using "as" prop', () => {
       const { rerender } = render(<PageHeader title="Heading" as="h1" />);
 
-      // Check that it renders as h1
+      // check that it renders as h1
       const heading = screen.getByRole("heading", { level: 1 });
       expect(heading).toBeInTheDocument();
       expect(heading).toHaveTextContent("Heading");
 
-      // Test with h2
+      // test with h2
       rerender(<PageHeader title="Heading" as="h2" />);
       const heading2 = screen.getByRole("heading", { level: 2 });
       expect(heading2).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe("PageHeader Component", () => {
     it("renders as div by default", () => {
       render(<PageHeader title="Default Element" />);
 
-      // Should not be a heading element by default
+      // should not be a heading element by default
       expect(screen.queryByRole("heading")).not.toBeInTheDocument();
       expect(screen.getByText("Default Element")).toBeInTheDocument();
     });
@@ -131,17 +131,17 @@ describe("PageHeader Component", () => {
       render(<PageHeader title="Styled Title" />);
 
       const title = screen.getByText("Styled Title");
-      // Test that the element exists and is accessible
+      // test that the element exists and is accessible
       expect(title).toBeInTheDocument();
-      // Specific font-weight testing is brittle with CSS-in-JS
-      // Better to test via visual regression or E2E tests
+      // specific font-weight testing is brittle with CSS-in-JS.
+      // better to test via visual regression or E2E tests.
     });
 
     it("has proper layout classes for flex positioning", () => {
       render(<PageHeader title="Layout Test" />);
 
       const container = screen.getByTestId("page-header");
-      // The component should have flex layout styles applied
+      // the component should have flex layout styles applied
       expect(container).toBeInTheDocument();
     });
   });
@@ -150,7 +150,7 @@ describe("PageHeader Component", () => {
     it("maintains semantic structure with custom elements", () => {
       render(<PageHeader title="Accessible Header" as="header" />);
 
-      // Should render as a semantic header element
+      // should render as a semantic header element
       const header = screen.getByRole("banner");
       expect(header).toBeInTheDocument();
       expect(header).toHaveTextContent("Accessible Header");
@@ -159,7 +159,7 @@ describe("PageHeader Component", () => {
     it("preserves text content for screen readers", () => {
       render(<PageHeader title="Screen Reader Test" />);
 
-      // Text should be accessible
+      // text should be accessible
       expect(screen.getByText("Screen Reader Test")).toBeInTheDocument();
     });
   });

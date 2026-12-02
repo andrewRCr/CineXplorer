@@ -69,7 +69,7 @@ test.describe("privacy policy at phone width", () => {
                 name: "CineXplorer Privacy Policy",
             }),
         ).toBeVisible();
-        // Hidden scrollbars still leave their space beside the body, where overflow must count.
+        // hidden scrollbars still leave their space beside the body, where overflow must count
         expect(
             await page.evaluate(
                 () =>
@@ -196,7 +196,7 @@ test("an encoded fragment for the navbar opens the legal document at the top", a
     ).join("");
     const path = `/privacy#${fragment}`;
 
-    // Keep the initial scroll position until the app handles the history update.
+    // keep the initial scroll position until the app handles the history update
     await page.evaluate((url) => {
         history.replaceState(
             { ...history.state, key: "navbar-fragment" },
@@ -457,7 +457,7 @@ test.describe("account actions completing on a legal page", () => {
                 const footerLink = page
                     .getByRole("contentinfo")
                     .getByRole("link", { name: label });
-                // Update history first to hold the router commit across the session reply.
+                // update history first to hold the router commit across the session reply
                 await footerLink.evaluate((link) => {
                     history.pushState(
                         {

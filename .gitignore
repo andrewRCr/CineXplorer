@@ -7,7 +7,7 @@
 # zed settings
 .zed/
 
-# Byte-compiled / optimized / DLL files
+# byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
@@ -15,7 +15,7 @@ __pycache__/
 # C extensions
 *.so
 
-# Distribution / packaging
+# distribution / packaging
 .Python
 build/
 develop-eggs/
@@ -37,16 +37,16 @@ share/python-wheels/
 MANIFEST
 
 # PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+#  usually these files are written by a Python script from a template
+#  before PyInstaller builds the exe, so as to inject date/other infos into it
 *.manifest
 *.spec
 
-# Installer logs
+# installer logs
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Unit test / coverage reports
+# unit test / coverage reports
 frontend/coverage/
 htmlcov/
 .tox/
@@ -62,7 +62,7 @@ coverage.xml
 .pytest_cache/
 cover/
 
-# Translations
+# translations
 *.mo
 *.pot
 
@@ -94,35 +94,35 @@ profile_default/
 ipython_config.py
 
 # pyenv
-#   For a library or package, you might want to ignore these files since the code is
+#   for a library or package, you might want to ignore these files since the code is
 #   intended to run in multiple environments; otherwise, check them in:
 # .python-version
 
 # pipenv
-#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
-#   However, in case of collaboration, if having platform-specific dependencies or dependencies
+#   according to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
+#   however, in case of collaboration, if having platform-specific dependencies or dependencies
 #   having no cross-platform support, pipenv may install dependencies that don't work, or not
 #   install all needed dependencies.
 #Pipfile.lock
 
 # UV
-#   Similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
+#   similar to Pipfile.lock, it is generally recommended to include uv.lock in version control.
+#   this is especially recommended for binary packages to ensure reproducibility, and is more
 #   commonly ignored for libraries.
 #uv.lock
 
 # poetry
-#   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
-#   This is especially recommended for binary packages to ensure reproducibility, and is more
+#   similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.
+#   this is especially recommended for binary packages to ensure reproducibility, and is more
 #   commonly ignored for libraries.
 #   https://python-poetry.org/docs/basic-usage/#commit-your-poetrylock-file-to-version-control
 #poetry.lock
 
 # pdm
-#   Similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control.
+#   similar to Pipfile.lock, it is generally recommended to include pdm.lock in version control
 #pdm.lock
 #   pdm stores project-wide configurations in .pdm.toml, but it is recommended to not include it
-#   in version control.
+#   in version control
 #   https://pdm.fming.dev/latest/usage/project/#working-with-version-control
 .pdm.toml
 .pdm-python
@@ -138,7 +138,7 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
-# Environments
+# environments
 .env
 .env.*
 !.env.example
@@ -177,7 +177,7 @@ cython_debug/
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#  and can be added to the global gitignore or merged into this file.  For a more nuclear
+#  and can be added to the global gitignore or merged into this file.  for a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
@@ -187,7 +187,7 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-# Logs
+# logs
 logs
 !backend/logs/README.md
 *.log
@@ -202,7 +202,7 @@ dist
 dist-ssr
 *.local
 
-# Editor directories and files
+# editor directories and files
 .idea
 .DS_Store
 *.suo
@@ -218,10 +218,10 @@ infrastructure/dev-certs/*.conf
 infrastructure/dev-certs/*.crt
 infrastructure/dev-certs/*.key
 
-# Transient docs (mostly temp-notes-; regular notes- are tracked for context visibility)
+# transient docs (mostly temp-notes-; regular notes- are tracked for context visibility)
 .arc/active/*/temp-*
 
-# Personal workspace: one folder per developer (README tracked)
+# personal workspace: one folder per developer (README tracked)
 .arc/user/*/
 
 # AI tool settings (personal development environment preferences)
@@ -231,11 +231,11 @@ infrastructure/dev-certs/*.key
 # Markdownlint VS Code config (local dev tooling - project standards in .markdownlint-cli2.jsonc)
 .markdownlint.jsonc
 
-# Note: frontend/openapi.json is now vendored (not ignored) to prevent type drift
+# note: frontend/openapi.json is now vendored (not ignored) to prevent type drift
 
-# Type checking output files
+# type checking output files
 *type_errors.json
 .venv-backend
 
-# Collected Django static assets
+# collected Django static assets
 backend/staticfiles/

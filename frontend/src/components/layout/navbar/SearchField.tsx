@@ -89,7 +89,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
     const row = option.getBoundingClientRect();
     const top = list.getBoundingClientRect().top + list.clientTop;
     const bottom = top + list.clientHeight;
-    // Scroll the list alone, keeping both the page and the input caret in place.
+    // scroll the list alone, keeping both the page and the input caret in place
     if (row.top < top) list.scrollTop += row.top - top;
     else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
   }, []);
@@ -98,7 +98,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
     const list = listRef.current;
     if (!open || !list) return;
     const viewport = window.visualViewport;
-    // The visual viewport can shrink or pan when the phone keyboard opens.
+    // the visual viewport can shrink or pan when the phone keyboard opens
     const fitList = () => {
       const bottom = viewport
         ? viewport.height + viewport.offsetTop
@@ -131,7 +131,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         setWantsSuggestions(false);
       }
     };
-    // After a blur without a target, the input won't see the next focus change.
+    // after a blur without a target, the input won't see the next focus change
     const closeOnOtherFocus = (event: FocusEvent) => {
       if (event.target !== inputRef.current) setWantsSuggestions(false);
     };
@@ -228,7 +228,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         }}
         onKeyDown={(event) => {
           const { isComposing, keyCode } = event.nativeEvent;
-          // Safari can send the IME confirmation after composition ends.
+          // Safari can send the IME confirmation after composition ends
           if (isComposing || keyCode === 229) return;
           if (event.key === "Enter") {
             event.preventDefault();

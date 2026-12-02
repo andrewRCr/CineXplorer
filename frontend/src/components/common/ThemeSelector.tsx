@@ -5,7 +5,7 @@ import { Button, Menu, Portal, ClientOnly, Skeleton } from "@chakra-ui/react";
 import { themeRegistry, type ThemeName } from "@/theme";
 
 /**
- * Theme metadata for display in selector
+ * theme metadata for display in selector
  */
 interface ThemeOption {
   value: ThemeName;
@@ -13,8 +13,8 @@ interface ThemeOption {
 }
 
 /**
- * Theme options auto-discovered from theme registry.
- * Displays user-friendly labels while using technical theme names as values.
+ * theme options auto-discovered from theme registry.
+ * displays user-friendly labels while using technical theme names as values.
  */
 const THEME_OPTIONS: ThemeOption[] = Object.entries(themeRegistry).map(
   ([value, theme]) => ({
@@ -24,27 +24,27 @@ const THEME_OPTIONS: ThemeOption[] = Object.entries(themeRegistry).map(
 );
 
 /**
- * ThemeSelector Component
+ * ThemeSelector component
  *
- * Dropdown menu for selecting between available themes.
- * Auto-discovers themes from registry - adding new themes requires no component changes.
+ * dropdown menu for selecting between available themes.
+ * auto-discovers themes from registry - adding new themes requires no component changes.
  *
- * Features:
+ * features:
  * - next-themes integration for state management and persistence
  * - SSR-safe rendering (prevents hydration mismatch)
- * - Auto-populated from theme registry
- * - Displays current theme in button
+ * - auto-populated from theme registry
+ * - displays current theme in button
  *
- * Usage:
+ * usage:
  * ```tsx
  * <ThemeSelector />
  * ```
  */
 export function ThemeSelector() {
   const { theme, setTheme } = useThemeSelect();
-  // Find current theme option for display
+  // find current theme option for display
   const currentTheme = THEME_OPTIONS.find((option) => option.value === theme);
-  const displayLabel = currentTheme?.label || "Marquee"; // Fallback to default
+  const displayLabel = currentTheme?.label || "Marquee"; // fallback to default
 
   return (
     <ClientOnly fallback={<Skeleton height="10" width="32" />}>

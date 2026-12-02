@@ -34,7 +34,7 @@ from apps.authentication.throttles import (
     ResendVerificationThrottle,
 )
 
-# Create authentication router
+# create authentication router
 auth_router = Router(tags=["Authentication"])
 
 
@@ -235,12 +235,12 @@ def get_csrf_token(request: HttpRequest, response: HttpResponse) -> Status[dict[
     """
     from django.middleware.csrf import get_token
 
-    # Generate CSRF token using Django's built-in method
-    # This ensures the token is compatible with Django's CsrfViewMiddleware
+    # generate CSRF token using Django's built-in method.
+    # this ensures the token is compatible with Django's CsrfViewMiddleware.
     token = get_token(request)
 
-    # Explicitly set the CSRF cookie to ensure it's always sent
-    # This addresses cases where Django Ninja might not trigger middleware cookie setting
+    # explicitly set the CSRF cookie to ensure it's always sent.
+    # this addresses cases where Django Ninja might not trigger middleware cookie setting.
     response.set_cookie(
         settings.CSRF_COOKIE_NAME,
         token,
@@ -252,7 +252,7 @@ def get_csrf_token(request: HttpRequest, response: HttpResponse) -> Status[dict[
         samesite=settings.CSRF_COOKIE_SAMESITE,
     )
 
-    # Return the token value for client convenience
+    # return the token value for client convenience
     return Status(200, {"csrf_token": token})
 
 
@@ -313,7 +313,7 @@ def verify_email(
         400: dict[str, object],
         503: EmailDeliveryErrorSchema,
     },
-    throttle=[ResendVerificationThrottle("3/h")],  # Rate limit to prevent email spam abuse
+    throttle=[ResendVerificationThrottle("3/h")],  # rate limit to prevent email spam abuse
 )
 def resend_verification(
     request: HttpRequest, payload: ResendVerificationInputSchema

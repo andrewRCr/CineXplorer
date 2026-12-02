@@ -1,4 +1,4 @@
-"""Sign-out revokes refresh credentials and clears their browser cookie."""
+"""sign-out revokes refresh credentials and clears their browser cookie"""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_logout_does_not_report_success_when_revocation_cannot_persist(
     jti = RefreshToken(copied_token).payload["jti"]
     csrf_token = get_csrf_token(client)
 
-    # The real database rejects new blacklist rows; the test transaction removes this constraint.
+    # the real database rejects new blacklist rows; the test transaction removes this constraint
     table = connection.ops.quote_name(BlacklistedToken._meta.db_table)
     with connection.cursor() as cursor:
         cursor.execute(

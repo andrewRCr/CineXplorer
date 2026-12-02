@@ -21,25 +21,25 @@ import { type MovieListItem } from "@/types/movie";
 /**
  * SequentialMovieGrid
  *
- * Reference implementation used by the development-only /browse/sequential route.
- * Retained as an alternative pagination approach.
+ * reference implementation used by the development-only /browse/sequential route.
+ * retained as an alternative pagination approach.
  *
- * Displays movies in a grid with sequential (prev/next) pagination.
- * Uses the same useInfiniteMovies hook as VirtualizedMovieGrid but displays
+ * displays movies in a grid with sequential (prev/next) pagination.
+ * uses the same useInfiniteMovies hook as VirtualizedMovieGrid but displays
  * discrete pages rather than accumulating all results.
  *
- * Key difference from VirtualizedMovieGrid:
- * - Shows one "page" of results at a time (pages[currentPageIndex])
- * - Uses SequentialPaginationCtrl for navigation
+ * key difference from VirtualizedMovieGrid:
+ * - shows one "page" of results at a time (pages[currentPageIndex])
+ * - uses SequentialPaginationCtrl for navigation
  * - "Next" prefetches via fetchNextPage() if needed, then advances index
- * - "Prev" simply decrements index (data already cached by TanStack Query)
+ * - "Prev" simply decrements index (data already cached by TanStack Query).
  */
 const SequentialMovieGrid = () => {
   const { source, query, finalFetcher, browseParams } =
     useMovieCollectionContext({});
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
 
-  // Build stable query key (same as VirtualizedMovieGrid for cache sharing)
+  // build stable query key (same as VirtualizedMovieGrid for cache sharing)
   const queryKey = infiniteMoviesKey(source, query, browseParams);
 
   const {
@@ -68,10 +68,10 @@ const SequentialMovieGrid = () => {
     },
   });
 
-  // Get current page's movies (discrete, not accumulated)
+  // get current page's movies (discrete, not accumulated)
   const currentPageMovies = pages[currentPageIndex]?.results ?? [];
 
-  // Navigation handlers
+  // navigation handlers
   const handlePrev = useCallback(() => {
     if (currentPageIndex > 0) {
       setCurrentPageIndex((idx) => idx - 1);
@@ -81,31 +81,31 @@ const SequentialMovieGrid = () => {
   const handleNext = useCallback(async () => {
     const nextIndex = currentPageIndex + 1;
 
-    // If we need to fetch the next page first
+    // if we need to fetch the next page first
     if (nextIndex >= pageCount && hasNextPage) {
       await fetchNextPage();
     }
 
-    // Advance to next page (whether it was cached or just fetched)
+    // advance to next page (whether it was cached or just fetched)
     if (nextIndex < pageCount || hasNextPage) {
       setCurrentPageIndex(nextIndex);
     }
   }, [currentPageIndex, pageCount, hasNextPage, fetchNextPage]);
 
-  // Determine navigation state
+  // determine navigation state
   const hasPrev = currentPageIndex > 0;
-  // Can go next if there are more cached pages OR more pages to fetch
+  // can go next if there are more cached pages OR more pages to fetch
   const hasNext = currentPageIndex < pageCount - 1 || hasNextPage;
 
-  // Empty state check
+  // empty state check
   const isEmpty = !isLoading && currentPageMovies.length === 0;
 
-  // Pages vary in size, so count the results on the pages before this one
+  // pages vary in size, so count the results on the pages before this one
   const resultsBefore = pages
     .slice(0, currentPageIndex)
     .reduce((count, page) => count + (page.results?.length ?? 0), 0);
 
-  // Generate results text for header
+  // generate results text for header
   const resultText = useSequentialResultsText(
     resultsBefore,
     currentPageMovies.length,
@@ -115,7 +115,7 @@ const SequentialMovieGrid = () => {
   const showHeaderFooter =
     (currentPageMovies.length > 0 || isLoading) && !isEmpty;
 
-  // Memoized pagination controls (same for header and footer)
+  // memoized pagination controls (same for header and footer)
   const paginationControls = useMemo(
     () => (
       <SequentialPaginationCtrl
@@ -131,7 +131,7 @@ const SequentialMovieGrid = () => {
 
   return (
     <Box>
-      {/* Grid Header with Pagination */}
+      {/* grid header with pagination */}
       <GridHeader
         resultText={resultText}
         paginationControls={paginationControls}
@@ -139,20 +139,20 @@ const SequentialMovieGrid = () => {
         visible={showHeaderFooter}
       />
 
-      {/* Error State */}
+      {/* error state */}
       {isError && (
         <GridErrorState error={error} onRetry={() => void refetch()} />
       )}
 
-      {/* Empty State */}
+      {/* empty state */}
       {isEmpty && !isError && <GridEmptyState />}
 
-      {/* Loading Skeletons (Initial Load or Page Transition) */}
+      {/* loading skeletons (initial load or page transition) */}
       {(isLoading || (isFetchingNextPage && currentPageIndex >= pageCount)) && (
         <GridSkeletonLoader />
       )}
 
-      {/* Movie Grid */}
+      {/* movie grid */}
       {!isLoading &&
         !(isFetchingNextPage && currentPageIndex >= pageCount) &&
         currentPageMovies.length > 0 && (
@@ -171,7 +171,7 @@ const SequentialMovieGrid = () => {
           </Box>
         )}
 
-      {/* Results Footer with Pagination */}
+      {/* results footer with pagination */}
       <ResultsFooterBar
         paginationControls={paginationControls}
         visible={showHeaderFooter && !isError}

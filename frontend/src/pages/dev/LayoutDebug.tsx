@@ -10,9 +10,9 @@ import {
 import { useState, useEffect } from "react";
 
 /**
- * Layout System Debug Page
+ * layout system debug page
  *
- * Visual testing and validation for layout tokens and responsive patterns.
+ * visual testing and validation for layout tokens and responsive patterns
  */
 export default function LayoutDebug() {
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -22,7 +22,7 @@ export default function LayoutDebug() {
     footerHeight: "",
   });
 
-  // Get z-index values
+  // get z-index values
   const [zBase, zDebug, zFooter, zNavbar, zDropdown] = useToken("zIndex", [
     "base",
     "layout-debug",
@@ -31,7 +31,7 @@ export default function LayoutDebug() {
     "dropdown",
   ]);
 
-  // Current breakpoint (for display only, not behavior)
+  // current breakpoint (for display only, not behavior)
   const currentBreakpoint =
     useBreakpointValue(
       {
@@ -43,13 +43,13 @@ export default function LayoutDebug() {
       { ssr: false },
     ) ?? "base (mobile)";
 
-  // Track viewport dimensions and compute CSS variable values
+  // track viewport dimensions and compute CSS variable values
   useEffect(() => {
     const updateDimensions = () => {
       setViewportWidth(window.innerWidth);
       setViewportHeight(window.innerHeight);
 
-      // Read computed CSS variable values from document root
+      // read computed CSS variable values from document root
       const rootStyles = getComputedStyle(document.documentElement);
       setComputedTokens({
         navbarHeight: rootStyles
@@ -68,7 +68,7 @@ export default function LayoutDebug() {
 
   return (
     <Box bg="background" color="foreground" minH="100vh">
-      {/* Sticky Header - elevated layer */}
+      {/* sticky header - elevated layer */}
       <Box
         position="sticky"
         top="var(--chakra-sizes-layout-navbar)"
@@ -90,9 +90,9 @@ export default function LayoutDebug() {
         </HStack>
       </Box>
 
-      {/* Content */}
+      {/* content */}
       <VStack align="stretch" gap={6} maxW="1200px" mx="auto" p={8}>
-        {/* Layout Token Values */}
+        {/* layout token values */}
         <Box
           bg="layer-01"
           p={6}
@@ -129,7 +129,7 @@ export default function LayoutDebug() {
           </Grid>
         </Box>
 
-        {/* Z-Index Scale */}
+        {/* z-index scale */}
         <Box
           bg="layer-01"
           p={6}
@@ -199,7 +199,7 @@ export default function LayoutDebug() {
           </VStack>
         </Box>
 
-        {/* Responsive Layout Visualization */}
+        {/* responsive layout visualization */}
         <Box
           bg="layer-01"
           p={6}
@@ -235,9 +235,9 @@ export default function LayoutDebug() {
               </Text>
             </Box>
 
-            {/* Main Layout */}
+            {/* main layout */}
             <HStack align="start" gap={2}>
-              {/* Content Area */}
+              {/* content area */}
               <Box
                 flex="1"
                 bg="layer-02"
@@ -259,7 +259,7 @@ export default function LayoutDebug() {
               </Box>
             </HStack>
 
-            {/* Footer */}
+            {/* footer */}
             <Box
               bg="primary/20"
               borderWidth="1px"
@@ -275,7 +275,7 @@ export default function LayoutDebug() {
           </Box>
         </Box>
 
-        {/* Sticky Positioning Test */}
+        {/* sticky positioning test */}
         <Box
           bg="layer-01"
           p={6}
@@ -298,7 +298,7 @@ export default function LayoutDebug() {
             borderRadius="sm"
             position="relative"
           >
-            {/* Sticky element inside scroll container */}
+            {/* sticky element inside scroll container */}
             <Box
               position="sticky"
               top={0}
@@ -311,7 +311,7 @@ export default function LayoutDebug() {
               Sticky Header (stays at top while scrolling)
             </Box>
 
-            {/* Scrollable content */}
+            {/* scrollable content */}
             <VStack align="stretch" gap={2} p={4}>
               {Array.from({ length: 30 }, (_, i) => (
                 <Box key={i} bg="layer-02" p={3} borderRadius="sm">
@@ -322,7 +322,7 @@ export default function LayoutDebug() {
           </Box>
         </Box>
 
-        {/* Breakpoint Thresholds */}
+        {/* breakpoint thresholds */}
         <Box
           bg="layer-01"
           p={6}
@@ -384,7 +384,7 @@ export default function LayoutDebug() {
           </Grid>
         </Box>
 
-        {/* Responsive Patterns */}
+        {/* responsive patterns */}
         <Box
           bg="layer-01"
           p={6}
@@ -399,7 +399,7 @@ export default function LayoutDebug() {
             Flash-free responsive patterns (migrated from useBreakpointValue)
           </Text>
           <VStack align="stretch" gap={4}>
-            {/* Show/Hide Pattern */}
+            {/* show/hide pattern */}
             <Box bg="layer-02" p={4} borderRadius="sm">
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Show/Hide Pattern
@@ -422,7 +422,7 @@ export default function LayoutDebug() {
               </Box>
             </Box>
 
-            {/* Alternate Content Pattern */}
+            {/* alternate content pattern */}
             <Box bg="layer-02" p={4} borderRadius="sm">
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Alternate Content Pattern
@@ -450,7 +450,7 @@ export default function LayoutDebug() {
               </Box>
             </Box>
 
-            {/* Responsive Props */}
+            {/* responsive props */}
             <Box bg="layer-02" p={4} borderRadius="sm">
               <Text fontSize="sm" fontWeight="bold" mb={2}>
                 Responsive Props Pattern
@@ -474,7 +474,7 @@ export default function LayoutDebug() {
           </VStack>
         </Box>
 
-        {/* CSS Variable Reference */}
+        {/* CSS variable reference */}
         <Box
           bg="layer-01"
           p={6}

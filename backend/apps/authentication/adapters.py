@@ -1,7 +1,7 @@
-"""Custom django-allauth adapters for CineXplorer.
+"""custom django-allauth adapters for CineXplorer.
 
-Customizes email confirmation URLs to point to the frontend application.
-Email sending uses the project's bounded ZeptoMail backend.
+customizes email confirmation URLs to point to the frontend application.
+email sending uses the project's bounded ZeptoMail backend.
 GitHub accounts retain only the provider's primary verified email.
 """
 
@@ -32,20 +32,20 @@ logger = logging.getLogger("cinexplorer.auth")
 
 
 class EmailDeliveryError(Exception):
-    """Raised when email delivery fails."""
+    """raised when email delivery fails"""
 
 
 class CustomAccountAdapter(DefaultAccountAdapter):
-    """Custom allauth adapter for frontend URL customization and email verification.
+    """custom allauth adapter for frontend URL customization and email verification.
 
-    Overrides:
-    - get_email_confirmation_url(): Points verification links to frontend
-    - send_mail(): Verifies email was actually sent, raises on failure
-    - send_account_already_exists_mail(): Uses the OAuth error flow for failed Google notices
-    - respond_email_verification_sent(): Returns the Google token flow to Login
-    - add_message(): Skips flash notices the frontend does not display
+    overrides:
+    - get_email_confirmation_url(): points verification links to frontend
+    - send_mail(): verifies email was actually sent, raises on failure
+    - send_account_already_exists_mail(): uses the OAuth error flow for failed Google notices
+    - respond_email_verification_sent(): returns the Google token flow to Login
+    - add_message(): skips flash notices the frontend does not display
 
-    Email delivery is handled by Django's email backend configured in
+    email delivery is handled by Django's email backend configured in
     settings.py (the project ZeptoMailEmailBackend, locmem for tests).
     """
 
@@ -58,19 +58,19 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         extra_tags: str = "",
         message: str | None = None,
     ) -> None:
-        """Skip flash notices because the frontend displays account outcomes itself."""
+        """skip flash notices because the frontend displays account outcomes itself"""
 
     def send_mail(self, template_prefix: str, email: str, context: dict[str, object]) -> None:
-        """Send email and verify delivery.
+        """send email and verify delivery.
 
-        Overrides default to check msg.send() return value and raise
+        overrides default to check msg.send() return value and raise
         EmailDeliveryError if the email backend reports failure.
 
-        Also injects expiry_days into context for email templates that display
+        also injects expiry_days into context for email templates that display
         the verification link expiration period.
 
         Raises:
-            EmailDeliveryError: If email backend returns 0 (not sent)
+            EmailDeliveryError: if email backend returns 0 (not sent)
         """
         request = self.request
         mail_context = {
@@ -84,7 +84,7 @@ class CustomAccountAdapter(DefaultAccountAdapter):
         msg = self.render_mail(template_prefix, email, mail_context)
         sent_count = msg.send()
         if sent_count == 0:
-            # Name the template and the user, never the address: this text reaches the logs.
+            # name the template and the user, never the address: this text reaches the logs
             detail = f"template: {template_prefix}"
             user_id = getattr(context.get("user"), "pk", None)
             if user_id is not None:
@@ -105,9 +105,9 @@ class CustomAccountAdapter(DefaultAccountAdapter):
                 raise
             logger.error("%s | endpoint=%s", EMAIL_DELIVERY_FAILURE_MESSAGE, request.path)  # noqa: TRY400 - OAuth tracebacks can contain private data
             if request.resolver_match.url_name == "google_login_by_token":
-                # The token view renders its generic sign-in error for permission errors.
+                # the token view renders its generic sign-in error for permission errors
                 raise PermissionDenied from None
-            # The OAuth callback still has the validated state and returns to its destination.
+            # the OAuth callback still has the validated state and returns to its destination
             raise ProviderException from None
 
     def respond_email_verification_sent(
@@ -117,7 +117,7 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             request.resolver_match is not None
             and request.resolver_match.url_name == "google_login_by_token"
         ):
-            # The token view returns this directly. Headless mode disables the verification page.
+            # the token view returns this directly. headless mode disables the verification page.
             redirect_url = settings.HEADLESS_FRONTEND_URLS["socialaccount_login_error"]
             return HttpResponseRedirect(redirect_url)
         return super().respond_email_verification_sent(request, user)
@@ -125,13 +125,13 @@ class CustomAccountAdapter(DefaultAccountAdapter):
     def get_email_confirmation_url(
         self, request: HttpRequest | None, emailconfirmation: EmailConfirmation
     ) -> str:
-        """Construct the email confirmation URL for the frontend.
+        """construct the email confirmation URL for the frontend.
 
-        Overrides default to use FRONTEND_URL instead of backend URL,
+        overrides default to use FRONTEND_URL instead of backend URL,
         allowing the React frontend to handle email verification flow.
 
-        Uses /login?verify=TOKEN pattern instead of dedicated /verify-email/:token route.
-        This consolidates verification into the login page and uses a button safeguard
+        uses /login?verify=TOKEN pattern instead of dedicated /verify-email/:token route.
+        this consolidates verification into the login page and uses a button safeguard
         to prevent email client link scanning from consuming single-use tokens.
 
         Args:
@@ -139,7 +139,7 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             emailconfirmation: EmailConfirmation instance with verification key
 
         Returns:
-            Full URL for email confirmation (e.g., https://localhost:8444/login?verify={key})
+            full URL for email confirmation (e.g., https://localhost:8444/login?verify={key})
         """
         frontend_url = getattr(settings, "FRONTEND_URL", "https://localhost:8444").rstrip("/")
         key = emailconfirmation.key
@@ -147,16 +147,16 @@ class CustomAccountAdapter(DefaultAccountAdapter):
 
 
 class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
-    """Restrict GitHub email intake before account matching or persistence."""
+    """restrict GitHub email intake before account matching or persistence"""
 
     def is_open_for_signup(self, request: HttpRequest, sociallogin: SocialLogin) -> bool:
-        """Refuse a GitHub sign-up without a verified primary address before storing it."""
+        """refuse a GitHub sign-up without a verified primary address before storing it"""
         if sociallogin.account.provider == "github" and not sociallogin.email_addresses:
             return False
         return super().is_open_for_signup(request, sociallogin)
 
     def is_email_verified(self, provider: Provider, email: str) -> bool:
-        """For GitHub, trust verification from its email response only."""
+        """for GitHub, trust verification from its email response only"""
         if provider.id == "github":
             return False
         return super().is_email_verified(provider, email)
@@ -172,7 +172,7 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
             ]
             email = sociallogin.email_addresses[0].email if sociallogin.email_addresses else ""
             data = {**data, "email": email}
-            # GitHub's public profile email can differ from its primary address.
+            # GitHub's public profile email can differ from its primary address
             profile = sociallogin.account.extra_data
             if isinstance(profile, dict):
                 profile["email"] = email or None

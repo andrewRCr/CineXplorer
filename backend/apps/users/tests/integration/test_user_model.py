@@ -1,4 +1,4 @@
-"""Tests for the project's user model: its email uniqueness ignores case."""
+"""tests for the project's user model: its email uniqueness ignores case"""
 
 from __future__ import annotations
 

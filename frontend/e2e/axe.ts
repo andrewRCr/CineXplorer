@@ -36,7 +36,7 @@ async function scanWhenSettled(page: Page) {
             frame = requestAnimationFrame(sampleFrame);
         };
         let frame = requestAnimationFrame(sampleFrame);
-        // CSS motion can both start and finish between two reads from Playwright.
+        // CSS motion can both start and finish between two reads from Playwright
         document.addEventListener("transitionrun", markMotion, true);
         document.addEventListener("animationstart", markAnimation, true);
 
@@ -104,7 +104,7 @@ async function scanWhenSettled(page: Page) {
             "Page motion resumed during all three accessibility scans",
         );
     } finally {
-        // A destroyed document has already dropped its observer.
+        // a destroyed document has already dropped its observer
         await motion.evaluate((observer) => observer.stop()).catch(() => {});
         await motion.dispose();
     }

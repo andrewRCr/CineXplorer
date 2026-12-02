@@ -1,13 +1,13 @@
 /**
- * SequentialPaginationCtrl - Simple prev/next pagination without page numbers
+ * SequentialPaginationCtrl - simple prev/next pagination without page numbers
  *
- * A minimal pagination control for sequential navigation through results.
- * Used as alternative to infinite scroll for A/B comparison testing.
+ * a minimal pagination control for sequential navigation through results.
+ * used as alternative to infinite scroll for A/B comparison testing.
  *
- * Features:
- * - Simple prev/next buttons only (no random access)
- * - Loading state support
- * - Accessible with aria-labels and keyboard navigation
+ * features:
+ * - simple prev/next buttons only (no random access)
+ * - loading state support
+ * - accessible with aria-labels and keyboard navigation.
  */
 
 import { Box, ButtonGroup, IconButton } from "@chakra-ui/react";
@@ -15,20 +15,20 @@ import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { memo, useCallback } from "react";
 
 export interface SequentialPaginationCtrlProps {
-  /** Whether there are previous results available */
+  /** whether there are previous results available */
   hasPrev: boolean;
-  /** Whether there are more results available */
+  /** whether there are more results available */
   hasNext: boolean;
-  /** Callback when prev button is clicked */
+  /** callback when prev button is clicked */
   onPrev: () => void;
-  /** Callback when next button is clicked */
+  /** callback when next button is clicked */
   onNext: () => void;
-  /** Whether data is currently loading (disables both buttons) */
+  /** whether data is currently loading (disables both buttons) */
   isLoading?: boolean;
 }
 
 /**
- * Sequential pagination control with prev/next buttons
+ * sequential pagination control with prev/next buttons
  *
  * @example
  * ```tsx

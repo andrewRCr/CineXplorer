@@ -19,13 +19,13 @@ const Footer = () => {
       zIndex="footer"
     >
       <VStack gap={1} alignItems="center">
-        {/* Theme Controls Row */}
+        {/* theme controls row */}
         <HStack gap={2} justifyContent="center">
           <ThemeSelector />
           <ColorModeButton />
         </HStack>
 
-        {/* Debug Links Row (dev mode only) */}
+        {/* debug links row (dev mode only) */}
         {import.meta.env.DEV && (
           <HStack gap={3} fontSize="xs" color="on-muted">
             <Text fontWeight="medium">Debug:</Text>
@@ -41,7 +41,7 @@ const Footer = () => {
           </HStack>
         )}
 
-        {/* Copyright Row */}
+        {/* copyright row */}
         <Box display="inline-flex" alignItems="center" gap={2}>
           <Text fontSize="sm" color="on-muted" fontWeight="light">
             © {new Date().getFullYear()} CineXplorer. All rights reserved.
@@ -57,7 +57,7 @@ const Footer = () => {
           </TextLink>
         </HStack>
 
-        {/* TMDB Attribution Row */}
+        {/* TMDB attribution row */}
         <Box display="inline-flex" alignItems="center" gap={2}>
           <a
             href="https://www.themoviedb.org/documentation/api"
@@ -68,7 +68,7 @@ const Footer = () => {
             <img
               src={tmdbLogo}
               alt="TMDB Logo"
-              // EXCEPTION: External TMDB logo requires fixed height for brand compliance
+              // EXCEPTION: external TMDB logo requires fixed height for brand compliance
               style={{ height: "18px", opacity: 0.7 }}
             />
           </a>

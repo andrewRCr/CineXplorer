@@ -363,7 +363,8 @@ under its button on desktop and full screen on a phone. The button reads "Add a 
 then shows the film's number, editable in place (as R31), once the add is saved and the list has been read. Once read
 after the add, the list decides: a film it lacks offers the add again. A film added while the picker is open keeps its
 row until the text changes or the picker closes. The picker belongs to the page, so it stays open when a first film
-replaces the empty page's message (R44). Closing it returns focus to the add button then shown.
+replaces the empty page's message (R44). Closing it returns focus to the add button then shown, and scrolls the row to
+the last film it added to the row's list, as Enter does (R31), while the list still holds it.
 
 **R41. Where its films come from.** From two characters the picker reads `GET /movies/search`, which already returns
 the visitor's own state (`user_movie_data`), with the log picker's 300 ms pause, under a pagination context of its
@@ -792,3 +793,7 @@ None.
   deferred, Arrange's move has read 185 to 215 ms across sets. The row's first draw read 986 ms in the count and 1,068
   in the back-to-back run three minutes before. The Owner set Arrange's move's limit at 225 ms and the row's first
   draw's at 1,100, as guards against regressions with room for their spread (Owner). _ADR:_ `none`, tactical.
+- **2026-12-02, the Owner's re-check (R40):** on the iPhone, after an add the picker left the visitor among its results,
+  with no sign of where the film landed in the row. The picker still stays open after an add, as screens that add
+  several items from a search do, and closing it now scrolls the row to the last film it added (Owner). _ADR:_ `none`,
+  tactical.

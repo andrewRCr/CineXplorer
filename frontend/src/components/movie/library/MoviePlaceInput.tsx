@@ -27,6 +27,8 @@ const placeStyles = {
   textAlign: "center",
   fontWeight: "semibold",
   fontVariantNumeric: "tabular-nums",
+  // A phone's browser zooms the page into a text field under 16px when it takes focus.
+  "@media (hover: none)": { fontSize: "md" },
 } as const;
 const rankedStyles = {
   ...placeStyles,

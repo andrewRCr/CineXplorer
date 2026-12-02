@@ -1192,3 +1192,51 @@ test.describe("phone picker reveal", () => {
         await expectPickerCloseRevealsFilm(page, info, true);
     });
 });
+
+// A phone's browser zooms the page in when a text field under 16px takes focus, and stays zoomed.
+test.describe("place fields on a touch screen", () => {
+    test.use({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+    });
+    test.skip(
+        ({ browserName }) =>
+            target.name === "staging" || browserName === "firefox",
+        "Uses a controlled list on an emulated phone",
+    );
+
+    test("uses 16px text in the row's and Arrange's place fields", async ({
+        page,
+    }, info) => {
+        const [film] = longOrder;
+        await mockNextUp(page, 3);
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const row = nextUpRegion(page).getByRole("list");
+        await expect(placeField(row, film)).toHaveCSS("font-size", "16px");
+
+        await nextUpRegion(page)
+            .getByRole("button", { name: "Arrange", exact: true })
+            .tap();
+        const dialog = page.getByRole("dialog", {
+            name: "Arrange Next Up",
+            exact: true,
+        });
+        await expect(placeField(dialog, film)).toHaveCSS("font-size", "16px");
+    });
+});
+
+test("keeps the place fields' smaller text where the pointer can hover", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "Uses a controlled list");
+    const [film] = longOrder;
+    await mockNextUp(page, 3);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+    const row = nextUpRegion(page).getByRole("list");
+    await expect(placeField(row, film)).toHaveCSS("font-size", "14px");
+    const dialog = await openArrange(page);
+    await expect(placeField(dialog, film)).toHaveCSS("font-size", "14px");
+});

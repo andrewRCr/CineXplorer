@@ -1359,6 +1359,26 @@ iPhone.
             - every browser spec in Chromium (70 passed, 2 skipped, the WebKit-only ones, run `3a394503`);
             - `list-order` in Firefox (run `c521fb3f`) and in WebKit (run `61e55f36`)
 
+- [x] **6.10 Place fields don't zoom a phone's page — R31, R35**
+
+    **Goal:** on the Owner's re-check (12-02), Arrange looked zoomed in as it opened on the iPhone, its controls partly
+    off the screen. Probes in WebKit at 390 and 402px found nothing in Arrange wider than the screen and no field taking
+    focus as it opens. The place fields' 14px text is the likely cause: Safari zooms into a text field under 16px when
+    it takes focus, and stays zoomed after the keyboard closes, so a number typed in the row leaves the page zoomed
+    for Arrange. The Owner approved 16px fields on touch screens (12-02 4:10 pm CT); the iPhone confirms it on the
+    re-check.
+
+    - [x] **6.10.a Write the tests - should FAIL:** on an emulated phone, the row's and Arrange's place fields use
+      16px text; where the pointer can hover they keep 14px
+        - Failed first on the row's field, 14px, in Chromium (run `534d7798`) and WebKit (run `1685d387`) at 390px
+          with touch. The desktop test passed there, and failed against a narrow break, 16px everywhere (run
+          `99a70529`), restored after
+    - [x] **6.10.b Set 16px where the pointer can't hover, then run the tests - should now PASS**
+        - `MoviePlaceInput`'s shared styles set `fontSize: "md"` under `@media (hover: none)`, the same line the cards
+          use for their menus, so the row, Arrange and the picker's fields all take it
+        - Checks: both tests and `card-layout`'s 138px test in Chromium (run `b3949599`), both in WebKit (run
+          `a3600776`); type-check; ESLint and Prettier clean
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

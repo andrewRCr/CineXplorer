@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type ComponentPropsWithRef,
 } from "react";
 import {
@@ -44,11 +45,14 @@ export function AddFilmButton({
   );
 }
 
+type OnAdd = ComponentProps<typeof OrderedListPickerRow>["onAdd"];
+
 interface OrderedListPickerProps {
   list: OrderedMovieList;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   anchor: HTMLButtonElement | null;
+  onAdd?: OnAdd;
 }
 
 // The page owns the current button so the overlay outlives a change of trigger.
@@ -57,6 +61,7 @@ export function OrderedListPicker({
   open,
   onOpenChange,
   anchor,
+  onAdd,
 }: OrderedListPickerProps) {
   const returnFocus = useRef(false);
   useLayoutEffect(() => {
@@ -72,6 +77,7 @@ export function OrderedListPicker({
     <OpenPicker
       list={list}
       anchor={anchor}
+      onAdd={onAdd}
       onClose={() => onOpenChange(false)}
     />
   );
@@ -88,10 +94,12 @@ const toastTargets = [toastGroup];
 function OpenPicker({
   list,
   anchor,
+  onAdd,
   onClose,
 }: {
   list: OrderedMovieList;
   anchor: HTMLButtonElement | null;
+  onAdd?: OnAdd;
   onClose: () => void;
 }) {
   const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
@@ -104,7 +112,7 @@ function OpenPicker({
     void updatePosition.current?.();
   }, [anchor]);
 
-  const body = <PickerBody list={list} fieldId={fieldId} />;
+  const body = <PickerBody list={list} fieldId={fieldId} onAdd={onAdd} />;
   const options = {
     open: true,
     restoreFocus: false,
@@ -202,9 +210,11 @@ function OpenPicker({
 function PickerBody({
   list,
   fieldId,
+  onAdd,
 }: {
   list: OrderedMovieList;
   fieldId: string;
+  onAdd?: OnAdd;
 }) {
   const [text, setText] = useState("");
   const films = useOrderedListPickerItems(list, text);
@@ -292,6 +302,7 @@ function PickerBody({
                 film={film}
                 list={list}
                 search={search}
+                onAdd={onAdd}
                 read={read}
                 position={
                   ordered.findIndex(({ tmdb_id }) => tmdb_id === film.tmdb_id) +

@@ -47,7 +47,7 @@ export default function Library() {
     watched,
   );
   const returnFocus = () => heading.current;
-  const { getAddButton, trigger, picker } = useFilmPagePicker();
+  const { getAddButton, trigger, picker, revealFilm } = useFilmPagePicker();
   const addFilm = <AddFilmButton {...trigger} size="xs" />;
 
   return (
@@ -82,6 +82,7 @@ export default function Library() {
               skipLabel="Skip to your films"
               addAction={addFilm}
               getAddButton={getAddButton}
+              revealFilm={revealFilm}
             />
           )}
         </Box>

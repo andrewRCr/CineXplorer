@@ -31,6 +31,7 @@ interface OrderedListPickerRowProps {
   position: number | null;
   onPlace: (place: number) => void;
   onKeep: () => void;
+  onAdd?: (added: Promise<number | undefined>) => void;
 }
 
 export function OrderedListPickerRow({
@@ -41,10 +42,11 @@ export function OrderedListPickerRow({
   position,
   onPlace,
   onKeep,
+  onAdd,
 }: OrderedListPickerRowProps) {
   const [join, setJoin] = useState<"pending" | "confirmed" | null>(null);
   const [watchlistSave, setWatchlistSave] = useState(false);
-  const { state, save, press, saveStatus } = useUserMovieState(
+  const { state, save, saveWithResult, saveStatus } = useUserMovieState(
     film.tmdb_id,
     film.user_movie_data,
   );
@@ -175,8 +177,18 @@ export function OrderedListPickerRow({
                   line.current?.focus();
                   onKeep();
                   setJoin("pending");
-                  if (nextUp) save({ user_next_up: true });
-                  else press("user_favorite", true);
+                  const mark = nextUp ? "user_next_up" : "user_favorite";
+                  const saved = saveWithResult(
+                    { [mark]: true },
+                    nextUp ? undefined : true,
+                  );
+                  onAdd?.(
+                    saved.then((record) =>
+                      record?.[mark] && !record.before[mark]
+                        ? film.tmdb_id
+                        : undefined,
+                    ),
+                  );
                 }}
               >
                 Add to {name}

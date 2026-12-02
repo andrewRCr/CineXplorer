@@ -36,7 +36,7 @@ export default function Watchlist() {
   );
   const later = useLibraryGridRead(params);
   const showEmpty = useEmptyFilmPage(authenticated, nextUp, later);
-  const { getAddButton, trigger, picker } = useFilmPagePicker();
+  const { getAddButton, trigger, picker, revealFilm } = useFilmPagePicker();
   const addFilm = <AddFilmButton {...trigger} size="xs" />;
 
   return (
@@ -62,6 +62,7 @@ export default function Watchlist() {
               skipLabel="Skip to the rest of your watchlist"
               addAction={addFilm}
               getAddButton={getAddButton}
+              revealFilm={revealFilm}
             />
           )}
         </Box>

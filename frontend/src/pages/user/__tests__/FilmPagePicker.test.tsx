@@ -1,6 +1,12 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, onTestFinished } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import {
   film,
@@ -53,9 +59,12 @@ const ranked = (page: Page) => [
 beforeEach(prepareLibrary);
 afterEach(() => act(() => toaster.remove()));
 
-function visit({ Component, path, width }: Page) {
+function visit({ Component, path, width }: Page, rowWidth?: number) {
   mockViewport(width, 800);
-  supplyListGeometry({ x: width - 16, y: 800 });
+  supplyListGeometry(
+    { x: rowWidth ?? width - 16, y: 800 },
+    rowWidth === undefined ? undefined : { stride: 200, itemSize: 184 },
+  );
   renderLibrary(
     <>
       <Component />
@@ -318,3 +327,197 @@ for (const pool of [true, false]) {
     await waitFor(() => expect(target).toHaveFocus());
   });
 }
+
+async function openWithScrollableRow(page: Page) {
+  // Each scrollport gives the row one 184px card and a 200px stride.
+  const rowWidth = page === watchlist ? 184 : 246;
+  const items = [
+    ...ranked(page),
+    film(3, "Third Film", page.ranked),
+    film(4, "Fourth Film", page.pool),
+    film(5, "Fifth Film", page.pool),
+    film(6, "New Film"),
+  ];
+  const api = pickerServer(items);
+  const user = visit(page, rowWidth);
+  const region = await screen.findByRole("region", { name: page.list });
+  const addButton = within(region).getByRole("button", add);
+  const row = within(region).getByRole("list");
+  vi.spyOn(row, "clientWidth", "get").mockReturnValue(rowWidth);
+  vi.spyOn(row, "scrollTo").mockImplementation(
+    (options: ScrollToOptions | number) => {
+      if (typeof options !== "object") return;
+      const end =
+        within(row).getAllByRole("listitem").length * 200 - 16 - rowWidth;
+      row.scrollLeft = Math.max(0, Math.min(options.left ?? 0, end));
+      fireEvent.scroll(row);
+    },
+  );
+  const picker = await openPicker(user, addButton);
+  return { ...api, ...picker, addButton, user, row };
+}
+
+for (const close of ["Escape", "outside click", "trigger", "Done"] as const) {
+  it(`reveals the last film added when the picker closes by ${close}`, async () => {
+    const page = close === "Done" ? library : watchlist;
+    const { user, dialog, input, addButton, patches, moves, row } =
+      await openWithScrollableRow(page);
+    for (const [title, position] of [
+      ["Fourth Film", 4],
+      ["Fifth Film", 5],
+    ] as const) {
+      await user.click(
+        await within(dialog).findByRole("button", {
+          name: `Add to ${page.list}, ${title}`,
+        }),
+      );
+      if (page === watchlist) {
+        const place = await within(dialog).findByRole("textbox", {
+          name: `Place of ${title} in Next Up`,
+        });
+        await waitFor(() => expect(place).toHaveValue(String(position)));
+      } else {
+        expect(
+          await within(dialog).findByText(`In Favorites at #${position}`),
+        ).toBeVisible();
+      }
+    }
+    if (page === watchlist) {
+      const place = within(dialog).getByRole("textbox", {
+        name: "Place of Fifth Film in Next Up",
+      });
+      await user.clear(place);
+      await user.type(place, "3{Enter}");
+      await waitFor(() =>
+        expect(moves).toEqual([{ list: "next_up", position: 3 }]),
+      );
+    }
+    const mark =
+      page === watchlist
+        ? { user_next_up: true }
+        : { user_favorite: true, press: true };
+    expect(patches).toEqual([
+      { id: 4, ...mark },
+      { id: 5, ...mark },
+    ]);
+    await user.type(input, "New Film");
+    expect(await within(dialog).findByText("New Film")).toBeVisible();
+    expect(row.scrollLeft).toBe(0);
+    if (close === "Escape") await user.keyboard("{Escape}");
+    if (close === "outside click")
+      await user.click(
+        screen.getByRole("heading", { name: page.name, level: 1 }),
+      );
+    if (close === "trigger") await user.click(addButton);
+    if (close === "Done")
+      await user.click(within(dialog).getByRole("button", { name: "Done" }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(addButton).toHaveFocus();
+    await waitFor(() =>
+      expect(row.scrollLeft).toBe(page === watchlist ? 400 : 738),
+    );
+    const lastAdded = within(row)
+      .getAllByRole("listitem")
+      .find((item) =>
+        within(item).queryByRole("article", { name: "Fifth Film" }),
+      );
+    if (!lastAdded) throw new Error("Missing the last added film");
+    const bounds = lastAdded.getBoundingClientRect();
+    expect(bounds.left).toBeGreaterThanOrEqual(
+      row.getBoundingClientRect().left,
+    );
+    expect(bounds.right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
+  });
+}
+
+for (const action of [
+  "no add",
+  "watchlist only",
+  "undo",
+  "removed from the list",
+] as const) {
+  it(`leaves the row where it is after closing the picker with ${action}`, async () => {
+    const { user, dialog, input, addButton, patches, controls, row } =
+      await openWithScrollableRow(watchlist);
+    if (action === "watchlist only") {
+      await user.type(input, "New Film");
+      await user.click(
+        await within(dialog).findByRole("button", {
+          name: "Add to watchlist, New Film",
+        }),
+      );
+      await waitFor(() =>
+        expect(patches).toEqual([{ id: 6, user_on_watchlist: true }]),
+      );
+      expect(
+        await within(dialog).findByText("On your watchlist"),
+      ).toBeVisible();
+    }
+    if (action === "undo" || action === "removed from the list") {
+      await user.click(
+        await within(dialog).findByRole("button", {
+          name: "Add to Next Up, Fourth Film",
+        }),
+      );
+      expect(
+        await within(dialog).findByRole("textbox", {
+          name: "Place of Fourth Film in Next Up",
+        }),
+      ).toHaveValue("4");
+      if (action === "undo") {
+        await user.click(await screen.findByRole("button", { name: "Undo" }));
+        await waitFor(() =>
+          expect(patches).toEqual([
+            { id: 4, user_next_up: true },
+            { id: 4, user_next_up: false, undo: true },
+          ]),
+        );
+      } else {
+        controls.omitId = 4;
+        // A place write refreshes the row with the list's current membership.
+        const place = within(dialog).getByRole("textbox", {
+          name: "Place of Fourth Film in Next Up",
+        });
+        await user.clear(place);
+        await user.type(place, "3{Enter}");
+      }
+      expect(
+        await within(dialog).findByRole("button", {
+          name: "Add to Next Up, Fourth Film",
+        }),
+      ).toBeVisible();
+    }
+
+    await user.click(input);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(addButton).toHaveFocus();
+    await act(async () => {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+    });
+    expect(row.scrollLeft).toBe(0);
+  });
+}
+
+it("reveals a film whose add finishes after the picker closes", async () => {
+  const { user, dialog, addButton, patches, controls, row } =
+    await openWithScrollableRow(watchlist);
+  const save = gate();
+  onTestFinished(save.release);
+  controls.beforeSave = () => save.wait;
+  await user.click(
+    await within(dialog).findByRole("button", {
+      name: "Add to Next Up, Fourth Film",
+    }),
+  );
+  await waitFor(() => expect(patches).toEqual([{ id: 4, user_next_up: true }]));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(addButton).toHaveFocus();
+  expect(row.scrollLeft).toBe(0);
+  save.release();
+  await waitFor(() => expect(row.scrollLeft).toBe(600));
+});

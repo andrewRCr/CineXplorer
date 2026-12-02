@@ -78,6 +78,7 @@ interface MovieCardActionsProps {
   press: MoviePress;
   save: (changes: UserMovieDataPatchSchema) => void;
   listControl?: MovieCardListControl;
+  actionsRequireVisibleFocus?: boolean;
 }
 export function MovieCardActions({
   movie,
@@ -85,6 +86,7 @@ export function MovieCardActions({
   press,
   save,
   listControl,
+  actionsRequireVisibleFocus,
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
@@ -208,10 +210,14 @@ export function MovieCardActions({
       borderRadius="md"
       opacity="0"
       _groupHover={{ opacity: 1 }}
-      _focusWithin={{ opacity: 1 }}
-      _groupFocusWithin={
-        listAction && listControl?.kind === "join-next-up"
-          ? { opacity: 1 }
+      _focusWithin={actionsRequireVisibleFocus ? undefined : { opacity: 1 }}
+      css={
+        actionsRequireVisibleFocus
+          ? {
+              [listControl?.kind === "join-next-up"
+                ? ".group:has(:focus-visible) &"
+                : "&:has(:focus-visible)"]: { opacity: 1 },
+            }
           : undefined
       }
     >

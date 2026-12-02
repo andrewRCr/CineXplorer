@@ -53,6 +53,7 @@ interface MovieCardProps {
   posterControl?: ReactNode;
   posterOnly?: boolean;
   listControl?: MovieCardListControl;
+  actionsRequireVisibleFocus?: boolean;
 }
 
 const MovieCard = ({
@@ -65,6 +66,7 @@ const MovieCard = ({
   posterControl,
   posterOnly = false,
   listControl,
+  actionsRequireVisibleFocus,
 }: MovieCardProps) => {
   // ==========================================================================
   // State & Hooks
@@ -235,6 +237,7 @@ const MovieCard = ({
             to={`/movie/${movie.tmdb_id}${queryString}`}
             showControls={showControls}
             listControl={listControl}
+            actionsRequireVisibleFocus={actionsRequireVisibleFocus}
             draggable={draggable}
             titleRef={titleRef}
             isCardHovered={isCardHovered}
@@ -253,6 +256,7 @@ function MovieCardDetails({
   to,
   showControls,
   listControl,
+  actionsRequireVisibleFocus,
   draggable,
   titleRef,
   isCardHovered,
@@ -264,6 +268,7 @@ function MovieCardDetails({
   to: string;
   showControls: boolean;
   listControl?: MovieCardListControl;
+  actionsRequireVisibleFocus?: boolean;
   draggable?: boolean;
   titleRef: RefObject<HTMLParagraphElement | null>;
   isCardHovered: boolean;
@@ -295,6 +300,7 @@ function MovieCardDetails({
             press={press}
             save={save}
             listControl={listControl}
+            actionsRequireVisibleFocus={actionsRequireVisibleFocus}
           />
         </Box>
       )}
@@ -466,6 +472,8 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.draggable === nextProps.draggable &&
     prevProps.posterOnly === nextProps.posterOnly &&
     prevProps.listControl === nextProps.listControl &&
+    prevProps.actionsRequireVisibleFocus ===
+      nextProps.actionsRequireVisibleFocus &&
     prevProps.posterControl === nextProps.posterControl
   );
 });

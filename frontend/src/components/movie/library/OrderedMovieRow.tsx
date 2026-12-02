@@ -119,6 +119,7 @@ const OrderedMovie = memo(function OrderedMovie({
           posterControl={posterControl}
           posterOnly={!whole}
           listControl={listControl}
+          actionsRequireVisibleFocus
         />
       )}
     </li>
@@ -160,6 +161,7 @@ export function OrderedMovieRow({
   empty,
   emptyFocusEl,
   listControl,
+  revealFilm,
 }: {
   title: string;
   films: MovieListItem[];
@@ -170,6 +172,7 @@ export function OrderedMovieRow({
   empty?: ReactNode;
   emptyFocusEl?: () => HTMLElement | null;
   listControl?: MovieCardListControl;
+  revealFilm?: { id: number } | null;
 }) {
   const editNextUpPlaces = list === "next_up";
   const headingId = useId();
@@ -188,6 +191,24 @@ export function OrderedMovieRow({
     reveal,
   } = usePosterScroll(layout);
   const listRef = useRef<HTMLUListElement>(null);
+  const handledReveal = useRef<typeof revealFilm>(null);
+  useLayoutEffect(() => {
+    if (!revealFilm || handledReveal.current === revealFilm) return;
+    const index = films.findIndex(({ tmdb_id }) => tmdb_id === revealFilm.id);
+    if (index < 0) {
+      handledReveal.current = revealFilm;
+      return;
+    }
+    let current = true;
+    reveal(index, () => {
+      if (!current) return false;
+      handledReveal.current = revealFilm;
+      return true;
+    });
+    return () => {
+      current = false;
+    };
+  }, [films, reveal, revealFilm]);
   const attachList = useCallback(
     (list: HTMLUListElement | null) => {
       listRef.current = list;

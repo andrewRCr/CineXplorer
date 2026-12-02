@@ -35,6 +35,7 @@ export function OrderedMovieListSection({
   skipLabel,
   addAction,
   getAddButton,
+  revealFilm,
 }: {
   list: OrderedMovieList;
   title: string;
@@ -44,6 +45,7 @@ export function OrderedMovieListSection({
   skipLabel: string;
   addAction: ReactNode;
   getAddButton: () => HTMLButtonElement | null;
+  revealFilm: { id: number } | null;
 }) {
   const films = read.data?.results ?? noFilms;
   const hasFilms = films.length > 0;
@@ -69,6 +71,9 @@ export function OrderedMovieListSection({
           source={source}
           list={list}
           listControl={leaveControl}
+          revealFilm={
+            revealFilm && read.isSuccess && read.isCurrent() ? revealFilm : null
+          }
           feedback={<OrderedMovieListError list={list} read={read} />}
           headerAction={
             <>

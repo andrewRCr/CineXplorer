@@ -1316,7 +1316,7 @@ iPhone.
             - every browser spec in Chromium (66 passed, 1 skipped: the WebKit-only add, run `81b2b0b5`);
             - `list-order` in Firefox (run `375d54e9`) and in WebKit (run `73b13301`)
 
-- [ ] **6.9 One card's controls after a removal, and the row after the picker closes — R31, R32, R33, R34, R40**
+- [x] **6.9 One card's controls after a removal, and the row after the picker closes — R31, R32, R33, R34, R40**
 
     **Goal:** the Owner's re-check by hand (12-02, Firefox at 2048px and an iPhone) passed but for two things. With the
     row scrolled to its end, a removal left two cards' controls shown: the one under the pointer, and the film after
@@ -1325,7 +1325,7 @@ iPhone.
     visitor among its results with no sign of where the film landed. The Owner approved closing both, R40 amended
     (12-02 3:48 pm CT).
 
-    - [ ] **6.9.a Write the tests - should FAIL**
+    - [x] **6.9.a Write the tests - should FAIL**
         - After a removal by mouse with the row scrolled to its end, only the card under the pointer shows its
           controls, while the next film has focus: failing first in Firefox, run in Chromium too (R33, R34)
         - Tab into a card's controls shows them, and a removal by keyboard moves focus to the next film with its
@@ -1334,11 +1334,30 @@ iPhone.
           Firefox and WebKit at phone size; after no such add, or once the film has left the list, it doesn't; focus
           returns to the add button (R31, R40)
         - A test that passes before its change goes back to this session, with no code change
-    - [ ] **6.9.b Close each, then run the tests - should now PASS**
+        - Built by headless Codex. Failed first:
+            - Film 13 focused and showing its actions beside hovered Film 11, in Firefox and in Chromium;
+            - the film added from the picker not whole in view after closing, in Firefox and Chromium at desktop size
+              and in WebKit at 390px by tap;
+            - each of four ways to close (Escape, a click outside, the button, Done) and an add finishing after the
+              close, leaving the row unscrolled (jsdom).
+        - The keyboard cases and the four no-scroll cases passed at baseline. Each stands as a preservation test,
+          seen failing against a narrow break.
+    - [x] **6.9.b Close each, then run the tests - should now PASS**
         - On the rows' cards and `LibraryGrid`'s (the Watchlist's pool, the Library's films), focus shows a card's
           controls only when it is visible focus: in a row's or the Library's actions group, anywhere in a pool card.
           Other pages' cards keep today's rule (R32, R33)
         - Closing the picker scrolls the row to the last film it added to the row's list (R40)
+        - As built:
+            - `MovieCard` takes `actionsRequireVisibleFocus`, set by the rows and `LibraryGrid`. A pool card shows its
+              actions for visible focus anywhere in the card, the others for visible focus inside the actions group.
+              Browse and other pages' cards are unchanged.
+            - The picker's list add reports the film once its save confirms it joined. Closing reveals the last such
+              film in the order the visitor added them, once the list's read is current, with Enter's reveal. The add
+              button now also closes the picker.
+        - Checks on the tree:
+            - the whole frontend suite (4,124, builder's), lint and type-check;
+            - every browser spec in Chromium (70 passed, 2 skipped, the WebKit-only ones, run `3a394503`);
+            - `list-order` in Firefox (run `c521fb3f`) and in WebKit (run `61e55f36`)
 
 ## Implementation Notes
 

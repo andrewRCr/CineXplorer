@@ -1,9 +1,6 @@
 import { act } from "@testing-library/react";
 import { onTestFinished, vi } from "vitest";
 
-const stride = 100;
-const itemSize = 90;
-
 function overlaps(a: DOMRectReadOnly, b: DOMRectReadOnly) {
     return (
         a.left < b.right &&
@@ -14,7 +11,10 @@ function overlaps(a: DOMRectReadOnly, b: DOMRectReadOnly) {
 }
 
 /** Supply scrollport and item geometry before mount, and deliver intersections only when scrolled. */
-export function supplyListGeometry(viewports: { x?: number; y?: number }) {
+export function supplyListGeometry(
+    viewports: { x?: number; y?: number },
+    { stride = 100, itemSize = 90 } = {},
+) {
     function axis(element: Element | null) {
         if (element?.getAttribute("role") !== "list") return undefined;
         if (element.tagName === "UL" && viewports.x !== undefined) return "x";

@@ -233,14 +233,27 @@ export function useUserMovieState(
         if (write.status === "pending" && write.variables?.kind === "save")
             state = { ...state, ...write.variables.changes };
     }
+    const variables = (
+        changes: UserMovieDataPatchSchema,
+        press?: true,
+    ): SaveVariables => ({
+        kind: "save",
+        changes,
+        press,
+        change: getChangeCount(),
+    });
     const write = (changes: UserMovieDataPatchSchema, press?: true) => {
-        if (tmdbId !== undefined)
-            mutation.mutate({
-                kind: "save",
-                changes,
-                press,
-                change: getChangeCount(),
-            });
+        if (tmdbId !== undefined) mutation.mutate(variables(changes, press));
+    };
+    const saveWithResult = async (
+        changes: UserMovieDataPatchSchema,
+        press?: true,
+    ) => {
+        if (tmdbId === undefined) return undefined;
+        // Save feedback is reported by the mutation, including after the caller unmounts.
+        return mutation
+            .mutateAsync(variables(changes, press))
+            .catch(() => undefined);
     };
     const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {
@@ -248,5 +261,6 @@ export function useUserMovieState(
         saveStatus: mutation.status,
         save: (changes: UserMovieDataPatchSchema) => write(changes),
         press,
+        saveWithResult,
     };
 }

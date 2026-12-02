@@ -173,6 +173,7 @@ export default function LibraryGrid({
                         movie={movie}
                         source={source}
                         listControl={listControl}
+                        actionsRequireVisibleFocus
                       />
                     </Box>
                     {cellFooter && (

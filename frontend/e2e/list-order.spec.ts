@@ -1020,3 +1020,175 @@ test.describe("phone picker", () => {
         }
     });
 });
+
+function nextUpActions(row: Locator, film: Film) {
+    return filmCard(row, film).getByRole("group", {
+        name: `Your actions for ${film.title}`,
+    });
+}
+
+function removeFromNextUp(row: Locator, film: Film) {
+    return nextUpActions(row, film).getByRole("button", {
+        name: `Move ${film.title} out of Next Up`,
+    });
+}
+
+async function mockNextUpMembership(
+    page: Page,
+    count: number,
+    film: Film,
+    adding: boolean,
+) {
+    const { ordered, pool } = await mockNextUp(page, count);
+    const from = adding ? pool : ordered;
+    const to = adding ? ordered : pool;
+    const index = from.findIndex(({ tmdb_id }) => tmdb_id === film.id);
+    await page.route(`**/api/user-movie-data/${film.id}`, async (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        expect(route.request().postDataJSON()).toMatchObject({
+            user_next_up: adding,
+        });
+        const [item] = from.splice(index, 1);
+        const record = createMockUserMovieData({
+            ...item.user_movie_data,
+            user_next_up: adding,
+        });
+        to.push({ ...item, user_movie_data: record });
+        await delay(350);
+        await route.fulfill({
+            json: mockMovieSave(record, item.user_movie_data),
+        });
+    });
+}
+
+test.describe("Next Up card actions", () => {
+    test.use({
+        viewport: { width: 2048, height: 1050 },
+        deviceScaleFactor: 1.25,
+    });
+    test.skip(target.name === "staging", "Uses a controlled list");
+
+    test("shows only the hovered card's actions after a mouse removal at the end", async ({
+        page,
+    }, info) => {
+        const hovered = longOrder[10];
+        const removed = longOrder[11];
+        const following = longOrder[12];
+        const last = longOrder[13];
+        await mockNextUpMembership(page, 14, removed, false);
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const row = nextUpRegion(page).getByRole("list");
+        await expect(row.getByRole("listitem")).toHaveCount(longOrder.length);
+        await row.evaluate((element) => {
+            element.scrollLeft = element.scrollWidth;
+        });
+        await expectWhollyInList(row, filmCard(row, last), "x");
+
+        await hoverCard(filmCard(row, removed), removed);
+        await saveFromPage(page, removed, () =>
+            removeFromNextUp(row, removed).click(),
+        );
+        await expect(filmCard(row, removed)).toHaveCount(0);
+        await expect(removeFromNextUp(row, following)).toBeFocused();
+        await expect(nextUpActions(row, hovered)).toHaveCSS("opacity", "1");
+        const shown = await row
+            .getByRole("group", { name: /^Your actions for / })
+            .evaluateAll((groups) =>
+                groups
+                    .filter((group) => getComputedStyle(group).opacity === "1")
+                    .map((group) => group.getAttribute("aria-label")),
+            );
+        expect(shown).toEqual([`Your actions for ${hovered.title}`]);
+    });
+
+    for (const key of ["Enter", "Space"]) {
+        test(`shows actions on Tab and keeps them visible after removing with ${key}`, async ({
+            page,
+        }, info) => {
+            const [removed, following] = longOrder;
+            await mockNextUpMembership(page, 3, removed, false);
+            await signIn(page, info, target.username, target.password);
+            await page.goto("/watchlist");
+            const row = nextUpRegion(page).getByRole("list");
+            const field = placeField(row, removed);
+            await page.mouse.move(0, 0);
+            await field.focus();
+            await page.keyboard.press("Tab");
+            await expect(removeFromNextUp(row, removed)).toBeFocused();
+            await expect
+                .soft(nextUpActions(row, removed))
+                .toHaveCSS("opacity", "1");
+
+            await saveFromPage(page, removed, () => page.keyboard.press(key));
+            await expect(removeFromNextUp(row, following)).toBeFocused();
+            await expect(nextUpActions(row, following)).toHaveCSS(
+                "opacity",
+                "1",
+            );
+        });
+    }
+});
+
+async function expectPickerCloseRevealsFilm(
+    page: Page,
+    info: TestInfo,
+    touch: boolean,
+) {
+    const film = longOrder[13];
+    await mockNextUpMembership(page, 13, film, true);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+    const region = nextUpRegion(page);
+    const row = region.getByRole("list");
+    const add = region.getByRole("button", { name: "Add a film" });
+    const [port, before] = await Promise.all([
+        bounds(row),
+        bounds(filmCard(row, longOrder[12])),
+    ]);
+    expect(before.x).toBeGreaterThan(port.x + port.width);
+    const scrollY = await row.evaluate(() => window.scrollY);
+    const activate = (button: Locator) =>
+        touch ? button.tap() : button.click();
+    await activate(add);
+    const picker = page.getByRole("dialog", { name: "Add a film" });
+    await saveFromPage(page, film, () =>
+        activate(
+            picker.getByRole("button", {
+                name: `Add to Next Up, ${film.title}`,
+            }),
+        ),
+    );
+    await expect(placeField(picker, film)).toHaveValue("14");
+    if (touch) await activate(picker.getByRole("button", { name: "Done" }));
+    else await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(add).toBeFocused();
+    await expectWhollyInList(row, filmCard(row, film), "x");
+    expect(await row.evaluate(() => window.scrollY)).toBe(scrollY);
+}
+
+test("reveals the film added from the desktop picker when it closes", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "Uses a controlled list");
+    await expectPickerCloseRevealsFilm(page, info, false);
+});
+
+test.describe("phone picker reveal", () => {
+    test.use({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+    });
+    test.skip(
+        ({ browserName }) =>
+            target.name === "staging" || browserName !== "webkit",
+        "Exercises phone-sized WebKit",
+    );
+    test("reveals the film added by tap when Done closes the picker", async ({
+        page,
+    }, info) => {
+        await expectPickerCloseRevealsFilm(page, info, true);
+    });
+});

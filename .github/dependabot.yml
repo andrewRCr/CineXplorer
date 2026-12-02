@@ -48,6 +48,11 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    # a Python minor also moves CI's setup-python, Pyright and the hashed
+    # locks, so it comes as its own change, never as an image-only update
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-minor"]
     groups:
       docker-minor-and-patch:
         patterns: ["*"]

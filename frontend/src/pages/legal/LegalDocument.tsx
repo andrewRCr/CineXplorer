@@ -35,24 +35,61 @@ export function LegalDocument({
       heading.focus({ preventScroll: true });
 
       const fonts = document.fonts;
-      if (fonts?.status !== "loading") return undefined;
+      const fontsLoading = fonts?.status === "loading";
+      const pageLoading = document.readyState !== "complete";
+      if (!fontsLoading && !pageLoading) return undefined;
 
-      // font loading can move the heading after the initial scroll
-      const alignment = new AbortController();
-      const cancelAlignment = () => alignment.abort();
+      // until fonts and the page finish loading, the reader's own scrolling takes precedence over the fragment
+      const watch = new AbortController();
+      let active = true;
+      let readerScrolled = false;
       for (const event of ["pointerdown", "wheel", "keydown"]) {
-        window.addEventListener(event, cancelAlignment, {
-          capture: true,
-          passive: true,
-          signal: alignment.signal,
+        window.addEventListener(
+          event,
+          () => {
+            readerScrolled = true;
+          },
+          { capture: true, passive: true, signal: watch.signal },
+        );
+      }
+      let loading = Number(fontsLoading) + Number(pageLoading);
+      const settle = () => {
+        loading -= 1;
+        if (loading === 0) watch.abort();
+      };
+      if (fontsLoading) {
+        // font loading can move the heading after the initial scroll
+        void fonts.ready.then(() => {
+          if (watch.signal.aborted) return;
+          if (!readerScrolled && document.activeElement === heading) {
+            heading.scrollIntoView();
+          }
+          settle();
         });
       }
-      void fonts.ready.then(() => {
-        if (alignment.signal.aborted) return;
-        cancelAlignment();
-        if (document.activeElement === heading) heading.scrollIntoView();
-      });
-      return cancelAlignment;
+      if (pageLoading) {
+        // Firefox scrolls to the address's fragment once more just after the load event, even once the
+        // reader has scrolled away, so put them back where they were
+        window.addEventListener(
+          "load",
+          () => {
+            if (readerScrolled) {
+              const { scrollX, scrollY } = window;
+              window.setTimeout(() => {
+                if (active && window.scrollY !== scrollY) {
+                  window.scrollTo(scrollX, scrollY);
+                }
+              }, 0);
+            }
+            settle();
+          },
+          { once: true, signal: watch.signal },
+        );
+      }
+      return () => {
+        active = false;
+        watch.abort();
+      };
     }
 
     window.scrollTo(0, 0);

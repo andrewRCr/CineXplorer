@@ -159,6 +159,62 @@ test("manual scrolling away from a legal fragment survives font loading", async 
     }
 });
 
+test("manual scrolling away from a legal fragment survives a late page load", async ({
+    page,
+}) => {
+    const pageLoad = gate();
+    try {
+        // an image that loads late holds the page's load event while the fonts load freely
+        await page.route("**/held-page-load.png", async (route) => {
+            await pageLoad.wait;
+            await route.fulfill({ status: 404 });
+        });
+        await page.addInitScript(() => {
+            document.addEventListener("DOMContentLoaded", () => {
+                const image = document.createElement("img");
+                image.src = "/held-page-load.png";
+                image.alt = "";
+                document.body.append(image);
+            });
+        });
+        await page.goto("/terms#3-your%2Daccount", {
+            waitUntil: "domcontentloaded",
+        });
+        const heading = page.getByRole("heading", {
+            level: 2,
+            name: accountSection,
+            exact: true,
+        });
+        await expect(heading).toBeFocused();
+        // WebKit resolves `document.fonts.ready` only once the page has loaded, so wait on the fonts' status
+        await expect
+            .poll(() => page.evaluate(() => document.fonts.status))
+            .toBe("loaded");
+        const readScroll = () => page.evaluate(() => window.scrollY);
+        const initialScroll = await readScroll();
+        await page.mouse.wheel(0, 650);
+        await expect.poll(readScroll).toBeGreaterThan(initialScroll + 400);
+        expect(await page.evaluate(() => document.readyState)).not.toBe(
+            "complete",
+        );
+
+        pageLoad.release();
+        await page.evaluate(async () => {
+            if (document.readyState !== "complete") {
+                await new Promise((resolve) =>
+                    window.addEventListener("load", resolve, { once: true }),
+                );
+            }
+            await new Promise((resolve) => setTimeout(resolve));
+            await new Promise(requestAnimationFrame);
+            await new Promise(requestAnimationFrame);
+        });
+        expect(await readScroll()).toBeGreaterThan(initialScroll + 400);
+    } finally {
+        pageLoad.release();
+    }
+});
+
 for (const [path, heading] of [
     ["/privacy#who%2Delse-handles-your-data", section],
     ["/terms#3-your%2Daccount", "3. Your account"],

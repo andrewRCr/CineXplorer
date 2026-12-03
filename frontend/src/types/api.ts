@@ -129,7 +129,7 @@ export interface paths {
          *         Status: the status code and response data
          *             - 200: New access token in response body, refresh token rotated in cookie
          *             - 400: No refresh token found or invalid token format
-         *             - 401: Token blacklisted (reuse attempt detected)
+         *             - 401: Token blacklisted (reuse attempt detected), or its account is inactive
          *
          *     Security:
          *         - Token rotation: New refresh token issued on each refresh

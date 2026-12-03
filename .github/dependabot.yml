@@ -29,6 +29,12 @@ updates:
     ignore:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # Playwright 1.65's Firefox crashes pages in the browser checks; hold it
+      # until a release whose Firefox passes them
+      - dependency-name: "@playwright/test"
+        versions: ["1.65.x"]
+      - dependency-name: playwright-core
+        versions: ["1.65.x"]
     groups:
       npm-minor-and-patch:
         patterns: ["*"]

@@ -63,6 +63,7 @@ class UserProtocol(Protocol):
     email: str
     first_name: str
     last_name: str
+    is_active: bool
 
     def set_password(self, raw_password: str | None) -> None:
         """Hash and set password."""
@@ -442,6 +443,16 @@ class AuthenticationService:
                 user = self._user_model.objects.get(id=user_id)
             except self._user_model.DoesNotExist:
                 return 400, {"error": "Refresh token user could not be found."}
+
+            if not user.is_active:
+                # refused before a new token is issued; the old one isn't revoked
+                correlation_id = get_correlation_id(request) or "unknown"
+                self._logger.warning(
+                    "Refresh refused: account inactive | "
+                    f"user_id={user_id} | cid={correlation_id}",
+                    extra={"correlation_id": correlation_id},
+                )
+                return 401, {"error": "This account is inactive."}
 
             body: dict[str, object] = {
                 "access_token": str(old_refresh.access_token),

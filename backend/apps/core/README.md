@@ -242,7 +242,7 @@ All utilities must have:
 
 **v1.0** (2025-10-20):
 
-- Initial creation during Phase 2 DRY refactoring (Task R.4.3)
+- Initial creation
 - Added HTTP utilities (get_client_info, build_error_response)
 - Added Pydantic validators (empty_str_to_none)
 - Added generic schemas (PaginatedResponse[T])

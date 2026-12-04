@@ -100,8 +100,7 @@ def test_get_movie_detail_authenticated(
     assert "title" in data
     assert "user_movie_data" in data
     user_data = data["user_movie_data"]
-    # user integration now implemented (Task 7 - OAuth headless migration).
-    # movie detail endpoint enriches response with user-specific data.
+    # movie detail endpoint enriches response with user-specific data
     assert user_data is not None
     assert user_data["user_rating"] == 9
     assert user_data["has_entries"] is True

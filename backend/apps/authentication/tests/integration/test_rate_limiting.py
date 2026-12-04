@@ -200,7 +200,7 @@ def test_token_refresh_allows_10_rapid_attempts(
 ) -> None:
     """test that 10 rapid token refresh attempts succeed within rate limit"""
     # client is already authenticated with JWT tokens via fixture.
-    # get CSRF token for refresh endpoint (required per Task 5).
+    # get a CSRF token, which the refresh endpoint requires.
     csrf_token = get_csrf_token(authenticated_client_with_throttling)
 
     # now make 10 rapid refresh attempts - all should succeed.
@@ -239,7 +239,7 @@ def test_token_refresh_throttles_11th_attempt(
 ) -> None:
     """test that 11th token refresh attempt within minute returns 429"""
     # client is already authenticated with JWT tokens via fixture.
-    # get CSRF token for refresh endpoint (required per Task 5).
+    # get a CSRF token, which the refresh endpoint requires.
     csrf_token = get_csrf_token(authenticated_client_with_throttling)
 
     # make 10 refresh attempts (some may fail due to blacklist, that's OK)

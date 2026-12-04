@@ -19,7 +19,7 @@ django-types provides comprehensive coverage but doesn't explicitly declare `id`
 AbstractUser (inherited from models.Model), causing Pyright reportAttributeAccessIssue
 errors. This stub eliminates 2+ errors on `user.id` access, at cost of ~130 lines to maintain.
 
-Why we need this (Task 7.1 discovery):
+Why we need this:
 - django-types: Comprehensive auth model coverage, BUT no explicit `id` declaration
 - Without this stub: `user.id` triggers reportAttributeAccessIssue (2 errors in api.py)
 - With this stub: `user.id` properly typed (0 errors)

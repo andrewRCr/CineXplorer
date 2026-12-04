@@ -41,7 +41,6 @@ def test_filtering_applies_to_now_playing_endpoint() -> None:
     service = MovieService(tmdb_client=mock_client)
 
     # act: request now playing with no additional filters (uses service defaults)
-    # note: year_min/year_max removed - service method no longer accepts them
     # backend filtering still applies via _fetch_with_filters_and_buffer
     result = service.get_now_playing_movies(page=1)
 
@@ -72,7 +71,6 @@ def test_filtering_applies_to_upcoming_endpoint() -> None:
     service = MovieService(tmdb_client=mock_client)
 
     # act: request upcoming movies with no additional filters (uses service defaults)
-    # note: rating_min removed - service method no longer accepts explicit filter params
     # backend filtering still applies via _fetch_with_filters_and_buffer
     result = service.get_upcoming_movies(page=1)
 

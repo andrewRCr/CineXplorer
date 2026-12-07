@@ -56,12 +56,12 @@ form-action 'self' https://accounts.google.com https://github.com
 ```
 
 - **Scripts** run only from the site, plus `index.html`'s two inline scripts, allowed by the SHA-256 hashes of their
-  text. A test of the production server's configuration hashes them and fails unless `script-src` lists exactly
-  the site and those hashes.
+  text. A test of the production server's configuration hashes the inline scripts a browser runs and fails unless
+  `script-src` lists exactly the site and those hashes, with no `script-src-elem` or `script-src-attr` beside it.
 - **Styles** may be inline, since Chakra's styling inserts them as it renders.
 - **Images** come from the site, `data:` addresses and TMDB's image servers.
 - **Plugins** and a `<base>` element are refused, the pages can't be framed, and forms post only to the site or to
-  the two sign-in providers.
+  the two sign-in providers; the configuration test holds `form-action` to those three.
 - **Everything else**, such as connections and fonts, comes only from the site.
 - **Scope.** The policy applies to the app's pages only. Responses from the backend keep the headers they have.
 - **Checks.** The browser tests fail on any violation, and on staging a page opened directly must carry the committed

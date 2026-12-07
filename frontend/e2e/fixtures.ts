@@ -18,6 +18,15 @@ export const test = base.extend({
             blocked.push(line),
         );
         await page.addInitScript(() => {
+            // an address's query can carry search text, so only its origin and path are kept
+            const where = (blocked: string) => {
+                try {
+                    const url = new URL(blocked);
+                    return `${url.origin}${url.pathname}`;
+                } catch {
+                    return blocked || "inline";
+                }
+            };
             document.addEventListener("securitypolicyviolation", (event) => {
                 const report = (
                     window as unknown as {
@@ -25,7 +34,7 @@ export const test = base.extend({
                     }
                 ).__reportBlocked;
                 report(
-                    `${event.effectiveDirective} blocked ${event.blockedURI || "inline"} on ${location.pathname}`,
+                    `${event.effectiveDirective} blocked ${where(event.blockedURI)} on ${location.pathname}`,
                 );
             });
         });

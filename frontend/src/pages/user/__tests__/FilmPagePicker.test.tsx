@@ -66,8 +66,9 @@ function visit(
     width,
   }: Pick<Page, "Component" | "path"> & { width: number },
   rowWidth?: number,
+  touch?: boolean,
 ) {
-  mockViewport(width, 800);
+  mockViewport(width, 800, touch);
   supplyListGeometry(
     { x: rowWidth ?? width - 16, y: 800 },
     rowWidth === undefined ? undefined : { stride: 200, itemSize: 184 },
@@ -168,7 +169,7 @@ for (const page of pages) {
     });
   }
 
-  it(`shows the ${page.list} add button's tooltip on hover and focus without reading films`, async () => {
+  it(`shows the ${page.list} add button's tooltip on hover and Tab without reading films`, async () => {
     const { libraryRequests, searchRequests } = pickerServer(ranked(page));
     const user = visit(page);
     const list = within(await header(page));
@@ -229,8 +230,25 @@ for (const page of pages) {
     ]);
   });
 
+  it(`moves focus from the message's field to the ${page.list} add button after the first touch add`, async () => {
+    pickerServer([catalogue()]);
+    const user = visit({ ...page, width: 390 }, undefined, true);
+    const original = within(await emptyActions(page)).getByRole(
+      "combobox",
+      add(page),
+    );
+    await choose(user, original, "New Film", "New Film");
+
+    const list = within(await header(page));
+    const button = list.getByRole("button", add(page));
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAccessibleDescription();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(list.queryByRole("combobox", add(page))).not.toBeInTheDocument();
+  });
+
   it.each(["button", "field"] as const)(
-    `focuses the %s when the last card leaves ${page.list}`,
+    `returns focus to the %s when the last card leaves ${page.list}`,
     async (control) => {
       pickerServer(ranked(page).slice(0, 1));
       const user = visit(page);
@@ -240,20 +258,36 @@ for (const page of pages) {
         await user.click(list.getByRole("button", add(page)));
         await user.keyboard("Bl{Escape}");
       }
-      await user.click(
-        within(card).getByRole("button", { name: "Actions for First Film" }),
-      );
-      await user.click(
-        await screen.findByRole("menuitem", { name: page.menuRemove }),
-      );
+      const actions = within(card).getByRole("button", {
+        name: "Actions for First Film",
+      });
+      if (control === "button") {
+        actions.focus();
+        await user.keyboard("{ArrowDown}");
+      } else await user.click(actions);
+      const remove = await screen.findByRole("menuitem", {
+        name: page.menuRemove,
+      });
+      if (control === "button") {
+        await waitFor(() =>
+          expect(screen.getByRole("menu")).toHaveAttribute(
+            "aria-activedescendant",
+            remove.id,
+          ),
+        );
+        await user.keyboard("{Enter}");
+      } else await user.click(remove);
       const target = list.getByRole(
         control === "button" ? "button" : "combobox",
         add(page),
       );
       await waitFor(() => expect(target).toHaveFocus());
       if (control === "field") expect(target).toHaveValue("Bl");
-      else
+      else {
+        expect(target).not.toHaveAccessibleDescription();
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
         expect(list.queryByRole("combobox", add(page))).not.toBeInTheDocument();
+      }
     },
   );
 
@@ -287,11 +321,12 @@ for (const page of pages) {
         name: `Place of Second Film in ${page.list}`,
       });
       await waitFor(() => expect(place).toHaveValue("1"));
-      await user.click(
-        within(dialog).getByRole("button", {
+      within(dialog)
+        .getByRole("button", {
           name: last ? page.remove("Second Film") : "Done",
-        }),
-      );
+        })
+        .focus();
+      await user.keyboard("{Enter}");
       await waitFor(() => expect(dialog).not.toBeVisible());
       const list = within(await header(page));
       const target = list.getByRole(
@@ -300,8 +335,11 @@ for (const page of pages) {
       );
       await waitFor(() => expect(target).toHaveFocus());
       if (control === "field") expect(target).toHaveValue("Bl");
-      else
+      else {
+        expect(target).not.toHaveAccessibleDescription();
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
         expect(list.queryByRole("combobox", add(page))).not.toBeInTheDocument();
+      }
     },
   );
 }

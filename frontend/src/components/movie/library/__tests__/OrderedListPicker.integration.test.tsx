@@ -173,7 +173,7 @@ it("opens on typing and shows search progress and the no-match message", async (
   expect(await screen.findByText('No films match "Ze".')).toBeVisible();
 });
 
-it("closes choices, clears text and returns focus to the button on successive Escapes", async () => {
+it("closes choices, clears text and returns focus to the button without its tooltip on successive Escapes", async () => {
   pickerServer();
   const { user } = renderPicker();
   await user.click(addButton());
@@ -189,7 +189,13 @@ it("closes choices, clears text and returns focus to the button on successive Es
   expect(input).toHaveAttribute("aria-expanded", "false");
   await user.keyboard("{Escape}");
   expect(addButton()).toHaveFocus();
+  expect(addButton()).not.toHaveAccessibleDescription();
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  await user.tab();
+  await user.tab({ shift: true });
+  expect(addButton()).toHaveFocus();
+  expect(await screen.findByRole("tooltip")).toBeVisible();
 });
 
 it("retries a failed film read by keyboard from the field", async () => {

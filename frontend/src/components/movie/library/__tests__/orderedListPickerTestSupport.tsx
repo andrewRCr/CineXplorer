@@ -230,8 +230,9 @@ function Harness({
 export function renderPicker(
   list: OrderedMovieList = "next_up",
   alwaysOpen = false,
+  touch = false,
 ) {
-  mockViewport(768, 800);
+  mockViewport(768, 800, touch);
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });

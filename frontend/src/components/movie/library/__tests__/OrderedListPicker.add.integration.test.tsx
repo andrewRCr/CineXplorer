@@ -37,7 +37,7 @@ const cases = [
 ] as const;
 
 it.each(cases)(
-  "adds $film to $title and clears and focuses the field with one toast",
+  "adds $film to $title and clears and focuses the field with one toast where the pointer can hover",
   async ({ list, title, film, text, id, patch }) => {
     const { patches } = pickerServer();
     const { user } = renderPicker(list);
@@ -54,12 +54,53 @@ it.each(cases)(
     const notifications = within(
       await screen.findByRole("region", { name: /Notifications, bottom-end/ }),
     );
-    expect(await notifications.findByText(`Added to ${title}`)).toBeVisible();
+    await waitFor(() =>
+      expect(
+        notifications.getByRole("status", { name: `Added to ${title}` }),
+      ).toBeVisible(),
+    );
     expect(notifications.getAllByRole("status")).toHaveLength(1);
     expect(notifications.getByRole("button", { name: "Undo" })).toBeVisible();
     expect(patches).toEqual([{ id, ...patch }]);
   },
 );
+
+it("closes the picker to its focused button without a tooltip after a touch choice", async () => {
+  const { patches } = pickerServer();
+  const { user } = renderPicker("next_up", false, true);
+  const name = "Add a film to Next Up";
+  await user.click(screen.getByRole("button", { name }));
+  await user.click(await screen.findByRole("option", { name: /Blue Pool/ }));
+
+  const button = screen.getByRole("button", { name });
+  expect(button).toHaveFocus();
+  expect(button).not.toHaveAccessibleDescription();
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name })).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Added to Next Up" }),
+    ).toBeVisible(),
+  );
+  expect(patches).toEqual([{ id: 1, user_next_up: true }]);
+});
+
+it("clears the always-open field and keeps its focus after a touch choice", async () => {
+  pickerServer();
+  const { user } = renderPicker("next_up", true, true);
+  const input = screen.getByRole("combobox", { name: "Add a film to Next Up" });
+  await user.type(input, "Blue New");
+  await user.click(await screen.findByRole("option", { name: /Blue New/ }));
+
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Added to Next Up" }),
+    ).toBeVisible(),
+  );
+});
 
 it("cannot choose the same film while its add is saving", async () => {
   const { controls, patches } = pickerServer();
@@ -103,7 +144,11 @@ it.each([
     await user.keyboard("Blue New");
     controls.failList = true;
     await user.click(await screen.findByRole("option", { name: /Blue New/ }));
-    expect(await screen.findByText(`Added to ${title}`)).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: `Added to ${title}` }),
+      ).toBeVisible(),
+    );
 
     await user.keyboard("Blue New");
     const choices = within(await screen.findByRole("listbox"));

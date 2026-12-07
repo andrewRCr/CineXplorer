@@ -51,9 +51,10 @@ type RetryChoice = {
 };
 
 const noSelection: string[] = [];
+const pointerCannotHover = () => window.matchMedia("(hover: none)").matches;
 
 export type OrderedListPickerHandle = {
-  getControl: () => HTMLElement | null;
+  getFocusTarget: () => HTMLElement | null;
   openAndFocus: () => void;
 };
 
@@ -75,14 +76,27 @@ export function OrderedListPicker({
   alwaysOpen?: boolean;
   arrange?: ReactNode;
 }) {
-  const [display, setDisplay] = useState<"button" | "field" | "choices">(
-    "button",
-  );
+  const [display, setDisplay] = useState<
+    "button" | "field" | "revealing" | "choices"
+  >("button");
   const expanded = display !== "button";
   const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
   const button = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const reveal = useRef<Animation | null>(null);
+  const quietFocus = useRef(false);
   const focusOnMount = useRef(false);
+  const getFocusTarget = useCallback(() => {
+    if (field.current) return field.current;
+    if (button.current) {
+      quietFocus.current = true;
+      queueMicrotask(() => {
+        quietFocus.current = false;
+      });
+    }
+    return button.current;
+  }, []);
   const attachField = useCallback((input: HTMLInputElement | null) => {
     field.current = input;
     if (input && focusOnMount.current) {
@@ -93,17 +107,58 @@ export function OrderedListPicker({
   useImperativeHandle(
     ref,
     () => ({
-      getControl: () => field.current ?? button.current,
+      getFocusTarget,
       openAndFocus: () => {
-        if (field.current) field.current.focus({ preventScroll: true });
-        else {
+        if (field.current || pointerCannotHover()) {
+          getFocusTarget()?.focus({ preventScroll: true });
+        } else {
           focusOnMount.current = true;
           setDisplay("field");
         }
       },
     }),
-    [],
+    [getFocusTarget],
   );
+
+  function openFromButton(trigger: HTMLButtonElement) {
+    const box = frame.current;
+    const origin =
+      box?.animate &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? trigger.getBoundingClientRect()
+        : null;
+
+    // Mount and focus inside the tap so iOS can open its keyboard.
+    flushSync(() => setDisplay(origin ? "revealing" : "choices"));
+    field.current?.focus({ preventScroll: true });
+    if (!box || !origin) return;
+
+    const bounds = box.getBoundingClientRect();
+    const left = Math.max(0, origin.left - bounds.left);
+    const right = Math.max(0, bounds.right - origin.right);
+    const animation = box.animate(
+      [
+        { clipPath: `inset(0 ${right}px 0 ${left}px)` },
+        { clipPath: "inset(0)" },
+      ],
+      { duration: 200, easing: "ease" },
+    );
+    reveal.current = animation;
+    animation.onfinish = () => {
+      if (reveal.current !== animation) return;
+      reveal.current = null;
+      setDisplay("choices");
+    };
+  }
+
+  function closeField(restoreFocus: boolean) {
+    reveal.current?.cancel();
+    reveal.current = null;
+    if (restoreFocus) {
+      flushSync(() => setDisplay("button"));
+      getFocusTarget()?.focus({ preventScroll: true });
+    } else setDisplay("button");
+  }
 
   if (alwaysOpen)
     return (
@@ -117,25 +172,16 @@ export function OrderedListPicker({
   return (
     <HStack flex="1" minW="0">
       {(!expanded || desktop) && arrange}
-      <Box
-        minW="0"
-        w={expanded ? { base: "full", md: "64" } : "8"}
-        transition="width 0.2s ease"
-        _motionReduce={{ transition: "none" }}
-      >
+      <Box ref={frame} minW="0" w={expanded ? { base: "full", md: "64" } : "8"}>
         {expanded ? (
           <PickerField
             list={list}
             read={read}
             onAdd={onAdd}
             ref={attachField}
-            showChoices={display === "choices"}
-            onClose={(restoreFocus) => {
-              if (restoreFocus) {
-                flushSync(() => setDisplay("button"));
-                button.current?.focus({ preventScroll: true });
-              } else setDisplay("button");
-            }}
+            showChoices={display === "choices" || display === "revealing"}
+            revealing={display === "revealing"}
+            onClose={closeField}
           />
         ) : (
           <Tooltip content={label}>
@@ -145,11 +191,11 @@ export function OrderedListPicker({
               variant="outline"
               size="sm"
               type="button"
-              onClick={() => {
-                // Mount and focus inside the tap so iOS can open its keyboard.
-                flushSync(() => setDisplay("choices"));
-                field.current?.focus({ preventScroll: true });
+              onFocus={(event) => {
+                // The tooltip respects defaultPrevented for returned focus.
+                if (quietFocus.current) event.preventDefault();
               }}
+              onClick={(event) => openFromButton(event.currentTarget)}
             >
               <LuPlus aria-hidden="true" />
             </IconButton>
@@ -166,15 +212,18 @@ function PickerField({
   ref,
   onAdd,
   showChoices = false,
+  revealing = false,
   onClose,
 }: PickerProps & {
   ref: Ref<HTMLInputElement>;
   showChoices?: boolean;
+  revealing?: boolean;
   onClose?: (restoreFocus: boolean) => void;
 }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(showChoices);
   const films = useOrderedListPickerItems(list, text, open);
+  const showList = open && !revealing;
   const client = useQueryClient();
   const records = useConfirmedMovieRecords();
   const nextUp = list === "next_up";
@@ -191,7 +240,7 @@ function PickerField({
   const retries: RetryChoice[] = [];
   const results: FilmChoice[] = [];
   let showWatchedNotice = false;
-  if (open) {
+  if (showList) {
     if (read.isError)
       retries.push({
         value: "retry-order",
@@ -263,7 +312,7 @@ function PickerField({
       collection={collection}
       value={noSelection}
       inputValue={text}
-      open={open}
+      open={showList}
       openOnClick
       allowCustomValue
       closeOnSelect={false}
@@ -294,6 +343,10 @@ function PickerField({
             record?.[mark] && !record.before[mark] ? id : undefined,
           ),
         );
+        if (onClose && pointerCannotHover()) {
+          onClose(true);
+          return;
+        }
         setText("");
         setOpen(false);
       }}
@@ -318,6 +371,7 @@ function PickerField({
               onChange={(event) => setText(event.currentTarget.value)}
               onBlur={() => {
                 if (!text) onClose?.(false);
+                else if (revealing) setOpen(false);
               }}
               onKeyDown={(event) => {
                 if (event.key !== "Escape" || event.nativeEvent.isComposing)

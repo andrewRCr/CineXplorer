@@ -4,7 +4,7 @@ import type { OrderedListPickerHandle } from "@/components/movie/library/Ordered
 export function useFilmPagePicker() {
     const control = useRef<OrderedListPickerHandle>(null);
     const getAddField = useCallback(
-        () => control.current?.getControl() ?? null,
+        () => control.current?.getFocusTarget() ?? null,
         [],
     );
     const openAddField = useCallback(() => {

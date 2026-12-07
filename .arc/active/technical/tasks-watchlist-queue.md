@@ -1475,20 +1475,32 @@ iPhone.
           Arrange retry case and passed alone; it passed here in the whole suite
         - R38 counted on the result with the 12-02 build in the same run as a reference (criterion 15)
 
-- [ ] **6.14 The "+" reveals its field, returns quietly and closes after a tap's choice — R39, R40**
+- [x] **6.14 The "+" reveals its field, returns quietly and closes after a tap's choice — R39, R40**
 
     **Goal:** at the re-check of the "+" (12-07 12:51 pm CT) every step worked, with three things to change: the
     field's contents shifted as it grew; Escape's return to the "+" showed its tooltip and felt stuck; on the iPhone the
     keyboard stayed up after a choice and hid the toast. Approved as recommended (1:01 pm CT, "as recommended,
     agreed"); R39 and R40 amended.
 
-    - [ ] **6.14.a Write the tests - should FAIL**
+    - [x] **6.14.a Write the tests - should FAIL**
         - The field laid out at full width when it opens, revealed over 0.2s (none under reduced motion), its list
           opening once the reveal ends (R39)
         - Escape with no text, and any other return of focus to the "+", shows no tooltip; hover and Tab still do (R39)
         - On a touch screen a choice closes the field to its "+", focused, the save and reveal as before; desktop keeps
           the field open and focused (R40)
-    - [ ] **6.14.b Make the three changes, then run the tests - should now PASS**
+        - Built by headless Codex. Failed first: the input 48px wide on opening and the list already open, and the
+          touch choice leaving the field open, in Chromium (run `a9d475f4`) and WebKit (`c2ec4582`); the tooltip's
+          description on every returned focus and the touch close and hand-off in jsdom (`d2a30239`, 10 cases). Hover
+          and Tab tooltips, the desktop cases and reduced motion passed before, as preservation cases
+    - [x] **6.14.b Make the three changes, then run the tests - should now PASS**
+        - As built: the field lays out at its open width, and a Web Animations `clip-path` reveal from the "+"'s bounds
+          runs 200ms; the list opens on its finish (at once under reduced motion); focus lands in the input in the
+          click. A focus the code returns to the "+" is marked, and the tooltip skips it (its focus event's default
+          prevented). Under `(hover: none)` a header choice closes the field to the "+"; the first touch add's
+          hand-off focuses the "+"
+        - Checks on the tree: the whole frontend suite (4,164, run `25fc091d`), lint (`a016ef19`), type-check
+          (`fe4cfb51`); every browser spec in Chromium (78, `bc17f30a`); `list-order` in Firefox (13, 2 touch skips,
+          `3677d910`) and WebKit (15, `82abe1f3`)
 
 ## Implementation Notes
 

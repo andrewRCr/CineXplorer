@@ -1051,37 +1051,31 @@ async function expectFieldRevealsFilm(
     expect(field.x).toBeGreaterThanOrEqual(heading.x + heading.width);
     expect(field.y).toBeLessThan(heading.y + heading.height);
     expect(field.y + field.height).toBeGreaterThan(heading.y);
+    const size = touch ? "16px" : "14px";
+    await expect(search).toHaveCSS("font-size", size);
     const save = await saveFromPage(page, film, () =>
         activate(choices.getByRole("option", { name: new RegExp(film.title) })),
     );
     expect(save.request().postDataJSON()).toMatchObject({ user_next_up: true });
     await expect(choices).toBeHidden();
-    await expect(search).toHaveValue("");
-    await expect(search).toBeFocused();
+    if (touch) {
+        await expect(button).toBeFocused();
+        await expect(search).toBeHidden();
+        await expect(
+            page.getByRole("tooltip", { name: "Add a film to Next Up" }),
+        ).toBeHidden();
+    } else {
+        await expect(search).toHaveValue("");
+        await expect(search).toBeFocused();
+        await search.press("Escape");
+        await expect(button).toBeFocused();
+    }
+    await expect(
+        page.getByRole("status", { name: "Added to Next Up" }),
+    ).toBeVisible();
     await expectWhollyInList(row, filmCard(row, film), "x");
     expect(await row.evaluate(() => window.scrollY)).toBe(scrollY);
-    const size = touch ? "16px" : "14px";
-    await expect(search).toHaveCSS("font-size", size);
-    await search.press("Escape");
-    await expect(button).toBeFocused();
     await expect(arrange).toBeVisible();
-    if (!touch) {
-        const widthTransition = () =>
-            search.evaluate((input) => {
-                let node: Element | null = input;
-                while (node && node.tagName !== "SECTION") {
-                    const style = getComputedStyle(node);
-                    if (style.transitionProperty === "width")
-                        return style.transitionDuration;
-                    node = node.parentElement;
-                }
-                return null;
-            });
-        await activate(button);
-        expect(await widthTransition()).toBe("0.2s");
-        await page.emulateMedia({ reducedMotion: "reduce" });
-        await expect.poll(widthTransition).toBeNull();
-    }
     await page.goto("/library");
     await activate(
         page.getByRole("button", { name: "Add a film to Favorites" }),
@@ -1098,6 +1092,85 @@ test("reveals the film chosen after clicking the desktop add button and keeps th
     await expectFieldRevealsFilm(page, info, false);
 });
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(
+        reducedMotion === "reduce"
+            ? "opens the full-width field and its list immediately under reduced motion"
+            : "lays out the field at full width in its first frame and opens the list after the reveal",
+        async ({ page }, info) => {
+            test.skip(target.name === "staging", "Uses a controlled list");
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.emulateMedia({ reducedMotion });
+            await mockNextUpMembership(page, 13, longOrder[13], true);
+            await signIn(page, info, target.username, target.password);
+            await page.goto("/watchlist");
+            const name = "Add a film to Next Up";
+            const button = nextUpRegion(page).getByRole("button", { name });
+            const probe = await button.evaluateHandle(() => {
+                const completed = new Promise<{
+                    width: number;
+                    expandedOnClick: boolean;
+                    expandedInFirstFrame: boolean;
+                    elapsed: number;
+                }>((resolve, reject) => {
+                    // The click handler focuses the field before the event reaches the document.
+                    document.addEventListener(
+                        "click",
+                        () => {
+                            const input = document.activeElement;
+                            if (!(input instanceof HTMLInputElement)) {
+                                reject(
+                                    new Error(
+                                        "The click did not focus the field",
+                                    ),
+                                );
+                                return;
+                            }
+                            const started = performance.now();
+                            const expanded = () =>
+                                input.getAttribute("aria-expanded") === "true";
+                            const expandedOnClick = expanded();
+                            requestAnimationFrame(() => {
+                                const width =
+                                    input.getBoundingClientRect().width;
+                                const expandedInFirstFrame = expanded();
+                                const sample = () => {
+                                    const elapsed = performance.now() - started;
+                                    if (expanded() || elapsed >= 1000) {
+                                        resolve({
+                                            width,
+                                            expandedOnClick,
+                                            expandedInFirstFrame,
+                                            elapsed,
+                                        });
+                                    } else {
+                                        requestAnimationFrame(sample);
+                                    }
+                                };
+                                sample();
+                            });
+                        },
+                        { once: true },
+                    );
+                });
+                return { completed };
+            });
+            await button.click();
+            const frame = await probe.evaluate(({ completed }) => completed);
+            expect.soft(frame.width).toBe(256);
+            expect.soft(frame.expandedOnClick).toBe(reducedMotion === "reduce");
+            expect
+                .soft(frame.expandedInFirstFrame)
+                .toBe(reducedMotion === "reduce");
+            if (reducedMotion === "no-preference") {
+                expect(frame.elapsed).toBeGreaterThanOrEqual(170);
+                expect(frame.elapsed).toBeLessThan(500);
+            }
+            await expect(page.getByRole("listbox", { name })).toBeVisible();
+        },
+    );
+}
+
 test.describe("film search on a touch screen", () => {
     test.use({
         viewport: { width: 390, height: 844 },
@@ -1109,7 +1182,7 @@ test.describe("film search on a touch screen", () => {
             target.name === "staging" || browserName === "firefox",
         "Uses an emulated phone",
     );
-    test("reveals the film after tapping the add button and keeps the 16px field on the heading line", async ({
+    test("closes and focuses the add button after a tap's choice, shows the toast and reveals the film", async ({
         page,
     }, info) => {
         await expectFieldRevealsFilm(page, info, true);

@@ -327,6 +327,55 @@ def test_a_refused_thread_start_skips_its_films_and_the_next_request_tries_again
     assert slots.acquire(blocking=False)
 
 
+def test_a_lookup_whose_thread_runs_after_its_request_answered_never_reaches_tmdb(
+    api_client: Client, tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tmdb.add(film(99001))
+    slots = BoundedSemaphore(1)
+    gate = Event()
+    runners: list[Thread] = []
+
+    def start_late(thread: Thread) -> None:
+        # the lookup's thread counts as started but reaches its lookup only once the gate opens
+        def run_after_gate() -> None:
+            gate.wait(timeout=2)
+            thread.run()
+
+        runner = Thread(target=run_after_gate)
+        runners.append(runner)
+        runner.start()
+
+    monkeypatch.setattr(
+        movie_api,
+        "_movie_suggestion_service",
+        MovieSuggestionService(
+            director_lookup_budget=0.05,
+            director_lookup_slots=slots,
+            start_lookup_thread=start_late,
+        ),
+    )
+    looked_up: list[str] = []
+
+    def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
+        looked_up.append(endpoint)
+        return tmdb.credits.get(endpoint)
+
+    monkeypatch.setattr(TMDBApiClient, "get", respond)
+    try:
+        response = api_client.get(URL, {"query": "film"})
+
+        assert response.status_code == 200
+        assert response.json()[0]["directors"] == []
+    finally:
+        gate.set()
+        for runner in runners:
+            runner.join(timeout=2)
+
+    assert len(runners) == 1
+    assert looked_up == []
+    assert slots.acquire(blocking=False)
+
+
 def test_services_share_the_process_lookup_slots_by_default(
     tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future, wait
-from threading import BoundedSemaphore, Thread
+from threading import BoundedSemaphore, Event, Thread
 from typing import cast
 
 from django.core.cache import cache
@@ -181,24 +181,31 @@ class MovieSuggestionService(BaseTMDBService):
         ]
 
     def _fetch_directors(self, movie_ids: set[int]) -> dict[int, list[str]]:
+        stopped = Event()
         lookups: dict[Future[list[str] | None], int] = {}
-        for movie_id in movie_ids:
-            # a film that finds every slot taken goes without directors this time
-            if not self._director_lookup_slots.acquire(blocking=False):
-                continue
-            lookup: Future[list[str] | None] = Future()
-            thread = Thread(
-                target=self._look_up, args=(movie_id, lookup), name="movie-directors", daemon=True
-            )
-            try:
-                self._start_lookup_thread(thread)
-            except RuntimeError:
-                # a thread may fail to start when the process reaches its thread limit. nothing is
-                # left to run, so the slot goes back and the next request tries again
-                self._director_lookup_slots.release()
-                break
-            lookups[lookup] = movie_id
-        done, _ = wait(lookups, timeout=self._director_lookup_budget)
+        try:
+            for movie_id in movie_ids:
+                # a film that finds every slot taken goes without directors this time
+                if not self._director_lookup_slots.acquire(blocking=False):
+                    continue
+                lookup: Future[list[str] | None] = Future()
+                thread = Thread(
+                    target=self._look_up,
+                    args=(movie_id, stopped, lookup),
+                    name="movie-directors",
+                    daemon=True,
+                )
+                try:
+                    self._start_lookup_thread(thread)
+                except RuntimeError:
+                    # a thread may fail to start when the process reaches its thread limit. nothing
+                    # is left to run, so the slot goes back and the next request tries again
+                    self._director_lookup_slots.release()
+                    break
+                lookups[lookup] = movie_id
+            done, _ = wait(lookups, timeout=self._director_lookup_budget)
+        finally:
+            stopped.set()
 
         fetched = {
             lookups[future]: names
@@ -212,11 +219,13 @@ class MovieSuggestionService(BaseTMDBService):
             )
         return fetched
 
-    def _look_up(self, movie_id: int, lookup: Future[list[str] | None]) -> None:
+    def _look_up(self, movie_id: int, stopped: Event, lookup: Future[list[str] | None]) -> None:
         names: list[str] | None = None
         error: Exception | None = None
         try:
-            names = self._lookup_directors(movie_id)
+            # a thread scheduled only after its request stopped waiting spends no TMDB call
+            if not stopped.is_set():
+                names = self._lookup_directors(movie_id)
         except Exception as exc:  # noqa: BLE001
             # an unexpected failure leaves the film without directors, as a refused read does
             error = exc

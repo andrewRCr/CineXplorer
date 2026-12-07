@@ -35,7 +35,7 @@ list.
   eight run at once and none wait; a film that finds every slot taken, or whose thread fails to start, goes without
   directors that time, and the next answer tries again. The answer waits at most one second for its lookups, after
   the search and the cache reads and before the cache writes. A lookup still running then carries on until TMDB
-  answers or times out, and its result is dropped.
+  answers or times out, and its result is dropped; one whose thread reaches it only after that never reaches TMDB.
 - **Failures.** A slow, refused, failed or invalid lookup leaves its film's list empty, keeps nothing, and never
   changes the answer's status. The client logs its own record for each failed call, and the service adds one warning
   per answer naming the films.

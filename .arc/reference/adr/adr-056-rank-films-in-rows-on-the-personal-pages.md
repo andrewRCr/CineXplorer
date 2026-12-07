@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-07)
 
 Supersedes [ADR-048](adr-048-expose-film-tracking-through-shared-controls.md) in part (a card's controls, which gain
 the ordered lists' number, join and leave controls), and [ADR-050](adr-050-separate-the-watchlist-from-the-library.md)
@@ -103,8 +103,8 @@ and scroll return are otherwise unchanged.
 **One more browser spec.** `list-order.spec.ts`, beside `library.spec.ts`, follows the journey: two films join Next
 Up from the grid, are ordered by number and by dragging (by touch in Arrange at 390px), keep their order on reload and
 on Home, survive a like's reversal at their number, then fill Favorites from the picker and take a new order in its
-Arrange. It runs on Chromium in CI as ADR-039's tier does, and once in WebKit, in Playwright's container, before this
-change merges.
+Arrange. It runs on Chromium in CI as ADR-039's tier does, and once each in WebKit and Firefox before this change
+merges, with Arrange tried by hand on an iPhone.
 
 ## Consequences
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-07)
 
 Extends [ADR-047](adr-047-track-film-facts-and-viewing-entries.md)'s film record,
 [ADR-051](adr-051-record-private-movie-changes.md)'s fields a save supplies, and

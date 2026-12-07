@@ -539,8 +539,8 @@ in Chromium and in WebKit.
           {title} out of Next Up", "Remove {title} from Favorites") through the existing save and the film's queue;
           Done closes it
         - "Arrange" (outline, `sm`) beside the Next Up heading through `OrderedMovieRow`'s new `headerAction`.
-          `OrderedMovieListError` shows the list's message and Retry, in Arrange and, for now, under the row on the
-          Watchlist (3.7 settles the row's)
+          `OrderedMovieListError` shows the list's message and Retry, in Arrange and under the row on the Watchlist,
+          where 3.7 then settled the row's
         - The whole frontend suite passed (149 files). ESLint, Prettier and the type-check clean. `library.spec.ts`
           passed in Chromium; Arrange in a real browser is 3.8's
 
@@ -883,7 +883,7 @@ pages and Home.
           the `h1`
         - An empty list shows its `h2` and a strip (the study's words) of one height on both pages. `LibraryGrid`'s
           `empty` now carries the ranked watchlist's message and the filters' "No films match"
-        - Arrange closing with its button gone sends focus to the `h1` for now; 5.3 sends it to the add button
+        - Arrange closing with its button gone sent focus to the `h1` here; 5.3 then sent it to the add button
         - The alignment spec (4.7) matched both pages at 1280px and 390px, with films in the lists and with both
           strips
         - Checks: the whole frontend suite (3,869); `library`, `phone-width`, `list-order` and `card-layout` in
@@ -1137,6 +1137,19 @@ iPhone.
       project-manager.CX names 5.6.c's sentence on the picker's context, which search suggestions keeps when it removes
       the log picker's
     - The pull request's last commit sets the policy's effective date to the merge's, again if the merge slips a day
+    - Criteria 1 to 14 and 17 to 19 are met, with the evidence under Success Criteria, Verification evidence; 8 and 16
+      were replaced by 18 and 19. The verification run passed on the final merge of `main` (#301 to #308), after one
+      test took the suggestions' new `directors` field (`a14af695`)
+    - The independent pass made twelve findings, seven major and four minor confirmed and one not supported; the
+      approved set landed in 6.2 and 6.3, with R22's refused Undo of Watched amended into criterion 18. Two fix checks
+      followed, of six findings and then four, fixed in 6.5 and 6.7 with 6.6 accepted as a limit in § 6; the loop
+      closed after the second at the Owner's word. Recorded in the review log
+    - The Owner's checks by hand on desktop Firefox and an iPhone added 6.8 to 6.14: the drop's flash, Enter's scroll,
+      one card's controls, 16px fields on touch screens, the arrows' fade, and the picker rebuilt as a "+" that opens into
+      a search field
+    - The three ADRs read `Accepted (2026-12-07)`; ADR-056's browser line names Firefox and WebKit, with the iPhone
+    - `overlap` on the files named below found only the content security policy errand's new spec and `e2e/fixtures.ts`,
+      which this work doesn't change
 
 - [x] **6.2 Each list's row, Arrange and the picker keep the number's and the drag's rules — R30, R31, R34 to R36**
 
@@ -1517,10 +1530,10 @@ iPhone.
   `.arc/reference/strategies/project/strategy-testing-methodology.md`,
   `.arc/reference/strategies/project/strategy-pagination.md` and
   `.arc/reference/strategies/project/strategy-service-layer.md`
-- **`main` has moved** since the branch was cut: it reserves the page scrollbar's space (`scrollbar-gutter: stable` on
-  `html`, `#root` at `width: 100%`), adds `page-width.spec.ts`, makes `stack-check` the documented run of the browser
-  specs, and drops the docs' count of them. Bring it in before Phase 1, so the row's widths, 3.6's measurement and the
-  specs' overflow checks are those of the page that merges
+- **`main` was brought in before Phase 1:** it had moved since the branch was cut, reserving the page scrollbar's
+  space (`scrollbar-gutter: stable` on `html`, `#root` at `width: 100%`), adding `page-width.spec.ts`, making
+  `stack-check` the documented run of the browser specs, and dropping the docs' count of them, so the row's widths,
+  3.6's measurement and the specs' overflow checks were those of the page that merges
 - **Tests that something doesn't happen** pass before the code exists, and pass if they look too early. Each waits for
   the answer or event it depends on, and is seen to fail against a narrow break of the behavior, restored after
 - **Test handlers** answer by the request's filters and sort, as the endpoint would, so a list's read never gets a film
@@ -1532,15 +1545,16 @@ iPhone.
 - **The browser specs** run one at a time. Most share the development account: `library.spec.ts` deletes the two
   seeded films' records when it starts and leaves one rated and logged, so no spec may rely on what another leaves.
   `list-order.spec.ts` has an account of its own (3.8)
-- **WebKit** runs in Playwright's own image, `mcr.microsoft.com/playwright:v1.64.1-noble`, matching the installed
-  `@playwright/test` and pulled by digest, since only Chromium is installed here. Mount only the worktree, and for 3.6's
-  drag the script's folder read-only, use its `node_modules`, cap its memory, and map only the stack's port into the
-  container (`--network pasta:-4,-T,{SITE_PORT}`), since it runs against the browsable stack; IPv4 only, since
-  `localhost` resolves to `::1` first in the container and the stack listens on `127.0.0.1`. `stack-check` runs
-  Chromium alone. `--browser=webkit` overrides `browserName`. `list-order.spec.ts` signs in through the page, and its
-  account is made from the host before that run (3.8). The browsable stack's `browser` profile also has to come down
-  (`docker compose --profile browser down`). WebKit here is Playwright's Linux build, not Safari. Remove the image after
-  the last run, search suggestions' included
+- **WebKit** ran first in Playwright's own image (3.6, 5.7.a), `mcr.microsoft.com/playwright:v1.64.1-noble`, matching
+  the installed `@playwright/test` and pulled by digest, since only Chromium is installed here. Mount only the
+  worktree, and for 3.6's drag the script's folder read-only, use its `node_modules`, cap its memory, and map only the
+  stack's port into the container (`--network pasta:-4,-T,{SITE_PORT}`), since it runs against the browsable stack;
+  IPv4 only, since `localhost` resolves to `::1` first in the container and the stack listens on `127.0.0.1`.
+  `stack-check` runs Chromium alone. `--browser=webkit` overrides `browserName`. `list-order.spec.ts` signs in through
+  the page, and its account is made from the host before that run (3.8). The browsable stack's `browser` profile also
+  has to come down (`docker compose --profile browser down`). WebKit here is Playwright's Linux build, not Safari.
+  From 6.4 WebKit, and from 6.8 Firefox too, ran through `stack-check`'s browser option on a routed Linux runner
+  instead (R37 as amended), with the iPhone by hand
 - **Frontend sizes in tests:** jsdom has no layout. `prepareLibrary` supplies the grid's measurements, and
   `viewport.ts` the breakpoints. What only a browser can show is in 3.8, 5.4 and criterion 17
 
@@ -1551,30 +1565,30 @@ measurement or by hand.
 
 ### Implemented
 
-- [ ] 1. **The journey.** `list-order.spec.ts` passes against a worktree's browsable stack and in CI: every step R51
+- [x] 1. **The journey.** `list-order.spec.ts` passes against a worktree's browsable stack and in CI: every step R51
   names, the saved order after a reload and on Home included. Run against staging, it is skipped. `library.spec.ts`,
   `sign-in.spec.ts` and `phone-width.spec.ts` pass with the four links. (R26, R31 to R36, R39, R45, R47, R51)
-- [ ] 2. **Stored form.** Model tests show the database refuses a ranked film off the watchlist, an unliked favorite,
+- [x] 2. **Stored form.** Model tests show the database refuses a ranked film off the watchlist, an unliked favorite,
   and a listed film with no rank; the migration test shows existing records in no list, and its reversal. (R4)
-- [ ] 3. **Joining and leaving.** API tests show: each flag supplying its companion, with its change row once and none
+- [x] 3. **Joining and leaving.** API tests show: each flag supplying its companion, with its change row once and none
   when nothing changed; every contradiction answering 400 and reading nothing from TMDB; a position, one past the end,
   and 0 or text answering 422; a listed film not moved by a save; each path out of a list (a record save, a new entry,
   an edited entry's like) leaving it with its number kept; and the 101st refused with its message and none of the
   visitor's data changed, in each list, for a film already stored and one that isn't. (R1 to R3, R6 to R9)
-- [ ] 4. **Returning.** Tests show an Undo and a reversal rejoining at the kept number after the list was renumbered
+- [x] 4. **Returning.** Tests show an Undo and a reversal rejoining at the kept number after the list was renumbered
   meanwhile, and last when it is shorter; after the record was deleted, an Undo joining last with a new join time, and a
   press being an ordinary save with `reversed` false; an Undo and a reversal into a full list restoring the rest and
   naming it; and an Undo naming only the watchlist leaving the film in the pool. (R7, R9, R10, R18)
-- [ ] 5. **Moving.** API tests show a move to each end, the middle and past the end; numbers of the other films closing
+- [x] 5. **Moving.** API tests show a move to each end, the middle and past the end; numbers of the other films closing
   up; no change to any flag, join time, `updated_at` or History; 409 for a film not listed, with no record, or another
   user's; 422 and 401; films in both lists, in different orders, keeping the other list's order when one is moved in
   either; and the 121st move in a minute answering 429 while saves still pass. The concurrency cases § 6 names pass with
   no deadlock. (R11, R12)
-- [ ] 6. **Reading.** API tests show the pool, Next Up, Favorites and the watched films not in Favorites; `place`
+- [x] 6. **Reading.** API tests show the pool, Next Up, Favorites and the watched films not in Favorites; `place`
   ascending whatever the direction, and refused with neither or both; `queue` in order, and refused without `watchlist`;
   the other sorts unchanged; and the flags wherever `UserMovieDataSchema` is served. The committed OpenAPI schema and
   types match. (R5, R13)
-- [ ] 7. **Reversing.** API tests show, for each of the five marks, a press putting back every field the mark changed,
+- [x] 7. **Reversing.** API tests show, for each of the five marks, a press putting back every field the mark changed,
   join times and place included, with a join time and a rank from before an earlier removal back as they were, with the
   mark's History rows gone and none written; no reversal after two minutes, after another save, after an entry's create
   or edit, for another field or value, without `press`, or after a reversal; a reversal after an entry's deletion; a
@@ -1587,21 +1601,21 @@ measurement or by hand.
   again" sending only the restore and staying until dismissed; and a full list's message, after a reversal that restored
   nothing else included. (R19 to R22)
   _Replaced by 18, which carries R22's refused Undo of Watched (amendment of 2026-11-30)._
-- [ ] 9. **Moves in the browser.** Tests show a move shown before its answer; a read under way dropped; no read of the
+- [x] 9. **Moves in the browser.** Tests show a move shown before its answer; a read under way dropped; no read of the
   list until the last of several moves settles, and then one; Home's watchlist refreshed after a Next Up move only; a
   move waiting for the film's own add; a failed move's message, and a refused one's with the Library refreshed; the
   order shown after a failed move being the one its read returned, whether or not it holds the move; the announcement;
   and nothing applied after the account changes. (R23 to R25)
-- [ ] 10. **The row.** Tests show the row's films and the pool's apart; the counts at 390px, 768px and 1280px, with no
+- [x] 10. **The row.** Tests show the row's films and the pool's apart; the counts at 390px, 768px and 1280px, with no
   card under 138px; arrows only on edges with more; the grid appearing with the list, and measured again when the
   section above changes; and each failure's message and Retry, with what was shown kept on a later one. (R26 to R30)
-- [ ] 11. **Numbers, focus and Arrange.** Tests show Enter, leaving, Escape, past the end, and each value that isn't a
+- [x] 11. **Numbers, focus and Arrange.** Tests show Enter, leaving, Escape, past the end, and each value that isn't a
   place; ranking a pool film by number, button and menu; leaving by button and menu; focus after each of R34's cases, in
   the row, the grid and Arrange; the skip link; a move in Favorites' Arrange naming `favorites`, with films also in Next
   Up, and leaving Next Up as it was, and one in Next Up's naming `next_up`; Arrange not offered with one film, and, once
   open, staying with one, closing with none, and focus after closing with two, one and none; and a drag ending on Escape
   and cancelling when the list changes. (R31 to R36)
-- [ ] 12. **The picker.** Tests show the "+" opening the field in place by a click, a tap, Enter and Space, focused,
+- [x] 12. **The picker.** Tests show the "+" opening the field in place by a click, a tap, Enter and Space, focused,
   revealed at its full width with its list after, with the visitor's own films, and closing to the button when left
   empty and by Escape with no text, focus then on the button without its tooltip; "Arrange" hidden while it is open on
   a phone; both pages' own films and search results with their marks; choosing a film not on the watchlist, one in the
@@ -1612,12 +1626,12 @@ measurement or by hand.
   empty page fills, and to the button where it went to the field; read failures with Retry; and its reads carrying a
   pagination context of its own, or the suggestions read's with the account's state and nothing of it in the cache.
   (R39 to R41)
-- [ ] 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the
+- [x] 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the
   message neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the
   sections swap, on the heading after the last film on the watchlist is removed, and after logging from an empty Library
   and History; `/history` for a signed-in visitor, a signed-out one sent to sign in and back, and `/library/history` Not
   Found; the four links, each current on its own address; and "Back to History". (R42 to R46)
-- [ ] 14. **The documents.** The three ADRs read `Accepted` with their date, and the Status of ADR-048, ADR-050 and
+- [x] 14. **The documents.** The three ADRs read `Accepted` with their date, and the Status of ADR-048, ADR-050 and
   ADR-051 says what § 8 says. The policy reads as R48 says. A search finds `/library/history`, `LIBRARY_HISTORY` and the
   Library's two views in no route, link, list of links or living description; the Not Found tests, module paths such as
   `library/historyTimeline` and dated records may match. The documents R50 names read as it says. (R48 to R50)
@@ -1630,7 +1644,7 @@ measurement or by hand.
   Arrange work on an iPhone, both on the implementation that ships, the hook or the fallback, with the outcome recorded.
   (R37)
   _Replaced by 19, which adds Firefox (amendment of 2026-12-01)._
-- [ ] 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
+- [x] 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
   puts any of them at any number by typing and by dragging; adds a film just heard of from the picker, finds the row
   scrolled to it and numbers it 1 there; likes a ranked film, un-likes it, and finds it back at its number with no row
   in History; sees the same order on Home; and, with both lists holding films and both pages long enough to scroll, so
@@ -1638,7 +1652,7 @@ measurement or by hand.
 
 ### Implemented, replacing criterion 8
 
-- [ ] 18. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
+- [x] 18. **Toasts and Undo.** Component tests show each of R19's titles and descriptions with its Undo and length;
   Watched then Like before it returns then Undo restoring the watchlist; a reversal's toast with no Undo, and with
   "Don't restore" exactly when other fields were restored; "Don't restore" sending the save R20 states for a like, a
   rating, a favorite and an un-mark of Watched; a log's Undo leaving an earlier press alone; a failed restore's "Try
@@ -1648,6 +1662,96 @@ measurement or by hand.
 
 ### Proven before merge, replacing criterion 16
 
-- [ ] 19. **WebKit, Firefox and an iPhone.** `list-order.spec.ts` passes once in WebKit and once in Firefox, and
+- [x] 19. **WebKit, Firefox and an iPhone.** `list-order.spec.ts` passes once in WebKit and once in Firefox, and
   dragging, numbering and removing in Arrange work on an iPhone, all on the implementation that ships, the hook or the
   fallback, with the outcome recorded. (R37)
+
+### Verification evidence
+
+The author walk covers the complete diff from `main` through `a14af695`: `main` merged four times, the last bringing
+in #301 to #308; the resulting tree; and the three ADRs' acceptance. Read-only searches of the source located each
+criterion's tests, spot-checked against the source, and each criterion was walked again after the tasks that changed
+its surface (6.2 to 6.14). The verification run on the final merge passed: the backend suite (2,089), the frontend
+suite (4,166, after one test took `main`'s new suggestion field), every browser spec in Chromium (80), lint,
+type-check, ruff and format, Pyright, markdown lint and the contrast check; types regenerated from the merged backend
+matched, and `makemigrations --check` found no changes. Independent verification is recorded in the review log.
+
+1. Every browser spec passed in Chromium on the final merge, `list-order.spec.ts`, `library.spec.ts`,
+   `sign-in.spec.ts` and `phone-width.spec.ts` among them; `list-order.spec.ts` also passed against the browsable
+   stack on the final merge (15 passed). It skips itself on the `staging` target.
+2. `test_models.py`'s `test_database_refuses_invalid_list_state` (the three invalid states) and `test_migrations.py`
+   (existing records in no list, forward and back).
+3. `test_list_saves.py` (each companion, its History row once and none when nothing changed; contradictions answering
+   400 before any TMDB read; positions, one past the end, 0 and text; a listed film not moved by a save; each record
+   save out of a list keeping the number; the 101st refused in each list, for a stored film and a new one) and
+   `test_entries_api.py` (a new entry and an edited entry's like taking a film out).
+4. `test_list_saves.py` (an Undo at the kept number after renumbering, last when shorter, after deletion joining last
+   with a new join time, into a full list naming it, a watchlist-only Undo to the pool) and `test_mark_reversal.py`
+   (a reversal at the kept number and last when shorter; a press after deletion an ordinary save with `reversed`
+   false).
+5. `test_list_moves.py` (each end, the middle, past the end, the rest closing up; no flag, join time, `updated_at` or
+   History change; the other list's order kept; 409, 422 and 401), `test_save_limits.py` (the 121st move refused while
+   saves pass) and `test_list_concurrency.py` (§ 6's cases, no deadlock).
+6. `test_watchlist_endpoint.py` (the pool, Next Up, Favorites and the watched films not in Favorites; `place`
+   ascending either way and refused with neither or both; `queue`, refused without `watchlist`; the other sorts
+   unchanged), the flags on every surface serving `UserMovieDataSchema`, and the regenerated schema and types matching.
+7. `test_mark_reversal.py`: each of the five marks restored, join times and place included, from before an earlier
+   removal too, with its History rows gone and none written; no reversal after two minutes, another save, an entry's
+   create or edit, for another field or value, without `press`, or after a reversal; a reversal after an entry's
+   deletion; two fields, another field or `undo` answering 400; a lost entry and a failing cache making an ordinary
+   save; the answer's `before`, `reversed` and `full_lists`.
+8. Replaced by 18.
+9. `useListMove.test.tsx`: a move shown before its answer and waiting for the film's own add; a read under way
+   dropped and one read after the last move; Home refreshed after a Next Up move only; the announcement; failed and
+   refused moves, the Library refreshed, the order its read returned; nothing applied after the account changes.
+10. `Watchlist.test.tsx` (the row and the pool apart; each failure's message and Retry, with what was shown kept on a
+    later one), `orderedMovieRowLayout.test.ts` (the counts at 390, 768 and 1280px, no card under 138px),
+    `OrderedMovieRow.test.tsx` (an arrow only on an edge with more, none below `md`) and the browser's fade test (a
+    hidden arrow at opacity 0, out of reach); the grid appearing with the list and measured again.
+11. `WatchlistPlace.test.tsx` (Enter, leaving, Escape, past the end, values that aren't places),
+    `WatchlistCardActions.test.tsx` (ranking a pool film by number, button and menu; leaving by button and menu),
+    `WatchlistArrange.test.tsx` (Arrange not offered with one film, staying with one, closing with none, focus after
+    closing), `LibraryFavorites.test.tsx` (Favorites' Arrange naming `favorites` with Next Up untouched, Next Up's
+    naming `next_up`), `FilmPagePicker.test.tsx` and the skip link's test (focus after each of R34's cases), and
+    `useDragOrder.test.tsx` (Escape, and cancelling when the films change); with the cases 6.2, 6.5, 6.7, 6.8 and 6.9
+    added, each seen failing first.
+12. `OrderedListPicker.integration.test.tsx` (the "+" by click, Enter and Space, focused in the event; left empty,
+    closed; left with text, kept; own films, search from two characters with marks, one choice per film; the
+    unwatched note; Escape's three steps ending on the button with no tooltip; Retry),
+    `OrderedListPicker.add.integration.test.tsx` (each list's add, cleared and focused with one toast where the
+    pointer can hover; on touch, closed to the focused button; a film being saved not chosen again; a later read's
+    failure with Retry), `FilmPagePicker.test.tsx` (the button in every header state and nothing read; the tooltip on
+    hover and Tab; focus to the header's field, or on touch its button, as the empty page fills; Arrange hidden below
+    `md` while open; the row scrolled to the last confirmed add, not after a refusal or once the film has left) and
+    `useOrderedListPickerItems.test.tsx` (search's own pagination context, apart from the log picker's suggestions).
+    In the browser: the field at full width in its first frame with its list after the reveal, at once under reduced
+    motion; a touch choice closing it to the "+" with the toast and the film in view; 16px text on touch.
+13. `FilmPageHeadings.test.tsx` (the headers at each width with one `h1`, the grid's count),
+    `FilmPageEmptyStates.test.tsx` (each empty view; the empty page waiting for both reads, so no flash when the only
+    film is ranked; a failed read's Retry; focus on the swap), `Watchlist.test.tsx`, `LibraryLogging.test.tsx`,
+    `App.test.tsx` (`/history` signed in, sign-in and back, `/library/history` Not Found), `NavBar.test.tsx` (the four
+    links, each current) and `BackToCollectionLink.test.tsx` ("Back to History").
+14. The three ADRs read `Accepted (2026-12-07)`; ADR-048, ADR-050 and ADR-051's Status lines say what § 8 says;
+    `PrivacyPolicy.test.tsx` checks the policy's statements; the search for `/library/history`, `LIBRARY_HISTORY` and
+    the Library's two views finds only ADR-050's record of the old design, ADR-056's statement that the address is Not
+    Found, the Not Found and bar tests and the `library/historyTimeline` module; the documents R50 names read as it
+    says.
+15. R38's measurement at 100 films, the median of five on one runner with the page throttled 4x. Within every limit
+    from 4.10 through 12-02 (on `96fda5ae`: 947, 411, 166 and 216 ms, drags 16.8). On 12-07 the runner read slow for
+    every build, the 12-02 build included, which then read over two limits itself; an A/B of the code before and after
+    6.14 matched within 1 ms on both moves and 3% on both first draws. The count on the code that merges is recorded
+    here (FINAL).
+16. Replaced by 19.
+17. At 1280px and 390px, signed in on the browsable stack, by a script driving the pages as a visitor would, its
+    screenshots looked at: a film typed from 7 to 2 and another dragged to 1 (by mouse in the row, by touch in
+    Arrange); a film just found by search added from the "+", found where the row scrolled to it and numbered 1 there;
+    the fourth film liked, then un-liked from its Library card, back at 4 with History's first page unchanged; Home's
+    order the same; and both pages' headers, rows and grids at the same places. First on `d2535705`, again on
+    `b8167436` after the picker's redesign.
+18. Criterion 8's tests in `useUserMovieState.feedback.test.tsx`, `useUserMovieState.press.test.tsx`,
+    `EntryDialogHost.test.tsx` and `useUserMovieState.undo.test.tsx`, with a refused Undo of Watched showing the
+    server's reason and no "Try again".
+19. `list-order.spec.ts` passed in Firefox and in WebKit by `stack-check`'s browser option on the final merge (13
+    with 2 touch-only skips, and 15). On the iPhone, dragging, numbering and removing in both lists' Arrange worked
+    (5.7.b), and again at the Owner's checks after 6.8 to 6.14, the last on `b8167436`, with the "+" and Arrange
+    unzoomed. A zoom seen once on a fresh load came from the sign-in form's 14px fields, outside this work.

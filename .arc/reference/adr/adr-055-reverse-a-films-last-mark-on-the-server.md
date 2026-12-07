@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-07)
 
 Supersedes [ADR-048](adr-048-expose-film-tracking-through-shared-controls.md) in part (the state an Undo compares, an
 entry's included; when a save or an Undo shows a toast; which toasts offer Undo), and

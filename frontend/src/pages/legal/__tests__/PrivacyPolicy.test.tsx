@@ -172,18 +172,18 @@ it("describes History as a page of its own", () => {
   expect(main).not.toHaveTextContent(/its History/);
 });
 
-it("says pressing a mark again soon removes its change, and how long the state before it is kept, in both places", () => {
+it("says pressing a mark again soon, before anything else is saved, can remove its change, and how long the state before it is kept, in both places", () => {
   renderPolicy();
 
   const items = listItems();
   expect(items).toContainEqual(
     expect.stringMatching(
-      /Undo can remove the film's latest recorded change to the mark or rating you restore, and so can pressing a mark again within two minutes of making it, which takes the mark back\. For that, the server keeps the film's marks, list places and their dates from before the mark for two minutes\./,
+      /Undo can remove the film's latest recorded change to the mark or rating you restore, and so can pressing a mark again within two minutes of making it, before anything else about the film is saved, which takes the mark back\. For that, the server keeps the film's marks, list places and their dates from before the mark for two minutes\./,
     ),
   );
   expect(items).toContainEqual(
     expect.stringMatching(
-      /Undo can remove the film's latest recorded change to the mark or rating you restore, and pressing a mark again within two minutes of making it removes the change that mark recorded\. The server keeps the film's state from before a mark for up to two minutes for that\./,
+      /Undo can remove the film's latest recorded change to the mark or rating you restore, and so can pressing a mark again within two minutes of making it, before anything else about the film is saved\. The server keeps the film's state from before a mark for up to two minutes for that\./,
     ),
   );
 });

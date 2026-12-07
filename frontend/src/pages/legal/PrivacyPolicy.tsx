@@ -189,9 +189,10 @@ export default function PrivacyPolicy() {
           and the day in your own time zone. Logging a viewing that changes a
           film's rating is recorded too. Undo can remove the film's latest
           recorded change to the mark or rating you restore, and so can pressing
-          a mark again within two minutes of making it, which takes the mark
-          back. For that, the server keeps the film's marks, list places and
-          their dates from before the mark for two minutes.
+          a mark again within two minutes of making it, before anything else
+          about the film is saved, which takes the mark back. For that, the
+          server keeps the film's marks, list places and their dates from before
+          the mark for two minutes.
         </List.Item>
       </List.Root>
       <Text>
@@ -414,10 +415,10 @@ export default function PrivacyPolicy() {
           until your account is deleted. Viewing and review entries can be
           deleted sooner. Deleting a film's tracking record also deletes its
           entries and change history. Undo can remove the film's latest recorded
-          change to the mark or rating you restore, and pressing a mark again
-          within two minutes of making it removes the change that mark recorded.
-          The server keeps the film's state from before a mark for up to two
-          minutes for that.
+          change to the mark or rating you restore, and so can pressing a mark
+          again within two minutes of making it, before anything else about the
+          film is saved. The server keeps the film's state from before a mark
+          for up to two minutes for that.
         </List.Item>
         <List.Item>
           <strong>Accounts whose email address is never verified:</strong> kept

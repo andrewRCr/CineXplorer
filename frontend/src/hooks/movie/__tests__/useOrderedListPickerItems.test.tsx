@@ -360,6 +360,7 @@ it("keeps its search apart from the log picker's suggestions for the same text",
     title: film.title,
     year: String(film.year),
     posterPath: film.poster_path,
+    directors: film.directors,
   }));
   const mountLog = () =>
     renderHook(() => useMovieSuggestions("ab"), { wrapper: Wrapper });

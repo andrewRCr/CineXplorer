@@ -162,6 +162,8 @@ frontend/
 └── e2e/
     ├── sign-up.spec.ts
     ├── library.spec.ts
+    ├── list-order.spec.ts
+    ├── film-picker.spec.ts
     ├── sign-in.spec.ts
     ├── browse.spec.ts
     ├── movie-detail.spec.ts
@@ -856,7 +858,7 @@ Library and History journey in `library.spec.ts`, and finding a film from the ba
 `search-suggestions.spec.ts`.
 `list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
 reversal, saved order after reload and Next Up's order on Home. It scans the pages it reaches, including open
-Arrange and picker states, and skips staging. Before merge, run it once in WebKit (ADR-056).
+Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
 and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.

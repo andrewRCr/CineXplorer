@@ -71,8 +71,8 @@ film: a dialog on desktop, full screen on a phone, offered from two films, and t
 **A drag hook of our own** (`useDragOrder`) drags a film from anywhere on its card but its controls with a mouse in the
 row, and from its handle in Arrange by mouse or touch. It scrolls at the edges, ends on Escape, cancels when the list
 changes under it, and turns scroll snap off while it runs. A drop is a move. The handle is out of the tab order, since
-the number does the same by keyboard. If dragging fails in WebKit or on an iPhone, `@dnd-kit/core` with `sortable` is
-the fallback.
+the number does the same by keyboard. If dragging fails in WebKit or Firefox, or on an iPhone, `@dnd-kit/core` with
+`sortable` is the fallback.
 
 **One picker adds any film.** A "+" button in each list's header, named for its list, opens in place into a search
 field, focused in the same tap, its films in a list that drops under it while it is used, on desktop and on a phone

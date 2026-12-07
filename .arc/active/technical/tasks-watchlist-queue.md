@@ -1534,8 +1534,16 @@ iPhone.
           focused (F9); a Favorites rejoin blocked by a full list isn't titled "Removed" (F10); the strip's touch-safe
           words (F11); `list-order.spec.ts` runs twice in a row (F12)
     - [ ] **6.15.b Make the fixes, then run the tests - should now PASS**
-    - [ ] **6.15.c The text: the policy's reversal passages (F7), the Firefox runs and the spec's inventory (F13), the
+    - [x] **6.15.c The text: the policy's reversal passages (F7), the Firefox runs and the spec's inventory (F13), the
       feature plan (F14), the pagination strategy's two fixed sorts (F15), R30, R40 and § 6 (F16, F9, F19)**
+        - The spec's amendment in `c1b84c2e`. The policy's two passages say a second press can remove a mark's change
+          "before anything else about the film is saved"; the test, reworded first, failed on the old text (run
+          `bbf0b678`), and the policy and Home tests pass (55, `306431d1`). The pre-merge line names Firefox beside
+          WebKit in the testing and quality-gates strategies, QUICK-REFERENCE, TECHNICAL-OVERVIEW and ADR-056's
+          fallback; the spec inventory gains `list-order.spec.ts`, and `film-picker.spec.ts` from `main`, missing
+          too. The plan's picker line and its Library section describe what shipped, the genre, year and rating
+          filters left open. The pagination strategy names `place` and `queue` as fixed orders ending on ascending
+          movie ID. F17 joined the inbox's phones-first polish item and F18 became an errand capture
 
 ## Implementation Notes
 

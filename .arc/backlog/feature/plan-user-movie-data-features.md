@@ -106,8 +106,8 @@ those patterns, preventing ad-hoc implementations that would need refactoring la
 - **Next Up** holds up to 100 ranked watchlist films in a sideways row. Enter a number or drag to reorder.
   Arrange shows the whole list, with numbers, drag handles and remove buttons. On phones, dragging is in Arrange.
 - **Later** is the paginated grid of the rest of the watchlist. Its cards can add films to Next Up.
-- **Add a film** can add a search result to Next Up or to the watchlist. Home shows Next Up first, then Later
-  newest first.
+- **Add a film**: a "+" in Next Up's header opens into a search field, and choosing a film adds it to Next Up, which
+  also puts it on the watchlist. Home shows Next Up first, then Later newest first.
 
 ADR-054 covers the ordered lists. ADR-056 covers the personal pages and the drag hook.
 
@@ -122,39 +122,21 @@ ADR-054 covers the ordered lists. ADR-056 covers the personal pages and the drag
 - **Add a film** adds a watched film or a search result. Favoriting a film likes it and marks it watched.
 - **Removal** keeps the like on an ordinary save. Unliking or unmarking Watched removes the favorite.
 
-ADR-054 covers list membership and order. ADR-055 covers reversing a mark.
+ADR-05### 4. Library/Watched Page Enhancement
 
----
-
-### 4. Library/Watched Page Enhancement
-
-**Status:** Rough draft exists (placeholder page)
+**Status:** Built (2026-12-07) but for the filters still open below
 
 **Current State:**
 
-- Backend API complete (`/api/user-movie-data/movies?watched=true`)
-- Placeholder frontend page exists
-- Missing: movie grid, favorites section, filters, sorting
+- The Library shows watched films in a paginated grid (`/api/user-movie-data/movies?watched=true`), with Favorites
+  in a ranked row above it (§ 3)
+- Filters: Liked and Rated
+- Sorting: last watched, your rating, date added, title and release date, each in either direction
 
-**What Needs Building:**
+**Still Open:**
 
-- **Movie Grid**: Display watched movies with user data (rating, review preview, date watched)
-- **Favorites Section**: Dedicated area for favorited movies (reorderable)
-- **Filters**: Genre, year, rating (user's rating vs TMDB rating), favorites-only
-- **Sorting**: Date watched, user rating, title, release date
-- **Integration with Pagination**: Use pagination from Feature #1
-
-**Technical Considerations:**
-
-- Filter/sort state management (URL params for shareability)
-- Favorites section: Could be separate component or filtered view
-- Date watched: May need to add `date_watched` timestamp to UserMovieData model (currently just boolean)
-
-**Effort Estimate:** 8-10 hours
-
-- Movie grid layout: 2-3 hours
-- Favorites section integration: 2-3 hours
-- Filters + sorting UI: 3-4 hours
+- **Filters**: genre, year, and the user's rating against TMDB's, with their state in URL params as the current
+  filters keep theirs
 
 ---
 

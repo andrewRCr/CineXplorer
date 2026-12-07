@@ -204,8 +204,8 @@ The project checks backend behavior, frontend components, and complete browser j
   checks the page background in the first frame before React loads, the
   CSS fallback with JavaScript disabled, and mode and palette changes, scanning the pages it renders.
   `list-order.spec.ts` covers adding and ordering films in Next Up and Favorites, reversing a mark, and the saved
-  order after reload and Next Up's order on Home (ADR-056). The spec also runs once in WebKit before merge.
-  `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch at 390px;
+  order after reload and Next Up's order on Home (ADR-056). The spec also runs once each in WebKit and Firefox before
+  merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch at 390px;
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages

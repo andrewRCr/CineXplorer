@@ -90,6 +90,8 @@ name says so ("Also removed from Favorites."). A move shows no toast; it is anno
 - A move renumbers up to 100 rows of one user in one transaction, and a save joining both lists up to 198; every
   press locks both lists' members, up to 200 rows, since which list it may rejoin is known only once it is locked.
 - Two films moved within a moment of each other may be saved in either order.
+- Two films leaving the same lists at the same moment each count the other as still there, so an Undo can bring one
+  back a place from where it would come back had they left one after the other.
 - A kept number is a number, not a place: a film returning after many changes lands where that number now is.
 - Rolling the migration back loses every list; a film's place doesn't survive the deletion of its record.
 - A visitor with more than 100 films they would rank must leave the rest in the pool.

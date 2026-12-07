@@ -1515,6 +1515,28 @@ iPhone.
           (`fe4cfb51`); every browser spec in Chromium (78, `bc17f30a`); `list-order` in Firefox (13, 2 touch skips,
           `3677d910`) and WebKit (15, `82abe1f3`)
 
+- [ ] **6.15 The code review's fixes — R24, R30, R31, R32, R35, R36, R39, R40, R43, R48, R51**
+
+    **Goal:** the code review's first pass (`archive-completed.md` § 5, chunked over five scopes and an aggregate)
+    made 21 findings, 2 critical, 6 major and 13 minor once verified; the Owner approved the set (4:42 pm CT,
+    "approved"). Recorded in the review log, labels F1 to F21. F17 and F18 deferred to the inbox, F19 to F21 rejected
+    (F19 with a § 6 limit), F8 left to the pull request's last commit.
+
+    - [ ] **6.15.a Write the tests - should FAIL**
+        - Home read again after a Next Up move, its 409 path and a numbered add, while its first read is in flight (F1)
+        - A typed number then "Add to Next Up" on a pool card sends one join at that number, none more when it fails;
+          an empty field adds last (F2)
+        - Text typed while the empty page's first add saves is still in the header's field, on both pages (F3)
+        - Tab out of an Arrange number moved past the list's view reveals the control that took focus (F4)
+        - An edge drag held at the end of the row and of Arrange stops at the list's extent (F5)
+        - An offline search offers nothing from the previous text (F6)
+        - On a touch screen, a page filled other than by the field's own choice keeps the header's field open and
+          focused (F9); a Favorites rejoin blocked by a full list isn't titled "Removed" (F10); the strip's touch-safe
+          words (F11); `list-order.spec.ts` runs twice in a row (F12)
+    - [ ] **6.15.b Make the fixes, then run the tests - should now PASS**
+    - [ ] **6.15.c The text: the policy's reversal passages (F7), the Firefox runs and the spec's inventory (F13), the
+      feature plan (F14), the pagination strategy's two fixed sorts (F15), R30, R40 and § 6 (F16, F9, F19)**
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

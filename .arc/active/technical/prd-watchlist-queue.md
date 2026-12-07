@@ -287,8 +287,8 @@ so its rows and its saved scroll position stay right.
 
 **R30. When a list can't be read.** On a first read, a message ("Couldn't load Next Up." or "Couldn't load
 Favorites.") and Retry take the row's place, and the grid is unaffected. On a later one, what is shown stays in view
-with the two. This holds wherever the list shows: the row and Arrange, where they take the number's place, and the
-picker's list, which shows them above its films.
+with the two. This holds wherever the list shows: the row and Arrange show them beside their films, which keep their
+numbers, and the picker's list shows them above its films.
 
 ### Numbers and dragging
 
@@ -378,7 +378,10 @@ tap away. The add's toast says so, with its Undo (R19). Once the add is saved an
 film, the row scrolls to it, as Enter does (R31), and its number is changed on its card there; after several adds, to
 the last one added, and not at all once the film has left the list. A failed add shows the save's error, as any save's
 does, and scrolls nothing. The field belongs to the page: when a first film replaces the empty page's message (R44),
-focus in the message's field moves to the list header's field, open.
+focus in the message's field moves to the list header's field, open, with what was typed in it and its list if that
+was open. Where the pointer can't hover, a first film chosen in the message's own field moves focus to the header's
+button instead, as any choice does there; a first film that arrives otherwise, as from another tab, still moves it to
+the header's field, open.
 
 **R41. Where its films come from.** From two characters the picker reads `GET /movies/search`, which already returns
 the visitor's own state (`user_movie_data`), with the log picker's 300 ms pause, under a pagination context of its
@@ -500,6 +503,9 @@ list at once, without a deadlock.
 saved:
 
 - Two films moved within a moment of each other may be saved in either order.
+- Two films leaving the same lists at the same moment each count the other as still there, since a leave locks only
+  its own row, so an Undo or a reversal can bring one back a place from where it would come back had they left one
+  after the other. It takes two tabs, or an entry write and an Undo, crossing in flight.
 - A card shows this tab's own last save over a newer read, as now (`useUserMovieState`), so a refused move can leave
   it behind another tab's change.
 - After a later read of a list fails, the picker counts a film in that list whenever the film's own state says so,
@@ -839,3 +845,11 @@ None.
   tooltip, which felt stuck, so the return shows none; on a phone the keyboard stayed up after a choice and hid the
   toast, so on a touch screen a choice closes the field to its button (Owner, "as recommended, agreed"). _ADR:_
   ADR-056's picker passage, still Proposed.
+- **2026-12-07, the code review (R30, R40, § 6):** R30's rewrite for the search field had moved "where they take the
+  number's place" from the picker onto the row and Arrange, which show the message and Retry beside their films with
+  their numbers, as designed and built; the wording is restored. R40 now says what the empty page's hand-off carries
+  (the typed text and the open list) and when it goes to the header's button on a touch screen: after the field's own
+  choice, not when a film arrives otherwise, a rule 6.14 built from its brief but R40 never stated. § 6 accepts two
+  films leaving the same lists at once each counting the other, the cost of a leave locking only its own row (Owner,
+  "approved", with the review's dispositions). Criterion 12 unchanged: its tests still show both hand-offs. _ADR:_
+  ADR-054's consequences gain the limit.

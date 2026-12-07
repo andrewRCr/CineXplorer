@@ -238,6 +238,9 @@ jobs:
       - name: Check proxy and backend idle connection timeouts
         run: python3 -m unittest discover -s infrastructure/deploy/tests -p test_http_transport.py -v
 
+      - name: Check the content security policy's scripts
+        run: python3 -m unittest discover -s infrastructure/deploy/tests -p test_content_security_policy.py -v
+
       - name: Log in to GitHub Container Registry
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

@@ -28,7 +28,7 @@ This work adds:
 - **Next Up,** a ranked head of the watchlist, in a row above the Watchlist's grid, and first in Home's watchlist
   section.
 - **Favorites,** an ordered list of liked films, in a row above the Library's grid.
-- **A picker** on both pages that adds any film search offers.
+- **A picker,** a search field on both pages that adds any film search offers to the page's list.
 - **Reversing a mark:** pressing a control again soon after puts back everything the first press changed, a film's
   place included.
 - **History on its own page,** `/history`, so the Watchlist and the Library line up.
@@ -72,7 +72,7 @@ Every requirement is **P0**.
 `GET /user-movie-data/movies` (`get_library`). A **list** is Next Up or Favorites; its **number** for a film is the
 film's place counted from 1. The **pool** is the watchlist's films not in Next Up. **The row** is a list's section on
 its page, and **the grid** the page's `LibraryGrid` below it. **Desktop** means `md` and up, as `EntryDialogHost`
-splits, for the row's layout, its arrows, the picker and Arrange; a card's own controls follow whether the pointer can
+splits, for the row's layout, its arrows and Arrange; a card's own controls follow whether the pointer can
 hover (`(hover: hover)`), as `MovieCardActions` does, so a touch tablet gets the menu's.
 
 ### The lists
@@ -178,7 +178,7 @@ one of `user_liked`, `user_watched`, `user_rating`, `user_on_watchlist` and `use
 an Undo's, or any other caller's) never reverses anything.
 
 - The Favorites section's controls that press are the picker's add and the row's and Arrange's removal.
-- Next Up's own controls, and both of the Watchlist picker's actions (R39), are not marks. Taking a film out of Next
+- Next Up's own controls, and the Watchlist picker's add (R39), are not marks. Taking a film out of Next
   Up always leaves it on the watchlist, and the add's toast can undo the whole add.
 
 **R15. A press reverses the film's last mark** when it sets that mark's field to the value it had before the mark,
@@ -277,7 +277,8 @@ the page's full width, the size of Home's rows there. Below `md` it shows as man
 
 **R28. Scrolling.** The row composes `usePosterScroll` with its own column rule; Home's `PosterScroller` stays as it
 is, at 20 films. On desktop a round, solid arrow sits on each edge that has more films, named "Previous films" and
-"Next films"; below `md` there are none. Posters load as they come into view. Scroll snap is off during a drag.
+"Next films", fading in and out, with no fade where the visitor asks for less motion; a hidden arrow can't be reached
+or pressed. Below `md` there are none. Posters load as they come into view. Scroll snap is off during a drag.
 
 **R29. Beside the grid.** On a first load the grid waits for the list, so the two appear together, whether the list
 has films or is a short strip (R43). Ranking a first film, or removing the last, moves the grid once. `LibraryGrid`,
@@ -286,8 +287,8 @@ so its rows and its saved scroll position stay right.
 
 **R30. When a list can't be read.** On a first read, a message ("Couldn't load Next Up." or "Couldn't load
 Favorites.") and Retry take the row's place, and the grid is unaffected. On a later one, what is shown stays in view
-with the two. This holds wherever the list shows: the row, Arrange, and the picker, where they take the number's
-place.
+with the two. This holds wherever the list shows: the row and Arrange, where they take the number's place, and the
+picker's list, which shows them above its films.
 
 ### Numbers and dragging
 
@@ -306,14 +307,14 @@ adds nothing. Elsewhere the card's menu has "Add to Next Up". These show only on
 Up", "Remove from Favorites"), or the same in its menu where the pointer can't hover. Arrange has one for each film.
 
 **R34. Focus.** Enter on a ranked film's number keeps focus on that film's number. When a card leaves its list or its
-grid, focus goes to the same control on the card that follows, else the one before, else the list's add button; where
+grid, focus goes to the same control on the card that follows, else the one before, else the picker's field; where
 a card's controls are in a menu, to that card's menu button. Leaving a field leaves focus where it went. A link before
 the row, shown on focus, skips to the grid.
 
 **R35. Arrange** opens the whole list, numbered, with a drag handle, an editable number (as R31) and a remove button
 for each film: a dialog on desktop, full screen on a phone. It is offered when the list has two films or more. Once
-open, it stays open with one film and closes when none is left. When it closes, focus goes to "Arrange", or to the add
-button then shown if "Arrange" is gone. It is the only place to drag on a phone.
+open, it stays open with one film and closes when none is left. When it closes, focus goes to "Arrange", or to the
+picker's field if "Arrange" is gone. It is the only place to drag on a phone.
 
 **R36. Dragging.** A hook of this project's own drags a film from anywhere on its card but its controls, with a mouse
 in the desktop row, and from its handle in Arrange with a mouse or by touch. It scrolls at the edges, ends on Escape
@@ -347,24 +348,28 @@ the Owner from the measurement, as the first draws' were.
 
 ### The picker
 
-**R39. One picker adds any film search offers, from either page:** a search field over a plain list, in a dropdown
-under its button on desktop and full screen on a phone. The button reads "Add a film".
+**R39. One picker adds any film search offers, from either page:** a search field that sits ready in the list's
+header, its films in a list that drops under it while it is used, on desktop and on a phone alike. It is named for its
+list ("Add a film to Next Up", "Add a film to Favorites") and reads "Search for a film" while empty. Where the pointer
+can't hover its text is 16px, as the number field's is, since a phone's browser zooms the page into a smaller field. It
+reads nothing until it is used.
 
-- Under two characters it lists the visitor's own films: the pool's ten newest on the Watchlist, and on the Library
-  the ten highest rated watched films not in Favorites. From two it lists search's first ten (eight, once the
-  suggestions endpoint feeds it, R41), with the visitor's own marked.
-- On the Watchlist, a film not on the watchlist offers both "Add to Next Up" and "Add to watchlist", one in the pool
-  offers "Add to Next Up", and one in Next Up says so. On the Library, a film offers "Add to Favorites", and one there
-  already says so. When a film listed isn't yet watched, one line above the films says that adding a film not yet
-  watched marks it watched, which takes it off the watchlist; its row doesn't repeat it.
+- Clicking or tapping the empty field, or Down in it, lists the visitor's own films: the pool's ten newest on the
+  Watchlist, and on the Library the ten highest rated watched films not in Favorites. From two characters it lists
+  search's first ten (eight, once the suggestions endpoint feeds it, R41), with the visitor's own marked.
+- Each film is one choice. On the Watchlist, choosing a film adds it to Next Up, a film not on the watchlist joining
+  the watchlist with it; on the Library, to Favorites. A film already in the list says so with its number ("In Next Up
+  at #3") and can't be chosen. When a film listed isn't yet watched, one line above the films says that adding a film
+  not yet watched marks it watched, which takes it off the watchlist; its row doesn't repeat it.
 - When the films can't be read, a message and Retry show in their place.
+- Escape closes the list and a second clears the text; leaving the field closes the list.
 
-**R40. After an add** the picker stays open and the film's row shows its new state. In Next Up it says it was added,
-then shows the film's number, editable in place (as R31), once the add is saved and the list has been read. Once read
-after the add, the list decides: a film it lacks offers the add again. A film added while the picker is open keeps its
-row until the text changes or the picker closes. The picker belongs to the page, so it stays open when a first film
-replaces the empty page's message (R44). Closing it returns focus to the add button then shown, and scrolls the row to
-the last film it added to the row's list, as Enter does (R31), while the list still holds it.
+**R40. After an add** the field clears, its list closes and focus stays in the field, so the next film can be typed at
+once. The add's toast says so, with its Undo (R19). Once the add is saved and the list has been read with the film,
+the row scrolls to it, as Enter does (R31), and its number is changed on its card there; after several adds, to the
+last one added, and not at all once the film has left the list. A failed add shows the save's error, as any save's
+does, and scrolls nothing. The field belongs to the page: when a first film replaces the empty page's message (R44),
+focus in the message's field moves to the list header's.
 
 **R41. Where its films come from.** From two characters the picker reads `GET /movies/search`, which already returns
 the visitor's own state (`user_movie_data`), with the log picker's 300 ms pause, under a pagination context of its
@@ -382,16 +387,17 @@ is built, the picker reads that instead; if not, moving to it is later work.
 
 **R42. Headers.** Each page keeps one `h1`: Watchlist, Library, History. Where the bar shows the page links (`lg` and
 up) it is for screen readers only on those three pages; below `lg` it shows. The list's header is an `h2` ("Next Up",
-"Favorites"), of the page name's size where that is hidden, with "Arrange" and the add button. The grid has a smaller
-`h2` on its sort line, with the number of films its read matches: "Later" on the Watchlist and "Watched" on the
-Library, whichever filters are on. The Liked and Rated filters narrow the grid alone; Favorites stays.
+"Favorites"), of the page name's size where that is hidden, with "Arrange" and the picker's field, which takes a line
+of its own under them on a phone. The grid has a smaller `h2` on its sort line, with the number of films its read
+matches: "Later" on the Watchlist and "Watched" on the Library, whichever filters are on. The Liked and Rated filters
+narrow the grid alone; Favorites stays.
 
-**R43. An empty list** shows its header, a short strip saying what it is for, and its add button. When every watchlist
-film is ranked, the grid's place says that films added to the watchlist land there.
+**R43. An empty list** shows its header, with the picker's field, and a short strip saying what it is for. When every
+watchlist film is ranked, the grid's place says that films added to the watchlist land there.
 
 **R44. An empty page** (no film on the watchlist, or none watched with no filter on) shows one message in place of
-both sections, with "Add a film", which opens the picker, beside the links it has now: Explore films on both, and Log
-a film on the Library.
+both sections, with the picker's field, adding to Next Up on the Watchlist and Favorites on the Library, beside the
+links it has now: Explore films on both, and Log a film on the Library.
 
 - It appears once neither of the page's reads is under way and the last of each succeeded with nothing in it, and
   stays until one finds a film or fails. So ranking the only film doesn't show it, and a failed read brings back the
@@ -399,7 +405,8 @@ a film on the Library.
 - When filters match nothing, the Library's grid says "No films match" and offers Clear filters, as now, and Favorites
   stays.
 - When the message and the sections replace each other, focus that was in the part that goes, or in Arrange, moves to
-  the page's `h1`; this decides over R34 and R35. Nothing is dismissed, so nothing is stored.
+  the page's `h1`; this decides over R34 and R35. Focus in the message's field moves to the list header's field
+  instead (R40). Nothing is dismissed, so nothing is stored.
 
 **R45. History is its own page,** at `/history`, for signed-in visitors as the Library is (`ProtectedRoute`).
 `/library/history` shows Not Found, as any other `/library/…` address does. The bar and the phone's menu read Explore,
@@ -448,8 +455,8 @@ by touch in Arrange at 390px; finds the saved order after a reload and on Home; 
 finds it back at its number; then, with both films marked watched and still in Next Up, favorites both from the
 Library's picker, which lists them without a search, puts the second first in Favorites' Arrange, and finds Favorites
 in that order and Next Up's unchanged after reloading each page; and scans every page it reaches for accessibility,
-Home included (ADR-039), and Arrange and the picker while open. `phone-width.spec.ts` checks the bar at 1024px with
-the fourth link.
+Home included (ADR-039), and Arrange and the picker's list while open. `phone-width.spec.ts` checks the bar at 1024px
+with the fourth link.
 
 ## 5. Non-Goals
 
@@ -489,7 +496,7 @@ saved:
   it behind another tab's change.
 - After a later read of a list fails, the picker counts a film in that list whenever the film's own state says so,
   though the list's last read left it out, as when another tab took it out after the search: its row says it is in
-  the list, with the list's message and Retry in place of "Add", and Retry shows what is saved.
+  the list and can't be chosen, the list's message and Retry show above the films, and Retry shows what is saved.
 - A record save or an entry write whose answer is lost shows its failure, though it may have been saved. The lists can
   then stay as they were until the next read, and a card's marks until that film's next save in the tab or a reload,
   as now.
@@ -543,7 +550,7 @@ and ranks, and nothing that names its owner.
 ## 7. Design Considerations
 
 - **Tokens and recipes.** The arrows, the number field, the strips and the handles use semantic tokens and existing
-  recipes, never raw values. "Arrange" and "Add a film" use button variants already there.
+  recipes, never raw values. "Arrange" uses a button variant already there, and the picker's field the input recipe.
 - **Names.** The number field is named for its film and list ("Place of {title} in Next Up"), each remove button for
   its film, and the handle is hidden from assistive technology, since the number does its work. Targets are at least
   24 by 24px, and on touch no smaller than the card menu's 32px.
@@ -676,12 +683,13 @@ superseding ADR-048 and ADR-050 in part.
     films also in Next Up, and leaving Next Up as it was, and one in Next Up's naming `next_up`; Arrange not offered
     with one film, and, once open, staying with one, closing with none, and focus after closing with two, one and
     none; and a drag ending on Escape and cancelling when the list changes. (R31 to R36)
-12. **The picker.** Tests show both pages' own films and search results with their marks, and each of R39's actions
-    for a film not on the watchlist, in the pool, in Next Up, not a favorite and a favorite; the note on an unwatched
-    film; the film's number after an add, and the add offered again when the list lacks it; the row kept until the
-    text changes; the picker staying open as the empty page fills, and focus on closing; read failures with Retry; and
-    its reads carrying a pagination context of its own, or the suggestions read's with the account's state and nothing
-    of it in the cache. (R39 to R41)
+12. **The picker.** Tests show both pages' own films and search results with their marks; choosing a film not on the
+    watchlist, one in the pool and one not a favorite, and a film already in the list not chosen; the note on an
+    unwatched film; after an add the field cleared, its list closed and focus kept, its toast, and the row scrolled to
+    the film once read, but not after a failed add or once the film has left; the field's 16px text where the pointer
+    can't hover; nothing read until the field is used; focus moving to the header's field as the empty page fills; read
+    failures with Retry; and its reads carrying a pagination context of its own, or the suggestions read's with the
+    account's state and nothing of it in the cache. (R39 to R41)
 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the message
     neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the
     sections swap, on the heading after the last film on the watchlist is removed, and after logging from an empty
@@ -701,10 +709,11 @@ superseding ADR-048 and ADR-050 in part.
     recorded. (R37)
     _Replaced by 19, which adds Firefox (amendment of 2026-12-01)._
 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
-    puts any of them at any number by typing and by dragging; adds a film just heard of from the picker and numbers it
-    1 without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History;
-    sees the same order on Home; and, with both lists holding films and both pages long enough to scroll, so that
-    their content is equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
+    puts any of them at any number by typing and by dragging; adds a film just heard of from the picker, finds the row
+    scrolled to it and numbers it 1 there; likes a ranked film, un-likes it, and finds it back at its number with no
+    row in History; sees the same order on Home; and, with both lists holding films and both pages long enough to
+    scroll, so that their content is equally wide, finds the two pages' headers, rows and grids at the same places.
+    (R26 to R47)
 
 ### Implemented, replacing criterion 8
 
@@ -797,3 +806,12 @@ None.
   with no sign of where the film landed in the row. The picker still stays open after an add, as screens that add
   several items from a search do, and closing it now scrolls the row to the last film it added (Owner). _ADR:_ `none`,
   tactical.
+- **2026-12-07, the picker as a search field, and the arrows (R28, R30, R34, R35, R39, R40, R42 to R44, R51, §§ 6 and
+  7):** at the Owner's re-check the picker, a dropdown on desktop and a full-screen panel on a phone that stayed open
+  after each add, still felt wrong: it left the visitor in a panel after adding one film. As Letterboxd's list editor
+  does, a search field now sits ready in the list's header; choosing a film adds it, clears the field, closes its list
+  and keeps focus there for the next, the add's toast confirms it, and the row scrolls to the film. Each film is one
+  choice, so the Watchlist's field adds to Next Up and no longer to the watchlist alone, and a film's number is
+  changed on its card. The field's text is 16px on touch screens, since the picker's 14px field zoomed an iPhone's
+  page. The row's arrows fade in and out (Owner). _ADR:_ ADR-056's picker and header passages, still Proposed,
+  rewritten.

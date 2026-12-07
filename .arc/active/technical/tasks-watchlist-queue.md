@@ -1379,6 +1379,43 @@ iPhone.
         - Checks: both tests and `card-layout`'s 138px test in Chromium (run `b3949599`), both in WebKit (run
           `a3600776`); type-check; ESLint and Prettier clean
 
+- [ ] **6.11 The row's arrows fade — R28**
+
+    **Goal:** on the re-check (12-04) the Owner found the row's arrows abrupt as they appear and go, and asked for a
+    fade; approved with 6.12 (12-07 7:41 am CT, "yes, yes - agreed"), R28 amended.
+
+    - [x] **6.11.a Write the test - should FAIL:** at desktop size the hidden arrow stays in place at opacity 0, takes
+      neither focus nor a pointer, and fades in once the row scrolls; with reduced motion there is no fade
+        - Failed first in Chromium: the hidden arrow wasn't in the page (run `47697eb4`)
+    - [ ] **6.11.b Keep both arrows mounted and fade them, then run the tests - should now PASS**
+
+- [ ] **6.12 The picker is a search field that sits ready — R30, R34, R35, R39, R40, R42 to R44, R51**
+
+    **Goal:** the Owner's re-check (12-04) passed every step, but the picker still felt wrong: a panel that stays open
+    after each add, which suits adding several films and not one. Letterboxd's list editor keeps a search field ready:
+    choosing a film adds it, clears the field and keeps focus there for the next, with a toast. The picker's 14px search
+    field also zoomed the iPhone's page (a probe at 390px with touch, run `e6010935`: every number field 16px, the
+    search field 14px on both pages). The Owner approved the field (12-07 7:41 am CT); R39, R40 and the pages'
+    requirements amended.
+
+    - [ ] **6.12.a Write the tests - should FAIL**
+        - The field in each list's header, named for its list, with a line of its own on a phone; nothing read until
+          it is used; 16px text where the pointer can't hover (R39, R42)
+        - The own films on a click, a tap or Down in the empty field; search's films from two characters with their
+          marks; one choice per film, adding to Next Up or Favorites; a film already in the list marked with its number
+          and not chosen; the Library's line on unwatched films (R39)
+        - After a choice the field cleared, its list closed and focus kept, the add's toast, and the row scrolled to the
+          film once the list is read; after several, to the last; none after a failed add or once the film has left
+          (R40)
+        - Escape closes the list and a second clears the text; leaving the field closes the list (R39)
+        - The empty strip with no button; the empty page's field adding, and focus moving to the header's field as the
+          page fills (R43, R44); focus to the field when a list's last card leaves or Arrange closes without its button
+          (R34, R35)
+        - A failed read: the message and Retry in the list (R30, R39, § 6)
+        - R51's journey through the field; Chromium and Firefox at desktop size, WebKit at 390px by tap
+    - [ ] **6.12.b Build the field, then run the tests - should now PASS**
+        - R38 measured again on the result (criterion 15)
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when
@@ -1478,12 +1515,13 @@ measurement or by hand.
   Up, and leaving Next Up as it was, and one in Next Up's naming `next_up`; Arrange not offered with one film, and, once
   open, staying with one, closing with none, and focus after closing with two, one and none; and a drag ending on Escape
   and cancelling when the list changes. (R31 to R36)
-- [ ] 12. **The picker.** Tests show both pages' own films and search results with their marks, and each of R39's
-  actions for a film not on the watchlist, in the pool, in Next Up, not a favorite and a favorite; the note on an
-  unwatched film; the film's number after an add, and the add offered again when the list lacks it; the row kept until
-  the text changes; the picker staying open as the empty page fills, and focus on closing; read failures with Retry; and
-  its reads carrying a pagination context of its own, or the suggestions read's with the account's state and nothing of
-  it in the cache. (R39 to R41)
+- [ ] 12. **The picker.** Tests show both pages' own films and search results with their marks; choosing a film not
+  on the watchlist, one in the pool and one not a favorite, and a film already in the list not chosen; the note on an
+  unwatched film; after an add the field cleared, its list closed and focus kept, its toast, and the row scrolled to the
+  film once read, but not after a failed add or once the film has left; the field's 16px text where the pointer can't
+  hover; nothing read until the field is used; focus moving to the header's field as the empty page fills; read
+  failures with Retry; and its reads carrying a pagination context of its own, or the suggestions read's with the
+  account's state and nothing of it in the cache. (R39 to R41)
 - [ ] 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the
   message neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the
   sections swap, on the heading after the last film on the watchlist is removed, and after logging from an empty Library
@@ -1503,10 +1541,10 @@ measurement or by hand.
   (R37)
   _Replaced by 19, which adds Firefox (amendment of 2026-12-01)._
 - [ ] 17. **The pages by hand.** On the local stack, signed in, at 1280px and 390px: a visitor with ten films in Next Up
-  puts any of them at any number by typing and by dragging; adds a film just heard of from the picker and numbers it 1
-  without leaving it; likes a ranked film, un-likes it, and finds it back at its number with no row in History; sees the
-  same order on Home; and, with both lists holding films and both pages long enough to scroll, so that their content is
-  equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
+  puts any of them at any number by typing and by dragging; adds a film just heard of from the picker, finds the row
+  scrolled to it and numbers it 1 there; likes a ranked film, un-likes it, and finds it back at its number with no row
+  in History; sees the same order on Home; and, with both lists holding films and both pages long enough to scroll, so
+  that their content is equally wide, finds the two pages' headers, rows and grids at the same places. (R26 to R47)
 
 ### Implemented, replacing criterion 8
 

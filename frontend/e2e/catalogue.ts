@@ -86,11 +86,22 @@ export function catalogueResponse(url: URL): object | undefined {
     if (home) return home;
     if (url.pathname === "/api/movies/search") return moviePage(1, 39, null);
     if (url.pathname === "/api/movies/suggestions") {
-        return Array.from({ length: 8 }, (_, index) => ({
+        const directors = [
+            ["Lana Wachowski", "Lilly Wachowski"],
+            ["Ridley Scott"],
+            [],
+            ["Agnès Varda", "Jacques Demy", "Chris Marker"],
+            ["Kathryn Bigelow"],
+            ["Barry Jenkins"],
+            ["Mira Nair"],
+            ["Ang Lee"],
+        ];
+        return directors.map((names, index) => ({
             tmdb_id: index + 1,
             title: movie(index + 1).title,
             year: 1981,
             poster_path: `/poster-${index + 1}.jpg`,
+            directors: names,
         })) satisfies components["schemas"]["MovieSuggestionSchema"][];
     }
     if (url.pathname === "/api/movies/browse") {

@@ -197,6 +197,15 @@ def test_selected_entry_carries_its_mirroring(debug: bool, candidate: int | None
             ],
             ["Director One", "Director Two"],
         ),
+        pytest.param(
+            [
+                {"id": 5, "name": "  Sam Lee  ", "job": "Director"},
+                {"id": 2, "name": "Sam Lee", "job": "Director"},
+                {"id": 5, "name": "Samuel Lee", "job": "Director"},
+            ],
+            ["Sam Lee", "Sam Lee"],
+            id="co-director-names",
+        ),
     ],
 )
 def test_featured_projects_directors_from_appended_credits(

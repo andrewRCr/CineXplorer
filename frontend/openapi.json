@@ -5850,13 +5850,21 @@
           "poster_path": {
             "title": "Poster Path",
             "type": "string"
+          },
+          "directors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Directors",
+            "type": "array"
           }
         },
         "required": [
           "tmdb_id",
           "title",
           "year",
-          "poster_path"
+          "poster_path",
+          "directors"
         ],
         "title": "MovieSuggestionSchema",
         "type": "object"

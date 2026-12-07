@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from typing import cast
 
 from django.core.cache import cache
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
+from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.services.validators import validate_tmdb_paginated_response
-from apps.core.tmdb_models.tmdb_responses import TMDBPaginatedMovieResponse
+from apps.core.tmdb_models.tmdb_responses import TMDBCreditsResponse, TMDBPaginatedMovieResponse
 
 from ..schemas import MovieSuggestionSchema
 from .base_service import BaseTMDBService
@@ -19,14 +22,31 @@ from .data_quality.filters import (
     get_blacklisted_ids,
 )
 from .pipelines.paginated import deduplicate_movies
+from .tmdb_api_boundary.response_factories import extract_directors
 
 MAX_SUGGESTIONS = 8
 SUGGESTION_CACHE_PREFIX = "movie-suggestions:"
 SUGGESTION_CACHE_TTL = 60 * 60
+DIRECTORS_CACHE_TTL = 7 * 24 * 60 * 60
+
+
+class _SuggestionRow(BaseModel):
+    """the four fields stored in the title suggestion cache"""
+
+    tmdb_id: int
+    title: str
+    year: int
+    poster_path: str
 
 
 class MovieSuggestionService(BaseTMDBService):
     """Use search's quality filters to suggest films for a partial title."""
+
+    def __init__(
+        self, tmdb_client: TMDBApiClient | None = None, *, director_lookup_budget: float = 1.0
+    ) -> None:
+        super().__init__(tmdb_client)
+        self._director_lookup_budget = director_lookup_budget
 
     def suggest_movies(self, query: str) -> list[MovieSuggestionSchema]:
         """Return up to eight distinct films in TMDB's search order."""
@@ -39,7 +59,9 @@ class MovieSuggestionService(BaseTMDBService):
         cached = self._read_cache(cache_key)
         if cached is not None:
             blacklisted_ids = get_blacklisted_ids()
-            return [movie for movie in cached if movie.tmdb_id not in blacklisted_ids]
+            return self._attach_directors(
+                [movie for movie in cached if movie.tmdb_id not in blacklisted_ids]
+            )
 
         suggestions = self._search_suggestions(normalized_query)
         data = [movie.model_dump() for movie in suggestions]
@@ -53,9 +75,9 @@ class MovieSuggestionService(BaseTMDBService):
                 error_type,
                 extra={"error_type": error_type},
             )
-        return suggestions
+        return self._attach_directors(suggestions)
 
-    def _read_cache(self, key: str) -> list[MovieSuggestionSchema] | None:
+    def _read_cache(self, key: str) -> list[_SuggestionRow] | None:
         """Read validated plain data, treating stale entries as cache misses."""
         try:
             cached: object = cache.get(key)
@@ -75,11 +97,11 @@ class MovieSuggestionService(BaseTMDBService):
         if not all(isinstance(row, dict) for row in rows):
             return None
         try:
-            return [MovieSuggestionSchema.model_validate(row, strict=True) for row in rows]
+            return [_SuggestionRow.model_validate(row, strict=True) for row in rows]
         except ValidationError:
             return None
 
-    def _search_suggestions(self, normalized_query: str) -> list[MovieSuggestionSchema]:
+    def _search_suggestions(self, normalized_query: str) -> list[_SuggestionRow]:
         """Fetch and filter the first TMDB search page."""
         response = self._tmdb_client.search_movies(
             query=normalized_query, page=1, include_adult=False, language="en-US"
@@ -89,13 +111,13 @@ class MovieSuggestionService(BaseTMDBService):
         filtered = apply_data_quality_filters(visual_movies, min_vote_count=None)
         unique = deduplicate_movies(filtered, set())
 
-        suggestions: list[MovieSuggestionSchema] = []
+        suggestions: list[_SuggestionRow] = []
         for movie in unique[:MAX_SUGGESTIONS]:
             # The shared completeness and year filters require both fields.
             if movie.poster_path is None or movie.release_date is None:
                 continue
             suggestions.append(
-                MovieSuggestionSchema(
+                _SuggestionRow(
                     tmdb_id=movie.tmdb_id,
                     title=movie.title,
                     year=movie.release_date.year,
@@ -103,3 +125,82 @@ class MovieSuggestionService(BaseTMDBService):
                 )
             )
         return suggestions
+
+    def _attach_directors(self, rows: list[_SuggestionRow]) -> list[MovieSuggestionSchema]:
+        if not rows:
+            return []
+
+        keys = {row.tmdb_id: f"movie-directors:{row.tmdb_id}" for row in rows}
+        try:
+            cached: Mapping[str, object] = cache.get_many(keys.values())
+        except Exception as exc:  # noqa: BLE001
+            # cache failures are misses and their diagnostic text can contain private data
+            self.logger.error(  # noqa: TRY400
+                "Movie directors cache read failed | error_type=%s", type(exc).__name__
+            )
+            cached = {}
+
+        directors: dict[int, list[str]] = {}
+        for movie_id, key in keys.items():
+            value = cached.get(key)
+            if isinstance(value, list) and all(
+                isinstance(name, str) for name in cast("list[object]", value)
+            ):
+                directors[movie_id] = cast("list[str]", value)
+
+        missing = keys.keys() - directors.keys()
+        fetched = self._fetch_directors(missing) if missing else {}
+        if fetched:
+            directors.update(fetched)
+            try:
+                cache.set_many(
+                    {keys[movie_id]: names for movie_id, names in fetched.items()},
+                    DIRECTORS_CACHE_TTL,
+                )
+            except Exception as exc:  # noqa: BLE001
+                # cache writes are best effort and their diagnostic text can contain private data
+                self.logger.error(  # noqa: TRY400
+                    "Movie directors cache write failed | error_type=%s", type(exc).__name__
+                )
+
+        return [
+            MovieSuggestionSchema(**row.model_dump(), directors=directors.get(row.tmdb_id, []))
+            for row in rows
+        ]
+
+    def _fetch_directors(self, movie_ids: set[int]) -> dict[int, list[str]]:
+        executor = ThreadPoolExecutor(max_workers=min(len(movie_ids), MAX_SUGGESTIONS))
+        futures: dict[Future[list[str] | None], int] = {}
+        try:
+            for movie_id in movie_ids:
+                futures[executor.submit(self._lookup_directors, movie_id)] = movie_id
+            done, _ = wait(futures, timeout=self._director_lookup_budget)
+        except RuntimeError:
+            # a worker may fail to start when the process reaches its thread limit
+            done = {future for future in futures if future.done()}
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
+
+        fetched = {
+            futures[future]: names
+            for future in done
+            if future.exception() is None and (names := future.result()) is not None
+        }
+        failed_ids = sorted(movie_ids - fetched.keys())
+        if failed_ids:
+            self.logger.warning(
+                "Movie director lookups failed | count=%d tmdb_ids=%s", len(failed_ids), failed_ids
+            )
+        return fetched
+
+    def _lookup_directors(self, movie_id: int) -> list[str] | None:
+        response = self._tmdb_client.get(f"movie/{movie_id}/credits")
+        if not response.is_success():
+            return None
+        data = response.get_json_data()
+        if data is None or "crew" not in data:
+            return None
+        try:
+            return extract_directors(TMDBCreditsResponse.model_validate(data))
+        except ValidationError:
+            return None

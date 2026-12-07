@@ -23,6 +23,7 @@ from ninja_jwt.tokens import AccessToken
 from apps.core.services.api_response import ApiResponse
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.tests.test_helpers import closed_local_port, create_user, get_csrf_token
+from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_paginated_tmdb_response, create_tmdb_movie
 from apps.user_movie_data.tests.test_helpers import create_movie
 from apps.users.models import User
@@ -54,12 +55,18 @@ def tmdb_searches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     payload = create_paginated_tmdb_response([movie], page=1, total_pages=1).model_dump(
         mode="json"
     )
+    stub = TMDBStub()
+    stub.credits[movie.id] = ApiResponse(status_code=200, data={"cast": [], "crew": []})
 
     def search(_client: TMDBApiClient, query: str, page: int = 1, **params: object) -> ApiResponse:
         queries.append(query)
         return ApiResponse(status_code=200, data=payload)
 
+    def credits(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
+        return stub.get(endpoint)
+
     monkeypatch.setattr(TMDBApiClient, "search_movies", search)
+    monkeypatch.setattr(TMDBApiClient, "get", credits)
     return queries
 
 

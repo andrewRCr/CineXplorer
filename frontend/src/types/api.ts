@@ -1660,6 +1660,8 @@ export interface components {
             year: number;
             /** Poster Path */
             poster_path: string;
+            /** Directors */
+            directors: string[];
         };
         /** CastMemberSchema */
         CastMemberSchema: {

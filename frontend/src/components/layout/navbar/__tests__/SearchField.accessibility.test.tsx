@@ -72,8 +72,11 @@ it("shows films in answer order followed by the trimmed search text", async () =
   }
 });
 
-it("names film options by title and year and links only the highlighted option", async () => {
-  const held = holdSuggestions("al", HttpResponse.json([aliens, alien]));
+it("names film options with directors when present and links only the highlighted option", async () => {
+  const held = holdSuggestions(
+    "al",
+    HttpResponse.json([aliens, { ...alien, directors: ["Ridley Scott"] }]),
+  );
   const user = userEvent.setup();
   renderField();
   const input = searchField();
@@ -81,14 +84,16 @@ it("names film options by title and year and links only the highlighted option",
   held.release();
   const list = await expectOpen("Aliens (1986)");
   const first = within(list).getByRole("option", { name: /^Aliens 1986$/ });
-  const second = within(list).getByRole("option", { name: /^Alien 1979$/ });
+  const second = within(list).getByRole("option", {
+    name: /^Alien \(1979\), Ridley Scott$/,
+  });
   const last = within(list).getByRole("option", { name: /^Search for "al"$/ });
   for (const row of [first, second, last])
     expect(row).toHaveAttribute("aria-selected", "false");
   expectHighlight(list);
   for (const [key, title] of [
     ["ArrowDown", "Aliens 1986"],
-    ["ArrowDown", "Alien 1979"],
+    ["ArrowDown", "Alien (1979), Ridley Scott"],
     ["ArrowUp", "Aliens 1986"],
     ["ArrowUp", 'Search for "al"'],
   ] as const) {

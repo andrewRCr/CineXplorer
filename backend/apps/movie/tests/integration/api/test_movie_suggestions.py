@@ -6,6 +6,7 @@ import hashlib
 import logging
 from collections.abc import Callable, Iterator
 from copy import deepcopy
+from threading import Event
 from typing import cast
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -29,9 +30,12 @@ from apps.core.services.api_response import ApiResponse
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.tests.test_helpers import closed_local_port
 from apps.core.tmdb_models.tmdb_responses import TMDBMovieBase
+from apps.movie import api as movie_api
 from apps.movie.models import BlacklistedMovie
 from apps.movie.schemas import MovieSuggestionSchema
 from apps.movie.services.data_quality.filters import BLACKLIST_CACHE_KEY
+from apps.movie.services.movie_suggestion_service import MovieSuggestionService
+from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import (
     create_paginated_tmdb_response,
     create_tmdb_movie,
@@ -52,12 +56,17 @@ class SearchPages:
     def __init__(self) -> None:
         self.pages: dict[int, ApiResponse] = {}
         self.requests: list[tuple[str, int, dict[str, object]]] = []
+        self.credits = TMDBStub()
 
     def add(self, *movies: TMDBMovieBase, page: int = 1, total_pages: int = 1) -> None:
         payload = create_paginated_tmdb_response(
             list(movies), page=page, total_pages=total_pages
         ).model_dump(mode="json")
         self.pages[page] = ApiResponse(status_code=200, data=payload)
+        for movie in movies:
+            self.credits.credits.setdefault(
+                movie.id, ApiResponse(status_code=200, data={"cast": [], "crew": []})
+            )
 
 
 @pytest.fixture(autouse=True)
@@ -79,12 +88,142 @@ def tmdb(monkeypatch: pytest.MonkeyPatch) -> SearchPages:
         search.requests.append((query, page, params))
         return search.pages[page]
 
+    def respond_to_credits(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
+        return search.credits.get(endpoint)
+
     monkeypatch.setattr(TMDBApiClient, "search_movies", respond)
+    monkeypatch.setattr(TMDBApiClient, "get", respond_to_credits)
     return search
 
 
 def film(tmdb_id: int, title: str = "A film") -> TMDBMovieBase:
     return create_tmdb_movie(tmdb_id, title, "2001-08-02", 7.5, vote_count=50)
+
+
+def credits(*crew: dict[str, object]) -> ApiResponse:
+    return ApiResponse(status_code=200, data={"cast": [], "crew": list(crew)})
+
+
+def test_suggestions_list_credits_directors_in_order_once_per_person(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001, "The Matrix"), film(99002, "Alien"))
+    tmdb.credits.credits[99001] = credits(
+        {"id": 9, "name": "  Lana Wachowski ", "job": "Director"},
+        {"id": 3, "name": "Lilly Wachowski", "job": "Director"},
+        {"id": 9, "name": "Lana Wachowski", "job": "Director"},
+        {"id": 4, "name": "A writer", "job": "Writer"},
+        {"id": 5, "name": "  ", "job": "Director"},
+    )
+    tmdb.credits.credits[99002] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
+
+    response = api_client.get(URL, {"query": "film"})
+
+    assert response.status_code == 200
+    assert [(row["tmdb_id"], row["directors"]) for row in response.json()] == [
+        (99001, ["Lana Wachowski", "Lilly Wachowski"]),
+        (99002, ["Ridley Scott"]),
+    ]
+
+
+def test_credits_cache_reuses_directors_and_empty_lists_across_queries(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    tmdb.add(film(99001), film(99002))
+    tmdb.credits.credits[99001] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
+
+    first = api_client.get(URL, {"query": "film"})
+    tmdb.add(film(99002), film(99001), film(99003))
+    second = api_client.get(URL, {"query": "films"})
+
+    assert first.status_code == second.status_code == 200
+    assert [row["directors"] for row in first.json()] == [["Ridley Scott"], []]
+    assert [row["directors"] for row in second.json()] == [[], ["Ridley Scott"], []]
+    assert sorted(tmdb.credits.requested_ids) == [99001, 99002, 99003]
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        ApiResponse(status_code=429, error_message=UPSTREAM_MESSAGE),
+        ApiResponse(status_code=500, error_message=UPSTREAM_MESSAGE),
+        ApiResponse(
+            status_code=504, error_category="network_error", error_message=UPSTREAM_MESSAGE
+        ),
+        ApiResponse(status_code=200, data={}),
+    ],
+    ids=["rate-limit", "server-error", "timeout", "invalid-body"],
+)
+def test_failed_credits_keep_all_rows_and_retry_only_the_failed_film(
+    api_client: Client, tmdb: SearchPages, caplog: pytest.LogCaptureFixture, failure: ApiResponse
+) -> None:
+    tmdb.add(film(99001), film(99002))
+    tmdb.credits.credits[99001] = failure
+
+    first = api_client.get(URL, {"query": "film"})
+    tmdb.credits.credits[99001] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
+    second = api_client.get(URL, {"query": "film"})
+
+    assert first.status_code == second.status_code == 200
+    assert [(row["tmdb_id"], row["directors"]) for row in first.json()] == [
+        (99001, []),
+        (99002, []),
+    ]
+    assert [row["directors"] for row in second.json()] == [["Ridley Scott"], []]
+    assert sorted(tmdb.credits.requested_ids) == [99001, 99001, 99002]
+    [warning] = [record for record in caplog.records if record.name == "cinexplorer.tmdb"]
+    assert warning.levelno == logging.WARNING
+    assert "99001" in warning.getMessage()
+    assert UPSTREAM_MESSAGE not in warning.getMessage()
+    assert warning.exc_info is None
+
+
+def test_running_credits_do_not_hold_suggestions_past_the_budget(
+    api_client: Client, tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tmdb.add(film(99001), film(99002))
+    tmdb.credits.credits[99002] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
+    started, release, finished = Event(), Event(), Event()
+    monkeypatch.setattr(
+        movie_api, "_movie_suggestion_service", MovieSuggestionService(director_lookup_budget=0.05)
+    )
+
+    def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
+        if endpoint == "movie/99001/credits":
+            started.set()
+            try:
+                release.wait(timeout=2)
+            finally:
+                finished.set()
+        return tmdb.credits.get(endpoint)
+
+    monkeypatch.setattr(TMDBApiClient, "get", respond)
+    try:
+        response = api_client.get(URL, {"query": "film"})
+
+        assert started.is_set()
+        assert not finished.is_set()
+        assert response.status_code == 200
+        assert [row["directors"] for row in response.json()] == [[], ["Ridley Scott"]]
+        assert cache.get("movie-directors:99001") is None
+    finally:
+        release.set()
+        if started.is_set():
+            assert finished.wait(timeout=2)
+
+
+def test_old_suggestion_row_gets_directors_without_searching_again(
+    api_client: Client, tmdb: SearchPages
+) -> None:
+    row = {"tmdb_id": 99001, "title": "Alien", "year": 1979, "poster_path": "/alien.jpg"}
+    cache.set(suggestion_key("alien"), [row])
+    tmdb.credits.credits[99001] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
+
+    response = api_client.get(URL, {"query": "alien"})
+
+    assert response.status_code == 200
+    assert response.json() == [{**row, "directors": ["Ridley Scott"]}]
+    assert tmdb.requests == []
 
 
 def test_signed_out_receives_first_eight_films_in_tmdb_order(
@@ -122,9 +261,11 @@ def test_signed_out_receives_first_eight_films_in_tmdb_order(
             "title": f"Film {tmdb_id}",
             "year": year,
             "poster_path": f"/poster_{tmdb_id}.jpg",
+            "directors": [],
         }
         for tmdb_id, year, _ in catalog[:8]
     ]
+    assert sorted(tmdb.credits.requested_ids) == sorted(tmdb_id for tmdb_id, _, _ in catalog[:8])
     assert all(type(item["tmdb_id"]) is int and type(item["year"]) is int for item in suggestions)
 
 
@@ -464,7 +605,7 @@ def test_cache_reuses_an_empty_list(api_client: Client, tmdb: SearchPages) -> No
         [{"tmdb_id": "99002", "title": "Stale entry", "year": 2001, "poster_path": "/old.jpg"}],
         [
             MovieSuggestionSchema(
-                tmdb_id=99002, title="Stale entry", year=2001, poster_path="/old.jpg"
+                tmdb_id=99002, title="Stale entry", year=2001, poster_path="/old.jpg", directors=[]
             )
         ],
     ],
@@ -480,7 +621,9 @@ def test_cache_replaces_data_that_does_not_fit_the_schema(
     response = api_client.get(URL, {"query": "film"})
 
     assert response.status_code == 200
-    assert cache.get(key) == response.json()
+    assert cache.get(key) == [
+        {"tmdb_id": 99001, "title": "A film", "year": 2001, "poster_path": "/poster_99001.jpg"}
+    ]
     assert [movie["tmdb_id"] for movie in response.json()] == [99001]
     assert len(tmdb.requests) == 1
 
@@ -581,7 +724,8 @@ def test_cache_stores_a_list_of_plain_movie_dictionaries(
     [entry] = cast("list[object]", stored)
     assert type(entry) is dict
     movie = cast("dict[str, object]", entry)
-    assert movie == response.json()[0]
+    assert {**movie, "directors": []} == response.json()[0]
+    assert "directors" not in movie
     assert type(movie["tmdb_id"]) is int
     assert type(movie["year"]) is int
     assert type(movie["title"]) is str

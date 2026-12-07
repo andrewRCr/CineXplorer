@@ -7,6 +7,7 @@ import {
 } from "@/hooks/movie/useMovieSuggestions";
 import type { MoviePickerItem } from "@/types/movie";
 import { MovieSuggestionRow } from "./MovieSuggestionRow";
+import { movieSuggestionName } from "./movieSuggestionName";
 
 export function MoviePicker({
   onSelect,
@@ -119,7 +120,7 @@ export function MoviePicker({
             <Combobox.Item
               key={item.tmdbId}
               item={item}
-              aria-label={`${item.title} ${item.year}`}
+              aria-label={movieSuggestionName(item)}
             >
               <Combobox.ItemText>
                 <MovieSuggestionRow film={item} />

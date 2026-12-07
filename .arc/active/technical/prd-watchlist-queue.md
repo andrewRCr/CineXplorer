@@ -351,12 +351,13 @@ the Owner from the measurement, as the first draws' were.
 **R39. One picker adds any film search offers, from either page:** a "+" button in the list's header, after "Arrange",
 named for its list ("Add a film to Next Up", "Add a film to Favorites", its tooltip the same), opens in place into a
 search field, focused in the same tap so a phone's keyboard comes up, with a magnifier at its start and its films in a
-list that drops under it while it is used, on desktop and on a phone alike. The field grows over 0.2s, with no motion
-where the visitor asks for less. On desktop it opens to 16rem; on a phone it takes the header's line after the
-heading, and "Arrange" hides until it closes. It closes back to the button when focus leaves it with nothing typed, or
-by Escape (below). The empty page's message keeps its field open (R44). The field reads "Search for a film" while
-empty. Where the pointer can't hover its text is 16px, as the number field's is, since a phone's browser zooms the
-page into a smaller field. It reads nothing until it is opened.
+list that drops under it while it is used, on desktop and on a phone alike. The field is laid out at its full width at
+once and revealed from the button outward over 0.2s, so nothing in it moves, and its list drops once it is fully open;
+where the visitor asks for less motion it simply appears. On desktop it opens to 16rem; on a phone it takes the
+header's line after the heading, and "Arrange" hides until it closes. It closes back to the button when focus leaves
+it with nothing typed, or by Escape (below). The empty page's message keeps its field open (R44). The field reads
+"Search for a film" while empty. Where the pointer can't hover its text is 16px, as the number field's is, since a
+phone's browser zooms the page into a smaller field. It reads nothing until it is opened.
 
 - Opening the field, a click or tap in it while empty, or Down in it lists the visitor's own films: the pool's ten
   newest on the Watchlist, and on the Library the ten highest rated watched films not in Favorites. From two
@@ -367,15 +368,17 @@ page into a smaller field. It reads nothing until it is opened.
   at #3") and can't be chosen. When a film listed isn't yet watched, one line above the films says that adding a film
   not yet watched marks it watched, which takes it off the watchlist; its row doesn't repeat it.
 - When the films can't be read, a message and Retry show in their place.
-- Escape closes the list; with the list closed it clears the text, and with no text it closes the field to its
-  button, which takes focus. Leaving the field closes the list.
+- Escape closes the list; with the list closed it clears the text, and with no text it closes the field to its button,
+  which takes focus without showing its tooltip. Leaving the field closes the list.
 
 **R40. After an add** the field clears and stays open, its list closes and focus stays in the field, so the next film
-can be typed at once. The add's toast says so, with its Undo (R19). Once the add is saved and the list has been read
-with the film, the row scrolls to it, as Enter does (R31), and its number is changed on its card there; after several
-adds, to the last one added, and not at all once the film has left the list. A failed add shows the save's error, as
-any save's does, and scrolls nothing. The field belongs to the page: when a first film replaces the empty page's
-message (R44), focus in the message's field moves to the list header's field, open.
+can be typed at once. Where the pointer can't hover, a choice instead closes the field to its button, which takes
+focus without its tooltip, so a phone's keyboard goes away and the toast and the row's scroll show; the next film is a
+tap away. The add's toast says so, with its Undo (R19). Once the add is saved and the list has been read with the
+film, the row scrolls to it, as Enter does (R31), and its number is changed on its card there; after several adds, to
+the last one added, and not at all once the film has left the list. A failed add shows the save's error, as any save's
+does, and scrolls nothing. The field belongs to the page: when a first film replaces the empty page's message (R44),
+focus in the message's field moves to the list header's field, open.
 
 **R41. Where its films come from.** From two characters the picker reads `GET /movies/search`, which already returns
 the visitor's own state (`user_movie_data`), with the log picker's 300 ms pause, under a pagination context of its
@@ -689,16 +692,17 @@ superseding ADR-048 and ADR-050 in part.
     films also in Next Up, and leaving Next Up as it was, and one in Next Up's naming `next_up`; Arrange not offered
     with one film, and, once open, staying with one, closing with none, and focus after closing with two, one and
     none; and a drag ending on Escape and cancelling when the list changes. (R31 to R36)
-12. **The picker.** Tests show the "+" opening the field in place by a click, a tap, Enter and Space, focused, with
-    the visitor's own films, and closing to the button when left empty and by Escape with no text, focus then on the
-    button; "Arrange" hidden while it is open on a phone; both pages' own films and search results with their marks;
-    choosing a film not on the watchlist, one in the pool and one not a favorite, and a film already in the list not
-    chosen; the note on an unwatched film; after an add the field cleared and open, its list closed and focus kept,
-    its toast, and the row scrolled to the film once read, but not after a failed add or once the film has left; the
-    field's 16px text where the pointer can't hover; nothing read until it is opened; focus moving to the header's
-    open field as the empty page fills, and to the button where it went to the field; read failures with Retry; and
-    its reads carrying a pagination context of its own, or the suggestions read's with the account's state and nothing
-    of it in the cache. (R39 to R41)
+12. **The picker.** Tests show the "+" opening the field in place by a click, a tap, Enter and Space, focused,
+    revealed at its full width with its list after, with the visitor's own films, and closing to the button when left
+    empty and by Escape with no text, focus then on the button without its tooltip; "Arrange" hidden while it is open
+    on a phone; both pages' own films and search results with their marks; choosing a film not on the watchlist, one
+    in the pool and one not a favorite, and a film already in the list not chosen; the note on an unwatched film;
+    after an add the field cleared and open, its list closed and focus kept, or on a touch screen closed to its
+    button, its toast, and the row scrolled to the film once read, but not after a failed add or once the film has
+    left; the field's 16px text where the pointer can't hover; nothing read until it is opened; focus moving to the
+    header's open field as the empty page fills, and to the button where it went to the field; read failures with
+    Retry; and its reads carrying a pagination context of its own, or the suggestions read's with the account's state
+    and nothing of it in the cache. (R39 to R41)
 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the message
     neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the
     sections swap, on the heading after the last film on the watchlist is removed, and after logging from an empty
@@ -830,3 +834,8 @@ None.
   the field, focused in the same tap, so typing still starts after one tap; "+" rather than a magnifier, since the
   site's search already uses one, with a magnifier inside the open field (Owner). The row's arrows now fade over
   0.25s, the first 0.15s having read as instant (Owner). _ADR:_ ADR-056's picker and header passages, still Proposed.
+- **2026-12-07, the "+" at the re-check (R39, R40, criterion 12):** the field's contents shifted as it grew, so it is
+  now laid out at full width and revealed, its list dropping once it is open; Escape's return to the button showed its
+  tooltip, which felt stuck, so the return shows none; on a phone the keyboard stayed up after a choice and hid the
+  toast, so on a touch screen a choice closes the field to its button (Owner, "as recommended, agreed"). _ADR:_
+  ADR-056's picker passage, still Proposed.

@@ -1475,6 +1475,21 @@ iPhone.
           Arrange retry case and passed alone; it passed here in the whole suite
         - R38 counted on the result with the 12-02 build in the same run as a reference (criterion 15)
 
+- [ ] **6.14 The "+" reveals its field, returns quietly and closes after a tap's choice — R39, R40**
+
+    **Goal:** at the re-check of the "+" (12-07 12:51 pm CT) every step worked, with three things to change: the
+    field's contents shifted as it grew; Escape's return to the "+" showed its tooltip and felt stuck; on the iPhone the
+    keyboard stayed up after a choice and hid the toast. Approved as recommended (1:01 pm CT, "as recommended,
+    agreed"); R39 and R40 amended.
+
+    - [ ] **6.14.a Write the tests - should FAIL**
+        - The field laid out at full width when it opens, revealed over 0.2s (none under reduced motion), its list
+          opening once the reveal ends (R39)
+        - Escape with no text, and any other return of focus to the "+", shows no tooltip; hover and Tab still do (R39)
+        - On a touch screen a choice closes the field to its "+", focused, the save and reveal as before; desktop keeps
+          the field open and focused (R40)
+    - [ ] **6.14.b Make the three changes, then run the tests - should now PASS**
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when
@@ -1575,14 +1590,15 @@ measurement or by hand.
   open, staying with one, closing with none, and focus after closing with two, one and none; and a drag ending on Escape
   and cancelling when the list changes. (R31 to R36)
 - [ ] 12. **The picker.** Tests show the "+" opening the field in place by a click, a tap, Enter and Space, focused,
-  with the visitor's own films, and closing to the button when left empty and by Escape with no text, focus then on
-  the button; "Arrange" hidden while it is open on a phone; both pages' own films and search results with their marks;
-  choosing a film not on the watchlist, one in the pool and one not a favorite, and a film already in the list not
-  chosen; the note on an unwatched film; after an add the field cleared and open, its list closed and focus kept, its
-  toast, and the row scrolled to the film once read, but not after a failed add or once the film has left; the field's
-  16px text where the pointer can't hover; nothing read until it is opened; focus moving to the header's open field as
-  the empty page fills, and to the button where it went to the field; read failures with Retry; and its reads carrying
-  a pagination context of its own, or the suggestions read's with the account's state and nothing of it in the cache.
+  revealed at its full width with its list after, with the visitor's own films, and closing to the button when left
+  empty and by Escape with no text, focus then on the button without its tooltip; "Arrange" hidden while it is open on
+  a phone; both pages' own films and search results with their marks; choosing a film not on the watchlist, one in the
+  pool and one not a favorite, and a film already in the list not chosen; the note on an unwatched film; after an add
+  the field cleared and open, its list closed and focus kept, or on a touch screen closed to its button, its toast,
+  and the row scrolled to the film once read, but not after a failed add or once the film has left; the field's 16px
+  text where the pointer can't hover; nothing read until it is opened; focus moving to the header's open field as the
+  empty page fills, and to the button where it went to the field; read failures with Retry; and its reads carrying a
+  pagination context of its own, or the suggestions read's with the account's state and nothing of it in the cache.
   (R39 to R41)
 - [ ] 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the
   message neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the

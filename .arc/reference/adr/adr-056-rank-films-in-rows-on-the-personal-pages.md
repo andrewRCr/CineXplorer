@@ -80,13 +80,13 @@ alike; on a phone the open field takes the header's line after the heading. Empt
 (the pool's ten newest on the Watchlist; the ten highest rated watched films not in Favorites on the Library); from
 two characters, search's first ten, with the visitor's own marked. Each film is one choice: on the Watchlist it joins
 Next Up, an ordinary save; on the Library, Favorites, a press. Choosing one clears the field, closes its list and
-keeps it open and focused for the next; it closes to its button once left empty; the add's toast confirms it and the
-row scrolls to the film, whose number is changed on its card. The field reads nothing until it is opened, and its text
-is 16px where the pointer can't hover, so a phone's browser doesn't zoom. It shares nothing with the log dialog's
-`MoviePicker`, which reads `GET /movies/suggestions`
-([ADR-053](adr-053-suggest-films-from-one-cached-limited-endpoint.md)); its search reads `GET /movies/search`, which
-carries the visitor's own marks, under a pagination context of its own. Moving it to suggestions, whose films carry no
-marks, is later work. Where its films come from is tactical.
+keeps it open and focused for the next, or on a touch screen closes it to its button, putting the keyboard away; it
+closes to its button once left empty; the add's toast confirms it and the row scrolls to the film, whose number is
+changed on its card. The field reads nothing until it is opened, and its text is 16px where the pointer can't hover,
+so a phone's browser doesn't zoom. It shares nothing with the log dialog's `MoviePicker`, which reads `GET
+/movies/suggestions` ([ADR-053](adr-053-suggest-films-from-one-cached-limited-endpoint.md)); its search reads `GET
+/movies/search`, which carries the visitor's own marks, under a pagination context of its own. Moving it to
+suggestions, whose films carry no marks, is later work. Where its films come from is tactical.
 
 **Headers and one empty message.** Each page keeps one `h1`, for screen readers only where the bar shows the page
 links (`lg` and up). The list's header is an `h2` with "Arrange" and the picker's button; the grid has a smaller `h2`

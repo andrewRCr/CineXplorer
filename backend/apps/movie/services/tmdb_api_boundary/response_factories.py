@@ -249,6 +249,18 @@ def create_movie_base_from_tmdb(tmdb_data: Mapping[str, object]) -> MovieListIte
         raise
 
 
+def extract_directors(credits: TMDBCreditsResponse) -> list[str]:
+    """return director names in credit order, once per person"""
+    directors: list[str] = []
+    seen: set[int] = set()
+    for person in credits.crew:
+        name = person.name.strip()
+        if person.job == "Director" and name and person.id not in seen:
+            seen.add(person.id)
+            directors.append(name)
+    return directors
+
+
 def create_featured_movie_from_tmdb(
     movie_data: Mapping[str, object],
     focus_point: FilmFocusPoint | None = None,
@@ -260,13 +272,6 @@ def create_featured_movie_from_tmdb(
     movie = TMDBMovieDetail.model_validate(movie_data)
     credits_data = movie_data.get("credits")
     credits = TMDBCreditsResponse.model_validate(credits_data if credits_data is not None else {})
-    directors: list[str] = []
-    seen: set[int] = set()
-    for person in credits.crew:
-        name = person.name.strip()
-        if person.job == "Director" and name and person.id not in seen:
-            seen.add(person.id)
-            directors.append(name)
     return FeaturedMovieSchema.model_validate(
         {
             "tmdb_id": movie.id,
@@ -276,7 +281,7 @@ def create_featured_movie_from_tmdb(
             "tagline": empty_str_to_none(movie.tagline),
             "focus_point": focus_point,
             "mirrored": mirrored,
-            "directors": directors,
+            "directors": extract_directors(credits),
         }
     )
 

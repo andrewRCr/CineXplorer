@@ -8,6 +8,37 @@ import { endpoint, movies, Probe } from "./MoviePicker.helpers";
 
 beforeEach(clearBrowserAuth);
 
+it("names film options with directors when present and fills the field with the title", async () => {
+  const [first, second, third] = movies;
+  server.use(
+    http.get(endpoint, () =>
+      HttpResponse.json([
+        { ...first, directors: ["Lana Wachowski", "Lilly Wachowski"] },
+        { ...second, directors: [] },
+        {
+          ...third,
+          directors: ["Agnès Varda", "Jacques Demy", "Chris Marker"],
+        },
+      ]),
+    ),
+  );
+  const user = userEvent.setup();
+  render(<Probe />);
+  const field = screen.getByRole("combobox", { name: "Film" });
+  await user.type(field, "al");
+  const directed = await screen.findByRole("option", {
+    name: "Alpha (2024), Lana Wachowski, Lilly Wachowski",
+  });
+  expect(screen.getByRole("option", { name: "Alpine 2023" })).toBeVisible();
+  expect(
+    screen.getByRole("option", {
+      name: "Albatross (2017), Agnès Varda, Jacques Demy, et al.",
+    }),
+  ).toBeVisible();
+  await user.click(directed);
+  expect(field).toHaveValue("Alpha");
+});
+
 it.each([
   {
     input: "keyboard",
@@ -16,6 +47,7 @@ it.each([
       title: "Alpine",
       year: "2023",
       posterPath: "/poster-ba.jpg",
+      directors: [],
     },
   },
   {
@@ -25,6 +57,7 @@ it.each([
       title: "Alley",
       year: "2020",
       posterPath: "/poster-mi.jpg",
+      directors: [],
     },
   },
 ])(

@@ -71,4 +71,5 @@ export interface MoviePickerItem {
     title: string;
     year: string | null;
     posterPath: string | null;
+    directors?: string[];
 }

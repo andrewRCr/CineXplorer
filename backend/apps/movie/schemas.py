@@ -219,6 +219,7 @@ class MovieSuggestionSchema(Schema):
     title: str
     year: int
     poster_path: str
+    directors: list[str]
 
 
 class MovieListResponseSchema(Schema):

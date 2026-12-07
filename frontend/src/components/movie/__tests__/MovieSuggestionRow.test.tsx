@@ -49,10 +49,43 @@ it("shows a poster-sized placeholder and the film's text when the poster is miss
   expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
 });
 
+it("shows directors after the year, at most two then et al., and nothing extra without them", () => {
+  const { rerender } = render(
+    <MovieSuggestionRow
+      film={{ ...film, directors: ["Ridley Scott", "James Cameron"] }}
+    />,
+    { system: styleSystem },
+  );
+  expect(screen.getByText("Ridley Scott, James Cameron")).toBeVisible();
+  expect(screen.getByText("Alien")).toHaveTextContent(
+    /^Alien \(1979\) Ridley Scott, James Cameron$/,
+  );
+  rerender(
+    <MovieSuggestionRow
+      film={{
+        ...film,
+        directors: ["Ridley Scott", "James Cameron", "David Fincher"],
+      }}
+    />,
+  );
+  expect(screen.getByText("Ridley Scott, James Cameron, et al.")).toBeVisible();
+  expect(screen.queryByText(/David Fincher/)).not.toBeInTheDocument();
+  rerender(<MovieSuggestionRow film={{ ...film, directors: [] }} />);
+  expect(screen.getByText("Alien")).toHaveTextContent(/^Alien \(1979\)$/);
+  expect(
+    screen.queryByText("Ridley Scott, James Cameron"),
+  ).not.toBeInTheDocument();
+});
+
 it("shows only the title when the film has no year", () => {
-  render(<MovieSuggestionRow film={{ ...film, year: null }} />, {
-    system: styleSystem,
-  });
+  render(
+    <MovieSuggestionRow
+      film={{ ...film, year: null, directors: ["Ridley Scott"] }}
+    />,
+    {
+      system: styleSystem,
+    },
+  );
   expect(screen.getByText("Alien")).toHaveTextContent(/^Alien$/);
   expect(screen.queryByText(/\(/)).not.toBeInTheDocument();
 });

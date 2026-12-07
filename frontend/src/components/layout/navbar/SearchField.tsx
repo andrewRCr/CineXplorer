@@ -18,6 +18,7 @@ import {
 import { FiSearch } from "react-icons/fi";
 import { generatePath, useNavigate } from "react-router";
 import { MovieSuggestionRow } from "@/components/movie/MovieSuggestionRow";
+import { movieSuggestionName } from "@/components/movie/movieSuggestionName";
 import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
 import { announce } from "@/lib/announcer";
@@ -283,7 +284,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
           role="listbox"
           aria-label="Suggestions"
           position="absolute"
-          gridColumn="1 / 2"
+          gridColumn="1 / -1"
           top="100%"
           insetInline="0"
           mt="1"
@@ -304,7 +305,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
               key={film.tmdbId}
               id={optionId(film.tmdbId)}
               role="option"
-              aria-label={`${film.title} ${film.year}`}
+              aria-label={movieSuggestionName(film)}
               aria-selected={highlight === film.tmdbId}
               css={optionStyle}
               onPointerMove={highlightOnMouseMove(film.tmdbId)}

@@ -33,6 +33,7 @@ export const createMockMovieSuggestion = (
     title: "Test Movie",
     year: 2024,
     poster_path: "/test-poster.jpg",
+    directors: [],
     ...overrides,
 });
 

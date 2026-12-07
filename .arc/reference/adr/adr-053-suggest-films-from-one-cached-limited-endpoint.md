@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-28)
+Accepted (2026-11-28); Superseded in part by ADR-057 (the response's four fields, and a pause in typing costing
+one TMDB page at most)
 
 ## Context
 

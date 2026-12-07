@@ -327,7 +327,7 @@ class MovieService(BaseTMDBService):
             API layer is thin - only extracts parameters and delegates to this method.
 
             region parameter intentionally omitted - incompatible with primary_release_date
-            filters per TMDB API research (see research-tmdb-api-date-filtering.md).
+            filters.
         """
         if params is None:
             params = BrowseServiceParams()

@@ -129,14 +129,14 @@ behavior. The refresh token's own 14-day validity and the access token's 5-minut
 The session query renews an expired stored access token through `refreshAccessToken` before reading the profile.
 `useAuth` also calls that shared renewal at its 60-second idle check. Password users remain signed in when renewal
 succeeds. Only a refusal ends a current session: the refresh endpoint answers `400` for a missing, invalid or expired
-token or one whose user no longer exists, and `401` for a revoked one. A refusal clears stored tokens and lands an
-anonymous session. Any other failure (a `5xx`, a `429` or a network error) keeps the stored token: the idle check tries
-again a minute later, and the session read retries (below). When a refresh fails unexpectedly, such as a database error
-while checking or recording revocation, the endpoint answers `503` with a fixed message, sets no cookie and logs only
-the error's type. Issuing the new refresh token and revoking the old one succeed or fail together, so after a failed
-revocation only the old token can renew. Provider sessions have no access token and never request a refresh. No timer
-renews a token ahead of its expiry. Before the first session read lands, a current stored token and sign-in flag give an
-immediate authenticated status; otherwise the status is resolving
+token or one whose user no longer exists, and `401` for a revoked one or one whose account is inactive. A refusal clears
+stored tokens and lands an anonymous session. Any other failure (a `5xx`, a `429` or a network error) keeps the stored
+token: the idle check tries again a minute later, and the session read retries (below). When a refresh fails
+unexpectedly, such as a database error while checking or recording revocation, the endpoint answers `503` with a fixed
+message, sets no cookie and logs only the error's type. Issuing the new refresh token and revoking the old one succeed
+or fail together, so after a failed revocation only the old token can renew. Provider sessions have no access token and
+never request a refresh. No timer renews a token ahead of its expiry. Before the first session read lands, a current
+stored token and sign-in flag give an immediate authenticated status; otherwise the status is resolving
 ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect renews a credential; profile and
 provider-session data are read by the query.
 

@@ -16,9 +16,25 @@ import json
 import pytest
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import Client
+from ninja_jwt.tokens import AccessToken
 
 User = get_user_model()
+
+
+@pytest.mark.django_db
+def test_inactive_account_access_token_is_refused(verified_user: AbstractBaseUser) -> None:
+    """an inactive account's unexpired access token authenticates no one"""
+    authorization = f"Bearer {AccessToken.for_user(verified_user)}"
+    client = Client()
+    assert client.get("/api/profile/", HTTP_AUTHORIZATION=authorization).status_code == 200
+
+    verified_user.is_active = False
+    verified_user.save(update_fields=["is_active"])
+
+    response = client.get("/api/profile/", HTTP_AUTHORIZATION=authorization)
+    assert response.status_code == 401
 
 
 @pytest.mark.django_db

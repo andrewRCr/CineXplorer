@@ -229,6 +229,7 @@ export const movieSuggestionsQuery = (text: string) =>
                 title: film.title,
                 year: String(film.year),
                 posterPath: film.poster_path,
+                directors: film.directors,
             }));
         },
     });

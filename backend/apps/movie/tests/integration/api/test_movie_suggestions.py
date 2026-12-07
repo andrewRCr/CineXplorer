@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from collections.abc import Callable, Iterator
 from copy import deepcopy
 from typing import cast
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 import pytest
 import requests
@@ -26,65 +24,26 @@ from urllib3 import HTTPConnectionPool
 from urllib3.exceptions import ReadTimeoutError
 
 from apps.core.services.api_response import ApiResponse
-from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.tests.test_helpers import closed_local_port
-from apps.core.tmdb_models.tmdb_responses import TMDBMovieBase
 from apps.movie.models import BlacklistedMovie
 from apps.movie.schemas import MovieSuggestionSchema
 from apps.movie.services.data_quality.filters import BLACKLIST_CACHE_KEY
+from apps.movie.tests.integration.api.suggestion_stand_ins import (
+    UPSTREAM_MESSAGE,
+    URL,
+    SearchPages,
+    film,
+    suggestion_key,
+)
 from apps.movie.tests.tmdb_test_builders import (
-    create_paginated_tmdb_response,
     create_tmdb_movie,
 )
 from apps.users.models import User
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("isolated_cache")]
 
-URL = "/api/movies/suggestions"
 TYPED_TEXT = "indistinctive-title-fragment"
-UPSTREAM_MESSAGE = "Private TMDB diagnostics"
 REDIS_READ_MESSAGE = "Private Redis read diagnostics"
-
-
-class SearchPages:
-    """Supply a TMDB response per page and capture the requests made to the client."""
-
-    def __init__(self) -> None:
-        self.pages: dict[int, ApiResponse] = {}
-        self.requests: list[tuple[str, int, dict[str, object]]] = []
-
-    def add(self, *movies: TMDBMovieBase, page: int = 1, total_pages: int = 1) -> None:
-        payload = create_paginated_tmdb_response(
-            list(movies), page=page, total_pages=total_pages
-        ).model_dump(mode="json")
-        self.pages[page] = ApiResponse(status_code=200, data=payload)
-
-
-@pytest.fixture(autouse=True)
-def isolated_cache() -> Iterator[None]:
-    config = deepcopy(settings.CACHES)
-    config["default"]["KEY_PREFIX"] = uuid4().hex
-    with override_settings(CACHES=config):
-        yield
-
-
-@pytest.fixture
-def tmdb(monkeypatch: pytest.MonkeyPatch) -> SearchPages:
-    search = SearchPages()
-    search.add()
-
-    def respond(
-        _client: TMDBApiClient, query: str, page: int = 1, **params: object
-    ) -> ApiResponse:
-        search.requests.append((query, page, params))
-        return search.pages[page]
-
-    monkeypatch.setattr(TMDBApiClient, "search_movies", respond)
-    return search
-
-
-def film(tmdb_id: int, title: str = "A film") -> TMDBMovieBase:
-    return create_tmdb_movie(tmdb_id, title, "2001-08-02", 7.5, vote_count=50)
 
 
 def test_signed_out_receives_first_eight_films_in_tmdb_order(
@@ -122,9 +81,11 @@ def test_signed_out_receives_first_eight_films_in_tmdb_order(
             "title": f"Film {tmdb_id}",
             "year": year,
             "poster_path": f"/poster_{tmdb_id}.jpg",
+            "directors": [],
         }
         for tmdb_id, year, _ in catalog[:8]
     ]
+    assert sorted(tmdb.credits.requested_ids) == sorted(tmdb_id for tmdb_id, _, _ in catalog[:8])
     assert all(type(item["tmdb_id"]) is int and type(item["year"]) is int for item in suggestions)
 
 
@@ -364,10 +325,6 @@ def test_tmdb_failure_log_omits_typed_text(
         assert TYPED_TEXT not in production_formatter.format(record)
 
 
-def suggestion_key(normalized_query: str) -> str:
-    return f"movie-suggestions:{hashlib.sha256(normalized_query.encode()).hexdigest()}"
-
-
 @pytest.fixture
 def redis_client() -> Iterator[Redis]:
     location = str(settings.CACHES["default"]["LOCATION"])
@@ -464,7 +421,7 @@ def test_cache_reuses_an_empty_list(api_client: Client, tmdb: SearchPages) -> No
         [{"tmdb_id": "99002", "title": "Stale entry", "year": 2001, "poster_path": "/old.jpg"}],
         [
             MovieSuggestionSchema(
-                tmdb_id=99002, title="Stale entry", year=2001, poster_path="/old.jpg"
+                tmdb_id=99002, title="Stale entry", year=2001, poster_path="/old.jpg", directors=[]
             )
         ],
     ],
@@ -480,7 +437,9 @@ def test_cache_replaces_data_that_does_not_fit_the_schema(
     response = api_client.get(URL, {"query": "film"})
 
     assert response.status_code == 200
-    assert cache.get(key) == response.json()
+    assert cache.get(key) == [
+        {"tmdb_id": 99001, "title": "A film", "year": 2001, "poster_path": "/poster_99001.jpg"}
+    ]
     assert [movie["tmdb_id"] for movie in response.json()] == [99001]
     assert len(tmdb.requests) == 1
 
@@ -581,7 +540,8 @@ def test_cache_stores_a_list_of_plain_movie_dictionaries(
     [entry] = cast("list[object]", stored)
     assert type(entry) is dict
     movie = cast("dict[str, object]", entry)
-    assert movie == response.json()[0]
+    assert {**movie, "directors": []} == response.json()[0]
+    assert "directors" not in movie
     assert type(movie["tmdb_id"]) is int
     assert type(movie["year"]) is int
     assert type(movie["title"]) is str

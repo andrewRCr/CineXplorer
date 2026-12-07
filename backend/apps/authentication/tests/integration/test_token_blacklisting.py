@@ -1,6 +1,6 @@
 """token blacklisting tests for authentication endpoints.
 
-tests the token rotation and blacklisting implementation from Task 4:
+tests token rotation and blacklisting:
 - token refresh succeeds on first use (rotation generates new tokens)
 - old refresh token is blacklisted after rotation
 - reusing old token returns 401 with "revoked" error message

@@ -8,6 +8,7 @@ to raise coverage from 72% to 90%. These tests focus on:
 - Blacklisted token JWT decode failure (lines 419-420)
 - Unexpected token refresh errors (lines 440-443)
 - Refresh tokens whose user cannot be found
+- Refresh tokens whose account is inactive
 
 Coverage Target: api.py 72.41% → 90%+
 Expected Coverage Gain: ~36 lines (~18% increase)
@@ -284,6 +285,32 @@ def test_refresh_refuses_a_token_whose_account_was_deleted(
     assert response.status_code == HTTPStatus.BAD_REQUEST
     assert response.json() == {"error": "Refresh token user could not be found."}
     assert "refresh_token" not in response.cookies
+
+
+@pytest.mark.django_db
+def test_refresh_refuses_a_token_whose_account_is_inactive(
+    api_client: Client, verified_user: User
+) -> None:
+    token = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    verified_user.is_active = False
+    verified_user.save(update_fields=["is_active"])
+    api_client.cookies["refresh_token"] = str(token)
+    tokens_before = OutstandingToken.objects.count()
+
+    from apps.core.tests.test_helpers import get_csrf_token
+
+    response = api_client.post(
+        "/api/auth/refresh",
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=get_csrf_token(api_client),
+    )
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert response.json() == {"error": "This account is inactive."}
+    assert "refresh_token" not in response.cookies
+    assert OutstandingToken.objects.count() == tokens_before
+    # refused, not revoked: the account renews again if it's set active
+    assert not BlacklistedToken.objects.filter(token__jti=token.payload["jti"]).exists()
 
 
 # ============================================================================

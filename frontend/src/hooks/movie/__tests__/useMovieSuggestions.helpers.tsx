@@ -17,27 +17,48 @@ export const iron = {
   title: "The Iron Giant",
   year: 1999,
   poster_path: "/iron.jpg",
+  directors: ["Brad Bird"],
 };
 export const alien = {
   tmdb_id: 2,
   title: "Alien",
   year: 1979,
   poster_path: "/alien.jpg",
+  directors: ["Ridley Scott"],
 };
 export const ali = {
   tmdb_id: 8489,
   title: "Ali",
   year: 2001,
   poster_path: "/ali.jpg",
+  directors: [],
 };
 export const ironItems = [
-  { tmdbId: 1, title: "The Iron Giant", year: "1999", posterPath: "/iron.jpg" },
+  {
+    tmdbId: 1,
+    title: "The Iron Giant",
+    year: "1999",
+    posterPath: "/iron.jpg",
+    directors: ["Brad Bird"],
+  },
 ];
 export const alienItems = [
-  { tmdbId: 2, title: "Alien", year: "1979", posterPath: "/alien.jpg" },
+  {
+    tmdbId: 2,
+    title: "Alien",
+    year: "1979",
+    posterPath: "/alien.jpg",
+    directors: ["Ridley Scott"],
+  },
 ];
 export const aliItems = [
-  { tmdbId: 8489, title: "Ali", year: "2001", posterPath: "/ali.jpg" },
+  {
+    tmdbId: 8489,
+    title: "Ali",
+    year: "2001",
+    posterPath: "/ali.jpg",
+    directors: [],
+  },
 ];
 
 export function setupSuggestionTests() {

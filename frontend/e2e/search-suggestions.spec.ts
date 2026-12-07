@@ -3,10 +3,20 @@ import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
+import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
 
 type Film = components["schemas"]["MovieSuggestionSchema"];
+
+const filmOptionName = (film: Film) => {
+    if (film.directors.length === 0) return `${film.title} ${film.year}`;
+    const credit =
+        film.directors.length > 2
+            ? [...film.directors.slice(0, 2), "et al."]
+            : film.directors;
+    return [`${film.title} (${film.year})`, ...credit].join(", ");
+};
 
 const titlePart = "movie";
 const nextTitlePart = "star";
@@ -92,14 +102,17 @@ async function bounds(control: Locator) {
 }
 
 async function expectAligned(page: Page) {
-    const [input, popup] = await Promise.all([
+    const [input, button, popup] = await Promise.all([
         bounds(field(page)),
+        bounds(
+            banner(page).getByRole("button", { name: "Search", exact: true }),
+        ),
         bounds(list(page)),
     ]);
     expect(Math.abs(popup.x - input.x), "Left edges align").toBeLessThan(1);
     expect(
-        Math.abs(popup.x + popup.width - input.x - input.width),
-        "Right edges align",
+        Math.abs(popup.x + popup.width - button.x - button.width),
+        "The list reaches the search button's right edge",
     ).toBeLessThan(1);
     expect(popup.y, "List starts below the field").toBeGreaterThanOrEqual(
         input.y + input.height,
@@ -142,6 +155,8 @@ for (const phone of [false, true]) {
         test("opens a suggested film, returns to its results, then searches", async ({
             page,
         }, info) => {
+            const local = target.name === "local";
+            if (local) await servePosters(page);
             await openBrowse(page);
             const input = field(page);
             const openSearch = async () => {
@@ -179,9 +194,7 @@ for (const phone of [false, true]) {
             const film = await firstFilm(await answer);
             const option = firstFilmRow(page);
             await expect(option).toBeVisible();
-            await expect(option).toHaveAccessibleName(
-                `${film.title} ${film.year}`,
-            );
+            await expect(option).toHaveAccessibleName(filmOptionName(film));
             if (!phone) {
                 await expect(input).toBeFocused();
                 expect(
@@ -193,6 +206,8 @@ for (const phone of [false, true]) {
                 ).toEqual([titlePart.length - 1, titlePart.length - 1]);
             }
             await expectAligned(page);
+            if (local)
+                await expectLongCreditInside(list(page), { clipped: phone });
             await scanPage(page, info);
             // Axe's name rule skips listboxes controlled by a combobox.
             await expect(list(page)).toHaveAccessibleName("Suggestions");
@@ -259,9 +274,7 @@ for (const press of ["tap", "click"] as const) {
             await page.keyboard.type(titlePart);
             const film = await firstFilm(await answer);
             const option = firstFilmRow(page);
-            await expect(option).toHaveAccessibleName(
-                `${film.title} ${film.year}`,
-            );
+            await expect(option).toHaveAccessibleName(filmOptionName(film));
             await (press === "tap" ? option.tap() : option.click());
             await expect(page).toHaveURL(
                 `/movie/${film.tmdb_id}?from=search&query=${titlePart}`,
@@ -335,7 +348,7 @@ test("Tab keeps focus on Search when the held suggestions arrive", async ({
         await page.keyboard.press("ArrowDown");
         const option = firstFilmRow(page);
         await expect(option).toBeVisible();
-        await expect(option).toHaveAccessibleName(`${film.title} ${film.year}`);
+        await expect(option).toHaveAccessibleName(filmOptionName(film));
         expect(await expansion.evaluate((read) => read())).toEqual({
             openedEarly: false,
             handled: true,

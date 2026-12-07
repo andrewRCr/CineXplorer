@@ -185,7 +185,7 @@
             }
           }
         },
-        "description": "Refresh JWT access token for hybrid authentication.\n\nHybrid Authentication Architecture:\n- Reads refresh token from HTTP-only cookie (secure, XSS-proof)\n- Returns new access token in response body (frontend stores in localStorage)\n- Does NOT set access token as cookie (frontend manages it)\n- Rotates refresh token in HTTP-only cookie (automatic blacklisting)\n\nThis endpoint supports the hybrid auth pattern where:\n- Short-lived access tokens (5 min) in localStorage for instant auth checks\n- Long-lived refresh tokens (14 days) in HTTP-only cookies for security\n\nArgs:\n    request: HTTP request object\n    response: HTTP response object (for setting new refresh token cookie)\n\nReturns:\n    Status: the status code and response data\n        - 200: New access token in response body, refresh token rotated in cookie\n        - 400: No refresh token found or invalid token format\n        - 401: Token blacklisted (reuse attempt detected)\n\nSecurity:\n    - Token rotation: New refresh token issued on each refresh\n    - Automatic blacklisting: Old tokens blacklisted via BLACKLIST_AFTER_ROTATION\n    - Reuse detection: Blacklisted token attempts logged as security events",
+        "description": "Refresh JWT access token for hybrid authentication.\n\nHybrid Authentication Architecture:\n- Reads refresh token from HTTP-only cookie (secure, XSS-proof)\n- Returns new access token in response body (frontend stores in localStorage)\n- Does NOT set access token as cookie (frontend manages it)\n- Rotates refresh token in HTTP-only cookie (automatic blacklisting)\n\nThis endpoint supports the hybrid auth pattern where:\n- Short-lived access tokens (5 min) in localStorage for instant auth checks\n- Long-lived refresh tokens (14 days) in HTTP-only cookies for security\n\nArgs:\n    request: HTTP request object\n    response: HTTP response object (for setting new refresh token cookie)\n\nReturns:\n    Status: the status code and response data\n        - 200: New access token in response body, refresh token rotated in cookie\n        - 400: No refresh token found or invalid token format\n        - 401: Token blacklisted (reuse attempt detected), or its account is inactive\n\nSecurity:\n    - Token rotation: New refresh token issued on each refresh\n    - Automatic blacklisting: Old tokens blacklisted via BLACKLIST_AFTER_ROTATION\n    - Reuse detection: Blacklisted token attempts logged as security events",
         "tags": [
           "Authentication"
         ]
@@ -5992,13 +5992,21 @@
           "poster_path": {
             "title": "Poster Path",
             "type": "string"
+          },
+          "directors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Directors",
+            "type": "array"
           }
         },
         "required": [
           "tmdb_id",
           "title",
           "year",
-          "poster_path"
+          "poster_path",
+          "directors"
         ],
         "title": "MovieSuggestionSchema",
         "type": "object"

@@ -80,14 +80,19 @@ class JWTSessionAuth(HttpAuthBase):
 
                 # Get user from token payload
                 user_id = validated_token.payload[api_settings.USER_ID_CLAIM]
-                user = User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
+                user = cast(
+                    AbstractUser, User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
+                )
 
-                if user and hasattr(user, "id"):
+                if not user.is_active:
+                    # an inactive account's token stops working before it expires
+                    logger.warning("JWT token for an inactive account | user_id=%s", user_id)
+                elif user and hasattr(user, "id"):
                     username = getattr(cast(object, user), "username", "unknown")
                     logger.debug(f"Successfully authenticated user {username} (via JWT {source})")
-                    return cast(AbstractUser, user)
-
-                logger.warning("JWT token validated but no valid user found")
+                    return user
+                else:
+                    logger.warning("JWT token validated but no valid user found")
             except InvalidToken as e:
                 logger.debug(f"Invalid JWT token from {source}: {e}")
             except TokenError as e:

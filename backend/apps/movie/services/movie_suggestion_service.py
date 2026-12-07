@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 from concurrent.futures import Executor, Future, ThreadPoolExecutor, wait
-from threading import BoundedSemaphore, Event
+from threading import BoundedSemaphore, Event, Lock
 from typing import cast
 
 from django.core.cache import cache
@@ -36,6 +36,22 @@ DIRECTOR_LOOKUP_SLOTS = BoundedSemaphore(MAX_SUGGESTIONS)
 DIRECTOR_LOOKUPS = ThreadPoolExecutor(
     max_workers=MAX_SUGGESTIONS, thread_name_prefix="movie-directors"
 )
+
+
+class _LookupSlot:
+    """an admission slot, given back once: when its lookup ends or its worker fails to start"""
+
+    def __init__(self, slots: BoundedSemaphore) -> None:
+        self._slots = slots
+        self._lock = Lock()
+        self._held = True
+
+    def release(self) -> None:
+        with self._lock:
+            if not self._held:
+                return
+            self._held = False
+        self._slots.release()
 
 
 class _SuggestionRow(BaseModel):
@@ -191,15 +207,19 @@ class MovieSuggestionService(BaseTMDBService):
                 # a film that finds every slot taken goes without directors this time
                 if not self._director_lookup_slots.acquire(blocking=False):
                     continue
-                lookup = self._director_lookups.submit(
-                    self._look_up_unless_stopped, movie_id, stopped
-                )
+                slot = _LookupSlot(self._director_lookup_slots)
+                try:
+                    lookup = self._director_lookups.submit(
+                        self._look_up_unless_stopped, movie_id, stopped, slot
+                    )
+                except RuntimeError:
+                    # a worker may fail to start when the process reaches its thread limit. the
+                    # lookup is queued anyway but skips TMDB once a worker reaches it, so its slot
+                    # goes back now and the next lookup tries to start a worker again
+                    slot.release()
+                    break
                 futures[lookup] = movie_id
             done, _ = wait(futures, timeout=self._director_lookup_budget)
-        except RuntimeError:
-            # a worker may fail to start when the process reaches its thread limit. the lookup is
-            # queued anyway, and gives its slot back once a worker reaches it
-            done = {future for future in futures if future.done()}
         finally:
             stopped.set()
 
@@ -215,14 +235,16 @@ class MovieSuggestionService(BaseTMDBService):
             )
         return fetched
 
-    def _look_up_unless_stopped(self, movie_id: int, stopped: Event) -> list[str] | None:
+    def _look_up_unless_stopped(
+        self, movie_id: int, stopped: Event, slot: _LookupSlot
+    ) -> list[str] | None:
         try:
             # a lookup that starts after its request has stopped waiting never reaches TMDB
             if stopped.is_set():
                 return None
             return self._lookup_directors(movie_id)
         finally:
-            self._director_lookup_slots.release()
+            slot.release()
 
     def _lookup_directors(self, movie_id: int) -> list[str] | None:
         response = self._tmdb_client.get(f"movie/{movie_id}/credits")

@@ -214,6 +214,12 @@ export function useDragOrder({
         if (stride <= 0) return;
 
         const initialScroll = list[offset];
+        // Transforms can extend scrollable overflow during the preview.
+        const maxScroll = horizontal
+            ? list.scrollWidth - list.clientWidth
+            : list.scrollHeight - list.clientHeight;
+        const minDelta = -from * stride;
+        const maxDelta = (itemIds.length - 1 - from) * stride;
         const initialPoint = event[coordinate];
         const { scrollSnapType, scrollBehavior } = list.style;
         const reducedMotion = window.matchMedia(
@@ -229,7 +235,11 @@ export function useDragOrder({
         let restorePreview: (() => void) | undefined;
 
         function displacement(at: PointerEvent) {
-            return at[coordinate] - initialPoint + list[offset] - initialScroll;
+            return clamp(
+                at[coordinate] - initialPoint + list[offset] - initialScroll,
+                minDelta,
+                maxDelta,
+            );
         }
 
         function destination(delta: number) {
@@ -303,8 +313,9 @@ export function useDragOrder({
                 );
                 if (position !== edge) {
                     const before = list[offset];
-                    list[offset] +=
+                    const step =
                         clamp((position - edge) / zone, -1, 1) * EDGE_STEP;
+                    list[offset] = clamp(before + step, 0, maxScroll);
                     if (list[offset] !== before) update();
                 }
             }

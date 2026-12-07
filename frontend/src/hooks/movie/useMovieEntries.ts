@@ -13,13 +13,14 @@ import {
     type EntryInput,
     type EntryWriteResponse,
 } from "@/services/userMovieDataService";
-import { entriesKey, libraryKey, movieEntriesQuery } from "@/lib/queries";
+import { entriesKey, movieEntriesQuery } from "@/lib/queries";
 import {
     createSaveToastId,
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
 import { toaster } from "@/components/core/chakra/toaster";
+import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
     movieWriteOptions,
     type EntryMutationResponse,
@@ -69,7 +70,7 @@ export const entryMutationOptions = (
                         },
                 );
             }
-            void client.invalidateQueries({ queryKey: libraryKey });
+            void invalidateWatchlistAfterWrite(client, "library");
             void client.invalidateQueries({ queryKey: entriesKey });
         },
         onError: (_error, variables) => {

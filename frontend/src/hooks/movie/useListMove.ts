@@ -8,11 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { toaster } from "@/components/core/chakra/toaster";
 import { announce } from "@/lib/announcer";
-import {
-    homeWatchlistQuery,
-    libraryKey,
-    orderedMovieListQuery,
-} from "@/lib/queries";
+import { orderedMovieListQuery } from "@/lib/queries";
 import {
     createSaveToastId,
     getChangeCount,
@@ -24,6 +20,7 @@ import {
 } from "@/services/userMovieDataService";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { isRecord } from "@/utilities/typeGuards";
+import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import { movieWriteOptions, type MoveVariables } from "./movieWriteOptions";
 
 const listFilter = (list: OrderedMovieList) => ({
@@ -60,16 +57,13 @@ function subscribeToMoves(client: QueryClient) {
 
         if (getErrorStatus(error) === 409) {
             // The film's departure can also affect other Library reads.
-            void client.invalidateQueries({ queryKey: libraryKey });
+            void invalidateWatchlistAfterWrite(client, "library");
             return;
         }
         if (hasPendingMove(client, variables.kind)) return;
         void client.invalidateQueries(listFilter(variables.kind));
         if (variables.kind === "next_up")
-            void client.invalidateQueries({
-                queryKey: homeWatchlistQuery().queryKey,
-                exact: true,
-            });
+            void invalidateWatchlistAfterWrite(client);
     });
 }
 

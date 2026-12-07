@@ -243,5 +243,5 @@ export function renderPicker(
       </ChakraProvider>
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup() };
+  return { user: userEvent.setup(), client };
 }

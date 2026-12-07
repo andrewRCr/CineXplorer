@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { libraryQuery, orderedListPickerSearchQuery } from "@/lib/queries";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
@@ -35,13 +35,13 @@ export function useOrderedListPickerItems(
     const search = useQuery({
         ...orderedListPickerSearchQuery(debounced),
         enabled: open && wantsSearch && !isDebouncing,
-        placeholderData: keepPreviousData,
     });
     const read = wantsSearch ? search : ownFilms;
 
     return {
-        items: read.data ?? [],
-        isSearching: wantsSearch && (isDebouncing || search.isFetching),
+        items: isDebouncing ? [] : (read.data ?? []),
+        isSearching:
+            wantsSearch && (isDebouncing || search.fetchStatus !== "idle"),
         error: isDebouncing ? null : read.error,
         retry: read.refetch,
     };

@@ -1,4 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { orderedListPickerSearchQuery } from "@/lib/queries";
+import { act, screen, waitFor } from "@testing-library/react";
 import { expect, it, onTestFinished } from "vitest";
 import { gate } from "@tests/helpers/web-locks";
 import {
@@ -171,6 +173,35 @@ it("opens on typing and shows search progress and the no-match message", async (
   expect(screen.getByText("Searching…")).toBeVisible();
   search.release();
   expect(await screen.findByText('No films match "Ze".')).toBeVisible();
+});
+
+it("keeps searching without offering the previous choices while offline", async () => {
+  const { searchRequests } = pickerServer([
+    film(1, "Alpha Film"),
+    film(2, "Zebra Film"),
+  ]);
+  const { user, client } = renderPicker();
+  await user.click(addButton());
+  const input = field();
+  await user.type(input, "Alpha");
+  expect(await option(/Alpha Film/)).toBeVisible();
+  onTestFinished(() => act(() => onlineManager.setOnline(true)));
+  act(() => onlineManager.setOnline(false));
+  await user.clear(input);
+  await user.type(input, "Zebra");
+  await waitFor(() =>
+    expect(
+      client.getQueryState(orderedListPickerSearchQuery("Zebra").queryKey)
+        ?.fetchStatus,
+    ).toBe("paused"),
+  );
+  expect(searchRequests).toEqual(["Alpha"]);
+  expect(
+    screen.queryByRole("option", { name: /Alpha Film/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("Searching…")).toBeVisible();
+  act(() => onlineManager.setOnline(true));
+  expect(await option(/Zebra Film/)).toBeVisible();
 });
 
 it("closes choices, clears text and returns focus to the button without its tooltip on successive Escapes", async () => {

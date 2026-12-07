@@ -6,6 +6,7 @@ import {
   type RefObject,
 } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
+import type { PickerHandoff } from "@/components/movie/library/OrderedListPicker";
 import { TextLink } from "@/components/common";
 import { FilmPageHeading } from "./FilmPageHeading";
 
@@ -14,6 +15,7 @@ export function FilmPageContent({
   heading,
   showEmpty,
   getAddField,
+  getAddHandoff,
   openAddField,
   empty,
   children,
@@ -22,12 +24,13 @@ export function FilmPageContent({
   heading: RefObject<HTMLHeadingElement | null>;
   showEmpty: boolean;
   getAddField: () => HTMLElement | null;
-  openAddField: () => boolean;
+  getAddHandoff: () => PickerHandoff | undefined;
+  openAddField: (handoff: PickerHandoff) => boolean;
   empty: ReactNode;
   children: ReactNode;
 }) {
   const lastFocused = useRef<EventTarget | null>(null);
-  const restoreFocus = useRef<"field" | "heading" | null>(null);
+  const restoreFocus = useRef<PickerHandoff | "heading" | null>(null);
   const attach = useCallback(
     (part: HTMLDivElement | null) => {
       if (!part) return;
@@ -43,19 +46,21 @@ export function FilmPageContent({
             !previous.isConnected);
         if (ownedFocus)
           restoreFocus.current =
-            showEmpty && previous === getAddField() ? "field" : "heading";
+            (showEmpty && previous === getAddField()
+              ? getAddHandoff()
+              : undefined) ?? "heading";
         lastFocused.current = null;
       };
     },
-    [getAddField, showEmpty],
+    [getAddField, getAddHandoff, showEmpty],
   );
 
   useLayoutEffect(() => {
     const target = restoreFocus.current;
     restoreFocus.current = null;
-    if (target === "field") {
-      if (!openAddField()) heading.current?.focus({ preventScroll: true });
-    } else if (target === "heading") heading.current?.focus();
+    if (target === "heading") heading.current?.focus();
+    else if (target && !openAddField(target))
+      heading.current?.focus({ preventScroll: true });
   }, [openAddField, heading, showEmpty]);
 
   return (

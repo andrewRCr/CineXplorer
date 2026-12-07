@@ -1,4 +1,5 @@
 import { useId, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Box,
   HStack,
@@ -22,7 +23,10 @@ import {
 import { RiPlayListAddLine, RiPlayListFill } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
-import type { MoviePress } from "@/hooks/movie/useUserMovieState";
+import {
+  hasPendingNumberedJoin,
+  type MoviePress,
+} from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { MoviePlaceInput } from "@/components/movie/library/MoviePlaceInput";
 import type { MovieListItem } from "@/types/movie";
@@ -90,9 +94,11 @@ export function MovieCardActions({
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
+  const addPress = useRef<"pressed" | "committed" | null>(null);
   const descriptionId = useId();
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
+  const client = useQueryClient();
   const { open } = useEntryDialog();
   if (auth?.status !== "authenticated") return null;
   // The list read owns card membership and the controls that leave with it.
@@ -228,9 +234,11 @@ export function MovieCardActions({
               title={movie.title}
               listName="Next Up"
               position={null}
-              onPlace={(position) =>
-                save({ user_next_up: true, next_up_position: position })
-              }
+              onPlace={(position) => {
+                if (addPress.current === "pressed")
+                  addPress.current = "committed";
+                save({ user_next_up: true, next_up_position: position });
+              }}
             />
           )}
           <Tooltip content={listAction.name} positioning={{ placement: "top" }}>
@@ -239,7 +247,26 @@ export function MovieCardActions({
               data-list-membership=""
               variant="ghost"
               size="sm"
-              onClick={listAction.onActivate}
+              onPointerDown={() => {
+                if (listControl?.kind === "join-next-up")
+                  addPress.current = "pressed";
+              }}
+              onPointerCancel={() => {
+                addPress.current = null;
+              }}
+              onClick={(event) => {
+                // The save can settle between blur on pointer down and the click.
+                const committed =
+                  event.detail > 0 && addPress.current === "committed";
+                addPress.current = null;
+                if (
+                  committed ||
+                  (listControl?.kind === "join-next-up" &&
+                    hasPendingNumberedJoin(client, movie.tmdb_id))
+                )
+                  return;
+                listAction.onActivate();
+              }}
             >
               <listAction.icon />
             </IconButton>

@@ -179,6 +179,15 @@ it.each([
     fullLists: [],
   },
   {
+    name: "a Favorites reversal names the full list when the film could not rejoin",
+    before: liked,
+    restored: liked,
+    mark: { field: "user_favorite", value: true },
+    title: "Favorites is full, so this film wasn't added back.",
+    description: "",
+    fullLists: ["favorites"],
+  },
+  {
     name: "a reversal names full Favorites even when only Like changed",
     before: watched,
     restored: liked,

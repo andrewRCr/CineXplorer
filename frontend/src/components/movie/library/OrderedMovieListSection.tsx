@@ -16,7 +16,7 @@ const stripCopy = {
   next_up: {
     title: "What do you want to see next?",
     description:
-      "Put films here in the order you want to see them. Type a number on any film below, or search for one above.",
+      "Put films here in the order you want to see them. Add any film below, or search for one above.",
   },
   favorites: {
     title: "Your favorite films, in your own order",

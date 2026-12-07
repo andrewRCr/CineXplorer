@@ -1515,7 +1515,7 @@ iPhone.
           (`fe4cfb51`); every browser spec in Chromium (78, `bc17f30a`); `list-order` in Firefox (13, 2 touch skips,
           `3677d910`) and WebKit (15, `82abe1f3`)
 
-- [ ] **6.15 The code review's fixes — R24, R30, R31, R32, R35, R36, R39, R40, R43, R48, R51**
+- [x] **6.15 The code review's fixes — R24, R30, R31, R32, R35, R36, R39, R40, R43, R48, R51**
 
     **Goal:** the code review's first pass (`archive-completed.md` § 5, chunked over five scopes and an aggregate)
     made 21 findings, 2 critical, 6 major and 13 minor once verified; the Owner approved the set (4:42 pm CT,
@@ -1533,7 +1533,26 @@ iPhone.
         - On a touch screen, a page filled other than by the field's own choice keeps the header's field open and
           focused (F9); a Favorites rejoin blocked by a full list isn't titled "Removed" (F10); the strip's touch-safe
           words (F11); `list-order.spec.ts` runs twice in a row (F12)
-    - [ ] **6.15.b Make the fixes, then run the tests - should now PASS**
+        - Built by headless Codex (31 min, `build-6.15.brief.md`). Failed first: 14 jsdom cases (F1's three writes,
+          F2's click, Enter and Space and its failed save, F3 on both pages, F6, F9 on both pages, F10, F11; run
+          `5eb75235`); F4 and F5 in Chromium (row 2,290 px against 1,624, Arrange 1,037 against 405; `45c29136`);
+          then F2's save failing before the pointer's release and a touch choice filling Watched before Favorites
+          (`d94b3f94`), found by the first fixes. The empty field's add-last and the first touch choice's hand-off
+          to the "+" passed before, as preservation cases
+    - [x] **6.15.b Make the fixes, then run the tests - should now PASS**
+        - As built: Home's first read in flight is cancelled before any write's invalidation reads it again (moves,
+          the 409 path, saves and entry writes), through one helper shared with the ordered list's existing case.
+          The "+"-adjacent button sends nothing while the card's numbered join is pending, or when its own press
+          committed the number. The empty page hands the header's picker its text, open list and the films it
+          added; on a touch screen the hand-off goes to the "+" only when one of those films arrived. Arrange
+          reveals the control that took focus. A drag's preview and edge scroll stop at the extent taken at its
+          start. The picker offers results only for the current text, with no previous results kept, and a paused
+          read shows "Searching…". A blocked Favorites rejoin is titled with the full-list message. The strip
+          reads "Add any film below, or search for one above." The journey always makes its own account; the
+          helper's command-line entry, used by nothing else, is gone
+        - Checks on the tree: the whole frontend suite (4,181, run `18406c5e`), lint (`72adddee`), type-check
+          (`24db2ce1`, and rerun here on m5-air, exit 0), focused files (168, `ae6f942f`); every browser spec in Chromium
+          (83, `a42add05`); `list-order` twice in one stack (36, `d61b00b8`)
     - [x] **6.15.c The text: the policy's reversal passages (F7), the Firefox runs and the spec's inventory (F13), the
       feature plan (F14), the pagination strategy's two fixed sorts (F15), R30, R40 and § 6 (F16, F9, F19)**
         - The spec's amendment in `c1b84c2e`. The policy's two passages say a second press can remove a mark's change

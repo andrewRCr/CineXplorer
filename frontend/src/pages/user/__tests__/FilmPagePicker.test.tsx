@@ -230,6 +230,37 @@ for (const page of pages) {
     ]);
   });
 
+  it(`keeps the next search typed while the first ${page.list} add is saving`, async () => {
+    const save = gate();
+    onTestFinished(save.release);
+    const { controls, patches } = pickerServer([
+      catalogue(),
+      film(4, "Another Film"),
+    ]);
+    controls.beforeSave = () => save.wait;
+    const user = visit(page);
+    const original = within(await emptyActions(page)).getByRole(
+      "combobox",
+      add(page),
+    );
+    await choose(user, original, "New Film", "New Film");
+    await waitFor(() => expect(patches).toHaveLength(1));
+    await user.keyboard("Another");
+    expect(
+      await screen.findByRole("option", { name: /Another Film/ }),
+    ).toBeVisible();
+    save.release();
+
+    const list = within(await header(page));
+    const replacement = list.getByRole("combobox", add(page));
+    expect(replacement).toHaveFocus();
+    expect(replacement).toHaveValue("Another");
+    expect(replacement).toHaveAttribute("aria-expanded", "true");
+    expect(
+      await screen.findByRole("option", { name: /Another Film/ }),
+    ).toBeVisible();
+  });
+
   it(`moves focus from the message's field to the ${page.list} add button after the first touch add`, async () => {
     pickerServer([catalogue()]);
     const user = visit({ ...page, width: 390 }, undefined, true);
@@ -246,6 +277,30 @@ for (const page of pages) {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     expect(list.queryByRole("combobox", add(page))).not.toBeInTheDocument();
   });
+
+  if (page === library) {
+    it("focuses the Favorites add button when the first touch choice fills Watched before Favorites", async () => {
+      const { controls } = pickerServer([catalogue()]);
+      const listRead = gate();
+      onTestFinished(listRead.release);
+      const user = visit({ ...page, width: 390 }, undefined, true);
+      const original = within(await emptyActions(page)).getByRole(
+        "combobox",
+        add(page),
+      );
+      controls.beforeList = () => listRead.wait;
+      await choose(user, original, "New Film", "New Film");
+
+      const list = within(await header(page));
+      const button = list.getByRole("button", add(page));
+      expect(button).toHaveFocus();
+      expect(list.queryByRole("combobox", add(page))).not.toBeInTheDocument();
+      listRead.release();
+      expect(
+        await list.findByRole("article", { name: "New Film" }),
+      ).toBeVisible();
+    });
+  }
 
   it.each(["button", "field"] as const)(
     `returns focus to the %s when the last card leaves ${page.list}`,

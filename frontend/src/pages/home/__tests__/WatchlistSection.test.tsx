@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { beforeEach, afterEach, it, expect, vi } from "vitest";
+import { useState } from "react";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
+import { beforeEach, afterEach, it, expect, onTestFinished, vi } from "vitest";
 import {
   render,
   screen,
@@ -28,6 +29,11 @@ import {
 } from "@/components/core/chakra/toaster";
 import { WatchlistSection } from "@/pages/home/WatchlistSection";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
+import Watchlist from "@/pages/user/Watchlist";
+import { prepareLibrary, renderLibrary } from "@tests/helpers/library";
+import { supplyListGeometry } from "@tests/helpers/list-geometry";
+import { mockViewport } from "@tests/helpers/viewport";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { homeWindowQuery, homeWatchlistQuery } from "@/lib/queries";
 
 const movie = (id: number, { saved = true, nextUp = false } = {}) =>
@@ -217,6 +223,123 @@ it("updates the leading film and removes saved films through real card saves", a
     ).not.toBeInTheDocument(),
   );
 });
+function WatchlistAndHome() {
+  const [showHome, setShowHome] = useState(false);
+  const pending = useIsMutating();
+  return (
+    <>
+      <button onClick={() => setShowHome(true)}>Open Home</button>
+      <output aria-label="Pending film saves">{pending}</output>
+      {showHome ? <ReadWatchlistSection /> : <Watchlist />}
+    </>
+  );
+}
+
+it.each([
+  { write: "a move", newLead: 2 },
+  { write: "a refused move", newLead: 3 },
+  { write: "a numbered join", newLead: 3 },
+])(
+  "shows the new Home lead when its first read overlaps $write",
+  async ({ write, newLead }) => {
+    prepareLibrary();
+    mockViewport(1280, 800, false);
+    supplyListGeometry({ x: 800 });
+    const save = gate();
+    const firstHome = gate();
+    const homeStarted = gate();
+    onTestFinished(() => {
+      save.release();
+      firstHome.release();
+    });
+    const refused = write === "a refused move";
+    const join = write === "a numbered join";
+    const filmId = join ? 3 : 2;
+    const first = movie(1, { nextUp: true });
+    const second = movie(2, { nextUp: true });
+    const pool = movie(3);
+    const ranked = movie(3, { nextUp: true });
+    let films = refused ? [first, ranked, second] : [first, second, pool];
+    let homeReads = 0;
+    const requests: unknown[] = [];
+    const url = `${apiBaseUrl}/user-movie-data`;
+    server.use(
+      http.get(`${url}/movies`, async ({ request }) => {
+        const response = libraryMoviesResponse(request, films);
+        if (
+          new URL(request.url).searchParams.get("sort") === "queue" &&
+          ++homeReads === 1
+        ) {
+          homeStarted.release();
+          await firstHome.wait;
+        }
+        return response;
+      }),
+      http.put(`${url}/${filmId}/place`, async ({ request }) => {
+        requests.push(await request.json());
+        await save.wait;
+        if (refused) {
+          films = [
+            // Another tab removed the moved film and reordered the remaining ones.
+            ranked,
+            first,
+            movie(2, { saved: false }),
+          ];
+          return HttpResponse.json(
+            { detail: "The film has left the list." },
+            { status: 409 },
+          );
+        }
+        films = [second, first, pool];
+        return HttpResponse.json(second.user_movie_data);
+      }),
+      http.patch(`${url}/${filmId}`, async ({ request }) => {
+        requests.push(await request.json());
+        await save.wait;
+        films = [ranked, first, second];
+        return HttpResponse.json(
+          mockMovieSave(ranked.user_movie_data!, pool.user_movie_data),
+        );
+      }),
+    );
+
+    renderLibrary(<WatchlistAndHome />);
+    const list = await screen.findByRole("region", {
+      name: join ? "Rest of your watchlist" : "Next Up",
+    });
+    const field = await within(list).findByRole("textbox", {
+      name: `Place of Film ${filmId} in Next Up`,
+    });
+    const user = userEvent.setup();
+    await user.clear(field);
+    await user.type(field, "1{Enter}");
+    await waitFor(() =>
+      expect(requests).toEqual([
+        join
+          ? expect.objectContaining({ user_next_up: true, next_up_position: 1 })
+          : { list: "next_up", position: 1 },
+      ]),
+    );
+    await user.click(screen.getByRole("button", { name: "Open Home" }));
+    await homeStarted.wait;
+    save.release();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Pending film saves" }),
+      ).toHaveTextContent("0"),
+    );
+    firstHome.release();
+
+    const home = within(
+      await screen.findByRole("region", { name: "Your watchlist" }),
+    );
+    expect(
+      await home.findByRole("heading", { level: 3, name: `Film ${newLead}` }),
+    ).toBeVisible();
+    expect(homeReads).toBe(2);
+  },
+);
+
 it("shows a section failure without the global error toast", async () => {
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>

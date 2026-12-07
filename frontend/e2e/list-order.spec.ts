@@ -209,20 +209,11 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
         "This journey uses local database fixtures",
     );
     test.setTimeout(60000);
-    const suppliedAccount =
-        process.env.E2E_USERNAME !== undefined ||
-        process.env.E2E_PASSWORD !== undefined;
-    if (
-        suppliedAccount &&
-        (!process.env.E2E_USERNAME || !process.env.E2E_PASSWORD)
-    )
-        throw new Error(
-            "Set both E2E_USERNAME and E2E_PASSWORD for a host-created account",
-        );
-    const account = suppliedAccount
-        ? { username: target.username, password: target.password }
-        : { username: `browser-${randomUUID()}`, password: randomUUID() };
-    if (!suppliedAccount) listOrderAccount("create", account);
+    const account = {
+        username: `browser-${randomUUID()}`,
+        password: randomUUID(),
+    };
+    listOrderAccount("create", account);
 
     try {
         await signIn(page, info, account.username, account.password);
@@ -514,7 +505,7 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             await expectOrder(row, initialOrder);
         });
     } finally {
-        if (!suppliedAccount) listOrderAccount("remove", account);
+        listOrderAccount("remove", account);
     }
 });
 
@@ -527,7 +518,14 @@ const longOrder = Array.from({ length: 14 }, (_, index) => ({
 }));
 
 async function mockNextUp(page: Page, count = longOrder.length) {
-    const seed = longOrder.map(({ id, title }, index) =>
+    const films = Array.from(
+        { length: Math.max(count, longOrder.length) },
+        (_, index) => ({
+            id: index + 1,
+            title: `Film ${index + 1}`,
+        }),
+    );
+    const seed = films.map(({ id, title }, index) =>
         createMockMovieListItem({
             tmdb_id: id,
             title,
@@ -720,6 +718,95 @@ async function expectWhollyInList(
             );
         })
         .toBe(true);
+}
+
+test("keeps the Arrange remove button in view when Tab moves its film to the end", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "This check uses a controlled list");
+    const { moves } = await mockNextUp(page, 30);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+    const list = (await openArrange(page)).getByRole("list");
+    const [film] = longOrder;
+    const field = placeField(list, film);
+    await field.fill("30");
+    await field.press("Tab");
+    await expect(
+        placeField(list.getByRole("listitem").last(), film),
+    ).toHaveValue("30");
+    await expect
+        .poll(() => moves)
+        .toEqual([{ id: film.id, body: { list: "next_up", position: 30 } }]);
+    const remove = list.getByRole("button", {
+        name: `Move ${film.title} out of Next Up`,
+    });
+    await expect(remove).toBeFocused();
+    await expectWhollyInList(list, remove, "y");
+});
+
+for (const { name, axis } of [
+    { name: "the row", axis: "x" },
+    { name: "Arrange", axis: "y" },
+] as const) {
+    test(`bounds a drag held at the trailing edge of ${name}`, async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name === "staging",
+            "This check uses a controlled list",
+        );
+        await mockNextUp(page, 14);
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const scope =
+            axis === "x" ? nextUpRegion(page) : await openArrange(page);
+        const list = scope.getByRole("list");
+        const last = list.getByRole("listitem").last();
+        await last.scrollIntoViewIfNeeded();
+        const [port, source] = await Promise.all([bounds(list), bounds(last)]);
+        const horizontal = axis === "x";
+        const x = horizontal
+            ? source.x + source.width / 3
+            : source.x + source.width - 24;
+        const y = source.y + source.height * (horizontal ? 0.23 : 0.5);
+        const maximum = await list.evaluate(
+            (element, horizontal) =>
+                horizontal
+                    ? element.scrollWidth - element.clientWidth
+                    : element.scrollHeight - element.clientHeight,
+            horizontal,
+        );
+        expect(maximum).toBeGreaterThan(0);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        try {
+            await page.mouse.move(
+                horizontal ? port.x + port.width - 2 : x,
+                horizontal ? y : port.y + port.height - 2,
+                { steps: 8 },
+            );
+            await expect(last).toHaveAttribute("data-dragging", "");
+            const end = await list.evaluate(async (element, horizontal) => {
+                for (let frame = 0; frame < 36; frame++)
+                    await new Promise(requestAnimationFrame);
+                return horizontal
+                    ? {
+                          offset: element.scrollLeft,
+                          maximum: element.scrollWidth - element.clientWidth,
+                      }
+                    : {
+                          offset: element.scrollTop,
+                          maximum: element.scrollHeight - element.clientHeight,
+                      };
+            }, horizontal);
+            expect(end.offset).toBeLessThanOrEqual(maximum + 1);
+            expect(end.maximum).toBeLessThanOrEqual(maximum + 1);
+        } finally {
+            await page.keyboard.press("Escape");
+            await page.mouse.up();
+        }
+    });
 }
 
 test.describe("desktop list focus and scrolling", () => {

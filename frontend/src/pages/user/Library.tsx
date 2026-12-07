@@ -44,7 +44,8 @@ export default function Library() {
     watched,
   );
   const returnFocus = () => heading.current;
-  const { getAddField, openAddField, picker, revealFilm } = useFilmPagePicker();
+  const { getAddField, getAddHandoff, openAddField, picker, revealFilm } =
+    useFilmPagePicker(favorites, watched);
   const addFilm = (
     <OrderedListPicker
       list="favorites"
@@ -60,6 +61,7 @@ export default function Library() {
       heading={heading}
       showEmpty={showEmpty}
       getAddField={getAddField}
+      getAddHandoff={getAddHandoff}
       openAddField={openAddField}
       empty={
         <FilmPageEmpty

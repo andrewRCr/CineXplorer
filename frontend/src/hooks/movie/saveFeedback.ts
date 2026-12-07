@@ -49,10 +49,11 @@ const changedFields = (before: UserMovieState, record: UserMovieState) =>
 
 const durationFor = (count: number) => (count > 1 ? 8000 : undefined);
 
+const fullListMessage = (list: OrderedMovieList) =>
+    `${listNames[list]} is full, so this film wasn't added back.`;
+
 const fullListFeedback = (record: UserMovieDataSaveResponse) =>
-    record.full_lists.map(
-        (list) => `${listNames[list]} is full, so this film wasn't added back.`,
-    );
+    record.full_lists.map(fullListMessage);
 
 function saveTitle(
     record: UserMovieState,
@@ -150,9 +151,15 @@ export function reversalFeedback(
     const names = restored.map((field) => labels[field]);
     const last = names.pop();
     const list = names.length ? `${names.join(", ")} and ${last}` : last;
+    const blockedFavorite =
+        sent.user_favorite === true &&
+        record.full_lists.includes("favorites") &&
+        !changed.includes("user_favorite");
     const description = [
         ...(list ? [`Also restored: ${list}.`] : []),
-        ...fullListFeedback(record),
+        ...record.full_lists
+            .filter((list) => !blockedFavorite || list !== "favorites")
+            .map(fullListMessage),
     ].join(" ");
 
     let discard: UserMovieDataPatchSchema = {};
@@ -165,7 +172,9 @@ export function reversalFeedback(
 
     const membership = memberships.find(({ field }) => field in sent);
     return {
-        title: saveTitle(record, sent, membership),
+        title: blockedFavorite
+            ? fullListMessage("favorites")
+            : saveTitle(record, sent, membership),
         description: description || undefined,
         duration: durationFor(changed.length),
         shouldToast:

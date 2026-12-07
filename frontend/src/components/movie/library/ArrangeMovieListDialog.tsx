@@ -43,7 +43,7 @@ const listNames = {
 } satisfies Record<OrderedMovieList, string>;
 
 type ListRead = ReturnType<typeof useOrderedMovieList>;
-type RevealPlace = (field: HTMLInputElement, focus: MoviePlaceReveal) => void;
+type RevealPlace = (field: HTMLElement, focus: MoviePlaceReveal) => void;
 
 interface ArrangeMovieListDialogProps {
   list: OrderedMovieList;
@@ -350,9 +350,14 @@ function ArrangeFilmList({
       });
     });
   }, []);
+  const keepFocusVisible = useCallback(
+    (control: HTMLElement) => reveal(control, "focused"),
+    [reveal],
+  );
   const { measured, isWhole, focusProps } = useMovieListVisibility(
     films,
     listRef,
+    keepFocusVisible,
   );
   const move = useListMove();
   const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);

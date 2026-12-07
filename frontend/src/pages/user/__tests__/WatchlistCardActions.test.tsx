@@ -1,3 +1,4 @@
+import { useIsMutating } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -30,6 +31,11 @@ function holdRead(nextUp: boolean) {
   return { nextUp, started: false, response };
 }
 
+function PendingWrites() {
+  const pending = useIsMutating();
+  return <output aria-label="Pending film saves">{pending}</output>;
+}
+
 function startWatchlist(
   hover = true,
   {
@@ -37,11 +43,13 @@ function startWatchlist(
     pool = [3],
     ranked = [1, 2],
     newPoolFilms = [],
+    beforeJoin,
   }: {
     held?: ReturnType<typeof holdRead>[];
     pool?: number[];
     ranked?: number[];
     newPoolFilms?: number[];
+    beforeJoin?: (body: object) => Promise<Response | undefined>;
   } = {},
 ) {
   const media = vi.mocked(window.matchMedia).getMockImplementation();
@@ -93,6 +101,8 @@ function startWatchlist(
       }
       if (!("user_next_up" in body) || typeof body.user_next_up !== "boolean")
         return HttpResponse.json({ detail: "Invalid save" }, { status: 422 });
+      const refusal = await beforeJoin?.(body);
+      if (refusal) return refusal;
       const record = { ...before, user_next_up: body.user_next_up };
       const updated = { ...film, user_movie_data: record };
       films.splice(index, 1);
@@ -111,6 +121,7 @@ function startWatchlist(
       <Watchlist />
       <button>After Watchlist</button>
       <Toaster />
+      <PendingWrites />
     </>,
   );
   return { user: userEvent.setup(), writes };
@@ -165,6 +176,74 @@ it.each([
   },
 );
 
+it.each([
+  "click",
+  "Enter",
+  "Space",
+  "a numbered save that fails after the click",
+  "a numbered save that fails before the click completes",
+] as const)(
+  "submits one numbered join when Add follows typing with %s",
+  async (activation) => {
+    const save = gate();
+    const fails = activation.startsWith("a numbered save");
+    const holdPointer =
+      activation === "a numbered save that fails before the click completes";
+    onTestFinished(save.release);
+    const { user, writes } = startWatchlist(true, {
+      beforeJoin: async (body) => {
+        if (!("next_up_position" in body)) return;
+        await save.wait;
+        return fails
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : undefined;
+      },
+    });
+    const card = await poolCard(3);
+    await user.hover(card);
+    const field = within(card).getByRole("textbox", { name: placeName });
+    const add = within(card).getByRole("button", { name: addName });
+    await user.type(field, "1");
+    if (activation === "Enter" || activation === "Space") {
+      await user.tab();
+      expect(add).toHaveFocus();
+      await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
+    } else if (holdPointer) {
+      await user.pointer({ keys: "[MouseLeft>]", target: add });
+    } else {
+      await user.click(add);
+    }
+    await waitFor(() => expect(writes).toHaveLength(1));
+    save.release();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Pending film saves" }),
+      ).toHaveTextContent("0"),
+    );
+    if (holdPointer) {
+      await user.pointer({ keys: "[/MouseLeft]", target: add });
+      await waitFor(() =>
+        expect(
+          screen.getByRole("status", { name: "Pending film saves" }),
+        ).toHaveTextContent("0"),
+      );
+    }
+    if (fails) {
+      const row = screen.getByRole("region", { name: "Next Up" });
+      await screen.findByRole("status", { name: "Failed to save changes" });
+      expect(
+        within(row).queryByRole("article", { name: "Film 3" }),
+      ).not.toBeInTheDocument();
+      expect(await poolCard(3)).toBeVisible();
+    } else {
+      await expectJoin(1);
+    }
+    expect(writes).toEqual([
+      { id: 3, body: { user_next_up: true, next_up_position: 1, time_zone } },
+    ]);
+  },
+);
+
 it.each(["pointer", "menu"])(
   "adds a pool film last from its %s action",
   async (device) => {
@@ -172,6 +251,9 @@ it.each(["pointer", "menu"])(
     const card = await poolCard(3);
     if (device === "pointer") {
       await user.hover(card);
+      expect(
+        within(card).getByRole("textbox", { name: placeName }),
+      ).toHaveValue("");
       await user.click(
         await within(card).findByRole("button", { name: addName }),
       );

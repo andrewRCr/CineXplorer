@@ -6,6 +6,15 @@ export function supplyDragGeometry(
 ) {
     const horizontal = axis === "x";
     const scroll = horizontal ? "scrollLeft" : "scrollTop";
+    const clientSize = horizontal ? "clientWidth" : "clientHeight";
+    const scrollSize = horizontal ? "scrollWidth" : "scrollHeight";
+    Object.defineProperties(list, {
+        [clientSize]: { configurable: true, value: viewport },
+        [scrollSize]: {
+            configurable: true,
+            get: () => list.children.length * stride,
+        },
+    });
     let offset = start;
     Object.defineProperty(list, scroll, {
         configurable: true,
@@ -13,7 +22,7 @@ export function supplyDragGeometry(
         set: (value: number) => {
             offset = Math.max(
                 0,
-                Math.min(list.children.length * stride - viewport, value),
+                Math.min(list[scrollSize] - list[clientSize], value),
             );
         },
     });

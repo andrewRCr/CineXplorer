@@ -2,10 +2,12 @@ import {
   Fragment,
   useCallback,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -53,9 +55,13 @@ type RetryChoice = {
 const noSelection: string[] = [];
 const pointerCannotHover = () => window.matchMedia("(hover: none)").matches;
 
+type PickerDraft = { text: string; open: boolean };
+export type PickerHandoff = PickerDraft & { added: ReadonlySet<number> };
+
 export type OrderedListPickerHandle = {
   getFocusTarget: () => HTMLElement | null;
-  openAndFocus: () => void;
+  getHandoff: () => PickerHandoff;
+  openAndFocus: (draft: PickerDraft, chosenFilmArrived: boolean) => void;
 };
 
 type PickerProps = {
@@ -80,6 +86,9 @@ export function OrderedListPicker({
     "button" | "field" | "revealing" | "choices"
   >("button");
   const expanded = display !== "button";
+  const draftRef = useRef<PickerDraft>({ text: "", open: false });
+  const added = useRef(new Set<number>());
+  const [initialDraft, setInitialDraft] = useState<PickerDraft>();
   const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
   const button = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -108,11 +117,13 @@ export function OrderedListPicker({
     ref,
     () => ({
       getFocusTarget,
-      openAndFocus: () => {
-        if (field.current || pointerCannotHover()) {
+      getHandoff: () => ({ ...draftRef.current, added: added.current }),
+      openAndFocus: ({ text, open }, chosenFilmArrived) => {
+        if (field.current || (chosenFilmArrived && pointerCannotHover())) {
           getFocusTarget()?.focus({ preventScroll: true });
         } else {
           focusOnMount.current = true;
+          setInitialDraft({ text, open });
           setDisplay("field");
         }
       },
@@ -154,6 +165,7 @@ export function OrderedListPicker({
   function closeField(restoreFocus: boolean) {
     reveal.current?.cancel();
     reveal.current = null;
+    setInitialDraft(undefined);
     if (restoreFocus) {
       flushSync(() => setDisplay("button"));
       getFocusTarget()?.focus({ preventScroll: true });
@@ -163,7 +175,20 @@ export function OrderedListPicker({
   if (alwaysOpen)
     return (
       <Box w={{ base: "full", md: "80" }}>
-        <PickerField list={list} read={read} onAdd={onAdd} ref={attachField} />
+        <PickerField
+          list={list}
+          read={read}
+          draftRef={draftRef}
+          onAdd={(result) => {
+            onAdd?.(
+              result.then((id) => {
+                if (id !== undefined) added.current.add(id);
+                return id;
+              }),
+            );
+          }}
+          ref={attachField}
+        />
       </Box>
     );
 
@@ -179,6 +204,7 @@ export function OrderedListPicker({
             read={read}
             onAdd={onAdd}
             ref={attachField}
+            initialDraft={initialDraft}
             showChoices={display === "choices" || display === "revealing"}
             revealing={display === "revealing"}
             onClose={closeField}
@@ -211,17 +237,24 @@ function PickerField({
   read,
   ref,
   onAdd,
+  draftRef,
+  initialDraft,
   showChoices = false,
   revealing = false,
   onClose,
 }: PickerProps & {
   ref: Ref<HTMLInputElement>;
+  draftRef?: RefObject<PickerDraft>;
+  initialDraft?: PickerDraft;
   showChoices?: boolean;
   revealing?: boolean;
   onClose?: (restoreFocus: boolean) => void;
 }) {
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(showChoices);
+  const [text, setText] = useState(initialDraft?.text ?? "");
+  const [open, setOpen] = useState(initialDraft?.open ?? showChoices);
+  useLayoutEffect(() => {
+    if (draftRef) draftRef.current = { text, open };
+  }, [draftRef, text, open]);
   const films = useOrderedListPickerItems(list, text, open);
   const showList = open && !revealing;
   const client = useQueryClient();

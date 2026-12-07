@@ -37,7 +37,7 @@ const pages = [
     gridError: "Couldn't load your watchlist.",
     stripTitle: "What do you want to see next?",
     stripText:
-      "Put films here in the order you want to see them. Type a number on any film below, or search for one above.",
+      "Put films here in the order you want to see them. Add any film below, or search for one above.",
     emptyTitle: "Your watchlist is empty",
     emptyText: "Add a film you want to see, or explore films to find one.",
   },
@@ -251,6 +251,29 @@ for (const page of pages) {
     await userEvent.setup().click(retry);
     await screen.findByText(page.emptyTitle);
     expectEmptyPage(page);
+  });
+
+  it(`keeps the ${page.list} search focused on touch when a refresh fills the empty page`, async () => {
+    mockViewport(390, 800, true);
+    let movies: ReturnType<typeof rankedFilm>[] = [];
+    answer(page, (_read, request) => libraryMoviesResponse(request, movies));
+    const { refresh } = visit(page);
+    await screen.findByText(page.emptyTitle);
+    const name = `Add a film to ${page.list}`;
+    const original = screen.getByRole("combobox", { name });
+    const user = userEvent.setup();
+    await user.type(original, "Fi");
+    expect(original).toHaveFocus();
+    expect(original).toHaveAttribute("aria-expanded", "true");
+
+    movies = [rankedFilm(1)];
+    await act(refresh);
+    const list = within(await screen.findByRole("region", { name: page.list }));
+    expect(await list.findByRole("article", { name: "Film 1" })).toBeVisible();
+    const replacement = list.getByRole("combobox", { name });
+    expect(replacement).toHaveFocus();
+    expect(replacement).toHaveValue("Fi");
+    expect(replacement).toHaveAttribute("aria-expanded", "true");
   });
 
   for (const result of ["empty", "film", "error"] as const) {

@@ -55,13 +55,3 @@ with transaction.atomic():
         },
     );
 }
-
-if (import.meta.main) {
-    const action = process.argv[2];
-    const { E2E_USERNAME: username, E2E_PASSWORD: password } = process.env;
-    if ((action !== "create" && action !== "remove") || !username || !password)
-        throw new Error(
-            "Set E2E_USERNAME and E2E_PASSWORD and pass create or remove",
-        );
-    listOrderAccount(action, { username, password });
-}

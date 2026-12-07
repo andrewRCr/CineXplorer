@@ -367,7 +367,8 @@ const apiClient = axios.create({
 
 **General XSS Mitigation**:
 
-1. Content Security Policy (CSP) headers
+1. A Content Security Policy on the app's pages
+   ([ADR-058](../../adr/adr-058-set-a-content-security-policy-on-the-apps-pages.md))
 2. Input sanitization on backend
 3. React automatically escapes JSX
 4. No `dangerouslySetInnerHTML` without sanitization

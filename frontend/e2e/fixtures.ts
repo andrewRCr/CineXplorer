@@ -12,6 +12,32 @@ const cataloguePrefixes = [
 export const test = base.extend({
     page: async ({ page }, use) => {
         const missing: string[] = [];
+        // a page the content security policy blocks anything on fails, wherever the target sets one
+        const blocked: string[] = [];
+        await page.exposeFunction("__reportBlocked", (line: string) =>
+            blocked.push(line),
+        );
+        await page.addInitScript(() => {
+            // an address's query can carry search text, so only its origin and path are kept
+            const where = (blocked: string) => {
+                try {
+                    const url = new URL(blocked);
+                    return `${url.origin}${url.pathname}`;
+                } catch {
+                    return blocked || "inline";
+                }
+            };
+            document.addEventListener("securitypolicyviolation", (event) => {
+                const report = (
+                    window as unknown as {
+                        __reportBlocked: (line: string) => void;
+                    }
+                ).__reportBlocked;
+                report(
+                    `${event.effectiveDirective} blocked ${where(event.blockedURI)} on ${location.pathname}`,
+                );
+            });
+        });
         if (target.name === "local") {
             await page.context().route("**/*", async (route) => {
                 const request = route.request();
@@ -39,6 +65,10 @@ export const test = base.extend({
             });
         }
         await use(page);
+        expect(
+            blocked,
+            `Content Security Policy violations: ${blocked.join(", ")}`,
+        ).toEqual([]);
         expect(
             missing,
             `Missing catalogue fixtures: ${missing.join(", ")}`,

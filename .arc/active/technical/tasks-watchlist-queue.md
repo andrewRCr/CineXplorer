@@ -1394,6 +1394,8 @@ iPhone.
         - Checks: the list and page tests (329, run `0f5f5a9f`); type-check (`512ab208`); ESLint and Prettier clean;
           `list-order`, `library` and `card-layout` in Chromium (15 passed, run `e5b22146`), `list-order` in Firefox
           (11, `7ce05136`) and WebKit (14, `35844000`), 6.9's pointer test at the row's end among them
+        - At the Owner's re-check (12-07, "too fast … slightly widen the fade time"), the fade went to 0.25s, a step
+          past the app's other 0.2s fades; the test passed in Chromium (run `f38470b6`)
 
 - [x] **6.12 The picker is a search field that sits ready — R30, R34, R35, R39, R40, R42 to R44, R51**
 

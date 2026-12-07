@@ -1120,7 +1120,7 @@ test("fades the row's arrows in and out, a hidden one out of reach", async ({
     });
     await expect(next).toHaveCSS("opacity", "1");
     await expect(previous).toHaveCSS("opacity", "0");
-    await expect(previous).toHaveCSS("transition-duration", "0.15s");
+    await expect(previous).toHaveCSS("transition-duration", "0.25s");
     await expect(previous).toHaveCSS("pointer-events", "none");
     expect(
         await previous.evaluate((arrow) => {

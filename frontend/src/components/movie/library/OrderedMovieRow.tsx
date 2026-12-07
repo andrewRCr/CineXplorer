@@ -166,7 +166,7 @@ function rowArrowProps(hidden: boolean) {
     tabIndex: hidden ? -1 : undefined,
     opacity: hidden ? 0 : 1,
     pointerEvents: hidden ? "none" : "auto",
-    transition: "opacity 0.15s ease",
+    transition: "opacity 0.25s ease",
     _motionReduce: { transition: "none" },
   } as const;
 }

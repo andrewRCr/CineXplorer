@@ -42,10 +42,11 @@ Chromium with touch emulation, and in Firefox and WebKit without touch), over 17
 - Every `@dnd-kit` row ran away until scroll snap was off during a drag. Safari itself and real phones weren't tried.
 
 Adding a film had two candidates: the page's own films only, which can't add a film just heard of, and any film search
-offers. Its form was tried by hand (2026-12-02 to 12-04): a picker opened by a button, staying open after each add with
-two actions on a Watchlist film ("Add to Next Up", "Add to watchlist"), left the visitor in a panel after adding one
-film. A search field that sits ready, as Letterboxd's list editor has, clears after each choice and keeps focus for the
-next, which suits one film or several, at the cost of one action for each film.
+offers. Its form was tried by hand (2026-12-02 to 12-04): a picker opened by a button, staying open after each add
+with two actions on a Watchlist film ("Add to Next Up", "Add to watchlist"), left the visitor in a panel after adding
+one film. A search field that sits ready, as Letterboxd's list editor has, clears after each choice and keeps focus
+for the next, which suits one film or several, at the cost of one action for each film. Folded into a "+" button that
+opens it in the same tap, it leaves the header's line to the heading and "Arrange" while closed.
 
 The Library's second view, History, put a line of view links on the Library that the Watchlist lacks, and History
 covers more than the Library: additions to the watchlist, likes and ratings.
@@ -73,24 +74,26 @@ changes under it, and turns scroll snap off while it runs. A drop is a move. The
 the number does the same by keyboard. If dragging fails in WebKit or on an iPhone, `@dnd-kit/core` with `sortable` is
 the fallback.
 
-**One picker adds any film.** A search field sits ready in each list's header, named for its list, its films in a list
-that drops under it while it is used, on desktop and on a phone alike. Empty, it lists the visitor's own films (the
-pool's ten newest on the Watchlist; the ten highest rated watched films not in Favorites on the Library); from two
-characters, search's first ten, with the visitor's own marked. Each film is one choice: on the Watchlist it joins Next
-Up, an ordinary save; on the Library, Favorites, a press. Choosing one clears the field, closes its list and keeps
-focus there for the next; the add's toast confirms it and the row scrolls to the film, whose number is changed on its
-card. The field reads nothing until it is used, and its text is 16px where the pointer can't hover, so a phone's
-browser doesn't zoom. It shares nothing with the log dialog's `MoviePicker`, which reads `GET /movies/suggestions`
+**One picker adds any film.** A "+" button in each list's header, named for its list, opens in place into a search
+field, focused in the same tap, its films in a list that drops under it while it is used, on desktop and on a phone
+alike; on a phone the open field takes the header's line after the heading. Empty, it lists the visitor's own films
+(the pool's ten newest on the Watchlist; the ten highest rated watched films not in Favorites on the Library); from
+two characters, search's first ten, with the visitor's own marked. Each film is one choice: on the Watchlist it joins
+Next Up, an ordinary save; on the Library, Favorites, a press. Choosing one clears the field, closes its list and
+keeps it open and focused for the next; it closes to its button once left empty; the add's toast confirms it and the
+row scrolls to the film, whose number is changed on its card. The field reads nothing until it is opened, and its text
+is 16px where the pointer can't hover, so a phone's browser doesn't zoom. It shares nothing with the log dialog's
+`MoviePicker`, which reads `GET /movies/suggestions`
 ([ADR-053](adr-053-suggest-films-from-one-cached-limited-endpoint.md)); its search reads `GET /movies/search`, which
 carries the visitor's own marks, under a pagination context of its own. Moving it to suggestions, whose films carry no
 marks, is later work. Where its films come from is tactical.
 
 **Headers and one empty message.** Each page keeps one `h1`, for screen readers only where the bar shows the page
-links (`lg` and up). The list's header is an `h2` with "Arrange" and the picker's field; the grid has a smaller `h2`
+links (`lg` and up). The list's header is an `h2` with "Arrange" and the picker's button; the grid has a smaller `h2`
 on its sort line with its count. An empty list shows a short strip saying what it is for. A page with no films shows
-one message in place of both sections, with the picker's field beside its links. Focus goes to the field when a list's
-last card leaves or Arrange closes without its button; when the message and the sections swap, focus goes to the `h1`,
-or from the message's field to the header's. Wording is tactical.
+one message in place of both sections, with the picker's field, open, beside its links. Focus goes to the picker's
+button when a list's last card leaves or Arrange closes without its button; when the message and the sections swap,
+focus goes to the `h1`, or from the message's field to the header's, open. Wording is tactical.
 
 **History on its own page,** at `/history`, protected as the Library is; `/library/history` is Not Found. The bar and
 the phone's menu read Explore, Watchlist, Library, History while signed in. The Library is its films alone, with no

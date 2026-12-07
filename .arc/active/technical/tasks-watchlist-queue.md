@@ -1440,6 +1440,28 @@ iPhone.
           skips, `d0fe9dd0`) and WebKit (13, `f035a968`)
         - R38 measured again on the result (criterion 15)
 
+- [ ] **6.13 The picker's "+" opens into the field — R34, R35, R39, R40, R42, R43**
+
+    **Goal:** at the re-check of the search field (12-07 10:50 am CT) every step passed, but the Owner found the field
+    too wide on both, and its own line under the header on a phone awkward, and suggested a small control that opens
+    into the field. Approved 11:06 am CT ("go, sound good"): a "+" button after "Arrange" that opens in place into the
+    field, focused in the same tap; R39, R40 and the headers amended.
+
+    - [ ] **6.13.a Write the tests - should FAIL**
+        - The "+" in each header, named for its list, with its tooltip; a click, a tap, Enter and Space open the field
+          in place, focused in the same event, with the own films listed; nothing read before (R39)
+        - The open field 16rem on desktop with a magnifier at its start; on a phone on the heading's line, "Arrange"
+          hidden until it closes; the width's transition, none under reduced motion (R39, R42)
+        - Closing to the button when focus leaves it empty, and by Escape with no text, focus on the button; open with
+          text when left (R39)
+        - After a choice the field stays open, cleared and focused (R40); the empty page's field stays open, and focus
+          moves into the header's field, open, as the page fills (R40, R44)
+        - Focus to the button, or the field if open, when a list's last card leaves or Arrange closes without its
+          button (R34, R35)
+        - The journey, the reveals at desktop size and by tap, and the 16px text through the button
+    - [ ] **6.13.b Fold the field into the button, then run the tests - should now PASS**
+        - R38 counted on the result with the 12-02 build in the same run as a reference (criterion 15)
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when
@@ -1539,13 +1561,16 @@ measurement or by hand.
   Up, and leaving Next Up as it was, and one in Next Up's naming `next_up`; Arrange not offered with one film, and, once
   open, staying with one, closing with none, and focus after closing with two, one and none; and a drag ending on Escape
   and cancelling when the list changes. (R31 to R36)
-- [ ] 12. **The picker.** Tests show both pages' own films and search results with their marks; choosing a film not
-  on the watchlist, one in the pool and one not a favorite, and a film already in the list not chosen; the note on an
-  unwatched film; after an add the field cleared, its list closed and focus kept, its toast, and the row scrolled to the
-  film once read, but not after a failed add or once the film has left; the field's 16px text where the pointer can't
-  hover; nothing read until the field is used; focus moving to the header's field as the empty page fills; read
-  failures with Retry; and its reads carrying a pagination context of its own, or the suggestions read's with the
-  account's state and nothing of it in the cache. (R39 to R41)
+- [ ] 12. **The picker.** Tests show the "+" opening the field in place by a click, a tap, Enter and Space, focused,
+  with the visitor's own films, and closing to the button when left empty and by Escape with no text, focus then on
+  the button; "Arrange" hidden while it is open on a phone; both pages' own films and search results with their marks;
+  choosing a film not on the watchlist, one in the pool and one not a favorite, and a film already in the list not
+  chosen; the note on an unwatched film; after an add the field cleared and open, its list closed and focus kept, its
+  toast, and the row scrolled to the film once read, but not after a failed add or once the film has left; the field's
+  16px text where the pointer can't hover; nothing read until it is opened; focus moving to the header's open field as
+  the empty page fills, and to the button where it went to the field; read failures with Retry; and its reads carrying
+  a pagination context of its own, or the suggestions read's with the account's state and nothing of it in the cache.
+  (R39 to R41)
 - [ ] 13. **Pages.** Tests show the headers at each width with one `h1`; the grid's count; each empty view, with the
   message neither flashing when the only film is ranked nor hiding a failed read's Retry; focus when the message and the
   sections swap, on the heading after the last film on the watchlist is removed, and after logging from an empty Library

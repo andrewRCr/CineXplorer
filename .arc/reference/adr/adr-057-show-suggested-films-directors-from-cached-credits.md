@@ -30,13 +30,12 @@ list.
   is kept as an empty list; a failed read keeps nothing. The suggestion cache keeps its four fields for an hour, and
   directors are attached on every answer, so rows cached before still read.
 - **The lookups.** Films whose directors aren't cached are read from TMDB's credits through the suggestions client,
-  which waits three seconds for each connection attempt and each read, in parallel on a pool each server process
-  shares across requests. A lookup takes one of eight slots per process before it is queued and gives it back when it
-  ends, so at most eight lookups that can still reach TMDB are queued or running at once; a film that finds every slot
-  taken goes without directors that time. The answer waits at most one second for its lookups, after the search and
-  the cache reads and before the cache writes. A lookup still running then carries on until TMDB answers or times out,
-  and its result is dropped; one that hasn't started by then never reaches TMDB. A lookup whose worker fails to start
-  stays queued that way, and gives its slot back at once, so the next lookup tries to start a worker again.
+  which waits three seconds for each connection attempt and each read, each on a thread of its own. A lookup takes
+  one of eight slots per server process before its thread starts and gives it back when the thread ends, so at most
+  eight run at once and none wait; a film that finds every slot taken, or whose thread fails to start, goes without
+  directors that time, and the next answer tries again. The answer waits at most one second for its lookups, after
+  the search and the cache reads and before the cache writes. A lookup still running then carries on until TMDB
+  answers or times out, and its result is dropped.
 - **Failures.** A slow, refused, failed or invalid lookup leaves its film's list empty, keeps nothing, and never
   changes the answer's status. The client logs its own record for each failed call, and the service adds one warning
   per answer naming the films.
@@ -62,8 +61,8 @@ stands.
   the hour still reads the credits of films whose directors aren't cached.
 - A first-time answer waits for its lookups: on a local stack against TMDB, five of six took 128 to 177 ms and one
   882 ms, against 62 to 87 ms without them.
-- Each server process keeps up to eight lookup threads besides its request threads, and a lookup can hold one for
-  seconds while TMDB stalls.
+- A first-time answer can start up to eight short-lived threads besides the request's own, a lookup can hold one for
+  seconds while TMDB stalls, and a process that exits drops the lookups still running.
 - While TMDB is slow, or every slot is taken, films show no directors, and nothing tells the visitor that names are
   missing.
 - Redis keeps a short list of names for each film looked up, for a week.

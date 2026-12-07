@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
-from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
-from threading import BoundedSemaphore, Event, Lock
+from threading import BoundedSemaphore, Event, Lock, Thread
 from urllib.parse import urlsplit
 
 import pytest
@@ -20,7 +18,6 @@ from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie import api as movie_api
 from apps.movie.services.movie_suggestion_service import (
     DIRECTOR_LOOKUP_SLOTS,
-    DIRECTOR_LOOKUPS,
     MovieSuggestionService,
 )
 from apps.movie.tests.integration.api.suggestion_stand_ins import (
@@ -174,14 +171,11 @@ def test_running_credits_do_not_hold_suggestions_past_the_budget(
     tmdb.add(film(99001), film(99002))
     tmdb.credits.credits[99002] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
     started, release, finished = Event(), Event(), Event()
-    lookups = ThreadPoolExecutor(max_workers=2)
     monkeypatch.setattr(
         movie_api,
         "_movie_suggestion_service",
         MovieSuggestionService(
-            director_lookup_budget=0.05,
-            director_lookups=lookups,
-            director_lookup_slots=BoundedSemaphore(2),
+            director_lookup_budget=0.5, director_lookup_slots=BoundedSemaphore(2)
         ),
     )
 
@@ -207,51 +201,92 @@ def test_running_credits_do_not_hold_suggestions_past_the_budget(
         release.set()
         if started.is_set():
             assert finished.wait(timeout=2)
-        lookups.shutdown(wait=True)
 
 
-def test_lookups_never_queue_past_the_slots_and_late_ones_skip_tmdb(
+def test_lookups_never_run_past_the_slots_and_none_wait_for_one(
     api_client: Client, tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tmdb.add(film(99001), film(99002), film(99003))
-    lookups = ThreadPoolExecutor(max_workers=1)
     slots = BoundedSemaphore(2)
-    # one worker and two slots: the first lookup holds the worker, the second waits behind it, and
-    # a budget long enough for the worker to start lets the first be the one held
+    started: list[Thread] = []
+
+    def start(thread: Thread) -> None:
+        started.append(thread)
+        thread.start()
+
     monkeypatch.setattr(
         movie_api,
         "_movie_suggestion_service",
         MovieSuggestionService(
-            director_lookup_budget=0.5, director_lookups=lookups, director_lookup_slots=slots
+            director_lookup_budget=0.5, director_lookup_slots=slots, start_lookup_thread=start
+        ),
+    )
+    release = Event()
+    counting = Lock()
+    running = most_running = 0
+    looked_up: list[str] = []
+
+    def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
+        nonlocal running, most_running
+        with counting:
+            running += 1
+            most_running = max(most_running, running)
+            looked_up.append(endpoint)
+        try:
+            # every lookup holds its thread and slot until the test releases them
+            release.wait(timeout=2)
+            return tmdb.credits.get(endpoint)
+        finally:
+            with counting:
+                running -= 1
+
+    monkeypatch.setattr(TMDBApiClient, "get", respond)
+    try:
+        first = api_client.get(URL, {"query": "film"})
+        tmdb.add(film(99004))
+        second = api_client.get(URL, {"query": "another film"})
+
+        assert first.status_code == second.status_code == 200
+        assert [row["directors"] for row in first.json()] == [[], [], []]
+        assert second.json()[0]["directors"] == []
+        # the third film and the second request's film found both slots taken, so no thread
+        # started for them and nothing waits to run
+        assert len(started) == 2
+        assert len(looked_up) == 2
+        assert most_running == 2
+    finally:
+        release.set()
+        for thread in started:
+            thread.join(timeout=2)
+
+    assert slots.acquire(blocking=False)
+    assert slots.acquire(blocking=False)
+    keys = [f"movie-directors:{tmdb_id}" for tmdb_id in (99001, 99002, 99003, 99004)]
+    assert cache.get_many(keys) == {}
+
+
+def test_a_refused_thread_start_skips_its_films_and_the_next_request_tries_again(
+    api_client: Client, tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slots = BoundedSemaphore(2)
+    refusing = True
+    started: list[Thread] = []
+
+    def start(thread: Thread) -> None:
+        if refusing and started:
+            raise RuntimeError("can't start new thread")
+        started.append(thread)
+        thread.start()
+
+    monkeypatch.setattr(
+        movie_api,
+        "_movie_suggestion_service",
+        MovieSuggestionService(
+            director_lookup_budget=0.5, director_lookup_slots=slots, start_lookup_thread=start
         ),
     )
     held, release = Event(), Event()
-    counting = Lock()
-    outstanding = most_outstanding = 0
-    submitted: list[int] = []
     looked_up: list[str] = []
-    submit = lookups.submit
-
-    def count(
-        lookup: Callable[[int, Event, object], list[str] | None],
-        movie_id: int,
-        stopped: Event,
-        slot: object,
-    ) -> Future[list[str] | None]:
-        nonlocal outstanding, most_outstanding
-        with counting:
-            outstanding += 1
-            most_outstanding = max(most_outstanding, outstanding)
-            submitted.append(movie_id)
-        future = submit(lookup, movie_id, stopped, slot)
-
-        def finished(_future: Future[list[str] | None]) -> None:
-            nonlocal outstanding
-            with counting:
-                outstanding -= 1
-
-        future.add_done_callback(finished)
-        return future
 
     def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
         looked_up.append(endpoint)
@@ -260,103 +295,56 @@ def test_lookups_never_queue_past_the_slots_and_late_ones_skip_tmdb(
             release.wait(timeout=2)
         return tmdb.credits.get(endpoint)
 
-    monkeypatch.setattr(lookups, "submit", count)
     monkeypatch.setattr(TMDBApiClient, "get", respond)
     try:
+        # the first film's thread starts and is held; every start after it is refused, more times
+        # than there are slots, while that request still waits
+        tmdb.add(film(99001), film(99002))
         first = api_client.get(URL, {"query": "film"})
-        tmdb.add(film(99004))
-        second = api_client.get(URL, {"query": "another film"})
-
-        assert held.is_set()
-        assert not release.is_set()
-        assert first.status_code == second.status_code == 200
-        assert [row["directors"] for row in first.json()] == [[], [], []]
-        assert second.json()[0]["directors"] == []
-        # the third film and the second request's film found both slots taken
-        assert len(submitted) == 2
-        assert most_outstanding == 2
-    finally:
-        release.set()
-        lookups.shutdown(wait=True)
-
-    # the lookup that waited started after its request stopped waiting, so it never reached TMDB
-    assert len(looked_up) == 1
-    assert slots.acquire(blocking=False)
-    assert slots.acquire(blocking=False)
-    keys = [f"movie-directors:{tmdb_id}" for tmdb_id in (99001, 99002, 99003, 99004)]
-    assert cache.get_many(keys) == {}
-
-
-def test_lookups_resume_once_workers_start_again_and_refused_ones_never_reach_tmdb(
-    api_client: Client, tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    lookups = ThreadPoolExecutor(max_workers=2)
-    slots = BoundedSemaphore(2)
-    monkeypatch.setattr(
-        movie_api,
-        "_movie_suggestion_service",
-        MovieSuggestionService(
-            director_lookup_budget=0.5, director_lookups=lookups, director_lookup_slots=slots
-        ),
-    )
-    looked_up: list[str] = []
-
-    def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
-        looked_up.append(endpoint)
-        return tmdb.credits.get(endpoint)
-
-    def refuse() -> None:
-        raise RuntimeError("can't start new thread")
-
-    monkeypatch.setattr(TMDBApiClient, "get", respond)
-    # the pool queues a lookup before starting a worker for it, so each refused start leaves one
-    # queued; more refusals than slots, in a pool that has no worker yet
-    monkeypatch.setattr(lookups, "_adjust_thread_count", refuse)
-    try:
-        for tmdb_id in (99001, 99002, 99003):
+        for tmdb_id in (99003, 99004, 99005):
             tmdb.add(film(tmdb_id))
             refused = api_client.get(URL, {"query": f"film {tmdb_id}"})
-            assert refused.status_code == 200
             assert refused.json()[0]["directors"] == []
+        release.set()
+        started[0].join(timeout=2)
 
-        monkeypatch.delattr(lookups, "_adjust_thread_count")
-        tmdb.add(film(99004))
-        tmdb.credits.credits[99004] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
-        recovered = api_client.get(URL, {"query": "film 99004"})
-
-        assert recovered.status_code == 200
-        assert recovered.json()[0]["directors"] == ["Ridley Scott"]
+        refusing = False
+        tmdb.add(film(99006))
+        tmdb.credits.credits[99006] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
+        recovered = api_client.get(URL, {"query": "film 99006"})
     finally:
-        lookups.shutdown(wait=True)
+        release.set()
+        for thread in started:
+            thread.join(timeout=2)
 
-    # the refused lookups ran once a worker started, after their requests had stopped waiting
-    assert looked_up == ["movie/99004/credits"]
+    assert first.status_code == recovered.status_code == 200
+    assert [row["directors"] for row in first.json()] == [[], []]
+    assert recovered.json()[0]["directors"] == ["Ridley Scott"]
+    # a refused start left nothing to run, so only the held film and the last one reached TMDB
+    assert len(looked_up) == 2
+    assert looked_up[1] == "movie/99006/credits"
     assert slots.acquire(blocking=False)
     assert slots.acquire(blocking=False)
 
 
-def test_services_share_one_pool_of_lookup_workers_by_default(
+def test_services_share_the_process_lookup_slots_by_default(
     tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    submitted: list[int] = []
-    submit = DIRECTOR_LOOKUPS.submit
+    acquired: list[bool] = []
+    acquire = DIRECTOR_LOOKUP_SLOTS.acquire
 
-    def record(
-        lookup: Callable[[int, Event, object], list[str] | None],
-        movie_id: int,
-        stopped: Event,
-        slot: object,
-    ) -> Future[list[str] | None]:
-        submitted.append(movie_id)
-        return submit(lookup, movie_id, stopped, slot)
+    def record(*, blocking: bool = True) -> bool:
+        taken = acquire(blocking=blocking)
+        acquired.append(taken)
+        return taken
 
-    monkeypatch.setattr(DIRECTOR_LOOKUPS, "submit", record)
+    monkeypatch.setattr(DIRECTOR_LOOKUP_SLOTS, "acquire", record)
     tmdb.add(film(99001))
     MovieSuggestionService().suggest_movies("film")
     tmdb.add(film(99002))
     MovieSuggestionService().suggest_movies("another film")
 
-    assert submitted == [99001, 99002]
+    assert acquired == [True, True]
     # each lookup gave its process-wide slot back
     assert all(DIRECTOR_LOOKUP_SLOTS.acquire(blocking=False) for _ in range(8))
     for _ in range(8):

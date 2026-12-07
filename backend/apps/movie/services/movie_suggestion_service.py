@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
-from concurrent.futures import Executor, Future, ThreadPoolExecutor, wait
-from threading import BoundedSemaphore, Event, Lock
+from collections.abc import Callable, Mapping
+from concurrent.futures import Future, wait
+from threading import BoundedSemaphore, Thread
 from typing import cast
 
 from django.core.cache import cache
@@ -30,28 +30,9 @@ SUGGESTION_CACHE_PREFIX = "movie-suggestions:"
 SUGGESTION_CACHE_TTL = 60 * 60
 DIRECTORS_CACHE_TTL = 7 * 24 * 60 * 60
 
-# a lookup takes a slot before it is queued and gives it back when it ends, so a server process has
-# at most this many lookups queued or running, however long TMDB takes to answer them
+# a lookup takes a slot before its thread starts and gives it back when the thread ends, so a
+# server process runs at most this many at once, however long TMDB takes, and none wait
 DIRECTOR_LOOKUP_SLOTS = BoundedSemaphore(MAX_SUGGESTIONS)
-DIRECTOR_LOOKUPS = ThreadPoolExecutor(
-    max_workers=MAX_SUGGESTIONS, thread_name_prefix="movie-directors"
-)
-
-
-class _LookupSlot:
-    """an admission slot, given back once: when its lookup ends or its worker fails to start"""
-
-    def __init__(self, slots: BoundedSemaphore) -> None:
-        self._slots = slots
-        self._lock = Lock()
-        self._held = True
-
-    def release(self) -> None:
-        with self._lock:
-            if not self._held:
-                return
-            self._held = False
-        self._slots.release()
 
 
 class _SuggestionRow(BaseModel):
@@ -71,13 +52,13 @@ class MovieSuggestionService(BaseTMDBService):
         tmdb_client: TMDBApiClient | None = None,
         *,
         director_lookup_budget: float = 1.0,
-        director_lookups: Executor = DIRECTOR_LOOKUPS,
         director_lookup_slots: BoundedSemaphore = DIRECTOR_LOOKUP_SLOTS,
+        start_lookup_thread: Callable[[Thread], None] = Thread.start,
     ) -> None:
         super().__init__(tmdb_client)
         self._director_lookup_budget = director_lookup_budget
-        self._director_lookups = director_lookups
         self._director_lookup_slots = director_lookup_slots
+        self._start_lookup_thread = start_lookup_thread
 
     def suggest_movies(self, query: str) -> list[MovieSuggestionSchema]:
         """Return up to eight distinct films in TMDB's search order."""
@@ -200,31 +181,27 @@ class MovieSuggestionService(BaseTMDBService):
         ]
 
     def _fetch_directors(self, movie_ids: set[int]) -> dict[int, list[str]]:
-        stopped = Event()
-        futures: dict[Future[list[str] | None], int] = {}
-        try:
-            for movie_id in movie_ids:
-                # a film that finds every slot taken goes without directors this time
-                if not self._director_lookup_slots.acquire(blocking=False):
-                    continue
-                slot = _LookupSlot(self._director_lookup_slots)
-                try:
-                    lookup = self._director_lookups.submit(
-                        self._look_up_unless_stopped, movie_id, stopped, slot
-                    )
-                except RuntimeError:
-                    # a worker may fail to start when the process reaches its thread limit. the
-                    # lookup is queued anyway but skips TMDB once a worker reaches it, so its slot
-                    # goes back now and the next lookup tries to start a worker again
-                    slot.release()
-                    break
-                futures[lookup] = movie_id
-            done, _ = wait(futures, timeout=self._director_lookup_budget)
-        finally:
-            stopped.set()
+        lookups: dict[Future[list[str] | None], int] = {}
+        for movie_id in movie_ids:
+            # a film that finds every slot taken goes without directors this time
+            if not self._director_lookup_slots.acquire(blocking=False):
+                continue
+            lookup: Future[list[str] | None] = Future()
+            thread = Thread(
+                target=self._look_up, args=(movie_id, lookup), name="movie-directors", daemon=True
+            )
+            try:
+                self._start_lookup_thread(thread)
+            except RuntimeError:
+                # a thread may fail to start when the process reaches its thread limit. nothing is
+                # left to run, so the slot goes back and the next request tries again
+                self._director_lookup_slots.release()
+                break
+            lookups[lookup] = movie_id
+        done, _ = wait(lookups, timeout=self._director_lookup_budget)
 
         fetched = {
-            futures[future]: names
+            lookups[future]: names
             for future in done
             if future.exception() is None and (names := future.result()) is not None
         }
@@ -235,16 +212,21 @@ class MovieSuggestionService(BaseTMDBService):
             )
         return fetched
 
-    def _look_up_unless_stopped(
-        self, movie_id: int, stopped: Event, slot: _LookupSlot
-    ) -> list[str] | None:
+    def _look_up(self, movie_id: int, lookup: Future[list[str] | None]) -> None:
+        names: list[str] | None = None
+        error: Exception | None = None
         try:
-            # a lookup that starts after its request has stopped waiting never reaches TMDB
-            if stopped.is_set():
-                return None
-            return self._lookup_directors(movie_id)
+            names = self._lookup_directors(movie_id)
+        except Exception as exc:  # noqa: BLE001
+            # an unexpected failure leaves the film without directors, as a refused read does
+            error = exc
         finally:
-            slot.release()
+            # the slot is free again by the time the answer arrives
+            self._director_lookup_slots.release()
+        if error is not None:
+            lookup.set_exception(error)
+        else:
+            lookup.set_result(names)
 
     def _lookup_directors(self, movie_id: int) -> list[str] | None:
         response = self._tmdb_client.get(f"movie/{movie_id}/credits")

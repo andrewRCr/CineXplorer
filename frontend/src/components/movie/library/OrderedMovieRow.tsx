@@ -151,6 +151,26 @@ const rowStyles = {
   },
 } as const;
 
+// An arrow fades at its edge but stays mounted, out of reach while hidden.
+function rowArrowProps(hidden: boolean) {
+  return {
+    variant: "solid",
+    size: "xl",
+    rounded: "full",
+    position: "absolute",
+    top: "50%",
+    transform: "translateY(-50%)",
+    zIndex: "docked",
+    inert: hidden,
+    "aria-hidden": hidden || undefined,
+    tabIndex: hidden ? -1 : undefined,
+    opacity: hidden ? 0 : 1,
+    pointerEvents: hidden ? "none" : "auto",
+    transition: "opacity 0.15s ease",
+    _motionReduce: { transition: "none" },
+  } as const;
+}
+
 export function OrderedMovieRow({
   title,
   films,
@@ -250,33 +270,21 @@ export function OrderedMovieRow({
   });
   const filmRow = (
     <Box position="relative" isolation="isolate">
-      {desktop && !atStart && (
+      {desktop && (
         <IconButton
           aria-label="Previous films"
-          variant="solid"
-          size="xl"
-          rounded="full"
-          position="absolute"
+          {...rowArrowProps(atStart)}
           insetInlineStart={2}
-          top="50%"
-          transform="translateY(-50%)"
-          zIndex="docked"
           onClick={previous}
         >
           <LuChevronLeft />
         </IconButton>
       )}
-      {desktop && !atEnd && (
+      {desktop && (
         <IconButton
           aria-label="Next films"
-          variant="solid"
-          size="xl"
-          rounded="full"
-          position="absolute"
+          {...rowArrowProps(atEnd)}
           insetInlineEnd={2}
-          top="50%"
-          transform="translateY(-50%)"
-          zIndex="docked"
           onClick={next}
         >
           <LuChevronRight />

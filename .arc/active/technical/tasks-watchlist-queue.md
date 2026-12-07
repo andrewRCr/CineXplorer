@@ -1379,7 +1379,7 @@ iPhone.
         - Checks: both tests and `card-layout`'s 138px test in Chromium (run `b3949599`), both in WebKit (run
           `a3600776`); type-check; ESLint and Prettier clean
 
-- [ ] **6.11 The row's arrows fade — R28**
+- [x] **6.11 The row's arrows fade — R28**
 
     **Goal:** on the re-check (12-04) the Owner found the row's arrows abrupt as they appear and go, and asked for a
     fade; approved with 6.12 (12-07 7:41 am CT, "yes, yes - agreed"), R28 amended.
@@ -1387,7 +1387,13 @@ iPhone.
     - [x] **6.11.a Write the test - should FAIL:** at desktop size the hidden arrow stays in place at opacity 0, takes
       neither focus nor a pointer, and fades in once the row scrolls; with reduced motion there is no fade
         - Failed first in Chromium: the hidden arrow wasn't in the page (run `47697eb4`)
-    - [ ] **6.11.b Keep both arrows mounted and fade them, then run the tests - should now PASS**
+    - [x] **6.11.b Keep both arrows mounted and fade them, then run the tests - should now PASS**
+        - As built: `OrderedMovieRow` keeps both desktop arrows mounted; a hidden one is `inert`, hidden from
+          assistive technology, out of the tab order (jsdom's Tab ignores `inert`), at opacity 0 with no pointer
+          events. Opacity fades over 0.15s, with no transition under reduced motion
+        - Checks: the list and page tests (329, run `0f5f5a9f`); type-check (`512ab208`); ESLint and Prettier clean;
+          `list-order`, `library` and `card-layout` in Chromium (15 passed, run `e5b22146`), `list-order` in Firefox
+          (11, `7ce05136`) and WebKit (14, `35844000`), 6.9's pointer test at the row's end among them
 
 - [ ] **6.12 The picker is a search field that sits ready — R30, R34, R35, R39, R40, R42 to R44, R51**
 

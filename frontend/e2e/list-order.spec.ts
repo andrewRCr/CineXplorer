@@ -1240,3 +1240,39 @@ test("keeps the place fields' smaller text where the pointer can hover", async (
     const dialog = await openArrange(page);
     await expect(placeField(dialog, film)).toHaveCSS("font-size", "14px");
 });
+
+test("fades the row's arrows in and out, a hidden one out of reach", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "Uses a controlled list");
+    await mockNextUp(page);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+    const region = nextUpRegion(page);
+    const previous = region.locator('button[aria-label="Previous films"]');
+    const next = region.getByRole("button", {
+        name: "Next films",
+        exact: true,
+    });
+    await expect(next).toHaveCSS("opacity", "1");
+    await expect(previous).toHaveCSS("opacity", "0");
+    await expect(previous).toHaveCSS("transition-duration", "0.15s");
+    await expect(previous).toHaveCSS("pointer-events", "none");
+    expect(
+        await previous.evaluate((arrow) => {
+            arrow.focus();
+            return document.activeElement === arrow;
+        }),
+        "A hidden arrow can't take focus",
+    ).toBe(false);
+    await expect(
+        region.getByRole("button", { name: "Previous films", exact: true }),
+    ).toHaveCount(0);
+
+    await next.click();
+    await expect(previous).toHaveCSS("opacity", "1");
+    await expect(previous).toHaveCSS("pointer-events", "auto");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(previous).toHaveCSS("transition-duration", "0s");
+});

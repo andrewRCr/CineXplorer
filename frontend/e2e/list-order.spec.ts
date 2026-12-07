@@ -813,7 +813,6 @@ test.describe("desktop list focus and scrolling", () => {
                         type: "blur focus",
                         description: `${axis}: ${focus}`,
                     });
-                    console.log(`${axis} blur focus: ${focus}`);
                     expect(["BODY", "dialog"]).toContain(focus);
                 }
                 const item = list.getByRole("listitem").last();

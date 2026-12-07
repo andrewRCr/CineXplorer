@@ -436,7 +436,7 @@ Ordered-list components in `frontend/src/components/movie/library/`:
 - `OrderedMovieListSection.tsx` composes the shared list controls and row.
 - `OrderedMovieRow.tsx` displays the sideways list of film cards.
 - `ArrangeMovieListDialog.tsx` displays the full list with numbers, drag handles and remove buttons.
-- `OrderedListPicker.tsx` adds films to Next Up, the watchlist or Favorites.
+- `OrderedListPicker.tsx` adds films to Next Up or Favorites.
 
 ---
 

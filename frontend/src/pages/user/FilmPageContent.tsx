@@ -13,38 +13,48 @@ export function FilmPageContent({
   title,
   heading,
   showEmpty,
+  getAddField,
   empty,
   children,
 }: {
   title: string;
   heading: RefObject<HTMLHeadingElement | null>;
   showEmpty: boolean;
+  getAddField: () => HTMLInputElement | null;
   empty: ReactNode;
   children: ReactNode;
 }) {
   const lastFocused = useRef<EventTarget | null>(null);
-  const restoreHeading = useRef(false);
-  const attach = useCallback((part: HTMLDivElement | null) => {
-    if (!part) return;
-    // Capture focus before React removes this part and its portals.
-    return () => {
-      const active = document.activeElement;
-      const previous = lastFocused.current;
-      restoreHeading.current =
-        part.contains(active) ||
-        previous === active ||
-        (active === document.body &&
-          previous instanceof Node &&
-          !previous.isConnected);
-      lastFocused.current = null;
-    };
-  }, []);
+  const restoreFocus = useRef<"field" | "heading" | null>(null);
+  const attach = useCallback(
+    (part: HTMLDivElement | null) => {
+      if (!part) return;
+      // Capture focus before React removes this part and its portals.
+      return () => {
+        const active = document.activeElement;
+        const previous = lastFocused.current;
+        const ownedFocus =
+          part.contains(active) ||
+          previous === active ||
+          (active === document.body &&
+            previous instanceof Node &&
+            !previous.isConnected);
+        if (ownedFocus)
+          restoreFocus.current =
+            showEmpty && previous === getAddField() ? "field" : "heading";
+        lastFocused.current = null;
+      };
+    },
+    [getAddField, showEmpty],
+  );
 
   useLayoutEffect(() => {
-    if (!restoreHeading.current) return;
-    restoreHeading.current = false;
-    heading.current?.focus();
-  }, [heading, showEmpty]);
+    const target = restoreFocus.current;
+    restoreFocus.current = null;
+    if (target === "field")
+      (getAddField() ?? heading.current)?.focus({ preventScroll: true });
+    else if (target === "heading") heading.current?.focus();
+  }, [getAddField, heading, showEmpty]);
 
   return (
     <Box py={4}>

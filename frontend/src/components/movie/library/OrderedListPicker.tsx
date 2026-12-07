@@ -1,349 +1,263 @@
+import { Fragment, useState, type Ref } from "react";
 import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ComponentPropsWithRef,
-} from "react";
-import {
-  Box,
-  Button,
-  Drawer,
-  Heading,
-  Popover,
+  Combobox,
+  Input,
   Portal,
   Text,
-  VisuallyHidden,
-  useBreakpointValue,
+  createListCollection,
 } from "@chakra-ui/react";
-import { StyledInput } from "@/components/common/StyledInput";
-import { useListMove, useOrderedMovieList } from "@/hooks/movie/useListMove";
+import { useQueryClient } from "@tanstack/react-query";
+import type { useOrderedMovieList } from "@/hooks/movie/useListMove";
 import { useOrderedListPickerItems } from "@/hooks/movie/useOrderedListPickerItems";
-import { useConfirmedMovieRecords } from "@/hooks/movie/useUserMovieState";
+import {
+  saveWithResult,
+  useConfirmedMovieRecords,
+  usePendingListAdds,
+} from "@/hooks/movie/useUserMovieState";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
-import { keepOverlayOpenForPlaceDraft } from "./movieListFocus";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
 
-const pickerTitle = "Add a film";
+type FilmChoice = {
+  value: string;
+  label: string;
+  disabled: boolean;
+  film: MovieListItem;
+  status: string;
+};
 
-export function AddFilmButton({
-  open,
-  ...props
-}: Omit<ComponentPropsWithRef<typeof Button>, "children"> & { open: boolean }) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      {...props}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-    >
-      {pickerTitle}
-    </Button>
-  );
-}
+type RetryChoice = {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  message: string;
+  retry: () => unknown;
+};
 
-type OnAdd = ComponentProps<typeof OrderedListPickerRow>["onAdd"];
+const noSelection: string[] = [];
 
-interface OrderedListPickerProps {
-  list: OrderedMovieList;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  anchor: HTMLButtonElement | null;
-  onAdd?: OnAdd;
-}
-
-// The page owns the current button so the overlay outlives a change of trigger.
 export function OrderedListPicker({
   list,
-  open,
-  onOpenChange,
-  anchor,
-  onAdd,
-}: OrderedListPickerProps) {
-  const returnFocus = useRef(false);
-  useLayoutEffect(() => {
-    if (open) returnFocus.current = true;
-    else if (returnFocus.current && anchor?.isConnected) {
-      anchor.focus({ preventScroll: true });
-      returnFocus.current = false;
-    }
-  }, [anchor, open]);
-
-  if (!open) return null;
-  return (
-    <OpenPicker
-      list={list}
-      anchor={anchor}
-      onAdd={onAdd}
-      onClose={() => onOpenChange(false)}
-    />
-  );
-}
-
-function toastGroup() {
-  return document.querySelector(
-    '[data-scope="toast"][data-part="group"][data-placement="bottom-end"]',
-  );
-}
-
-const toastTargets = [toastGroup];
-
-function OpenPicker({
-  list,
-  anchor,
-  onAdd,
-  onClose,
-}: {
-  list: OrderedMovieList;
-  anchor: HTMLButtonElement | null;
-  onAdd?: OnAdd;
-  onClose: () => void;
-}) {
-  const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
-  const fieldId = useId();
-  const anchorRef = useRef(anchor);
-  const updatePosition = useRef<() => Promise<void>>(null);
-  useLayoutEffect(() => {
-    anchorRef.current = anchor;
-    // Reposition and observe the new button without remounting the results.
-    void updatePosition.current?.();
-  }, [anchor]);
-
-  const body = <PickerBody list={list} fieldId={fieldId} onAdd={onAdd} />;
-  const options = {
-    open: true,
-    restoreFocus: false,
-    initialFocusEl: () => document.getElementById(fieldId),
-    persistentElements: toastTargets,
-    onEscapeKeyDown: keepOverlayOpenForPlaceDraft,
-    onOpenChange: ({ open }: { open: boolean }) => {
-      if (!open) onClose();
-    },
-  };
-
-  if (desktop) {
-    return (
-      <Popover.Root
-        {...options}
-        positioning={{
-          placement: "bottom-start",
-          flip: false,
-          fitViewport: true,
-          getAnchorElement: () => anchorRef.current,
-          updatePosition: ({ updatePosition: update }) => {
-            updatePosition.current = update;
-            return update();
-          },
-        }}
-        onFocusOutside={(event) => event.preventDefault()}
-        onPointerDownOutside={(event) => {
-          if (
-            anchorRef.current &&
-            event.detail.originalEvent
-              .composedPath()
-              .includes(anchorRef.current)
-          )
-            event.preventDefault();
-        }}
-      >
-        <Portal>
-          <Popover.Positioner>
-            <Popover.Content
-              bg="layer-02"
-              color="foreground"
-              borderColor="border-subtle-02"
-              w="lg"
-              maxW="var(--available-width)"
-              maxH="min(var(--available-height), 70dvh)"
-              display="flex"
-              flexDirection="column"
-              overflow="hidden"
-              p="4"
-            >
-              <VisuallyHidden asChild>
-                <Popover.Title>{pickerTitle}</Popover.Title>
-              </VisuallyHidden>
-              {body}
-            </Popover.Content>
-          </Popover.Positioner>
-        </Portal>
-      </Popover.Root>
-    );
-  }
-
-  return (
-    <Drawer.Root
-      {...options}
-      placement="bottom"
-      size="full"
-      closeOnInteractOutside={false}
-    >
-      <Portal>
-        <Drawer.Backdrop />
-        <Drawer.Positioner>
-          <Drawer.Content bg="layer-02" color="foreground">
-            <Drawer.Header alignItems="center" justifyContent="space-between">
-              <Drawer.Title>{pickerTitle}</Drawer.Title>
-              <Button type="button" size="sm" onClick={onClose}>
-                Done
-              </Button>
-            </Drawer.Header>
-            <Drawer.Body
-              display="flex"
-              flexDirection="column"
-              minH="0"
-              overflow="hidden"
-              pb="4"
-            >
-              {body}
-            </Drawer.Body>
-          </Drawer.Content>
-        </Drawer.Positioner>
-      </Portal>
-    </Drawer.Root>
-  );
-}
-
-function PickerBody({
-  list,
-  fieldId,
+  read,
+  ref,
   onAdd,
 }: {
   list: OrderedMovieList;
-  fieldId: string;
-  onAdd?: OnAdd;
+  read: ReturnType<typeof useOrderedMovieList>;
+  ref?: Ref<HTMLInputElement>;
+  onAdd?: (added: Promise<number | undefined>) => void;
 }) {
   const [text, setText] = useState("");
-  const films = useOrderedListPickerItems(list, text);
-  const read = useOrderedMovieList(list);
-  const move = useListMove();
-  const [kept, setKept] = useState<{ film: MovieListItem; index: number }[]>(
-    [],
-  );
-  const fresh = films.isSearching || films.error ? [] : films.items;
-  const displayed = fresh.filter(
-    (film) => !kept.some((row) => row.film.tmdb_id === film.tmdb_id),
-  );
-  for (const { film, index } of kept) {
-    const latest = fresh.find(
-      (candidate) => candidate.tmdb_id === film.tmdb_id,
-    );
-    displayed.splice(index, 0, latest ?? film);
-  }
-
-  const search = text.trim().length >= 2;
-  const heading = search
+  const [open, setOpen] = useState(false);
+  const films = useOrderedListPickerItems(list, text, open);
+  const client = useQueryClient();
+  const records = useConfirmedMovieRecords();
+  const nextUp = list === "next_up";
+  const name = nextUp ? "Next Up" : "Favorites";
+  const mark = nextUp ? "user_next_up" : "user_favorite";
+  const pending = usePendingListAdds(mark);
+  const searching = text.trim().length >= 2;
+  const heading = searching
     ? "Films"
-    : list === "next_up"
+    : nextUp
       ? "Recently added to your watchlist"
       : "Your highest rated";
-  const ordered = read.data?.results ?? [];
 
-  return (
-    <>
-      <VisuallyHidden asChild>
-        <label htmlFor={fieldId}>Film</label>
-      </VisuallyHidden>
-      <StyledInput
-        id={fieldId}
-        layer="02"
-        autoComplete="off"
-        autoFocus
-        placeholder="Search any film"
-        value={text}
-        flexShrink="0"
-        onChange={(event) => {
-          setText(event.target.value);
-          setKept([]);
-        }}
-      />
-      <Box overflowY="auto" overscrollBehaviorY="contain" minH="0" mt="3">
-        {films.error ? (
-          <Box display="flex" alignItems="center" gap="2">
-            <Text role="status">Couldn't load these films.</Text>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void films.retry()}
-            >
-              Retry
-            </Button>
-          </Box>
-        ) : films.isSearching ? (
-          <Text role="status">Searching…</Text>
-        ) : displayed.length ? (
-          <Heading as="h2" size="sm" mb="2">
-            {heading}
-          </Heading>
-        ) : search ? (
-          <Text role="status">No films match "{text.trim()}".</Text>
-        ) : null}
-
-        {list === "favorites" && displayed.length > 0 && (
-          <FavoritesWatchNotice films={displayed} />
-        )}
-        {displayed.length > 0 && (
-          <Box
-            as="ul"
-            role="list"
-            listStyleType="none"
-            display="flex"
-            flexDirection="column"
-            gap="1"
-            m="0"
-          >
-            {displayed.map((film) => (
-              <OrderedListPickerRow
-                key={film.tmdb_id}
-                film={film}
-                list={list}
-                search={search}
-                onAdd={onAdd}
-                read={read}
-                position={
-                  ordered.findIndex(({ tmdb_id }) => tmdb_id === film.tmdb_id) +
-                    1 || null
-                }
-                onPlace={(place) => move(film.tmdb_id, list, place)}
-                onKeep={() =>
-                  setKept(
-                    displayed.flatMap((item, index) =>
-                      item.tmdb_id === film.tmdb_id ||
-                      kept.some(({ film }) => film.tmdb_id === item.tmdb_id)
-                        ? [{ film: item, index }]
-                        : [],
-                    ),
-                  )
-                }
-              />
-            ))}
-          </Box>
-        )}
-      </Box>
-    </>
-  );
-}
-
-function FavoritesWatchNotice({ films }: { films: MovieListItem[] }) {
-  const records = useConfirmedMovieRecords();
-  const watched = new Map<number, boolean>();
-  for (const record of records) {
-    if (record) watched.set(record.tmdb_id, record.user_watched);
+  const retries: RetryChoice[] = [];
+  const results: FilmChoice[] = [];
+  let showWatchedNotice = false;
+  if (open) {
+    if (read.isError)
+      retries.push({
+        value: "retry-order",
+        label: `Retry loading ${name}`,
+        message: `Couldn't load ${name}.`,
+        disabled: read.isFetching,
+        retry: read.retry,
+      });
+    if (films.error)
+      retries.push({
+        value: "retry-films",
+        label: "Retry loading films",
+        message: "Couldn't load these films.",
+        retry: films.retry,
+      });
+    if (!films.error && !films.isSearching) {
+      const confirmed = new Map(
+        records.flatMap((record) =>
+          record ? [[record.tmdb_id, record] as const] : [],
+        ),
+      );
+      const positions = new Map(
+        read.data?.results?.map(({ tmdb_id }, index) => [tmdb_id, index + 1]),
+      );
+      const current = read.isSuccess && read.isCurrent();
+      for (const film of films.items) {
+        const state = confirmed.get(film.tmdb_id) ?? film.user_movie_data;
+        const position = positions.get(film.tmdb_id);
+        const saving = pending.includes(film.tmdb_id);
+        const member = position !== undefined || (!current && state?.[mark]);
+        const status = member
+          ? `In ${name}${position && !read.isError ? ` at #${position}` : ""}`
+          : saving
+            ? `Adding to ${name}…`
+            : nextUp && searching && state?.user_on_watchlist
+              ? "On your watchlist"
+              : (searching || nextUp) && state?.user_watched
+                ? "Watched"
+                : "";
+        const year = film.release_date?.slice(0, 4);
+        results.push({
+          value: String(film.tmdb_id),
+          label: [film.title, year, status].filter(Boolean).join(", "),
+          disabled: saving || !!member,
+          film,
+          status,
+        });
+        if (!nextUp && !state?.user_watched) showWatchedNotice = true;
+      }
+    }
   }
-  const hasUnwatched = films.some(
-    (film) =>
-      !(watched.get(film.tmdb_id) ?? film.user_movie_data?.user_watched),
-  );
-  if (!hasUnwatched) return null;
+
+  const collection = createListCollection<FilmChoice | RetryChoice>({
+    items: [...retries, ...results],
+    itemToValue: (item) => item.value,
+    itemToString: (item) => item.label,
+    isItemDisabled: (item) => !!item.disabled,
+  });
+  const message = films.isSearching
+    ? "Searching…"
+    : searching && !films.error && results.length === 0
+      ? `No films match "${text.trim()}".`
+      : null;
 
   return (
-    <Text fontSize="sm" color="on-muted" mb="2">
-      Adding a film you haven't watched marks it watched and takes it off your
-      watchlist.
-    </Text>
+    <Combobox.Root
+      w={{ base: "full", md: "80" }}
+      size="sm"
+      collection={collection}
+      value={noSelection}
+      inputValue={text}
+      open={open}
+      openOnClick
+      allowCustomValue
+      closeOnSelect={false}
+      selectionBehavior="preserve"
+      positioning={{
+        strategy: "fixed",
+        placement: "bottom-start",
+        flip: false,
+        sameWidth: true,
+      }}
+      onOpenChange={({ open }) => setOpen(open)}
+      onSelect={({ itemValue }) => {
+        const choice = collection.find(itemValue);
+        if (!choice || choice.disabled) return;
+        if ("retry" in choice) {
+          void choice.retry();
+          return;
+        }
+        const id = choice.film.tmdb_id;
+        const saved = saveWithResult(
+          client,
+          id,
+          { [mark]: true },
+          nextUp ? undefined : true,
+        );
+        onAdd?.(
+          saved.then((record) =>
+            record?.[mark] && !record.before[mark] ? id : undefined,
+          ),
+        );
+        setText("");
+        setOpen(false);
+      }}
+      lazyMount
+      unmountOnExit
+    >
+      <Combobox.Label srOnly>Add a film to {name}</Combobox.Label>
+      <Combobox.Control>
+        <Combobox.Input asChild>
+          <Input
+            ref={ref}
+            placeholder="Search for a film"
+            size="sm"
+            borderColor="border-strong-01"
+            focusRingColor="ring"
+            // A phone's browser zooms the page into a text field under 16px when it takes focus.
+            css={{ "@media (hover: none)": { fontSize: "md" } }}
+            onChange={(event) => setText(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Escape" &&
+                !open &&
+                text &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                setText("");
+              }
+            }}
+          />
+        </Combobox.Input>
+      </Combobox.Control>
+      <Portal>
+        <Combobox.Positioner>
+          <Combobox.Content
+            borderWidth="1px"
+            maxH="min(var(--available-height), 70dvh)"
+            overscrollBehaviorY="contain"
+            onPointerDownCapture={(event) => {
+              // Canceling the touch pointer press can suppress WebKit's click.
+              if (event.pointerType === "touch") event.stopPropagation();
+            }}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {retries.map((choice) => (
+              <Fragment key={choice.value}>
+                <Text role="status" px="2">
+                  {choice.message}
+                </Text>
+                <Combobox.Item
+                  item={choice}
+                  aria-label={choice.label}
+                  cursor="pointer"
+                >
+                  <Combobox.ItemText textDecoration="underline">
+                    Retry
+                  </Combobox.ItemText>
+                </Combobox.Item>
+              </Fragment>
+            ))}
+            {message && (
+              <Combobox.Empty role="status">{message}</Combobox.Empty>
+            )}
+            {results.length > 0 && (
+              <Combobox.ItemGroup>
+                <Combobox.ItemGroupLabel>{heading}</Combobox.ItemGroupLabel>
+                {showWatchedNotice && (
+                  <Text px="2" pb="2" color="on-muted">
+                    Adding a film you haven't watched marks it watched and takes
+                    it off your watchlist.
+                  </Text>
+                )}
+                {results.map((choice) => (
+                  <Combobox.Item
+                    key={choice.value}
+                    item={choice}
+                    cursor="pointer"
+                  >
+                    <OrderedListPickerRow
+                      film={choice.film}
+                      status={choice.status}
+                    />
+                  </Combobox.Item>
+                ))}
+              </Combobox.ItemGroup>
+            )}
+          </Combobox.Content>
+        </Combobox.Positioner>
+      </Portal>
+    </Combobox.Root>
   );
 }

@@ -1,10 +1,9 @@
-import { useCallback, useState } from "react";
 import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { afterEach, beforeEach, expect } from "vitest";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -23,10 +22,8 @@ import {
   mockMovieSave,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
-import {
-  AddFilmButton,
-  OrderedListPicker,
-} from "@/components/movie/library/OrderedListPicker";
+import { OrderedListPicker } from "@/components/movie/library/OrderedListPicker";
+import { useOrderedMovieList } from "@/hooks/movie/useListMove";
 
 const records = `${apiBaseUrl}/user-movie-data`;
 
@@ -71,7 +68,6 @@ export function pickerServer(films = seed()) {
   const libraryRequests: string[][] = [];
   const searchRequests: string[] = [];
   const patches: unknown[] = [];
-  const moves: unknown[] = [];
   const controls = {
     failCandidates: false,
     failList: false,
@@ -196,29 +192,9 @@ export function pickerServer(films = seed()) {
         return HttpResponse.json(mockMovieSave(next, before));
       },
     ),
-    http.put(`${records}/:id/place`, async ({ params, request }) => {
-      const id = Number(params.id);
-      const body: unknown = await request.json();
-      moves.push(body);
-      if (
-        typeof body !== "object" ||
-        body === null ||
-        !("list" in body) ||
-        (body.list !== "next_up" && body.list !== "favorites") ||
-        !("position" in body) ||
-        typeof body.position !== "number"
-      )
-        return new HttpResponse(null, { status: 422 });
-      const items = order[body.list];
-      items.splice(items.indexOf(id), 1);
-      items.splice(body.position - 1, 0, id);
-      return HttpResponse.json(
-        films.find((movie) => movie.tmdb_id === id)?.user_movie_data,
-      );
-    }),
   );
 
-  return { controls, libraryRequests, searchRequests, patches, moves };
+  return { controls, libraryRequests, searchRequests, patches };
 }
 
 export function pickerSetup() {
@@ -234,76 +210,28 @@ export function pickerSetup() {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- The harness is local to these tests.
-function Harness({
-  list,
-  replacement,
-}: {
-  list: OrderedMovieList;
-  replacement: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const attach = useCallback(
-    (button: HTMLButtonElement | null) => {
-      if (button)
-        vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
-          new DOMRect(20, replacement ? 140 : 40, 100, 32),
-        );
-      setAnchor(button);
-    },
-    [replacement],
-  );
+function Harness({ list }: { list: OrderedMovieList }) {
+  const read = useOrderedMovieList(list);
   return (
     <>
-      <AddFilmButton
-        key={String(replacement)}
-        ref={attach}
-        open={open}
-        onClick={() => setOpen(true)}
-      />
+      <OrderedListPicker list={list} read={read} />
       <button>Outside</button>
-      <OrderedListPicker
-        list={list}
-        open={open}
-        onOpenChange={setOpen}
-        anchor={anchor}
-      />
       <Toaster />
     </>
   );
 }
 
-export function renderPicker(list: OrderedMovieList = "next_up", width = 768) {
-  mockViewport(width, 800);
+export function renderPicker(list: OrderedMovieList = "next_up") {
+  mockViewport(768, 800);
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  const view = (replacement: boolean) => (
+  render(
     <QueryClientProvider client={client}>
       <ChakraProvider value={defaultSystem}>
-        <Harness list={list} replacement={replacement} />
+        <Harness list={list} />
       </ChakraProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
-  const { rerender } = render(view(false));
-  const user = userEvent.setup();
-  const open = async () => {
-    await user.click(screen.getByRole("button", { name: "Add a film" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add a film" });
-    const input = within(dialog).getByRole("textbox", { name: "Film" });
-    await waitFor(() => expect(input).toHaveFocus());
-    return { dialog, input };
-  };
-  return { user, open, replaceButton: () => rerender(view(true)) };
+  return { user: userEvent.setup() };
 }
-
-export const action = (name: string, title: string) =>
-  screen.getByRole("button", { name: `${name}, ${title}` });
-
-export const row = (title: string) => {
-  const item = screen
-    .getAllByRole("listitem")
-    .find((li) => within(li).queryByText(title));
-  if (!item) throw new Error(`Missing list row for ${title}`);
-  return within(item);
-};

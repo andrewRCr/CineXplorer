@@ -1395,7 +1395,7 @@ iPhone.
           `list-order`, `library` and `card-layout` in Chromium (15 passed, run `e5b22146`), `list-order` in Firefox
           (11, `7ce05136`) and WebKit (14, `35844000`), 6.9's pointer test at the row's end among them
 
-- [ ] **6.12 The picker is a search field that sits ready — R30, R34, R35, R39, R40, R42 to R44, R51**
+- [x] **6.12 The picker is a search field that sits ready — R30, R34, R35, R39, R40, R42 to R44, R51**
 
     **Goal:** the Owner's re-check (12-04) passed every step, but the picker still felt wrong: a panel that stays open
     after each add, which suits adding several films and not one. Letterboxd's list editor keeps a search field ready:
@@ -1404,7 +1404,7 @@ iPhone.
     search field 14px on both pages). The Owner approved the field (12-07 7:41 am CT); R39, R40 and the pages'
     requirements amended.
 
-    - [ ] **6.12.a Write the tests - should FAIL**
+    - [x] **6.12.a Write the tests - should FAIL**
         - The field in each list's header, named for its list, with a line of its own on a phone; nothing read until
           it is used; 16px text where the pointer can't hover (R39, R42)
         - The own films on a click, a tap or Down in the empty field; search's films from two characters with their
@@ -1419,7 +1419,23 @@ iPhone.
           (R34, R35)
         - A failed read: the message and Retry in the list (R30, R39, § 6)
         - R51's journey through the field; Chromium and Firefox at desktop size, WebKit at 390px by tap
-    - [ ] **6.12.b Build the field, then run the tests - should now PASS**
+        - Built by headless Codex. Failed first: 46 component cases in jsdom (run `baff9b9e`), each new or rewritten
+          case, on the missing field; the journey and both reveal tests in Chromium (run `666d7f13`). The tests of
+          what went (the button, the popover and drawer, Done, the number in the picker, "Add to watchlist", the kept
+          row) were removed or rewritten, each named in the build's report
+    - [x] **6.12.b Build the field, then run the tests - should now PASS**
+        - As built:
+            - `OrderedListPicker` is Chakra's `Combobox` on the input recipe, in `OrderedMovieRow`'s header (its own
+              line below `md`, 20rem from `md`) and in the empty page's message. A click, a tap, typing or Down opens
+              it; focus alone doesn't. Its reads wait for it to open. Both Retry actions are choices in its list.
+              A film already in the list or still saving can't be chosen
+            - A choice saves through `saveWithResult`, now outside the hook so the save outlives its result row;
+              `useFilmPagePicker` reveals the last successful choice in choice order. `FilmPageContent` moves focus
+              from the message's field to the header's as the sections replace it
+            - On touch, the list lets WebKit's tap reach a click and keeps focus in the field
+        - Checks on the tree: the whole frontend suite (4,146, run `679f8854`), lint (`54f40138`), type-check
+          (`c99297c2`); every browser spec in Chromium (76, run `f84ce7c2`); `list-order` in Firefox (11, 2 touch
+          skips, `d0fe9dd0`) and WebKit (13, `f035a968`)
         - R38 measured again on the result (criterion 15)
 
 ## Implementation Notes

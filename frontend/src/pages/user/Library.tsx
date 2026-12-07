@@ -2,10 +2,7 @@ import { useMemo, useRef } from "react";
 import { Box } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import { LibraryLogButton } from "@/components/movie/library/LibraryLogButton";
-import {
-  AddFilmButton,
-  OrderedListPicker,
-} from "@/components/movie/library/OrderedListPicker";
+import { OrderedListPicker } from "@/components/movie/library/OrderedListPicker";
 import { OrderedMovieListSection } from "@/components/movie/library/OrderedMovieListSection";
 import { filmSorts } from "@/components/movie/library/librarySort";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -47,58 +44,58 @@ export default function Library() {
     watched,
   );
   const returnFocus = () => heading.current;
-  const { getAddButton, trigger, picker, revealFilm } = useFilmPagePicker();
-  const addFilm = <AddFilmButton {...trigger} size="xs" />;
+  const { getAddField, picker, revealFilm } = useFilmPagePicker();
+  const addFilm = (
+    <OrderedListPicker list="favorites" read={favorites} {...picker} />
+  );
 
   return (
-    <>
-      <FilmPageContent
-        title="Library"
-        heading={heading}
-        showEmpty={showEmpty}
-        empty={
-          <FilmPageEmpty
-            title="Your Library is empty"
-            action={
-              <>
-                <LibraryLogButton returnFocus={returnFocus} />
-                {addFilm}
-              </>
-            }
-          >
-            Films you watch land here. Add a favorite, log a film, or explore
-            films to find one.
-          </FilmPageEmpty>
-        }
-      >
-        <Box ref={aboveRef}>
-          {authenticated && (
-            <OrderedMovieListSection
-              list="favorites"
-              title="Favorites"
-              read={favorites}
-              source="library"
-              skipTargetId={filmsId}
-              skipLabel="Skip to your films"
-              addAction={addFilm}
-              getAddButton={getAddButton}
-              revealFilm={revealFilm}
-            />
-          )}
-        </Box>
-        <LibraryFilms
-          id={filmsId}
-          read={watched}
-          params={params}
-          sorting={sorting}
-          aboveRef={aboveRef}
-          emptyFocusEl={getAddButton}
-          waitForFirstLoad={
-            status === "resolving" || (authenticated && !favorites.isFetched)
+    <FilmPageContent
+      title="Library"
+      heading={heading}
+      showEmpty={showEmpty}
+      getAddField={getAddField}
+      empty={
+        <FilmPageEmpty
+          title="Your Library is empty"
+          action={
+            <>
+              <LibraryLogButton returnFocus={returnFocus} />
+              {addFilm}
+            </>
           }
-        />
-      </FilmPageContent>
-      <OrderedListPicker list="favorites" {...picker} />
-    </>
+        >
+          Films you watch land here. Add a favorite, log a film, or explore
+          films to find one.
+        </FilmPageEmpty>
+      }
+    >
+      <Box ref={aboveRef}>
+        {authenticated && (
+          <OrderedMovieListSection
+            list="favorites"
+            title="Favorites"
+            read={favorites}
+            source="library"
+            skipTargetId={filmsId}
+            skipLabel="Skip to your films"
+            addField={addFilm}
+            getAddField={getAddField}
+            revealFilm={revealFilm}
+          />
+        )}
+      </Box>
+      <LibraryFilms
+        id={filmsId}
+        read={watched}
+        params={params}
+        sorting={sorting}
+        aboveRef={aboveRef}
+        emptyFocusEl={getAddField}
+        waitForFirstLoad={
+          status === "resolving" || (authenticated && !favorites.isFetched)
+        }
+      />
+    </FilmPageContent>
   );
 }

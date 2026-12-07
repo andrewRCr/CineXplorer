@@ -49,7 +49,7 @@ const pages = [
 ] as const;
 type Page = (typeof pages)[number];
 const [watchlist, library] = pages;
-const add = { name: "Add a film" };
+const add = (page: Page) => ({ name: `Add a film to ${page.list}` });
 const catalogue = () => film(3, "New Film");
 const ranked = (page: Page) => [
   film(1, "First Film", page.ranked),
@@ -82,11 +82,7 @@ function parent(element: HTMLElement) {
 }
 
 async function header(page: Page) {
-  return parent(await screen.findByText(page.list, { selector: "h2" }));
-}
-
-async function strip(page: Page) {
-  return parent(parent(await screen.findByText(page.strip)));
+  return screen.findByRole("region", { name: page.list });
 }
 
 async function emptyActions(page: Page) {
@@ -101,92 +97,94 @@ async function emptyActions(page: Page) {
   return actions;
 }
 
-async function openPicker(user: ReturnType<typeof visit>, button: HTMLElement) {
-  await user.click(button);
-  const dialog = await screen.findByRole("dialog", add);
-  const input = within(dialog).getByRole("textbox", { name: "Film" });
-  await waitFor(() => expect(input).toHaveFocus());
-  return { dialog, input };
-}
-
-async function search(user: ReturnType<typeof visit>, button: HTMLElement) {
-  const picker = await openPicker(user, button);
-  await user.type(picker.input, "New Film");
-  return picker;
+async function choose(
+  user: ReturnType<typeof visit>,
+  input: HTMLElement,
+  title: string,
+  search = "",
+) {
+  await user.click(input);
+  if (search) await user.keyboard(search);
+  await user.click(
+    await screen.findByRole("option", { name: new RegExp(title) }),
+  );
 }
 
 for (const page of pages) {
   for (const location of [
     "populated header",
     "error header",
-    "empty strip",
+    "header over the empty strip",
     "empty page",
   ] as const) {
-    it(`opens the ${page.list} picker from the ${location}`, async () => {
+    it(`shows the ${page.list} search field in the ${location} without reading picker films`, async () => {
       const films =
         location === "populated header"
           ? ranked(page)
-          : location === "empty strip"
+          : location === "header over the empty strip"
             ? [film(1, "Pool Film", page.pool)]
             : [];
-      const { controls } = pickerServer([...films, catalogue()]);
+      const { controls, libraryRequests, searchRequests } = pickerServer([
+        ...films,
+        catalogue(),
+      ]);
       controls.failList = location === "error header";
-      const user = visit(page);
+      visit(page);
       if (location === "error header")
         await screen.findByText(`Couldn't load ${page.list}.`);
-      const container =
+      const target =
         location === "empty page"
           ? await emptyActions(page)
-          : location === "empty strip"
-            ? await strip(page)
-            : await header(page);
+          : await header(page);
+      const input = within(target).getByRole("combobox", add(page));
+      expect(input).toHaveAttribute("placeholder", "Search for a film");
+      expect(input).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getAllByRole("combobox", add(page))).toEqual([input]);
       if (location === "populated header")
         expect(
-          within(container).getByRole("button", { name: "Arrange" }),
+          within(target).getByRole("button", { name: "Arrange" }),
         ).toBeVisible();
-
-      const button = within(container).getByRole("button", add);
-      expect(screen.getAllByRole("button", add)).toEqual([button]);
-      const { dialog } = await search(user, button);
+      if (location === "header over the empty strip")
+        expect(within(target).getByText(page.strip)).toBeVisible();
+      await waitFor(() => expect(libraryRequests).toHaveLength(2));
       expect(
-        await within(dialog).findByRole("button", {
-          name: `Add to ${page.list}, New Film`,
-        }),
-      ).toBeVisible();
+        libraryRequests.some((params) => params.includes("page_size=10")),
+      ).toBe(false);
+      expect(searchRequests).toEqual([]);
     });
   }
 
-  it(`keeps focus in the picker as the first film joins ${page.list} and closes to the header`, async () => {
-    pickerServer([catalogue()]);
+  it(`moves focus from the message's field to the ${page.list} header field after the first add`, async () => {
+    const { patches } = pickerServer([catalogue()]);
     const user = visit(page);
-    const original = within(await emptyActions(page)).getByRole("button", add);
+    const original = within(await emptyActions(page)).getByRole(
+      "combobox",
+      add(page),
+    );
     const heading = screen.getByRole("heading", { name: page.name, level: 1 });
     let headingFocused = false;
     heading.addEventListener("focus", () => {
       headingFocused = true;
     });
-    const { dialog } = await search(user, original);
-    await user.click(
-      await within(dialog).findByRole("button", {
-        name: `Add to ${page.list}, New Film`,
-      }),
-    );
+    await choose(user, original, "New Film", "New Film");
 
-    const replacement = within(await header(page)).getByText(add.name, {
-      selector: "button",
-    });
-    expect(headingFocused).toBe(false);
-    expect(
-      within(dialog).getByText(new RegExp(`^(Added to|In) ${page.list}\\b`)),
-    ).toHaveFocus();
-    expect(dialog).toBeVisible();
+    const replacement = within(await header(page)).getByRole(
+      "combobox",
+      add(page),
+    );
     expect(original).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(replacement).toHaveFocus();
+    await waitFor(() => expect(replacement).toHaveFocus());
+    expect(replacement).toHaveValue("");
+    expect(replacement).toHaveAttribute("aria-expanded", "false");
+    expect(headingFocused).toBe(false);
+    expect(patches).toEqual([
+      page === watchlist
+        ? { id: 3, user_next_up: true }
+        : { id: 3, user_favorite: true, press: true },
+    ]);
   });
 
-  it(`focuses the strip when the last card leaves ${page.list}`, async () => {
+  it(`focuses the field when the last card leaves ${page.list}`, async () => {
     pickerServer(ranked(page).slice(0, 1));
     const user = visit(page);
     const list = await screen.findByRole("region", { name: page.list });
@@ -199,12 +197,13 @@ for (const page of pages) {
     await user.click(
       await screen.findByRole("menuitem", { name: page.menuRemove }),
     );
-    const button = within(await strip(page)).getByRole("button", add);
-    await waitFor(() => expect(button).toHaveFocus());
+    const input = within(await header(page)).getByRole("combobox", add(page));
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveAttribute("aria-expanded", "false");
   });
 
   for (const last of [false, true]) {
-    it(`returns from Arrange ${page.list} to Add a film with ${last ? "no films" : "one film"} left`, async () => {
+    it(`returns from Arrange ${page.list} to the field with ${last ? "no films" : "one film"} left`, async () => {
       pickerServer(ranked(page));
       const user = visit(page);
       await user.click(await screen.findByRole("button", { name: "Arrange" }));
@@ -226,92 +225,24 @@ for (const page of pages) {
         }),
       );
       await waitFor(() => expect(dialog).not.toBeVisible());
-      const button = within(
-        await (last ? strip(page) : header(page)),
-      ).getByRole("button", add);
-      await waitFor(() => expect(button).toHaveFocus());
+      const input = within(await header(page)).getByRole("combobox", add(page));
+      await waitFor(() => expect(input).toHaveFocus());
+      expect(input).toHaveAttribute("aria-expanded", "false");
     });
   }
 }
 
-it("keeps picker focus when an add goes to Later and closes to the strip", async () => {
-  pickerServer([catalogue()]);
-  const user = visit(watchlist);
-  const original = within(await emptyActions(watchlist)).getByRole(
-    "button",
-    add,
-  );
-  const { dialog } = await search(user, original);
-  const heading = screen.getByRole("heading", { name: "Watchlist", level: 1 });
-  let headingFocused = false;
-  heading.addEventListener("focus", () => {
-    headingFocused = true;
-  });
-  await user.click(
-    await within(dialog).findByRole("button", {
-      name: "Add to watchlist, New Film",
-    }),
-  );
-  const replacement = within(await strip(watchlist)).getByRole("button", add);
-  const later = screen.getByRole("region", { name: "Rest of your watchlist" });
-  expect(
-    await within(later).findByRole("article", { name: "New Film" }),
-  ).toBeVisible();
-  expect(headingFocused).toBe(false);
-  expect(
-    within(dialog).getByRole("button", { name: "Add to Next Up, New Film" }),
-  ).toHaveFocus();
-  expect(original).not.toBeInTheDocument();
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  expect(replacement).toHaveFocus();
-});
-
-it("closes the same picker to the empty message when Undo removes the last film", async () => {
-  const { controls } = pickerServer([catalogue()]);
-  const user = visit(watchlist);
-  const { dialog, input } = await search(
-    user,
-    within(await emptyActions(watchlist)).getByRole("button", add),
-  );
-  await user.click(
-    await within(dialog).findByRole("button", {
-      name: "Add to Next Up, New Film",
-    }),
-  );
-  const rankedButton = within(await header(watchlist)).getByRole("button", add);
-  const read = gate();
-  onTestFinished(read.release);
-  controls.beforeList = () => read.wait;
-  await user.click(await screen.findByRole("button", { name: "Undo" }));
-  await user.click(input);
-  expect(input).toHaveFocus();
-  read.release();
-
-  const replacement = within(await emptyActions(watchlist)).getByRole(
-    "button",
-    add,
-  );
-  expect(rankedButton).not.toBeInTheDocument();
-  expect(dialog).toBeVisible();
-  expect(input).toHaveFocus();
-  expect(input).toHaveValue("New Film");
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  expect(replacement).toHaveFocus();
-});
-
 for (const pool of [true, false]) {
-  it(`focuses the ${pool ? "strip" : "page heading"} when the last Next Up card is removed from the watchlist`, async () => {
+  it(`focuses the ${pool ? "header field" : "page heading"} when the last Next Up card is removed from the watchlist`, async () => {
     pickerServer([
       ...ranked(watchlist).slice(0, 1),
       ...(pool ? [film(2, "Pool Film", watchlist.pool)] : []),
     ]);
     const user = visit(watchlist);
     const card = await screen.findByRole("article", { name: "First Film" });
-    const headerButton = within(await header(watchlist)).getByRole(
-      "button",
-      add,
+    const input = within(await header(watchlist)).getByRole(
+      "combobox",
+      add(watchlist),
     );
     await user.click(
       within(card).getByRole("button", { name: "Actions for First Film" }),
@@ -320,15 +251,15 @@ for (const pool of [true, false]) {
       await screen.findByRole("menuitemcheckbox", { name: "Watchlist" }),
     );
     const target = pool
-      ? within(await strip(watchlist)).getByRole("button", add)
+      ? input
       : await screen.findByRole("heading", { name: "Watchlist", level: 1 });
     if (!pool) await screen.findByText(watchlist.empty);
-    await waitFor(() => expect(headerButton).not.toBeInTheDocument());
+    if (!pool) await waitFor(() => expect(input).not.toBeInTheDocument());
     await waitFor(() => expect(target).toHaveFocus());
   });
 }
 
-async function openWithScrollableRow(page: Page) {
+async function visitWithScrollableRow(page: Page) {
   // Each scrollport gives the row one 184px card and a 200px stride.
   const rowWidth = page === watchlist ? 184 : 246;
   const items = [
@@ -341,7 +272,7 @@ async function openWithScrollableRow(page: Page) {
   const api = pickerServer(items);
   const user = visit(page, rowWidth);
   const region = await screen.findByRole("region", { name: page.list });
-  const addButton = within(region).getByRole("button", add);
+  const input = within(region).getByRole("combobox", add(page));
   const row = within(region).getByRole("list");
   vi.spyOn(row, "clientWidth", "get").mockReturnValue(rowWidth);
   vi.spyOn(row, "scrollTo").mockImplementation(
@@ -353,171 +284,84 @@ async function openWithScrollableRow(page: Page) {
       fireEvent.scroll(row);
     },
   );
-  const picker = await openPicker(user, addButton);
-  return { ...api, ...picker, addButton, user, row };
+  return { ...api, input, user, row };
 }
 
-for (const close of ["Escape", "outside click", "trigger", "Done"] as const) {
-  it(`reveals the last film added when the picker closes by ${close}`, async () => {
-    const page = close === "Done" ? library : watchlist;
-    const { user, dialog, input, addButton, patches, moves, row } =
-      await openWithScrollableRow(page);
-    for (const [title, position] of [
-      ["Fourth Film", 4],
-      ["Fifth Film", 5],
-    ] as const) {
-      await user.click(
-        await within(dialog).findByRole("button", {
-          name: `Add to ${page.list}, ${title}`,
-        }),
-      );
-      if (page === watchlist) {
-        const place = await within(dialog).findByRole("textbox", {
-          name: `Place of ${title} in Next Up`,
-        });
-        await waitFor(() => expect(place).toHaveValue(String(position)));
-      } else {
-        expect(
-          await within(dialog).findByText(`In Favorites at #${position}`),
-        ).toBeVisible();
-      }
-    }
-    if (page === watchlist) {
-      const place = within(dialog).getByRole("textbox", {
-        name: "Place of Fifth Film in Next Up",
-      });
-      await user.clear(place);
-      await user.type(place, "3{Enter}");
-      await waitFor(() =>
-        expect(moves).toEqual([{ list: "next_up", position: 3 }]),
-      );
-    }
-    const mark =
-      page === watchlist
-        ? { user_next_up: true }
-        : { user_favorite: true, press: true };
-    expect(patches).toEqual([
-      { id: 4, ...mark },
-      { id: 5, ...mark },
-    ]);
-    await user.type(input, "New Film");
-    expect(await within(dialog).findByText("New Film")).toBeVisible();
+for (const page of pages) {
+  it(`reveals each confirmed add to ${page.list} and finishes at the last selection`, async () => {
+    const { user, input, row, controls } = await visitWithScrollableRow(page);
+    const read = gate();
+    onTestFinished(read.release);
+    controls.beforeList = () => read.wait;
+    await choose(user, input, "Fourth Film");
+    expect(input).toHaveAttribute("aria-expanded", "false");
     expect(row.scrollLeft).toBe(0);
-    if (close === "Escape") await user.keyboard("{Escape}");
-    if (close === "outside click")
-      await user.click(
-        screen.getByRole("heading", { name: page.name, level: 1 }),
-      );
-    if (close === "trigger") await user.click(addButton);
-    if (close === "Done")
-      await user.click(within(dialog).getByRole("button", { name: "Done" }));
-
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(addButton).toHaveFocus();
+    read.release();
     await waitFor(() =>
-      expect(row.scrollLeft).toBe(page === watchlist ? 400 : 738),
+      expect(row.scrollLeft).toBe(page === watchlist ? 600 : 538),
     );
-    const lastAdded = within(row)
-      .getAllByRole("listitem")
-      .find((item) =>
-        within(item).queryByRole("article", { name: "Fifth Film" }),
-      );
-    if (!lastAdded) throw new Error("Missing the last added film");
-    const bounds = lastAdded.getBoundingClientRect();
-    expect(bounds.left).toBeGreaterThanOrEqual(
-      row.getBoundingClientRect().left,
+
+    await choose(user, input, "Fifth Film");
+    await waitFor(() =>
+      expect(row.scrollLeft).toBe(page === watchlist ? 800 : 738),
     );
-    expect(bounds.right).toBeLessThanOrEqual(row.getBoundingClientRect().right);
+    expect(input).toHaveFocus();
+    const last = within(row).getByRole("article", { name: "Fifth Film" });
+    expect(last).toBeVisible();
   });
 }
 
-for (const action of [
-  "no add",
-  "watchlist only",
-  "undo",
-  "removed from the list",
-] as const) {
-  it(`leaves the row where it is after closing the picker with ${action}`, async () => {
-    const { user, dialog, input, addButton, patches, controls, row } =
-      await openWithScrollableRow(watchlist);
-    if (action === "watchlist only") {
-      await user.type(input, "New Film");
-      await user.click(
-        await within(dialog).findByRole("button", {
-          name: "Add to watchlist, New Film",
-        }),
-      );
-      await waitFor(() =>
-        expect(patches).toEqual([{ id: 6, user_on_watchlist: true }]),
-      );
-      expect(
-        await within(dialog).findByText("On your watchlist"),
-      ).toBeVisible();
-    }
-    if (action === "undo" || action === "removed from the list") {
-      await user.click(
-        await within(dialog).findByRole("button", {
-          name: "Add to Next Up, Fourth Film",
-        }),
-      );
-      expect(
-        await within(dialog).findByRole("textbox", {
-          name: "Place of Fourth Film in Next Up",
-        }),
-      ).toHaveValue("4");
-      if (action === "undo") {
-        await user.click(await screen.findByRole("button", { name: "Undo" }));
-        await waitFor(() =>
-          expect(patches).toEqual([
-            { id: 4, user_next_up: true },
-            { id: 4, user_next_up: false, undo: true },
-          ]),
-        );
-      } else {
-        controls.omitId = 4;
-        // A place write refreshes the row with the list's current membership.
-        const place = within(dialog).getByRole("textbox", {
-          name: "Place of Fourth Film in Next Up",
-        });
-        await user.clear(place);
-        await user.type(place, "3{Enter}");
-      }
-      expect(
-        await within(dialog).findByRole("button", {
-          name: "Add to Next Up, Fourth Film",
-        }),
-      ).toBeVisible();
-    }
-
-    await user.click(input);
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(addButton).toHaveFocus();
-    await act(async () => {
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      );
-    });
-    expect(row.scrollLeft).toBe(0);
-  });
-}
-
-it("reveals a film whose add finishes after the picker closes", async () => {
-  const { user, dialog, addButton, patches, controls, row } =
-    await openWithScrollableRow(watchlist);
-  const save = gate();
-  onTestFinished(save.release);
-  controls.beforeSave = () => save.wait;
-  await user.click(
-    await within(dialog).findByRole("button", {
-      name: "Add to Next Up, Fourth Film",
-    }),
-  );
+it("ends at the last successful selection even when an earlier save finishes later", async () => {
+  const { user, input, row, controls, patches } =
+    await visitWithScrollableRow(watchlist);
+  const first = gate();
+  onTestFinished(first.release);
+  controls.beforeSave = () => first.wait;
+  await choose(user, input, "Fourth Film");
   await waitFor(() => expect(patches).toEqual([{ id: 4, user_next_up: true }]));
-  await user.keyboard("{Escape}");
-  await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  expect(addButton).toHaveFocus();
-  expect(row.scrollLeft).toBe(0);
-  save.release();
+  controls.beforeSave = async () => {};
+  await choose(user, input, "Fifth Film");
   await waitFor(() => expect(row.scrollLeft).toBe(600));
+  first.release();
+  expect(
+    await within(row).findByRole("article", { name: "Fourth Film" }),
+  ).toBeVisible();
+  await paint();
+  expect(row.scrollLeft).toBe(600);
+});
+
+async function paint() {
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  });
+}
+
+it("does not scroll after a refused add", async () => {
+  const { user, input, row, controls } =
+    await visitWithScrollableRow(watchlist);
+  controls.full = true;
+  await choose(user, input, "Fourth Film");
+  await waitFor(() =>
+    expect(screen.getByText("Next Up holds up to 100 films.")).toBeVisible(),
+  );
+  await paint();
+  expect(row.scrollLeft).toBe(0);
+  expect(input).toHaveFocus();
+});
+
+it("does not scroll when the saved film has left before the current read", async () => {
+  const { user, input, row, controls } =
+    await visitWithScrollableRow(watchlist);
+  controls.omitId = 4;
+  await choose(user, input, "Fourth Film");
+  await waitFor(() =>
+    expect(screen.getByText("Added to Next Up")).toBeVisible(),
+  );
+  await paint();
+  expect(row.scrollLeft).toBe(0);
+  expect(
+    within(row).queryByRole("article", { name: "Fourth Film" }),
+  ).not.toBeInTheDocument();
 });

@@ -15,12 +15,12 @@ const stripCopy = {
   next_up: {
     title: "What do you want to see next?",
     description:
-      "Put films here in the order you want to see them. Type a number on any film below, or add one.",
+      "Put films here in the order you want to see them. Type a number on any film below, or search for one above.",
   },
   favorites: {
     title: "Your favorite films, in your own order",
     description:
-      "Add any film to keep it here. A favorite is also liked and marked watched.",
+      "Search for any film above to keep it here. A favorite is also liked and marked watched.",
   },
 } satisfies Record<OrderedMovieList, { title: string; description: string }>;
 
@@ -33,8 +33,8 @@ export function OrderedMovieListSection({
   source,
   skipTargetId,
   skipLabel,
-  addAction,
-  getAddButton,
+  addField,
+  getAddField,
   revealFilm,
 }: {
   list: OrderedMovieList;
@@ -43,8 +43,8 @@ export function OrderedMovieListSection({
   source: string;
   skipTargetId: string;
   skipLabel: string;
-  addAction: ReactNode;
-  getAddButton: () => HTMLButtonElement | null;
+  addField: ReactNode;
+  getAddField: () => HTMLInputElement | null;
   revealFilm: { id: number } | null;
 }) {
   const films = read.data?.results ?? noFilms;
@@ -75,21 +75,19 @@ export function OrderedMovieListSection({
             revealFilm && read.isSuccess && read.isCurrent() ? revealFilm : null
           }
           feedback={<OrderedMovieListError list={list} read={read} />}
+          headerField={addField}
           headerAction={
-            <>
-              {films.length >= 2 && (
-                <Button
-                  ref={arrangeButton}
-                  variant="outline"
-                  size="sm"
-                  aria-haspopup="dialog"
-                  onClick={() => setArranging(true)}
-                >
-                  Arrange
-                </Button>
-              )}
-              {(hasFilms || read.isError) && addAction}
-            </>
+            films.length >= 2 && (
+              <Button
+                ref={arrangeButton}
+                variant="outline"
+                size="sm"
+                aria-haspopup="dialog"
+                onClick={() => setArranging(true)}
+              >
+                Arrange
+              </Button>
+            )
           }
           empty={
             !hasFilms &&
@@ -101,9 +99,8 @@ export function OrderedMovieListSection({
                 px={{ base: "3", sm: "4" }}
                 py={{ base: "0.5", sm: "2" }}
                 gap="1"
-                direction={{ base: "column", sm: "row" }}
-                align={{ base: "stretch", sm: "center" }}
-                justify={{ base: "center", sm: "space-between" }}
+                direction="column"
+                justify="center"
               >
                 <Box
                   fontSize="sm"
@@ -112,13 +109,10 @@ export function OrderedMovieListSection({
                   <Text as="strong">{strip.title}</Text>
                   <Text color="on-muted">{strip.description}</Text>
                 </Box>
-                <Flex justify="end" flexShrink="0">
-                  {addAction}
-                </Flex>
               </Flex>
             )
           }
-          emptyFocusEl={getAddButton}
+          emptyFocusEl={getAddField}
         />
       )}
       {read.isFetched && <Separator my={4} borderColor="border-subtle-01" />}
@@ -127,7 +121,7 @@ export function OrderedMovieListSection({
         read={read}
         open={arranging}
         onOpenChange={setArranging}
-        finalFocusEl={() => arrangeButton.current ?? getAddButton()}
+        finalFocusEl={() => arrangeButton.current ?? getAddField()}
       />
     </>
   );

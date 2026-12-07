@@ -12,14 +12,16 @@ const ownFilmFilters = {
 export function useOrderedListPickerItems(
     list: OrderedMovieList,
     text: string,
+    open = true,
 ) {
     const trimmed = text.trim();
     const wantsSearch = trimmed.length >= 2;
     const [debounced, setDebounced] = useState("");
     useEffect(() => {
+        if (!open) return;
         const timeout = window.setTimeout(() => setDebounced(text.trim()), 300);
         return () => window.clearTimeout(timeout);
-    }, [text]);
+    }, [open, text]);
 
     const isDebouncing = wantsSearch && trimmed !== debounced;
     const ownFilms = useQuery({
@@ -27,12 +29,12 @@ export function useOrderedListPickerItems(
             { ...ownFilmFilters[list], direction: "desc", page_size: 10 },
             { shouldReportServerError: () => false },
         ),
-        enabled: !wantsSearch,
+        enabled: open && !wantsSearch,
         select: (page) => page.results,
     });
     const search = useQuery({
         ...orderedListPickerSearchQuery(debounced),
-        enabled: wantsSearch && !isDebouncing,
+        enabled: open && wantsSearch && !isDebouncing,
         placeholderData: keepPreviousData,
     });
     const read = wantsSearch ? search : ownFilms;

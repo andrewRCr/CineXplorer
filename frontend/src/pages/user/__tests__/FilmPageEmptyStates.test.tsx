@@ -37,7 +37,7 @@ const pages = [
     gridError: "Couldn't load your watchlist.",
     stripTitle: "What do you want to see next?",
     stripText:
-      "Put films here in the order you want to see them. Type a number on any film below, or add one.",
+      "Put films here in the order you want to see them. Type a number on any film below, or search for one above.",
     emptyTitle: "Your watchlist is empty",
     emptyText: "Add a film you want to see, or explore films to find one.",
   },
@@ -52,7 +52,7 @@ const pages = [
     gridError: "Couldn't load your films.",
     stripTitle: "Your favorite films, in your own order",
     stripText:
-      "Add any film to keep it here. A favorite is also liked and marked watched.",
+      "Search for any film above to keep it here. A favorite is also liked and marked watched.",
     emptyTitle: "Your Library is empty",
     emptyText:
       "Films you watch land here. Add a favorite, log a film, or explore films to find one.",
@@ -484,7 +484,7 @@ it("keeps Favorites when no watched films match and clears the filter", async ()
   );
 });
 
-it("focuses Add a film when the last rated card leaves the filtered grid", async () => {
+it("focuses the Favorites field when the last rated card leaves the filtered grid", async () => {
   const page = pages[1];
   const favorite = rankedFilm(1);
   const film = storedFilm(2);
@@ -518,6 +518,8 @@ it("focuses Add a film when the last rated card leaves the filtered grid", async
   expect(await screen.findByText("No films match")).toBeVisible();
   const row = screen.getByRole("region", { name: "Favorites" });
   expect(within(row).getByRole("article", { name: "Film 1" })).toBeVisible();
-  expect(within(row).getByRole("button", { name: "Add a film" })).toHaveFocus();
+  expect(
+    within(row).getByRole("combobox", { name: "Add a film to Favorites" }),
+  ).toHaveFocus();
   expect(ratedReads).toBe(2);
 });

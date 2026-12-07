@@ -426,11 +426,13 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             name: "Favorites",
             exact: true,
         });
-        const picker = page.getByRole("dialog", {
-            name: "Add a film",
-            exact: true,
+        const search = favorites.getByRole("combobox", {
+            name: "Add a film to Favorites",
         });
-        await test.step("Find both rated films in the Favorites picker without searching", async () => {
+        const choices = page.getByRole("listbox", {
+            name: "Add a film to Favorites",
+        });
+        await test.step("Find and add both rated films from the Favorites field without searching", async () => {
             await saveFixtureFilms(
                 page,
                 (film) => ({
@@ -444,47 +446,31 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             await expect(filmCard(page, first)).toBeVisible();
             await expect(filmCard(page, second)).toBeVisible();
             await scanPage(page, info);
-            await favorites
-                .getByRole("button", { name: "Add a film", exact: true })
-                .click();
-            await expect(
-                picker.getByRole("textbox", { name: "Film", exact: true }),
-            ).toHaveValue("");
-            await expect(
-                picker.getByRole("heading", {
-                    name: "Your highest rated",
-                    exact: true,
-                }),
-            ).toBeVisible();
-            for (const film of initialOrder) {
+            await search.click();
+            await expect(search).toHaveValue("");
+            await expect(choices.getByText("Your highest rated")).toBeVisible();
+            for (const film of initialOrder)
                 await expect(
-                    picker.getByRole("button", {
-                        name: `Add to Favorites, ${film.title}`,
-                        exact: true,
+                    choices.getByRole("option", {
+                        name: new RegExp(film.title),
                     }),
                 ).toBeVisible();
-            }
             await scanPage(page, info);
-        });
 
-        await test.step("Add both suggested films to Favorites in order", async () => {
-            for (const [index, film] of initialOrder.entries()) {
-                const add = picker.getByRole("button", {
-                    name: `Add to Favorites, ${film.title}`,
-                    exact: true,
+            for (const film of initialOrder) {
+                await search.click();
+                const add = choices.getByRole("option", {
+                    name: new RegExp(film.title),
                 });
-                const item = picker
-                    .getByRole("listitem")
-                    .filter({ hasText: film.title });
-                await saveFromPage(page, film, () => add.click());
-                await expect(
-                    item.getByText(`In Favorites at #${index + 1}`, {
-                        exact: true,
-                    }),
-                ).toBeVisible();
+                const save = await saveFromPage(page, film, () => add.click());
+                expect(save.request().postDataJSON()).toMatchObject({
+                    user_favorite: true,
+                    press: true,
+                });
+                await expect(choices).toBeHidden();
+                await expect(search).toHaveValue("");
+                await expect(search).toBeFocused();
             }
-            await page.keyboard.press("Escape");
-            await expect(picker).toBeHidden();
         });
 
         await test.step("Arrange Favorites by number and reload both lists", async () => {
@@ -885,142 +871,6 @@ test.describe("desktop list focus and scrolling", () => {
     });
 });
 
-async function mockSlowPickerAdd(page: Page, readFirst: boolean) {
-    const { ordered, pool } = await mockNextUp(page, 0);
-    const [film] = pool;
-    const saveUrl = `**/api/user-movie-data/${film.tmdb_id}`;
-    let patchSent = false;
-    let initialRead = true;
-    let retryStarted = false;
-    let releaseRead = () => {};
-    const resumeRead = new Promise<void>((resolve) => {
-        releaseRead = resolve;
-    });
-    const answers: string[] = [];
-
-    await page.route(saveUrl, async (route) => {
-        if (route.request().method() !== "PATCH") return route.fallback();
-        expect(route.request().postDataJSON()).toMatchObject({
-            user_next_up: true,
-        });
-        patchSent = true;
-        pool.shift();
-        const record = createMockUserMovieData({
-            tmdb_id: film.tmdb_id,
-            user_next_up: true,
-            user_on_watchlist: true,
-        });
-        ordered.push({ ...film, user_movie_data: record });
-        await delay(readFirst ? 650 : 250);
-        await route.fulfill({
-            json: mockMovieSave(record, film.user_movie_data),
-        });
-        answers.push("save");
-    });
-    await page.route(listReadUrl, async (route) => {
-        if (new URL(route.request().url()).searchParams.get("sort") !== "place")
-            return route.fallback();
-        if (readFirst && initialRead) {
-            initialRead = false;
-            return route.fulfill({
-                status: 404,
-                json: { detail: "Unavailable" },
-            });
-        }
-        if (readFirst && !retryStarted) {
-            // Opening the picker retries the unsuccessful first list read.
-            retryStarted = true;
-            await resumeRead;
-            await delay(250);
-        } else if (patchSent) {
-            await delay(350);
-        }
-        await route.fulfill({ json: createMockMoviePage(ordered) });
-        if (patchSent) answers.push("read");
-    });
-    return {
-        film: { id: film.tmdb_id, title: film.title },
-        answers,
-        patchSent: () => patchSent,
-        retryStarted: () => retryStarted,
-        releaseRead,
-        async unroute() {
-            releaseRead();
-            await page.unroute(listReadUrl);
-            await page.unroute(moveUrl);
-            await page.unroute(saveUrl);
-        },
-    };
-}
-
-test.describe("phone picker", () => {
-    test.use({
-        viewport: { width: 390, height: 844 },
-        isMobile: true,
-        hasTouch: true,
-    });
-    test.skip(
-        ({ browserName }) =>
-            target.name === "staging" || browserName !== "webkit",
-        "Exercises phone-sized WebKit",
-    );
-
-    test("shows an editable place after tapping Add to Next Up with slow responses", async ({
-        page,
-    }, info) => {
-        test.setTimeout(60000);
-        await signIn(page, info, target.username, target.password);
-
-        for (const focused of [false, true]) {
-            for (const readFirst of [false, true]) {
-                await test.step(`Search ${focused ? "focused" : "unfocused"}, ${readFirst ? "read" : "save"} answers first`, async () => {
-                    const api = await mockSlowPickerAdd(page, readFirst);
-                    try {
-                        await page.goto("/watchlist");
-                        await nextUpRegion(page)
-                            .getByRole("button", { name: "Add a film" })
-                            .tap();
-                        const picker = page.getByRole("dialog", {
-                            name: "Add a film",
-                        });
-                        const search = picker.getByRole("textbox", {
-                            name: "Film",
-                            exact: true,
-                        });
-                        if (readFirst)
-                            await expect.poll(api.retryStarted).toBe(true);
-                        await expect(search).toBeFocused();
-                        if (focused) await search.tap();
-                        else {
-                            await search.blur();
-                            await expect(search).not.toBeFocused();
-                        }
-                        await picker
-                            .getByRole("button", {
-                                name: `Add to Next Up, ${api.film.title}`,
-                                exact: true,
-                            })
-                            .tap();
-                        await expect.poll(api.patchSent).toBe(true);
-                        api.releaseRead();
-                        const place = placeField(picker, api.film);
-                        await expect(place).toBeEditable();
-                        await expect(place).toHaveValue("1");
-                        expect(api.answers[0]).toBe(
-                            readFirst ? "read" : "save",
-                        );
-                        await picker
-                            .getByRole("button", { name: "Done" })
-                            .tap();
-                    } finally {
-                        await api.unroute();
-                    }
-                });
-            }
-        }
-    });
-});
-
 function nextUpActions(row: Locator, film: Film) {
     return filmCard(row, film).getByRole("group", {
         name: `Your actions for ${film.title}`,
@@ -1130,7 +980,7 @@ test.describe("Next Up card actions", () => {
     }
 });
 
-async function expectPickerCloseRevealsFilm(
+async function expectFieldRevealsFilm(
     page: Page,
     info: TestInfo,
     touch: boolean,
@@ -1141,41 +991,55 @@ async function expectPickerCloseRevealsFilm(
     await page.goto("/watchlist");
     const region = nextUpRegion(page);
     const row = region.getByRole("list");
-    const add = region.getByRole("button", { name: "Add a film" });
-    const [port, before] = await Promise.all([
+    const search = region.getByRole("combobox", {
+        name: "Add a film to Next Up",
+    });
+    const choices = page.getByRole("listbox", {
+        name: "Add a film to Next Up",
+    });
+    const [port, before, heading, field] = await Promise.all([
         bounds(row),
         bounds(filmCard(row, longOrder[12])),
+        bounds(region.getByRole("heading", { name: "Next Up" })),
+        bounds(search),
     ]);
     expect(before.x).toBeGreaterThan(port.x + port.width);
+    if (touch) {
+        expect(field.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+        expect(field.width).toBeCloseTo(port.width, 0);
+    } else {
+        expect(field.x).toBeGreaterThan(heading.x + heading.width);
+        expect(field.y).toBeLessThan(heading.y + heading.height);
+    }
     const scrollY = await row.evaluate(() => window.scrollY);
-    const activate = (button: Locator) =>
-        touch ? button.tap() : button.click();
-    await activate(add);
-    const picker = page.getByRole("dialog", { name: "Add a film" });
-    await saveFromPage(page, film, () =>
-        activate(
-            picker.getByRole("button", {
-                name: `Add to Next Up, ${film.title}`,
-            }),
-        ),
+    const activate = (control: Locator) =>
+        touch ? control.tap() : control.click();
+    await activate(search);
+    const save = await saveFromPage(page, film, () =>
+        activate(choices.getByRole("option", { name: new RegExp(film.title) })),
     );
-    await expect(placeField(picker, film)).toHaveValue("14");
-    if (touch) await activate(picker.getByRole("button", { name: "Done" }));
-    else await page.keyboard.press("Escape");
-    await expect(picker).toBeHidden();
-    await expect(add).toBeFocused();
+    expect(save.request().postDataJSON()).toMatchObject({ user_next_up: true });
+    await expect(choices).toBeHidden();
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
     await expectWhollyInList(row, filmCard(row, film), "x");
     expect(await row.evaluate(() => window.scrollY)).toBe(scrollY);
+    const size = touch ? "16px" : "14px";
+    await expect(search).toHaveCSS("font-size", size);
+    await page.goto("/library");
+    await expect(
+        page.getByRole("combobox", { name: "Add a film to Favorites" }),
+    ).toHaveCSS("font-size", size);
 }
 
-test("reveals the film added from the desktop picker when it closes", async ({
+test("reveals the film chosen from the desktop field and keeps the field focused", async ({
     page,
 }, info) => {
     test.skip(target.name === "staging", "Uses a controlled list");
-    await expectPickerCloseRevealsFilm(page, info, false);
+    await expectFieldRevealsFilm(page, info, false);
 });
 
-test.describe("phone picker reveal", () => {
+test.describe("film search on a touch screen", () => {
     test.use({
         viewport: { width: 390, height: 844 },
         isMobile: true,
@@ -1183,13 +1047,13 @@ test.describe("phone picker reveal", () => {
     });
     test.skip(
         ({ browserName }) =>
-            target.name === "staging" || browserName !== "webkit",
-        "Exercises phone-sized WebKit",
+            target.name === "staging" || browserName === "firefox",
+        "Uses an emulated phone",
     );
-    test("reveals the film added by tap when Done closes the picker", async ({
+    test("reveals the film tapped in the field and keeps the 16px field focused", async ({
         page,
     }, info) => {
-        await expectPickerCloseRevealsFilm(page, info, true);
+        await expectFieldRevealsFilm(page, info, true);
     });
 });
 

@@ -1,30 +1,35 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { expect, it, onTestFinished } from "vitest";
 import { gate } from "@tests/helpers/web-locks";
 import {
-  action,
   film,
   pickerServer,
   pickerSetup,
   renderPicker,
-  row,
 } from "./orderedListPickerTestSupport";
 
 pickerSetup();
 
-it("mounts no panel and sends no requests until opened", async () => {
+const field = (name = "Next Up") =>
+  screen.getByRole("combobox", { name: `Add a film to ${name}` });
+const option = (name: RegExp) => screen.findByRole("option", { name });
+
+it("waits for Down to open the focused field and read the visitor's watchlist", async () => {
   const { libraryRequests, searchRequests } = pickerServer();
-  const { open } = renderPicker();
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-  });
-  expect(
-    screen.queryByRole("dialog", { hidden: true }),
-  ).not.toBeInTheDocument();
-  expect(libraryRequests).toEqual([]);
+  const { user } = renderPicker();
+  const input = field();
+  expect(input).toHaveAttribute("placeholder", "Search for a film");
+  await user.tab();
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  await waitFor(() =>
+    expect(libraryRequests).toEqual([expect.arrayContaining(["sort=place"])]),
+  );
   expect(searchRequests).toEqual([]);
-  await open();
-  expect(await screen.findByText("Blue Pool")).toBeVisible();
+
+  await user.keyboard("{ArrowDown}");
+  expect(await option(/Blue Pool/)).toBeVisible();
+  expect(screen.getByText("Recently added to your watchlist")).toBeVisible();
   expect(libraryRequests).toContainEqual(
     expect.arrayContaining([
       "watchlist=true",
@@ -35,225 +40,117 @@ it("mounts no panel and sends no requests until opened", async () => {
   );
 });
 
-it("offers both saves off the watchlist, one in the pool and none in Next Up", async () => {
-  pickerServer();
-  const { user, open } = renderPicker();
-  const { dialog, input } = await open();
-  expect(input).toHaveAttribute("placeholder", "Search any film");
-  expect(
-    await within(dialog).findByRole("heading", {
-      name: "Recently added to your watchlist",
-    }),
-  ).toBeVisible();
-  await user.type(input, "Blue");
-  expect(
-    await within(dialog).findByRole("heading", { name: "Films" }),
-  ).toBeVisible();
-  expect(within(dialog).getByRole("list")).toBeVisible();
-  for (const role of ["combobox", "listbox", "option"])
-    expect(within(dialog).queryByRole(role)).not.toBeInTheDocument();
-
-  expect(row("Blue New").getAllByRole("button")).toEqual([
-    action("Add to watchlist", "Blue New"),
-    action("Add to Next Up", "Blue New"),
-  ]);
-  expect(row("Blue Pool").getByText("On your watchlist")).toBeVisible();
-  expect(row("Blue Pool").getAllByRole("button")).toEqual([
-    action("Add to Next Up", "Blue Pool"),
-  ]);
-  expect(row("Blue Ranked").getByText("In Next Up at #1")).toBeVisible();
-  expect(row("Blue Ranked").queryByRole("button")).not.toBeInTheDocument();
-  expect(row("Blue Seen").getByText("Watched")).toBeVisible();
-  expect(row("Blue New").getByText("2024")).toBeVisible();
-});
-
-it("omits the watchlist status under its own heading", async () => {
-  pickerServer();
-  const { open } = renderPicker();
-  const { dialog } = await open();
-  expect(
-    await within(dialog).findByRole("heading", {
-      name: "Recently added to your watchlist",
-    }),
-  ).toBeVisible();
-  expect(
-    row("Blue Pool").queryByText("On your watchlist"),
-  ).not.toBeInTheDocument();
-  expect(action("Add to Next Up", "Blue Pool")).toBeVisible();
+it("opens on click and searches from two characters with marks and one choice per film", async () => {
+  const { searchRequests, patches } = pickerServer();
+  const { user } = renderPicker();
+  const input = field();
+  await user.click(input);
+  expect(await option(/Blue Pool/)).toBeVisible();
+  expect(screen.queryByText("On your watchlist")).not.toBeInTheDocument();
+  await user.keyboard("B");
+  expect(searchRequests).toEqual([]);
+  await user.keyboard("l");
+  expect(await option(/Blue New/)).toBeVisible();
+  expect(searchRequests).toEqual(["Bl"]);
+  expect(screen.getByText("Films", { exact: true })).toBeVisible();
+  expect(await option(/Blue Pool.*On your watchlist/)).toBeVisible();
+  expect(await option(/Blue Seen.*Watched/)).toBeVisible();
+  const ranked = await option(/Blue Ranked.*In Next Up at #1/);
+  expect(ranked).toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{ArrowDown}{ArrowDown}");
+  expect(input).toHaveAttribute(
+    "aria-activedescendant",
+    (await option(/Blue New/)).id,
+  );
+  expect(input).toHaveAttribute("aria-expanded", "true");
+  expect(patches).toEqual([]);
 });
 
 const watchedNotice =
   "Adding a film you haven't watched marks it watched and takes it off your watchlist.";
 
-it("omits watched under the highest rated heading", async () => {
+it("shows highest rated own films and one notice above unwatched search choices", async () => {
   pickerServer();
-  const { open } = renderPicker("favorites");
-  const { dialog } = await open();
-  expect(
-    await within(dialog).findByRole("heading", { name: "Your highest rated" }),
-  ).toBeVisible();
-  expect(row("Blue Seen").queryByText("Watched")).not.toBeInTheDocument();
-  expect(within(dialog).queryByText(watchedNotice)).not.toBeInTheDocument();
-});
+  const { user } = renderPicker("favorites");
+  const input = field("Favorites");
+  await user.click(input);
+  expect(await option(/Blue Seen/)).toBeVisible();
+  expect(screen.getByText("Your highest rated")).toBeVisible();
+  expect(screen.queryByText("Watched")).not.toBeInTheDocument();
+  expect(screen.queryByText(watchedNotice)).not.toBeInTheDocument();
 
-it("shows the watched notice once above mixed search results", async () => {
-  pickerServer();
-  const { user, open } = renderPicker("favorites");
-  const { dialog, input } = await open();
-  await user.type(input, "Blue");
+  await user.keyboard("Bl");
+  expect(await option(/Blue Favorite.*In Favorites at #1/)).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  expect(await option(/Blue Seen.*Watched/)).toBeVisible();
+  const notice = screen.getByText(watchedNotice);
+  const first = await option(/Blue Pool/);
   expect(
-    await within(dialog).findByRole("heading", { name: "Films" }),
-  ).toBeVisible();
-  expect(row("Blue Favorite").getByText("In Favorites at #1")).toBeVisible();
-  expect(row("Blue Favorite").queryByRole("button")).not.toBeInTheDocument();
-  expect(row("Blue Seen").getByText("Watched")).toBeVisible();
-  const notice = within(dialog).getByText(watchedNotice);
-  expect(notice).toBeVisible();
-  const list = within(dialog).getByRole("list");
-  expect(
-    notice.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+    notice.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(
-    within(list).queryByText(/Adding marks it watched/),
-  ).not.toBeInTheDocument();
-  expect(action("Add to Favorites", "Blue Pool")).toBeVisible();
 });
 
 it("omits the watched notice in search when every result is watched", async () => {
   pickerServer([film(4, "Blue Seen", { user_watched: true })]);
-  const { user, open } = renderPicker("favorites");
-  const { dialog, input } = await open();
-  await user.type(input, "Blue");
-  expect(
-    await within(dialog).findByRole("heading", { name: "Films" }),
-  ).toBeVisible();
-  expect(row("Blue Seen").getByText("Watched")).toBeVisible();
-  expect(within(dialog).queryByText(watchedNotice)).not.toBeInTheDocument();
+  const { user } = renderPicker("favorites");
+  await user.type(field("Favorites"), "Bl");
+  expect(await option(/Blue Seen.*Watched/)).toBeVisible();
+  expect(screen.queryByText(watchedNotice)).not.toBeInTheDocument();
 });
 
-it.each([
-  { refresh: "succeeds", fails: false },
-  { refresh: "fails", fails: true },
-])(
-  "removes the watched notice after the last unwatched result joins Favorites and the refresh $refresh",
-  async ({ fails }) => {
-    const { controls, patches } = pickerServer([film(3, "Blue New")]);
-    const { user, open } = renderPicker("favorites");
-    const { dialog, input } = await open();
-    await user.type(input, "Blue");
-    expect(await within(dialog).findByText(watchedNotice)).toBeVisible();
-    controls.failList = fails;
-    await user.click(action("Add to Favorites", "Blue New"));
-    expect(
-      await row("Blue New").findByText(
-        fails ? "In Favorites" : "In Favorites at #1",
-      ),
-    ).toBeVisible();
-    if (fails)
-      expect(
-        row("Blue New").getByRole("button", { name: "Retry" }),
-      ).toBeVisible();
-    expect(within(dialog).queryByText(watchedNotice)).not.toBeInTheDocument();
-    expect(patches).toEqual([{ id: 3, user_favorite: true, press: true }]);
-  },
-);
-
-it("shows search progress and the no-match message without an empty own-films heading", async () => {
+it("opens on typing and shows search progress and the no-match message", async () => {
   const { controls, searchRequests } = pickerServer([]);
   const search = gate();
   onTestFinished(search.release);
   controls.beforeSearch = () => search.wait;
-  const { user, open } = renderPicker();
-  const { dialog, input } = await open();
-  expect(
-    within(dialog).queryByRole("heading", {
-      name: "Recently added to your watchlist",
-    }),
-  ).not.toBeInTheDocument();
-  await user.type(input, "Ze");
+  const { user } = renderPicker();
+  await user.tab();
+  expect(field()).toHaveAttribute("aria-expanded", "false");
+  await user.keyboard("Ze");
   await waitFor(() => expect(searchRequests).toEqual(["Ze"]));
-  expect(within(dialog).getByText("Searching…")).toBeVisible();
+  expect(screen.getByText("Searching…")).toBeVisible();
   search.release();
-  expect(await within(dialog).findByText('No films match "Ze".')).toBeVisible();
+  expect(await screen.findByText('No films match "Ze".')).toBeVisible();
 });
 
-it("retries a failed film read and shows the recovered films", async () => {
+it("keeps the text on the first Escape, clears it on the second and closes on Tab", async () => {
+  pickerServer();
+  const { user } = renderPicker();
+  const input = field();
+  await user.type(input, "Bl");
+  expect(await option(/Blue Pool/)).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  expect(input).toHaveValue("Bl");
+  expect(input).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(input).toHaveValue("");
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  await user.keyboard("{ArrowDown}");
+  expect(await option(/Blue Pool/)).toBeVisible();
+  // The combobox registers its outside-focus listener after the popup mounts.
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  });
+  await user.tab();
+  await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "false"));
+  expect(screen.getByRole("button", { name: "Outside" })).toHaveFocus();
+});
+
+it("retries a failed film read by keyboard from the field", async () => {
   const { controls } = pickerServer();
   controls.failCandidates = true;
-  const { user, open } = renderPicker();
-  const { dialog } = await open();
-  expect(
-    await within(dialog).findByText("Couldn't load these films."),
-  ).toBeVisible();
+  const { user } = renderPicker();
+  const input = field();
+  await user.click(input);
+  expect(await screen.findByText("Couldn't load these films.")).toBeVisible();
+  expect(await option(/Retry/)).toBeVisible();
   controls.failCandidates = false;
-  await user.click(within(dialog).getByRole("button", { name: "Retry" }));
-  expect(await within(dialog).findByText("Blue Pool")).toBeVisible();
+  await user.keyboard("{ArrowDown}{Enter}");
+  expect(await option(/Blue Pool/)).toBeVisible();
+  expect(input).toHaveFocus();
 });
-
-it("dismisses the desktop dropdown on an outside press or Escape and clears the search", async () => {
-  pickerServer();
-  const { user, open } = renderPicker();
-  const trigger = screen.getByRole("button", { name: "Add a film" });
-  const { dialog, input } = await open();
-  expect(dialog).toHaveAttribute("data-scope", "popover");
-  expect(
-    within(dialog).queryByRole("button", { name: "Done" }),
-  ).not.toBeInTheDocument();
-  await user.type(input, "Blue");
-  await user.click(screen.getByRole("button", { name: "Outside" }));
-  await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  expect(trigger).toHaveFocus();
-  expect((await open()).input).toHaveValue("");
-  await user.keyboard("{Escape}");
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-  );
-  expect(trigger).toHaveFocus();
-});
-
-it("opens full screen below md and returns focus after Done or Escape", async () => {
-  pickerServer();
-  const { user, open } = renderPicker("next_up", 767);
-  const trigger = screen.getByRole("button", { name: "Add a film" });
-  const { dialog } = await open();
-  expect(dialog).toHaveAttribute("aria-modal", "true");
-  expect(within(dialog).getByText("Add a film")).toBeVisible();
-  await user.click(within(dialog).getByRole("button", { name: "Done" }));
-  await waitFor(() => expect(dialog).not.toBeInTheDocument());
-  expect(trigger).toHaveFocus();
-  await open();
-  await user.keyboard("{Escape}");
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-  );
-  expect(trigger).toHaveFocus();
-});
-
-it.each([768, 767])(
-  "stays open and returns focus to a replacement button at %i px",
-  async (width) => {
-    pickerServer();
-    const { user, open, replaceButton } = renderPicker("next_up", width);
-    const original = screen.getByRole("button", { name: "Add a film" });
-    const { dialog, input } = await open();
-    await user.type(input, "B");
-    // eslint-disable-next-line testing-library/no-node-access -- The popup's measured position lives on its positioner.
-    const positioner = dialog.parentElement;
-    if (width === 768)
-      await waitFor(() =>
-        expect(positioner?.style.getPropertyValue("--y")).toBe("80px"),
-      );
-    replaceButton();
-    if (width === 768)
-      await waitFor(() =>
-        expect(positioner?.style.getPropertyValue("--y")).toBe("180px"),
-      );
-    expect(dialog).toBeVisible();
-    expect(input).toHaveValue("B");
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    const replacement = screen.getByRole("button", { name: "Add a film" });
-    expect(replacement).not.toBe(original);
-    expect(replacement).toHaveFocus();
-  },
-);

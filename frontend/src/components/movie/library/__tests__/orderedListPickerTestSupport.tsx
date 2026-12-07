@@ -210,18 +210,27 @@ export function pickerSetup() {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- The harness is local to these tests.
-function Harness({ list }: { list: OrderedMovieList }) {
+function Harness({
+  list,
+  alwaysOpen,
+}: {
+  list: OrderedMovieList;
+  alwaysOpen: boolean;
+}) {
   const read = useOrderedMovieList(list);
   return (
     <>
-      <OrderedListPicker list={list} read={read} />
+      <OrderedListPicker list={list} read={read} alwaysOpen={alwaysOpen} />
       <button>Outside</button>
       <Toaster />
     </>
   );
 }
 
-export function renderPicker(list: OrderedMovieList = "next_up") {
+export function renderPicker(
+  list: OrderedMovieList = "next_up",
+  alwaysOpen = false,
+) {
   mockViewport(768, 800);
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
@@ -229,7 +238,7 @@ export function renderPicker(list: OrderedMovieList = "next_up") {
   render(
     <QueryClientProvider client={client}>
       <ChakraProvider value={defaultSystem}>
-        <Harness list={list} />
+        <Harness list={list} alwaysOpen={alwaysOpen} />
       </ChakraProvider>
     </QueryClientProvider>,
   );

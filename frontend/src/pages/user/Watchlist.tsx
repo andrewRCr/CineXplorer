@@ -33,9 +33,9 @@ export default function Watchlist() {
   );
   const later = useLibraryGridRead(params);
   const showEmpty = useEmptyFilmPage(authenticated, nextUp, later);
-  const { getAddField, picker, revealFilm } = useFilmPagePicker();
+  const { getAddField, openAddField, picker, revealFilm } = useFilmPagePicker();
   const addFilm = (
-    <OrderedListPicker list="next_up" read={nextUp} {...picker} />
+    <OrderedListPicker list="next_up" read={nextUp} {...picker} alwaysOpen />
   );
 
   return (
@@ -44,6 +44,7 @@ export default function Watchlist() {
       heading={heading}
       showEmpty={showEmpty}
       getAddField={getAddField}
+      openAddField={openAddField}
       empty={
         <FilmPageEmpty title="Your watchlist is empty" action={addFilm}>
           Add a film you want to see, or explore films to find one.
@@ -59,7 +60,7 @@ export default function Watchlist() {
             source="watchlist"
             skipTargetId={poolId}
             skipLabel="Skip to the rest of your watchlist"
-            addField={addFilm}
+            picker={picker}
             getAddField={getAddField}
             revealFilm={revealFilm}
           />

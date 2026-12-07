@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ComponentProps } from "react";
 import { Box, Button, Flex, Separator, Text } from "@chakra-ui/react";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import type { useOrderedMovieList } from "@/hooks/movie/useListMove";
@@ -9,6 +9,7 @@ import {
   OrderedMovieListError,
 } from "./ArrangeMovieListDialog";
 import { MovieListSkipLink } from "./MovieListSkipLink";
+import { OrderedListPicker } from "./OrderedListPicker";
 import { OrderedMovieRow } from "./OrderedMovieRow";
 
 const stripCopy = {
@@ -33,7 +34,7 @@ export function OrderedMovieListSection({
   source,
   skipTargetId,
   skipLabel,
-  addField,
+  picker,
   getAddField,
   revealFilm,
 }: {
@@ -43,8 +44,8 @@ export function OrderedMovieListSection({
   source: string;
   skipTargetId: string;
   skipLabel: string;
-  addField: ReactNode;
-  getAddField: () => HTMLInputElement | null;
+  picker: Pick<ComponentProps<typeof OrderedListPicker>, "ref" | "onAdd">;
+  getAddField: () => HTMLElement | null;
   revealFilm: { id: number } | null;
 }) {
   const films = read.data?.results ?? noFilms;
@@ -75,19 +76,25 @@ export function OrderedMovieListSection({
             revealFilm && read.isSuccess && read.isCurrent() ? revealFilm : null
           }
           feedback={<OrderedMovieListError list={list} read={read} />}
-          headerField={addField}
           headerAction={
-            films.length >= 2 && (
-              <Button
-                ref={arrangeButton}
-                variant="outline"
-                size="sm"
-                aria-haspopup="dialog"
-                onClick={() => setArranging(true)}
-              >
-                Arrange
-              </Button>
-            )
+            <OrderedListPicker
+              list={list}
+              read={read}
+              {...picker}
+              arrange={
+                films.length >= 2 && (
+                  <Button
+                    ref={arrangeButton}
+                    variant="outline"
+                    size="sm"
+                    aria-haspopup="dialog"
+                    onClick={() => setArranging(true)}
+                  >
+                    Arrange
+                  </Button>
+                )
+              }
+            />
           }
           empty={
             !hasFilms &&

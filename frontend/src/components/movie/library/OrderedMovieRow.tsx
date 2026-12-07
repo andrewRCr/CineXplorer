@@ -177,7 +177,6 @@ export function OrderedMovieRow({
   source,
   list,
   headerAction,
-  headerField,
   feedback,
   empty,
   emptyFocusEl,
@@ -189,7 +188,6 @@ export function OrderedMovieRow({
   source: string;
   list: OrderedMovieList;
   headerAction?: ReactNode;
-  headerField?: ReactNode;
   feedback?: ReactNode;
   empty?: ReactNode;
   emptyFocusEl?: () => HTMLElement | null;
@@ -336,7 +334,6 @@ export function OrderedMovieRow({
           {title}
         </Heading>
         {headerAction}
-        {headerField}
       </HStack>
       {films.length > 0 ? filmRow : empty}
       {feedback}

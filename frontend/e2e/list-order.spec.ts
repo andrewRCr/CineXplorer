@@ -446,7 +446,18 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             await expect(filmCard(page, first)).toBeVisible();
             await expect(filmCard(page, second)).toBeVisible();
             await scanPage(page, info);
-            await search.click();
+            await favorites
+                .getByRole("button", { name: "Add a film to Favorites" })
+                .click();
+            expect(
+                await page.evaluate(
+                    () =>
+                        document.activeElement?.getAttribute("role") ===
+                            "combobox" &&
+                        document.activeElement.getAttribute("placeholder") ===
+                            "Search for a film",
+                ),
+            ).toBe(true);
             await expect(search).toHaveValue("");
             await expect(choices.getByText("Your highest rated")).toBeVisible();
             for (const film of initialOrder)
@@ -997,24 +1008,49 @@ async function expectFieldRevealsFilm(
     const choices = page.getByRole("listbox", {
         name: "Add a film to Next Up",
     });
-    const [port, before, heading, field] = await Promise.all([
+    const button = region.getByRole("button", {
+        name: "Add a film to Next Up",
+    });
+    const arrange = region.getByRole("button", {
+        name: "Arrange",
+        exact: true,
+    });
+    const [port, before, heading, arrangeBefore, trigger] = await Promise.all([
         bounds(row),
         bounds(filmCard(row, longOrder[12])),
         bounds(region.getByRole("heading", { name: "Next Up" })),
-        bounds(search),
+        bounds(arrange),
+        bounds(button),
     ]);
     expect(before.x).toBeGreaterThan(port.x + port.width);
-    if (touch) {
-        expect(field.y).toBeGreaterThanOrEqual(heading.y + heading.height);
-        expect(field.width).toBeCloseTo(port.width, 0);
-    } else {
-        expect(field.x).toBeGreaterThan(heading.x + heading.width);
-        expect(field.y).toBeLessThan(heading.y + heading.height);
-    }
+    expect(trigger.x).toBeGreaterThanOrEqual(
+        arrangeBefore.x + arrangeBefore.width,
+    );
+    expect(trigger.height).toBe(arrangeBefore.height);
+    await expect(search).toBeHidden();
     const scrollY = await row.evaluate(() => window.scrollY);
     const activate = (control: Locator) =>
         touch ? control.tap() : control.click();
-    await activate(search);
+    await activate(button);
+    expect(
+        await page.evaluate(
+            () =>
+                document.activeElement?.getAttribute("role") === "combobox" &&
+                document.activeElement.getAttribute("placeholder") ===
+                    "Search for a film",
+        ),
+    ).toBe(true);
+
+    if (touch) {
+        await expect(arrange).toBeHidden();
+    } else {
+        await expect(arrange).toBeVisible();
+        await expect(search).toHaveCSS("width", "256px");
+    }
+    const field = await bounds(search);
+    expect(field.x).toBeGreaterThanOrEqual(heading.x + heading.width);
+    expect(field.y).toBeLessThan(heading.y + heading.height);
+    expect(field.y + field.height).toBeGreaterThan(heading.y);
     const save = await saveFromPage(page, film, () =>
         activate(choices.getByRole("option", { name: new RegExp(film.title) })),
     );
@@ -1026,13 +1062,36 @@ async function expectFieldRevealsFilm(
     expect(await row.evaluate(() => window.scrollY)).toBe(scrollY);
     const size = touch ? "16px" : "14px";
     await expect(search).toHaveCSS("font-size", size);
+    await search.press("Escape");
+    await expect(button).toBeFocused();
+    await expect(arrange).toBeVisible();
+    if (!touch) {
+        const widthTransition = () =>
+            search.evaluate((input) => {
+                let node: Element | null = input;
+                while (node && node.tagName !== "SECTION") {
+                    const style = getComputedStyle(node);
+                    if (style.transitionProperty === "width")
+                        return style.transitionDuration;
+                    node = node.parentElement;
+                }
+                return null;
+            });
+        await activate(button);
+        expect(await widthTransition()).toBe("0.2s");
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect.poll(widthTransition).toBeNull();
+    }
     await page.goto("/library");
+    await activate(
+        page.getByRole("button", { name: "Add a film to Favorites" }),
+    );
     await expect(
         page.getByRole("combobox", { name: "Add a film to Favorites" }),
     ).toHaveCSS("font-size", size);
 }
 
-test("reveals the film chosen from the desktop field and keeps the field focused", async ({
+test("reveals the film chosen after clicking the desktop add button and keeps the 16rem field focused", async ({
     page,
 }, info) => {
     test.skip(target.name === "staging", "Uses a controlled list");
@@ -1050,7 +1109,7 @@ test.describe("film search on a touch screen", () => {
             target.name === "staging" || browserName === "firefox",
         "Uses an emulated phone",
     );
-    test("reveals the film tapped in the field and keeps the 16px field focused", async ({
+    test("reveals the film after tapping the add button and keeps the 16px field on the heading line", async ({
         page,
     }, info) => {
         await expectFieldRevealsFilm(page, info, true);

@@ -14,13 +14,15 @@ export function FilmPageContent({
   heading,
   showEmpty,
   getAddField,
+  openAddField,
   empty,
   children,
 }: {
   title: string;
   heading: RefObject<HTMLHeadingElement | null>;
   showEmpty: boolean;
-  getAddField: () => HTMLInputElement | null;
+  getAddField: () => HTMLElement | null;
+  openAddField: () => boolean;
   empty: ReactNode;
   children: ReactNode;
 }) {
@@ -51,10 +53,10 @@ export function FilmPageContent({
   useLayoutEffect(() => {
     const target = restoreFocus.current;
     restoreFocus.current = null;
-    if (target === "field")
-      (getAddField() ?? heading.current)?.focus({ preventScroll: true });
-    else if (target === "heading") heading.current?.focus();
-  }, [getAddField, heading, showEmpty]);
+    if (target === "field") {
+      if (!openAddField()) heading.current?.focus({ preventScroll: true });
+    } else if (target === "heading") heading.current?.focus();
+  }, [openAddField, heading, showEmpty]);
 
   return (
     <Box py={4}>

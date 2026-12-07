@@ -1440,14 +1440,14 @@ iPhone.
           skips, `d0fe9dd0`) and WebKit (13, `f035a968`)
         - R38 measured again on the result (criterion 15)
 
-- [ ] **6.13 The picker's "+" opens into the field — R34, R35, R39, R40, R42, R43**
+- [x] **6.13 The picker's "+" opens into the field — R34, R35, R39, R40, R42, R43**
 
     **Goal:** at the re-check of the search field (12-07 10:50 am CT) every step passed, but the Owner found the field
     too wide on both, and its own line under the header on a phone awkward, and suggested a small control that opens
     into the field. Approved 11:06 am CT ("go, sound good"): a "+" button after "Arrange" that opens in place into the
     field, focused in the same tap; R39, R40 and the headers amended.
 
-    - [ ] **6.13.a Write the tests - should FAIL**
+    - [x] **6.13.a Write the tests - should FAIL**
         - The "+" in each header, named for its list, with its tooltip; a click, a tap, Enter and Space open the field
           in place, focused in the same event, with the own films listed; nothing read before (R39)
         - The open field 16rem on desktop with a magnifier at its start; on a phone on the heading's line, "Arrange"
@@ -1459,7 +1459,20 @@ iPhone.
         - Focus to the button, or the field if open, when a list's last card leaves or Arrange closes without its
           button (R34, R35)
         - The journey, the reveals at desktop size and by tap, and the 16px text through the button
-    - [ ] **6.13.b Fold the field into the button, then run the tests - should now PASS**
+        - Built by headless Codex. Failed first: 52 jsdom cases on the missing button (run `d0f0bb09`); the journey
+          and both reveal tests in Chromium (run `38f5b17b`). The empty message's always-open field and its focus
+          hand-off passed before, as preservation cases
+    - [x] **6.13.b Fold the field into the button, then run the tests - should now PASS**
+        - As built: `OrderedListPicker` shows a "+" `IconButton` with its tooltip; its click mounts the field with
+          `flushSync` and focuses it in the same handler, so the combobox and its reads stay unmounted while closed.
+          The field (a magnifier at its start) grows from 2rem to 16rem over 0.2s, none under reduced motion; below
+          `md` "Arrange", passed in as the picker's `arrange`, isn't rendered while the field is open. Leaving it
+          empty, or Escape with no text, closes it, the latter focusing the button. `useFilmPagePicker` exposes the
+          control shown and an open-and-focus used by `FilmPageContent`'s hand-off from the empty message
+        - Checks on the tree: the whole frontend suite (4,160, run `768506bf`), lint (`54d07e10`), type-check
+          (`1da4b6b7`); every browser spec in Chromium (76, `ee1999c3`); `list-order` in Firefox (11, 2 touch skips,
+          `b5ab2958`) and WebKit (13, `19ca6d96`). The builder's whole suite timed out once in `LibraryFavorites`'
+          Arrange retry case and passed alone; it passed here in the whole suite
         - R38 counted on the result with the 12-02 build in the same run as a reference (criterion 15)
 
 ## Implementation Notes

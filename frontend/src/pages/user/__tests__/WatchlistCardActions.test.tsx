@@ -353,7 +353,7 @@ it.each([
   { action: "the menu", role: "button", name: "Actions for Film 3" },
   { action: "leaving the watchlist", role: "button", name: "Watchlist" },
 ] as const)(
-  "focuses the Next Up field after the last pool film leaves via $action",
+  "focuses the Next Up add button after the last pool film leaves via $action",
   async ({ action, role, name }) => {
     const held = holdRead(false);
     const { user, writes } = startWatchlist(action !== "the menu", {
@@ -377,7 +377,7 @@ it.each([
     const row = screen.getByRole("region", { name: "Next Up" });
     expect(within(row).getByRole("article", { name: "Film 1" })).toBeVisible();
     expect(
-      within(row).getByRole("combobox", { name: "Add a film to Next Up" }),
+      within(row).getByRole("button", { name: "Add a film to Next Up" }),
     ).toHaveFocus();
     expect(writes).toEqual([
       {
@@ -409,8 +409,8 @@ it.each([
     const card = await poolCard(3);
     const number = within(card).getByRole("textbox", { name: placeName });
     const add = () =>
-      screen.getByRole("combobox", { name: "Add a film to Next Up" });
-    const input = add();
+      screen.getByRole("button", { name: "Add a film to Next Up" });
+    const button = add();
     const emptyPage = () => screen.queryByText("Your watchlist is empty");
     const ranked = () =>
       within(screen.getByRole("region", { name: "Next Up" })).getByRole(
@@ -428,7 +428,7 @@ it.each([
       pool.response.release();
       await waitFor(() => expect(card).not.toBeInTheDocument());
       expect(emptyPage()).not.toBeInTheDocument();
-      expect(input).toHaveFocus();
+      expect(button).toHaveFocus();
     } else {
       nextUp.response.release();
       await waitFor(() => expect(ranked()).toBeVisible());
@@ -443,7 +443,7 @@ it.each([
     await waitFor(() => {
       expect(ranked()).toBeVisible();
       expect(card).not.toBeInTheDocument();
-      expect(input).toBeInTheDocument();
+      expect(button).toBeInTheDocument();
     });
     expect(elsewhere ? after : add()).toHaveFocus();
     expect(emptyPage()).not.toBeInTheDocument();

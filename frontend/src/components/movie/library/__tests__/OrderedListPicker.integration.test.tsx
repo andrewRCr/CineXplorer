@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { expect, it, onTestFinished } from "vitest";
 import { gate } from "@tests/helpers/web-locks";
 import {
@@ -12,11 +12,13 @@ pickerSetup();
 
 const field = (name = "Next Up") =>
   screen.getByRole("combobox", { name: `Add a film to ${name}` });
+const addButton = (name = "Next Up") =>
+  screen.getByRole("button", { name: `Add a film to ${name}` });
 const option = (name: RegExp) => screen.findByRole("option", { name });
 
 it("waits for Down to open the focused field and read the visitor's watchlist", async () => {
   const { libraryRequests, searchRequests } = pickerServer();
-  const { user } = renderPicker();
+  const { user } = renderPicker(undefined, true);
   const input = field();
   expect(input).toHaveAttribute("placeholder", "Search for a film");
   await user.tab();
@@ -40,11 +42,67 @@ it("waits for Down to open the focused field and read the visitor's watchlist", 
   );
 });
 
+it.each([
+  { method: "click", key: "", ownFilm: /Blue Pool/ },
+  { method: "Enter", key: "{Enter}", ownFilm: /Blue Pool/ },
+  { method: "Space", key: " ", ownFilm: /Blue Pool/ },
+])(
+  "opens Next Up on $method and focuses the field during activation",
+  async ({ key, ownFilm }) => {
+    pickerServer();
+    const { user } = renderPicker();
+    const button = addButton();
+    let activeDuringClick: Element | null = null;
+    const captureFocus = () => {
+      // eslint-disable-next-line testing-library/no-node-access -- Observe focus before the click event ends.
+      activeDuringClick = document.activeElement;
+    };
+    document.addEventListener("click", captureFocus, { once: true });
+    onTestFinished(() => document.removeEventListener("click", captureFocus));
+    if (key) {
+      await user.tab();
+      expect(button).toHaveFocus();
+      await user.keyboard(key);
+    } else {
+      await user.click(button);
+    }
+    expect(activeDuringClick).toBe(field());
+    expect(field()).toHaveFocus();
+    expect(await option(ownFilm)).toBeVisible();
+  },
+);
+
+it("closes to the button when Tab leaves an empty field", async () => {
+  pickerServer();
+  const { user } = renderPicker();
+  await user.click(addButton());
+  await option(/Blue Pool/);
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Outside" })).toHaveFocus();
+  expect(addButton()).toBeVisible();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
+it("keeps the text and closes the choices when Tab leaves the field", async () => {
+  pickerServer();
+  const { user } = renderPicker();
+  await user.click(addButton());
+  await user.keyboard("Bl");
+  await option(/Blue Pool/);
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Outside" })).toHaveFocus();
+  expect(field()).toHaveValue("Bl");
+  await waitFor(() =>
+    expect(field()).toHaveAttribute("aria-expanded", "false"),
+  );
+});
+
 it("opens on click and searches from two characters with marks and one choice per film", async () => {
   const { searchRequests, patches } = pickerServer();
   const { user } = renderPicker();
+  await user.click(addButton());
   const input = field();
-  await user.click(input);
   expect(await option(/Blue Pool/)).toBeVisible();
   expect(screen.queryByText("On your watchlist")).not.toBeInTheDocument();
   await user.keyboard("B");
@@ -72,8 +130,7 @@ const watchedNotice =
 it("shows highest rated own films and one notice above unwatched search choices", async () => {
   pickerServer();
   const { user } = renderPicker("favorites");
-  const input = field("Favorites");
-  await user.click(input);
+  await user.click(addButton("Favorites"));
   expect(await option(/Blue Seen/)).toBeVisible();
   expect(screen.getByText("Your highest rated")).toBeVisible();
   expect(screen.queryByText("Watched")).not.toBeInTheDocument();
@@ -95,7 +152,8 @@ it("shows highest rated own films and one notice above unwatched search choices"
 it("omits the watched notice in search when every result is watched", async () => {
   pickerServer([film(4, "Blue Seen", { user_watched: true })]);
   const { user } = renderPicker("favorites");
-  await user.type(field("Favorites"), "Bl");
+  await user.click(addButton("Favorites"));
+  await user.keyboard("Bl");
   expect(await option(/Blue Seen.*Watched/)).toBeVisible();
   expect(screen.queryByText(watchedNotice)).not.toBeInTheDocument();
 });
@@ -105,7 +163,7 @@ it("opens on typing and shows search progress and the no-match message", async (
   const search = gate();
   onTestFinished(search.release);
   controls.beforeSearch = () => search.wait;
-  const { user } = renderPicker();
+  const { user } = renderPicker(undefined, true);
   await user.tab();
   expect(field()).toHaveAttribute("aria-expanded", "false");
   await user.keyboard("Ze");
@@ -115,11 +173,12 @@ it("opens on typing and shows search progress and the no-match message", async (
   expect(await screen.findByText('No films match "Ze".')).toBeVisible();
 });
 
-it("keeps the text on the first Escape, clears it on the second and closes on Tab", async () => {
+it("closes choices, clears text and returns focus to the button on successive Escapes", async () => {
   pickerServer();
   const { user } = renderPicker();
+  await user.click(addButton());
   const input = field();
-  await user.type(input, "Bl");
+  await user.keyboard("Bl");
   expect(await option(/Blue Pool/)).toBeVisible();
   await user.keyboard("{Escape}");
   expect(input).toHaveAttribute("aria-expanded", "false");
@@ -128,25 +187,17 @@ it("keeps the text on the first Escape, clears it on the second and closes on Ta
   await user.keyboard("{Escape}");
   expect(input).toHaveValue("");
   expect(input).toHaveAttribute("aria-expanded", "false");
-  await user.keyboard("{ArrowDown}");
-  expect(await option(/Blue Pool/)).toBeVisible();
-  // The combobox registers its outside-focus listener after the popup mounts.
-  await act(async () => {
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
-  });
-  await user.tab();
-  await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "false"));
-  expect(screen.getByRole("button", { name: "Outside" })).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(addButton()).toHaveFocus();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
 
 it("retries a failed film read by keyboard from the field", async () => {
   const { controls } = pickerServer();
   controls.failCandidates = true;
   const { user } = renderPicker();
+  await user.click(addButton());
   const input = field();
-  await user.click(input);
   expect(await screen.findByText("Couldn't load these films.")).toBeVisible();
   expect(await option(/Retry/)).toBeVisible();
   controls.failCandidates = false;

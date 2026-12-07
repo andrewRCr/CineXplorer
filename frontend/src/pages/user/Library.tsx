@@ -44,9 +44,14 @@ export default function Library() {
     watched,
   );
   const returnFocus = () => heading.current;
-  const { getAddField, picker, revealFilm } = useFilmPagePicker();
+  const { getAddField, openAddField, picker, revealFilm } = useFilmPagePicker();
   const addFilm = (
-    <OrderedListPicker list="favorites" read={favorites} {...picker} />
+    <OrderedListPicker
+      list="favorites"
+      read={favorites}
+      {...picker}
+      alwaysOpen
+    />
   );
 
   return (
@@ -55,6 +60,7 @@ export default function Library() {
       heading={heading}
       showEmpty={showEmpty}
       getAddField={getAddField}
+      openAddField={openAddField}
       empty={
         <FilmPageEmpty
           title="Your Library is empty"
@@ -79,7 +85,7 @@ export default function Library() {
             source="library"
             skipTargetId={filmsId}
             skipLabel="Skip to your films"
-            addField={addFilm}
+            picker={picker}
             getAddField={getAddField}
             revealFilm={revealFilm}
           />

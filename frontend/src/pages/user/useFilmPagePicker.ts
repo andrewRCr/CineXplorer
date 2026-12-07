@@ -1,8 +1,18 @@
 import { useCallback, useRef, useState } from "react";
+import type { OrderedListPickerHandle } from "@/components/movie/library/OrderedListPicker";
 
 export function useFilmPagePicker() {
-    const field = useRef<HTMLInputElement>(null);
-    const getAddField = useCallback(() => field.current, []);
+    const control = useRef<OrderedListPickerHandle>(null);
+    const getAddField = useCallback(
+        () => control.current?.getControl() ?? null,
+        [],
+    );
+    const openAddField = useCallback(() => {
+        const picker = control.current;
+        if (!picker) return false;
+        picker.openAndFocus();
+        return true;
+    }, []);
     const chosen = useRef(0);
     const lastSuccess = useRef(0);
     const [revealFilm, setRevealFilm] = useState<{ id: number } | null>(null);
@@ -16,5 +26,10 @@ export function useFilmPagePicker() {
         });
     };
 
-    return { getAddField, revealFilm, picker: { ref: field, onAdd } };
+    return {
+        getAddField,
+        openAddField,
+        revealFilm,
+        picker: { ref: control, onAdd },
+    };
 }

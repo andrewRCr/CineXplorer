@@ -41,10 +41,9 @@ it.each(cases)(
   async ({ list, title, film, text, id, patch }) => {
     const { patches } = pickerServer();
     const { user } = renderPicker(list);
-    const input = screen.getByRole("combobox", {
-      name: `Add a film to ${title}`,
-    });
-    await user.click(input);
+    const name = `Add a film to ${title}`;
+    await user.click(screen.getByRole("button", { name }));
+    const input = screen.getByRole("combobox", { name });
     if (text) await user.keyboard(text);
     await user.click(
       await screen.findByRole("option", { name: new RegExp(film) }),
@@ -68,8 +67,10 @@ it("cannot choose the same film while its add is saving", async () => {
   controls.beforeSave = () => save.wait;
   onTestFinished(save.release);
   const { user } = renderPicker();
-  const input = screen.getByRole("combobox", { name: "Add a film to Next Up" });
-  await user.type(input, "Blue New");
+  await user.click(
+    screen.getByRole("button", { name: "Add a film to Next Up" }),
+  );
+  await user.keyboard("Blue New");
   await screen.findByRole("option", { name: /Blue New/ });
   await user.keyboard("{ArrowDown}{Enter}");
   await waitFor(() => expect(patches).toEqual([{ id: 3, user_next_up: true }]));
@@ -96,10 +97,10 @@ it.each([
   async ({ list, title, patch }) => {
     const { controls, patches } = pickerServer();
     const { user } = renderPicker(list);
-    const input = screen.getByRole("combobox", {
-      name: `Add a film to ${title}`,
-    });
-    await user.type(input, "Blue New");
+    const name = `Add a film to ${title}`;
+    await user.click(screen.getByRole("button", { name }));
+    const input = screen.getByRole("combobox", { name });
+    await user.keyboard("Blue New");
     controls.failList = true;
     await user.click(await screen.findByRole("option", { name: /Blue New/ }));
     expect(await screen.findByText(`Added to ${title}`)).toBeVisible();

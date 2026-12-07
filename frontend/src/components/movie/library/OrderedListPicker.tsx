@@ -1,11 +1,27 @@
-import { Fragment, useState, type Ref } from "react";
 import {
+  Fragment,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { flushSync } from "react-dom";
+import {
+  Box,
   Combobox,
+  HStack,
+  IconButton,
   Input,
+  InputGroup,
   Portal,
   Text,
   createListCollection,
+  useBreakpointValue,
 } from "@chakra-ui/react";
+import { LuPlus, LuSearch } from "react-icons/lu";
+import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useQueryClient } from "@tanstack/react-query";
 import type { useOrderedMovieList } from "@/hooks/movie/useListMove";
 import { useOrderedListPickerItems } from "@/hooks/movie/useOrderedListPickerItems";
@@ -36,19 +52,128 @@ type RetryChoice = {
 
 const noSelection: string[] = [];
 
+export type OrderedListPickerHandle = {
+  getControl: () => HTMLElement | null;
+  openAndFocus: () => void;
+};
+
+type PickerProps = {
+  list: OrderedMovieList;
+  read: ReturnType<typeof useOrderedMovieList>;
+  onAdd?: (added: Promise<number | undefined>) => void;
+};
+
 export function OrderedListPicker({
+  list,
+  read,
+  onAdd,
+  ref,
+  alwaysOpen = false,
+  arrange,
+}: PickerProps & {
+  ref?: Ref<OrderedListPickerHandle>;
+  alwaysOpen?: boolean;
+  arrange?: ReactNode;
+}) {
+  const [display, setDisplay] = useState<"button" | "field" | "choices">(
+    "button",
+  );
+  const expanded = display !== "button";
+  const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
+  const button = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const focusOnMount = useRef(false);
+  const attachField = useCallback((input: HTMLInputElement | null) => {
+    field.current = input;
+    if (input && focusOnMount.current) {
+      focusOnMount.current = false;
+      input.focus({ preventScroll: true });
+    }
+  }, []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      getControl: () => field.current ?? button.current,
+      openAndFocus: () => {
+        if (field.current) field.current.focus({ preventScroll: true });
+        else {
+          focusOnMount.current = true;
+          setDisplay("field");
+        }
+      },
+    }),
+    [],
+  );
+
+  if (alwaysOpen)
+    return (
+      <Box w={{ base: "full", md: "80" }}>
+        <PickerField list={list} read={read} onAdd={onAdd} ref={attachField} />
+      </Box>
+    );
+
+  const label =
+    list === "next_up" ? "Add a film to Next Up" : "Add a film to Favorites";
+  return (
+    <HStack flex="1" minW="0">
+      {(!expanded || desktop) && arrange}
+      <Box
+        minW="0"
+        w={expanded ? { base: "full", md: "64" } : "8"}
+        transition="width 0.2s ease"
+        _motionReduce={{ transition: "none" }}
+      >
+        {expanded ? (
+          <PickerField
+            list={list}
+            read={read}
+            onAdd={onAdd}
+            ref={attachField}
+            showChoices={display === "choices"}
+            onClose={(restoreFocus) => {
+              if (restoreFocus) {
+                flushSync(() => setDisplay("button"));
+                button.current?.focus({ preventScroll: true });
+              } else setDisplay("button");
+            }}
+          />
+        ) : (
+          <Tooltip content={label}>
+            <IconButton
+              ref={button}
+              aria-label={label}
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => {
+                // Mount and focus inside the tap so iOS can open its keyboard.
+                flushSync(() => setDisplay("choices"));
+                field.current?.focus({ preventScroll: true });
+              }}
+            >
+              <LuPlus aria-hidden="true" />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
+    </HStack>
+  );
+}
+
+function PickerField({
   list,
   read,
   ref,
   onAdd,
-}: {
-  list: OrderedMovieList;
-  read: ReturnType<typeof useOrderedMovieList>;
-  ref?: Ref<HTMLInputElement>;
-  onAdd?: (added: Promise<number | undefined>) => void;
+  showChoices = false,
+  onClose,
+}: PickerProps & {
+  ref: Ref<HTMLInputElement>;
+  showChoices?: boolean;
+  onClose?: (restoreFocus: boolean) => void;
 }) {
   const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(showChoices);
   const films = useOrderedListPickerItems(list, text, open);
   const client = useQueryClient();
   const records = useConfirmedMovieRecords();
@@ -133,7 +258,7 @@ export function OrderedListPicker({
 
   return (
     <Combobox.Root
-      w={{ base: "full", md: "80" }}
+      w="full"
       size="sm"
       collection={collection}
       value={noSelection}
@@ -177,29 +302,40 @@ export function OrderedListPicker({
     >
       <Combobox.Label srOnly>Add a film to {name}</Combobox.Label>
       <Combobox.Control>
-        <Combobox.Input asChild>
-          <Input
-            ref={ref}
-            placeholder="Search for a film"
-            size="sm"
-            borderColor="border-strong-01"
-            focusRingColor="ring"
-            // A phone's browser zooms the page into a text field under 16px when it takes focus.
-            css={{ "@media (hover: none)": { fontSize: "md" } }}
-            onChange={(event) => setText(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Escape" &&
-                !open &&
-                text &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                setText("");
-              }
-            }}
-          />
-        </Combobox.Input>
+        <InputGroup
+          startElement={<LuSearch aria-hidden="true" />}
+          startElementProps={{ color: "on-muted" }}
+        >
+          <Combobox.Input asChild>
+            <Input
+              ref={ref}
+              placeholder="Search for a film"
+              size="sm"
+              borderColor="border-strong-01"
+              focusRingColor="ring"
+              // A phone's browser zooms the page into a text field under 16px when it takes focus.
+              css={{ "@media (hover: none)": { fontSize: "md" } }}
+              onChange={(event) => setText(event.currentTarget.value)}
+              onBlur={() => {
+                if (!text) onClose?.(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || event.nativeEvent.isComposing)
+                  return;
+                if (open) {
+                  event.preventDefault();
+                  setOpen(false);
+                } else if (text) {
+                  event.preventDefault();
+                  setText("");
+                } else if (onClose) {
+                  event.preventDefault();
+                  onClose(true);
+                }
+              }}
+            />
+          </Combobox.Input>
+        </InputGroup>
       </Combobox.Control>
       <Portal>
         <Combobox.Positioner>

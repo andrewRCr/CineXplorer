@@ -484,7 +484,7 @@ it("keeps Favorites when no watched films match and clears the filter", async ()
   );
 });
 
-it("focuses the Favorites field when the last rated card leaves the filtered grid", async () => {
+it("focuses the Favorites add button when the last rated card leaves the filtered grid", async () => {
   const page = pages[1];
   const favorite = rankedFilm(1);
   const film = storedFilm(2);
@@ -519,7 +519,7 @@ it("focuses the Favorites field when the last rated card leaves the filtered gri
   const row = screen.getByRole("region", { name: "Favorites" });
   expect(within(row).getByRole("article", { name: "Film 1" })).toBeVisible();
   expect(
-    within(row).getByRole("combobox", { name: "Add a film to Favorites" }),
+    within(row).getByRole("button", { name: "Add a film to Favorites" }),
   ).toHaveFocus();
   expect(ratedReads).toBe(2);
 });

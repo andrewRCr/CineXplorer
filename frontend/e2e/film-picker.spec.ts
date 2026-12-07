@@ -1,6 +1,7 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { submitLogin } from "./login";
+import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 
 const caret = (field: Locator) =>
@@ -20,13 +21,7 @@ const afterNextFrame = (page: Page) =>
             ),
     );
 
-test("Log's film picker keeps the caret where it was put", async ({
-    page,
-}, info) => {
-    test.skip(
-        target.name === "staging",
-        "Edits text against the local catalogue's suggestions",
-    );
+async function openLog(page: Page, info: TestInfo, { phone = false } = {}) {
     await page.goto("/login?next=%2Fbrowse");
     await page
         .getByLabel("Username or Email Address", { exact: true })
@@ -36,18 +31,34 @@ test("Log's film picker keeps the caret where it was put", async ({
         page.getByRole("button", { name: "Login", exact: true }).click(),
     );
     const banner = page.getByRole("banner");
-    await expect(
-        banner.getByRole("button", { name: target.username, exact: true }),
-    ).toBeVisible();
+    if (!phone)
+        await expect(
+            banner.getByRole("button", { name: target.username, exact: true }),
+        ).toBeVisible();
     // signing in sends the page on to /browse, whose layout replaces the sign-in page's along with any dialog open in
     // it. opening Log once the results show puts the dialog in the layout that stays.
     await expect(page).toHaveURL(new URL("/browse", target.baseURL).href);
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
-    await banner.getByRole("button", { name: "Log", exact: true }).click();
-    const dialog = page.getByRole("dialog", {
-        name: "Review or log",
-        exact: true,
-    });
+    if (phone) {
+        await banner
+            .getByRole("button", { name: "Open menu", exact: true })
+            .click();
+        await page
+            .getByRole("button", { name: "Log a film", exact: true })
+            .click();
+    } else
+        await banner.getByRole("button", { name: "Log", exact: true }).click();
+    return page.getByRole("dialog", { name: "Review or log", exact: true });
+}
+
+test("Log's film picker keeps the caret where it was put", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name === "staging",
+        "Edits text against the local catalogue's suggestions",
+    );
+    const dialog = await openLog(page, info);
     const field = dialog.getByRole("combobox", { name: "Film", exact: true });
     const list = dialog.getByRole("listbox");
 
@@ -87,4 +98,22 @@ test("Log's film picker keeps the caret where it was put", async ({
     await page.keyboard.press("ArrowDown");
     await expect(field).toHaveAttribute("aria-activedescendant", /.+/);
     await expect(field).toHaveValue("alien");
+});
+
+test("a long director credit stays inside Log's film list on a phone", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name === "staging",
+        "Reads the local catalogue's suggestions",
+    );
+    await page.setViewportSize({ width: 360, height: 800 });
+    await servePosters(page);
+    const dialog = await openLog(page, info, { phone: true });
+    await dialog
+        .getByRole("combobox", { name: "Film", exact: true })
+        .fill("film");
+    await expectLongCreditInside(dialog.getByRole("listbox"), {
+        clipped: true,
+    });
 });

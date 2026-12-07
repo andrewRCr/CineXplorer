@@ -122,7 +122,8 @@ export function MoviePicker({
               item={item}
               aria-label={movieSuggestionName(item)}
             >
-              <Combobox.ItemText>
+              {/* an item lays out its text as a flex item, which otherwise keeps a long credit's width */}
+              <Combobox.ItemText minW="0">
                 <MovieSuggestionRow film={item} />
               </Combobox.ItemText>
               <Combobox.ItemIndicator>

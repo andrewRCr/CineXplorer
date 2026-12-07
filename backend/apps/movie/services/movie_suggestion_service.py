@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping
-from concurrent.futures import Future, ThreadPoolExecutor, wait
+from concurrent.futures import Executor, Future, ThreadPoolExecutor, wait
 from typing import cast
 
 from django.core.cache import cache
@@ -29,6 +29,12 @@ SUGGESTION_CACHE_PREFIX = "movie-suggestions:"
 SUGGESTION_CACHE_TTL = 60 * 60
 DIRECTORS_CACHE_TTL = 7 * 24 * 60 * 60
 
+# one pool per server process: a lookup still running when its request stops waiting keeps its
+# worker until TMDB answers or times out, so overlapping requests can't add calls past this many
+DIRECTOR_LOOKUPS = ThreadPoolExecutor(
+    max_workers=MAX_SUGGESTIONS, thread_name_prefix="movie-directors"
+)
+
 
 class _SuggestionRow(BaseModel):
     """the four fields stored in the title suggestion cache"""
@@ -43,10 +49,15 @@ class MovieSuggestionService(BaseTMDBService):
     """Use search's quality filters to suggest films for a partial title."""
 
     def __init__(
-        self, tmdb_client: TMDBApiClient | None = None, *, director_lookup_budget: float = 1.0
+        self,
+        tmdb_client: TMDBApiClient | None = None,
+        *,
+        director_lookup_budget: float = 1.0,
+        director_lookups: Executor = DIRECTOR_LOOKUPS,
     ) -> None:
         super().__init__(tmdb_client)
         self._director_lookup_budget = director_lookup_budget
+        self._director_lookups = director_lookups
 
     def suggest_movies(self, query: str) -> list[MovieSuggestionSchema]:
         """Return up to eight distinct films in TMDB's search order."""
@@ -169,17 +180,17 @@ class MovieSuggestionService(BaseTMDBService):
         ]
 
     def _fetch_directors(self, movie_ids: set[int]) -> dict[int, list[str]]:
-        executor = ThreadPoolExecutor(max_workers=min(len(movie_ids), MAX_SUGGESTIONS))
         futures: dict[Future[list[str] | None], int] = {}
         try:
             for movie_id in movie_ids:
-                futures[executor.submit(self._lookup_directors, movie_id)] = movie_id
+                futures[self._director_lookups.submit(self._lookup_directors, movie_id)] = movie_id
             done, _ = wait(futures, timeout=self._director_lookup_budget)
         except RuntimeError:
             # a worker may fail to start when the process reaches its thread limit
             done = {future for future in futures if future.done()}
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
+        for future in futures.keys() - done:
+            # a lookup still waiting for a worker is dropped, so it never runs after its answer
+            future.cancel()
 
         fetched = {
             futures[future]: names

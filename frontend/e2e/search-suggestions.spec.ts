@@ -3,6 +3,7 @@ import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
+import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
 
@@ -154,6 +155,8 @@ for (const phone of [false, true]) {
         test("opens a suggested film, returns to its results, then searches", async ({
             page,
         }, info) => {
+            const local = target.name === "local";
+            if (local) await servePosters(page);
             await openBrowse(page);
             const input = field(page);
             const openSearch = async () => {
@@ -203,6 +206,8 @@ for (const phone of [false, true]) {
                 ).toEqual([titlePart.length - 1, titlePart.length - 1]);
             }
             await expectAligned(page);
+            if (local)
+                await expectLongCreditInside(list(page), { clipped: phone });
             await scanPage(page, info);
             // Axe's name rule skips listboxes controlled by a combobox.
             await expect(list(page)).toHaveAccessibleName("Suggestions");

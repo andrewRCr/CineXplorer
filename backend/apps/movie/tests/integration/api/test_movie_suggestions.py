@@ -5,8 +5,9 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
 from copy import deepcopy
-from threading import Event
+from threading import Event, Lock
 from typing import cast
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -34,7 +35,10 @@ from apps.movie import api as movie_api
 from apps.movie.models import BlacklistedMovie
 from apps.movie.schemas import MovieSuggestionSchema
 from apps.movie.services.data_quality.filters import BLACKLIST_CACHE_KEY
-from apps.movie.services.movie_suggestion_service import MovieSuggestionService
+from apps.movie.services.movie_suggestion_service import (
+    DIRECTOR_LOOKUPS,
+    MovieSuggestionService,
+)
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import (
     create_paginated_tmdb_response,
@@ -171,7 +175,12 @@ def test_failed_credits_keep_all_rows_and_retry_only_the_failed_film(
     ]
     assert [row["directors"] for row in second.json()] == [["Ridley Scott"], []]
     assert sorted(tmdb.credits.requested_ids) == [99001, 99001, 99002]
-    [warning] = [record for record in caplog.records if record.name == "cinexplorer.tmdb"]
+    # the TMDB client also logs a warning for each failed call; the service adds one summary
+    [warning] = [
+        record
+        for record in caplog.records
+        if record.getMessage().startswith("Movie director lookups failed")
+    ]
     assert warning.levelno == logging.WARNING
     assert "99001" in warning.getMessage()
     assert UPSTREAM_MESSAGE not in warning.getMessage()
@@ -184,8 +193,11 @@ def test_running_credits_do_not_hold_suggestions_past_the_budget(
     tmdb.add(film(99001), film(99002))
     tmdb.credits.credits[99002] = credits({"id": 6, "name": "Ridley Scott", "job": "Director"})
     started, release, finished = Event(), Event(), Event()
+    lookups = ThreadPoolExecutor(max_workers=2)
     monkeypatch.setattr(
-        movie_api, "_movie_suggestion_service", MovieSuggestionService(director_lookup_budget=0.05)
+        movie_api,
+        "_movie_suggestion_service",
+        MovieSuggestionService(director_lookup_budget=0.05, director_lookups=lookups),
     )
 
     def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
@@ -210,6 +222,83 @@ def test_running_credits_do_not_hold_suggestions_past_the_budget(
         release.set()
         if started.is_set():
             assert finished.wait(timeout=2)
+        lookups.shutdown(wait=True)
+
+
+def test_overlapping_requests_share_the_lookup_workers_and_drop_waiting_lookups(
+    api_client: Client, tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tmdb.add(film(99001), film(99002))
+    # one worker, and a budget long enough for it to start the first lookup, which is then held
+    lookups = ThreadPoolExecutor(max_workers=1)
+    monkeypatch.setattr(
+        movie_api,
+        "_movie_suggestion_service",
+        MovieSuggestionService(director_lookup_budget=0.5, director_lookups=lookups),
+    )
+    held, release = Event(), Event()
+    counting = Lock()
+    running = most_running = 0
+    looked_up: list[str] = []
+
+    def respond(_client: TMDBApiClient, endpoint: str) -> ApiResponse:
+        nonlocal running, most_running
+        with counting:
+            running += 1
+            most_running = max(most_running, running)
+            looked_up.append(endpoint)
+        try:
+            # the first lookup keeps the only worker until the test releases it
+            if not held.is_set():
+                held.set()
+                release.wait(timeout=2)
+            return tmdb.credits.get(endpoint)
+        finally:
+            with counting:
+                running -= 1
+
+    monkeypatch.setattr(TMDBApiClient, "get", respond)
+    try:
+        first = api_client.get(URL, {"query": "film"})
+        tmdb.add(film(99003))
+        second = api_client.get(URL, {"query": "another film"})
+
+        assert held.is_set()
+        assert not release.is_set()
+        assert first.status_code == second.status_code == 200
+        assert [row["directors"] for row in first.json()] == [[], []]
+        assert second.json()[0]["directors"] == []
+    finally:
+        release.set()
+        lookups.shutdown(wait=True)
+
+    # the lookups that waited behind the held one never ran, even once the worker was free
+    assert len(looked_up) == 1
+    assert most_running == 1
+    assert (
+        cache.get_many([f"movie-directors:{tmdb_id}" for tmdb_id in (99001, 99002, 99003)]) == {}
+    )
+
+
+def test_services_share_one_pool_of_lookup_workers_by_default(
+    tmdb: SearchPages, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    submitted: list[int] = []
+    submit = DIRECTOR_LOOKUPS.submit
+
+    def record(
+        lookup: Callable[[int], list[str] | None], movie_id: int
+    ) -> Future[list[str] | None]:
+        submitted.append(movie_id)
+        return submit(lookup, movie_id)
+
+    monkeypatch.setattr(DIRECTOR_LOOKUPS, "submit", record)
+    tmdb.add(film(99001))
+    MovieSuggestionService().suggest_movies("film")
+    tmdb.add(film(99002))
+    MovieSuggestionService().suggest_movies("another film")
+
+    assert submitted == [99001, 99002]
 
 
 def test_old_suggestion_row_gets_directors_without_searching_again(

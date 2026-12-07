@@ -18,7 +18,8 @@ export function MovieSuggestionRow({ film }: { film: MoviePickerItem }) {
       ) : (
         <PosterPlaceholder aria-label="Poster unavailable" w="8" h="12" />
       )}
-      <Text as="span">
+      {/* the text may shrink below its directors' width, so a long credit clips rather than widening the row */}
+      <Text as="span" minW="0">
         {film.title}
         {film.year && <Text as="span"> ({film.year})</Text>}
         {credit && (

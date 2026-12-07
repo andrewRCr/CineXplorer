@@ -92,7 +92,7 @@ export function catalogueResponse(url: URL): object | undefined {
             [],
             ["Agnès Varda", "Jacques Demy", "Chris Marker"],
             ["Kathryn Bigelow"],
-            ["Barry Jenkins"],
+            ["Apichatpong Weerasethakul", "Alejandro González Iñárritu"],
             ["Mira Nair"],
             ["Ang Lee"],
         ];

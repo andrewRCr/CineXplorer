@@ -1530,7 +1530,7 @@ iPhone.
     "approved"). Recorded in the review log, labels F1 to F21. F17 and F18 deferred to the inbox, F19 to F21 rejected
     (F19 with a § 6 limit), F8 left to the pull request's last commit.
 
-    - [ ] **6.15.a Write the tests - should FAIL**
+    - [x] **6.15.a Write the tests - should FAIL**
         - Home read again after a Next Up move, its 409 path and a numbered add, while its first read is in flight (F1)
         - A typed number then "Add to Next Up" on a pool card sends one join at that number, none more when it fails;
           an empty field adds last (F2)
@@ -1578,7 +1578,7 @@ iPhone.
     open each, and the feature plan broken by 6.15.c's edit; approved 6:16 pm CT ("yes, agreed"). Recorded in the
     review log, FC1 to FC3.
 
-    - [ ] **6.16.a Write the tests - should FAIL**
+    - [x] **6.16.a Write the tests - should FAIL**
         - Enter or Space on "Add to Next Up" after the card's numbered save failed sends nothing; a later, deliberate
           press adds last (FC1)
         - On a touch screen, a read showing the first choice's film before its save answers still hands focus to the
@@ -1603,7 +1603,7 @@ iPhone.
     on the iPhone with its focus ring; approved 7:30 pm CT ("yes, approved"), R40 amended. Recorded in the review log
     as H2.
 
-    - [ ] **6.17.a Write the tests - should FAIL**
+    - [x] **6.17.a Write the tests - should FAIL**
         - At phone size where the pointer can't hover, in WebKit and Chromium: type a search, choose a film, and the
           "+" has focus with no focus ring; a choice without typing, the same
         - On desktop, Escape with no text returns focus to the "+" with its ring; Tab to it shows the ring
@@ -1629,7 +1629,7 @@ iPhone.
     cause sits, the helper every such write calls; approved 7:42 am CT 12-08 ("yes, agreed"). Recorded in the review
     log as P1.
 
-    - [ ] **6.18.a Write the tests - should FAIL**
+    - [x] **6.18.a Write the tests - should FAIL**
         - Next Up's first read held open through a Watched press, a reversal that restores the film, and a logged
           viewing, and Favorites' through removing a Like: the list ends showing what was saved
         - Built by headless Codex (7 min, `build-6.18.brief.md`). Failed first (run `17093154`): all four, at the list's

@@ -1564,6 +1564,22 @@ iPhone.
           filters left open. The pagination strategy names `place` and `queue` as fixed orders ending on ascending
           movie ID. F17 joined the inbox's phones-first polish item and F18 became an errand capture
 
+- [ ] **6.16 The fix check's fixes — R31, R32, R40**
+
+    **Goal:** the fix check, round 1 since the code review's first pass, found F2's and F9's fixes leaving a timing
+    open each, and the feature plan broken by 6.15.c's edit; approved 6:16 pm CT ("yes, agreed"). Recorded in the
+    review log, FC1 to FC3.
+
+    - [ ] **6.16.a Write the tests - should FAIL**
+        - Enter or Space on "Add to Next Up" after the card's numbered save failed sends nothing; a later, deliberate
+          press adds last (FC1)
+        - On a touch screen, a read showing the first choice's film before its save answers still hands focus to the
+          "+", on both pages; a failed choice's later, unrelated fill opens the header's field (FC2)
+    - [ ] **6.16.b Make the fixes, then run the tests - should now PASS**
+    - [x] **6.16.c The feature plan (FC3)**
+        - § 3's ADR line and rule restored, which 6.15.c's scripted edit had cut with stale offsets; § 7's Liked filter
+          described as built on the Library; the file compared whole against its text before 6.15.c
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

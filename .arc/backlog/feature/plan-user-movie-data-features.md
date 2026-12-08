@@ -122,9 +122,13 @@ ADR-054 covers the ordered lists. ADR-056 covers the personal pages and the drag
 - **Add a film** adds a watched film or a search result. Favoriting a film likes it and marks it watched.
 - **Removal** keeps the like on an ordinary save. Unliking or unmarking Watched removes the favorite.
 
-ADR-05### 4. Library/Watched Page Enhancement
+ADR-054 covers list membership and order. ADR-055 covers reversing a mark.
 
-**Status:** Built (2026-12-07) but for the filters still open below
+---
+
+### 4. Library/Watched Page Enhancement
+
+**Status:** Built but for the filters still open below
 
 **Current State:**
 
@@ -208,30 +212,8 @@ ADR-05### 4. Library/Watched Page Enhancement
 
 ### 7. Liked Movies Filtering
 
-**Status:** Backend complete, frontend missing
-
-**Current State:**
-
-- Backend field exists (`user_liked` boolean in UserMovieData model)
-- API supports filtering (`?liked=true`)
-- Frontend has no filter controls
-
-**What Needs Building:**
-
-- **Filter Toggle**: Checkbox or toggle button to show only liked movies
-- **Integration**: Add to library page, watchlist page filter controls
-- **State Management**: Persist filter state in URL params
-
-**Technical Considerations:**
-
-- Simple boolean filter, pairs with existing watchlist/watched filters
-- May want "liked but not watched" filter combination
-- Visual indicator on cards for liked movies (heart icon)
-
-**Effort Estimate:** 2-3 hours
-
-- Filter controls: 1 hour
-- Integration + state management: 1-2 hours
+**Status:** Built on the Library: a Liked toggle beside Rated narrows the watched grid, its state kept in URL params
+(`?liked=true`). The watchlist has no Liked filter.
 
 ---
 

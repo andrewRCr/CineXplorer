@@ -4,7 +4,7 @@
 **Created:** 2026-11-25
 **Branch:** `technical/watchlist-queue`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
 
 ## Overview
 
@@ -1124,7 +1124,7 @@ iPhone.
 
 ### **Phase 6:** Verification
 
-- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 15, 17 and 19 are proven before the merge,
+- [x] **6.1 Verify the work** (load `archive-completed.md` § 1; criteria 15, 17 and 19 are proven before the merge,
   from 3.6, a check by hand, and 5.7 with WebKit and Firefox)
 
     - The three ADRs are set `Accepted` with their date, as § 1 says
@@ -1138,8 +1138,9 @@ iPhone.
       the log picker's
     - The pull request's last commit sets the policy's effective date to the merge's, again if the merge slips a day
     - Criteria 1 to 14 and 17 to 19 are met, with the evidence under Success Criteria, Verification evidence; 8 and 16
-      were replaced by 18 and 19. The verification run passed on the final merge of `main` (#301 to #308), after one
-      test took the suggestions' new `directors` field (`a14af695`)
+      were replaced by 18 and 19. The verification run passed on the merge of `main` with #301 to #308, after one
+      test took the suggestions' new `directors` field (`a14af695`); `main` merged again with #309 (`54de90a9`), the
+      whole frontend suite (4,181, run `0cf9d8b0`) and every browser spec in Chromium (83, `41d4c57a`) passing on it
     - The independent pass made twelve findings, seven major and four minor confirmed and one not supported; the
       approved set landed in 6.2 and 6.3, with R22's refused Undo of Watched amended into criterion 18. Two fix checks
       followed, of six findings and then four, fixed in 6.5 and 6.7 with 6.6 accepted as a limit in § 6; the loop
@@ -1150,6 +1151,13 @@ iPhone.
     - The three ADRs read `Accepted (2026-12-07)`; ADR-056's browser line names Firefox and WebKit, with the iPhone
     - `overlap` on the files named below found only the content security policy errand's new spec and `e2e/fixtures.ts`,
       which this work doesn't change
+    - The code review (§ 5): pass 1, chunked over five scopes and an aggregate at the Owner's direction, made 21
+      findings, 2 critical, 6 major and 13 minor once verified, fixed in 6.15, two deferred to the inbox and three
+      rejected, one with a § 6 limit. Fix check round 1 found 1 critical and 2 minor, fixed in 6.16; round 2 found 2
+      minor, rejected, and the checks converged. The Owner's check by hand after them added 6.17. Pass 2 is the pull
+      request's hosted review. Recorded in the review log
+    - § 5b: META-PRD's Next Up and Favorites, its out-of-scope list, and TECHNICAL-OVERVIEW, as they stand on
+      `origin/main`, unchanged since the last merge: no disagreement
 
 - [x] **6.2 Each list's row, Arrange and the picker keep the number's and the drag's rules — R30, R31, R34 to R36**
 
@@ -1736,7 +1744,7 @@ measurement or by hand.
 
 ### Proven before merge
 
-- [ ] 15. **A hundred cards.** The measurement R38 describes is recorded, and every figure is within its limit, with the
+- [x] 15. **A hundred cards.** The measurement R38 describes is recorded, and every figure is within its limit, with the
   posters-only rule in place if it was needed. (R38)
 - [~] 16. **WebKit and an iPhone.** `list-order.spec.ts` passes once in WebKit, and dragging, numbering and removing in
   Arrange work on an iPhone, both on the implementation that ships, the hook or the fallback, with the outcome recorded.
@@ -1837,19 +1845,28 @@ matched, and `makemigrations --check` found no changes. Independent verification
 15. R38's measurement at 100 films, the median of five on one runner with the page throttled 4x. Within every limit
     from 4.10 through 12-02 (on `96fda5ae`: 947, 411, 166 and 216 ms, drags 16.8). On 12-07 the runner read slow for
     every build, the 12-02 build included, which then read over two limits itself; an A/B of the code before and after
-    6.14 matched within 1 ms on both moves and 3% on both first draws. The count on the code that merges is recorded
-    here (FINAL).
+    6.14 matched within 1 ms on both moves and 3% on both first draws. The count on the code that merges, `4e0d5625`
+    (12-07, 7:54 to 8:00 pm CT, desktop-wsl to itself): row first draw 997 (1,100), Arrange's 435 (450), row move 189
+    (200), Arrange move 206 (225), drags 16.7 and 16.7 (50), positions right at both edges. The reference around it
+    read 1,041, 419, 183.5 and 201, off its 12-02 figures, so by the count's rule both sets went to the Owner, who
+    took them as meeting R38 (12-08, 7:09 am CT, "I think that's fine for this unit's purposes, yes"). The posters-only
+    rule has been in place since 3.6.
 16. Replaced by 19.
 17. At 1280px and 390px, signed in on the browsable stack, by a script driving the pages as a visitor would, its
     screenshots looked at: a film typed from 7 to 2 and another dragged to 1 (by mouse in the row, by touch in
     Arrange); a film just found by search added from the "+", found where the row scrolled to it and numbered 1 there;
     the fourth film liked, then un-liked from its Library card, back at 4 with History's first page unchanged; Home's
     order the same; and both pages' headers, rows and grids at the same places. First on `d2535705`, again on
-    `b8167436` after the picker's redesign.
+    `b8167436` after the picker's redesign, and on `ebc45c2d` after the code review's fixes, routed to a pool runner
+    against the same stack (1280 `fcd9b6ce`, 390 `23f0ffd5`), its log recording each step; those screenshots stayed
+    on the runner.
 18. Criterion 8's tests in `useUserMovieState.feedback.test.tsx`, `useUserMovieState.press.test.tsx`,
     `EntryDialogHost.test.tsx` and `useUserMovieState.undo.test.tsx`, with a refused Undo of Watched showing the
     server's reason and no "Try again".
 19. `list-order.spec.ts` passed in Firefox and in WebKit by `stack-check`'s browser option on the final merge (13
     with 2 touch-only skips, and 15). On the iPhone, dragging, numbering and removing in both lists' Arrange worked
     (5.7.b), and again at the Owner's checks after 6.8 to 6.14, the last on `b8167436`, with the "+" and Arrange
-    unzoomed. A zoom seen once on a fresh load came from the sign-in form's 14px fields, outside this work.
+    unzoomed. A zoom seen once on a fresh load came from the sign-in form's 14px fields, outside this work. After the
+    code review's fixes, `list-order` passed in Firefox (16, 3 touch skips, `73737d93`) and WebKit (19, `177db17f`)
+    on `4be574a3`, and the Owner's iPhone check on `ebc45c2d` passed: Arrange's held edge drag, Home after a move,
+    the picker's search and a touch choice; 6.17 followed from it.

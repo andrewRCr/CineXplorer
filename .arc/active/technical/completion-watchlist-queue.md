@@ -1,6 +1,6 @@
 # Completion: Watchlist Queue and Favorites
 
-**Completed**: 2026-12-07
+**Completed**: 2026-12-08
 **Branch**: technical/watchlist-queue
 **Category**: Technical
 **Context**: Let a signed-in visitor order the films they care about most, add any film from their own pages, and put
@@ -45,8 +45,8 @@ included. History moved to its own page, so the Watchlist and the Library line u
 - A move shows at once and its list is read again only once the last of several moves settles; a failed move shows
   the order the server returned.
 - Phones: number and search fields use 16px text where the pointer can't hover, so Safari doesn't zoom; the "+" mounts
-  and focuses its field in the tap itself, so the keyboard comes up; a choice on a touch screen closes the field so the
-  toast is in view.
+  and focuses its field in the tap itself, so the keyboard comes up; a choice on a touch screen closes the field to the
+  "+", with no tooltip or focus ring, so the toast is in view.
 - A save that adds a film from the picker outlives the field that started it, so the row can still scroll to the film
   after the field closes.
 - The picker went through three designs on the Owner's checks by hand: a popover, then a field that sat in the header,
@@ -71,5 +71,11 @@ included. History moved to its own page, so the Watchlist and the Library line u
   films carry none, is later work.
 - A search refused by its rate limit shows the picker's general message with Retry, not a message of its own.
 - At 390px the Library's Watched sort menu shrinks to "Dat…" beside Liked and Rated.
+- A cold load of the Watchlist or the Library shows no loading status while the list's first read is pending, since
+  the grid waits for it. Captured with the UI's phones-first polish.
+- The generated type for a save's body requires every film control, so it can't express a press of one; the browser's
+  service wraps it in `Partial`. Captured as an errand.
 - Accepted as a limit (PRD § 6): after a later read of a list fails, the picker counts a film in the list when the
   film's own state says so, though the list's last read left it out; Retry shows what is saved.
+- Accepted as a limit (PRD § 6): two films leaving the same lists at the same moment each count the other as still
+  there, so an Undo can bring one back a place from where it would come back had they left one after the other.

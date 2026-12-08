@@ -17,7 +17,11 @@ interface MoviePlaceInputProps {
   position: number | null;
   maxPosition?: number;
   rankedClassName?: string;
-  onPlace: (position: number, reveal: MoviePlaceReveal | null) => void;
+  onPlace: (
+    position: number,
+    reveal: MoviePlaceReveal | null,
+    focusTarget?: EventTarget | null,
+  ) => void;
 }
 
 const inputVariant = { variant: "outline", size: "sm" } as const;
@@ -78,14 +82,17 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   const [draft, setDraft] = useState<string | null>(null);
   const ranked = position !== null;
 
-  function commit(reveal: MoviePlaceReveal | null) {
+  function commit(
+    reveal: MoviePlaceReveal | null,
+    focusTarget?: EventTarget | null,
+  ) {
     setDraft(null);
     const text = draft?.trim() ?? "";
     const requested = Number(text);
     if (!/^[0-9]+$/.test(text) || requested < 1) return;
 
     const place = Math.min(requested, maxPosition);
-    if (place !== position) onPlace(place, reveal);
+    if (place !== position) onPlace(place, reveal, focusTarget);
   }
 
   const inputProps = {
@@ -101,6 +108,7 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     onBlur: ({ currentTarget, relatedTarget }) =>
       commit(
         hasNoPlaceFocus(currentTarget, relatedTarget) ? "unfocused" : null,
+        relatedTarget,
       ),
     onKeyDown: (event) => {
       if (event.nativeEvent.isComposing) return;

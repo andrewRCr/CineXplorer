@@ -1,3 +1,5 @@
+import { useLayoutEffect, type ReactNode } from "react";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -6,18 +8,23 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
+import { apiBaseUrl } from "@/config/baseUrls";
 import {
   film,
   pickerServer,
 } from "@/components/movie/library/__tests__/orderedListPickerTestSupport";
+import { libraryKey } from "@/lib/queries";
 import Library from "@/pages/user/Library";
 import Watchlist from "@/pages/user/Watchlist";
 import { prepareLibrary, renderLibrary } from "@tests/helpers/library";
 import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
+import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
 
 const pages = [
   {
@@ -67,6 +74,7 @@ function visit(
   }: Pick<Page, "Component" | "path"> & { width: number },
   rowWidth?: number,
   touch?: boolean,
+  extra?: ReactNode,
 ) {
   mockViewport(width, 800, touch);
   supplyListGeometry(
@@ -77,10 +85,17 @@ function visit(
     <>
       <Component />
       <Toaster />
+      {extra}
     </>,
     path,
   );
   return userEvent.setup();
+}
+
+function ReadClient({ capture }: { capture: (client: QueryClient) => void }) {
+  const client = useQueryClient();
+  useLayoutEffect(() => capture(client), [capture, client]);
+  return null;
 }
 
 function parent(element: HTMLElement) {
@@ -277,6 +292,103 @@ for (const page of pages) {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     expect(list.queryByRole("combobox", add(page))).not.toBeInTheDocument();
   });
+
+  it.each([
+    "the first choice before its save answers",
+    "another film after a failed save",
+    "the failed choice added elsewhere",
+  ] as const)(
+    `hands off the ${page.list} touch picker when a read shows %s`,
+    async (fill) => {
+      const readFirst = fill === "the first choice before its save answers";
+      const originalFilm = catalogue();
+      const otherFilm = film(4, "Another Film");
+      const films = [originalFilm, otherFilm];
+      pickerServer(films);
+      const reply = gate();
+      onTestFinished(reply.release);
+      const patches: unknown[] = [];
+      const record = createMockUserMovieData({ ...page.ranked, tmdb_id: 3 });
+      server.use(
+        http.patch(`${apiBaseUrl}/user-movie-data/3`, async ({ request }) => {
+          patches.push(await request.json());
+          if (!readFirst)
+            return HttpResponse.json(
+              { detail: "Unavailable" },
+              { status: 503 },
+            );
+          films[0] = { ...originalFilm, user_movie_data: record };
+          await reply.wait;
+          return HttpResponse.json(mockMovieSave(record, null));
+        }),
+      );
+      let client: QueryClient | undefined;
+      const user = visit(
+        { ...page, width: 390 },
+        undefined,
+        true,
+        <ReadClient
+          capture={(current) => {
+            client = current;
+          }}
+        />,
+      );
+      const original = within(await emptyActions(page)).getByRole(
+        "combobox",
+        add(page),
+      );
+      await choose(user, original, "New Film", "New Film");
+      await waitFor(() =>
+        expect(patches).toEqual([
+          page === watchlist
+            ? { user_next_up: true, time_zone: expect.any(String) }
+            : {
+                user_favorite: true,
+                press: true,
+                time_zone: expect.any(String),
+              },
+        ]),
+      );
+      if (!client) throw new Error("Missing query client");
+      const queryClient = client;
+      const arrived =
+        fill === "another film after a failed save" ? otherFilm : originalFilm;
+      if (readFirst) {
+        expect(queryClient.isMutating()).toBe(1);
+      } else {
+        await screen.findByRole("status", { name: "Failed to save changes" });
+        await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+        await user.keyboard("Film");
+        expect(
+          await screen.findByRole("option", { name: /Another Film/ }),
+        ).toBeVisible();
+        films[films.indexOf(arrived)] = film(
+          arrived.tmdb_id,
+          arrived.title,
+          page.ranked,
+        );
+      }
+      expect(original).toHaveFocus();
+      await act(() => queryClient.invalidateQueries({ queryKey: libraryKey }));
+      const list = within(await header(page));
+      expect(
+        await list.findByRole("article", { name: arrived.title }),
+      ).toBeVisible();
+      if (readFirst) {
+        expect(queryClient.isMutating()).toBe(1);
+        const button = list.queryByRole("button", add(page));
+        expect(button).toHaveFocus();
+        reply.release();
+        await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+        expect(button).toHaveFocus();
+      } else {
+        const replacement = list.getByRole("combobox", add(page));
+        expect(replacement).toHaveFocus();
+        expect(replacement).toHaveValue("Film");
+        expect(replacement).toHaveAttribute("aria-expanded", "true");
+      }
+    },
+  );
 
   if (page === library) {
     it("focuses the Favorites add button when the first touch choice fills Watched before Favorites", async () => {

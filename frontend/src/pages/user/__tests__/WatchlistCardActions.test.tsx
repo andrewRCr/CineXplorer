@@ -276,6 +276,55 @@ it.each(["pointer", "menu"])(
   },
 );
 
+it.each(["Enter", "Space", "click", "no activation"])(
+  "adds last on a later visit to Add after a failed numbered save (%s on the first visit)",
+  async (activation) => {
+    const { user, writes } = startWatchlist(true, {
+      beforeJoin: async (body) =>
+        "next_up_position" in body
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : undefined,
+    });
+    const card = await poolCard(3);
+    const field = within(card).getByRole("textbox", { name: placeName });
+    const add = within(card).getByRole("button", { name: addName });
+    await user.type(field, "1");
+    await user.tab();
+    expect(add).toHaveFocus();
+    await screen.findByRole("status", { name: "Failed to save changes" });
+    const pending = screen.getByRole("status", { name: "Pending film saves" });
+    await waitFor(() => expect(pending).toHaveTextContent("0"));
+
+    if (activation === "click") await user.click(add);
+    else if (activation !== "no activation")
+      await user.keyboard(activation === "Enter" ? "{Enter}" : " ");
+    await waitFor(() => expect(pending).toHaveTextContent("0"));
+
+    const numbered = {
+      id: 3,
+      body: { user_next_up: true, next_up_position: 1, time_zone },
+    };
+    expect(writes).toEqual([numbered]);
+    const row = screen.getByRole("region", { name: "Next Up" });
+    expect(
+      within(row).queryByRole("article", { name: "Film 3" }),
+    ).not.toBeInTheDocument();
+    expect(await poolCard(3)).toBeVisible();
+
+    await user.tab({ shift: true });
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue("");
+    await user.tab();
+    expect(add).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await expectJoin(3);
+    expect(writes).toEqual([
+      numbered,
+      { id: 3, body: { user_next_up: true, time_zone } },
+    ]);
+  },
+);
+
 it("restores empty, invalid and escaped numbers without saving them", async () => {
   const { user, writes } = startWatchlist();
   const card = await poolCard(3);

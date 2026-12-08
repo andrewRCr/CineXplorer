@@ -56,7 +56,7 @@ const noSelection: string[] = [];
 const pointerCannotHover = () => window.matchMedia("(hover: none)").matches;
 
 type PickerDraft = { text: string; open: boolean };
-export type PickerHandoff = PickerDraft & { added: ReadonlySet<number> };
+export type PickerHandoff = PickerDraft & { chosenFilms: ReadonlySet<number> };
 
 export type OrderedListPickerHandle = {
   getFocusTarget: () => HTMLElement | null;
@@ -67,7 +67,7 @@ export type OrderedListPickerHandle = {
 type PickerProps = {
   list: OrderedMovieList;
   read: ReturnType<typeof useOrderedMovieList>;
-  onAdd?: (added: Promise<number | undefined>) => void;
+  onAdd?: (added: Promise<number | undefined>, chosenId: number) => void;
 };
 
 export function OrderedListPicker({
@@ -87,7 +87,7 @@ export function OrderedListPicker({
   >("button");
   const expanded = display !== "button";
   const draftRef = useRef<PickerDraft>({ text: "", open: false });
-  const added = useRef(new Set<number>());
+  const chosenFilms = useRef(new Set<number>());
   const [initialDraft, setInitialDraft] = useState<PickerDraft>();
   const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
   const button = useRef<HTMLButtonElement>(null);
@@ -117,7 +117,10 @@ export function OrderedListPicker({
     ref,
     () => ({
       getFocusTarget,
-      getHandoff: () => ({ ...draftRef.current, added: added.current }),
+      getHandoff: () => ({
+        ...draftRef.current,
+        chosenFilms: chosenFilms.current,
+      }),
       openAndFocus: ({ text, open }, chosenFilmArrived) => {
         if (field.current || (chosenFilmArrived && pointerCannotHover())) {
           getFocusTarget()?.focus({ preventScroll: true });
@@ -179,13 +182,15 @@ export function OrderedListPicker({
           list={list}
           read={read}
           draftRef={draftRef}
-          onAdd={(result) => {
-            onAdd?.(
-              result.then((id) => {
-                if (id !== undefined) added.current.add(id);
-                return id;
-              }),
-            );
+          onAdd={(result, chosenId) => {
+            // A read can show the choice before the save responds.
+            const chosen = chosenFilms.current;
+            chosen.add(chosenId);
+            const settled = result.then((id) => {
+              if (id === undefined) chosen.delete(chosenId);
+              return id;
+            });
+            onAdd?.(settled, chosenId);
           }}
           ref={attachField}
         />
@@ -375,6 +380,7 @@ function PickerField({
           saved.then((record) =>
             record?.[mark] && !record.before[mark] ? id : undefined,
           ),
+          id,
         );
         if (onClose && pointerCannotHover()) {
           onClose(true);

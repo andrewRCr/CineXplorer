@@ -25,7 +25,7 @@ export function useFilmPagePicker(
             if (!picker) return false;
             // Either section can be the first to show a film from the empty field.
             const chosen = ({ tmdb_id }: { tmdb_id: number }) =>
-                handoff.added.has(tmdb_id);
+                handoff.chosenFilms.has(tmdb_id);
             const chosenFilmArrived =
                 !!orderedFilms?.some(chosen) ||
                 !!gridPages?.some(({ results }) => results?.some(chosen));

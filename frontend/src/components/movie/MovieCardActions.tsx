@@ -94,6 +94,8 @@ export function MovieCardActions({
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const committedOnFocus = useRef(false);
   const addPress = useRef<"pressed" | "committed" | null>(null);
   const descriptionId = useId();
   const locked = isWatchedLocked(state);
@@ -234,7 +236,9 @@ export function MovieCardActions({
               title={movie.title}
               listName="Next Up"
               position={null}
-              onPlace={(position) => {
+              onPlace={(position, _, focusTarget) => {
+                if (focusTarget && focusTarget === addButton.current)
+                  committedOnFocus.current = true;
                 if (addPress.current === "pressed")
                   addPress.current = "committed";
                 save({ user_next_up: true, next_up_position: position });
@@ -243,6 +247,7 @@ export function MovieCardActions({
           )}
           <Tooltip content={listAction.name} positioning={{ placement: "top" }}>
             <IconButton
+              ref={addButton}
               aria-label={listAction.label}
               data-list-membership=""
               variant="ghost"
@@ -254,10 +259,15 @@ export function MovieCardActions({
               onPointerCancel={() => {
                 addPress.current = null;
               }}
+              onBlur={() => {
+                committedOnFocus.current = false;
+              }}
               onClick={(event) => {
-                // The save can settle between blur on pointer down and the click.
+                // The save can settle before this focus visit or pointer press completes.
                 const committed =
-                  event.detail > 0 && addPress.current === "committed";
+                  committedOnFocus.current ||
+                  (event.detail > 0 && addPress.current === "committed");
+                committedOnFocus.current = false;
                 addPress.current = null;
                 if (
                   committed ||

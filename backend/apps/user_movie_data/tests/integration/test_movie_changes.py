@@ -1,4 +1,4 @@
-"""Record private movie changes at the save boundary, on the visitor's day."""
+"""record private movie changes at the save boundary, on the visitor's day"""
 
 from datetime import date
 
@@ -451,7 +451,7 @@ def test_entry_save_shares_one_time_across_local_midnight(user: User, tmdb: TMDB
     from apps.user_movie_data.services.user_movie_entry_service import UserMovieEntryService
 
     create_movie()
-    # Validation starts before midnight in Auckland; the locked write is after it.
+    # validation starts before midnight in Auckland; the locked write is after it
     with freeze_time("2020-01-01 10:59:59", auto_tick_seconds=1):
         UserMovieEntryService(tmdb_client=tmdb).create(
             user,

@@ -78,7 +78,7 @@ export async function advance(ms: number) {
 }
 
 export async function waitForEvent(happened: () => boolean) {
-  // Advance scheduled notifications inside act while waiting for the event.
+  // advance scheduled notifications inside act while waiting for the event
   for (let elapsed = 0; elapsed < 1000 && !happened(); elapsed++) {
     await advance(1);
   }

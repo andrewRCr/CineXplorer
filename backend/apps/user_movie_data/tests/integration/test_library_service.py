@@ -1,4 +1,4 @@
-"""A Library page has fixed query cost and no external catalogue dependency."""
+"""a Library page has fixed query cost and no external catalogue dependency"""
 
 from datetime import date
 

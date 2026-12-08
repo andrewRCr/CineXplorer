@@ -1,4 +1,4 @@
-"""Models for a user's watchlist, ratings, reviews and viewing history."""
+"""models for a user's watchlist, ratings, reviews and viewing history"""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from apps.users.models import User
 
 
-# Match the same whitespace characters that review normalization strips.
+# match the same whitespace characters that review normalization strips
 REVIEW_HAS_TEXT_PATTERN = (
     "[^\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \x85\xa0"
     "\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008"
@@ -29,7 +29,7 @@ REVIEW_HAS_TEXT_PATTERN = (
 
 
 class UserMovieDataQuerySet(models.QuerySet["UserMovieData"]):
-    """Composable filters shared by user-data reads and movie enrichment."""
+    """composable filters shared by user-data reads and movie enrichment"""
 
     def for_user(self, user: AbstractBaseUser) -> Self:
         return self.filter(user=user)
@@ -99,9 +99,9 @@ class UserMovieDataQuerySet(models.QuerySet["UserMovieData"]):
 
 
 class UserMovieDataManager(models.Manager["UserMovieData"]):
-    """Expose the custom QuerySet with its concrete type to callers."""
+    """expose the custom QuerySet with its concrete type to callers"""
 
-    # Django supplies routing hints on managers; django-types omits this attribute.
+    # Django supplies routing hints on managers; django-types omits this attribute
     _hints: dict[str, models.Model]
 
     def get_queryset(self) -> UserMovieDataQuerySet:
@@ -109,7 +109,7 @@ class UserMovieDataManager(models.Manager["UserMovieData"]):
 
 
 class UserMovieData(models.Model):
-    """Represents a user's data about a particular movie."""
+    """represents a user's data about a particular movie"""
 
     if TYPE_CHECKING:
         id: int
@@ -144,7 +144,7 @@ class UserMovieData(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # Django permits custom managers; the base stub declares an invariant ClassVar.
+    # Django permits custom managers; the base stub declares an invariant ClassVar
     objects: ClassVar[UserMovieDataManager] = UserMovieDataManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
     class Meta:
@@ -208,7 +208,7 @@ class UserMovieData(models.Model):
 
 
 class UserMovieEntryQuerySet(models.QuerySet["UserMovieEntry"]):
-    """One descending viewing order, shared by latest-rating decisions and lists."""
+    """one descending viewing order, shared by latest-rating decisions and lists"""
 
     def ordered_for_history(self) -> Self:
         return self.alias(effective_on=Coalesce("watched_on", "made_on")).order_by(
@@ -224,7 +224,7 @@ class UserMovieEntryManager(models.Manager["UserMovieEntry"]):
 
 
 class UserMovieEntry(models.Model):
-    """One dated viewing, review, or both, retaining its own rating."""
+    """one dated viewing, review, or both, retaining its own rating"""
 
     if TYPE_CHECKING:
         id: int
@@ -243,7 +243,7 @@ class UserMovieEntry(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # Django permits custom managers; the base stub declares an invariant ClassVar.
+    # Django permits custom managers; the base stub declares an invariant ClassVar
     objects: ClassVar[UserMovieEntryManager] = UserMovieEntryManager()  # pyright: ignore[reportIncompatibleVariableOverride]
 
     class Meta:
@@ -277,7 +277,7 @@ class UserMovieEntry(models.Model):
 
 
 class UserMovieChange(models.Model):
-    """Write-once changes: created_at is creation time; rows are never updated."""
+    """write-once changes: created_at is creation time; rows are never updated"""
 
     if TYPE_CHECKING:
         id: int

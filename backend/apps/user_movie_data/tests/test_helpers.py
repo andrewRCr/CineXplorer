@@ -1,4 +1,4 @@
-"""Plain saved-row factories for user-movie service tests."""
+"""plain saved-row factories for user-movie service tests"""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from apps.user_movie_data.models import UserMovieData
 
 
 def create_movie(tmdb_id: int = 550, **overrides: object) -> Movie:
-    """Save a local movie with defaults that callers can override."""
+    """save a local movie with defaults that callers can override"""
     fields: dict[str, object] = {
         "title": "Test Movie",
         "poster_path": "/poster.jpg",
@@ -25,7 +25,7 @@ def create_movie(tmdb_id: int = 550, **overrides: object) -> Movie:
 def create_user_movie_data(
     user: AbstractBaseUser, movie: Movie | None = None, **overrides: object
 ) -> UserMovieData:
-    """Save a user's record, creating its movie when one is not supplied."""
+    """save a user's record, creating its movie when one is not supplied"""
     if overrides.get("user_next_up"):
         overrides.setdefault("user_on_watchlist", True)
         overrides.setdefault("next_up_rank", 1)

@@ -11,7 +11,7 @@ import AuthContextProvider from "./components/auth/AuthContextProvider";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ErrorBoundary from "./components/core/ErrorBoundary";
 
-// Lazy load page components
+// lazy load page components
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/legal/TermsOfService"));
 const Home = lazy(() => import("./pages/home/Home"));
@@ -53,7 +53,7 @@ const App: React.FC = () => {
         <AuthContextProvider>
           <Suspense fallback={<LoadingContent mode="layout" />}>
             <Routes>
-              {/* Auth routes - separate layout */}
+              {/* auth routes - separate layout */}
               <Route
                 path={ROUTES.LOGIN}
                 element={
@@ -79,18 +79,18 @@ const App: React.FC = () => {
                 }
               />
 
-              {/* Content routes - full app layout */}
+              {/* content routes - full app layout */}
               <Route element={<AppLayout />}>
                 <Route path={ROUTES.PRIVACY} element={<PrivacyPolicy />} />
                 <Route path={ROUTES.TERMS} element={<TermsOfService />} />
                 {/* Home is the canonical landing page */}
                 <Route path={ROUTES.HOME} element={<Home />} />
-                {/* /featured redirects to home (alias for explicit nav reference) */}
+                {/* /featured redirects to Home (alias for explicit nav reference) */}
                 <Route
                   path={ROUTES.FEATURED}
                   element={<Navigate to={ROUTES.HOME} replace />}
                 />
-                {/* Pages that need a signed-in user */}
+                {/* pages that need a signed-in user */}
                 <Route element={<ProtectedRoute />}>
                   <Route path={ROUTES.PROFILE} element={<Profile />} />
                   <Route path={ROUTES.WATCHLIST} element={<Watchlist />} />
@@ -128,7 +128,7 @@ const App: React.FC = () => {
                   </Route>
                 )}
 
-                {/* Search results with shared layout (title in GridHeader) */}
+                {/* search results with shared layout (title in GridHeader) */}
                 <Route
                   path={ROUTES.SEARCH_RESULTS}
                   element={
@@ -153,9 +153,9 @@ const App: React.FC = () => {
                 {LayoutDebug && (
                   <Route path="/dev/layout-debug" element={<LayoutDebug />} />
                 )}
-                {/* System pages */}
+                {/* system pages */}
                 <Route path="/forbidden" element={<Forbidden />} />
-                {/* Catch-all 404 route - must be last */}
+                {/* catch-all 404 route - must be last */}
                 <Route path="*" element={<NotFound />} />
               </Route>
 

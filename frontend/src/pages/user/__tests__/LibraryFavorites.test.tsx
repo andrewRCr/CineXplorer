@@ -112,7 +112,7 @@ function answerLibrary({
       if (!film || !isRecord(body) || body.user_favorite !== false)
         return HttpResponse.json(unavailable, { status: 422 });
       const before = film.user_movie_data;
-      // Film 1 was just favorited from an existing watched record.
+      // film 1 was just favorited from an existing watched record
       const reversed = id === 1 && body.press === true;
       const record = {
         ...before,

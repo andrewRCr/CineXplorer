@@ -78,7 +78,7 @@ async function finishProfileRead(client: ReturnType<typeof useQueryClient>) {
     await vi.waitFor(() =>
       expect(client.getQueryData(sessionQuery().queryKey)).toEqual(profile),
     );
-    // TanStack delivers the cached result to React on the next timer task.
+    // TanStack delivers the cached result to React on the next timer task
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -622,7 +622,7 @@ describe("password session renewal", () => {
     setAuthTokens(token(1));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60000);
-      // The clock controls polling; let the real network boundary settle in act.
+      // the clock controls polling; let the real network boundary settle in act
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     await vi.waitFor(async () => {
@@ -638,7 +638,7 @@ describe("password session renewal", () => {
   it.each([true, false])(
     "renews before fetching a profile (refresh succeeds: %s)",
     async (success) => {
-      // Sign-in's access token can expire before its profile request starts.
+      // sign-in's access token can expire before its profile request starts
       const expired = token(1);
       const refreshed = token();
       let refreshes = 0;
@@ -680,7 +680,7 @@ describe("password session renewal", () => {
   it("waits for another tab and reuses its newer token", async () => {
     const releaseTab = gate();
     const tabEntered = gate();
-    // The application uses one named lock for all access-token renewals.
+    // the application uses one named lock for all access-token renewals
     const otherTab = navigator.locks.request(
       "cinexplorer-auth-refresh",
       async () => {
@@ -845,7 +845,7 @@ describe("sign-out during idle renewal", () => {
         await vi.advanceTimersByTimeAsync(60000);
       });
       if (heldAt === "response") await entered.wait;
-      // Observe completion through the same public renewal shared by its callers.
+      // observe completion through the same public renewal shared by its callers
       const renewal = refreshAccessToken().catch(() => undefined);
       try {
         await act(async () => {
@@ -1260,7 +1260,7 @@ describe("the first session read on a provider return", () => {
   });
 });
 
-// Observe lists and saves beside the real session hook, with only HTTP held.
+// observe lists and saves beside the real session hook, with only HTTP held
 async function mountUserChange(path = "/browse", saveStatus = 200) {
   const headers: (string | null)[] = [];
   let libraries = 0;
@@ -1335,7 +1335,7 @@ async function startHeldSave(view: ChangeView) {
         view.result.current.client.getQueryData(["library", "ownership"]),
       ).toBe(1),
     );
-    // Deliver TanStack Query's notification before reading the rendered result.
+    // deliver TanStack Query's notification before reading the rendered result
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
   });
   expect(view.result.current.library.data).toBe(1);
@@ -1495,7 +1495,7 @@ describe("user ownership changes", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60000);
     });
-    // Restore interval polling before checking the settled network and React notifications.
+    // restore interval polling before checking the settled network and React notifications
     vi.useRealTimers();
     await waitFor(() =>
       expect(view.result.current.auth.status).toBe("anonymous"),

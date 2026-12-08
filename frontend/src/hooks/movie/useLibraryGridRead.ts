@@ -23,7 +23,7 @@ export function useLibraryGridRead(params: UserMoviesQueryParams) {
         enabled: status === "authenticated",
     });
 
-    // Keep the grid's read stable when only the ordered list changes.
+    // keep the grid's read stable when only the ordered list changes
     return useMemo(
         () => ({
             data,

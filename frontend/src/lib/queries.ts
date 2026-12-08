@@ -47,7 +47,7 @@ export const infiniteMoviesKey = (
 
 export const libraryKey = ["library"] as const;
 
-// Link the query lifetime to the service's existing cancellation contract.
+// link the query lifetime to the service's existing cancellation contract
 function readWithSignal<T>(
     signal: AbortSignal,
     operation: { request: Promise<{ data: T }>; cancel: () => void },

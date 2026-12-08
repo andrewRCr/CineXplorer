@@ -194,7 +194,7 @@ it("restores a watchlist press answered in another tab while the log dialog was 
   await waitFor(() => expect(save).toBeEnabled());
   const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const press = { user_on_watchlist: true, press: true, time_zone } as const;
-  // The other tab's write has no shared query cache with the open dialog.
+  // the other tab's write has no shared query cache with the open dialog
   await saveUserMovieData(1, press);
   await user.click(save);
   const logged = await screen.findByRole("status", { name: "Logged" });
@@ -441,7 +441,7 @@ it.each(["edit", "new review", "discard confirmation"])(
     expect(review).not.toBeInTheDocument();
     expect(location.textContent).toBe(original);
 
-    // A later owner's entry point opens a fresh form in the same host and route.
+    // a later owner's entry point opens a fresh form in the same host and route
     view.rerender(
       <EntryDialogHost>
         <OwnershipBoundary />

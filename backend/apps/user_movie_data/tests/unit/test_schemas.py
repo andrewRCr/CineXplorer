@@ -1,4 +1,4 @@
-"""The save body distinguishes omission, explicit clearing and invalid input."""
+"""the save body distinguishes omission, explicit clearing and invalid input"""
 
 import pytest
 from pydantic import ValidationError

@@ -9,10 +9,10 @@ ARG USERNAME=django-user
 ARG USER_UID=1000
 ARG USER_GID=$USER_UID
 
-# Create a virtual environment, install system-level dependencies, and add a non-root user.
-# The APK cache keeps package archives while each install fetches fresh indexes.
+# create a virtual environment, install system-level dependencies, and add a non-root user.
+# the APK cache keeps package archives while each install fetches fresh indexes.
 # binutils lets pure-Python psycopg discover libpq after temporary compilers are removed.
-# This layer is cached and only re-run if the base image or this RUN command changes.
+# this layer is cached and only re-run if the base image or this RUN command changes.
 RUN --mount=type=cache,id=cinexplorer-apk-backend,target=/etc/apk/cache,sharing=locked \
     python -m venv /py && \
     rm -f /etc/apk/cache/APKINDEX.*.tar.gz && \
@@ -22,13 +22,13 @@ RUN --mount=type=cache,id=cinexplorer-apk-backend,target=/etc/apk/cache,sharing=
 
 WORKDIR /backend
 
-# Copy requirements files before other source files to leverage caching.
+# copy requirements files before other source files to leverage caching
 COPY ./requirements ./requirements
 
-# Install Python dependencies into the virtual environment from the hashed development lock,
+# install Python dependencies into the virtual environment from the hashed development lock,
 # which holds the shared runtime dependencies too. pip checks every package's hash.
-# Cache HTTP downloads and build wheels with the current system libraries.
-# This layer is cached and only re-run if the requirements files change.
+# cache HTTP downloads and build wheels with the current system libraries.
+# this layer is cached and only re-run if the requirements files change.
 RUN --mount=type=cache,id=cinexplorer-apk-backend,target=/etc/apk/cache,sharing=locked \
     --mount=type=cache,id=cinexplorer-pip-dev-http,target=/root/.cache/pip/http-v2 \
     rm -f /etc/apk/cache/APKINDEX.*.tar.gz && \
@@ -39,14 +39,14 @@ RUN --mount=type=cache,id=cinexplorer-apk-backend,target=/etc/apk/cache,sharing=
     apk del .tmp-build-deps && \
     rm -rf ./requirements
 
-# Copy the rest of the application code.
-# This is one of the last steps, so changes to code don't invalidate the dependency cache.
+# copy the rest of the application code.
+# this is one of the last steps, so changes to code don't invalidate the dependency cache.
 COPY . .
 
-# Ensure the non-root user owns the application files.
+# ensure the non-root user owns the application files
 RUN chown -R $USERNAME:$USERNAME /backend
 
-# Switch to the non-root user for security.
+# switch to the non-root user for security
 USER $USERNAME
 
 EXPOSE 8000
@@ -72,7 +72,7 @@ COPY --from=build /py /py
 COPY --chown=django-user:django-user . .
 ENV ENVIRONMENT=production
 
-# Build the static manifest with throwaway inputs scoped to this command.
+# build the static manifest with throwaway inputs scoped to this command
 RUN DJANGO_SECRET_KEY=build-placeholder-secret-key-only-for-static-assets-not-for-runtime \
     TMDB_READ_ACCESS_TOKEN=build-placeholder \
     BACKEND_URL=https://build.invalid \

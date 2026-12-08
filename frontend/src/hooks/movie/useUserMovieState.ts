@@ -125,7 +125,7 @@ export const saveMutationOptions = (
                     : "Failed to save changes";
             const conflict = getErrorStatus(error) === 409;
             const message = getErrorMessage(error);
-            // A film with logged viewings stays watched; retrying can't change that.
+            // a film with logged viewings stays watched; retrying can't change that
             const refusedUnmark =
                 conflict && variables.changes.user_watched === false;
             if (variables.undo && !refusedUnmark) {
@@ -178,7 +178,7 @@ type MovieWriteState = MutationState<
 >;
 
 function movieWriteState({ state }: { state: unknown }) {
-    // Saves, moves and entry writes share this key and use these union types.
+    // saves, moves and entry writes share this key and use these union types
     return state as MovieWriteState;
 }
 
@@ -210,7 +210,7 @@ export async function saveWithResult(
     changes: UserMovieDataPatchSchema,
     press?: true,
 ) {
-    // The save and its feedback can finish after the field is replaced.
+    // the save and its feedback can finish after the field is replaced
     const observer = new MutationObserver(client, saveMutationOptions(tmdbId));
     return observer
         .mutate(saveVariables(changes, press))
@@ -267,7 +267,7 @@ export function useUserMovieState(
         has_entries: false,
         last_logged_on: null,
     };
-    // The cache preserves insertion order even when submittedAt timestamps tie.
+    // the cache preserves insertion order even when submittedAt timestamps tie
     for (const write of writes) {
         const record = confirmedMovieRecord(write);
         if (record) state = record;

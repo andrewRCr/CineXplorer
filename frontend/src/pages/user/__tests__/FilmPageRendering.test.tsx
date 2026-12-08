@@ -23,7 +23,7 @@ import Watchlist from "@/pages/user/Watchlist";
 
 const counts = vi.hoisted(() => ({ gridDraws: 0, tooltipPortals: 0 }));
 
-// Count the real portal mounting with either form of the tooltip positioner.
+// count the real portal mounting with either form of the tooltip positioner
 vi.mock("@chakra-ui/react", async (importOriginal) => {
   const chakra = await importOriginal<typeof import("@chakra-ui/react")>();
   const Portal: typeof chakra.Portal = (props) => {
@@ -173,7 +173,7 @@ it("mounts the sort options when the sort control opens by keyboard", async () =
   expect(screen.queryAllByRole("option", { hidden: true })).toHaveLength(0);
 
   const user = userEvent.setup();
-  // Tab past the add button in the strip before reaching the sort control.
+  // tab past the add button in the strip before reaching the sort control
   await user.tab();
   await user.tab();
   expect(sort).toHaveFocus();

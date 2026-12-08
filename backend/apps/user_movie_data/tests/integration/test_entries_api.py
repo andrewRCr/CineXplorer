@@ -1,4 +1,4 @@
-"""Entry routes expose private history with shared errors and record summaries."""
+"""entry routes expose private history with shared errors and record summaries"""
 
 import json
 from collections.abc import Iterator

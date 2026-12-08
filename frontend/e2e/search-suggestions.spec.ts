@@ -132,7 +132,7 @@ async function expectResults(page: Page, text: string) {
 }
 
 async function tabBackToSearch(page: Page, input: Locator) {
-    // The results follow the navbar in tab order and can contain many film links.
+    // the results follow the navbar in tab order and can contain many film links
     for (let step = 0; step < 80; step++) {
         if (
             await input.evaluate(
@@ -209,7 +209,7 @@ for (const phone of [false, true]) {
             if (local)
                 await expectLongCreditInside(list(page), { clipped: phone });
             await scanPage(page, info);
-            // Axe's name rule skips listboxes controlled by a combobox.
+            // Axe's name rule skips listboxes controlled by a combobox
             await expect(list(page)).toHaveAccessibleName("Suggestions");
 
             if (phone) await option.tap();
@@ -316,7 +316,7 @@ test("Tab keeps focus on Search when the held suggestions arrive", async ({
             attributeOldValue: true,
         });
         element.addEventListener("keydown", (event) => {
-            // React handles the key as it bubbles. Read its final state when the list changes.
+            // React handles the key as it bubbles. read its final state when the list changes.
             if (event instanceof KeyboardEvent && event.key === "ArrowDown")
                 arrow = event;
         });
@@ -344,7 +344,7 @@ test("Tab keeps focus on Search when the held suggestions arrive", async ({
 
         await page.keyboard.press("Shift+Tab");
         await expect(input).toBeFocused();
-        // The same answer is ready to show when the visitor asks for it.
+        // the same answer is ready to show when the visitor asks for it
         await page.keyboard.press("ArrowDown");
         const option = firstFilmRow(page);
         await expect(option).toBeVisible();

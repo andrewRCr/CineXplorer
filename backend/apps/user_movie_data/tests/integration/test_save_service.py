@@ -1,4 +1,4 @@
-"""Save, read and delete movie state using its catalogue identifier."""
+"""save, read and delete movie state using its catalogue identifier"""
 
 from __future__ import annotations
 
@@ -178,7 +178,7 @@ def test_operations_preserve_other_users_data(service: UserMovieDataService, use
 
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_first_saves_merge_fields() -> None:
-    """Watched and liked merge in either order: neither clears the other flag."""
+    """watched and liked merge in either order: neither clears the other flag"""
     barrier = Barrier(2)
 
     class OverlappingTMDB(TMDBStub):

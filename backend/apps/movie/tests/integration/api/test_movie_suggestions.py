@@ -1,4 +1,4 @@
-"""Exercise the public film suggestions endpoint through Django and TMDB's client."""
+"""exercise the public film suggestions endpoint through Django and TMDB's client"""
 
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ def test_suggestions_leave_existing_catalog_session_alone(
     assert [item["tmdb_id"] for item in first.json()["results"]] == list(range(99100, 99120))
     assert settings.SESSION_COOKIE_NAME in api_client.cookies
 
-    # TMDB's first page can change between the search and the suggestions request.
+    # TMDB's first page can change between the search and the suggestions request
     tmdb.add(first_page[0], later_film, total_pages=2)
     suggestions = api_client.get(URL, {"query": "film"}, headers=headers)
     assert suggestions.status_code == 200
@@ -196,7 +196,7 @@ def test_missing_query_names_query_in_validation_response(api_client: Client) ->
 
 
 def assert_failure_left_nothing_cached(api_client: Client, tmdb: SearchPages, query: str) -> None:
-    """Check that no entry is left for the text and the next request asks TMDB again."""
+    """check that no entry is left for the text and the next request asks TMDB again"""
     assert not cache.has_key(suggestion_key(query))
     requests_before = len(tmdb.requests)
     tmdb.add(film(99001))
@@ -233,7 +233,7 @@ def test_tmdb_rejection_returns_a_fixed_error_and_caches_nothing(
 
 
 class StallingBody:
-    """Return the start of a response before raising urllib3's body read timeout."""
+    """return the start of a response before raising urllib3's body read timeout"""
 
     def stream(self, _chunk_size: int, *, decode_content: bool) -> Iterator[bytes]:
         yield b'{"page":'
@@ -290,7 +290,7 @@ def test_transport_timeout_status_depends_on_when_it_stalls_and_caches_nothing(
     assert response.status_code == status
     assert response.json() == {"detail": detail}
     assert len(timeouts) == 1
-    # The client's search is replaced only now, so the failed request went through the transport.
+    # the client's search is replaced only now, so the failed request went through the transport
     tmdb = cast("SearchPages", request.getfixturevalue("tmdb"))
     assert_failure_left_nothing_cached(api_client, tmdb, TYPED_TEXT)
 
@@ -369,7 +369,7 @@ def test_signed_in_visitor_gets_films_that_a_signed_out_visitor_then_reuses(
 ) -> None:
     tmdb.add(film(99001, "The Iron Giant"), film(99002, "Iron Man"))
     signed_in = Client()
-    # The installed auth stubs omit the project model's inheritance.
+    # the installed auth stubs omit the project model's inheritance
     account = cast(AbstractBaseUser, user)
     if auth == "bearer":
         signed_in.defaults["HTTP_AUTHORIZATION"] = f"Bearer {AccessToken.for_user(account)}"
@@ -472,7 +472,7 @@ def test_short_query_skips_cache_but_longer_query_logs_failed_read(
         short = api_client.get(URL, {"query": "  A  "})
         assert short.status_code == 200
         assert short.json() == []
-        # Only the limit's counter may reach Redis for a text this short.
+        # only the limit's counter may reach Redis for a text this short
         assert [
             record.getMessage()
             for record in caplog.records
@@ -517,7 +517,7 @@ def test_cache_keys_only_identify_text_by_hash(
     response = api_client.get(URL, {"query": TYPED_TEXT})
 
     assert response.status_code == 200
-    # The Redis fixture's decoded connection yields text keys.
+    # the Redis fixture's decoded connection yields text keys
     keys = set(
         cast(
             "Iterator[str]",

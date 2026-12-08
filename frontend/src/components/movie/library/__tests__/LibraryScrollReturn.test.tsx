@@ -213,8 +213,8 @@ for (const path of ["/watchlist", "/library"]) {
   for (const mode of ["restore", "fresh", "reload", "user"]) {
     it(
       `${path} returns with measured rows only when allowed (${mode})`,
-      // Reload exercises a second film return to catch stale scroll state.
-      // Leave extra time for that second navigation under coverage.
+      // reload exercises a second film return to catch stale scroll state.
+      // leave extra time for that second navigation under coverage.
       { timeout: mode === "reload" ? 20_000 : undefined },
       async () => {
         page(path);
@@ -233,7 +233,7 @@ for (const path of ["/watchlist", "/library"]) {
           }),
         );
         if (mode === "fresh") {
-          // Repeat the arrival through a link without a restore signal.
+          // repeat the arrival through a link without a restore signal
           const link = (
             await screen.findAllByRole("link", { name: "Film 41" })
           )[0];

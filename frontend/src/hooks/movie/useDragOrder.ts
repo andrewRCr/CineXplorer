@@ -86,7 +86,7 @@ function isInside(pointer: PointerEvent, rect: DOMRect) {
     );
 }
 
-/** Consume the compatibility click from this gesture, including after Escape releases capture. */
+/** consume the compatibility click from this gesture, including after Escape releases capture */
 function guardDragClick(list: HTMLElement, pointerId: number) {
     const controller = new AbortController();
     const { signal } = controller;
@@ -123,7 +123,7 @@ function guardDragClick(list: HTMLElement, pointerId: number) {
     return () => controller.abort();
 }
 
-/** Reorder equal-size direct list items and report a one-based place for the pressed item. */
+/** reorder equal-size direct list items and report a one-based place for the pressed item */
 export function useDragOrder({
     axis,
     mode,
@@ -214,7 +214,7 @@ export function useDragOrder({
         if (stride <= 0) return;
 
         const initialScroll = list[offset];
-        // Transforms can extend scrollable overflow during the preview.
+        // transforms can extend scrollable overflow during the preview
         const maxScroll = horizontal
             ? list.scrollWidth - list.clientWidth
             : list.scrollHeight - list.clientHeight;
@@ -279,7 +279,7 @@ export function useDragOrder({
             const to = destination(delta);
             item.style.transform = translate(axis, delta);
             if (to === previewAt) return;
-            // Only the items crossed since the previous preview change their shift.
+            // only the items crossed since the previous preview change their shift
             for (
                 let index = Math.min(previewAt, to);
                 index <= Math.max(previewAt, to);
@@ -382,7 +382,7 @@ export function useDragOrder({
                 transform: translate(axis, delta - (to - from) * stride),
                 restore,
             };
-            // Keep the preview painted until the reordered items commit.
+            // keep the preview painted until the reordered items commit
             settle.current = pending;
             stop(true);
             onPlace(to + 1, () => {
@@ -415,7 +415,7 @@ export function useDragOrder({
             (key) => {
                 if (key.key !== "Escape" || key.isComposing) return;
                 if (active) {
-                    // Window capture runs before a dialog's document-level Escape listener.
+                    // window capture runs before a dialog's document-level Escape listener
                     key.preventDefault();
                     key.stopImmediatePropagation();
                 }

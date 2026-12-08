@@ -1,4 +1,4 @@
-"""Django Ninja authentication with Bearer JWTs or Django provider sessions."""
+"""Django Ninja authentication with Bearer JWTs or Django provider sessions"""
 
 from __future__ import annotations
 
@@ -14,19 +14,19 @@ from ninja_jwt.exceptions import InvalidToken, TokenError
 from ninja_jwt.settings import api_settings
 from ninja_jwt.tokens import AccessToken
 
-# Get logger for authentication events
+# get logger for authentication events
 logger = logging.getLogger("cinexplorer.auth")
 
 
 class InvalidBearerTokenError(HttpError):
-    """A supplied Bearer credential could not authenticate the request."""
+    """a supplied Bearer credential could not authenticate the request"""
 
     def __init__(self) -> None:
         super().__init__(401, "Invalid authentication credentials")
 
 
 def get_token_from_request(request: HttpRequest) -> tuple[str | None, str]:
-    """Extract a Bearer token and retain whether the scheme was supplied."""
+    """extract a Bearer token and retain whether the scheme was supplied"""
     auth_header = request.META.get("HTTP_AUTHORIZATION", "")
     scheme, _, value = auth_header.partition(" ")
     if scheme.lower() == "bearer":
@@ -39,7 +39,7 @@ def get_token_from_request(request: HttpRequest) -> tuple[str | None, str]:
 
 
 class JWTSessionAuth(HttpAuthBase):
-    """Authenticate a Bearer access token, falling back to the Django session.
+    """authenticate a Bearer access token, falling back to the Django session.
 
     CsrfProtectionMiddleware owns CSRF validation for unsafe requests,
     including session-authenticated API operations.
@@ -48,37 +48,37 @@ class JWTSessionAuth(HttpAuthBase):
     openapi_scheme = "bearer"
 
     def __call__(self, request: HttpRequest) -> AbstractUser | None:
-        # Unlike HttpBearer, the session path also runs without an Authorization header.
+        # unlike HttpBearer, the session path also runs without an Authorization header
         return self.authenticate(request)
 
     def authenticate(self, request: HttpRequest) -> AbstractUser | None:
-        """Authenticate user from JWT token or Django session.
+        """authenticate user from JWT token or Django session.
 
-        Two-Pattern Authentication Priority:
+        two-pattern authentication priority:
         1. Authorization header (Bearer token from localStorage - email/password users)
         2. Django session (OAuth users via django-allauth)
 
-        This method is called by Django Ninja's security system and provides
+        this method is called by Django Ninja's security system and provides
         native integration with the framework.
 
         Args:
-            request: The HTTP request object
+            request: the HTTP request object
 
         Returns:
-            The authenticated user or None if authentication fails
+            the authenticated user or None if authentication fails
         """
-        # Check the Bearer access token before the provider session
+        # check the Bearer access token before the provider session
         token, source = get_token_from_request(request)
 
         if token:
-            # Get user model outside try block for exception handler scope
+            # get user model outside try block for exception handler scope
             User = get_user_model()  # noqa: N806
 
             try:
-                # Validate token using AccessToken class (django-ninja-jwt)
+                # validate token using AccessToken class (django-ninja-jwt)
                 validated_token = AccessToken(token)
 
-                # Get user from token payload
+                # get user from token payload
                 user_id = validated_token.payload[api_settings.USER_ID_CLAIM]
                 user = cast(
                     AbstractUser, User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
@@ -106,9 +106,9 @@ class JWTSessionAuth(HttpAuthBase):
                     extra={"error_type": type(e).__name__},
                 )
 
-        # Fall back to Django session (OAuth users)
-        # SessionMiddleware sets request.user to either authenticated User or AnonymousUser
-        # Cast request.user to AbstractUser for type safety
+        # fall back to Django session (OAuth users).
+        # SessionMiddleware sets request.user to either authenticated User or AnonymousUser.
+        # cast request.user to AbstractUser for type safety.
         user = cast(AbstractUser, request.user)  # pyright: ignore[reportUnknownMemberType]
         if user.is_authenticated:
             username = getattr(cast(object, user), "username", "unknown")
@@ -119,31 +119,31 @@ class JWTSessionAuth(HttpAuthBase):
         return None
 
 
-# Global instance for use in endpoints and API configuration
+# global instance for use in endpoints and API configuration
 jwt_session_auth = JWTSessionAuth()
 
 
-# Enhanced dependency injection functions with proper error handling
+# enhanced dependency injection functions with proper error handling
 def get_current_user(request: HttpRequest) -> AbstractUser:
     """Django Ninja dependency function to get the authenticated user.
 
-    Checks the Bearer header first, then the Django session.
+    checks the Bearer header first, then the Django session.
 
-    This function provides comprehensive error handling, logging, and integrates
+    this function provides comprehensive error handling, logging, and integrates
     natively with Django Ninja's dependency injection system.
 
     Args:
-        request: The HTTP request object
+        request: the HTTP request object
 
     Returns:
-        The authenticated user
+        the authenticated user
 
     Raises:
         HttpError: 401 if authentication fails or user is not authenticated
     """
     try:
-        # Authenticate the Bearer token or provider session
-        # Note: jwt_session_auth.authenticate() internally calls get_token_from_request()
+        # authenticate the Bearer token or provider session.
+        # note: jwt_session_auth.authenticate() internally calls get_token_from_request().
         user = jwt_session_auth.authenticate(request)
 
         if not user:
@@ -154,7 +154,7 @@ def get_current_user(request: HttpRequest) -> AbstractUser:
         logger.debug(f"User {username} authenticated for {request.path}")
         return user
     except HttpError:
-        # Re-raise HttpErrors as-is
+        # re-raise HttpErrors as-is
         raise
     except Exception as e:
         logger.error(
@@ -168,16 +168,16 @@ def get_current_user(request: HttpRequest) -> AbstractUser:
 def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
     """Django Ninja dependency function to optionally get the authenticated user.
 
-    Checks the Bearer header first, then the Django session.
+    checks the Bearer header first, then the Django session.
 
-    Anonymous reads remain public when no Bearer credential was supplied.
-    A supplied credential must authenticate through JWT or the provider session,
+    anonymous reads remain public when no Bearer credential was supplied.
+    a supplied credential must authenticate through JWT or the provider session,
     otherwise a 401 lets the client renew rather than silently lose user data.
     """
     try:
         user = jwt_session_auth.authenticate(request)
     except Exception as error:
-        # Authentication failures may quote credentials; log only the exception type.
+        # authentication failures may quote credentials; log only the exception type
         logger.error(
             "Optional authentication failed | error_type=%s",
             type(error).__name__,
@@ -197,16 +197,16 @@ def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
 
 
 def optional_session_auth(request: HttpRequest) -> AbstractUser | AnonymousUser:
-    """Resolve optional sign-in before Ninja checks an operation's limits."""
+    """resolve optional sign-in before Ninja checks an operation's limits"""
     return get_current_user_optional(request) or AnonymousUser()
 
 
-# Native Django Ninja integration utilities
+# native Django Ninja integration utilities
 def get_auth_error_responses() -> dict[int, dict[str, Any]]:
-    """Get standardized error response schemas for OpenAPI documentation.
+    """get standardized error response schemas for OpenAPI documentation
 
     Returns:
-        Dictionary mapping status codes to error response schemas
+        dictionary mapping status codes to error response schemas
     """
     return {
         401: {

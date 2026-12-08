@@ -288,7 +288,7 @@ it.each([
         "href",
         path,
       );
-      // Advance browser history and let the provider reply before the router sees it.
+      // advance browser history and let the provider reply before the router sees it
       window.history.pushState(window.history.state, "", path);
     } finally {
       response.release();

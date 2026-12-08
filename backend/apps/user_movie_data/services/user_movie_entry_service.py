@@ -1,4 +1,4 @@
-"""Write private viewing and review history under the owning film's record lock."""
+"""write private viewing and review history under the owning film's record lock"""
 
 from datetime import date
 from zoneinfo import ZoneInfo
@@ -35,7 +35,7 @@ from apps.user_movie_data.services.user_movie_data_service import UserMovieDataS
 
 
 class UserMovieEntryService:
-    """Serialize writes of a film's history with writes of its current facts."""
+    """serialize writes of a film's history with writes of its current facts"""
 
     def __init__(self, tmdb_client: TMDBApiClient | None = None) -> None:
         self._tmdb_client = tmdb_client if tmdb_client is not None else TMDBApiClient()
@@ -182,7 +182,7 @@ class UserMovieEntryService:
             )
 
     def get_for_movie(self, user: AbstractBaseUser, tmdb_id: int) -> MovieEntriesSchema:
-        """Read only stored private history, returning defaults for an untracked film."""
+        """read only stored private history, returning defaults for an untracked film"""
         try:
             record = self._records.get_by_tmdb_id(user, tmdb_id)
         except NotFoundError:
@@ -209,7 +209,7 @@ class UserMovieEntryService:
     def get_activity(
         self, user: AbstractBaseUser, query: ActivityQuerySchema
     ) -> PaginatedResponse[ActivityEntrySchema]:
-        """Page dated viewings across the owner's stored films."""
+        """page dated viewings across the owner's stored films"""
         history = (
             UserMovieEntry.objects.filter(record__user=user, watched_on__isnull=False)
             .select_related("record__movie")

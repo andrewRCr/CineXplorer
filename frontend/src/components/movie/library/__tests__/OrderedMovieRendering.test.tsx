@@ -37,7 +37,7 @@ const counts = vi.hoisted(() => ({
   styledNumbers: 0,
 }));
 
-// Count at JSX boundaries while rendering the real components and DOM.
+// count at JSX boundaries while rendering the real components and DOM
 vi.mock("react/jsx-dev-runtime", async (importOriginal) => {
   const runtime =
     await importOriginal<typeof import("react/jsx-dev-runtime")>();
@@ -148,7 +148,7 @@ it.each(views)(
     const press =
       view === "row"
         ? within(first).getAllByRole("link", { name: "Film 1" })[0]
-        : // eslint-disable-next-line testing-library/no-node-access -- The grip is pointer-only.
+        : // eslint-disable-next-line testing-library/no-node-access -- the grip is pointer-only
           first.querySelector("[data-drag-handle]");
     if (!press) throw new Error("Missing drag target");
     fireEvent.pointerDown(press, dragPoint(axis, 65));

@@ -47,7 +47,7 @@ test("unknown-year cards preserve metadata and rating alignment at supported wid
     await expect(unknown).toBeVisible();
     await expect(known).toBeVisible();
     for (const width of [194, 138]) {
-        // Exercise the component's width contract; the browse columns remain fixed at 194px.
+        // exercise the component's width contract; the Browse columns remain fixed at 194px
         for (const card of [unknown, known])
             await card.evaluate((element, width) => {
                 element.style.transition = "none";
@@ -196,7 +196,7 @@ test("keeps hovered and focused Next Up card targets separate at 138px", async (
                     await poster.focus();
                     await page.keyboard.press("Tab");
                     await expect(place).toBeFocused();
-                    // The card's controls show once focus reaches them, not for its number's alone.
+                    // the card's controls show once focus reaches them, not for its number's alone
                     await page.keyboard.press("Tab");
                     await expect(listAction).toBeFocused();
                 }

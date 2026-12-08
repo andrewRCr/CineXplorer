@@ -28,7 +28,7 @@ beforeEach(() => {
   document.cookie = "csrftoken=change-test; path=/";
   act(() => toaster.remove());
 });
-// Retire fixture-owned saves before cleanup replaces the network handlers.
+// retire fixture-owned saves before cleanup replaces the network handlers
 function useFixtureClient() {
   const client = useQueryClient();
   useEffect(() => () => beginUserChange(client), [client]);
@@ -96,7 +96,7 @@ it.each([200, 429])(
     );
     const counts = reads();
     const user = userEvent.setup();
-    // Keep a reference only to await the running operation after it leaves the cache.
+    // keep a reference only to await the running operation after it leaves the cache
     let running: { state: { status: string; error?: unknown } } | undefined;
     function Capture() {
       const client = useQueryClient();
@@ -221,7 +221,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
   await waitFor(() =>
     expect(screen.getByLabelText("Completed saves")).toHaveTextContent("3"),
   );
-  // Unrelated notifications leave one slot, so two completed saves are queued.
+  // unrelated notifications leave one slot, so two completed saves are queued
   expect(screen.getAllByText("Added to watchlist")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await waitFor(() =>

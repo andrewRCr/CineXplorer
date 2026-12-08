@@ -564,7 +564,7 @@ it("reads again after a move settles before React renders", async () => {
 
   const beforeMove = view.result.current;
   const notifications: (() => void)[] = [];
-  // Hold delivery to React while the real cache and transport finish the move.
+  // hold delivery to React while the real cache and transport finish the move
   notifyManager.setScheduler((notify) => {
     notifications.push(notify);
   });
@@ -588,7 +588,7 @@ it.each([200, 409, 500])(
     const pending = hold();
     const answered = gate();
     const settling = hold();
-    // Deliver the old settlement after the replacement session's read has finished.
+    // deliver the old settlement after the replacement session's read has finished
     client.getMutationCache().config.onSettled = () => settling.wait;
     let signal: AbortSignal | undefined;
     server.use(

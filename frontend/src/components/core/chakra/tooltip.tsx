@@ -1,27 +1,27 @@
 /**
  * Tooltip wrapper providing simplified API over Chakra UI v3 compound components
  *
- * Features:
- * - Simple `content` prop instead of nested children
- * - Arrow shown by default (set showArrow={false} to hide)
- * - Uses tooltip recipe for consistent styling (popover/on-popover tokens)
- * - Portalled by default for proper z-index stacking
+ * features:
+ * - simple `content` prop instead of nested children
+ * - arrow shown by default (set showArrow={false} to hide)
+ * - uses tooltip recipe for consistent styling (popover/on-popover tokens)
+ * - portalled by default for proper z-index stacking
  */
 import { Tooltip as ChakraTooltip, Portal } from "@chakra-ui/react";
 import * as React from "react";
 
 export interface TooltipProps extends ChakraTooltip.RootProps {
-  /** Whether to show the arrow indicator (default: true) */
+  /** whether to show the arrow indicator (default: true) */
   showArrow?: boolean;
-  /** Whether to render in a portal (default: true) */
+  /** whether to render in a portal (default: true) */
   portalled?: boolean;
-  /** Container ref for portal rendering */
+  /** container ref for portal rendering */
   portalRef?: React.RefObject<HTMLElement>;
-  /** Tooltip content */
+  /** tooltip content */
   content: React.ReactNode;
-  /** Props passed to Tooltip.Content */
+  /** props passed to Tooltip.Content */
   contentProps?: ChakraTooltip.ContentProps;
-  /** Whether the tooltip is disabled */
+  /** whether the tooltip is disabled */
   disabled?: boolean;
 }
 
@@ -67,7 +67,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     return (
       <ChakraTooltip.Root {...rest}>
         <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
-        {/* The positioner's presence check also gates the portal. */}
+        {/* the positioner's presence check also gates the portal */}
         <ChakraTooltip.Positioner asChild={portalled}>
           {portalled ? (
             <PortalledPositioner container={portalRef}>

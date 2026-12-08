@@ -19,13 +19,9 @@ import {
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
-import { orderedMovieListQuery } from "@/lib/queries";
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
-import {
-    cancelFirstRead,
-    invalidateWatchlistAfterWrite,
-} from "./movieReadInvalidation";
+import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
 
 import {
@@ -77,16 +73,6 @@ export const saveMutationOptions = (
         onMutate: ({ change }) => change,
         onSuccess: (record, variables, change, { client }) => {
             if (change !== getChangeCount()) return;
-            for (const [list, joining] of [
-                ["next_up", variables.changes.user_next_up],
-                ["favorites", variables.changes.user_favorite],
-            ] as const) {
-                if (joining)
-                    cancelFirstRead(
-                        client,
-                        orderedMovieListQuery(list).queryKey,
-                    );
-            }
             void invalidateWatchlistAfterWrite(client, "library");
             if (variables.silent) return;
             if (variables.undo) {

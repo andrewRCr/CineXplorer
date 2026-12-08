@@ -1621,6 +1621,27 @@ iPhone.
           ring after Tab is still checked everywhere. `list-order` in Firefox (16, 3 touch skips, `73737d93`),
           Chromium (19, `c8f875dd`) and WebKit (19, `177db17f`)
 
+- [x] **6.18 The pull request review's fix — R8, R15**
+
+    **Goal:** the pull request's hosted review (Codex, on `9aaa82c5`) found the save path cancelling the ordered
+    list's first read only for a join, so a departure by Watched, a watchlist removal or an unlike, a reversal, a
+    logged viewing or a move's 409 can leave an answer from before the write in Next Up or Favorites. Fixed where the
+    cause sits, the helper every such write calls; approved 7:42 am CT 12-08 ("yes, agreed"). Recorded in the review
+    log as P1.
+
+    - [ ] **6.18.a Write the tests - should FAIL**
+        - Next Up's first read held open through a Watched press, a reversal that restores the film, and a logged
+          viewing, and Favorites' through removing a Like: the list ends showing what was saved
+        - Built by headless Codex (7 min, `build-6.18.brief.md`). Failed first (run `17093154`): all four, at the list's
+          membership (the film kept, or missing after the reversal). Home's overlap, the numbered join and the
+          picker's overlap cases passed before and after
+    - [x] **6.18.b Make the fix, then run the tests - should now PASS**
+        - As built: the helper every write that refreshes the Library's reads calls cancels each of them still on its
+          first request with no data, by its exact key, then invalidates, so mounted reads fetch again; the save
+          path's join-only guard is gone
+        - Checks on the tree: the five affected files (113, `4f699260`), type-check (`054af812`), lint (`6f0c5e8d`),
+          the whole frontend suite (4,195, `00ffca27`)
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

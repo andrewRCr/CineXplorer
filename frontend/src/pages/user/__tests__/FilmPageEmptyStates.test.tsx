@@ -22,8 +22,8 @@ import { gate } from "@tests/helpers/web-locks";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
-import Library from "../Library";
-import Watchlist from "../Watchlist";
+import Library from "@/pages/user/Library";
+import Watchlist from "@/pages/user/Watchlist";
 
 const pages = [
   {

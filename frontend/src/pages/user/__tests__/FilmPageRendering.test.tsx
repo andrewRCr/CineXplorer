@@ -18,8 +18,8 @@ import { gate } from "@tests/helpers/web-locks";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
-import Library from "../Library";
-import Watchlist from "../Watchlist";
+import Library from "@/pages/user/Library";
+import Watchlist from "@/pages/user/Watchlist";
 
 const counts = vi.hoisted(() => ({ gridDraws: 0, tooltipPortals: 0 }));
 

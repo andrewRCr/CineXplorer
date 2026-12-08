@@ -1641,6 +1641,10 @@ iPhone.
           path's join-only guard is gone
         - Checks on the tree: the five affected files (113, `4f699260`), type-check (`054af812`), lint (`6f0c5e8d`),
           the whole frontend suite (4,195, `00ffca27`)
+        - Fix check after it (local, Codex): the fix holds for every read under the Library's key. PC1 rejected: a
+          read's answer and a save's arriving in one task, which no browser does (each answer in its own task, both
+          orders, kept the list fresh, run `8fbd7cf3`); PC2 fixed: this branch's page tests import the pages by `@/`
+          (32, `3eacaab9`). Approved 8:07 am CT ("yes, agreed")
 
 ## Implementation Notes
 

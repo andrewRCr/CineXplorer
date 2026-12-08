@@ -25,8 +25,8 @@ import {
   mockMovieSave,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
-import Library from "../Library";
-import Watchlist from "../Watchlist";
+import Library from "@/pages/user/Library";
+import Watchlist from "@/pages/user/Watchlist";
 
 beforeEach(() => {
   prepareLibrary();

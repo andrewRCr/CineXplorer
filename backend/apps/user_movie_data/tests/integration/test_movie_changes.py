@@ -123,7 +123,7 @@ def test_one_save_shares_its_time_with_rows_and_join_stamps(
 ) -> None:
     create_movie()
     with freeze_time("2020-01-01 12:00:00", auto_tick_seconds=1):
-        record, _ = service.save(user, 550, {"user_watched": True, "user_on_watchlist": True})
+        record = service.save(user, 550, {"user_watched": True, "user_on_watchlist": True}).record
     changes = list(UserMovieChange.objects.all())
     assert len(changes) == 2
     assert {change.created_at for change in changes} == {record.watched_added_at}
@@ -299,7 +299,7 @@ def test_undo_like_keeps_watchlist_addition(service: UserMovieDataService, user:
         clock.tick(1)
         service.save(user, 550, {"user_liked": True})
         clock.tick(1)
-        record, _ = service.save(
+        record = service.save(
             user,
             550,
             {
@@ -308,7 +308,7 @@ def test_undo_like_keeps_watchlist_addition(service: UserMovieDataService, user:
                 "user_on_watchlist": True,
                 "undo": True,
             },
-        )
+        ).record
     assert not record.user_liked
     assert not record.user_watched
     assert record.user_on_watchlist
@@ -340,7 +340,7 @@ def test_undo_logging_erases_entry_rating_change(
         assert UserMovieChange.objects.filter(field="rating", from_entry=True).exists()
         entries.delete(user, 550, result.entry.id)
         clock.tick(1)
-        record, _ = service.save(user, 550, {"user_rating": earlier_rating, "undo": True})
+        record = service.save(user, 550, {"user_rating": earlier_rating, "undo": True}).record
     assert record.user_rating == earlier_rating
     assert list(UserMovieChange.objects.values()) == before
 

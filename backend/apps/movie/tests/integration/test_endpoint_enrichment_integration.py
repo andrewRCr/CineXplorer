@@ -101,6 +101,7 @@ def test_discovery_endpoint_enriches_user_movie_data_for_authenticated_user(
         user_watched=True,
         user_on_watchlist=True,
         user_liked=True,
+        user_next_up=True,
         user_rating=9,
     )
 
@@ -138,11 +139,15 @@ def test_discovery_endpoint_enriches_user_movie_data_for_authenticated_user(
         "user_watched",
         "user_on_watchlist",
         "user_liked",
+        "user_next_up",
+        "user_favorite",
         "user_rating",
     }
     assert user_data["user_watched"] is True
     assert user_data["user_on_watchlist"] is True
     assert user_data["user_liked"] is True
+    assert user_data["user_next_up"] is True
+    assert user_data["user_favorite"] is False
     assert user_data["user_rating"] == 9
     assert user_data["has_entries"] is True
     assert user_data["last_logged_on"] == "2020-01-02"
@@ -275,6 +280,7 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
         user_watched=True,
         user_on_watchlist=False,
         user_liked=True,
+        user_favorite=True,
         user_rating=9,
     )
 
@@ -313,11 +319,15 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
         "user_watched",
         "user_on_watchlist",
         "user_liked",
+        "user_next_up",
+        "user_favorite",
         "user_rating",
     }
     assert user_data["user_watched"] is True
     assert user_data["user_on_watchlist"] is False
     assert user_data["user_liked"] is True
+    assert user_data["user_next_up"] is False
+    assert user_data["user_favorite"] is True
     assert user_data["user_rating"] == 9
 
 

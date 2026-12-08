@@ -4,12 +4,20 @@ from __future__ import annotations
 
 from datetime import date
 from errno import ENAMETOOLONG
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ninja import Schema
-from pydantic import AfterValidator, Field, field_validator
+from pydantic import (
+    MISSING,
+    AfterValidator,
+    Field,
+    ModelWrapValidatorHandler,
+    field_validator,
+    model_validator,
+)
 
+from apps.core.exceptions import InvalidInputError
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
 
 
@@ -27,6 +35,30 @@ def validate_time_zone(name: str) -> str:
 
 
 TimeZoneName = Annotated[str, AfterValidator(validate_time_zone)]
+ListPosition = Annotated[int, Field(strict=True, ge=1)]
+OrderedMovieListName = Literal["next_up", "favorites"]
+
+
+class UserMovieStateSchema(Schema):
+    """Film state that can be restored by a record save."""
+
+    user_watched: bool
+    user_on_watchlist: bool
+    user_liked: bool
+    user_next_up: bool
+    user_favorite: bool
+    user_rating: int | None = Field(..., ge=1, le=10)
+
+    @classmethod
+    def from_record(cls, record: UserMovieData) -> UserMovieStateSchema:
+        return cls(
+            user_watched=record.user_watched,
+            user_on_watchlist=record.user_on_watchlist,
+            user_liked=record.user_liked,
+            user_next_up=record.user_next_up,
+            user_favorite=record.user_favorite,
+            user_rating=record.user_rating,
+        )
 
 
 class UserMovieDataSchema(Schema):
@@ -36,6 +68,8 @@ class UserMovieDataSchema(Schema):
     user_watched: bool
     user_on_watchlist: bool
     user_liked: bool
+    user_next_up: bool
+    user_favorite: bool
     user_rating: int | None = Field(..., ge=1, le=10)
     has_entries: bool
     last_logged_on: date | None
@@ -47,6 +81,8 @@ class UserMovieDataSchema(Schema):
             user_watched=record.user_watched,
             user_on_watchlist=record.user_on_watchlist,
             user_liked=record.user_liked,
+            user_next_up=record.user_next_up,
+            user_favorite=record.user_favorite,
             user_rating=record.user_rating,
             has_entries=record.has_entries,
             last_logged_on=record.last_logged_on,
@@ -59,9 +95,33 @@ class UserMovieDataPatchSchema(Schema):
     user_watched: bool = False
     user_on_watchlist: bool = False
     user_liked: bool = False
+    user_next_up: bool = False
+    user_favorite: bool = False
+    next_up_position: ListPosition | MISSING = Field(default_factory=lambda: MISSING)
+    favorite_position: ListPosition | MISSING = Field(default_factory=lambda: MISSING)
     user_rating: int | None = Field(default=None, ge=1, le=10)
     undo: bool = False
+    press: bool = False
     time_zone: TimeZoneName | None = None
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def validate_press_keys(cls, values: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
+        payload = handler(values)
+        if payload.press and isinstance(values, dict) and values.keys() - cls.model_fields.keys():
+            raise InvalidInputError("A press accepts only one film control and a time zone.")
+        return payload
+
+
+class UserMovieDataSaveResponseSchema(UserMovieDataSchema):
+    before: UserMovieStateSchema
+    full_lists: list[OrderedMovieListName]
+    reversed: bool
+
+
+class UserMovieListMoveSchema(Schema):
+    list: OrderedMovieListName
+    position: ListPosition
 
 
 class LibraryQuerySchema(Schema):
@@ -71,10 +131,20 @@ class LibraryQuerySchema(Schema):
     watched: bool = False
     liked: bool = False
     rated: bool = False
-    sort: Literal["added", "watched", "rating", "title", "release"] = "added"
+    next_up: bool | None = None
+    favorite: bool | None = None
+    sort: Literal["added", "watched", "rating", "title", "release", "place", "queue"] = "added"
     direction: Literal["asc", "desc"] = "desc"
     page: int = Field(default=1, ge=1, le=1000000)
     page_size: int = Field(default=20, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def validate_sort_filters(self) -> Self:
+        if self.sort == "place" and (self.next_up is True) == (self.favorite is True):
+            raise ValueError("place requires exactly one of next_up or favorite to be true")
+        if self.sort == "queue" and not self.watchlist:
+            raise ValueError("queue requires watchlist=true")
+        return self
 
 
 class UserMovieEntryWriteSchema(Schema):
@@ -120,6 +190,10 @@ class UserMovieEntrySchema(Schema):
 class UserMovieEntryWriteResponseSchema(Schema):
     entry: UserMovieEntrySchema
     record: UserMovieDataSchema
+
+
+class UserMovieEntryCreateResponseSchema(UserMovieEntryWriteResponseSchema):
+    before: UserMovieStateSchema
 
 
 class MovieEntriesSchema(Schema):

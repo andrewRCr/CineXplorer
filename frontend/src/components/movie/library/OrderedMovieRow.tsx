@@ -1,0 +1,342 @@
+import {
+  memo,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from "react";
+import {
+  Box,
+  Heading,
+  HStack,
+  IconButton,
+  useBreakpointValue,
+} from "@chakra-ui/react";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import type { OrderedMovieList } from "@/services/userMovieDataService";
+import type { MovieListItem } from "@/types/movie";
+import MovieCard from "@/components/movie/MovieCard";
+import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
+import {
+  CARD_POSTER_PADDING,
+  CARD_TEXT_HEIGHT,
+  GAP,
+  MIN_CARD_WIDTH,
+} from "@/components/movie/collection/shared/gridConstants";
+import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import { useDragOrder } from "@/hooks/movie/useDragOrder";
+import { useListMove } from "@/hooks/movie/useListMove";
+import { MoviePlaceInput } from "./MoviePlaceInput";
+import type { MoviePlaceReveal } from "./movieListFocus";
+import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
+import { useMovieListVisibility } from "./useMovieListVisibility";
+
+const OrderedMovie = memo(function OrderedMovie({
+  movie,
+  index,
+  length,
+  source,
+  list,
+  reveal,
+  itemProps,
+  measured,
+  whole,
+  focusProps,
+  move,
+  listControl,
+}: {
+  movie: MovieListItem;
+  index: number;
+  length: number;
+  source: string;
+  list: OrderedMovieList;
+  reveal: ReturnType<typeof usePosterScroll>["reveal"];
+  itemProps: ReturnType<typeof useDragOrder>["itemProps"];
+  measured: boolean;
+  whole: boolean;
+  focusProps: ReturnType<typeof useMovieListVisibility>["focusProps"];
+  move: ReturnType<typeof useListMove>;
+  listControl?: MovieCardListControl;
+}) {
+  const editable = list === "next_up";
+  const id = movie.tmdb_id;
+  const position = index + 1;
+  const field = useRef<HTMLInputElement>(null);
+  const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
+    null,
+  );
+
+  useLayoutEffect(() => {
+    const target = revealAt.current;
+    revealAt.current = null;
+    if (target?.place === position)
+      reveal(position - 1, () =>
+        target.focus === "focused"
+          ? document.activeElement === field.current
+          : document.activeElement === document.body,
+      );
+  }, [position, reveal]);
+
+  const posterControl = useMemo(
+    () =>
+      measured &&
+      whole &&
+      editable && (
+        <MoviePlaceInput
+          ref={field}
+          title={movie.title}
+          listName="Next Up"
+          position={position}
+          maxPosition={length}
+          onPlace={(place, focus) => {
+            revealAt.current = focus && { place, focus };
+            move(id, list, place);
+          }}
+        />
+      ),
+    [editable, id, length, list, measured, move, movie.title, position, whole],
+  );
+
+  return (
+    <li
+      {...itemProps(index, (place, onRefused) =>
+        move(id, list, place, onRefused),
+      )}
+      {...focusProps(id)}
+    >
+      {editable && (
+        // Replace a moved card's snap area so the browser won't follow it on blur.
+        <span key={index} aria-hidden="true" data-snap-area="" />
+      )}
+      {measured && (
+        <MovieCard
+          movie={movie}
+          source={source}
+          posterLoading="lazy"
+          draggable={false}
+          posterControl={posterControl}
+          posterOnly={!whole}
+          listControl={listControl}
+          actionsRequireVisibleFocus
+        />
+      )}
+    </li>
+  );
+});
+
+const rowStyles = {
+  "&::-webkit-scrollbar": { display: "none" },
+  "& > li": {
+    flex: "0 0 var(--poster-card-width, 100%)",
+    minW: `${MIN_CARD_WIDTH}px`,
+    scrollSnapAlign: "start",
+  },
+  "&[data-editable] > li": { position: "relative", scrollSnapAlign: "none" },
+  "& > li[data-dragging]": { zIndex: "docked" },
+  "& > li > [data-snap-area]": {
+    position: "absolute",
+    inset: "0",
+    pointerEvents: "none",
+    scrollSnapAlign: "start",
+  },
+  // Before cards mount, match their poster ratio and fixed text block.
+  "&[data-measuring] > li::before": {
+    content: '""',
+    display: "block",
+    boxSizing: "content-box",
+    paddingBottom: CARD_POSTER_PADDING,
+    height: `${CARD_TEXT_HEIGHT}px`,
+  },
+} as const;
+
+// An arrow fades at its edge but stays mounted, out of reach while hidden.
+function rowArrowProps(hidden: boolean) {
+  return {
+    variant: "solid",
+    size: "xl",
+    rounded: "full",
+    position: "absolute",
+    top: "50%",
+    transform: "translateY(-50%)",
+    zIndex: "docked",
+    inert: hidden,
+    "aria-hidden": hidden || undefined,
+    tabIndex: hidden ? -1 : undefined,
+    opacity: hidden ? 0 : 1,
+    pointerEvents: hidden ? "none" : "auto",
+    transition: "opacity 0.25s ease",
+    _motionReduce: { transition: "none" },
+  } as const;
+}
+
+export function OrderedMovieRow({
+  title,
+  films,
+  source,
+  list,
+  headerAction,
+  feedback,
+  empty,
+  emptyFocusEl,
+  listControl,
+  revealFilm,
+}: {
+  title: string;
+  films: MovieListItem[];
+  source: string;
+  list: OrderedMovieList;
+  headerAction?: ReactNode;
+  feedback?: ReactNode;
+  empty?: ReactNode;
+  emptyFocusEl?: () => HTMLElement | null;
+  listControl?: MovieCardListControl;
+  revealFilm?: { id: number } | null;
+}) {
+  const editNextUpPlaces = list === "next_up";
+  const headingId = useId();
+  const desktop =
+    useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
+  const layout = useCallback(
+    (width: number) => orderedMovieRowLayout(width, desktop),
+    [desktop],
+  );
+  const {
+    ref: scrollRef,
+    atStart,
+    atEnd,
+    previous,
+    next,
+    reveal,
+  } = usePosterScroll(layout);
+  const listRef = useRef<HTMLUListElement>(null);
+  const handledReveal = useRef<typeof revealFilm>(null);
+  useLayoutEffect(() => {
+    if (!revealFilm || handledReveal.current === revealFilm) return;
+    const index = films.findIndex(({ tmdb_id }) => tmdb_id === revealFilm.id);
+    if (index < 0) {
+      handledReveal.current = revealFilm;
+      return;
+    }
+    let current = true;
+    reveal(index, () => {
+      if (!current) return false;
+      handledReveal.current = revealFilm;
+      return true;
+    });
+    return () => {
+      current = false;
+    };
+  }, [films, reveal, revealFilm]);
+  const attachList = useCallback(
+    (list: HTMLUListElement | null) => {
+      listRef.current = list;
+      const detachScroll = scrollRef(list);
+      return () => {
+        detachScroll?.();
+        listRef.current = null;
+      };
+    },
+    [scrollRef],
+  );
+  const keepFocusVisible = useCallback(
+    (control: HTMLElement, index: number) => {
+      const port = listRef.current?.getBoundingClientRect();
+      const bounds = control.getBoundingClientRect();
+      if (
+        port &&
+        bounds.width > 0 &&
+        (bounds.left < port.left || bounds.right > port.right)
+      ) {
+        reveal(index, () => document.activeElement === control);
+      }
+    },
+    [reveal],
+  );
+  const { measured, isWhole, focusProps } = useMovieListVisibility(
+    films,
+    listRef,
+    keepFocusVisible,
+    emptyFocusEl,
+  );
+  const move = useListMove();
+  const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
+  const { itemProps } = useDragOrder({
+    axis: "x",
+    mode: "card",
+    enabled: desktop,
+    itemIds,
+  });
+  const filmRow = (
+    <Box position="relative" isolation="isolate">
+      {desktop && (
+        <IconButton
+          aria-label="Previous films"
+          {...rowArrowProps(atStart)}
+          insetInlineStart={2}
+          onClick={previous}
+        >
+          <LuChevronLeft />
+        </IconButton>
+      )}
+      {desktop && (
+        <IconButton
+          aria-label="Next films"
+          {...rowArrowProps(atEnd)}
+          insetInlineEnd={2}
+          onClick={next}
+        >
+          <LuChevronRight />
+        </IconButton>
+      )}
+      <Box
+        as="ul"
+        role="list"
+        ref={attachList}
+        display="flex"
+        gap={`${GAP}px`}
+        overflowX="auto"
+        scrollSnapType="x mandatory"
+        scrollbarWidth="none"
+        css={rowStyles}
+        data-editable={editNextUpPlaces ? "" : undefined}
+        data-measuring={measured ? undefined : ""}
+        listStyleType="none"
+        p={0}
+        m={0}
+        minW="0"
+      >
+        {films.map((movie, index) => (
+          <OrderedMovie
+            key={movie.tmdb_id}
+            movie={movie}
+            index={index}
+            length={films.length}
+            source={source}
+            list={list}
+            reveal={reveal}
+            itemProps={itemProps}
+            measured={measured}
+            whole={isWhole(movie.tmdb_id)}
+            focusProps={focusProps}
+            move={move}
+            listControl={listControl}
+          />
+        ))}
+      </Box>
+    </Box>
+  );
+  return (
+    <Box as="section" aria-labelledby={headingId}>
+      <HStack mb={3} minH="8" flexWrap="wrap">
+        <Heading as="h2" size={{ base: "lg", lg: "xl" }} id={headingId}>
+          {title}
+        </Heading>
+        {headerAction}
+      </HStack>
+      {films.length > 0 ? filmRow : empty}
+      {feedback}
+    </Box>
+  );
+}

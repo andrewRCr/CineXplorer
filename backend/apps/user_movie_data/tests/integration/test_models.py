@@ -64,6 +64,94 @@ def test_active_flag_requires_join_time(flag: str, stamp: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("initial", "update", "constraint"),
+    [
+        pytest.param(
+            {},
+            {"user_next_up": True, "next_up_rank": 1},
+            "user_movie_next_up_watchlist",
+            id="next-up-off-watchlist",
+        ),
+        pytest.param(
+            {"user_watched": True},
+            {"user_favorite": True, "favorite_rank": 1},
+            "user_movie_favorite_liked",
+            id="favorite-unliked",
+        ),
+        pytest.param(
+            {"user_on_watchlist": True},
+            {"user_next_up": True},
+            "user_movie_next_up_has_rank",
+            id="next-up-missing-rank",
+        ),
+        pytest.param(
+            {"user_watched": True, "user_liked": True},
+            {"user_favorite": True},
+            "user_movie_favorite_has_rank",
+            id="favorite-missing-rank",
+        ),
+        pytest.param(
+            {"user_on_watchlist": True},
+            {"user_next_up": True, "next_up_rank": 0},
+            "user_movie_next_up_rank_positive",
+            id="next-up-zero-rank",
+        ),
+        pytest.param(
+            {"user_watched": True, "user_liked": True},
+            {"user_favorite": True, "favorite_rank": 0},
+            "user_movie_favorite_rank_positive",
+            id="favorite-zero-rank",
+        ),
+        pytest.param(
+            {},
+            {"next_up_rank": 0},
+            "user_movie_next_up_rank_positive",
+            id="departed-next-up-zero-rank",
+        ),
+        pytest.param(
+            {},
+            {"favorite_rank": 0},
+            "user_movie_favorite_rank_positive",
+            id="departed-favorite-zero-rank",
+        ),
+    ],
+)
+def test_database_refuses_invalid_list_state(
+    initial: dict[str, object], update: dict[str, object], constraint: str
+) -> None:
+    record = create_user_movie_data(create_user(), create_movie(), **initial)
+    with pytest.raises(IntegrityError, match=constraint), transaction.atomic():
+        UserMovieData.objects.filter(pk=record.pk).update(**update)
+
+
+def test_record_outside_lists_can_keep_ranks() -> None:
+    record = create_user_movie_data(create_user(), next_up_rank=2, favorite_rank=3)
+    record.refresh_from_db()
+    assert record.user_next_up is False
+    assert record.user_favorite is False
+    assert (record.next_up_rank, record.favorite_rank) == (2, 3)
+
+
+def test_ordered_lists_include_only_members_and_break_rank_ties_by_movie_id() -> None:
+    user = create_user()
+    records = UserMovieData.objects.get_queryset().for_user(user)
+    next_up = records.next_up()
+    favorites = records.favorites()
+    for movie_id, next_rank, favorite_rank in [(30, 1, 3), (20, 4, 1), (10, 1, 1)]:
+        create_user_movie_data(
+            user,
+            create_movie(movie_id),
+            user_next_up=True,
+            user_favorite=True,
+            next_up_rank=next_rank,
+            favorite_rank=favorite_rank,
+        )
+    create_user_movie_data(user, create_movie(5), next_up_rank=1, favorite_rank=1)
+    assert list(next_up.values_list("movie_id", flat=True)) == [10, 30, 20]
+    assert list(favorites.values_list("movie_id", flat=True)) == [10, 20, 30]
+
+
+@pytest.mark.parametrize(
     "fields",
     [
         {},

@@ -1,0 +1,409 @@
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Box,
+  Button,
+  Dialog,
+  Drawer,
+  IconButton,
+  Image,
+  Portal,
+  Text,
+  useBreakpointValue,
+} from "@chakra-ui/react";
+import { useMutation } from "@tanstack/react-query";
+import { LuGripHorizontal, LuX } from "react-icons/lu";
+import {
+  useListMove,
+  type useOrderedMovieList,
+} from "@/hooks/movie/useListMove";
+import { useDragOrder } from "@/hooks/movie/useDragOrder";
+import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
+import { getChangeCount } from "@/lib/session";
+import type { OrderedMovieList } from "@/services/userMovieDataService";
+import type { MovieListItem } from "@/types/movie";
+import { MoviePlaceInput, RankedMoviePlaceStyles } from "./MoviePlaceInput";
+import {
+  hasNoPlaceFocus,
+  keepOverlayOpenForPlaceDraft,
+  type MoviePlaceReveal,
+} from "./movieListFocus";
+import { useMovieListVisibility } from "./useMovieListVisibility";
+
+const listNames = {
+  next_up: "Next Up",
+  favorites: "Favorites",
+} satisfies Record<OrderedMovieList, string>;
+
+type ListRead = ReturnType<typeof useOrderedMovieList>;
+type RevealPlace = (field: HTMLElement, focus: MoviePlaceReveal) => void;
+
+interface ArrangeMovieListDialogProps {
+  list: OrderedMovieList;
+  read: ListRead;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  finalFocusEl: () => HTMLElement | null;
+}
+
+export function OrderedMovieListError({
+  list,
+  read,
+}: {
+  list: OrderedMovieList;
+  read: ListRead;
+}) {
+  if (!read.isError) return null;
+  return (
+    <Box display="flex" alignItems="center" flexWrap="wrap" gap="2" py="2">
+      <Text role="status">Couldn't load {listNames[list]}.</Text>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={read.isFetching}
+        onClick={() => void read.retry()}
+      >
+        Retry
+      </Button>
+    </Box>
+  );
+}
+
+const ArrangeFilm = memo(function ArrangeFilm({
+  movie,
+  list,
+  index,
+  count,
+  itemProps,
+  measured,
+  whole,
+  focusProps,
+  move,
+  handleProps,
+  rankedClassName,
+  reveal,
+}: {
+  movie: MovieListItem;
+  list: OrderedMovieList;
+  index: number;
+  count: number;
+  itemProps: ReturnType<typeof useDragOrder>["itemProps"];
+  measured: boolean;
+  whole: boolean;
+  focusProps: ReturnType<typeof useMovieListVisibility>["focusProps"];
+  move: ReturnType<typeof useListMove>;
+  handleProps: ReturnType<typeof useDragOrder>["handleProps"];
+  rankedClassName: string;
+  reveal: RevealPlace;
+}) {
+  const id = movie.tmdb_id;
+  const [removalStarted, setRemovalStarted] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
+    null,
+  );
+  const moveFilm = useCallback(
+    (position: number, onRefused?: () => void) =>
+      move(id, list, position, onRefused),
+    [id, list, move],
+  );
+  const onPlace = useCallback(
+    (place: number, focus: MoviePlaceReveal | null) => {
+      revealAt.current = focus && { place, focus };
+      moveFilm(place);
+    },
+    [moveFilm],
+  );
+  useLayoutEffect(() => {
+    const target = revealAt.current;
+    revealAt.current = null;
+    if (target?.place === index + 1 && field.current)
+      reveal(field.current, target.focus);
+  }, [index, reveal]);
+  const year = movie.release_date?.slice(0, 4);
+
+  return (
+    <li {...itemProps(index, moveFilm)} {...focusProps(id)}>
+      {measured && (
+        <>
+          <MoviePlaceInput
+            ref={field}
+            title={movie.title}
+            listName={listNames[list]}
+            position={index + 1}
+            maxPosition={count}
+            rankedClassName={rankedClassName}
+            onPlace={onPlace}
+          />
+          {movie.poster_path && (
+            <Image
+              src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
+              alt=""
+              draggable={false}
+              loading="lazy"
+              w="7"
+              h="10"
+              flexShrink="0"
+              objectFit="cover"
+              borderRadius="sm"
+            />
+          )}
+          <Box flex="1" minW="0">
+            <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
+              {movie.title}
+            </Text>
+            {whole && year && <Text color="on-muted">{year}</Text>}
+          </Box>
+          {/* Keep a started removal's pending state if the row scrolls away. */}
+          {(whole || removalStarted) && (
+            <ArrangeRemoval
+              movie={movie}
+              list={list}
+              visible={whole}
+              onStart={() => setRemovalStarted(true)}
+            />
+          )}
+          {whole && (
+            <Box as="span" {...handleProps} tabIndex={undefined} flexShrink="0">
+              <LuGripHorizontal />
+            </Box>
+          )}
+        </>
+      )}
+    </li>
+  );
+});
+
+function ArrangeRemoval({
+  movie,
+  list,
+  visible,
+  onStart,
+}: {
+  movie: MovieListItem;
+  list: OrderedMovieList;
+  visible: boolean;
+  onStart: () => void;
+}) {
+  const removal = useMutation(saveMutationOptions(movie.tmdb_id));
+  if (!visible) return null;
+
+  const record = movie.user_movie_data;
+  const nextUp = list === "next_up";
+  return (
+    <IconButton
+      variant="ghost"
+      size="sm"
+      minW="8"
+      minH="8"
+      aria-label={
+        nextUp
+          ? `Move ${movie.title} out of Next Up`
+          : `Remove ${movie.title} from Favorites`
+      }
+      disabled={!record}
+      aria-disabled={removal.isPending || undefined}
+      tabIndex={removal.isPending ? -1 : undefined}
+      onClick={() => {
+        if (!record || removal.isPending) return;
+        onStart();
+        removal.mutate({
+          kind: "save",
+          changes: nextUp ? { user_next_up: false } : { user_favorite: false },
+          ...(nextUp ? {} : { press: true }),
+          change: getChangeCount(),
+        });
+      }}
+    >
+      <LuX />
+    </IconButton>
+  );
+}
+
+const arrangeListStyles = {
+  "& > li": {
+    display: "flex",
+    alignItems: "center",
+    gap: "2",
+    flexShrink: "0",
+    h: "16",
+    px: "2",
+    position: "relative",
+    bg: "layer-01",
+    borderRadius: "md",
+  },
+  "& > li[data-dragging]": { zIndex: "docked", bg: "drag-active" },
+} as const;
+
+export function ArrangeMovieListDialog({
+  list,
+  read,
+  open,
+  onOpenChange,
+  finalFocusEl,
+}: ArrangeMovieListDialogProps) {
+  const desktop = useBreakpointValue({ base: false, md: true }, { ssr: false });
+  const Overlay = desktop ? Dialog : Drawer;
+  const films = read.data?.results ?? [];
+  const visible = open && films.length > 0;
+  useEffect(() => {
+    if (open && !visible) onOpenChange(false);
+  }, [onOpenChange, open, visible]);
+
+  const rootProps = {
+    open: visible,
+    onOpenChange: ({ open }: { open: boolean }) => onOpenChange(open),
+    finalFocusEl,
+    onEscapeKeyDown: keepOverlayOpenForPlaceDraft,
+    unmountOnExit: true,
+  };
+
+  const frame = (
+    <Portal>
+      <Overlay.Backdrop />
+      <Overlay.Positioner>
+        <Overlay.Content bg="layer-02" color="foreground">
+          <Overlay.Header alignItems="center" justifyContent="space-between">
+            <Overlay.Title>Arrange {listNames[list]}</Overlay.Title>
+            <Button
+              variant="solid"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Done
+            </Button>
+          </Overlay.Header>
+          <Overlay.Body
+            display="flex"
+            flexDirection="column"
+            minH="0"
+            overflow="hidden"
+            pb="4"
+          >
+            <Overlay.Description color="on-muted" pb="2">
+              Type a position, or drag the handle.
+            </Overlay.Description>
+            <OrderedMovieListError list={list} read={read} />
+            {visible && <ArrangeFilmList list={list} films={films} />}
+          </Overlay.Body>
+        </Overlay.Content>
+      </Overlay.Positioner>
+    </Portal>
+  );
+
+  return desktop ? (
+    <Dialog.Root
+      {...rootProps}
+      placement="center"
+      size="md"
+      scrollBehavior="inside"
+    >
+      {frame}
+    </Dialog.Root>
+  ) : (
+    <Drawer.Root {...rootProps} placement="bottom" size="full">
+      {frame}
+    </Drawer.Root>
+  );
+}
+
+function ArrangeFilmList({
+  list,
+  films,
+}: {
+  list: OrderedMovieList;
+  films: MovieListItem[];
+}) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const reveal = useCallback<RevealPlace>((field, focus) => {
+    // Let the moved number paint before measuring and scrolling the list.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const list = listRef.current;
+        const active = field.ownerDocument.activeElement;
+        const canReveal =
+          focus === "focused"
+            ? active === field
+            : hasNoPlaceFocus(field, active);
+        if (!list || !field.isConnected || !canReveal) return;
+        // Opening scales the rectangles; scrollTop uses the list's own pixels.
+        // A rounded layout height leaves a remainder; the second pass takes it.
+        for (let pass = 0; pass < 2; pass++) {
+          const view = list.getBoundingClientRect();
+          const bounds = field.getBoundingClientRect();
+          if (!view.height || !bounds.height) return;
+          const height = list.offsetHeight;
+          const scale = height ? view.height / height : 1;
+          if (bounds.top < view.top)
+            list.scrollTop += Math.floor((bounds.top - view.top) / scale);
+          else if (bounds.bottom > view.bottom)
+            list.scrollTop += Math.ceil((bounds.bottom - view.bottom) / scale);
+          else return;
+        }
+      });
+    });
+  }, []);
+  const keepFocusVisible = useCallback(
+    (control: HTMLElement) => reveal(control, "focused"),
+    [reveal],
+  );
+  const { measured, isWhole, focusProps } = useMovieListVisibility(
+    films,
+    listRef,
+    keepFocusVisible,
+  );
+  const move = useListMove();
+  const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);
+  const { handleProps, itemProps } = useDragOrder({
+    axis: "y",
+    mode: "handle",
+    itemIds,
+  });
+
+  return (
+    <Box
+      as="ol"
+      ref={listRef}
+      role="list"
+      listStyleType="none"
+      display="flex"
+      flexDirection="column"
+      gap="1"
+      overflowY="auto"
+      overscrollBehaviorY="contain"
+      minH="0"
+      m="0"
+      p="1"
+      css={arrangeListStyles}
+    >
+      <RankedMoviePlaceStyles>
+        {(rankedClassName) =>
+          films.map((movie, index) => (
+            <ArrangeFilm
+              key={movie.tmdb_id}
+              movie={movie}
+              list={list}
+              index={index}
+              count={films.length}
+              itemProps={itemProps}
+              handleProps={handleProps}
+              measured={measured}
+              whole={isWhole(movie.tmdb_id)}
+              focusProps={focusProps}
+              move={move}
+              rankedClassName={rankedClassName}
+              reveal={reveal}
+            />
+          ))
+        }
+      </RankedMoviePlaceStyles>
+    </Box>
+  );
+}

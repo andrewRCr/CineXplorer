@@ -8,7 +8,7 @@ export interface BaselineEntry {
         | "/search"
         | "/watchlist"
         | "/library"
-        | "/library/history";
+        | "/history";
     rule: string;
     reason: string;
 }

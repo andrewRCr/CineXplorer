@@ -3178,6 +3178,38 @@
           },
           {
             "in": "query",
+            "name": "next_up",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Next Up"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "favorite",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Favorite"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
             "name": "sort",
             "schema": {
               "default": "added",
@@ -3186,7 +3218,9 @@
                 "watched",
                 "rating",
                 "title",
-                "release"
+                "release",
+                "place",
+                "queue"
               ],
               "title": "Sort",
               "type": "string"
@@ -3605,7 +3639,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserMovieDataSchema"
+                  "$ref": "#/components/schemas/UserMovieDataSaveResponseSchema"
                 }
               }
             }
@@ -3615,7 +3649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserMovieDataSchema"
+                  "$ref": "#/components/schemas/UserMovieDataSaveResponseSchema"
                 }
               }
             }
@@ -3810,6 +3844,104 @@
         ]
       }
     },
+    "/api/user-movie-data/{tmdb_id}/place": {
+      "put": {
+        "operationId": "apps_user_movie_data_api_move_user_movie_data",
+        "summary": "Move User Movie Data",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tmdb_id",
+            "schema": {
+              "exclusiveMinimum": 0,
+              "title": "Tmdb Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserMovieDataSchema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "user-movie-data"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMovieListMoveSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "JWTSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/user-movie-data/{tmdb_id}/entries": {
       "post": {
         "operationId": "apps_user_movie_data_api_create_movie_entry",
@@ -3832,7 +3964,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserMovieEntryWriteResponseSchema"
+                  "$ref": "#/components/schemas/UserMovieEntryCreateResponseSchema"
                 }
               }
             }
@@ -5649,6 +5781,14 @@
             "title": "User Liked",
             "type": "boolean"
           },
+          "user_next_up": {
+            "title": "User Next Up",
+            "type": "boolean"
+          },
+          "user_favorite": {
+            "title": "User Favorite",
+            "type": "boolean"
+          },
           "user_rating": {
             "anyOf": [
               {
@@ -5684,6 +5824,8 @@
           "user_watched",
           "user_on_watchlist",
           "user_liked",
+          "user_next_up",
+          "user_favorite",
           "user_rating",
           "has_entries",
           "last_logged_on"
@@ -6436,6 +6578,28 @@
             "title": "Rated",
             "type": "boolean"
           },
+          "next_up": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Up"
+          },
+          "favorite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favorite"
+          },
           "sort": {
             "default": "added",
             "enum": [
@@ -6443,7 +6607,9 @@
               "watched",
               "rating",
               "title",
-              "release"
+              "release",
+              "place",
+              "queue"
             ],
             "title": "Sort",
             "type": "string"
@@ -6975,6 +7141,145 @@
         "title": "PaginatedResponse[HistoryChangeFilmSchema]",
         "type": "object"
       },
+      "UserMovieDataSaveResponseSchema": {
+        "properties": {
+          "tmdb_id": {
+            "title": "Tmdb Id",
+            "type": "integer"
+          },
+          "user_watched": {
+            "title": "User Watched",
+            "type": "boolean"
+          },
+          "user_on_watchlist": {
+            "title": "User On Watchlist",
+            "type": "boolean"
+          },
+          "user_liked": {
+            "title": "User Liked",
+            "type": "boolean"
+          },
+          "user_next_up": {
+            "title": "User Next Up",
+            "type": "boolean"
+          },
+          "user_favorite": {
+            "title": "User Favorite",
+            "type": "boolean"
+          },
+          "user_rating": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Rating"
+          },
+          "has_entries": {
+            "title": "Has Entries",
+            "type": "boolean"
+          },
+          "last_logged_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Logged On"
+          },
+          "before": {
+            "$ref": "#/components/schemas/UserMovieStateSchema"
+          },
+          "full_lists": {
+            "items": {
+              "enum": [
+                "next_up",
+                "favorites"
+              ],
+              "type": "string"
+            },
+            "title": "Full Lists",
+            "type": "array"
+          },
+          "reversed": {
+            "title": "Reversed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tmdb_id",
+          "user_watched",
+          "user_on_watchlist",
+          "user_liked",
+          "user_next_up",
+          "user_favorite",
+          "user_rating",
+          "has_entries",
+          "last_logged_on",
+          "before",
+          "full_lists",
+          "reversed"
+        ],
+        "title": "UserMovieDataSaveResponseSchema",
+        "type": "object"
+      },
+      "UserMovieStateSchema": {
+        "description": "Film state that can be restored by a record save.",
+        "properties": {
+          "user_watched": {
+            "title": "User Watched",
+            "type": "boolean"
+          },
+          "user_on_watchlist": {
+            "title": "User On Watchlist",
+            "type": "boolean"
+          },
+          "user_liked": {
+            "title": "User Liked",
+            "type": "boolean"
+          },
+          "user_next_up": {
+            "title": "User Next Up",
+            "type": "boolean"
+          },
+          "user_favorite": {
+            "title": "User Favorite",
+            "type": "boolean"
+          },
+          "user_rating": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Rating"
+          }
+        },
+        "required": [
+          "user_watched",
+          "user_on_watchlist",
+          "user_liked",
+          "user_next_up",
+          "user_favorite",
+          "user_rating"
+        ],
+        "title": "UserMovieStateSchema",
+        "type": "object"
+      },
       "UserMovieDataPatchSchema": {
         "description": "An absent field stays unchanged except where data rules change it; null clears it.",
         "properties": {
@@ -6992,6 +7297,26 @@
             "default": false,
             "title": "User Liked",
             "type": "boolean"
+          },
+          "user_next_up": {
+            "default": false,
+            "title": "User Next Up",
+            "type": "boolean"
+          },
+          "user_favorite": {
+            "default": false,
+            "title": "User Favorite",
+            "type": "boolean"
+          },
+          "next_up_position": {
+            "minimum": 1,
+            "title": "Next Up Position",
+            "type": "integer"
+          },
+          "favorite_position": {
+            "minimum": 1,
+            "title": "Favorite Position",
+            "type": "integer"
           },
           "user_rating": {
             "anyOf": [
@@ -7011,6 +7336,11 @@
             "title": "Undo",
             "type": "boolean"
           },
+          "press": {
+            "default": false,
+            "title": "Press",
+            "type": "boolean"
+          },
           "time_zone": {
             "anyOf": [
               {
@@ -7024,6 +7354,49 @@
           }
         },
         "title": "UserMovieDataPatchSchema",
+        "type": "object"
+      },
+      "UserMovieListMoveSchema": {
+        "properties": {
+          "list": {
+            "enum": [
+              "next_up",
+              "favorites"
+            ],
+            "title": "List",
+            "type": "string"
+          },
+          "position": {
+            "minimum": 1,
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "list",
+          "position"
+        ],
+        "title": "UserMovieListMoveSchema",
+        "type": "object"
+      },
+      "UserMovieEntryCreateResponseSchema": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/UserMovieEntrySchema"
+          },
+          "record": {
+            "$ref": "#/components/schemas/UserMovieDataSchema"
+          },
+          "before": {
+            "$ref": "#/components/schemas/UserMovieStateSchema"
+          }
+        },
+        "required": [
+          "entry",
+          "record",
+          "before"
+        ],
+        "title": "UserMovieEntryCreateResponseSchema",
         "type": "object"
       },
       "UserMovieEntrySchema": {
@@ -7087,22 +7460,6 @@
           "rewatch"
         ],
         "title": "UserMovieEntrySchema",
-        "type": "object"
-      },
-      "UserMovieEntryWriteResponseSchema": {
-        "properties": {
-          "entry": {
-            "$ref": "#/components/schemas/UserMovieEntrySchema"
-          },
-          "record": {
-            "$ref": "#/components/schemas/UserMovieDataSchema"
-          }
-        },
-        "required": [
-          "entry",
-          "record"
-        ],
-        "title": "UserMovieEntryWriteResponseSchema",
         "type": "object"
       },
       "UserMovieEntryWriteSchema": {
@@ -7184,6 +7541,22 @@
           "entries"
         ],
         "title": "MovieEntriesSchema",
+        "type": "object"
+      },
+      "UserMovieEntryWriteResponseSchema": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/UserMovieEntrySchema"
+          },
+          "record": {
+            "$ref": "#/components/schemas/UserMovieDataSchema"
+          }
+        },
+        "required": [
+          "entry",
+          "record"
+        ],
+        "title": "UserMovieEntryWriteResponseSchema",
         "type": "object"
       }
     },

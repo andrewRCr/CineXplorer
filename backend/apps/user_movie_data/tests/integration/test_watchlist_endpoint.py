@@ -87,6 +87,142 @@ def test_filters_and_default_state_selection(
     assert payload["next_tmdb_page_start"] is None
 
 
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ({"next_up": True}, {111, 555}),
+        ({"favorite": True}, {222, 555}),
+        ({"next_up": True, "favorite": True}, {555}),
+        ({"watchlist": True, "next_up": False}, {444}),
+        ({"watched": True, "favorite": False}, {333}),
+        ({"next_up": False}, {222, 333, 444}),
+        ({"favorite": False}, {111, 333, 444}),
+    ],
+)
+def test_list_filters_narrow_the_library(
+    signed_in: tuple[Client, User], query: dict[str, bool], expected: set[int]
+) -> None:
+    client, user = signed_in
+    for movie_id, fields in [
+        (111, {"user_next_up": True}),
+        (222, {"user_favorite": True}),
+        (333, {"user_watched": True}),
+        (444, {"user_on_watchlist": True, "next_up_rank": 1}),
+        (555, {"user_next_up": True, "user_favorite": True}),
+        (666, {}),
+    ]:
+        create_user_movie_data(user, create_movie(movie_id), **fields)
+    create_user_movie_data(
+        create_user(username="other"),
+        create_movie(777),
+        user_next_up=True,
+        user_favorite=True,
+    )
+
+    unfiltered = client.get(URL).json()
+    assert {movie["tmdb_id"] for movie in unfiltered["results"]} == {111, 222, 333, 444, 555}
+    response = client.get(URL, query)
+    assert response.status_code == 200
+    payload = response.json()
+    assert {movie["tmdb_id"] for movie in payload["results"]} == expected
+    assert payload["total_results"] == len(expected)
+
+
+@pytest.mark.parametrize("direction", ["asc", "desc"])
+@pytest.mark.parametrize(
+    ("list_filter", "expected"),
+    [("next_up", [222, 333, 111]), ("favorite", [111, 333, 222])],
+)
+def test_place_uses_the_selected_lists_rank_then_film_id(
+    signed_in: tuple[Client, User], direction: str, list_filter: str, expected: list[int]
+) -> None:
+    client, user = signed_in
+    for movie_id, next_up_rank, favorite_rank, day in [
+        (333, 2, 3, 1),
+        (111, 5, 3, 2),
+        (222, 2, 5, 3),
+    ]:
+        joined = datetime(2020, 1, day, tzinfo=UTC)
+        create_user_movie_data(
+            user,
+            create_movie(movie_id),
+            user_next_up=True,
+            user_favorite=True,
+            next_up_rank=next_up_rank,
+            favorite_rank=favorite_rank,
+            watchlist_added_at=joined,
+            liked_added_at=joined,
+        )
+
+    response = client.get(
+        URL, {list_filter: True, "sort": "place", "direction": direction, "page_size": 100}
+    )
+    assert response.status_code == 200
+    assert [movie["tmdb_id"] for movie in response.json()["results"]] == expected
+
+
+@pytest.mark.parametrize("direction", ["asc", "desc"])
+def test_queue_pages_ranked_films_then_pool_by_watchlist_date(
+    signed_in: tuple[Client, User], direction: str
+) -> None:
+    client, user = signed_in
+    for movie_id, next_up, rank, day in [
+        (400, True, 5, 5),
+        (300, True, 2, 1),
+        (200, True, 2, 3),
+        (500, False, None, 4),
+        (100, False, None, 4),
+        (600, False, 1, 2),
+    ]:
+        create_user_movie_data(
+            user,
+            create_movie(movie_id),
+            user_on_watchlist=True,
+            user_next_up=next_up,
+            next_up_rank=rank,
+            watchlist_added_at=datetime(2020, 1, day, tzinfo=UTC),
+        )
+    create_user_movie_data(user, create_movie(700), user_watched=True)
+
+    expected = [200, 300, 400, 100, 500, 600]
+    query = {"watchlist": True, "sort": "queue", "direction": direction}
+    response = client.get(URL, query)
+    assert response.status_code == 200
+    assert [movie["tmdb_id"] for movie in response.json()["results"]] == expected
+    for page, movie_id in enumerate(expected, start=1):
+        response = client.get(URL, {**query, "page": page, "page_size": 1})
+        assert response.status_code == 200
+        payload = response.json()
+        assert (payload["page"], payload["total_pages"], payload["total_results"]) == (page, 6, 6)
+        assert [movie["tmdb_id"] for movie in payload["results"]] == [movie_id]
+
+
+@pytest.mark.parametrize(
+    ("query", "message"),
+    [
+        ({"sort": "place"}, "exactly one of next_up or favorite"),
+        (
+            {"sort": "place", "next_up": False, "favorite": False},
+            "exactly one of next_up or favorite",
+        ),
+        (
+            {"sort": "place", "next_up": True, "favorite": True},
+            "exactly one of next_up or favorite",
+        ),
+        ({"sort": "queue"}, "watchlist=true"),
+        ({"sort": "queue", "watchlist": False, "next_up": True}, "watchlist=true"),
+    ],
+)
+def test_list_sorts_require_their_filters(
+    signed_in: tuple[Client, User], query: dict[str, object], message: str
+) -> None:
+    client, _ = signed_in
+    response = client.get(URL, query)
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_error"
+    assert message in response.json()["detail"]
+
+
 @pytest.mark.parametrize("sort", ["added", "watched", "rating", "title", "release"])
 @pytest.mark.parametrize("direction", ["asc", "desc"])
 def test_sort_nulls_last_and_id_ties(
@@ -155,7 +291,7 @@ def test_page_envelope_stored_card_and_empty_page(signed_in: tuple[Client, User]
         genre_ids=[18],
         overview="Stored overview",
     )
-    create_user_movie_data(user, movie, user_on_watchlist=True, user_watched=True, user_rating=9)
+    create_user_movie_data(user, movie, user_next_up=True, user_watched=True, user_rating=9)
     create_user_movie_data(user, create_movie(551), user_liked=True, user_watched=True)
     first = client.get(URL, {"page": 1, "page_size": 1, "direction": "asc"}).json()
     assert (
@@ -181,6 +317,8 @@ def test_page_envelope_stored_card_and_empty_page(signed_in: tuple[Client, User]
             "user_watched": True,
             "user_on_watchlist": True,
             "user_liked": False,
+            "user_next_up": True,
+            "user_favorite": False,
             "user_rating": 9,
         },
     }
@@ -296,6 +434,37 @@ def test_added_sort_uses_first_filtered_list(
     response = client.get(URL, {**query, "sort": "added", "direction": direction})
     assert response.status_code == 200
     expected = ascending if direction == "asc" else list(reversed(ascending))
+    assert [movie["tmdb_id"] for movie in response.json()["results"]] == expected
+
+
+@pytest.mark.parametrize("direction", ["asc", "desc"])
+def test_added_sort_keeps_watchlist_date_when_excluding_favorites(
+    signed_in: tuple[Client, User], direction: str
+) -> None:
+    client, user = signed_in
+    for movie_id, watchlist_day, watched_day in [(111, 2, 1), (222, 1, 2), (333, 3, 3)]:
+        create_user_movie_data(
+            user,
+            create_movie(movie_id),
+            user_on_watchlist=True,
+            user_watched=True,
+            user_favorite=movie_id == 333,
+            watchlist_added_at=datetime(2020, 1, watchlist_day, tzinfo=UTC),
+            watched_added_at=datetime(2020, 1, watched_day, tzinfo=UTC),
+        )
+
+    response = client.get(
+        URL,
+        {
+            "watchlist": True,
+            "watched": True,
+            "favorite": False,
+            "sort": "added",
+            "direction": direction,
+        },
+    )
+    assert response.status_code == 200
+    expected = [222, 111] if direction == "asc" else [111, 222]
     assert [movie["tmdb_id"] for movie in response.json()["results"]] == expected
 
 

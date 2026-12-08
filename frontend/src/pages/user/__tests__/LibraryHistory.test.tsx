@@ -18,7 +18,11 @@ import {
   scrollLibrary,
 } from "@tests/helpers/library";
 import { historyEntry, historyPage } from "@tests/helpers/history";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import {
+  mockMovieSave,
+  mockEntryCreate,
+  createMockUserMovieData,
+} from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import LibraryHistory from "@/pages/user/LibraryHistory";
@@ -51,7 +55,7 @@ function page() {
       <LibraryHistory />
       <SaveProbe />
     </>,
-    "/library/history",
+    "/history",
   );
 }
 it("draws month headings, dates, viewing fields and undated reviews as plain text", async () => {
@@ -226,17 +230,22 @@ it.each(["record", "entry"])(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
         changed = true;
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 1,
-            user_watched: true,
-            user_liked: true,
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 1,
+              user_watched: true,
+              user_liked: true,
+              has_entries: true,
+              last_logged_on: "2026-11-14",
+            }),
+            { user_watched: true },
+          ),
         );
       }),
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         changed = true;
         return HttpResponse.json(
-          {
+          mockEntryCreate({
             entry: {
               id: 1,
               tmdb_id: 1,
@@ -251,7 +260,7 @@ it.each(["record", "entry"])(
               has_entries: true,
               last_logged_on: "2026-11-14",
             }),
-          },
+          }),
           { status: 201 },
         );
       }),
@@ -300,7 +309,16 @@ it("does not read a further page while loaded History pages are refetching", asy
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       changed = true;
       return HttpResponse.json(
-        createMockUserMovieData({ tmdb_id: 1, user_liked: true }),
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: 1,
+            user_watched: true,
+            user_liked: true,
+            has_entries: true,
+            last_logged_on: "2026-11-14",
+          }),
+          { user_watched: true },
+        ),
       );
     }),
   );
@@ -333,7 +351,7 @@ function HistoryDetail() {
       <h1>Film detail</h1>
       <SaveProbe />
       <BackToCollectionLink searchParams={params} />
-      <button onClick={() => void navigate("/library/history")}>
+      <button onClick={() => void navigate("/history")}>
         Open History fresh
       </button>
       <button
@@ -375,10 +393,10 @@ describe("measured History returns", () => {
   function journey() {
     return renderLibrary(
       <Routes>
-        <Route path="/library/history" element={<LibraryHistory />} />
+        <Route path="/history" element={<LibraryHistory />} />
         <Route path="/movie/:id" element={<HistoryDetail />} />
       </Routes>,
-      "/library/history",
+      "/history",
     );
   }
   function entryRow(name: string) {
@@ -432,7 +450,7 @@ describe("measured History returns", () => {
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         changed = true;
         return HttpResponse.json(
-          {
+          mockEntryCreate({
             entry: {
               id: 1001,
               tmdb_id: 1,
@@ -447,7 +465,7 @@ describe("measured History returns", () => {
               has_entries: true,
               last_logged_on: "2026-11-14",
             }),
-          },
+          }),
           { status: 201 },
         );
       }),
@@ -501,6 +519,7 @@ describe("measured History returns", () => {
         if (!firstLink) throw new Error("Missing returned history entry");
         await user.click(firstLink);
         await user.click(screen.getByRole("link", { name: "Back to History" }));
+        await screen.findAllByRole("article", { name: /^Entry \d+$/ });
         await waitFor(() => expect(window.scrollY).toBe(0));
       }
     },

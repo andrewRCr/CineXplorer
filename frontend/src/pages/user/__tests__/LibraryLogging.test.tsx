@@ -7,7 +7,6 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import Library from "@/pages/user/Library";
-import LibraryFilms from "@/pages/user/LibraryFilms";
 import LibraryHistory from "@/pages/user/LibraryHistory";
 import {
   filmPage,
@@ -17,6 +16,7 @@ import {
 import { historyEntry, historyPage } from "@tests/helpers/history";
 import { gate } from "@tests/helpers/web-locks";
 import {
+  mockEntryCreate,
   createMockMovieListItem,
   createMockMovieSuggestion,
   createMockUserMovieData,
@@ -35,10 +35,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-for (const view of ["Films", "History"]) {
-  it.each([false, true])(
-    `${view} logs from empty and retains navigation focus after delayed refresh: %s`,
-    async (delayed) => {
+for (const page of ["Library", "History"]) {
+  it.each([
+    ["immediate", false],
+    ["delayed", true],
+  ] as const)(
+    `${page} logs from empty and focuses its heading with %s refresh`,
+    async (_, delayed) => {
       let saved = false;
       const refreshed = gate();
       const initial = createMockUserMovieData({ tmdb_id: 1 });
@@ -67,13 +70,20 @@ for (const view of ["Films", "History"]) {
         rewatch: false,
       };
       server.use(
-        http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
-          if (saved && delayed) await refreshed.wait;
-          return HttpResponse.json({
-            ...filmPage(saved ? [1] : [], 1, saved ? 1 : 0),
-            results: saved ? [{ ...film, user_movie_data: record }] : [],
-          });
-        }),
+        http.get(
+          `${apiBaseUrl}/user-movie-data/movies`,
+          async ({ request }) => {
+            const params = new URL(request.url).searchParams;
+            if (params.get("favorite") === "true")
+              return HttpResponse.json(filmPage([], 1, 0));
+            if (params.get("watched") !== "true") return;
+            if (saved && delayed) await refreshed.wait;
+            return HttpResponse.json({
+              ...filmPage(saved ? [1] : [], 1, saved ? 1 : 0),
+              results: saved ? [{ ...film, user_movie_data: record }] : [],
+            });
+          },
+        ),
         http.get(`${apiBaseUrl}/user-movie-data/history`, async () => {
           if (saved && delayed) await refreshed.wait;
           return HttpResponse.json(
@@ -110,29 +120,30 @@ for (const view of ["Films", "History"]) {
               liked: false,
             });
             saved = true;
-            return HttpResponse.json({ record, entry });
+            return HttpResponse.json(
+              mockEntryCreate({ record, entry }, initial),
+              { status: 201 },
+            );
           },
         ),
       );
       renderLibrary(
         <EntryDialogHost>
           <Routes>
-            <Route path="/library" element={<Library />}>
-              <Route index element={<LibraryFilms />} />
-              <Route path="history" element={<LibraryHistory />} />
-            </Route>
+            <Route path="/library" element={<Library />} />
+            <Route path="/history" element={<LibraryHistory />} />
           </Routes>
           <Toaster />
         </EntryDialogHost>,
-        view === "Films" ? "/library" : "/library/history",
+        page === "Library" ? "/library" : "/history",
       );
       const empty =
-        view === "Films" ? "Your Library is empty" : "Your history is empty";
+        page === "Library" ? "Your Library is empty" : "Your history is empty";
       await screen.findByText(empty);
-      const navigation = screen.getByRole("navigation", { name: "Library" });
-      const destination = within(navigation).getByRole("link", {
-        name: view,
-      });
+      const expectHeadingFocus = () =>
+        expect(
+          screen.getByRole("heading", { name: page, level: 1 }),
+        ).toHaveFocus();
       const user = userEvent.setup();
       try {
         await user.click(screen.getByRole("button", { name: "Log a film" }));
@@ -169,7 +180,7 @@ for (const view of ["Films", "History"]) {
           expect(
             screen.getByRole("button", { name: "Log a film" }),
           ).toBeVisible();
-          await waitFor(() => expect(destination).toHaveFocus());
+          await waitFor(expectHeadingFocus);
         }
       } finally {
         await act(async () => refreshed.release());
@@ -180,7 +191,7 @@ for (const view of ["Films", "History"]) {
       expect(
         screen.queryByRole("button", { name: "Log a film" }),
       ).not.toBeInTheDocument();
-      await waitFor(() => expect(destination).toHaveFocus());
+      await waitFor(expectHeadingFocus);
     },
   );
 }

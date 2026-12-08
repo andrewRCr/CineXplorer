@@ -16,7 +16,7 @@ import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { gate, installWebLocks } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 
@@ -77,7 +77,7 @@ it.each([false, true])(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
         patches++;
         return HttpResponse.json(
-          createMockUserMovieData({ user_on_watchlist: true }),
+          mockMovieSave(createMockUserMovieData({ user_on_watchlist: true })),
         );
       }),
     );
@@ -174,7 +174,7 @@ it("cancels a save retired during CSRF initialization without changing the authe
     }),
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () => {
       patches++;
-      return HttpResponse.json(createMockUserMovieData());
+      return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
     }),
   );
   const view = mountSave();
@@ -225,7 +225,9 @@ it.each([
         patches++;
         return request.headers.get("Authorization") === `Bearer ${fresh}`
           ? HttpResponse.json(
-              createMockUserMovieData({ user_on_watchlist: true }),
+              mockMovieSave(
+                createMockUserMovieData({ user_on_watchlist: true }),
+              ),
             )
           : HttpResponse.json({ detail: "Unauthorized" }, { status: 401 });
       }),
@@ -311,7 +313,9 @@ it.each([200, 500])(
         finished.release();
         return status === 200
           ? HttpResponse.json(
-              createMockUserMovieData({ user_on_watchlist: true }),
+              mockMovieSave(
+                createMockUserMovieData({ user_on_watchlist: true }),
+              ),
             )
           : HttpResponse.json({ detail: "Save failed" }, { status });
       }),
@@ -356,7 +360,7 @@ it.each(["provider", "password"] as const)(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, ({ request }) => {
         requests.push(request.headers.get("Authorization"));
         return HttpResponse.json(
-          createMockUserMovieData({ user_on_watchlist: true }),
+          mockMovieSave(createMockUserMovieData({ user_on_watchlist: true })),
         );
       }),
     );

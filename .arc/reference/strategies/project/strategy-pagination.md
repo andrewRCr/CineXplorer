@@ -72,7 +72,9 @@ cursor field. In both envelopes, page, total_pages and total_results describe th
 page exists while page is below total_pages.
 
 Every ordering ends on a unique key in the requested direction, with nulls last in both directions, so unchanged
-lists have deterministic, non-overlapping pages. After a save or DELETE, clients refetch their loaded pages because
+lists have deterministic, non-overlapping pages. The Library's two fixed orders are the exceptions: `sort=place` (a
+ranked list's own order) and `sort=queue` (Next Up by place, then the rest of the watchlist newest first) ignore
+`direction` and end on ascending movie ID. After a save or DELETE, clients refetch their loaded pages because
 writes can shift page boundaries. Fetch related card rows with the page in one query; the count is a second query,
 independent of collection size. The Library never calls TMDB to read a page.
 
@@ -206,6 +208,9 @@ export function getPaginationContextId(): string {
 
 The catalog's movie lists share the tab context. Home's section requests generate a separate UUID once per page load
 (`getHomePaginationContextId`), since Home's first-page reads must not clear the catalog's returned-ID record.
+
+The ordered-list picker sends its own context from `getOrderedListPickerPaginationContextId` with
+`GET /movies/search` to keep its searches independent of the catalog's.
 
 The interceptor preserves an explicit `X-Pagination-Context` and adds the tab's context only when none is supplied:
 
@@ -462,7 +467,7 @@ Small pools are expected for:
 | `SequentialMovieGrid.tsx`   | `frontend/src/components/movie/collection/`        | Reference - button-based pagination        |
 | `scrollPersistence.ts`      | `frontend/src/components/movie/collection/shared/` | sessionStorage scroll position helpers     |
 | `gridConstants.ts`          | `frontend/src/components/movie/collection/shared/` | Shared grid configuration (row height, etc)|
-| `paginationContext.ts`      | `frontend/src/services/`                           | Multi-tab context ID                       |
+| `paginationContext.ts`      | `frontend/src/services/`                           | Tab, Home and picker context IDs           |
 | `apiClient.ts`              | `frontend/src/services/`                           | X-Pagination-Context header                |
 
 ---

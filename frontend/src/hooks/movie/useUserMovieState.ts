@@ -4,41 +4,63 @@ import {
     useMutation,
     useMutationState,
     type MutationState,
+    type QueryClient,
     type UseMutationOptions,
 } from "@tanstack/react-query";
 import {
     saveUserMovieData,
     type UserMovieDataPatchSchema,
+    type UserMovieDataSaveResponse,
     type UserMovieDataSchema,
+    type UserMovieState,
 } from "@/services/userMovieDataService";
 import {
     createSaveToastId,
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
-import { libraryKey } from "@/lib/queries";
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
-import { saveFeedback } from "./saveFeedback";
+import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
+import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
 
 import {
     movieWriteKey,
     movieWriteOptions,
+    movieWritesKey,
     type SaveVariables,
     type MovieWriteVariables,
     type MovieWriteResponse,
 } from "./movieWriteOptions";
 
+type MoviePressField =
+    | "user_liked"
+    | "user_watched"
+    | "user_rating"
+    | "user_on_watchlist"
+    | "user_favorite";
+
+export type MoviePress = <Field extends MoviePressField>(
+    field: Field,
+    value: UserMovieState[Field],
+) => void;
+
 export const saveMutationOptions = (
     tmdbId: number,
-): UseMutationOptions<UserMovieDataSchema, Error, SaveVariables, number> =>
+): UseMutationOptions<
+    UserMovieDataSaveResponse,
+    Error,
+    SaveVariables,
+    number
+> =>
     mutationOptions({
         ...movieWriteOptions(tmdbId),
-        mutationFn: ({ changes, change, undo }: SaveVariables) => {
+        mutationFn: ({ changes, change, press, undo }: SaveVariables) => {
             return saveUserMovieData(
                 tmdbId,
                 {
                     ...changes,
+                    ...(press ? { press } : {}),
                     ...(undo ? { undo: true } : {}),
                     time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 },
@@ -51,116 +73,217 @@ export const saveMutationOptions = (
         onMutate: ({ change }) => change,
         onSuccess: (record, variables, change, { client }) => {
             if (change !== getChangeCount()) return;
-            void client.invalidateQueries({ queryKey: libraryKey });
-            const feedback = saveFeedback(
-                variables.shown,
-                record,
-                variables.changes,
-            );
-            const watchlistChanged =
-                variables.shown.user_on_watchlist !== record.user_on_watchlist;
-            if (
-                !variables.silent &&
-                (variables.undo ? watchlistChanged : feedback.shouldToast)
-            ) {
-                toaster.success({
-                    id: createSaveToastId(),
-                    action:
-                        variables.undo || !feedback.undo
-                            ? undefined
-                            : {
-                                  label: "Undo",
-                                  onClick: () => {
-                                      if (change !== getChangeCount()) return;
-                                      const observer = new MutationObserver(
-                                          client,
-                                          saveMutationOptions(tmdbId),
-                                      );
-                                      void observer
-                                          .mutate({
-                                              changes: feedback.undo ?? {},
-                                              shown: record,
-                                              kind: "save",
-                                              undo: true,
-                                              change,
-                                          })
-                                          .catch(() => {});
-                                  },
-                              },
-                    title: variables.undo
-                        ? record.user_on_watchlist
-                            ? "Added to watchlist"
-                            : "Removed from watchlist"
-                        : feedback.title,
-                    description: variables.undo
-                        ? undefined
-                        : feedback.description,
-                });
+            void invalidateWatchlistAfterWrite(client, "library");
+            if (variables.silent) return;
+            if (variables.undo) {
+                const feedback = undoFeedback(record);
+                if (feedback)
+                    toaster.success({ id: createSaveToastId(), ...feedback });
+                return;
             }
+            const feedback = record.reversed
+                ? reversalFeedback(record, variables.changes)
+                : saveFeedback(record.before, record, variables.changes);
+            const { shouldToast, title, description, duration } = feedback;
+            if (!shouldToast) return;
+            const changes =
+                "undo" in feedback ? feedback.undo : feedback.discard;
+            toaster.success({
+                id: createSaveToastId(),
+                title,
+                description,
+                duration,
+                action: changes
+                    ? {
+                          label: record.reversed ? "Don't restore" : "Undo",
+                          onClick: () => {
+                              if (change !== getChangeCount()) return;
+                              const observer = new MutationObserver(
+                                  client,
+                                  saveMutationOptions(tmdbId),
+                              );
+                              void observer
+                                  .mutate({
+                                      changes,
+                                      kind: "save",
+                                      ...(record.reversed
+                                          ? { silent: true }
+                                          : { undo: true }),
+                                      change,
+                                  })
+                                  .catch(() => {});
+                          },
+                      }
+                    : undefined,
+            });
         },
-        onError: (error, variables, change) => {
+        onError: (error, variables, change, { client }) => {
             if (change !== getChangeCount()) return;
+            const title =
+                "user_on_watchlist" in variables.changes
+                    ? "Failed to update watchlist"
+                    : "Failed to save changes";
+            const conflict = getErrorStatus(error) === 409;
+            const message = getErrorMessage(error);
+            // A film with logged viewings stays watched; retrying can't change that.
             const refusedUnmark =
-                variables.changes.user_watched === false &&
-                getErrorStatus(error) === 409;
+                conflict && variables.changes.user_watched === false;
+            if (variables.undo && !refusedUnmark) {
+                toaster.error({
+                    id: createSaveToastId(),
+                    title,
+                    description: "Please try again.",
+                    duration: Infinity,
+                    closable: true,
+                    action: {
+                        label: "Try again",
+                        onClick: () => {
+                            if (change !== getChangeCount()) return;
+                            const observer = new MutationObserver(
+                                client,
+                                saveMutationOptions(tmdbId),
+                            );
+                            void observer.mutate(variables).catch(() => {});
+                        },
+                    },
+                });
+                return;
+            }
+            const fullList = conflict
+                ? ["Next Up", "Favorites"].find((name) =>
+                      message.startsWith(`${name} holds up to `),
+                  )
+                : undefined;
+            if (fullList) {
+                toaster.error({
+                    id: createSaveToastId(),
+                    title: `Couldn't add to ${fullList}`,
+                    description: message,
+                });
+                return;
+            }
             toaster.error({
                 id: createSaveToastId(),
-                title: refusedUnmark
-                    ? "Couldn't change Watched"
-                    : "user_on_watchlist" in variables.changes
-                      ? "Failed to update watchlist"
-                      : "Failed to save changes",
-                description: refusedUnmark
-                    ? getErrorMessage(error)
-                    : "Please try again.",
+                title: refusedUnmark ? "Couldn't change Watched" : title,
+                description: refusedUnmark ? message : "Please try again.",
             });
         },
     });
+
+type MovieWriteState = MutationState<
+    MovieWriteResponse,
+    Error,
+    MovieWriteVariables,
+    number
+>;
+
+function movieWriteState({ state }: { state: unknown }) {
+    // Saves, moves and entry writes share this key and use these union types.
+    return state as MovieWriteState;
+}
+
+function confirmedMovieRecord({ status, data }: MovieWriteState) {
+    if (status !== "success" || !data) return;
+    return "record" in data ? data.record : data;
+}
+
+export function useConfirmedMovieRecords() {
+    return useMutationState({
+        filters: { mutationKey: movieWritesKey, status: "success" },
+        select: (item) => confirmedMovieRecord(movieWriteState(item)),
+    });
+}
+
+const saveVariables = (
+    changes: UserMovieDataPatchSchema,
+    press?: true,
+): SaveVariables => ({
+    kind: "save",
+    changes,
+    press,
+    change: getChangeCount(),
+});
+
+export async function saveWithResult(
+    client: QueryClient,
+    tmdbId: number,
+    changes: UserMovieDataPatchSchema,
+    press?: true,
+) {
+    // The save and its feedback can finish after the field is replaced.
+    const observer = new MutationObserver(client, saveMutationOptions(tmdbId));
+    return observer
+        .mutate(saveVariables(changes, press))
+        .catch(() => undefined)
+        .finally(() => observer.reset());
+}
+
+export function hasPendingNumberedJoin(client: QueryClient, tmdbId: number) {
+    return (
+        client.isMutating({
+            mutationKey: movieWriteKey(tmdbId),
+            exact: true,
+            predicate: (mutation) => {
+                const { variables } = movieWriteState(mutation);
+                return (
+                    variables?.kind === "save" &&
+                    variables.changes.user_next_up === true &&
+                    variables.changes.next_up_position !== undefined
+                );
+            },
+        }) > 0
+    );
+}
+
+export function usePendingListAdds(mark: "user_next_up" | "user_favorite") {
+    return useMutationState({
+        filters: { mutationKey: movieWritesKey, status: "pending" },
+        select: (mutation) => {
+            const { variables } = movieWriteState(mutation);
+            if (variables?.kind === "save" && variables.changes[mark] === true)
+                return mutation.options.mutationKey?.[1];
+            return undefined;
+        },
+    });
+}
 
 export function useUserMovieState(
     tmdbId: number | undefined,
     payload: UserMovieDataSchema | null | undefined,
 ) {
     const mutation = useMutation(saveMutationOptions(tmdbId ?? 0));
-    const saves = useMutationState({
+    const writes = useMutationState({
         filters: { mutationKey: movieWriteKey(tmdbId), exact: true },
-        // Record and entry options are the only writers of this key; both use these union types.
-        select: (item) =>
-            item.state as MutationState<
-                MovieWriteResponse,
-                Error,
-                MovieWriteVariables,
-                number
-            >,
+        select: movieWriteState,
     });
     let state: UserMovieDataSchema = payload ?? {
         tmdb_id: tmdbId ?? 0,
         user_on_watchlist: false,
         user_watched: false,
         user_liked: false,
+        user_next_up: false,
+        user_favorite: false,
         user_rating: null,
         has_entries: false,
         last_logged_on: null,
     };
     // The cache preserves insertion order even when submittedAt timestamps tie.
-    for (const save of saves) {
-        if (save.status === "success" && save.data)
-            state = "record" in save.data ? save.data.record : save.data;
+    for (const write of writes) {
+        const record = confirmedMovieRecord(write);
+        if (record) state = record;
     }
-    for (const save of saves) {
-        if (save.status === "pending" && save.variables?.kind === "save")
-            state = { ...state, ...save.variables?.changes };
+    for (const write of writes) {
+        if (write.status === "pending" && write.variables?.kind === "save")
+            state = { ...state, ...write.variables.changes };
     }
+    const write = (changes: UserMovieDataPatchSchema, press?: true) => {
+        if (tmdbId !== undefined)
+            mutation.mutate(saveVariables(changes, press));
+    };
+    const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {
         state,
-        save: (changes: UserMovieDataPatchSchema) => {
-            if (tmdbId !== undefined)
-                mutation.mutate({
-                    kind: "save",
-                    changes,
-                    shown: state,
-                    change: getChangeCount(),
-                });
-        },
+        save: (changes: UserMovieDataPatchSchema) => write(changes),
+        press,
     };
 }

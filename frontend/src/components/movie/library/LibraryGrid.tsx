@@ -1,47 +1,66 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Box, Button, Spinner, Text } from "@chakra-ui/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import useAuthContext from "@/hooks/auth/useAuthContext";
-import { libraryPagesQuery } from "@/lib/queries";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Box, Button, Heading, HStack, Spinner, Text } from "@chakra-ui/react";
+import type { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
 import type { MovieListItem } from "@/types/movie";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
 import MovieCard from "@/components/movie/MovieCard";
+import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import { GAP } from "@/components/movie/collection/shared/gridConstants";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
 import { useMeasuredLibrary } from "./useMeasuredLibrary";
+import { useGridCardFocus } from "./useGridCardFocus";
 import { libraryColumnCount } from "./libraryGrid";
 
 export interface LibraryGridProps {
+  heading?: { title: string; sort: ReactNode; filters?: ReactNode };
   params: UserMoviesQueryParams;
+  read: ReturnType<typeof useLibraryGridRead>;
   source: string;
   errorMessage: string;
-  empty: ReactNode;
+  empty?: ReactNode;
   cellFooter?: (movie: MovieListItem) => ReactNode;
+  listControl?: MovieCardListControl;
+  aboveRef?: RefObject<HTMLElement | null>;
+  waitForFirstLoad?: boolean;
+  emptyFocusEl?: () => HTMLElement | null;
 }
 export default function LibraryGrid({
+  heading,
   params,
+  read: query,
   source,
   errorMessage,
   empty,
   cellFooter,
+  listControl,
+  aboveRef,
+  waitForFirstLoad = false,
+  emptyFocusEl,
 }: LibraryGridProps) {
-  const { status } = useAuthContext() ?? {};
-  const query = useInfiniteQuery({
-    ...libraryPagesQuery(params),
-    enabled: status === "authenticated",
-  });
-  const seen = new Set<number>();
-  const movies = (
-    query.data?.pages.flatMap((page) => page.results ?? []) ?? []
-  ).filter((movie) => {
-    if (seen.has(movie.tmdb_id)) return false;
-    seen.add(movie.tmdb_id);
-    return true;
-  });
+  const movies = useMemo(() => {
+    const seen = new Set<number>();
+    return (
+      query.data?.pages.flatMap((page) => page.results ?? []) ?? []
+    ).filter((movie) => {
+      if (seen.has(movie.tmdb_id)) return false;
+      seen.add(movie.tmdb_id);
+      return true;
+    });
+  }, [query.data]);
+  const hasHeading = heading !== undefined;
+  const toolbar = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(1);
   const [scrollMargin, setScrollMargin] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = container.current;
     if (!element) return;
     const measure = () => {
@@ -51,15 +70,19 @@ export default function LibraryGrid({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
+    const above = aboveRef?.current;
+    if (above) observer.observe(above);
+    if (toolbar.current) observer.observe(toolbar.current);
     return () => observer.disconnect();
-  }, []);
-  const rowCount = Math.ceil(movies.length / columns);
+  }, [aboveRef, waitForFirstLoad, hasHeading]);
+  const rowCount = waitForFirstLoad ? 0 : Math.ceil(movies.length / columns);
+  const firstError = query.isError && !query.data;
   const virtualizer = useMeasuredLibrary({
     source,
     params,
-    isLoading: query.isLoading,
-    hasContent: movies.length > 0,
-    isError: query.isError && !query.data,
+    isLoading: waitForFirstLoad || query.isLoading,
+    hasContent: rowCount > 0,
+    isError: !waitForFirstLoad && firstError,
     count: rowCount,
     estimateSize: () => 449,
     gap: GAP,
@@ -67,6 +90,14 @@ export default function LibraryGrid({
     overscan: 2,
   });
   const rows = virtualizer.getVirtualItems();
+  const cellFocusProps = useGridCardFocus(
+    !!emptyFocusEl || listControl?.kind === "join-next-up",
+    movies,
+    columns,
+    container,
+    virtualizer,
+    emptyFocusEl,
+  );
   const lastVisible = rows.at(-1)?.index ?? -1;
   const { hasNextPage, isFetching, isError, fetchNextPage } = query;
   useEffect(() => {
@@ -83,9 +114,10 @@ export default function LibraryGrid({
     }, 150);
     return () => clearTimeout(timer);
   }, [hasNextPage, isFetching, isError, fetchNextPage, lastVisible, rowCount]);
-  const firstError = query.isError && !query.data;
-  return (
-    <Box ref={container}>
+  if (waitForFirstLoad) return <Box ref={container} />;
+  const total = query.data?.pages[0]?.total_results;
+  const content = (
+    <>
       {query.isLoading && (
         <Box role="status" aria-label="Loading films">
           <GridSkeletonLoader />
@@ -102,7 +134,7 @@ export default function LibraryGrid({
           </Button>
         </Box>
       )}
-      {!query.isLoading && !query.isError && !movies.length && empty}
+      {query.isSuccess && !movies.length && empty}
       {!!movies.length && (
         <Box
           role="grid"
@@ -131,12 +163,18 @@ export default function LibraryGrid({
                   <Box
                     role="gridcell"
                     key={movie.tmdb_id}
+                    {...cellFocusProps(movie.tmdb_id)}
                     minW={0}
                     display="flex"
                     flexDirection="column"
                   >
                     <Box flex="1" minH={0}>
-                      <MovieCard movie={movie} source={source} />
+                      <MovieCard
+                        movie={movie}
+                        source={source}
+                        listControl={listControl}
+                        actionsRequireVisibleFocus
+                      />
                     </Box>
                     {cellFooter && (
                       <Box
@@ -170,6 +208,34 @@ export default function LibraryGrid({
           </Button>
         </Box>
       )}
-    </Box>
+    </>
+  );
+  return (
+    <>
+      {heading && (
+        <HStack ref={toolbar} gap={{ base: 1, sm: 2 }} mb={4} minH="9">
+          <HStack
+            alignItems="baseline"
+            gap={{ base: 1, sm: 2 }}
+            flexShrink={0}
+            whiteSpace="nowrap"
+          >
+            <Heading as="h2" size="md">
+              {heading.title}
+            </Heading>
+            {total !== undefined && (
+              <Text color="on-muted" fontSize="sm">
+                {total} {total === 1 ? "film" : "films"}
+              </Text>
+            )}
+          </HStack>
+          <HStack minW={0} ms="auto" gap={{ base: 1, sm: 2 }}>
+            {heading.filters}
+            {heading.sort}
+          </HStack>
+        </HStack>
+      )}
+      <Box ref={container}>{content}</Box>
+    </>
   );
 }

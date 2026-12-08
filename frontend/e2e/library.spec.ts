@@ -115,7 +115,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await banner.getByRole("link", { name: "Watchlist", exact: true }).click();
     await expect(page).toHaveURL(new URL("/watchlist", target.baseURL).href);
     await expect(
-        page.getByRole("heading", { level: 1, name: "Watchlist", exact: true }),
+        page.getByRole("heading", { level: 2, name: "Later", exact: true }),
     ).toBeVisible();
     await expect(
         page.getByRole("link", { name: firstTitle, exact: true }).first(),
@@ -124,7 +124,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await banner.getByRole("link", { name: "Library", exact: true }).click();
     await expect(page).toHaveURL(new URL("/library", target.baseURL).href);
     await expect(
-        page.getByRole("heading", { level: 1, name: "Library", exact: true }),
+        page.getByRole("heading", { level: 2, name: "Watched", exact: true }),
     ).toBeVisible();
     await expect(
         page.getByRole("link", { name: secondTitle, exact: true }).first(),
@@ -163,14 +163,9 @@ test("save from Explore and log from Watchlist across the Library", async ({
             response.request().method() === "GET",
         { timeout: 5000 },
     );
-    await page
-        .getByRole("navigation", { name: "Library", exact: true })
-        .getByRole("link", { name: "History", exact: true })
-        .click();
+    await banner.getByRole("link", { name: "History", exact: true }).click();
     expect((await historyResponse).status()).toBe(200);
-    await expect(page).toHaveURL(
-        new URL("/library/history", target.baseURL).href,
-    );
+    await expect(page).toHaveURL(new URL("/history", target.baseURL).href);
     await expect(
         page.getByRole("region", { name: "History", exact: true }),
     ).toBeVisible();
@@ -266,10 +261,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await expect(
         page.getByRole("link", { name: firstTitle, exact: true }).first(),
     ).toBeVisible();
-    await page
-        .getByRole("navigation", { name: "Library", exact: true })
-        .getByRole("link", { name: "History", exact: true })
-        .click();
+    await banner.getByRole("link", { name: "History", exact: true }).click();
     await expect(
         history.getByRole("link", { name: firstTitle, exact: true }).first(),
     ).toBeVisible();

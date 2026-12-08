@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw/http";
 import { render, screen, within, waitFor } from "@tests/helpers/test-renderer";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import {
+  mockMovieSave,
   createMockMovieListItem,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -102,7 +103,13 @@ it.each([
       const changes = await request.json();
       requests.push(changes);
       return HttpResponse.json(
-        createMockUserMovieData({ tmdb_id: 550, [field]: true }),
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: 550,
+            [field]: true,
+            user_watched: field !== "user_on_watchlist",
+          }),
+        ),
       );
     }),
   );
@@ -118,6 +125,7 @@ it.each([
     expect(requests).toEqual([
       {
         [field]: true,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]),
@@ -154,7 +162,7 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
         writes++;
-        return HttpResponse.json(createMockUserMovieData());
+        return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
       }),
     );
     render(
@@ -185,6 +193,45 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
 );
 
 it.each([
+  ["user_next_up", "next_up", "Move Test Movie out of Next Up"],
+  ["user_favorite", "favorites", "Remove Test Movie from Favorites"],
+] as const)(
+  "refreshes the available list action when %s changes",
+  async (flag, list, name) => {
+    const record = createMockUserMovieData({
+      user_on_watchlist: true,
+      user_next_up: true,
+      user_liked: true,
+      user_favorite: true,
+    });
+    const movie = createMockMovieListItem({
+      tmdb_id: 550,
+      user_movie_data: record,
+    });
+    const cardProps = { listControl: { kind: "leave", list } } as const;
+    const view = render(
+      <Harness>
+        <MovieCard movie={movie} {...cardProps} />
+      </Harness>,
+    );
+    const user = userEvent.setup();
+    await user.hover(
+      await screen.findByRole("article", { name: "Test Movie" }),
+    );
+    expect(await screen.findByRole("button", { name })).toBeInTheDocument();
+    view.rerender(
+      <Harness>
+        <MovieCard
+          movie={{ ...movie, user_movie_data: { ...record, [flag]: false } }}
+          {...cardProps}
+        />
+      </Harness>,
+    );
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  },
+);
+
+it.each([
   ["Watched", "user_watched"],
   ["Like", "user_liked"],
   ["Watchlist", "user_on_watchlist"],
@@ -197,11 +244,13 @@ it.each([
       http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
         requests.push(await request.json());
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 550,
-            [field]: true,
-            user_watched: field !== "user_on_watchlist",
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              [field]: true,
+              user_watched: field !== "user_on_watchlist",
+            }),
+          ),
         );
       }),
     );
@@ -233,6 +282,7 @@ it.each([
       expect(requests).toEqual([
         {
           [field]: true,
+          press: true,
           time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       ]),
@@ -253,7 +303,7 @@ it("reaches locked Watched by arrow key and keeps its menu open when chosen", as
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
       writes++;
-      return HttpResponse.json(createMockUserMovieData());
+      return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
     }),
   );
   render(

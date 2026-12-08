@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="November 30, 2026"
+      effectiveDate="December 8, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -169,6 +169,11 @@ export default function PrivacyPolicy() {
       <List.Root ps={6} gap={2}>
         <List.Item>your watchlist, with when each film joined it;</List.Item>
         <List.Item>
+          your Next Up and Favorites lists, in the order you put their films,
+          and the number a film last had in each after it leaves, which an Undo
+          can put it back at;
+        </List.Item>
+        <List.Item>
           whether you've watched and liked each film, and when;
         </List.Item>
         <List.Item>each film's current rating, from 1 to 10;</List.Item>
@@ -183,15 +188,20 @@ export default function PrivacyPolicy() {
           and rating marks, removals as well as additions, each with its time
           and the day in your own time zone. Logging a viewing that changes a
           film's rating is recorded too. Undo can remove the film's latest
-          recorded change to the mark or rating you restore.
+          recorded change to the mark or rating you restore, and so can pressing
+          a mark again within two minutes of making it, before anything else
+          about the film is saved, which takes the mark back. For that, the
+          server keeps the film's marks, list places and their dates from before
+          the mark for two minutes.
         </List.Item>
       </List.Root>
       <Text>
-        Your Library shows your lists, and its History shows your viewings,
-        reviews and additions from the record. The site limits access to your
-        Library and History to your account. The site operator can view the
-        films you track, their watchlist, watched and liked marks and associated
-        dates, and your current ratings in the admin area. Admin deletion
+        Your Watchlist and Library show your lists, and your History shows your
+        viewings, reviews and additions from the record. The site limits access
+        to these pages to your account. The site operator can view the films you
+        track, their watchlist, watched and liked marks and associated dates,
+        whether each is in Next Up or Favorites and the place it holds or last
+        held there, and your current ratings in the admin area. Admin deletion
         previews also show viewing entry IDs and which tracking fields changed
         and when. Your tracking records are deleted with your account. To link
         your entries to the right film, the site also saves each film's details
@@ -241,14 +251,14 @@ export default function PrivacyPolicy() {
           it also counts by a scrambled form of the email address you enter. It
           uses a scrambled form of the address Google supplies to limit the
           existing-account notice described under Email. The attempt counts even
-          if delivery fails. It counts saves to your lists by account. It counts
-          requests for film suggestions, searches and film lists (browse, now
-          playing and upcoming) by account when you're signed in and by IP
-          address when you're signed out. For password session renewal, the
-          server counts by the account tied to a valid signed-in session cookie
-          when one is present, and by IP address otherwise. Each count ends
-          within a minute to a day of the last request it counted, depending on
-          the limit.
+          if delivery fails. It counts saves to your lists, and moves within
+          Next Up and Favorites, by account. It counts requests for film
+          suggestions, searches and film lists (browse, now playing and
+          upcoming) by account when you're signed in and by IP address when
+          you're signed out. For password session renewal, the server counts by
+          the account tied to a valid signed-in session cookie when one is
+          present, and by IP address otherwise. Each count ends within a minute
+          to a day of the last request it counted, depending on the limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>
@@ -405,7 +415,10 @@ export default function PrivacyPolicy() {
           until your account is deleted. Viewing and review entries can be
           deleted sooner. Deleting a film's tracking record also deletes its
           entries and change history. Undo can remove the film's latest recorded
-          change to the mark or rating you restore.
+          change to the mark or rating you restore, and so can pressing a mark
+          again within two minutes of making it, before anything else about the
+          film is saved. The server keeps the film's state from before a mark
+          for up to two minutes for that.
         </List.Item>
         <List.Item>
           <strong>Accounts whose email address is never verified:</strong> kept

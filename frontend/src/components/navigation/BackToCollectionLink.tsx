@@ -87,7 +87,7 @@ function buildBackUrl(searchParams: URLSearchParams): string {
         ? ROUTES.WATCHLIST
         : from === "library"
           ? ROUTES.LIBRARY
-          : ROUTES.LIBRARY_HISTORY;
+          : ROUTES.HISTORY;
     return `${route}${queryString ? `?${queryString}` : ""}`;
   }
   // Preset routes: now-playing, upcoming, etc.

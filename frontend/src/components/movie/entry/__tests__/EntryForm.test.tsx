@@ -15,6 +15,8 @@ import type {
 } from "@/services/userMovieDataService";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
+  mockMovieSave,
+  mockEntryCreate,
   createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -155,9 +157,15 @@ it.each(["dated", "review", "save", "edit"] as const)(
       entry: { ...entry, id: 8 },
       record: returned,
     } satisfies EntryWriteResponse;
+    const savedRecord = mockMovieSave(returned, record);
+    const created = mockEntryCreate(response, { ...record, user_rating: 9 });
     const handler = async ({ request }: { request: Request }) => {
       received.push(await request.json());
-      return HttpResponse.json(kind === "save" ? returned : response);
+      if (kind === "save") return HttpResponse.json(savedRecord);
+      if (kind === "edit") return HttpResponse.json(response);
+      return HttpResponse.json(created, {
+        status: 201,
+      });
     };
     server.use(
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, handler),
@@ -210,8 +218,10 @@ it.each(["dated", "review", "save", "edit"] as const)(
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
       dateOn: kind === "dated" || kind === "edit",
-      shown: record,
-      record: returned,
+      ...(kind === "edit"
+        ? { shown: record }
+        : { before: kind === "save" ? savedRecord.before : created.before }),
+      record: kind === "save" ? savedRecord : returned,
       ...(kind === "dated" || kind === "review" ? { entryId: 8 } : {}),
       sent: {
         user_liked: true,
@@ -223,15 +233,16 @@ it.each(["dated", "review", "save", "edit"] as const)(
   },
 );
 
-it("Liked alone on an unwatched film uses a record save", async () => {
+it("Liked alone uses a record save and reports the server's previous state", async () => {
   const shown = createMockUserMovieData();
   log({ record: shown, entries: [] });
   const returned = { ...shown, user_liked: true, user_watched: true };
+  const saved = mockMovieSave(returned, { ...shown, user_on_watchlist: true });
   let received: unknown;
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
       received = await request.json();
-      return HttpResponse.json(returned);
+      return HttpResponse.json(saved);
     }),
   );
   const user = userEvent.setup();
@@ -242,7 +253,8 @@ it("Liked alone on an unwatched film uses a record save", async () => {
   expect(saveButton()).toBeDisabled();
   await user.click(screen.getByRole("checkbox", { name: "Liked" }));
   await user.click(saveButton());
-  await waitFor(() => expect(savedResults()[0]?.record).toEqual(returned));
+  await waitFor(() => expect(savedResults()[0]?.record).toEqual(saved));
+  expect(savedResults()[0]).toHaveProperty("before", saved.before);
   expect(received).toEqual({
     user_rating: null,
     user_liked: true,
@@ -460,7 +472,9 @@ it("zero stars reached by keyboard clears the rating", async () => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
       received = await request.json();
-      return HttpResponse.json({ ...record, user_rating: null });
+      return HttpResponse.json(
+        mockMovieSave({ ...record, user_rating: null }, record),
+      );
     }),
   );
   const user = userEvent.setup();
@@ -489,7 +503,9 @@ it("shows progress and makes fields inert until the save answers", async () => {
   server.use(
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, async () => {
       await held.wait;
-      return HttpResponse.json({ entry, record });
+      return HttpResponse.json(mockEntryCreate({ entry, record }, record), {
+        status: 201,
+      });
     }),
   );
   const user = userEvent.setup();
@@ -516,7 +532,7 @@ it("prefills rating and Liked from saves newer than the log response", async () 
   const newer = { ...record, user_rating: 9, user_liked: false };
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
-      HttpResponse.json(newer),
+      HttpResponse.json(mockMovieSave(newer, record)),
     ),
   );
   function RecentSave() {

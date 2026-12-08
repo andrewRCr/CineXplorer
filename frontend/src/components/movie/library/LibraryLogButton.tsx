@@ -1,11 +1,11 @@
-import type { RefObject } from "react";
 import { Button } from "@chakra-ui/react";
-import { useOutletContext } from "react-router";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 
-export function LibraryLogButton() {
-  const currentLink =
-    useOutletContext<RefObject<HTMLAnchorElement | null> | null>();
+export function LibraryLogButton({
+  returnFocus,
+}: {
+  returnFocus: () => HTMLElement | null;
+}) {
   const { open } = useEntryDialog();
   return (
     <Button
@@ -14,7 +14,7 @@ export function LibraryLogButton() {
         open({
           dateOn: true,
           filmChangeable: true,
-          returnFocus: () => currentLink?.current ?? null,
+          returnFocus,
           preferReturnFocus: true,
         })
       }

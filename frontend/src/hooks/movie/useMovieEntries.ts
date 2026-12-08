@@ -9,21 +9,27 @@ import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
+    type EntryCreateResponse,
     type EntryInput,
     type EntryWriteResponse,
 } from "@/services/userMovieDataService";
-import { entriesKey, libraryKey, movieEntriesQuery } from "@/lib/queries";
+import { entriesKey, movieEntriesQuery } from "@/lib/queries";
 import {
     createSaveToastId,
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
 import { toaster } from "@/components/core/chakra/toaster";
-import { movieWriteOptions, type EntryVariables } from "./movieWriteOptions";
+import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
+import {
+    movieWriteOptions,
+    type EntryMutationResponse,
+    type EntryVariables,
+} from "./movieWriteOptions";
 
 export const entryMutationOptions = (
     tmdbId: number,
-): UseMutationOptions<EntryWriteResponse, Error, EntryVariables, number> =>
+): UseMutationOptions<EntryMutationResponse, Error, EntryVariables, number> =>
     mutationOptions({
         ...movieWriteOptions(tmdbId),
         mutationFn: (variables: EntryVariables) => {
@@ -64,7 +70,7 @@ export const entryMutationOptions = (
                         },
                 );
             }
-            void client.invalidateQueries({ queryKey: libraryKey });
+            void invalidateWatchlistAfterWrite(client, "library");
             void client.invalidateQueries({ queryKey: entriesKey });
         },
         onError: (_error, variables) => {
@@ -86,8 +92,16 @@ export function useMovieEntries(tmdbId: number) {
     });
     // Cache retirement drops paused executions without settling their promises.
     // Bind the caller before queueing, and detach its observer when ownership ends.
-    const writeEntry = (variables: EntryVariables) =>
-        new Promise<EntryWriteResponse>((resolve, reject) => {
+    function writeEntry(
+        variables: Extract<EntryVariables, { operation: "create" }>,
+    ): Promise<EntryCreateResponse>;
+    function writeEntry(
+        variables: Exclude<EntryVariables, { operation: "create" }>,
+    ): Promise<EntryWriteResponse>;
+    function writeEntry(
+        variables: EntryVariables,
+    ): Promise<EntryMutationResponse> {
+        return new Promise((resolve, reject) => {
             const signal = getSaveSignal(variables.change);
             const retire = () => {
                 signal.removeEventListener("abort", retire);
@@ -117,6 +131,7 @@ export function useMovieEntries(tmdbId: number) {
                 },
             );
         });
+    }
     return {
         isPending: mutation.isPending,
         createEntry: (data: EntryInput) =>

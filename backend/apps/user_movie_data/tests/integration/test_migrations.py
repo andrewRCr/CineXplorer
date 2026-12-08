@@ -203,3 +203,66 @@ def test_liked_records_convert_forward_and_stay_watched_backward() -> None:
         assert getattr(records.objects.get(movie_id=1), "user_watched", None) is False
     finally:
         MigrationExecutor(connection).migrate(latest)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ordered_list_migration_preserves_records_and_accepts_legacy_inserts() -> None:
+    previous = [("user_movie_data", "0005_movie_changes")]
+    target = [("user_movie_data", "0006_usermoviedata_favorite_rank_and_more")]
+    list_state = {
+        "user_next_up": False,
+        "user_favorite": False,
+        "next_up_rank": None,
+        "favorite_rank": None,
+    }
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    try:
+        executor.migrate(list(previous))
+        historical = executor.loader.project_state(previous).apps
+        user = historical.get_model("users", "User").objects.create(username="lists")
+        movies = historical.get_model("core", "Movie")
+        legacy_records = historical.get_model("user_movie_data", "UserMovieData")
+        joined = datetime(2020, 1, 1, tzinfo=UTC)
+        existing = legacy_records.objects.create(
+            user=user,
+            movie=movies.objects.create(tmdb_id=1, title="Existing"),
+            user_watched=True,
+            user_liked=True,
+            user_on_watchlist=True,
+            user_rating=7,
+            watched_added_at=joined,
+            liked_added_at=joined,
+            watchlist_added_at=joined,
+        )
+        before = legacy_records.objects.values().get(pk=existing.pk)
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(list(target))
+        records = executor.loader.project_state(target).apps.get_model(
+            "user_movie_data", "UserMovieData"
+        )
+        assert records.objects.values().get(pk=existing.pk) == {**before, **list_state}
+
+        # The historical model writes only columns that a pre-deploy process knows about.
+        legacy = legacy_records.objects.create(
+            user=user, movie=movies.objects.create(tmdb_id=2, title="Legacy insert")
+        )
+        assert records.objects.values(*list_state).get(pk=legacy.pk) == list_state
+        legacy_before = legacy_records.objects.values().get(pk=legacy.pk)
+        records.objects.filter(pk=existing.pk).update(
+            user_next_up=True, next_up_rank=1, user_favorite=True, favorite_rank=2
+        )
+
+        MigrationExecutor(connection).migrate(list(previous))
+        with connection.cursor() as cursor:
+            columns = connection.introspection.get_table_description(
+                cursor, legacy_records._meta.db_table
+            )
+        assert set(list_state).isdisjoint(column.name for column in columns)
+        assert list(legacy_records.objects.order_by("movie_id").values()) == [
+            before,
+            legacy_before,
+        ]
+    finally:
+        MigrationExecutor(connection).migrate(latest)

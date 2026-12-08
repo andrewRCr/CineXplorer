@@ -13,11 +13,14 @@ import { TestProviders } from "@tests/helpers/test-providers";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { waitForFocusWithin } from "@tests/helpers/focus";
 import {
+  mockMovieSave,
+  mockEntryCreate,
   createMockMovieDetail,
   createMockMovieListItem,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
+import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 
 const title = "A film to remember";
 const today = "2026-11-14";
@@ -188,37 +191,33 @@ beforeEach(() => {
     http.get(`${apiBaseUrl}/user-movie-data/550/entries`, () =>
       HttpResponse.json({ record, entries } satisfies MovieEntries),
     ),
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () => {
-      const results = record.user_on_watchlist
-        ? [
-            createMockMovieListItem({
-              tmdb_id: 550,
-              title,
-              user_movie_data: record,
-            }),
-          ]
-        : [];
-      return HttpResponse.json({
-        page: 1,
-        total_pages: results.length ? 1 : 0,
-        total_results: results.length,
-        results,
-      });
-    }),
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) =>
+      libraryMoviesResponse(request, [
+        createMockMovieListItem({
+          tmdb_id: 550,
+          title,
+          user_movie_data: record,
+        }),
+      ]),
+    ),
     http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
       patches.push(await request.json());
+      const previous = record;
       record = patches.length === 1 ? queued : requeued;
-      return HttpResponse.json(record);
+      return HttpResponse.json(mockMovieSave(record, previous));
     }),
     http.post(
       `${apiBaseUrl}/user-movie-data/550/entries`,
       async ({ request }) => {
         creates.push(await request.json());
         const entry = creates.length === 1 ? firstEntry : secondEntry;
+        const previous = record;
         record = creates.length === 1 ? firstLog : secondLog;
         entries =
           creates.length === 1 ? [firstEntry] : [secondEntry, firstEntry];
-        return HttpResponse.json({ entry, record });
+        return HttpResponse.json(mockEntryCreate({ entry, record }, previous), {
+          status: 201,
+        });
       },
     ),
     http.post(`${apiBaseUrl}/logs/`, () =>
@@ -396,10 +395,12 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     expect(patches).toEqual([
       {
         user_on_watchlist: true,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       {
         user_on_watchlist: true,
+        press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);

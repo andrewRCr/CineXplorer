@@ -49,6 +49,12 @@ class UserMovieDataQuerySet(models.QuerySet["UserMovieData"]):
     def liked(self) -> Self:
         return self.filter(user_liked=True)
 
+    def next_up(self) -> Self:
+        return self.filter(user_next_up=True).order_by("next_up_rank", "movie_id")
+
+    def favorites(self) -> Self:
+        return self.filter(user_favorite=True).order_by("favorite_rank", "movie_id")
+
     def with_state(self) -> Self:
         return self.filter(
             models.Q(user_on_watchlist=True)
@@ -66,8 +72,16 @@ class UserMovieDataQuerySet(models.QuerySet["UserMovieData"]):
         )
 
     def ordered_for_library(
-        self, sort: str, direction: str, added_field: str = "created_at"
+        self, sort: str, direction: str, added_field: str = "created_at", *, next_up: bool = False
     ) -> Self:
+        if sort == "place":
+            return self.order_by("next_up_rank" if next_up else "favorite_rank", "movie_id")
+        if sort == "queue":
+            active_rank = models.Case(models.When(user_next_up=True, then="next_up_rank"))
+            pool_added = models.Case(models.When(user_next_up=False, then="watchlist_added_at"))
+            return self.order_by(
+                active_rank.asc(nulls_last=True), pool_added.desc(nulls_last=True), "movie_id"
+            )
         field = {
             "added": added_field,
             "watched": "last_logged_on",
@@ -99,6 +113,8 @@ class UserMovieData(models.Model):
 
     if TYPE_CHECKING:
         id: int
+        user_id: int
+        movie_id: int
         has_entries: bool
         last_logged_on: date | None
 
@@ -112,6 +128,10 @@ class UserMovieData(models.Model):
     user_watched = models.BooleanField(default=False)
     user_on_watchlist = models.BooleanField(default=False)
     user_liked = models.BooleanField(default=False)
+    user_next_up = models.BooleanField(default=False, db_default=False)
+    user_favorite = models.BooleanField(default=False, db_default=False)
+    next_up_rank = models.PositiveIntegerField(blank=True, null=True)
+    favorite_rank = models.PositiveIntegerField(blank=True, null=True)
     user_rating = models.IntegerField(
         null=True,
         blank=True,
@@ -155,6 +175,30 @@ class UserMovieData(models.Model):
             models.CheckConstraint(
                 condition=models.Q(user_liked=False) | models.Q(liked_added_at__isnull=False),
                 name="user_movie_liked_added",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(user_next_up=False) | models.Q(user_on_watchlist=True),
+                name="user_movie_next_up_watchlist",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(user_favorite=False) | models.Q(user_liked=True),
+                name="user_movie_favorite_liked",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(user_next_up=False) | models.Q(next_up_rank__isnull=False),
+                name="user_movie_next_up_has_rank",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(user_favorite=False) | models.Q(favorite_rank__isnull=False),
+                name="user_movie_favorite_has_rank",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(next_up_rank__isnull=True) | models.Q(next_up_rank__gte=1),
+                name="user_movie_next_up_rank_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(favorite_rank__isnull=True) | models.Q(favorite_rank__gte=1),
+                name="user_movie_favorite_rank_positive",
             ),
         ]
         indexes = [models.Index(fields=["user", "-created_at"], name="user_movie_added_idx")]

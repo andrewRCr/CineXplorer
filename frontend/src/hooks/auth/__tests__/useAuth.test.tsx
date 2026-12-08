@@ -3,7 +3,7 @@ import { settleToastSubscriptions } from "@tests/helpers/toast";
 import { useEffect } from "react";
 import { useQueryClient, useIsFetching, useQuery } from "@tanstack/react-query";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { sessionQuery } from "@/lib/queries";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -1279,7 +1279,7 @@ async function mountUserChange(path = "/browse", saveStatus = 200) {
       await saved.wait;
       return HttpResponse.json(
         saveStatus === 200
-          ? createMockUserMovieData({ user_on_watchlist: true })
+          ? mockMovieSave(createMockUserMovieData({ user_on_watchlist: true }))
           : { detail: "Save failed" },
         { status: saveStatus },
       );

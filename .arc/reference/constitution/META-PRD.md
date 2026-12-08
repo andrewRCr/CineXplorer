@@ -29,11 +29,11 @@ orders what it shows, so it feels warm and curated, like a cinema's program, nev
 ### Personal Movie Management
 
 - **Watchlist**: Movies the user wants to watch
-    - Drag-and-drop reordering capability
-    - "Next Up" queue featuring top watchlist items
+    - "Next Up" queue of selected watchlist movies, reordered by number or by dragging
 - **Library**: Movies the user has watched
-    - "Favorites" section with reorderable subset
-    - Watch history and personal ratings
+    - "Favorites" section of liked movies, reordered by number or by dragging
+    - Personal ratings
+- **History**: A separate page for viewings, reviews and the user's own changes
 - **Reviews**: User-generated movie reviews and ratings
 
 ### Personalized Recommendations
@@ -53,7 +53,7 @@ orders what it shows, so it feels warm and curated, like a cinema's program, nev
 A user registers and logs in. They can browse movies or go to their "For You" page for recommendations.
 On a movie page, they can add it to their watchlist, mark it as watched (adding it to their library),
 like, rate, or review it. They can view actor/director pages by clicking links from a movie detail page.
-The user can visit their "Watchlist" page, which includes a "Next Up" queue, and reorder the list via drag-and-drop.
+On their "Watchlist" page, the user can reorder "Next Up" by number or by dragging.
 They can visit their "Library" page to see all watched movies, including a special "Favorites" section
 that is also reorderable. Finally, they can edit their basic profile information.
 

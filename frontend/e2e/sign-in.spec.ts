@@ -199,7 +199,7 @@ for (const rememberMe of [false, true]) {
                 exact: true,
             }),
         ).toBeVisible();
-        for (const name of ["Watchlist", "Library"])
+        for (const name of ["Explore", "Watchlist", "Library", "History"])
             await expect(
                 banner.getByRole("link", { name, exact: true }),
             ).toBeVisible();

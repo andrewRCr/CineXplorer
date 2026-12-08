@@ -20,11 +20,14 @@ Object.defineProperty(window, "matchMedia", {
 });
 
 // Mock IntersectionObserver since it's not available in jsdom
-global.IntersectionObserver = vi.fn().mockImplementation(() => ({
-    observe: vi.fn(),
-    disconnect: vi.fn(),
-    unobserve: vi.fn(),
-}));
+global.IntersectionObserver = vi.fn().mockImplementation(function () {
+    return {
+        observe: vi.fn(),
+        disconnect: vi.fn(),
+        unobserve: vi.fn(),
+        takeRecords: () => [],
+    };
+});
 
 // Mock ResizeObserver since it's not available in jsdom
 // This is needed for @floating-ui/dom which is used by Chakra UI Select

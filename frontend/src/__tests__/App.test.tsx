@@ -163,7 +163,10 @@ it("loads the protected development page with a page-level fallback", async () =
   ).toBeVisible();
 });
 
-it("returns from sign-in to the Library with its filters", async () => {
+it.each([
+  ["/library?liked=true", "Library"],
+  ["/history", "History"],
+])("returns from sign-in to %s", async (path, title) => {
   server.use(
     http.post(`${apiBaseUrl}/token/`, () =>
       HttpResponse.json({
@@ -174,11 +177,11 @@ it("returns from sign-in to the Library with its filters", async () => {
     ),
   );
   const user = userEvent.setup();
-  startAt("/library?liked=true");
+  startAt(path);
   await screen.findByRole("textbox", { name: "Username or Email Address" });
   await waitFor(() =>
     expect(new URL(document.URL).pathname + new URL(document.URL).search).toBe(
-      "/login?next=%2Flibrary%3Fliked%3Dtrue",
+      `/login?next=${encodeURIComponent(path)}`,
     ),
   );
   await user.type(
@@ -188,10 +191,10 @@ it("returns from sign-in to the Library with its filters", async () => {
   await user.type(screen.getByLabelText("Password"), "testpass123");
   await user.click(screen.getByRole("button", { name: "Login" }));
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Library" }),
+    await screen.findByRole("heading", { level: 1, name: title }),
   ).toBeVisible();
   expect(new URL(document.URL).pathname + new URL(document.URL).search).toBe(
-    "/library?liked=true",
+    path,
   );
 });
 
@@ -204,16 +207,29 @@ it("renders the watchlist on its own address", async () => {
   expect(new URL(document.URL).pathname).toBe("/watchlist");
 });
 
-it("shows Not Found for an unknown Library address", async () => {
+it("renders History on its own address with one page heading", async () => {
   setAuthTokens(token());
-  startAt("/library/anything");
+  startAt("/history");
   expect(
-    await screen.findByRole("heading", { name: /not found/i }),
+    await screen.findByRole("heading", { level: 1, name: "History" }),
   ).toBeVisible();
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(new URL(document.URL).pathname).toBe("/history");
 });
 
-it.each(["/library", "/library/history", "/library?liked=true&sort=title"])(
-  "renders the Library heading and navigation at %s",
+it.each(["/library/anything", "/library/history"])(
+  "shows Not Found at %s",
+  async (path) => {
+    setAuthTokens(token());
+    startAt(path);
+    expect(
+      await screen.findByRole("heading", { name: /not found/i }),
+    ).toBeVisible();
+  },
+);
+
+it.each(["/library", "/library?liked=true&sort=title"])(
+  "renders the Library heading without Library navigation at %s",
   async (path) => {
     setAuthTokens(token());
     startAt(path);
@@ -221,19 +237,9 @@ it.each(["/library", "/library/history", "/library?liked=true&sort=title"])(
       await screen.findByRole("heading", { level: 1, name: "Library" }),
     ).toBeVisible();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    const nav = screen.getByRole("navigation", { name: "Library" });
-    const links = within(nav).getAllByRole("link");
     expect(
-      links.map((link) => [link.textContent, link.getAttribute("href")]),
-    ).toEqual([
-      ["Films", "/library"],
-      ["History", "/library/history"],
-    ]);
-    for (const link of links) {
-      if (link.getAttribute("href") === path.split("?")[0])
-        expect(link).toHaveAttribute("aria-current", "page");
-      else expect(link).not.toHaveAttribute("aria-current");
-    }
+      screen.queryByRole("navigation", { name: "Library" }),
+    ).not.toBeInTheDocument();
   },
 );
 

@@ -12,7 +12,8 @@ export function showEntryFeedback(
     result: EntrySavedResult,
 ) {
     const change = getChangeCount();
-    const feedback = saveFeedback(result.shown, result.record, result.sent);
+    const before = result.kind === "edit" ? result.shown : result.before;
+    const feedback = saveFeedback(before, result.record, result.sent);
     const undo = async () => {
         if (change !== getChangeCount()) return;
         if (result.kind === "create") {
@@ -33,7 +34,6 @@ export function showEntryFeedback(
         ).mutate({
             kind: "save",
             changes: feedback.undo,
-            shown: result.record,
             undo: true,
             change,
         });
@@ -49,6 +49,7 @@ export function showEntryFeedback(
                     ? "Logged"
                     : "Review saved",
         description: feedback.description,
+        duration: result.kind === "save" ? feedback.duration : undefined,
         action:
             result.kind === "create" ||
             (result.kind === "save" && feedback.undo)

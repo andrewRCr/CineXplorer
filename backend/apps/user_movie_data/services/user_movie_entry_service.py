@@ -17,10 +17,13 @@ from apps.user_movie_data.schemas import (
     ActivityQuerySchema,
     MovieEntriesSchema,
     UserMovieDataSchema,
+    UserMovieEntryCreateResponseSchema,
     UserMovieEntrySchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
+    UserMovieStateSchema,
 )
+from apps.user_movie_data.services.list_order import apply_list_leaves
 from apps.user_movie_data.services.movie_card import get_or_fetch_card
 from apps.user_movie_data.services.movie_state_rules import (
     CHANGE_FIELDS,
@@ -60,7 +63,7 @@ class UserMovieEntryService:
 
     def create(
         self, user: AbstractBaseUser, tmdb_id: int, payload: UserMovieEntryWriteSchema
-    ) -> UserMovieEntryWriteResponseSchema:
+    ) -> UserMovieEntryCreateResponseSchema:
         zone, _ = self._validate(payload)
         movie = get_or_fetch_card(self._tmdb_client, tmdb_id)
         with transaction.atomic():
@@ -68,7 +71,8 @@ class UserMovieEntryService:
                 user=user, movie=movie
             )
             now = timezone.now()
-            previous = {attribute: getattr(record, attribute) for _, attribute in CHANGE_FIELDS}
+            before = UserMovieStateSchema.from_record(record)
+            previous: dict[str, object] = before.model_dump()
             entry = UserMovieEntry.objects.create(
                 record=record,
                 watched_on=payload.watched_on,
@@ -87,6 +91,7 @@ class UserMovieEntryService:
             if payload.rating is not None and latest is not None and latest.pk == entry.pk:
                 record.user_rating = payload.rating
             apply_entry_create(record, payload.watched_on, zone)
+            apply_list_leaves(record)
             stamp_list_joins(record, previous, now)
             record.save()
             record_changes(
@@ -97,7 +102,10 @@ class UserMovieEntryService:
                 now.astimezone(zone).date(),
                 from_entry=True,
             )
-            return self._response(user, tmdb_id, entry)
+            written = self._response(user, tmdb_id, entry)
+            return UserMovieEntryCreateResponseSchema(
+                entry=written.entry, record=written.record, before=before
+            )
 
     @staticmethod
     def _locked_entry(
@@ -146,6 +154,7 @@ class UserMovieEntryService:
             ):
                 record.user_rating = entry.rating
             record.user_liked = payload.liked
+            apply_list_leaves(record)
             stamp_list_joins(record, previous, now)
             record.save()
             record_changes(
@@ -183,6 +192,8 @@ class UserMovieEntryService:
                     user_watched=False,
                     user_on_watchlist=False,
                     user_liked=False,
+                    user_next_up=False,
+                    user_favorite=False,
                     user_rating=None,
                     has_entries=False,
                     last_logged_on=None,

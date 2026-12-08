@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
+  mockMovieSave,
   createMockMovieListItem,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -616,10 +617,13 @@ describe("MovieDetail query and shared saves", () => {
         const index = ++saves;
         if (index === 1) await release.wait;
         return HttpResponse.json(
-          createMockUserMovieData({
-            tmdb_id: 550,
-            user_on_watchlist: index === 1,
-          }),
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              user_on_watchlist: index === 1,
+            }),
+            { user_on_watchlist: index > 1 },
+          ),
         );
       }),
     );
@@ -770,7 +774,9 @@ it("shows a card save over a previously cached detail after the next list page l
     ),
     http.patch(`${apiBaseUrl}/user-movie-data/550`, () =>
       HttpResponse.json(
-        createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+        mockMovieSave(
+          createMockUserMovieData({ tmdb_id: 550, user_on_watchlist: true }),
+        ),
       ),
     ),
   );

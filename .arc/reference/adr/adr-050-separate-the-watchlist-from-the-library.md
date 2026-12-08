@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted (2026-11-15)
+Accepted (2026-11-15); Superseded in part by ADR-056 (the empty views; the bar's and menu's links, which gain
+History; the Library's two views, History moving to its own page at `/history`; where focus goes after logging from an
+empty Library; and the Library's browser journey, which follows History to its new address).
 
 Supersedes ADR-044 in part (the personal and catalog links, the future Films hub entrance, and the smoke-spec list)
 and ADR-039 in part (excluding watchlists from the smoke tier).

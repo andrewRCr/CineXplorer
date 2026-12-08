@@ -308,7 +308,8 @@ browse, now playing, upcoming and search.
 
 Paginated reads accept optional `ReadOptions` (`headers` and `shouldReportServerError`) alongside query parameters.
 `fetchPaginatedMovies` carries those options through unchanged; the service still owns its abort controller. Home
-uses them for its pagination context, independently of the catalog's lists.
+and the ordered-list picker use them for their pagination contexts, independently of the catalog's lists. The picker
+sends its own context from `getOrderedListPickerPaginationContextId` with `GET /movies/search`.
 
 Generic HTTP service factory for RESTful resources.
 
@@ -408,6 +409,8 @@ export const getMovieDetail = (tmdb_id: string | number) => {
 | `service_factory.py`          | `backend/apps/movie/services/`           | Factory functions for movie domain |
 | `user_movie_data_service.py`  | `backend/apps/user_movie_data/services/` | User movie data CRUD               |
 | `user_movie_entry_service.py` | `backend/apps/user_movie_data/services/` | Viewing and review history         |
+| `list_order.py`               | `backend/apps/user_movie_data/services/` | List membership and rank updates   |
+| `mark_memory.py`              | `backend/apps/user_movie_data/services/` | Two-minute mark reversal state     |
 | `movie_enrichment_service.py` | `backend/apps/user_movie_data/services/` | Enrichment with user data          |
 | `authentication_service.py`   | `backend/apps/authentication/services/`  | Auth operations                    |
 
@@ -421,6 +424,19 @@ export const getMovieDetail = (tmdb_id: string | number) => {
 | `authService.ts`            | `frontend/src/services/`   | Auth operations           |
 | `userMovieDataService.ts`   | `frontend/src/services/`   | User movie data           |
 | `paginationContext.ts`      | `frontend/src/services/`   | Multi-tab isolation       |
+
+Ordered-list hooks in `frontend/src/hooks/movie/`:
+
+- `useListMove.ts` queues a move with the film's writes and updates the list while the move is pending.
+- `useOrderedListPickerItems.ts` reads the picker's films from the user's own films or catalog search.
+- `useDragOrder.ts` handles pointer dragging in the desktop row and in Arrange.
+
+Ordered-list components in `frontend/src/components/movie/library/`:
+
+- `OrderedMovieListSection.tsx` composes the shared list controls and row.
+- `OrderedMovieRow.tsx` displays the sideways list of film cards.
+- `ArrangeMovieListDialog.tsx` displays the full list with numbers, drag handles and remove buttons.
+- `OrderedListPicker.tsx` adds films to Next Up or Favorites.
 
 ---
 

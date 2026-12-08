@@ -1,10 +1,23 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { posterRowLayout } from "./posterRowLayout";
 
+function scrollRow(element: HTMLUListElement, left: number) {
+    element.scrollTo({
+        left,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+    });
+}
+
 /** Keep native scrolling aligned to whole cards as the viewport and films change. */
-export function usePosterScroll() {
+export function usePosterScroll(
+    columnLayout: typeof posterRowLayout = posterRowLayout,
+) {
     const list = useRef<HTMLUListElement | null>(null);
+    const revealFrame = useRef(0);
     const layout = useRef<ReturnType<typeof posterRowLayout> | null>(null);
+    const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
     const measure = useCallback(() => {
@@ -13,7 +26,7 @@ export function usePosterScroll() {
         const width =
             element.getBoundingClientRect().width || element.clientWidth;
         if (width > 0) {
-            const next = posterRowLayout(width);
+            const next = calculateLayout.current(width);
             const previous = layout.current;
             element.style.setProperty(
                 "--poster-card-width",
@@ -39,6 +52,11 @@ export function usePosterScroll() {
                 : { atStart, atEnd },
         );
     }, []);
+    useLayoutEffect(() => {
+        if (calculateLayout.current === columnLayout) return;
+        calculateLayout.current = columnLayout;
+        measure();
+    }, [columnLayout, measure]);
     const ref = useCallback(
         (element: HTMLUListElement | null) => {
             list.current = element;
@@ -51,6 +69,7 @@ export function usePosterScroll() {
             children.observe(element, { childList: true });
             element.addEventListener("scroll", measure, { passive: true });
             return () => {
+                window.cancelAnimationFrame(revealFrame.current);
                 observer.disconnect();
                 children.disconnect();
                 element.removeEventListener("scroll", measure);
@@ -69,18 +88,33 @@ export function usePosterScroll() {
             last,
             Math.max(0, first + direction * current.count),
         );
-        element.scrollTo({
-            left: target * current.stride,
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                .matches
-                ? "auto"
-                : "smooth",
-        });
+        scrollRow(element, target * current.stride);
     };
+    const reveal = useCallback((index: number, canReveal: () => boolean) => {
+        window.cancelAnimationFrame(revealFrame.current);
+        // Reordering replaces snap targets. Give the browser a frame to resnap
+        // before starting a scroll to the film's new place.
+        revealFrame.current = window.requestAnimationFrame(() => {
+            revealFrame.current = window.requestAnimationFrame(() => {
+                const element = list.current;
+                const current = layout.current;
+                if (!element || !current || !canReveal()) return;
+                const left = index * current.stride;
+                if (
+                    left >= element.scrollLeft &&
+                    left + current.cardWidth <=
+                        element.scrollLeft + element.clientWidth
+                )
+                    return;
+                scrollRow(element, left);
+            });
+        });
+    }, []);
     return {
         ref,
         count,
         ...edges,
+        reveal,
         previous: () => scroll(-1),
         next: () => scroll(1),
     };

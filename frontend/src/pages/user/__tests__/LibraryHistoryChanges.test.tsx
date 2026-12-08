@@ -43,7 +43,7 @@ it.each([
         HttpResponse.json(historyPage([historyChanges(field, [3, 2, 1])])),
       ),
     );
-    renderLibrary(<LibraryHistory />, "/library/history");
+    renderLibrary(<LibraryHistory />, "/history");
     expect(await screen.findAllByText(label)).toHaveLength(3);
     expect(screen.getAllByText("Nov 14")).toHaveLength(1);
     expect(
@@ -77,7 +77,7 @@ it.each([
       HttpResponse.json(historyPage([historyChanges(field, [4, 3, 2, 1])])),
     ),
   );
-  renderLibrary(<LibraryHistory />, "/library/history");
+  renderLibrary(<LibraryHistory />, "/history");
   expect(await screen.findByText(label)).toBeVisible();
   const group = screen.getByRole("group", { name: `${label}: Nov 14, 2026` });
   expect(within(group).getAllByAltText("")).toHaveLength(4);
@@ -120,7 +120,7 @@ it("expands sampled films, retries each failed page and explicitly pages to the 
       });
     }),
   );
-  renderLibrary(<LibraryHistory />, "/library/history");
+  renderLibrary(<LibraryHistory />, "/history");
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Show all 104" }));
   expect(screen.getByRole("status", { name: "Loading changes" })).toBeVisible();
@@ -193,7 +193,7 @@ it("keeps an expanded group on a film return and collapses all groups on a chang
   renderLibrary(
     <Routes>
       <Route
-        path="/library/history"
+        path="/history"
         element={
           <>
             <LibraryHistory />
@@ -203,7 +203,7 @@ it("keeps an expanded group on a film return and collapses all groups on a chang
       />
       <Route path="/movie/:id" element={<Detail />} />
     </Routes>,
-    "/library/history",
+    "/history",
   );
   const user = userEvent.setup();
   await user.click(
@@ -247,7 +247,7 @@ it("draws a group only once when a later timeline page repeats its day and field
       );
     }),
   );
-  renderLibrary(<LibraryHistory />, "/library/history");
+  renderLibrary(<LibraryHistory />, "/history");
   await screen.findByRole("button", { name: "Show all 4" });
   for (let position = 500; position <= 29500; position += 500)
     await scrollLibrary(position);
@@ -311,7 +311,7 @@ it("keeps Show more disabled during a group refetch", async () => {
       <LibraryHistory />
       <RefreshHistory />
     </>,
-    "/library/history",
+    "/history",
   );
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Show all 101" }));

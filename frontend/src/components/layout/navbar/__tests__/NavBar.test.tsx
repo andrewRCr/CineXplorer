@@ -91,6 +91,7 @@ it.each(["anonymous", "resolving", "authenticated"])(
             ["Explore", "/browse"],
             ["Watchlist", "/watchlist"],
             ["Library", "/library"],
+            ["History", "/history"],
           ]
         : [["Explore", "/browse"]],
     );
@@ -103,42 +104,41 @@ it.each(["anonymous", "resolving", "authenticated"])(
 );
 
 it.each([
-  "/browse",
-  "/browse/now-playing",
-  "/browse/upcoming",
-  "/",
-  "/search?query=x",
-  "/movie/550",
-  "/profile",
-  "/login",
-  "/watchlist",
-  "/browse/sequential",
-  "/library",
-  "/library/history",
-  "/library/anything",
-])("marks the current place on %s", async (entry) => {
+  ["/browse", "Explore"],
+  ["/browse/now-playing", "Explore"],
+  ["/browse/upcoming", "Explore"],
+  ["/", null],
+  ["/search?query=x", null],
+  ["/movie/550", null],
+  ["/profile", null],
+  ["/login", null],
+  ["/watchlist", "Watchlist"],
+  ["/browse/sequential", null],
+  ["/library", "Library"],
+  ["/history", "History"],
+  ["/history/anything", null],
+  ["/library/history", null],
+  ["/libr%61ry/history", null],
+  ["/library/anything", null],
+  ["/br%6Fwse/upcoming", "Explore"],
+  ["/wa%74chlist", "Watchlist"],
+  ["/hi%73tory", "History"],
+])("marks the current place on %s", async (entry, current) => {
   setAuthTokens(token());
   const user = userEvent.setup();
   renderBar(entry);
   await screen.findByRole("button", { name: profile.username });
-  const films = screen.getByRole("link", { name: "Explore" });
-  const watchlist = screen.getByRole("link", { name: "Watchlist" });
-  const library = screen.getByRole("link", { name: "Library" });
-  if (["/library", "/library/history"].includes(entry))
-    expect(library).toHaveAttribute("aria-current", "page");
-  else expect(library).not.toHaveAttribute("aria-current");
-  const isFilms = [
-    "/browse",
-    "/browse/now-playing",
-    "/browse/upcoming",
-  ].includes(entry);
-  if (isFilms) expect(films).toHaveAttribute("aria-current", "page");
-  else expect(films).not.toHaveAttribute("aria-current");
-  if (entry === "/watchlist")
-    expect(watchlist).toHaveAttribute("aria-current", "page");
-  else expect(watchlist).not.toHaveAttribute("aria-current");
+  const nav = within(screen.getByRole("navigation", { name: "Main" }));
+  expect(
+    nav
+      .getAllByRole("link")
+      .filter((link) => link.hasAttribute("aria-current"))
+      .map((link) => [link.textContent, link.getAttribute("aria-current")]),
+  ).toEqual(current ? [[current, "page"]] : []);
+  const films = nav.getByRole("link", { name: "Explore" });
+  const watchlist = nav.getByRole("link", { name: "Watchlist" });
   expectResolvedColor(films, "color", "var(--chakra-colors-foreground)");
-  if (isFilms)
+  if (current === "Explore")
     expectResolvedColor(
       films,
       "text-decoration-color",
@@ -152,20 +152,6 @@ it.each([
   await user.tab();
   expect(watchlist).toHaveFocus();
   expectResolvedColor(watchlist, "outline-color", "var(--chakra-colors-ring)");
-});
-
-it.each([
-  ["/br%6Fwse/upcoming", "Explore"],
-  ["/wa%74chlist", "Watchlist"],
-  ["/libr%61ry/history", "Library"],
-])("marks the routed link on %s", async (entry, name) => {
-  setAuthTokens(token());
-  renderBar(entry);
-  await screen.findByRole("button", { name: profile.username });
-  expect(screen.getByRole("link", { name })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
 });
 
 it("notifies the drawer when a navigation link is chosen", async () => {

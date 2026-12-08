@@ -35,7 +35,7 @@ export function FilmPanel({
   const headingId = useId();
   const lockId = useId();
   const { status } = useAuthContext() ?? {};
-  const { state, save } = useUserMovieState(
+  const { state, press } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
   );
@@ -92,7 +92,7 @@ export function FilmPanel({
                   setShowLock(true);
                   return;
                 }
-                save({ [field]: !state[field] });
+                press(field, !state[field]);
               }}
             >
               {icon}
@@ -105,7 +105,7 @@ export function FilmPanel({
           rating={state.user_rating}
           status={status}
           allowAction={allowAction}
-          onSave={(rating) => save({ user_rating: rating })}
+          onSave={(rating) => press("user_rating", rating)}
         />
         <Button
           ref={reviewRef}

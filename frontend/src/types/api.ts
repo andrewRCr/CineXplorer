@@ -909,6 +909,23 @@ export interface paths {
         patch: operations["apps_user_movie_data_api_save_user_movie_data"];
         trace?: never;
     };
+    "/api/user-movie-data/{tmdb_id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move User Movie Data */
+        put: operations["apps_user_movie_data_api_move_user_movie_data"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user-movie-data/{tmdb_id}/entries": {
         parameters: {
             query?: never;
@@ -1582,6 +1599,10 @@ export interface components {
             user_on_watchlist: boolean;
             /** User Liked */
             user_liked: boolean;
+            /** User Next Up */
+            user_next_up: boolean;
+            /** User Favorite */
+            user_favorite: boolean;
             /** User Rating */
             user_rating: number | null;
             /** Has Entries */
@@ -1881,12 +1902,16 @@ export interface components {
              * @default false
              */
             rated: boolean;
+            /** Next Up */
+            next_up?: boolean | null;
+            /** Favorite */
+            favorite?: boolean | null;
             /**
              * Sort
              * @default added
              * @enum {string}
              */
-            sort: "added" | "watched" | "rating" | "title" | "release";
+            sort: "added" | "watched" | "rating" | "title" | "release" | "place" | "queue";
             /**
              * Direction
              * @default desc
@@ -2133,6 +2158,50 @@ export interface components {
              */
             results: components["schemas"]["HistoryChangeFilmSchema"][];
         };
+        /** UserMovieDataSaveResponseSchema */
+        UserMovieDataSaveResponseSchema: {
+            /** Tmdb Id */
+            tmdb_id: number;
+            /** User Watched */
+            user_watched: boolean;
+            /** User On Watchlist */
+            user_on_watchlist: boolean;
+            /** User Liked */
+            user_liked: boolean;
+            /** User Next Up */
+            user_next_up: boolean;
+            /** User Favorite */
+            user_favorite: boolean;
+            /** User Rating */
+            user_rating: number | null;
+            /** Has Entries */
+            has_entries: boolean;
+            /** Last Logged On */
+            last_logged_on: string | null;
+            before: components["schemas"]["UserMovieStateSchema"];
+            /** Full Lists */
+            full_lists: ("next_up" | "favorites")[];
+            /** Reversed */
+            reversed: boolean;
+        };
+        /**
+         * UserMovieStateSchema
+         * @description Film state that can be restored by a record save.
+         */
+        UserMovieStateSchema: {
+            /** User Watched */
+            user_watched: boolean;
+            /** User On Watchlist */
+            user_on_watchlist: boolean;
+            /** User Liked */
+            user_liked: boolean;
+            /** User Next Up */
+            user_next_up: boolean;
+            /** User Favorite */
+            user_favorite: boolean;
+            /** User Rating */
+            user_rating: number | null;
+        };
         /**
          * UserMovieDataPatchSchema
          * @description An absent field stays unchanged except where data rules change it; null clears it.
@@ -2153,6 +2222,20 @@ export interface components {
              * @default false
              */
             user_liked: boolean;
+            /**
+             * User Next Up
+             * @default false
+             */
+            user_next_up: boolean;
+            /**
+             * User Favorite
+             * @default false
+             */
+            user_favorite: boolean;
+            /** Next Up Position */
+            next_up_position?: number;
+            /** Favorite Position */
+            favorite_position?: number;
             /** User Rating */
             user_rating?: number | null;
             /**
@@ -2160,8 +2243,29 @@ export interface components {
              * @default false
              */
             undo: boolean;
+            /**
+             * Press
+             * @default false
+             */
+            press: boolean;
             /** Time Zone */
             time_zone?: string | null;
+        };
+        /** UserMovieListMoveSchema */
+        UserMovieListMoveSchema: {
+            /**
+             * List
+             * @enum {string}
+             */
+            list: "next_up" | "favorites";
+            /** Position */
+            position: number;
+        };
+        /** UserMovieEntryCreateResponseSchema */
+        UserMovieEntryCreateResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
+            before: components["schemas"]["UserMovieStateSchema"];
         };
         /**
          * UserMovieEntrySchema
@@ -2180,11 +2284,6 @@ export interface components {
             review: string | null;
             /** Rewatch */
             rewatch: boolean;
-        };
-        /** UserMovieEntryWriteResponseSchema */
-        UserMovieEntryWriteResponseSchema: {
-            entry: components["schemas"]["UserMovieEntrySchema"];
-            record: components["schemas"]["UserMovieDataSchema"];
         };
         /**
          * UserMovieEntryWriteSchema
@@ -2212,6 +2311,11 @@ export interface components {
             record: components["schemas"]["UserMovieDataSchema"];
             /** Entries */
             entries: components["schemas"]["UserMovieEntrySchema"][];
+        };
+        /** UserMovieEntryWriteResponseSchema */
+        UserMovieEntryWriteResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
         };
     };
     responses: never;
@@ -3141,7 +3245,9 @@ export interface operations {
                 watched?: boolean;
                 liked?: boolean;
                 rated?: boolean;
-                sort?: "added" | "watched" | "rating" | "title" | "release";
+                next_up?: boolean | null;
+                favorite?: boolean | null;
+                sort?: "added" | "watched" | "rating" | "title" | "release" | "place" | "queue";
                 direction?: "asc" | "desc";
                 page?: number;
                 page_size?: number;
@@ -3432,7 +3538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieDataSchema"];
+                    "application/json": components["schemas"]["UserMovieDataSaveResponseSchema"];
                 };
             };
             /** @description Created */
@@ -3441,7 +3547,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieDataSchema"];
+                    "application/json": components["schemas"]["UserMovieDataSaveResponseSchema"];
                 };
             };
             /** @description Bad Request */
@@ -3536,6 +3642,77 @@ export interface operations {
             };
         };
     };
+    apps_user_movie_data_api_move_user_movie_data: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdb_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMovieListMoveSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMovieDataSchema"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+        };
+    };
     apps_user_movie_data_api_get_movie_entries: {
         parameters: {
             query?: never;
@@ -3597,7 +3774,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieEntryWriteResponseSchema"];
+                    "application/json": components["schemas"]["UserMovieEntryCreateResponseSchema"];
                 };
             };
             /** @description Bad Request */

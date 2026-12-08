@@ -20,7 +20,11 @@ import { activityQuery, libraryQuery, movieEntriesQuery } from "@/lib/queries";
 import { beginUserChange, changeOfUser, getChangeCount } from "@/lib/session";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { clearBrowserAuth } from "@tests/helpers/auth";
-import { createMockUserMovieData } from "@tests/mocks/movieData";
+import {
+  mockMovieSave,
+  mockEntryCreate,
+  createMockUserMovieData,
+} from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { saveMutationOptions, useUserMovieState } from "../useUserMovieState";
@@ -84,20 +88,29 @@ it("queues entry writes with saves in both directions and overlays only confirme
   const second = gate();
   const third = gate();
   const events: string[] = [];
+  const liked = mockMovieSave(
+    createMockUserMovieData({ user_liked: true, user_watched: true }),
+  );
+  const watchlisted = mockMovieSave(
+    { ...record, user_on_watchlist: true },
+    record,
+  );
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async () => {
       events.push("save");
       if (events.length === 1) {
         await first.wait;
-        return HttpResponse.json(createMockUserMovieData({ user_liked: true }));
+        return HttpResponse.json(liked);
       }
       await third.wait;
-      return HttpResponse.json({ ...record, user_on_watchlist: true });
+      return HttpResponse.json(watchlisted);
     }),
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, async () => {
       events.push("entry");
       await second.wait;
-      return HttpResponse.json({ entry, record });
+      return HttpResponse.json(mockEntryCreate({ entry, record }, liked), {
+        status: 201,
+      });
     }),
   );
   const view = await mount();
@@ -115,10 +128,8 @@ it("queues entry writes with saves in both directions and overlays only confirme
     );
     first.release();
     await waitFor(() => expect(events).toEqual(["save", "entry"]));
-    // A pending viewing must not invent watched/rating/log state in the overlay.
-    expect(view.result.current.state).toEqual(
-      createMockUserMovieData({ user_liked: true }),
-    );
+    // A pending viewing must not invent rating or log state in the overlay.
+    expect(view.result.current.state).toEqual(liked);
     act(() => view.result.current.save({ user_on_watchlist: true }));
     await waitFor(() =>
       expect(view.result.current.state.user_on_watchlist).toBe(true),
@@ -197,7 +208,11 @@ it.each(["create", "edit", "delete"] as const)(
               { detail: "Invalid entry" },
               { status: 422 },
             );
-          return HttpResponse.json({ entry, record });
+          return operation === "create"
+            ? HttpResponse.json(mockEntryCreate({ entry, record }), {
+                status: 201,
+              })
+            : HttpResponse.json({ entry, record });
         },
       ),
     );
@@ -275,11 +290,13 @@ it.each(["mounted", "multiple", "unmounted", "offline"] as const)(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, async () => {
         entered.release();
         await release.wait;
-        return HttpResponse.json(record);
+        return HttpResponse.json(mockMovieSave(record));
       }),
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
         posts++;
-        return HttpResponse.json({ entry, record });
+        return HttpResponse.json(mockEntryCreate({ entry, record }), {
+          status: 201,
+        });
       }),
     );
     const view = await mount(mode !== "unmounted");
@@ -291,7 +308,9 @@ it.each(["mounted", "multiple", "unmounted", "offline"] as const)(
       });
       if (mode === "offline") onlineManager.setOnline(false);
       act(() => {
-        const writes = [() => view.result.current.createEntry(body)];
+        const writes: (() => Promise<EntryWriteResponse>)[] = [
+          () => view.result.current.createEntry(body),
+        ];
         if (mode === "multiple") {
           writes.push(
             () => view.result.current.editEntry(7, body),
@@ -368,7 +387,9 @@ it("aborts an entry already in transport and ignores its obsolete response", asy
         });
         entered.release();
         await release.wait;
-        return HttpResponse.json({ entry, record });
+        return HttpResponse.json(mockEntryCreate({ entry, record }), {
+          status: 201,
+        });
       },
     ),
   );
@@ -406,7 +427,7 @@ it("deletes through shared options without a mounted hook, queues behind saves a
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async () => {
       events.push("save");
       await held.wait;
-      return HttpResponse.json(record);
+      return HttpResponse.json(mockMovieSave(record, record));
     }),
     http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, async () => {
       events.push("delete");
@@ -456,7 +477,6 @@ it("deletes through shared options without a mounted hook, queues behind saves a
     const save = new MutationObserver(client, saveMutationOptions(1)).mutate({
       kind: "save",
       changes: { user_liked: true },
-      shown: record,
       change,
     });
     await waitFor(() => expect(events).toEqual(["save"]));

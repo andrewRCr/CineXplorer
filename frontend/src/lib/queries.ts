@@ -1,3 +1,4 @@
+import { getOrderedListPickerPaginationContextId } from "@/services/paginationContext";
 import type { ReadOptions } from "@/services/httpService";
 import {
     readSession,
@@ -14,12 +15,15 @@ import {
     getActivity,
     getHistory,
     getHistoryChanges,
+    type OrderedMovieList,
     type HistoryGroupKey,
     type ActivityParams,
 } from "@/services/userMovieDataService";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
     fetchMovieDetail,
+    fetchPaginatedMovies,
+    fetchSearchMoviesService,
     getFeaturedMovie,
     getMovieSuggestions,
     getNowPlayingMovies,
@@ -73,6 +77,38 @@ export const libraryQuery = (
             readWithSignal(signal, getUserMovies(params, options)),
     });
 
+export const orderedMovieListQuery = (list: OrderedMovieList) =>
+    libraryQuery(
+        {
+            [list === "next_up" ? "next_up" : "favorite"]: true,
+            sort: "place",
+            page_size: 100,
+        },
+        { shouldReportServerError: () => false },
+    );
+
+export const orderedListPickerSearchQuery = (text: string) =>
+    queryOptions({
+        queryKey: ["movies", "ordered-list-picker", text] as const,
+        queryFn: async ({ signal }) => {
+            const page = await readWithSignal(
+                signal,
+                fetchPaginatedMovies(
+                    fetchSearchMoviesService,
+                    { query: text, page: 1 },
+                    {
+                        headers: {
+                            "X-Pagination-Context":
+                                getOrderedListPickerPaginationContextId(),
+                        },
+                        shouldReportServerError: () => false,
+                    },
+                ),
+            );
+            return (page.results ?? []).slice(0, 10);
+        },
+    });
+
 export const libraryPagesQuery = (params: UserMoviesQueryParams) =>
     infiniteQueryOptions({
         queryKey: [...libraryKey, "pages", params] as const,
@@ -124,7 +160,10 @@ export const featuredFilmQuery = (film?: number) =>
     });
 
 export const homeWatchlistQuery = () =>
-    libraryQuery({ watchlist: true, page: 1, page_size: 20 }, homeReadOptions);
+    libraryQuery(
+        { watchlist: true, sort: "queue", page: 1, page_size: 20 },
+        homeReadOptions,
+    );
 
 export const entriesKey = ["entries"] as const;
 export const movieEntriesQuery = (tmdbId: number) =>

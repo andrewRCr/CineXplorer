@@ -26,6 +26,13 @@ def create_user_movie_data(
     user: AbstractBaseUser, movie: Movie | None = None, **overrides: object
 ) -> UserMovieData:
     """Save a user's record, creating its movie when one is not supplied."""
+    if overrides.get("user_next_up"):
+        overrides.setdefault("user_on_watchlist", True)
+        overrides.setdefault("next_up_rank", 1)
+    if overrides.get("user_favorite"):
+        overrides.setdefault("user_liked", True)
+        overrides.setdefault("user_watched", True)
+        overrides.setdefault("favorite_rank", 1)
     for flag, stamp in [
         ("user_watched", "watched_added_at"),
         ("user_on_watchlist", "watchlist_added_at"),

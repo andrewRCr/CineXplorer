@@ -1,4 +1,4 @@
-"""Unit tests for AuthenticationService token management."""
+"""unit tests for AuthenticationService token management"""
 
 from __future__ import annotations
 

@@ -1344,7 +1344,7 @@ test.describe("place fields on a touch screen", () => {
         "Uses a controlled list on an emulated phone",
     );
 
-    test("uses 16px text in the row's and Arrange's place fields", async ({
+    test("uses 16px text in the add field and the row's and Arrange's place fields", async ({
         page,
     }, info) => {
         const [film] = longOrder;
@@ -1362,10 +1362,19 @@ test.describe("place fields on a touch screen", () => {
             exact: true,
         });
         await expect(placeField(dialog, film)).toHaveCSS("font-size", "16px");
+        await dialog.getByRole("button", { name: "Done", exact: true }).tap();
+        await expect(dialog).toBeHidden();
+
+        // on a phone the open add field takes the place of the row's buttons
+        const name = "Add a film to Next Up";
+        await nextUpRegion(page).getByRole("button", { name }).tap();
+        await expect(
+            nextUpRegion(page).getByRole("combobox", { name }),
+        ).toHaveCSS("font-size", "16px");
     });
 });
 
-test("keeps the place fields' smaller text where the pointer can hover", async ({
+test("keeps the add field's and the place fields' smaller text where the pointer can hover", async ({
     page,
 }, info) => {
     test.skip(target.name === "staging", "Uses a controlled list");
@@ -1373,6 +1382,12 @@ test("keeps the place fields' smaller text where the pointer can hover", async (
     await mockNextUp(page, 3);
     await signIn(page, info, target.username, target.password);
     await page.goto("/watchlist");
+    const name = "Add a film to Next Up";
+    await nextUpRegion(page).getByRole("button", { name }).click();
+    await expect(nextUpRegion(page).getByRole("combobox", { name })).toHaveCSS(
+        "font-size",
+        "14px",
+    );
     const row = nextUpRegion(page).getByRole("list");
     await expect(placeField(row, film)).toHaveCSS("font-size", "14px");
     const dialog = await openArrange(page);

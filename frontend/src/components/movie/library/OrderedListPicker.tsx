@@ -418,8 +418,6 @@ function PickerField({
               size="sm"
               borderColor="border-strong-01"
               focusRingColor="ring"
-              // A phone's browser zooms the page into a text field under 16px when it takes focus.
-              css={{ "@media (hover: none)": { fontSize: "md" } }}
               onChange={(event) => setText(event.currentTarget.value)}
               onBlur={() => {
                 if (!text) onClose?.("blur");

@@ -51,7 +51,7 @@ it.each([
     await waitForSearch(view);
     expect(view.result.current.items).toEqual(alienItems);
 
-    // The answer arrived between these two clock readings.
+    // the answer arrived between these two clock readings
     const revisitAt = fresh
       ? requestedAt + freshFor - 1
       : answeredBy + freshFor + 1;

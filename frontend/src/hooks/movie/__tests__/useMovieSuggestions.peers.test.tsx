@@ -317,7 +317,7 @@ it.each([
       await waitForSearch(visitor);
       expect(visitor.result.current.isLimited).toBe(true);
       expect(visitor.result.current.items).toEqual([]);
-      // Staying on the failed text puts its last use well after the failure.
+      // staying on the failed text puts its last use well after the failure
       await advance(60 * 1000);
       visitor.type("");
       await advance(300);

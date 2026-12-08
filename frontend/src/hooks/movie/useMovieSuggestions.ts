@@ -5,7 +5,7 @@ import { movieSuggestionsQuery } from "@/lib/queries";
 import type { MoviePickerItem } from "@/types/movie";
 
 export function normalizeMovieSuggestionText(text: string) {
-    // Python's split also treats these four control characters as whitespace.
+    // Python's split also treats these four control characters as whitespace
     return (
         text
             // eslint-disable-next-line no-control-regex
@@ -23,14 +23,14 @@ export function useMovieSuggestions(text: string) {
     const client = useQueryClient();
     const { queryKey } = movieSuggestionsQuery(normalized);
     const cache = client.getQueryCache();
-    // Watch the typed key without adding an observer that could keep a request alive.
+    // watch the typed key without adding an observer that could keep a request alive
     const subscribe = useCallback(
         (notify: () => void) => cache.subscribe(notify),
         [cache],
     );
     const cached = useSyncExternalStore(subscribe, () => {
         const state = client.getQueryState(queryKey);
-        // Creating a cache entry during render leaves the read outcome unchanged.
+        // creating a cache entry during render leaves the read outcome unchanged
         return state?.status === "pending" && state.errorUpdateCount === 0
             ? undefined
             : state;
@@ -41,7 +41,7 @@ export function useMovieSuggestions(text: string) {
         settled: false,
     });
 
-    // Returning to a recent text still starts a new pause.
+    // returning to a recent text still starts a new pause
     if (search.pending !== normalized) {
         setSearch({
             ...search,
@@ -61,7 +61,7 @@ export function useMovieSuggestions(text: string) {
     }, [normalized]);
 
     const eligible = normalized.length >= 2;
-    // Keep the old subscription during the pause. Switching keys cancels its
+    // keep the old subscription during the pause. switching keys cancels its
     // request only if this was its last observer.
     const query = useQuery({
         ...movieSuggestionsQuery(search.active),
@@ -72,7 +72,7 @@ export function useMovieSuggestions(text: string) {
         text: string;
         items: MoviePickerItem[];
     }>();
-    // A failed refetch can still carry an earlier answer for its key.
+    // a failed refetch can still carry an earlier answer for its key
     if (
         query.data &&
         (lastAnswer?.text !== search.active || lastAnswer.items !== query.data)
@@ -80,7 +80,7 @@ export function useMovieSuggestions(text: string) {
         setLastAnswer({ text: search.active, items: query.data });
     }
 
-    // A retry without data changes the status to pending but keeps the error count.
+    // a retry without data changes the status to pending but keeps the error count
     const hasFailed =
         cached && cached.status !== "success" && cached.errorUpdateCount > 0;
 

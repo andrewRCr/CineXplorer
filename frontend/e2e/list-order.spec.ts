@@ -1166,7 +1166,9 @@ async function expectFieldRevealsFilm(
         await expect(search).toHaveValue("");
         await expect(search).toBeFocused();
         await search.press("Escape");
-        await expectFocusRing(button);
+        await expect(button).toBeFocused();
+        // Whether a ring shows for focus moved by code is the browser's call; the app leaves it alone here.
+        await expect(button).not.toHaveAttribute("data-hide-focus-ring");
     }
     await page.keyboard.press("Shift+Tab");
     await expect(button).not.toBeFocused();

@@ -1608,6 +1608,10 @@ iPhone.
         - Checks on the tree: `list-order` in Chromium (19, `2a877b19`) and WebKit (19, `705b93dc`), the picker
           files (64, `a2b0fa35`), type-check (`4aafe7a2`), lint (`42f75d0e`), the whole frontend suite (4,191,
           `30e0786c`)
+        - Corrected here after the build: Firefox draws no ring for focus moved by code after Escape (run
+          `b4a050f7`), a browser's own call, so the desktop check asserts the app leaves the button unmarked; the
+          ring after Tab is still checked everywhere. `list-order` in Firefox (16, 3 touch skips, `73737d93`),
+          Chromium (19, `c8f875dd`) and WebKit (19, `177db17f`)
 
 ## Implementation Notes
 

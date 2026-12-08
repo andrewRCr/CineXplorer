@@ -1,0 +1,149 @@
+import type { Locator, Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { submitLogin } from "./login";
+import { target } from "./target";
+
+const textFields =
+    "input:not([type=checkbox], [type=radio], [type=hidden], [type=range], [type=button], [type=submit], [type=file]), textarea";
+
+// every field a person can type into on the surface, by its label, with its text size
+function shownFields(scope: Locator) {
+    return scope.locator(textFields).evaluateAll((elements) =>
+        elements
+            .map((element) => element as HTMLInputElement | HTMLTextAreaElement)
+            .filter((field) => field.getClientRects().length > 0)
+            .map((field) => ({
+                name:
+                    field.labels?.[0]?.textContent?.trim() ||
+                    field.getAttribute("aria-label") ||
+                    field.placeholder ||
+                    field.type,
+                size: getComputedStyle(field).fontSize,
+            })),
+    );
+}
+
+async function expectFieldText(
+    scope: Locator,
+    size: string,
+    surface: string,
+    least: number,
+) {
+    const fields = await shownFields(scope);
+    expect(
+        fields.length,
+        `Text fields shown on ${surface}`,
+    ).toBeGreaterThanOrEqual(least);
+    expect(fields, `Text size of ${surface}'s fields`).toEqual(
+        fields.map(({ name }) => ({ name, size })),
+    );
+}
+
+async function openSearch(page: Page, phone: boolean) {
+    const banner = page.getByRole("banner");
+    if (phone)
+        await banner
+            .getByRole("button", { name: "Search films", exact: true })
+            .click();
+    await expect(
+        banner.getByRole("combobox", { name: "Search films", exact: true }),
+    ).toBeVisible();
+    return banner;
+}
+
+async function openLog(page: Page, phone: boolean) {
+    const banner = page.getByRole("banner");
+    if (phone) {
+        await banner
+            .getByRole("button", { name: "Open menu", exact: true })
+            .click();
+        await page
+            .getByRole("button", { name: "Log a film", exact: true })
+            .click();
+    } else
+        await banner.getByRole("button", { name: "Log", exact: true }).click();
+    const dialog = page.getByRole("dialog", {
+        name: "Review or log",
+        exact: true,
+    });
+    await expect(
+        dialog.getByRole("combobox", { name: "Film", exact: true }),
+    ).toBeVisible();
+    return dialog;
+}
+
+// a phone's browser zooms into a focused text field whose text is under 16px, and stays zoomed. where the pointer
+// can't hover, every field reads 16px; elsewhere fields keep their smaller text
+for (const phone of [true, false]) {
+    const size = phone ? "16px" : "14px";
+    test.describe(
+        phone ? "on an emulated phone" : "where the pointer can hover",
+        () => {
+            test.use({
+                viewport: phone
+                    ? { width: 390, height: 844 }
+                    : { width: 1280, height: 800 },
+                isMobile: phone,
+                hasTouch: phone,
+            });
+            test.skip(
+                ({ browserName }) => phone && browserName === "firefox",
+                "Firefox can't emulate a phone",
+            );
+
+            test(`sign-in, the filters, search and Log use ${size} text`, async ({
+                page,
+            }, info) => {
+                await page.goto("/login?next=%2Fbrowse");
+                expect(
+                    await page.evaluate(
+                        () => window.matchMedia("(hover: none)").matches,
+                    ),
+                    "The pointer can't hover",
+                ).toBe(phone);
+                const username = page.getByLabel("Username or Email Address", {
+                    exact: true,
+                });
+                await expect(username).toBeVisible();
+                await expectFieldText(page.locator("body"), size, "sign-in", 2);
+
+                await username.fill(target.username);
+                await page
+                    .getByLabel("Password", { exact: true })
+                    .fill(target.password);
+                await submitLogin(page, info, () =>
+                    page
+                        .getByRole("button", { name: "Login", exact: true })
+                        .click(),
+                );
+                await expect(page).toHaveURL(
+                    new URL("/browse", target.baseURL).href,
+                );
+                await expect(
+                    page.getByText(/^\d[\d,]*\+? results$/),
+                ).toBeVisible();
+
+                await page
+                    .getByRole("button", {
+                        name: "Advanced filters",
+                        exact: true,
+                    })
+                    .click();
+                await expect(page.getByRole("spinbutton")).toHaveCount(4);
+                await expectFieldText(page.locator("body"), size, "Explore", 4);
+
+                const banner = await openSearch(page, phone);
+                await expectFieldText(banner, size, "the top bar", 1);
+                if (phone) {
+                    await page.keyboard.press("Escape");
+                    await expect(
+                        banner.getByRole("combobox", { name: "Search films" }),
+                    ).toBeHidden();
+                }
+
+                const dialog = await openLog(page, phone);
+                await expectFieldText(dialog, size, "Log", 2);
+            });
+        },
+    );
+}

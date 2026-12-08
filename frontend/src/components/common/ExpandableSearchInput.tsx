@@ -142,7 +142,6 @@ const ExpandableSearchInput = ({
             outline: "none",
           },
         }}
-        fontSize="14px"
         height="30px"
         flex="1"
         p={isExpanded ? 2 : 0} // no padding when collapsed

@@ -4,12 +4,14 @@
  * central export point for all theme recipes. recipes define reusable
  * multi-variant component styles that reference semantic tokens.
  *
- * - single-part recipes (defineRecipe): button, badge
+ * - single-part recipes (defineRecipe): button, badge, input, textarea
  * - multi-part recipes (defineSlotRecipe): select, alert, checkbox, radio, switch, tooltip, toast,
  *   menu, dialog, drawer
  */
 
 export { buttonRecipe } from "./button";
+export { inputRecipe } from "./input";
+export { textareaRecipe } from "./textarea";
 export { selectRecipe } from "./select";
 export { alertRecipe } from "./alert";
 export { badgeRecipe } from "./badge";

@@ -1589,7 +1589,7 @@ iPhone.
         - § 3's ADR line and rule restored, which 6.15.c's scripted edit had cut with stale offsets; § 7's Liked filter
           described as built on the Library; the file compared whole against its text before 6.15.c
 
-- [ ] **6.17 The "+" shows no focus ring after a touch choice — R40**
+- [x] **6.17 The "+" shows no focus ring after a touch choice — R40**
 
     **Goal:** at the Owner's check by hand after the fixes (12-07), a choice made after typing a search left the "+"
     on the iPhone with its focus ring; approved 7:30 pm CT ("yes, approved"), R40 amended. Recorded in the review log
@@ -1599,7 +1599,15 @@ iPhone.
         - At phone size where the pointer can't hover, in WebKit and Chromium: type a search, choose a film, and the
           "+" has focus with no focus ring; a choice without typing, the same
         - On desktop, Escape with no text returns focus to the "+" with its ring; Tab to it shows the ring
-    - [ ] **6.17.b Make the change, then run the tests - should now PASS**
+        - Built by headless Codex (17 min, `build-6.17.brief.md`). Failed first: after typing and tapping a film the
+          focused "+" drew a solid outline, in Chromium (`0cacb172`) and WebKit (`a30a8998`). The untyped touch case
+          and the desktop Escape and Tab cases passed before, as preservation cases
+    - [x] **6.17.b Make the change, then run the tests - should now PASS**
+        - As built: a touch choice's return of focus marks the "+", whose style drops its outline while the mark
+          holds; a key press or blur clears it. Escape's return and the empty page's other hand-offs leave the ring
+        - Checks on the tree: `list-order` in Chromium (19, `2a877b19`) and WebKit (19, `705b93dc`), the picker
+          files (64, `a2b0fa35`), type-check (`4aafe7a2`), lint (`42f75d0e`), the whole frontend suite (4,191,
+          `30e0786c`)
 
 ## Implementation Notes
 

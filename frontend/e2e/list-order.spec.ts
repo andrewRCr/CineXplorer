@@ -1077,6 +1077,18 @@ test.describe("Next Up card actions", () => {
     }
 });
 
+async function expectFocusRing(button: Locator) {
+    await expect(button).toBeFocused();
+    await expect(button).toHaveCSS("outline-style", "solid");
+    await expect(button).toHaveCSS("outline-width", "2px");
+}
+
+async function expectNoFocusRing(button: Locator) {
+    await expect(button).toBeFocused();
+    await expect(button).toHaveCSS("outline-style", "none");
+    await expect(button).toHaveCSS("box-shadow", "none");
+}
+
 async function expectFieldRevealsFilm(
     page: Page,
     info: TestInfo,
@@ -1145,7 +1157,7 @@ async function expectFieldRevealsFilm(
     expect(save.request().postDataJSON()).toMatchObject({ user_next_up: true });
     await expect(choices).toBeHidden();
     if (touch) {
-        await expect(button).toBeFocused();
+        await expectNoFocusRing(button);
         await expect(search).toBeHidden();
         await expect(
             page.getByRole("tooltip", { name: "Add a film to Next Up" }),
@@ -1154,8 +1166,12 @@ async function expectFieldRevealsFilm(
         await expect(search).toHaveValue("");
         await expect(search).toBeFocused();
         await search.press("Escape");
-        await expect(button).toBeFocused();
+        await expectFocusRing(button);
     }
+    await page.keyboard.press("Shift+Tab");
+    await expect(button).not.toBeFocused();
+    await page.keyboard.press("Tab");
+    await expectFocusRing(button);
     await expect(
         page.getByRole("status", { name: "Added to Next Up" }),
     ).toBeVisible();
@@ -1272,6 +1288,44 @@ test.describe("film search on a touch screen", () => {
         page,
     }, info) => {
         await expectFieldRevealsFilm(page, info, true);
+    });
+
+    test("focuses the add button without a ring after typing and tapping a film, then restores the ring on a key press", async ({
+        page,
+    }, info) => {
+        const film = longOrder[13];
+        await mockNextUpMembership(page, 13, film, true);
+        await page.route("**/api/movies/search?*", (route) => {
+            const query = new URL(route.request().url()).searchParams.get(
+                "query",
+            );
+            return route.fulfill({
+                json: createMockMoviePage(
+                    query === film.title
+                        ? [
+                              createMockMovieListItem({
+                                  tmdb_id: film.id,
+                                  title: film.title,
+                              }),
+                          ]
+                        : [],
+                ),
+            });
+        });
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const name = "Add a film to Next Up";
+        const button = nextUpRegion(page).getByRole("button", { name });
+        await button.tap();
+        const search = nextUpRegion(page).getByRole("combobox", { name });
+        await search.pressSequentially(film.title);
+        const choice = page.getByRole("listbox", { name }).getByRole("option", {
+            name: new RegExp(film.title),
+        });
+        await saveFromPage(page, film, () => choice.tap());
+        await expectNoFocusRing(button);
+        await page.keyboard.press("ArrowDown");
+        await expectFocusRing(button);
     });
 });
 

@@ -56,6 +56,7 @@ const noSelection: string[] = [];
 const pointerCannotHover = () => window.matchMedia("(hover: none)").matches;
 
 type PickerDraft = { text: string; open: boolean };
+type PickerCloseReason = "blur" | "escape" | "choice";
 export type PickerHandoff = PickerDraft & { chosenFilms: ReadonlySet<number> };
 
 export type OrderedListPickerHandle = {
@@ -94,14 +95,14 @@ export function OrderedListPicker({
   const field = useRef<HTMLInputElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const reveal = useRef<Animation | null>(null);
-  const quietFocus = useRef(false);
+  const quietFocus = useRef<{ hideFocusRing: boolean } | null>(null);
   const focusOnMount = useRef(false);
-  const getFocusTarget = useCallback(() => {
+  const getFocusTarget = useCallback((hideFocusRing = false) => {
     if (field.current) return field.current;
     if (button.current) {
-      quietFocus.current = true;
+      quietFocus.current = { hideFocusRing };
       queueMicrotask(() => {
-        quietFocus.current = false;
+        quietFocus.current = null;
       });
     }
     return button.current;
@@ -122,8 +123,9 @@ export function OrderedListPicker({
         chosenFilms: chosenFilms.current,
       }),
       openAndFocus: ({ text, open }, chosenFilmArrived) => {
-        if (field.current || (chosenFilmArrived && pointerCannotHover())) {
-          getFocusTarget()?.focus({ preventScroll: true });
+        const touchChoice = chosenFilmArrived && pointerCannotHover();
+        if (field.current || touchChoice) {
+          getFocusTarget(touchChoice)?.focus({ preventScroll: true });
         } else {
           focusOnMount.current = true;
           setInitialDraft({ text, open });
@@ -165,13 +167,13 @@ export function OrderedListPicker({
     };
   }
 
-  function closeField(restoreFocus: boolean) {
+  function closeField(reason: PickerCloseReason) {
     reveal.current?.cancel();
     reveal.current = null;
     setInitialDraft(undefined);
-    if (restoreFocus) {
+    if (reason !== "blur") {
       flushSync(() => setDisplay("button"));
-      getFocusTarget()?.focus({ preventScroll: true });
+      getFocusTarget(reason === "choice")?.focus({ preventScroll: true });
     } else setDisplay("button");
   }
 
@@ -222,9 +224,20 @@ export function OrderedListPicker({
               variant="outline"
               size="sm"
               type="button"
+              css={{ "&[data-hide-focus-ring]": { outlineStyle: "none" } }}
               onFocus={(event) => {
+                if (!quietFocus.current) return;
                 // The tooltip respects defaultPrevented for returned focus.
-                if (quietFocus.current) event.preventDefault();
+                event.preventDefault();
+                // The button can inherit focus visibility from the typed search.
+                if (quietFocus.current.hideFocusRing)
+                  event.currentTarget.dataset.hideFocusRing = "";
+              }}
+              onBlur={(event) => {
+                delete event.currentTarget.dataset.hideFocusRing;
+              }}
+              onKeyDown={(event) => {
+                delete event.currentTarget.dataset.hideFocusRing;
               }}
               onClick={(event) => openFromButton(event.currentTarget)}
             >
@@ -253,7 +266,7 @@ function PickerField({
   initialDraft?: PickerDraft;
   showChoices?: boolean;
   revealing?: boolean;
-  onClose?: (restoreFocus: boolean) => void;
+  onClose?: (reason: PickerCloseReason) => void;
 }) {
   const [text, setText] = useState(initialDraft?.text ?? "");
   const [open, setOpen] = useState(initialDraft?.open ?? showChoices);
@@ -383,7 +396,7 @@ function PickerField({
           id,
         );
         if (onClose && pointerCannotHover()) {
-          onClose(true);
+          onClose("choice");
           return;
         }
         setText("");
@@ -409,7 +422,7 @@ function PickerField({
               css={{ "@media (hover: none)": { fontSize: "md" } }}
               onChange={(event) => setText(event.currentTarget.value)}
               onBlur={() => {
-                if (!text) onClose?.(false);
+                if (!text) onClose?.("blur");
                 else if (revealing) setOpen(false);
               }}
               onKeyDown={(event) => {
@@ -423,7 +436,7 @@ function PickerField({
                   setText("");
                 } else if (onClose) {
                   event.preventDefault();
-                  onClose(true);
+                  onClose("escape");
                 }
               }}
             />

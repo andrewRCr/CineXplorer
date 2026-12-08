@@ -1589,6 +1589,18 @@ iPhone.
         - § 3's ADR line and rule restored, which 6.15.c's scripted edit had cut with stale offsets; § 7's Liked filter
           described as built on the Library; the file compared whole against its text before 6.15.c
 
+- [ ] **6.17 The "+" shows no focus ring after a touch choice — R40**
+
+    **Goal:** at the Owner's check by hand after the fixes (12-07), a choice made after typing a search left the "+"
+    on the iPhone with its focus ring; approved 7:30 pm CT ("yes, approved"), R40 amended. Recorded in the review log
+    as H2.
+
+    - [ ] **6.17.a Write the tests - should FAIL**
+        - At phone size where the pointer can't hover, in WebKit and Chromium: type a search, choose a film, and the
+          "+" has focus with no focus ring; a choice without typing, the same
+        - On desktop, Escape with no text returns focus to the "+" with its ring; Tab to it shows the ring
+    - [ ] **6.17.b Make the change, then run the tests - should now PASS**
+
 ## Implementation Notes
 
 - **Search suggestions** runs beside this work in its own worktree. Two tasks choose an arm by what `main` holds when

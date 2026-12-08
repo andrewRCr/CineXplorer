@@ -372,14 +372,14 @@ phone's browser zooms the page into a smaller field. It reads nothing until it i
   which takes focus without showing its tooltip. Leaving the field closes the list.
 
 **R40. After an add** the field clears and stays open, its list closes and focus stays in the field, so the next film
-can be typed at once. Where the pointer can't hover, a choice instead closes the field to its button, which takes
-focus without its tooltip, so a phone's keyboard goes away and the toast and the row's scroll show; the next film is a
-tap away. The add's toast says so, with its Undo (R19). Once the add is saved and the list has been read with the
-film, the row scrolls to it, as Enter does (R31), and its number is changed on its card there; after several adds, to
-the last one added, and not at all once the film has left the list. A failed add shows the save's error, as any save's
-does, and scrolls nothing. The field belongs to the page: when a first film replaces the empty page's message (R44),
-focus in the message's field moves to the list header's field, open, with what was typed in it and its list if that
-was open. Where the pointer can't hover, a first film chosen in the message's own field moves focus to the header's
+can be typed at once. Where the pointer can't hover, a choice instead closes the field to its button, which takes focus
+without its tooltip or focus ring, so a phone's keyboard goes away and the toast and the row's scroll show; the next
+film is a tap away. The add's toast says so, with its Undo (R19). Once the add is saved and the list has been read with
+the film, the row scrolls to it, as Enter does (R31), and its number is changed on its card there; after several adds,
+to the last one added, and not at all once the film has left the list. A failed add shows the save's error, as any
+save's does, and scrolls nothing. The field belongs to the page: when a first film replaces the empty page's message
+(R44), focus in the message's field moves to the list header's field, open, with what was typed in it and its list if
+that was open. Where the pointer can't hover, a first film chosen in the message's own field moves focus to the header's
 button instead, as any choice does there; a first film that arrives otherwise, as from another tab, still moves it to
 the header's field, open.
 
@@ -853,3 +853,7 @@ None.
   films leaving the same lists at once each counting the other, the cost of a leave locking only its own row (Owner,
   "approved", with the review's dispositions). Criterion 12 unchanged: its tests still show both hand-offs. _ADR:_
   ADR-054's consequences gain the limit.
+- **2026-12-07, the "+" after a typed search (R40):** at the Owner's check by hand, a choice made after typing left
+  the "+" on the iPhone with its focus ring, which Safari shows for focus moved by code after keyboard input; on a
+  touch screen the return now shows no ring, as it shows no tooltip (Owner, "yes, approved"). Escape's return on
+  desktop keeps its ring, a keyboard user's. Criterion 12 unchanged.

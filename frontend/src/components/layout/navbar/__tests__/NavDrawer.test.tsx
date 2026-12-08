@@ -121,7 +121,7 @@ it("draws the panel, header, backdrop and keyboard link in theme roles", async (
     "border-right-color",
     "var(--chakra-colors-border-strong-01)",
   );
-  // The title's enclosing header and the dialog's portalled backdrop own these styles.
+  // the title's enclosing header and the dialog's portalled backdrop own these styles
   const title = within(dialog).getByRole("heading", { name: "Menu" });
   // eslint-disable-next-line testing-library/no-node-access
   const header = title.parentElement;
@@ -147,7 +147,7 @@ it("draws the panel, header, backdrop and keyboard link in theme roles", async (
   const films = within(dialog).getByRole("link", { name: "Explore" });
   expectResolvedColor(films, "color", "var(--chakra-colors-foreground)");
   await waitFor(() => expect(dialog).toHaveFocus());
-  // jsdom has no layout. Supply rectangles for these rendered controls so the real focus trap sees them.
+  // jsdom has no layout. supply rectangles for these rendered controls so the real focus trap sees them.
   const rect = new DOMRect(0, 0, 80, 32);
   const rects: DOMRectList = {
     0: rect,

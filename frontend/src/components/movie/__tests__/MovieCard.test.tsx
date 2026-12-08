@@ -173,7 +173,7 @@ describe("MovieCard Component", () => {
       );
 
       const link = screen.getByText(testMovie.title, { selector: "a" });
-      // Page params should NOT be included (infinite scroll migration)
+      // page params should NOT be included (infinite scroll migration)
       expect(link?.getAttribute("href")).not.toContain("page=");
       expect(link?.getAttribute("href")).toContain("from=top-rated");
       expect(link?.getAttribute("href")).toContain("query=action");
@@ -197,7 +197,7 @@ describe("MovieCard Component", () => {
 
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
-      // The MovieUserScore component should show the rating (0-10 scale)
+      // the MovieUserScore component should show the rating (0-10 scale)
       const badge = screen.getByText("8.5");
       const explanation = within(badge).getByText("TMDB Rating:");
       expect(isInaccessible(explanation)).toBe(false);
@@ -360,13 +360,13 @@ describe("MovieCard Component", () => {
       render(<MovieCard {...defaultProps} movie={createMockMovieListItem()} />);
 
       const titleElement = screen.getByText("Test Movie");
-      // Test that title is rendered and accessible
+      // test that title is rendered and accessible
       expect(titleElement).toBeInTheDocument();
       // CSS overflow behavior is implementation detail - would test via visual regression
     });
 
-    // Note: Title truncation detection and tooltip behavior is complex to test
-    // because it depends on actual DOM measurements. In a real app, you might
+    // note: title truncation detection and tooltip behavior is complex to test
+    // because it depends on actual DOM measurements. in a real app, you might
     // use integration tests or visual testing tools for this behavior.
   });
 
@@ -387,23 +387,23 @@ describe("MovieCard Component", () => {
         poster_path: "/test.jpg",
       });
 
-      // Render multiple times with same props to test memoization
+      // render multiple times with same props to test memoization
       const { rerender } = render(
         <MovieCard {...defaultProps} movie={testMovie} />,
       );
 
-      // Test that date is rendered (exact format may vary)
+      // test that date is rendered (exact format may vary)
       const dateElement = screen.getByText(/2023/);
       expect(dateElement).toBeInTheDocument();
       expect(dateElement).toHaveTextContent(/^2023$/);
 
-      // Re-render with same props - should work without errors
+      // re-render with same props - should work without errors
       rerender(<MovieCard {...defaultProps} movie={testMovie} />);
       expect(screen.getByText(/2023/)).toBeInTheDocument();
     });
 
     it("updates when movie data changes", () => {
-      // Test memoized component updates correctly
+      // test memoized component updates correctly
       const movie1 = createMockMovieListItem({
         tmdb_id: 100,
         title: "First Movie",
@@ -456,7 +456,7 @@ describe("MovieCard Component", () => {
       const links = screen.getAllByRole("link");
       expect(links.length).toBeGreaterThan(0);
 
-      // Links should be focusable
+      // links should be focusable
       links.forEach((link) => {
         expect(link.tabIndex).toBe(0);
       });
@@ -496,7 +496,7 @@ describe("MovieCard Component", () => {
     it("includes all filter params in detail page link", () => {
       const testMovie = createMockMovieListItem({ tmdb_id: 550 });
 
-      // Render with full filter params in URL
+      // render with full filter params in URL
       render(
         <MovieCard
           {...defaultProps}
@@ -506,26 +506,26 @@ describe("MovieCard Component", () => {
         />,
       );
 
-      // Find link to detail page
+      // find link to detail page
       const link = screen.getByText(testMovie.title, { selector: "a" });
       expect(link).toBeInTheDocument();
 
       const href = link?.getAttribute("href") || "";
 
-      // Page params should NOT be included (infinite scroll migration)
+      // page params should NOT be included (infinite scroll migration)
       expect(href).not.toContain("page=");
       expect(href).toContain("from=popular");
       expect(href).toContain("query=test%20query");
     });
 
     it("preserves filter params from URL search params but strips page", () => {
-      // This test simulates the component reading from useSearchParams()
+      // this test simulates the component reading from useSearchParams()
       // MovieCard should read filter params from URL and preserve them
-      // But NOT page params (infinite scroll migration)
+      // but NOT page params (infinite scroll migration)
 
       const testMovie = createMockMovieListItem({ tmdb_id: 123 });
 
-      // Render with full routing context and filter params in URL
+      // render with full routing context and filter params in URL
       renderWithRoute(
         "/popular",
         <MovieCard {...defaultProps} movie={testMovie} />,
@@ -538,12 +538,12 @@ describe("MovieCard Component", () => {
       const link = screen.getByText(testMovie.title, { selector: "a" });
       const href = link?.getAttribute("href") || "";
 
-      // Page params should NOT be preserved (infinite scroll)
+      // page params should NOT be preserved (infinite scroll)
       expect(href).not.toContain("page=");
-      // Filter params should be preserved
+      // filter params should be preserved
       expect(href).toContain("minYear=1980");
       expect(href).toContain("maxYear=1990");
-      // Genres is URL-encoded (comma becomes %2C)
+      // genres is URL-encoded (comma becomes %2C)
       expect(href).toContain("genres=28%2C12");
       expect(href).toContain("minRating=7.0");
       expect(href).toContain("maxRating=10.0");
@@ -553,19 +553,19 @@ describe("MovieCard Component", () => {
     it("preserves unknown params for forward compatibility", () => {
       const testMovie = createMockMovieListItem({ tmdb_id: 456 });
 
-      // Future-proof: if new params are added, they should be preserved
-      // This ensures URL params we don't explicitly handle are not lost
+      // future-proof: if new params are added, they should be preserved
+      // this ensures URL params we don't explicitly handle are not lost
 
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
       const link = screen.getByText(testMovie.title, { selector: "a" });
       const href = link?.getAttribute("href") || "";
 
-      // After implementation with useSearchParams(), unknown params
+      // after implementation with useSearchParams(), unknown params
       // like 'futureFeature=value' should be preserved
-      // Will FAIL until implementation captures all URL params
+      // will FAIL until implementation captures all URL params
 
-      // Test expectation: if URL had ?futureFeature=test,
+      // test expectation: if URL had ?futureFeature=test,
       // link should include it even though we don't know about it
       expect(href).toBeDefined();
     });
@@ -573,7 +573,7 @@ describe("MovieCard Component", () => {
     it("handles empty filter params correctly", () => {
       const testMovie = createMockMovieListItem({ tmdb_id: 789 });
 
-      // When no filters are applied, URL should only have basic params
+      // when no filters are applied, URL should only have basic params
       render(
         <MovieCard
           {...defaultProps}
@@ -586,11 +586,11 @@ describe("MovieCard Component", () => {
       const link = screen.getByText(testMovie.title, { selector: "a" });
       const href = link?.getAttribute("href") || "";
 
-      // Should include from, but NOT page (infinite scroll) or empty query
+      // should include from, but NOT page (infinite scroll) or empty query
       expect(href).not.toContain("page=");
       expect(href).toContain("from=popular");
 
-      // Should not include empty/undefined filter params
+      // should not include empty/undefined filter params
       expect(href).not.toContain("minYear=");
       expect(href).not.toContain("maxYear=");
       expect(href).not.toContain("query=");
@@ -599,14 +599,14 @@ describe("MovieCard Component", () => {
     it("handles genres array parameter correctly", () => {
       const testMovie = createMockMovieListItem({ tmdb_id: 111 });
 
-      // Genres are passed as comma-separated string in URL
+      // genres are passed as comma-separated string in URL
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
       const link = screen.getByText(testMovie.title, { selector: "a" });
       const href = link?.getAttribute("href") || "";
 
-      // After implementation, should handle genres=28,12,35 format
-      // Will FAIL until implementation reads from useSearchParams()
+      // after implementation, should handle genres=28,12,35 format
+      // will FAIL until implementation reads from useSearchParams()
       expect(href).toBeDefined();
     });
 
@@ -624,7 +624,7 @@ describe("MovieCard Component", () => {
       const link = screen.getByText(testMovie.title, { selector: "a" });
       const href = link?.getAttribute("href") || "";
 
-      // Should properly encode special characters
+      // should properly encode special characters
       expect(href).toContain("query=action%20%26%20adventure");
     });
   });

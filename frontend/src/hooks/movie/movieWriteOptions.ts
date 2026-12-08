@@ -34,7 +34,7 @@ export const movieWritesKey = ["movie-save"] as const;
 export const movieWriteKey = (tmdbId: number | undefined) =>
     [...movieWritesKey, tmdbId] as const;
 
-/** Every write of a film shares its queue and keeps its confirmed record. */
+/** every write of a film shares its queue and keeps its confirmed record */
 export const movieWriteOptions = (tmdbId: number) => ({
     mutationKey: movieWriteKey(tmdbId),
     scope: { id: `movie-save:${tmdbId}` },

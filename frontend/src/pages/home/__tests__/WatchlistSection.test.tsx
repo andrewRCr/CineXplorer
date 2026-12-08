@@ -280,7 +280,7 @@ it.each([
         await save.wait;
         if (refused) {
           films = [
-            // Another tab removed the moved film and reordered the remaining ones.
+            // another tab removed the moved film and reordered the remaining ones
             ranked,
             first,
             movie(2, { saved: false }),

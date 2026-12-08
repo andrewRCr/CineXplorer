@@ -215,7 +215,7 @@ it("offers Retry for the pool alone while Next Up shows its film", async () => {
   ).toBeVisible();
   const nextUp = await screen.findByRole("region", { name: "Next Up" });
   expect(within(nextUp).getByRole("article", { name: "Film 2" })).toBeVisible();
-  // The toast mounts hidden and shows a frame later.
+  // the toast mounts hidden and shows a frame later
   await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));

@@ -61,7 +61,7 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
       </Select.Trigger>
       <Select.Positioner>
         <Select.Content minW="52">
-          {/* Keep the trigger's listbox target and preserve the closing animation. */}
+          {/* keep the trigger's listbox target and preserve the closing animation */}
           {hasOpened &&
             collection.items.map((item) => (
               <Select.Item key={item.value} item={item}>

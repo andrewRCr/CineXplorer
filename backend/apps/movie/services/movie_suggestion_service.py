@@ -1,4 +1,4 @@
-"""Title suggestions from a single TMDB search page."""
+"""title suggestions from a single TMDB search page"""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class _SuggestionRow(BaseModel):
 
 
 class MovieSuggestionService(BaseTMDBService):
-    """Use search's quality filters to suggest films for a partial title."""
+    """use search's quality filters to suggest films for a partial title"""
 
     def __init__(
         self,
@@ -61,7 +61,7 @@ class MovieSuggestionService(BaseTMDBService):
         self._start_lookup_thread = start_lookup_thread
 
     def suggest_movies(self, query: str) -> list[MovieSuggestionSchema]:
-        """Return up to eight distinct films in TMDB's search order."""
+        """return up to eight distinct films in TMDB's search order"""
         normalized_query = " ".join(query.split()).lower()
         if len(normalized_query) < 2:
             return []
@@ -80,7 +80,7 @@ class MovieSuggestionService(BaseTMDBService):
         try:
             cache.set(cache_key, data, SUGGESTION_CACHE_TTL)
         except Exception as exc:  # noqa: BLE001
-            # Cache writes are best effort, and exception text can include request data.
+            # cache writes are best effort, and exception text can include request data
             error_type = type(exc).__name__
             self.logger.error(  # noqa: TRY400
                 "Movie suggestions cache write failed | error_type=%s",
@@ -90,11 +90,11 @@ class MovieSuggestionService(BaseTMDBService):
         return self._attach_directors(suggestions)
 
     def _read_cache(self, key: str) -> list[_SuggestionRow] | None:
-        """Read validated plain data, treating stale entries as cache misses."""
+        """read validated plain data, treating stale entries as cache misses"""
         try:
             cached: object = cache.get(key)
         except Exception as exc:  # noqa: BLE001
-            # A cache read failure is a miss, and exception text can include request data.
+            # a cache read failure is a miss, and exception text can include request data
             error_type = type(exc).__name__
             self.logger.error(  # noqa: TRY400
                 "Movie suggestions cache read failed | error_type=%s",
@@ -114,7 +114,7 @@ class MovieSuggestionService(BaseTMDBService):
             return None
 
     def _search_suggestions(self, normalized_query: str) -> list[_SuggestionRow]:
-        """Fetch and filter the first TMDB search page."""
+        """fetch and filter the first TMDB search page"""
         response = self._tmdb_client.search_movies(
             query=normalized_query, page=1, include_adult=False, language="en-US"
         )
@@ -125,7 +125,7 @@ class MovieSuggestionService(BaseTMDBService):
 
         suggestions: list[_SuggestionRow] = []
         for movie in unique[:MAX_SUGGESTIONS]:
-            # The shared completeness and year filters require both fields.
+            # the shared completeness and year filters require both fields
             if movie.poster_path is None or movie.release_date is None:
                 continue
             suggestions.append(
@@ -199,7 +199,7 @@ class MovieSuggestionService(BaseTMDBService):
                     self._start_lookup_thread(thread)
                 except RuntimeError:
                     # a thread may fail to start when the process reaches its thread limit. nothing
-                    # is left to run, so the slot goes back and the next request tries again
+                    # is left to run, so the slot goes back and the next request tries again.
                     self._director_lookup_slots.release()
                     break
                 lookups[lookup] = movie_id

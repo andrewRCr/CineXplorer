@@ -229,7 +229,7 @@ function expectOrder(dialog: HTMLElement, list: List, ids: number[]) {
 }
 
 function grip(row: HTMLElement) {
-  // eslint-disable-next-line testing-library/no-node-access -- The pointer-only grip is hidden from assistive technology.
+  // eslint-disable-next-line testing-library/no-node-access -- the pointer-only grip is hidden from assistive technology
   const handle = row.querySelector("[data-drag-handle]");
   if (!handle) throw new Error("Missing drag handle");
   return handle;
@@ -294,7 +294,7 @@ it.each(lists)(
     expect(dialog).toBeVisible();
     expect(first).toHaveValue("1");
     expect(first).toHaveFocus();
-    // A later save for the same film must complete before checking the writes.
+    // a later save for the same film must complete before checking the writes
     await changePlace(user, dialog, 1, list, 3);
     await waitFor(() => expect(api.orderedReads()).toBe(2));
     await waitFor(() => expectOrder(dialog, list, [2, 3, 1]));
@@ -382,7 +382,7 @@ it.each([
       item.getBoundingClientRect = () =>
         new DOMRect(
           10 +
-            // eslint-disable-next-line testing-library/no-node-access -- Stub the card's position in the scroll layout.
+            // eslint-disable-next-line testing-library/no-node-access -- stub the card's position in the scroll layout
             Array.from(list.children).indexOf(item) * stride -
             list.scrollLeft,
           10,
@@ -436,7 +436,7 @@ it("shows a move by Enter before scrolling Arrange to its number", async () => {
     const row = firstRow.getBoundingClientRect();
     return new DOMRect(row.left, row.top + 20, 44, 32);
   };
-  // Sample the frame of the move after callbacks already queued by the commit.
+  // sample the frame of the move after callbacks already queued by the commit
   const scrollAtMove: number[] = [];
   const observer = new MutationObserver(() => {
     observer.disconnect();
@@ -505,7 +505,7 @@ it("brings the whole number into view on a long Enter move when the list's heigh
   const [firstRow] = within(list).getAllByRole("listitem");
   if (!firstRow) throw new Error("Missing first film");
   const first = within(firstRow).getByRole("textbox", place(1, nextUp));
-  // The browser rounds the layout height; the drawn list keeps its fraction.
+  // the browser rounds the layout height; the drawn list keeps its fraction
   vi.spyOn(list, "offsetHeight", "get").mockReturnValue(Math.round(height));
   list.getBoundingClientRect = () => new DOMRect(10, 10, 80, height);
   const rowRect = firstRow.getBoundingClientRect.bind(firstRow);
@@ -541,7 +541,7 @@ it("leaves Arrange's list where it is when focus moves on before Enter's scroll"
     const row = firstRow.getBoundingClientRect();
     return new DOMRect(row.left, row.top + 20, 44, 32);
   };
-  // In the frame that first shows the move, focus moves to the film now first.
+  // in the frame that first shows the move, focus moves to the film now first
   const observer = new MutationObserver(() => {
     observer.disconnect();
     requestAnimationFrame(() => second.focus());
@@ -707,7 +707,7 @@ it("keeps a removal behind that film's move and defers the ordered read during t
       within(dialog).getByRole("button", { name: nextUp.remove(2) }),
     );
 
-    // This save can finish while Film 1's move is held and invalidates both reads.
+    // this save can finish while Film 1's move is held and invalidates both reads
     const pool = screen.getByRole("grid", { name: "Films", hidden: true });
     await within(pool).findByRole("article", { name: "Film 2", hidden: true });
     expect(api.saves.map(({ id }) => id)).toEqual([2]);

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { libraryColumnCount } from "@/components/movie/library/libraryGrid";
 import { orderedMovieRowLayout } from "@/components/movie/library/orderedMovieRowLayout";
 
-// The page container takes 8px per side on phones, 24px at md and 32px at lg.
+// the page container takes 8px per side on phones, 24px at md and 32px at lg
 it.each([
     [320, 304, 1],
     [332, 316, 2],

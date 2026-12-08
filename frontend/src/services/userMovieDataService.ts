@@ -1,4 +1,4 @@
-/** Partially save the signed-in user's movie state by TMDB ID. */
+/** partially save the signed-in user's movie state by TMDB ID */
 import create, { type ReadOptions } from "./httpService";
 import apiClient from "./apiClient";
 import type { AxiosRequestConfig } from "axios";
@@ -8,14 +8,14 @@ export type UserMovieDataSchema = components["schemas"]["UserMovieDataSchema"];
 export type UserMovieState = components["schemas"]["UserMovieStateSchema"];
 export type UserMovieDataSaveResponse =
     components["schemas"]["UserMovieDataSaveResponseSchema"];
-// The generator treats fields with defaults as required; PATCH accepts their omission.
+// the generator treats fields with defaults as required; PATCH accepts their omission
 export type UserMovieDataPatchSchema = Partial<
     components["schemas"]["UserMovieDataPatchSchema"]
 >;
 
 const userMovieDataService = create("/user-movie-data");
 
-/** An omitted field stays unchanged except where data rules change it; null clears it. */
+/** an omitted field stays unchanged except where data rules change it; null clears it */
 export const saveUserMovieData = (
     tmdbId: number,
     data: UserMovieDataPatchSchema,
@@ -29,7 +29,7 @@ export const saveUserMovieData = (
 export type MovieListMove = components["schemas"]["UserMovieListMoveSchema"];
 export type OrderedMovieList = MovieListMove["list"];
 
-/** Set the film's one-based position in the user's ordered list. */
+/** set the film's one-based position in the user's ordered list */
 export const moveUserMovieData = (
     tmdbId: number,
     data: MovieListMove,

@@ -1,4 +1,4 @@
-"""Write limits count atomically in Redis, independently for each authenticated user."""
+"""write limits count atomically in Redis, independently for each authenticated user"""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ MOVE_URL = f"{URL}/place"
 
 @pytest.fixture(autouse=True)
 def isolated_counters() -> Iterator[None]:
-    # Build Pydantic date schemas before freezegun replaces the date class.
+    # build Pydantic date schemas before freezegun replaces the date class
     get_resolver().resolve("/api/csrf/")
     caches = deepcopy(settings.CACHES)
     caches["default"]["KEY_PREFIX"] = f"movie-save-test-{uuid4().hex}"
@@ -53,11 +53,11 @@ def isolated_counters() -> Iterator[None]:
 
 def signed_client(user: User, mode: str) -> Client:
     client = Client()
-    # The installed auth stubs omit the project model's inheritance.
+    # the installed auth stubs omit the project model's inheritance
     auth_user = cast(AbstractBaseUser, user)
     if mode == "bearer":
         authenticate_client(client, user.username, "testpass123")
-        # Keep the signed credential valid while the daily-limit test advances time.
+        # keep the signed credential valid while the daily-limit test advances time
         token = AccessToken.for_user(auth_user)
         token.payload["exp"] = int((timezone.now() + timedelta(days=2)).timestamp())
         client.defaults["HTTP_AUTHORIZATION"] = f"Bearer {token}"
@@ -201,7 +201,7 @@ def test_cache_that_never_answers_still_saves() -> None:
             )
     assert response.status_code == 201
     assert response.json()["user_on_watchlist"] is True
-    # The request ended because the cache client stopped waiting, not because the server hung up.
+    # the request ended because the cache client stopped waiting, not because the server hung up
     assert server.gave_up
     assert all(server.gave_up)
 
@@ -219,7 +219,7 @@ def test_refusals_count_for_both_windows_and_later_end_wins() -> None:
     assert not minute.allow_request(request)
     assert not day.allow_request(request)
     assert day.wait() == 43200
-    # A refusal remains counted when a larger limit is applied to the same window.
+    # a refusal remains counted when a larger limit is applied to the same window
     larger = SaveThrottle(limit=2, window_seconds=60)
     assert not larger.allow_request(request)
 

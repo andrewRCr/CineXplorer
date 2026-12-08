@@ -57,7 +57,7 @@ export const entryMutationOptions = (
         onSuccess: (data, variables, _context, { client }) => {
             if (variables.change !== getChangeCount()) return;
             if (variables.operation === "delete") {
-                // Keep the confirmed removal visible while the invalidated list refreshes.
+                // keep the confirmed removal visible while the invalidated list refreshes
                 client.setQueryData(
                     movieEntriesQuery(tmdbId).queryKey,
                     (current) =>
@@ -90,8 +90,8 @@ export function useMovieEntries(tmdbId: number) {
         ...data,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    // Cache retirement drops paused executions without settling their promises.
-    // Bind the caller before queueing, and detach its observer when ownership ends.
+    // cache retirement drops paused executions without settling their promises.
+    // bind the caller before queueing, and detach its observer when ownership ends.
     function writeEntry(
         variables: Extract<EntryVariables, { operation: "create" }>,
     ): Promise<EntryCreateResponse>;
@@ -115,7 +115,7 @@ export function useMovieEntries(tmdbId: number) {
             }
             observerOwner.current = variables.change;
             signal.addEventListener("abort", retire, { once: true });
-            // Keep both handlers even after retirement so transport rejection is handled.
+            // keep both handlers even after retirement so transport rejection is handled
             void mutation.mutateAsync(variables).then(
                 (data) => {
                     signal.removeEventListener("abort", retire);

@@ -252,7 +252,7 @@ it("keeps the control reached by Tab in view when its ranked film moves", async 
     function (this: HTMLElement) {
       if (this.getAttribute("aria-label") !== "Actions for Film 1")
         return rect.call(this);
-      /* eslint-disable testing-library/no-node-access -- jsdom needs the control's box to follow its item's position. */
+      /* eslint-disable testing-library/no-node-access -- jsdom needs the control's box to follow its item's position */
       const index = Array.from(list.children).findIndex(
         (item) => item === this.closest("li"),
       );
@@ -330,7 +330,7 @@ it("makes no second move when the field loses focus after Enter", async () => {
     await user.click(next);
     expect(next).toHaveFocus();
     response.release();
-    // The list is read after all moves for it have settled.
+    // the list is read after all moves for it have settled
     await waitFor(() => expect(reads.placed).toBe(2));
     expect(field).toHaveValue("3");
     expect(writes).toEqual([moveTo(3)]);
@@ -359,7 +359,7 @@ it.each([
   await user.click(next);
   expect(next).toHaveFocus();
 
-  // A valid move for the same film must pass through its queue before the read.
+  // a valid move for the same film must pass through its queue before the read
   await edit(user, field, "3");
   await user.keyboard("{Enter}");
   await waitFor(() => expect(reads.placed).toBeGreaterThan(1));

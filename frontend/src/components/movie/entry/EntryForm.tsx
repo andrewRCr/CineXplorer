@@ -182,7 +182,7 @@ export function EntryForm({
           ...saved,
         });
     } catch {
-      // Shared mutations own error feedback; retain the draft for retry.
+      // shared mutations own error feedback; retain the draft for retry
     }
   });
   const choose = (film: MoviePickerItem | undefined) => {

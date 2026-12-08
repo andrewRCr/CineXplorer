@@ -1,4 +1,4 @@
-"""Existing user state survives the reversible model reshape."""
+"""existing user state survives the reversible model reshape"""
 
 from datetime import UTC, datetime
 
@@ -244,7 +244,7 @@ def test_ordered_list_migration_preserves_records_and_accepts_legacy_inserts() -
         )
         assert records.objects.values().get(pk=existing.pk) == {**before, **list_state}
 
-        # The historical model writes only columns that a pre-deploy process knows about.
+        # the historical model writes only columns that a pre-deploy process knows about
         legacy = legacy_records.objects.create(
             user=user, movie=movies.objects.create(tmdb_id=2, title="Legacy insert")
         )

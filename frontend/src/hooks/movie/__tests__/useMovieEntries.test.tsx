@@ -128,7 +128,7 @@ it("queues entry writes with saves in both directions and overlays only confirme
     );
     first.release();
     await waitFor(() => expect(events).toEqual(["save", "entry"]));
-    // A pending viewing must not invent rating or log state in the overlay.
+    // a pending viewing must not invent rating or log state in the overlay
     expect(view.result.current.state).toEqual(liked);
     act(() => view.result.current.save({ user_on_watchlist: true }));
     await waitFor(() =>

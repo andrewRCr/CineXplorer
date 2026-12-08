@@ -1,4 +1,4 @@
-"""Persist and read a user's movie state, with TMDB at the external boundary."""
+"""persist and read a user's movie state, with TMDB at the external boundary"""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class UserMovieDataSaveResult:
 
 
 class UserMovieDataService:
-    """Scope every user-data operation to its owner and inject only the TMDB client."""
+    """scope every user-data operation to its owner and inject only the TMDB client"""
 
     def __init__(self, tmdb_client: TMDBApiClient | None = None) -> None:
         self._tmdb_client = tmdb_client if tmdb_client is not None else TMDBApiClient()
@@ -57,7 +57,7 @@ class UserMovieDataService:
     def save(
         self, user: AbstractBaseUser, tmdb_id: int, fields: dict[str, object]
     ) -> UserMovieDataSaveResult:
-        """Apply supplied fields and derived rules under the user's movie lock."""
+        """apply supplied fields and derived rules under the user's movie lock"""
         field = press_field(fields)
         allowed = {
             "user_watched",
@@ -150,20 +150,20 @@ class UserMovieDataService:
     def move(
         self, user: AbstractBaseUser, tmdb_id: int, list_name: OrderedMovieListName, position: int
     ) -> UserMovieData:
-        """Place a film in one of its owner's lists and return its state under the same locks."""
+        """place a film in one of its owner's lists and return its state under the same locks"""
         with transaction.atomic():
             move_list_member(user, tmdb_id, list_name, position)
             return self.get_by_tmdb_id(user, tmdb_id)
 
     def delete(self, user: AbstractBaseUser, tmdb_id: int) -> None:
-        """Delete the requesting user's state while keeping its movie card."""
+        """delete the requesting user's state while keeping its movie card"""
         records = UserMovieData.objects.filter(user=user, movie_id=tmdb_id)
         if not self.delete_records(records):
             raise NotFoundError("User movie data not found for this TMDB ID")
 
     @staticmethod
     def delete_records(records: QuerySet[UserMovieData]) -> int:
-        """Lock an authorized selection of records before collecting dependent entries."""
+        """lock an authorized selection of records before collecting dependent entries"""
         with transaction.atomic():
             record_ids = list(
                 records.order_by("pk").select_for_update(of=("self",)).values_list("pk", flat=True)
@@ -188,7 +188,7 @@ class UserMovieDataService:
     def get_library(
         self, user: AbstractBaseUser, query: LibraryQuerySchema | None = None
     ) -> MovieListResponseSchema:
-        """Read stored cards, sorting added by the first filtered list's join time."""
+        """read stored cards, sorting added by the first filtered list's join time"""
         query = query if query is not None else LibraryQuerySchema()
         records = (
             UserMovieData.objects.get_queryset()

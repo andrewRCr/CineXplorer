@@ -18,7 +18,7 @@ const movieListControls = (item: Element) =>
     Array.from(item.querySelectorAll<HTMLElement>("a[href], input, button"));
 
 export function describeMovieListControl(item: Element, element: HTMLElement) {
-    // React focus events can originate from the card's portaled menu.
+    // React focus events can originate from the card's portaled menu
     const control = item.contains(element)
         ? element
         : item.querySelector<HTMLElement>(menuTrigger);
@@ -61,7 +61,7 @@ export function neighborAfterRemoval(
     );
 }
 
-/** Overlays receive Escape before the field can discard its draft. */
+/** overlays receive Escape before the field can discard its draft */
 export function keepOverlayOpenForPlaceDraft(event: KeyboardEvent) {
     if (
         event.target instanceof HTMLElement &&

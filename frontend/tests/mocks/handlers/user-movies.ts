@@ -44,7 +44,7 @@ const sortValues = {
     rating: (movie: MovieListItem) => movie.user_movie_data?.user_rating,
 };
 
-/** Fixtures supply newest-added order and the relative place of ranked films. */
+/** fixtures supply newest-added order and the relative place of ranked films */
 export function libraryMoviesResponse(
     request: Request,
     movies: MovieListItem[],

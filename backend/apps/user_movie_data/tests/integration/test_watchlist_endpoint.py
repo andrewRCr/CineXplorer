@@ -1,4 +1,4 @@
-"""Library filtering, ordering and pagination read stored cards without TMDB."""
+"""Library filtering, ordering and pagination read stored cards without TMDB"""
 
 from __future__ import annotations
 

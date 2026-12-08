@@ -1,8 +1,8 @@
-# Every published port binds 127.0.0.1, so the development database, Redis and dev servers stay off the network.
+# every published port binds 127.0.0.1, so the development database, Redis and dev servers stay off the network
 services:
   backend:
     mem_limit: 1024m
-    # Empty on Docker. Rootless podman sets keep-id in infrastructure/.env, so the container user keeps the
+    # empty on Docker. rootless podman sets keep-id in infrastructure/.env, so the container user keeps the
     # host user's ID and can read the owner-only dev key and env files.
     userns_mode: ${USERNS_MODE:-}
     build:
@@ -24,7 +24,7 @@ services:
       - DB_HOST=dev-db
       - BACKEND_CERT_PATH=/certs/backend/cert.pem
       - BACKEND_KEY_PATH=/certs/backend/key.pem
-      # Enable debug logging in development for better diagnostics
+      # enable debug logging in development for better diagnostics
       - DJANGO_CONSOLE_LOG_LEVEL=DEBUG
     healthcheck:
       test:
@@ -44,8 +44,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Note: Auto-reload may not work reliably on Windows/Docker due to file watching limitations
-    # Use: docker compose restart backend after code changes
+    # note: auto-reload may not work reliably on Windows/Docker due to file watching limitations
+    # use: docker compose restart backend after code changes
     command: sh -c "python manage.py runserver_plus 0.0.0.0:8000 --cert-file $${BACKEND_CERT_PATH} --key-file $${BACKEND_KEY_PATH}"
 
   frontend:
@@ -81,7 +81,7 @@ services:
     volumes:
       - dev-db-data:/var/lib/postgresql/data
     environment:
-      # These credentials are for local development only. The backend service connects to its
+      # these credentials are for local development only. the backend service connects to its
       # database using credentials from its own .env file, not these.
       - POSTGRES_DB=cinexplorer_dev
       - POSTGRES_USER=cinexplorer_user
@@ -107,7 +107,7 @@ services:
       retries: 5
     # Redis serves two purposes (both use same instance, different databases):
     # 1. Django cache backend (DB 0) - Django Ninja rate limiting and two-minute mark reversal state
-    # 2. Celery broker (DB 1) - Background task processing (future: Backend Modernization PRD)
+    # 2. Celery broker (DB 1) - background task processing (future: Backend Modernization PRD)
 
   caddy:
     mem_limit: 128m
@@ -118,10 +118,10 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile
       - ./dev-certs/cert.pem:/etc/caddy/cert.pem:ro
       - ./dev-certs/key.pem:/etc/caddy/key.pem:ro
-      # Mount dev cert as trusted CA for backend TLS verification
+      # mount dev cert as trusted CA for backend TLS verification
       - ./dev-certs/cert.pem:/usr/local/share/ca-certificates/dev-backend.crt:ro
     environment:
-      # Trust the dev certificate for backend communication
+      # trust the dev certificate for backend communication
       - SSL_CERT_FILE=/usr/local/share/ca-certificates/dev-backend.crt
     depends_on:
       backend:

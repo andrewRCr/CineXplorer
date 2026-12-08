@@ -531,7 +531,7 @@ it("focuses the Favorites add button when the last rated card leaves the filtere
     await user.tab();
   expect(actions).toHaveFocus();
 
-  // The next read sees a rating cleared elsewhere.
+  // the next read sees a rating cleared elsewhere
   film.user_movie_data = createMockUserMovieData({
     ...film.user_movie_data,
     user_rating: null,

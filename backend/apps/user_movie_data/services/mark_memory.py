@@ -1,4 +1,4 @@
-"""Keep a short-lived snapshot of the last mark on a locked film record."""
+"""keep a short-lived snapshot of the last mark on a locked film record"""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def _log_cache_error(error: Exception) -> None:
 
 
 class MarkMemory:
-    """Read, write and consume a mark while the caller holds the film lock."""
+    """read, write and consume a mark while the caller holds the film lock"""
 
     def __init__(self, backend: BaseCache = cache) -> None:
         self._cache = backend
@@ -127,7 +127,7 @@ class MarkMemory:
         ):
             return None
         try:
-            # Django's Redis backend returns False when the key disappeared before deletion.
+            # Django's Redis backend returns False when the key disappeared before deletion
             deleted = cast(bool, self._cache.delete(key))
         except Exception as error:  # noqa: BLE001 - a cache failure cannot fail the save
             _log_cache_error(error)

@@ -1,4 +1,4 @@
-"""Database invariants for a user's movie state, independent of service validation."""
+"""database invariants for a user's movie state, independent of service validation"""
 
 from datetime import date
 

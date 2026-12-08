@@ -176,7 +176,7 @@ for (const page of ["Library", "History"]) {
           ).not.toBeInTheDocument(),
         );
         if (delayed) {
-          // The empty-state opener can outlive the dialog while its list refresh is pending.
+          // the empty-state opener can outlive the dialog while its list refresh is pending
           expect(
             screen.getByRole("button", { name: "Log a film" }),
           ).toBeVisible();

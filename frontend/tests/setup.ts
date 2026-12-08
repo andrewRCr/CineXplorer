@@ -2,9 +2,9 @@ import "./browser-storage";
 import "@testing-library/jest-dom/vitest";
 import { server } from "./mocks/server";
 
-// Global test setup - runs before each test file
+// global test setup - runs before each test file
 
-// Mock window.matchMedia since it's not available in jsdom
+// mock window.matchMedia since it's not available in jsdom
 Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query) => ({
@@ -19,7 +19,7 @@ Object.defineProperty(window, "matchMedia", {
     })),
 });
 
-// Mock IntersectionObserver since it's not available in jsdom
+// mock IntersectionObserver since it's not available in jsdom
 global.IntersectionObserver = vi.fn().mockImplementation(function () {
     return {
         observe: vi.fn(),
@@ -29,11 +29,11 @@ global.IntersectionObserver = vi.fn().mockImplementation(function () {
     };
 });
 
-// Mock ResizeObserver since it's not available in jsdom
-// This is needed for @floating-ui/dom which is used by Chakra UI Select
+// mock ResizeObserver since it's not available in jsdom.
+// this is needed for @floating-ui/dom which is used by Chakra UI Select.
 class ResizeObserverMock {
     constructor(_callback: ResizeObserverCallback) {
-        // Callback parameter kept for interface compatibility but not used in mock
+        // callback parameter kept for interface compatibility but not used in mock
     }
 
     observe = vi.fn();
@@ -43,7 +43,7 @@ class ResizeObserverMock {
 
 global.ResizeObserver = ResizeObserverMock as typeof ResizeObserver;
 
-// Also ensure window.ResizeObserver is available
+// also ensure window.ResizeObserver is available
 if (typeof window !== "undefined") {
     window.ResizeObserver = ResizeObserverMock as typeof ResizeObserver;
 }
@@ -51,21 +51,21 @@ if (typeof window !== "undefined") {
 // jsdom stamps animation frames with the time since its window was created, while performance.now() counts from
 // the worker's start. Zag's timers start on one clock and tick on the other, so without this each delay (a
 // dismissed toast's removal, for one) runs long by the worker's startup time, enough under load to outlast a
-// test's wait. Stamping frames with performance.now() keeps both clocks in step.
+// test's wait. stamping frames with performance.now() keeps both clocks in step.
 const requestFrame = window.requestAnimationFrame.bind(window);
 window.requestAnimationFrame = (callback) =>
     requestFrame(() => callback(performance.now()));
 globalThis.requestAnimationFrame = window.requestAnimationFrame;
 
-// Mock scrollIntoView since it's not implemented in jsdom
+// mock scrollIntoView since it's not implemented in jsdom
 Element.prototype.scrollIntoView = vi.fn();
 
-// Mock scrolling APIs that jsdom does not implement.
+// mock scrolling APIs that jsdom does not implement
 window.scrollTo = vi.fn();
 Element.prototype.scrollTo = vi.fn();
 HTMLElement.prototype.scrollTo = vi.fn();
 
-// Mock window.location methods
+// mock window.location methods
 Object.defineProperty(window, "location", {
     value: {
         assign: vi.fn(),
@@ -84,7 +84,7 @@ Object.defineProperty(window, "location", {
     writable: true,
 });
 
-// Disable CSS animations/transitions in tests for faster, more deterministic tests
+// disable CSS animations/transitions in tests for faster, more deterministic tests
 const style = document.createElement("style");
 style.textContent = `
 	*, *::before, *::after {
@@ -96,7 +96,7 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-// Mock next-themes since it's not available in test environment
+// mock next-themes since it's not available in test environment
 vi.mock("next-themes", () => ({
     useTheme: () => ({
         theme: "light",
@@ -110,7 +110,7 @@ beforeAll(() => {
     server.listen({ onUnhandledFrame: "error" });
 });
 
-// Restore shared defaults after every test; runtime handlers never leak.
+// restore shared defaults after every test; runtime handlers never leak
 afterEach(() => {
     server.resetHandlers();
     vi.clearAllMocks();

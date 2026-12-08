@@ -2,7 +2,7 @@
 
 export const ROUTES = {
     HOME: "/", // Home (canonical URL)
-    FEATURED: "/featured", // Alias that redirects to HOME
+    FEATURED: "/featured", // alias that redirects to HOME
     PRIVACY: "/privacy",
     TERMS: "/terms",
     PROFILE: "/profile",
@@ -11,7 +11,7 @@ export const ROUTES = {
     HISTORY: "/history",
     SETTINGS: "/settings",
     BROWSE: "/browse",
-    BROWSE_SEQUENTIAL: "/browse/sequential", // Reference implementation for sequential pagination
+    BROWSE_SEQUENTIAL: "/browse/sequential", // reference implementation for sequential pagination
     NOW_PLAYING: "/browse/now-playing",
     UPCOMING: "/browse/upcoming",
     SEARCH_RESULTS: "/search",
@@ -24,7 +24,7 @@ export const ROUTES = {
     // more to be added as needed
 };
 
-// Paginated sources - for nav back from detail results
+// paginated sources - for nav back from detail results
 export const PAGINATED_SOURCES = {
     BROWSE: "browse",
     NOW_PLAYING: "now-playing",

@@ -78,7 +78,7 @@ function isRendered(element: HTMLElement | null): boolean {
   return isRendered(element.parentElement);
 }
 function start() {
-  // The test environment has a writable location; keep it aligned with native history updates.
+  // the test environment has a writable location; keep it aligned with native history updates
   const push = window.history.pushState.bind(window.history);
   const replace = window.history.replaceState.bind(window.history);
   vi.spyOn(window.history, "pushState").mockImplementation(
@@ -106,12 +106,12 @@ function start() {
 const actions = () =>
   screen.getByRole("group", { name: `Your actions for ${title}` });
 const nav = () => screen.getByRole("navigation", { name: "Main" });
-// A route's first visit loads its module, which alone can outlast the default second on a slow runner.
+// a route's first visit loads its module, which alone can outlast the default second on a slow runner
 const coldRoute = { timeout: 5000 };
-// The journey takes 6 to 8 s on CI before any of its waits run long, so it needs more than the 10 s default.
+// the journey takes 6 to 8 s on CI before any of its waits run long, so it needs more than the 10 s default
 vi.setConfig({ testTimeout: 30000 });
-// Choosing a star moves focus to it on the next animation frame; let that frame pass before typing elsewhere, or
-// the keys typed after it go to the star.
+// choosing a star moves focus to it on the next animation frame; let that frame pass before typing elsewhere, or
+// the keys typed after it go to the star
 async function nextFrame() {
   await act(async () => {
     await new Promise<void>((resolve) =>
@@ -150,11 +150,11 @@ beforeEach(() => {
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
   }));
-  // Zag determines focusability from layout boxes, which jsdom does not calculate.
+  // Zag determines focusability from layout boxes, which jsdom does not calculate
   const clientRects = HTMLElement.prototype.getClientRects;
   vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(
     function (this: HTMLElement) {
-      // eslint-disable-next-line testing-library/no-node-access -- Scope layout boxes to the open dialog.
+      // eslint-disable-next-line testing-library/no-node-access -- scope layout boxes to the open dialog
       const dialog = this.closest('[role="dialog"][data-state="open"]');
       if (!this.isConnected || !dialog || !isRendered(this))
         return clientRects.call(this);
@@ -238,7 +238,7 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
   const view = start();
   try {
     const user = userEvent.setup();
-    // Initial readiness spans cold route loading, session resolution and the first catalogue response.
+    // initial readiness spans cold route loading, session resolution and the first catalogue response
     await screen.findByRole(
       "group",
       { name: `Your actions for ${title}` },

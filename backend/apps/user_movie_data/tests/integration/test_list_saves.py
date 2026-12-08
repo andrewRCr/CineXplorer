@@ -1,4 +1,4 @@
-"""Saving a film can change ordered-list membership along with its other state."""
+"""saving a film can change ordered-list membership along with its other state"""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -195,7 +195,7 @@ def test_explicit_leave_keeps_its_index_and_closes_the_order_without_writing_oth
     signed_in: tuple[Client, User], list_name: str
 ) -> None:
     client, user = signed_in
-    # Creating the target before its tied peers distinguishes film ID from record ID.
+    # creating the target before its tied peers distinguishes film ID from record ID
     with freeze_time("2020-01-01"):
         _member(user, 601, list_name, 4)
         target = _member(user, 550, list_name, 12)
@@ -277,7 +277,7 @@ def test_join_inserts_at_requested_place_without_touching_other_films(
 ) -> None:
     client, user = signed_in
     other_user = create_user(username="other")
-    # Create tied ranks out of film-ID order to verify how an index is interpreted.
+    # create tied ranks out of film-ID order to verify how an index is interpreted
     members = [
         _member(user, 602, list_name, 4),
         _member(user, 601, list_name, 4),
@@ -385,7 +385,7 @@ def test_unchanged_flag_preserves_order_and_other_save_fields_apply(
 ) -> None:
     client, user = signed_in
     _member(user, 601, list_name, 1)
-    # An unlisted film may already have a kept rank.
+    # an unlisted film may already have a kept rank
     target = create_user_movie_data(
         user,
         movie=None,

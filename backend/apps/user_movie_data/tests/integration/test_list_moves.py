@@ -1,4 +1,4 @@
-"""An authenticated move changes the order of one list."""
+"""an authenticated move changes the order of one list"""
 
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
@@ -46,7 +46,7 @@ def tmdb() -> Iterator[TMDBStub]:
 @pytest.fixture
 def listed_films(signed_in: tuple[Client, User]) -> list[UserMovieData]:
     _, user = signed_in
-    # Gaps can remain after leaves. Favorites and Next Up start in different orders.
+    # gaps can remain after leaves. Favorites and Next Up start in different orders.
     return [
         create_user_movie_data(
             user,

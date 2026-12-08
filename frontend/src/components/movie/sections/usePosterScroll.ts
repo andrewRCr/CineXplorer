@@ -10,7 +10,7 @@ function scrollRow(element: HTMLUListElement, left: number) {
     });
 }
 
-/** Keep native scrolling aligned to whole cards as the viewport and films change. */
+/** keep native scrolling aligned to whole cards as the viewport and films change */
 export function usePosterScroll(
     columnLayout: typeof posterRowLayout = posterRowLayout,
 ) {
@@ -92,7 +92,7 @@ export function usePosterScroll(
     };
     const reveal = useCallback((index: number, canReveal: () => boolean) => {
         window.cancelAnimationFrame(revealFrame.current);
-        // Reordering replaces snap targets. Give the browser a frame to resnap
+        // reordering replaces snap targets. give the browser a frame to resnap
         // before starting a scroll to the film's new place.
         revealFrame.current = window.requestAnimationFrame(() => {
             revealFrame.current = window.requestAnimationFrame(() => {

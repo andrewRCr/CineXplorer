@@ -14,7 +14,7 @@ export function invalidateWatchlistAfterWrite(
         ...filter,
         fetchStatus: "fetching",
     });
-    // Invalidation reuses an in-flight first read when there is no cached page.
+    // invalidation reuses an in-flight first read when there is no cached page
     for (const { queryKey, state } of fetching) {
         if (state.data === undefined)
             void client.cancelQueries({ queryKey, exact: true });

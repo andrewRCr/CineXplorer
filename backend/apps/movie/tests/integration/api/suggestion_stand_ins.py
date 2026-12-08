@@ -17,7 +17,7 @@ UPSTREAM_MESSAGE = "Private TMDB diagnostics"
 
 
 class SearchPages:
-    """Supply a TMDB response per page and capture the requests made to the client."""
+    """supply a TMDB response per page and capture the requests made to the client"""
 
     def __init__(self) -> None:
         self.pages: dict[int, ApiResponse] = {}

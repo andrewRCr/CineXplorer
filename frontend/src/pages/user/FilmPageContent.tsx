@@ -34,7 +34,7 @@ export function FilmPageContent({
   const attach = useCallback(
     (part: HTMLDivElement | null) => {
       if (!part) return;
-      // Capture focus before React removes this part and its portals.
+      // capture focus before React removes this part and its portals
       return () => {
         const active = document.activeElement;
         const previous = lastFocused.current;
@@ -70,11 +70,11 @@ export function FilmPageContent({
         key={showEmpty ? "empty" : "sections"}
         ref={attach}
         onFocusCapture={({ target }) => {
-          // React also sends focus events from the portaled Arrange dialog.
+          // React also sends focus events from the portaled Arrange dialog
           lastFocused.current = target;
         }}
         onBlurCapture={({ target }) => {
-          // A card can disappear while the other read is still settling.
+          // a card can disappear while the other read is still settling
           queueMicrotask(() => {
             if (lastFocused.current === target && target.isConnected) {
               lastFocused.current = null;

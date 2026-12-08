@@ -3,18 +3,18 @@ import { useLocation } from "react-router";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { within } from "@testing-library/react";
 /**
- * Tests for BackToCollectionLink component
+ * tests for BackToCollectionLink component
  *
- * Provides "Back to Results" navigation that:
- * - Preserves filter parameters from the original collection view
- * - Signals scroll restoration via React Router location state
- * - Supports browse routes, preset routes, and search routes
+ * provides "Back to Results" navigation that:
+ * - preserves filter parameters from the original collection view
+ * - signals scroll restoration via React Router location state
+ * - supports Browse routes, preset routes, and search routes
  *
- * Test coverage:
+ * test coverage:
  * - URL building from search params (routes and query strings)
- * - Parameter filtering (excludes pagination, includes filters)
- * - Location state for scroll restoration
- * - Component rendering (label, variant, styling)
+ * - parameter filtering (excludes pagination, includes filters)
+ * - location state for scroll restoration
+ * - component rendering (label, variant, styling)
  */
 
 import { describe, it, expect } from "vitest";
@@ -22,19 +22,19 @@ import { render, screen, fireEvent } from "@tests/helpers/test-renderer";
 import { BackToCollectionLink } from "../BackToCollectionLink";
 
 // =============================================================================
-// Helpers
+// helpers
 // =============================================================================
 
 /**
- * Creates URLSearchParams from a simple object.
- * Convenience helper for test readability.
+ * creates URLSearchParams from a simple object.
+ * convenience helper for test readability.
  */
 function createSearchParams(params: Record<string, string>): URLSearchParams {
   return new URLSearchParams(params);
 }
 
 /**
- * Gets the href from a link element.
+ * gets the href from a link element.
  * React Router's Link renders as an anchor tag.
  */
 function getLinkHref(): string {
@@ -43,7 +43,7 @@ function getLinkHref(): string {
 }
 
 // =============================================================================
-// Tests
+// tests
 // =============================================================================
 
 describe("BackToCollectionLink", () => {
@@ -216,11 +216,11 @@ describe("BackToCollectionLink", () => {
       render(<BackToCollectionLink searchParams={searchParams} />);
 
       const href = getLinkHref();
-      // Should include filter params
+      // should include filter params
       expect(href).toContain("genres=28");
       expect(href).toContain("minYear=2020");
       expect(href).toContain("sortBy=popularity.desc");
-      // Should exclude pagination params
+      // should exclude pagination params
       expect(href).not.toContain("page=");
       expect(href).not.toContain("tmdb_page_start=");
     });
@@ -234,17 +234,17 @@ describe("BackToCollectionLink", () => {
       render(<BackToCollectionLink searchParams={searchParams} />);
 
       const href = getLinkHref();
-      // Spaces should be encoded
+      // spaces should be encoded
       expect(href).toContain("/search?");
       expect(href).toContain("q=");
-      // Value should be URL-encoded
+      // value should be URL-encoded
       expect(href).not.toContain("star wars");
     });
   });
 
   describe("location state", () => {
-    // Note: Testing location state directly requires capturing navigation.
-    // We test the observable behavior: component passes state to Link.
+    // note: testing location state directly requires capturing navigation.
+    // we test the observable behavior: component passes state to Link.
 
     it("renders as a React Router Link element", () => {
       const searchParams = createSearchParams({ from: "browse" });
@@ -262,7 +262,7 @@ describe("BackToCollectionLink", () => {
       render(<BackToCollectionLink searchParams={searchParams} />);
 
       const link = screen.getByRole("link");
-      // Should not throw on click (basic sanity check)
+      // should not throw on click (basic sanity check)
       expect(() => fireEvent.click(link)).not.toThrow();
     });
 
@@ -313,7 +313,7 @@ describe("BackToCollectionLink", () => {
 
       render(<BackToCollectionLink searchParams={searchParams} />);
 
-      // Verify button renders - variant is passed to Chakra Button
+      // verify button renders - variant is passed to Chakra Button
       const button = screen.getByRole("button");
       expect(button).toBeInTheDocument();
     });
@@ -321,7 +321,7 @@ describe("BackToCollectionLink", () => {
     it("accepts ghost variant prop", () => {
       const searchParams = createSearchParams({ from: "browse" });
 
-      // Should render without error when ghost variant is passed
+      // should render without error when ghost variant is passed
       render(
         <BackToCollectionLink searchParams={searchParams} variant="ghost" />,
       );
@@ -333,7 +333,7 @@ describe("BackToCollectionLink", () => {
     it("accepts solid variant prop", () => {
       const searchParams = createSearchParams({ from: "browse" });
 
-      // Should render without error when solid variant is passed
+      // should render without error when solid variant is passed
       render(
         <BackToCollectionLink searchParams={searchParams} variant="solid" />,
       );
@@ -347,7 +347,7 @@ describe("BackToCollectionLink", () => {
 
       render(<BackToCollectionLink searchParams={searchParams} />);
 
-      // Arrow is rendered as LuArrowLeft icon (SVG)
+      // arrow is rendered as LuArrowLeft icon (SVG)
       const button = screen.getByRole("button");
       const svg = within(button).getByTestId("back-to-results-icon");
       expect(svg).toBeInTheDocument();
@@ -360,7 +360,7 @@ describe("BackToCollectionLink", () => {
 
       render(<BackToCollectionLink searchParams={searchParams} />);
 
-      // Should default to now-playing
+      // should default to now-playing
       expect(getLinkHref()).toBe("/browse/now-playing");
     });
 
@@ -381,13 +381,13 @@ describe("BackToCollectionLink", () => {
 
       render(<BackToCollectionLink searchParams={searchParams} />);
 
-      // Unknown values are treated as preset routes
+      // unknown values are treated as preset routes
       expect(getLinkHref()).toBe("/browse/custom-preset");
     });
 
     it("preserves param order in query string (alphabetical by implementation)", () => {
-      // Note: URLSearchParams.forEach iterates in insertion order,
-      // which is preserved in the query string. This test documents that behavior.
+      // note: URLSearchParams.forEach iterates in insertion order,
+      // which is preserved in the query string. this test documents that behavior.
       const searchParams = createSearchParams({
         from: "browse",
         genres: "28",

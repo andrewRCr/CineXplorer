@@ -65,11 +65,11 @@ class MovieService(BaseTMDBService):
     inherits from BaseTMDBService for common DI pattern and logging.
 
     usage:
-        # Production usage (default client)
+        # production usage (default client)
         service = MovieService()
         movies = service.search_movies("inception")
 
-        # Testing with mock client
+        # testing with mock client
         mock_client = MockTMDBApiClient()
         service = MovieService(tmdb_client=mock_client)
         movies = service.search_movies("test")

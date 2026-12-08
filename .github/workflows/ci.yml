@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths-ignore: [".arc/**"]
-  # Every base, so stacked pull requests into feature branches get CI too
+  # every base, so stacked pull requests into feature branches get CI too
   pull_request:
   workflow_dispatch:
 
@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
-  # A new push to a pull request supersedes its running checks; runs on main all finish
+  # a new push to a pull request supersedes its running checks; runs on main all finish
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -55,7 +55,7 @@ jobs:
             echo "POSTGRES_USER=postgres"
             echo "POSTGRES_PASSWORD=postgres"
             echo "EMAIL_BACKEND=django.core.mail.backends.dummy.EmailBackend"
-            # Dummy values: tests replace TMDB; test settings capture discarded mail
+            # dummy values: tests replace TMDB; test settings capture discarded mail
             echo "DJANGO_SECRET_KEY=ci-secret-key-not-for-production"
             echo "TMDB_READ_ACCESS_TOKEN=dummy-token-for-ci"
             echo "BACKEND_URL=https://localhost:8000"
@@ -67,7 +67,7 @@ jobs:
           CI: true
         run: |
           docker compose up -d --quiet-pull --no-build dev-db backend
-          # Wait for database to be ready (with timeout for fast failure)
+          # wait for database to be ready (with timeout for fast failure)
           docker compose exec -T backend python manage.py wait_for_db --timeout 60
 
       - name: Check for missing migrations
@@ -79,7 +79,7 @@ jobs:
           echo "Running pytest with coverage..."
           docker compose exec -T -e COVERAGE_FILE=/tmp/.coverage backend pytest apps/ -p no:cacheprovider --cov=apps --cov-report=term --cov-report=xml:/tmp/coverage.xml
 
-          # Copy coverage report from container to host
+          # copy coverage report from container to host
           docker compose cp backend:/tmp/coverage.xml backend/coverage.xml
 
       - name: Upload coverage reports
@@ -114,8 +114,8 @@ jobs:
           .venv-backend/bin/pip install -q -r backend/requirements/req.dev.txt
 
       - name: Check the dependency locks match their inputs
-        # Hash-only changes are ignored: a package can publish new files for a version it
-        # already released. Installs still check every hash.
+        # hash-only changes are ignored: a package can publish new files for a version it
+        # already released. installs still check every hash.
         run: |
           PATH="$PWD/.venv-backend/bin:$PATH" backend/requirements/lock.sh
           git diff --exit-code -I '^[[:space:]]*(#|--hash=)' -- backend/requirements/
@@ -378,14 +378,14 @@ jobs:
 
       - name: Start backend service
         run: |
-          # Same CI configuration as the backend job
+          # same CI configuration as the backend job
           echo "Starting services with standard CI configuration..."
           docker compose up -d --quiet-pull --no-build dev-db backend
 
-          # Wait for database and run migrations with retry logic for transient failures
+          # wait for database and run migrations with retry logic for transient failures
           echo "Waiting for database and running migrations..."
 
-          # Retry wait_for_db command (up to 5 attempts with backoff)
+          # retry wait_for_db command (up to 5 attempts with backoff)
           for i in {1..5}; do
             if docker compose exec -T backend python manage.py wait_for_db; then
               echo "Database ready on attempt $i"
@@ -400,7 +400,7 @@ jobs:
             fi
           done
 
-          # Retry migrate command (up to 5 attempts with backoff)
+          # retry migrate command (up to 5 attempts with backoff)
           for i in {1..5}; do
             if docker compose exec -T backend python manage.py migrate; then
               echo "Migrations completed on attempt $i"
@@ -419,11 +419,11 @@ jobs:
 
       - name: Export OpenAPI schema
         run: |
-          # Export schema directly to final location (command output is now clean)
+          # export schema directly to final location (command output is now clean)
           echo "Exporting OpenAPI schema..."
           docker compose exec -T backend python manage.py export_openapi_schema > frontend/openapi.json
 
-          # Validate export was successful
+          # validate export was successful
           if [ ! -f frontend/openapi.json ] || [ ! -s frontend/openapi.json ]; then
             echo "Error: OpenAPI schema export failed or file is empty"
             echo "Backend logs:"
@@ -434,7 +434,7 @@ jobs:
           echo "OpenAPI schema exported successfully"
           echo "Schema size: $(wc -l frontend/openapi.json | awk '{print $1}') lines"
 
-          # Validate JSON structure
+          # validate JSON structure
           if ! python3 -m json.tool frontend/openapi.json > /dev/null 2>&1; then
             echo "Error: Generated openapi.json is not valid JSON"
             echo "First 50 lines of openapi.json:"
@@ -467,13 +467,13 @@ jobs:
       - name: Validate generated types
         working-directory: frontend
         run: |
-          # Check that types were generated
+          # check that types were generated
           if [ ! -f src/types/api.ts ]; then
             echo "Error: Type file was not generated"
             exit 1
           fi
 
-          # Check type file has expected content
+          # check type file has expected content
           echo "Generated type file stats:"
           echo "Lines: $(wc -l src/types/api.ts | awk '{print $1}')"
           echo "Paths: $(grep -c '^    "/api/' src/types/api.ts)"
@@ -481,9 +481,9 @@ jobs:
 
       - name: Generate Chakra UI component types
         working-directory: frontend
-        # Note: Chakra typegen outputs to node_modules/@chakra-ui/react/dist/types/
-        # (not committed). No drift detection needed - types are ephemeral and
-        # regenerated each CI run. The subsequent type-check validates correctness.
+        # note: Chakra typegen outputs to node_modules/@chakra-ui/react/dist/types/
+        # (not committed). no drift detection needed - types are ephemeral and
+        # regenerated each CI run. the subsequent type-check validates correctness.
         run: npm run typegen
 
       - name: Type-check with generated types
@@ -493,7 +493,7 @@ jobs:
       - name: Check for type drift
         working-directory: frontend
         run: |
-          # Detect if generated types differ from committed version
+          # detect if generated types differ from committed version
           if ! git diff --exit-code src/types/api.ts; then
             echo "❌ ERROR: Generated types have drifted from committed version"
             echo ""
@@ -527,7 +527,7 @@ jobs:
         run: |
           echo "Cleaning up Docker resources..."
           docker compose down -v
-          # Also clean up any remaining containers with the project name
+          # also clean up any remaining containers with the project name
           docker container ls -aq --filter "name=cinexplorer-typegen-${{ github.run_id }}" | xargs -r docker rm -f
           docker volume ls -q --filter "name=cinexplorer-typegen-${{ github.run_id }}" | xargs -r docker volume rm
 
@@ -564,7 +564,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}
 
-      # The runner image already carries the libraries Chromium needs. --with-deps also installed extra fonts and
+      # the runner image already carries the libraries Chromium needs. --with-deps also installed extra fonts and
       # graphics-library upgrades from Ubuntu's package mirrors, which stalled for minutes in about one run in ten.
       - name: Install Chromium
         timeout-minutes: 12
@@ -578,8 +578,8 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # The same script runs these specs on a development machine or runner: it builds a throwaway stack on its own
-      # port, migrates and seeds it, runs the specs and removes the stack.
+      # the same script runs these specs on a development machine or runner: it builds a throwaway stack on its own
+      # port, migrates and seeds it, runs the specs and removes the stack
       - name: Run end-to-end smoke specs
         run: node scripts/stack-check.mjs e2e
 
@@ -648,7 +648,7 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      # Without system packages, as in the end-to-end smoke job
+      # without system packages, as in the end-to-end smoke job
       - name: Install Chromium
         timeout-minutes: 12
         working-directory: frontend
@@ -663,7 +663,7 @@ jobs:
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
         run: npm run test:e2e
 
-  # The one required check: passes only when every required pre-deploy job succeeded
+  # the one required check: passes only when every required pre-deploy job succeeded
   ci-ok:
     name: ci-ok
     needs: [backend, backend-checks, images, markdown, frontend, type-generation, e2e]

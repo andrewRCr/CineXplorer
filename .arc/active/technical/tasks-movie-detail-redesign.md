@@ -131,31 +131,29 @@ browser.
         - Built through the Codex `build` route; checked by its tests, the break rerun and the diff. The film page's six
           specs pass
 
-- [ ] **1.5 Each film has a page of its own, opened at its top — R4, R22**
+- [x] **1.5 Each film has a page of its own, opened at its top — R4, R22**
 
     **Goal:** Nothing a visitor did on one film's page, and no place they had scrolled to, shows on the next film's.
 
-    - [ ] **1.5.a Write `MovieDetail.change.test.tsx`**
-        - The page goes to its top on arrival, when the address changes to another film, and when Back leads to another
-          film. A second address for the same film moves nothing
-        - Back to a film already read, with a dialog open from the bar or from the log's Edit button, doesn't focus that
-          film's button. Deleting the only entry still returns focus to the bar's last button
-          (`MovieDetail.test.tsx` already checks this)
-        - With the page scrolled, the film shown read again in place with a changed answer, as
-          `MovieDetail.test.tsx`'s refetch test reads it, leaves the page where it is
-        - The tests give `window.scrollTo`, which `tests/setup.ts` replaces, an effect on `window.scrollY`, and read
-          that
-        - Expect the arrival, change and Edit cases to FAIL initially. The others are seen to fail against a narrow
-          break: the position set on every address, the position set whenever the film's data changes, and one button
-          shared by the two films
+    - [x] **1.5.a Write `MovieDetail.change.test.tsx`**
+        - `window.scrollTo` sets `window.scrollY` in each test, which reads `scrollY`. The page goes to its top on
+          arrival, when the address changes to another film, and when Back leads to another film; a second address for
+          the same film, and the film read again in place with a changed answer, leave it where it was
+        - Back to a film already read, with a dialog open from the bar or from the log's Edit button, doesn't focus
+          that film's "Review". The dialog closes with the change of address and is awaited out of the page before
+          focus is read: asserting it gone at once failed about one run in three, during its exit animation
+        - Before the build the arrival, change, Back and Edit cases failed. The other three each failed against its own
+          break, rerun independently: the effect tied to the whole address, the effect tied to the film's data, and one
+          page shared by both films (`key="page"`). After the wait was added, the four still failed against the
+          pre-change page, the Edit case on its focus assertion; ten runs of the file pass
 
-    - [ ] **1.5.b Key `FilmDetail` by film, and set the position in `MovieDetail`**
-        - One key on the page replaces the `panel:` and `log:` keys. The button's ref moves inside the page, so a page
-          that is gone has no button to give `FilmLog`'s `fallbackFocus`
-        - The position is set in a layout effect that depends on the film's number, not on the address or on the film
-          having loaded: a film that arrives late, or is read again, doesn't move the page
-        - Run the tests - should now PASS, with the film page's specs. `back-to-results.spec.ts`, unchanged, proves the
-          collections' saved positions survive
+    - [x] **1.5.b Key `FilmDetail` by film, and set the position in `MovieDetail`**
+        - `MovieDetail` renders `<FilmDetail key={movie.tmdb_id} />`, which replaces the `panel:` and `log:` keys.
+          The "Review" button's ref lives in `FilmDetail`, so a page that has gone gives `FilmLog`'s `fallbackFocus`
+          nothing
+        - A `useLayoutEffect` in `MovieDetail` calls `window.scrollTo(0, 0)` and depends only on `Number(id)`
+        - Built through the Codex `build` route; checked by its tests, the breaks rerun and the diff. The film page's six
+          specs pass, `back-to-results.spec.ts` among them unchanged
 
 - [ ] **1.6 The still and the poster stand in both arrangements — R5, R6, R7, R21**
 

@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useRef } from "react";
 import { useSearchParams } from "react-router";
 import {
   Box,
@@ -33,10 +33,10 @@ const COLUMN_GAP = "8";
 
 interface FilmDetailProps {
   movie: MovieDetail;
-  reviewRef: RefObject<HTMLButtonElement | null>;
 }
 
-export function FilmDetail({ movie, reviewRef }: FilmDetailProps) {
+export function FilmDetail({ movie }: FilmDetailProps) {
+  const reviewRef = useRef<HTMLButtonElement>(null);
   const [searchParams] = useSearchParams();
   const wide = useBreakpointValue({ base: false, lg: true }, { ssr: false });
   const posterWidth = wide ? `${WIDE_POSTER_WIDTH}px` : "92px";
@@ -94,11 +94,7 @@ export function FilmDetail({ movie, reviewRef }: FilmDetailProps) {
       gridColumn={wide ? 2 : "1 / -1"}
       gridRow={wide ? (movie.overview ? 4 : 3) : undefined}
     >
-      <FilmPanel
-        key={`panel:${movie.tmdb_id}`}
-        movie={movie}
-        reviewRef={reviewRef}
-      />
+      <FilmPanel movie={movie} reviewRef={reviewRef} />
     </Box>
   );
 
@@ -290,11 +286,7 @@ export function FilmDetail({ movie, reviewRef }: FilmDetailProps) {
               ))}
           </Flex>
         </Box>
-        <FilmLog
-          key={`log:${movie.tmdb_id}`}
-          movie={movie}
-          fallbackFocus={() => reviewRef.current}
-        />
+        <FilmLog movie={movie} fallbackFocus={() => reviewRef.current} />
       </Box>
     </Container>
   );

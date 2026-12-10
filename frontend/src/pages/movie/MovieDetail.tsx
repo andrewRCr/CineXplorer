@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect } from "react";
 import { Heading, Spinner, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
@@ -9,12 +9,16 @@ import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
+  const filmId = Number(id);
   const {
     data: movie,
     error,
     isPending: isLoading,
-  } = useQuery(movieDetailQuery(Number(id)));
-  const reviewRef = useRef<HTMLButtonElement>(null);
+  } = useQuery(movieDetailQuery(filmId));
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [filmId]);
 
   if (isLoading) {
     return (
@@ -54,5 +58,5 @@ export default function MovieDetail() {
     );
   }
 
-  return <FilmDetail movie={movie} reviewRef={reviewRef} />;
+  return <FilmDetail key={movie.tmdb_id} movie={movie} />;
 }

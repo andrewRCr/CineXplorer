@@ -234,31 +234,32 @@ browser.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
           specs pass
 
-- [ ] **2.2 The facts list gives the rest, and ends with a link to TMDB — R9, R19, R25**
+- [x] **2.2 The facts list gives the rest, and ends with a link to TMDB — R9, R19, R25**
 
     **Goal:** Each fact about the film is on the page once, and a link that leaves the site says so before it is
     followed.
 
-    - [ ] **2.2.a Write `TmdbLink.test.tsx` and `FilmFacts.test.tsx`**
-        - The link: its address, its new tab and `rel`, its mark hidden from assistive technology, and a name that
-          starts with the visible text and ends by saying it opens TMDB in a new tab
-        - The list: each label singular and plural; three named and the rest counted, for languages and for studios;
-          blank names left out before the count; each fact missing with its label; only the link when all are missing;
-          and the day unchanged with the test's `TZ` set behind UTC, since under UTC a wrong reading of the date passes
-        - In a page test: the runtime, the certificate, each language and each studio once in the whole page
-        - In `MovieDetail.layout.test.tsx`: the list's place at each width, and focus kept on "More on TMDB" across `lg`
-          in each direction
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Write `TmdbLink.test.tsx` and `FilmFacts.test.tsx`**
+        - The link's address, new tab, `rel`, hidden mark, and a name of the visible text then `, opens TMDB in a new
+          tab`. The list's labels singular and plural, three named and `+N`, blanks left out first, each fact missing
+          with its label, only the link when all are missing, and the day unchanged behind UTC (it read June 19 for
+          June 20 with `calendarDate` replaced by a UTC parse)
+        - `MovieDetail.facts.test.tsx`: the runtime, the certificate, each language and each studio once in the page
+        - `MovieDetail.layout.test.tsx`: the list in the companies' place at each width, and focus kept on "More on
+          TMDB" across `lg` each way, which failed with the list keyed by width
+        - 13 tests failed against typed empty components
 
-    - [ ] **2.2.b Build `TmdbLink` and `FilmFacts`**
-        - `TmdbLink` takes a path on TMDB's site, its content and style props. It owns the new tab, the `rel`, the mark
-          and the end of the accessible name; the content's text is the start. 4.2's person link and 4.3's "Full cast
-          and crew" use it
-        - The two film links stand alone, so they take `touchTarget`, and are at least 24px tall where it doesn't apply.
-          Add to the desktop case: "More on TMDB" is at least 24px tall with a mouse
-        - The date goes through `calendarDate`
-        - The companies' section goes, and `MovieDetail.styles.test.tsx` with its last test
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **2.2.b Build `TmdbLink` and `FilmFacts`**
+        - `TmdbLink({ path, children, ...style })`: `target="_blank"`, `rel="noopener noreferrer"`, `LuExternalLink` as
+          the `aria-hidden` mark, and the suffix `, opens TMDB in a new tab` as inline visually hidden text at font size
+          0: positioned absolutely, Chromium put a space before its comma
+        - `FilmFacts`: a `dl` of Released (`calendarDate`, "June 20, 1975"), Language(s) and Studio(s), values breaking
+          inside long words, then "More on TMDB" with `touchTarget` and `minH="6"`
+        - In `FilmDetail` the list takes the companies' slot (key `facts`); the date and languages lines under the title
+          and the companies' section went, and `MovieDetail.styles.test.tsx` with its last test
+        - The desktop case: "More on TMDB" at least 24px tall with a mouse; it measured 20px with `minH` removed
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
+          specs pass
 
 - [ ] **2.3 The overview is cut at four lines, and opens — R10**
 

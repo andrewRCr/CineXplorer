@@ -8,7 +8,6 @@ import {
   Heading,
   Image,
   Stack,
-  Tag,
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
@@ -17,14 +16,9 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
-import type {
-  CastMember,
-  CrewMember,
-  MovieDetail,
-  ProductionCompany,
-  SpokenLanguage,
-} from "@/types/movie";
+import type { CastMember, CrewMember, MovieDetail } from "@/types/movie";
 import { FilmDetailStill } from "./FilmDetailStill";
+import { FilmFacts } from "./FilmFacts";
 import { FilmTitleBlock } from "./FilmTitleBlock";
 
 const WIDE_POSTER_WIDTH = 220;
@@ -63,26 +57,6 @@ export function FilmDetail({ movie }: FilmDetailProps) {
     Writer: "Written by",
     Screenplay: "Screenplay by",
   };
-
-  const formattedReleaseDate = movie.release_date
-    ? (() => {
-        // parse ISO date (YYYY-MM-DD) without timezone conversion
-        // using new Date(iso_string) causes timezone shifts (e.g., "1980-01-01" → "12/31/1979" in US Eastern)
-        // solution: parse components directly to avoid UTC → local timezone conversion
-        const dateParts = movie.release_date.split("-");
-        if (dateParts.length !== 3) return "";
-
-        const year = Number.parseInt(dateParts[0] ?? "", 10);
-        const month = Number.parseInt(dateParts[1] ?? "", 10);
-        const day = Number.parseInt(dateParts[2] ?? "", 10);
-
-        if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
-          return "";
-        }
-
-        return `${month}/${day}/${year}`;
-      })()
-    : "";
 
   const overview = movie.overview && (
     <Box
@@ -169,18 +143,6 @@ export function FilmDetail({ movie }: FilmDetailProps) {
           </Box>
           <Stack key="title" gridColumn={2} gridRow={1} gap={2} mb={6}>
             <FilmTitleBlock film={movie} wide={wide} />
-            {/* header: release date */}
-            <Text fontSize="md" color="on-muted">
-              {formattedReleaseDate}
-            </Text>
-            {/* header: spoken languages */}
-            {movie.spoken_languages && movie.spoken_languages.length > 0 && (
-              <Text fontSize="sm" color="on-muted">
-                {movie.spoken_languages
-                  .map((lang: SpokenLanguage) => lang.english_name)
-                  .join(", ")}
-              </Text>
-            )}
             {/* header: key crew section (creative leads) */}
             <Box mt={2}>
               {director && (
@@ -205,9 +167,8 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             </Box>
           </Stack>
           {wide ? [overview, actions] : [actions, overview]}
-          {/* production companies section */}
           <Box
-            key="companies"
+            key="facts"
             gridColumn={wide ? 1 : "1 / -1"}
             gridRow={wide ? "1 / -1" : undefined}
             alignSelf="start"
@@ -218,23 +179,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             }
             mb={6}
           >
-            <Heading size="md" mb={2}>
-              Production Companies
-            </Heading>
-            <Flex gap={2} wrap="wrap" justify="center">
-              {movie.production_companies?.map(
-                (company: ProductionCompany, idx: number) => (
-                  <Tag.Root
-                    key={company.id || idx}
-                    bg="badge"
-                    color="on-badge"
-                    boxShadow="none"
-                  >
-                    <Tag.Label>{company.name}</Tag.Label>
-                  </Tag.Root>
-                ),
-              )}
-            </Flex>
+            <FilmFacts movie={movie} />
           </Box>
         </Grid>
       </Container>

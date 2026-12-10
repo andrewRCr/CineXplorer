@@ -163,6 +163,13 @@ test.describe("film artwork", () => {
         expect
             .soft(still.bottom - poster.top, "Desktop poster overlap")
             .toBe(132);
+        const moreOnTmdb = page.getByRole("link", {
+            name: "More on TMDB, opens TMDB in a new tab",
+            exact: true,
+        });
+        expect
+            .soft((await bounds(moreOnTmdb)).height, "Desktop TMDB link height")
+            .toBeGreaterThanOrEqual(24);
         await expectWordmarkAlignment(frame, 1280);
         await scanPage(page, info);
         await page

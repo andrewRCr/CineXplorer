@@ -39,6 +39,8 @@ const movieUrl = `${apiBaseUrl}/movies/${movie.tmdb_id}`;
 const trackingUrl = `${apiBaseUrl}/user-movie-data/${movie.tmdb_id}`;
 const watched = () => screen.getByRole("button", { name: "Watched" });
 const panel = () => within(screen.getByRole("region", { name: "Your film" }));
+const moreOnTmdb = () =>
+  screen.getByRole("link", { name: "More on TMDB, opens TMDB in a new tab" });
 
 function Session() {
   return <output aria-label="Session">{useAuthContext()?.status}</output>;
@@ -106,7 +108,7 @@ it.each([
       title: screen.getByRole("heading", { name: movie.title, level: 1 }),
       actions: screen.getByRole("region", { name: "Your film" }),
       overview: screen.getByRole("heading", { name: "Overview" }),
-      companies: screen.getByRole("heading", { name: "Production Companies" }),
+      facts: screen.getByRole("term"),
       cast: screen.getByRole("heading", { name: "Cast" }),
       crew: screen.getByRole("heading", { name: "Crew" }),
       log,
@@ -125,7 +127,7 @@ it.each([
       "poster",
       "title",
       ...middle,
-      "companies",
+      "facts",
       "cast",
       "crew",
       "log",
@@ -137,6 +139,17 @@ describe.each([
   { from: 1280, to: 800 },
   { from: 800, to: 1280 },
 ])("resizing from $from to $to px", ({ from, to }) => {
+  it("keeps focus on More on TMDB", async () => {
+    const { resize } = await show(from);
+    const link = moreOnTmdb();
+    act(() => link.focus());
+    expect(link).toHaveFocus();
+
+    resize(to, 900);
+
+    expect(moreOnTmdb()).toHaveFocus();
+  });
+
   it("keeps focus on Watched", async () => {
     const { resize } = await show(from);
     const mark = watched();

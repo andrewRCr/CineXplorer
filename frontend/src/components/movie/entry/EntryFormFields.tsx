@@ -22,6 +22,7 @@ interface EntryFormFieldsProps {
   inert: boolean;
   today: string;
   dateValid: boolean;
+  onMarkChosen: (mark: "rating" | "liked") => void;
   onRewatchChosen: () => void;
 }
 export function EntryFormFields({
@@ -30,8 +31,14 @@ export function EntryFormFields({
   inert,
   today,
   dateValid,
+  onMarkChosen,
   onRewatchChosen,
 }: EntryFormFieldsProps) {
+  const setRating = (rating: number | null) => {
+    if (rating === getValues("rating")) return;
+    onMarkChosen("rating");
+    setValue("rating", rating, { shouldDirty: true, shouldValidate: true });
+  };
   return (
     <>
       <Controller
@@ -113,7 +120,7 @@ export function EntryFormFields({
               value={(field.value ?? 0) / 2}
               disabled={inert}
               onValueChange={({ value }) =>
-                field.onChange(value > 0 ? value * 2 : null)
+                setRating(value > 0 ? value * 2 : null)
               }
             >
               <RatingGroup.Label>Rating</RatingGroup.Label>
@@ -124,7 +131,7 @@ export function EntryFormFields({
                     index={index}
                     disabled={inert}
                     onPointerValue={(value) => {
-                      if (!inert) field.onChange(value * 2);
+                      if (!inert) setRating(value * 2);
                     }}
                   >
                     <RatingGroup.ItemIndicator />
@@ -140,7 +147,7 @@ export function EntryFormFields({
             type="button"
             variant="ghost"
             disabled={inert}
-            onClick={() => setValue("rating", null, { shouldDirty: true })}
+            onClick={() => setRating(null)}
           >
             Clear
           </Button>
@@ -164,7 +171,10 @@ export function EntryFormFields({
           <Checkbox.Root
             checked={field.value}
             disabled={inert}
-            onCheckedChange={({ checked }) => field.onChange(checked === true)}
+            onCheckedChange={({ checked }) => {
+              onMarkChosen("liked");
+              field.onChange(checked === true);
+            }}
           >
             <Checkbox.HiddenInput
               name={field.name}

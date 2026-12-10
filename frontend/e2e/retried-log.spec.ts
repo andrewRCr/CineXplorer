@@ -80,6 +80,73 @@ async function openDatedLog(page: Page) {
     return dialog;
 }
 
+test("an edit waits for the lost save read and preserves Like", async ({
+    page,
+    tracking,
+}, info) => {
+    test.setTimeout(90000);
+    await signIn(page, "mouse", tracking.username, tracking.password, info);
+    await page.goto(`/movie/${tracking.id}`);
+    const first = await openDatedLog(page);
+    await first.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(first).toBeHidden();
+    const older = page.getByRole("button", { name: /^Edit entry 1/ });
+    await expect(older).toBeVisible();
+
+    const second = await openDatedLog(page);
+    const liked = second.getByRole("checkbox", { name: "Liked" });
+    await liked.press("Space");
+    await expect(liked).toBeChecked();
+    const readLog = await dropFirstSave(page, tracking.id);
+    await second.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+        page.getByRole("status", { name: "Couldn't confirm the save" }),
+    ).toBeVisible();
+
+    // the promise executor assigns the release function synchronously
+    let releaseRead!: () => void;
+    const holdRead = new Promise<void>((resolve) => {
+        releaseRead = resolve;
+    });
+    let readStarted = false;
+    const filmPath = `/api/user-movie-data/${tracking.id}`;
+    await page.route(new RegExp(`${filmPath}(?:/entries)?$`), async (route) => {
+        if (route.request().method() !== "GET" || readStarted)
+            return route.fallback();
+        readStarted = true;
+        await holdRead;
+        await route.continue();
+    });
+    const edit = page.getByRole("dialog", { name: "Edit entry" });
+    const editLike = edit.getByRole("checkbox", { name: "Liked" });
+    const review = edit.getByRole("textbox", { name: "Review" });
+    const save = edit.getByRole("button", { name: "Save", exact: true });
+    try {
+        await second
+            .getByRole("button", { name: "Close", exact: true })
+            .click();
+        await expect.poll(() => readStarted).toBe(true);
+        await older.click();
+        await expect.soft(review).toBeDisabled({ timeout: 1000 });
+        await expect.soft(editLike).toBeDisabled({ timeout: 1000 });
+        await expect
+            .soft(edit.getByRole("switch", { name: "Watched on" }))
+            .toBeDisabled({ timeout: 1000 });
+        await expect(save).toBeDisabled();
+    } finally {
+        releaseRead();
+    }
+    await expect(editLike).toBeEnabled();
+    await expect.soft(editLike).toBeChecked({ timeout: 1000 });
+    await review.fill("Just correcting the older review");
+    await save.click();
+    await expect(edit).toBeHidden();
+    const log = await readLog();
+    expect(log.entries).toHaveLength(2);
+    expect(log.entries[1]?.review).toBe("Just correcting the older review");
+    expect(log.record.user_liked).toBe(true);
+});
+
 test("closing after a lost save refreshes marks and the next edit preserves them", async ({
     page,
     tracking,

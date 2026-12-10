@@ -39,7 +39,7 @@ export type EntrySavedResult = {
 type CreateAttempt = {
   entries: MovieEntries["entries"];
   pending: boolean;
-  lost?: boolean;
+  notice?: string;
 };
 const openAdvice =
   "Check your connection and save again. It won't be logged twice.";
@@ -66,7 +66,6 @@ export function EntryForm({
   const client = useQueryClient();
   const attempts = useRef(new Map<number, CreateAttempt>());
   const [lostFilms, setLostFilms] = useState(() => new Set<number>());
-  const notice = useRef<string | undefined>(undefined);
   const formOpen = useRef(false);
   useLayoutEffect(() => {
     formOpen.current = true;
@@ -74,47 +73,50 @@ export function EntryForm({
     return () => {
       formOpen.current = false;
       if (owner !== getChangeCount()) return;
-      if (notice.current)
-        toaster.update(notice.current, (toast) => ({
-          ...toast,
-          description: closedAdvice,
-        }));
       for (const [tmdbId, attempt] of byFilm) {
+        const { notice } = attempt;
+        if (!notice) continue;
+        // the toaster flushes synchronously, so update it after the form unmounts
+        queueMicrotask(() => {
+          if (owner !== getChangeCount()) return;
+          toaster.update(notice, (toast) => ({
+            ...toast,
+            description: closedAdvice,
+          }));
+        });
         // an in-flight retry will refresh once its outcome is known
-        if (attempt.lost && !attempt.pending)
-          reconcileLostCreate(client, tmdbId, owner);
+        if (!attempt.pending) reconcileLostCreate(client, tmdbId, owner);
       }
       byFilm.clear();
     };
   }, [client, owner]);
   const today = localToday();
   const [film, setFilm] = useState(initialFilm);
-  const initialized = useRef<number | undefined>(undefined);
+  const initialized = useRef<{ tmdbId: number; settledReads: number } | null>(
+    null,
+  );
+  const marksChosen = useRef({ rating: false, liked: false });
   const rewatchChosen = useRef(false);
   const log = useQuery({
     ...movieEntriesQuery(film?.tmdbId ?? 0),
     enabled: film !== undefined,
   });
-  const { state } = useUserMovieState(film?.tmdbId, log.data?.record);
+  const { state, isReconciling, settledReads } = useUserMovieState(
+    film?.tmdbId,
+    log.data?.record,
+  );
   const writes = useMovieEntries(film?.tmdbId ?? 0);
   const save = useMutation(saveMutationOptions(film?.tmdbId ?? 0));
   const defaults: FormValues = {
     dateOn: entry ? entry.watched_on !== null : dateOn,
     watchedOn: entry?.watched_on ?? today,
-    rating: entry ? entry.rating : null,
+    rating: null,
     review: entry?.review ?? "",
     rewatch: entry?.rewatch ?? false,
     liked: false,
   };
-  const {
-    control,
-    register,
-    getValues,
-    reset,
-    setValue,
-    handleSubmit,
-    formState,
-  } = useForm<FormValues>({ defaultValues: defaults, mode: "onChange" });
+  const { control, register, getValues, setValue, handleSubmit, formState } =
+    useForm<FormValues>({ defaultValues: defaults, mode: "onChange" });
   const watched = useWatch({ control });
   const values: FormValues = {
     dateOn: watched.dateOn ?? defaults.dateOn,
@@ -124,17 +126,19 @@ export function EntryForm({
     rewatch: watched.rewatch ?? defaults.rewatch,
     liked: watched.liked ?? defaults.liked,
   };
-  useEffect(() => {
-    if (!film || !log.data || initialized.current === film.tmdbId) return;
-    const current = getValues();
-    reset({
-      ...current,
-      rating: entry ? entry.rating : state.user_rating,
-      liked: state.user_liked,
-      ...(entry ? { rewatch: entry.rewatch } : {}),
-    });
-    initialized.current = film.tmdbId;
-  }, [film, log.data, state, entry, getValues, reset]);
+  useLayoutEffect(() => {
+    if (!film || !log.data || isReconciling) return;
+    const previous = initialized.current;
+    if (
+      previous?.tmdbId === film.tmdbId &&
+      previous.settledReads === settledReads
+    )
+      return;
+    initialized.current = { tmdbId: film.tmdbId, settledReads };
+    if (!marksChosen.current.rating)
+      setValue("rating", entry ? entry.rating : state.user_rating);
+    if (!marksChosen.current.liked) setValue("liked", state.user_liked);
+  }, [film, log.data, state, entry, isReconciling, settledReads, setValue]);
   useEffect(() => {
     if (!film || entry || rewatchChosen.current || !log.data) return;
     const entries =
@@ -167,6 +171,7 @@ export function EntryForm({
   const inert =
     !film ||
     !log.data ||
+    isReconciling ||
     log.isPending ||
     log.isError ||
     formState.isSubmitting;
@@ -225,9 +230,9 @@ export function EntryForm({
       attempt = draft;
       draft.pending = true;
       const result = await writes.createEntry({ ...data, draft_id: draftId });
-      if (draft.lost && notice.current) toaster.remove(notice.current);
-      draft.lost = false;
-      if (owner === getChangeCount())
+      if (owner === getChangeCount()) {
+        if (draft.notice) toaster.remove(draft.notice);
+        draft.notice = undefined;
         onSaved({
           kind: "create",
           entryId: result.entry.id,
@@ -235,30 +240,31 @@ export function EntryForm({
           record: result.record,
           ...saved,
         });
+      }
     } catch (error) {
       if (!attempt || owner !== getChangeCount() || !isLostCreate(error))
         return;
-      if (!attempt.lost && formOpen.current)
+      if (!attempt.notice && formOpen.current)
         setLostFilms((films) => new Set(films).add(film.tmdbId));
-      attempt.lost = true;
       // a toast still fading out swallows a new one with its ID
-      if (notice.current) toaster.remove(notice.current);
-      notice.current = createSaveToastId();
+      if (attempt.notice) toaster.remove(attempt.notice);
+      attempt.notice = createSaveToastId();
       toaster.error({
-        id: notice.current,
+        id: attempt.notice,
         title: "Couldn't confirm the save",
         description: formOpen.current ? openAdvice : closedAdvice,
       });
     } finally {
       if (attempt) {
         attempt.pending = false;
-        if (!formOpen.current && attempt.lost)
+        if (!formOpen.current && attempt.notice)
           reconcileLostCreate(client, film.tmdbId, owner);
       }
     }
   };
   const choose = (film: MoviePickerItem | undefined) => {
-    initialized.current = undefined;
+    initialized.current = null;
+    marksChosen.current = { rating: false, liked: false };
     rewatchChosen.current = false;
     setFilm(film);
   };
@@ -299,7 +305,7 @@ export function EntryForm({
         ) : (
           <MoviePicker disabled={formState.isSubmitting} onSelect={choose} />
         )}
-        {film && log.isPending && (
+        {film && (log.isPending || isReconciling) && (
           <Text role="status">Loading this film's log…</Text>
         )}
         {film && log.isError && (
@@ -316,6 +322,9 @@ export function EntryForm({
           inert={inert}
           today={today}
           dateValid={dateValid}
+          onMarkChosen={(mark) => {
+            marksChosen.current[mark] = true;
+          }}
           onRewatchChosen={() => {
             rewatchChosen.current = true;
           }}

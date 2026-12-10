@@ -40,8 +40,8 @@ The server looks for the ID under the record's row lock, so two attempts at once
 When no answer comes, the form says the save couldn't be confirmed and that saving again won't log it twice. From then
 on the draft may already be an entry, so it needs a date or a review, as an edit does. Once the form closes, the
 promise no longer holds, because a new form is a new draft. The message then points to the film's log, and the film's
-marks, its log and the lists are read again. The marks are read in the film's own queue of writes, so they replace the
-last answer this tab had and stay in order with its other saves.
+log, with its marks, and the lists are read again. The log is read in the film's own queue of writes, so its marks
+replace the last answer this tab had and stay in order with its other saves. A form for the film waits for that read.
 
 ## Consequences
 

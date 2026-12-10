@@ -11,7 +11,7 @@ import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
-    getUserMovieData,
+    getMovieEntries,
     type EntryCreateInput,
     type EntryCreateResponse,
     type EntryInput,
@@ -34,9 +34,18 @@ import {
 
 type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
 
-function refreshEntryReads(client: QueryClient) {
+function refreshEntryReads(client: QueryClient, refreshedFilm?: number) {
     void invalidateWatchlistAfterWrite(client, "library");
-    void client.invalidateQueries({ queryKey: entriesKey });
+    const refreshedLog =
+        refreshedFilm === undefined
+            ? undefined
+            : client.getQueryCache().find({
+                  queryKey: movieEntriesQuery(refreshedFilm).queryKey,
+              });
+    void client.invalidateQueries({
+        queryKey: entriesKey,
+        predicate: (query) => query !== refreshedLog,
+    });
 }
 
 export function isLostCreate(error: unknown) {
@@ -51,17 +60,31 @@ export function reconcileLostCreate(
 ) {
     if (change !== getChangeCount()) return;
     const { retry, retryDelay } = client.getDefaultOptions().queries ?? {};
+    const { queryKey } = movieEntriesQuery(tmdbId);
     const read = new MutationObserver(client, {
         ...movieWriteOptions(tmdbId),
         retry,
         retryDelay,
-        mutationFn: ({ change }: RecordReadVariables) =>
-            getUserMovieData(tmdbId, {
-                signal: getSaveSignal(change),
+        mutationFn: async ({ change }: RecordReadVariables) => {
+            const signal = getSaveSignal(change);
+            const { request, cancel } = getMovieEntries(tmdbId, {
                 shouldReportServerError: () => false,
-            }).then((response) => response.data),
-        onSettled: () => {
-            if (change === getChangeCount()) refreshEntryReads(client);
+            });
+            signal.addEventListener("abort", cancel, { once: true });
+            const { data } = await request.finally(() =>
+                signal.removeEventListener("abort", cancel),
+            );
+            if (change === getChangeCount()) {
+                // an older in-flight query could overwrite the reconciled log
+                await client.cancelQueries({ queryKey, exact: true });
+                if (change === getChangeCount())
+                    client.setQueryData(queryKey, data);
+            }
+            return data.record;
+        },
+        onSettled: (record) => {
+            if (change === getChangeCount())
+                refreshEntryReads(client, record ? tmdbId : undefined);
         },
     });
     void read.mutate({ kind: "read", change }).catch(() => {});

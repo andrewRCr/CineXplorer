@@ -7,6 +7,7 @@ import type { MovieDetail } from "@/types/movie";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
+import { touchTarget } from "@/theme/touch-target";
 import { signInPathFor } from "@/utilities/returnPath";
 import {
   isWatchedLocked,
@@ -73,6 +74,7 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
               <Button
                 key={field}
                 variant="subtle"
+                css={touchTarget}
                 selected={state[field]}
                 aria-pressed={state[field]}
                 aria-disabled={!authenticated || isLocked || undefined}
@@ -104,6 +106,7 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
           <Button
             ref={reviewRef}
             variant="outline"
+            css={touchTarget}
             aria-disabled={!authenticated || undefined}
             _disabled={{ opacity: 1 }}
             onClick={() => {

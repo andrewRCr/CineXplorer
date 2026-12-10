@@ -11,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { RatingStars } from "@/components/movie/RatingStars";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
+import { touchTarget } from "@/theme/touch-target";
 import type { AuthStatus } from "@/types/auth-state";
 import { getChangeCount } from "@/lib/session";
 
@@ -158,6 +159,7 @@ function RatingControl(props: FilmRatingProps) {
           <Button
             size="sm"
             variant="outline"
+            css={wide ? touchTarget : undefined}
             onClick={() => {
               if (!allowAction()) return;
               discard();
@@ -186,6 +188,7 @@ function RatingControl(props: FilmRatingProps) {
         <Button
           ref={trigger}
           variant="outline"
+          css={touchTarget}
           aria-disabled={!authenticated || undefined}
           onClick={() => {
             if (allowAction()) setOpen(true);

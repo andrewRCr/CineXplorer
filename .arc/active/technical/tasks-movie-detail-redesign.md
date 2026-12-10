@@ -321,29 +321,29 @@ browser.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
           specs pass
 
-- [ ] **3.2 Every control is large enough to touch — R22, § 7**
+- [x] **3.2 Every control is large enough to touch — R22, § 7**
 
     **Goal:** A visitor using a finger can hit each control on the page, and a mouse user's bar stays the size of the
     app's other buttons.
 
-    - [ ] **3.2.a Add the measures to `movie-detail.spec.ts`**
-        - The phone case measures each control in § 7's list that shows there. A new case at 1280px with touch input,
-          on the local target only like the others, measures those that show there: `hasTouch` alone makes the test
-          browser match `(hover: none)`
-        - The desktop case checks that the three marks and "Review or log" keep their recipe's 40px with a mouse, seen
-          to fail with `touchTarget` applied at every width. "Clear rating", which it doesn't show, is 36px
+    - [x] **3.2.a Add the measures to `movie-detail.spec.ts`**
+        - The phone case measures the back link, "Read more", "More on TMDB", the three marks, "Review or log" and
+          "Rate" at 48 by 48px or more. A new case at 1280px with `hasTouch`, its overview lengthened so "Read more"
+          shows, measures those that show there (the stars replace "Rate"). The desktop case holds the marks and
+          "Review or log" at the recipe's 40px with a mouse
+        - The bar's buttons failed first, at 40px. With `touchTarget` emptied the back link, "Read more" and "More on
+          TMDB" failed at both touch widths (40, 36 and 24px); applied at every width, the mouse measures failed at
+          48px. "More on TMDB" also measured 24px under that break: its own `minH="6"` and the break's `minH` then sit
+          at the same level and the prop wins, where `touchTarget` itself sets 48px under its conditions
         - "Full cast and crew" and the rows' arrows join in 4.3
-        - Expect the measures of the bar's buttons to FAIL initially. The others are seen to fail with `touchTarget`
-          emptied, restored after
 
-    - [ ] **3.2.b Give the bar's buttons `touchTarget`**
-        - The three marks, "Review or log", and "Rate"
-        - "Clear rating" takes it in the bar only. `FilmRating` draws the same controls in the rating sheet, which stays
-          as it is
-        - The stars don't change
-        - Run the film page's specs - should now PASS
-        - By hand, signed in on a rated film with a long overview, at 800px and at 1280px with touch input: "Clear
-          rating" and "Read more" are each at least 48px wide and 48px tall
+    - [x] **3.2.b Give the bar's buttons `touchTarget`**
+        - The three marks, "Review or log" and "Rate"; "Clear rating" only where `FilmRating` draws it inline in the bar
+          (from `md`), not in the rating sheet. The stars are unchanged
+        - By hand, signed in on The Lord of the Rings: The Return of the King, rated: "Clear rating" 112 by 48px and
+          "Read more" 104 by 48px, at 800px with a mouse and at 1280px with touch input
+        - Built through the Codex `build` route, which stopped on the explained "More on TMDB" reading; its unit
+          checks and the film page's six specs (20 tests) were then run here and pass
 
 ### **Phase 4:** The page shows who made the film and who is in it
 

@@ -66,6 +66,33 @@ function bounds(locator: Locator) {
     });
 }
 
+function moreOnTmdbLink(page: Page) {
+    return page.getByRole("link", {
+        name: "More on TMDB, opens TMDB in a new tab",
+        exact: true,
+    });
+}
+
+function filmBarButtons(bar: Locator) {
+    return {
+        Watched: bar.getByRole("button", { name: "Watched", exact: true }),
+        Like: bar.getByRole("button", { name: "Like", exact: true }),
+        Watchlist: bar.getByRole("button", { name: "Watchlist", exact: true }),
+        "Review or log": bar.getByRole("button", {
+            name: "Review or log",
+            exact: true,
+        }),
+    };
+}
+
+async function expectTouchTargets(controls: Record<string, Locator>) {
+    for (const [name, control] of Object.entries(controls)) {
+        const { width, height } = await bounds(control);
+        expect.soft(width, `${name} touch width`).toBeGreaterThanOrEqual(48);
+        expect.soft(height, `${name} touch height`).toBeGreaterThanOrEqual(48);
+    }
+}
+
 async function waitForArtwork(page: Page, ...images: Locator[]) {
     await Promise.all(
         images.map((image) =>
@@ -166,13 +193,18 @@ test.describe("film artwork", () => {
         expect
             .soft(still.bottom - poster.top, "Desktop poster overlap")
             .toBe(132);
-        const moreOnTmdb = page.getByRole("link", {
-            name: "More on TMDB, opens TMDB in a new tab",
-            exact: true,
-        });
         expect
-            .soft((await bounds(moreOnTmdb)).height, "Desktop TMDB link height")
+            .soft(
+                (await bounds(moreOnTmdbLink(page))).height,
+                "Desktop TMDB link height",
+            )
             .toBeGreaterThanOrEqual(24);
+        const bar = page.getByRole("region", { name: "Your film" });
+        for (const [name, button] of Object.entries(filmBarButtons(bar))) {
+            expect
+                .soft((await bounds(button)).height, `${name} mouse height`)
+                .toBe(40);
+        }
         await expectWordmarkAlignment(frame, 1280);
         await scanPage(page, info);
         await page
@@ -296,14 +328,19 @@ test.describe("film artwork", () => {
                 .toBeLessThanOrEqual((await bounds(titleBlock)).right);
 
             const bar = page.getByRole("region", { name: "Your film" });
-            const controlBounds = (name: string) =>
-                bounds(bar.getByRole("button", { name, exact: true }));
+            const barButtons = filmBarButtons(bar);
+            const rateButton = bar.getByRole("button", {
+                name: "Rate",
+                exact: true,
+            });
             const marks = await Promise.all(
-                ["Watched", "Like", "Watchlist"].map(controlBounds),
+                [barButtons.Watched, barButtons.Like, barButtons.Watchlist].map(
+                    bounds,
+                ),
             );
             const [rate, review] = await Promise.all([
-                controlBounds("Rate"),
-                controlBounds("Review or log"),
+                bounds(rateButton),
+                bounds(barButtons["Review or log"]),
             ]);
             const markTops = marks.map(({ top }) => top);
             expect
@@ -337,9 +374,13 @@ test.describe("film artwork", () => {
             const readMore = page.getByRole("button", { name: "Read more" });
             const showLess = page.getByRole("button", { name: "Show less" });
             await expect(readMore).toBeVisible();
-            const button = await bounds(readMore);
-            expect(button.width).toBeGreaterThanOrEqual(48);
-            expect(button.height).toBeGreaterThanOrEqual(48);
+            await expectTouchTargets({
+                "Back to Results": back,
+                "Read more": readMore,
+                "More on TMDB": moreOnTmdbLink(page),
+                ...barButtons,
+                Rate: rateButton,
+            });
 
             await readMore.click();
             await expect(showLess).toHaveAttribute("aria-expanded", "true");
@@ -375,6 +416,39 @@ test.describe("film artwork", () => {
                 document.fonts.ready.then(() => undefined),
             );
             await expect(readMore).toHaveCount(0);
+        });
+    });
+
+    test.describe("wide touch input", () => {
+        test.use({ hasTouch: true });
+
+        test("sizes the film controls for touch at 1280px", async ({
+            page,
+        }) => {
+            await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+                route.fulfill({
+                    json: { ...film, overview: `${film.overview} `.repeat(3) },
+                }),
+            );
+            await serveFilmImages(page);
+            const { back, still, poster } = await openFilm(page);
+            await waitForArtwork(page, still, poster);
+
+            const bar = page.getByRole("region", { name: "Your film" });
+            await expect(
+                bar.getByText("Your rating", { exact: true }),
+            ).toBeVisible();
+            await expect(
+                bar.getByRole("button", { name: "Rate", exact: true }),
+            ).toHaveCount(0);
+            const readMore = page.getByRole("button", { name: "Read more" });
+            await expect(readMore).toBeVisible();
+            await expectTouchTargets({
+                "Back to Results": back,
+                "Read more": readMore,
+                "More on TMDB": moreOnTmdbLink(page),
+                ...filmBarButtons(bar),
+            });
         });
     });
 });

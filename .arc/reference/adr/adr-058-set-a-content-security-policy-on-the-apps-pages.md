@@ -93,3 +93,6 @@ form-action 'self' https://accounts.google.com https://github.com
   them.
 - The API documentation still loads its scripts from a CDN on the same origin, which this policy doesn't cover. It
   is tracked as its own change.
+
+**Amendment (2026-12-10):** The risk from the API documentation is closed on deployed sites: its page is served only in
+development, so staging and production no longer load scripts from a CDN.

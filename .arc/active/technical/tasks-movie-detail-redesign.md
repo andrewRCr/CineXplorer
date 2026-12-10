@@ -186,38 +186,26 @@ browser.
 
     **Goal:** The still's place, size and source, and the page's width, are proven where they are drawn.
 
-    - [ ] **1.7.a Add the full film and the stand-in images**
-        - `fullMovieDetail(id)` beside `movieDetail` in `frontend/e2e/catalogue.ts`, with everything R26 lists.
-          `catalogueResponse` serves it for every film ID; `movieDetail` and its other users don't change
-        - The overview takes more than four lines at 390px and at most four at 800px and 1280px: about 300 characters.
-          "Alejandro González Iñárritu" takes three lines in a people row at both sizes. The crew needs 12 people or
-          more across the five groups to run past a row at 1280px, with at least three directors and three writers, so
-          the at-a-glance row shows a count for each
-        - `serveFilmImages(page)` in `frontend/e2e/film-images.ts` answers TMDB's image addresses with stand-ins in each
-          size's own shape, the still at 16:9. A case can hold the still's answer, or fail it, at every size
+    - [x] **1.7.a Add the full film and the stand-in images**
+        - `fullMovieDetail(id)` in `frontend/e2e/catalogue.ts`, served by `catalogueResponse` for every film ID under the
+          browse list's title for it: both artwork paths, a tagline, a 298-character overview (8 lines at 390px, 4 at
+          800px, 3 at 1280px when probed), six genres, four languages, a one-word studio name, 20 cast and 12 crew across
+          the five groups with three directors and three writers. `movieDetail` and its users are unchanged
+        - `serveFilmImages(page, { still })` in `frontend/e2e/film-images.ts` answers each TMDB size with an SVG in its
+          own shape (the still 16:9) and can hold the still or fail it at every size, signalling when its request is
+          intercepted and answered. The people row's three-line name and the photos' decoding are left to 4.3, when the
+          page first shows them
 
-    - [ ] **1.7.b Add the desktop and phone cases to `movie-detail.spec.ts`, on the local target only**
-        - Each case first holds the still at every size and, once the film's title shows, measures its area: 300px
-          tall at 1280px, and the body's width × 9/16, within a pixel, at 390px. It then lets the still through
-        - Both then wait for the still and the poster to decode, and for `document.fonts.ready`, before they measure the
-          rest. The photos join in 4.3, when the page first shows them
-        - Desktop, 1280px: the still has the body's edges; the poster is 220px wide and overlaps its foot by 132px; the
-          band is 300px tall, then 375px at 1600px and 440px at 2560px; the back link's and the poster's left edges
-          are the top bar's wordmark's, at 1280px and 1600px; the page is no wider than its body; scanned in both color
-          modes
-        - Desktop, with the still failed at every size: once a still's request has been answered with its error, as
-          `search-suggestions.spec.ts` signals a held answer, and the still's image has then left the page, the back
-          link is the first thing under the top bar, with only the page's top padding between, and the poster starts
-          below the back link
-        - Phone, 390px at 3x, by viewport and density alone: the still is whole, has the body's edges and is the
-          `w1280` image by its `currentSrc`; the poster is 92px wide and nothing overlaps the still; the page is no
-          wider than its body; scanned
-        - Each measure is seen to fail against its own break, restored after: an area sized by its image alone, for the
-          held still at both widths; a `100vw` still for the edges and the page's width; a fixed height for the band's
-          growth; another inset for the page's content, not the link alone, for the wordmark's edge; another poster
-          width and overlap; an empty band and the overlap kept when the still fails; a cropped still and one the poster
-          overlaps, on the phone; and Home's `srcSet` for the image's source
-        - Run the film page's specs. `search-suggestions.spec.ts` now opens the full film without its images
+    - [x] **1.7.b Add the desktop and phone cases to `movie-detail.spec.ts`, on the local target only**
+        - Desktop, desktop with the still failed, and phone (390x844 at 3x by viewport and density), measured as listed:
+          the held still's area, the still's edges and the page's width against the body, the band's growth, the
+          wordmark's edge for the back link and the poster, the poster's width and overlap, the failed still's frame,
+          and the phone's whole `w1280` still. The geometry checks are soft, so one failure doesn't hide another
+        - Every measure failed against its own break, restored after: the image-sized area, a `100vw` still, a fixed
+          band height, another content inset, another poster width and overlap, a kept band and overlap without a
+          still, a cropped still the poster overlaps on the phone, and Home's sources
+        - Built through the Codex `build` route. The film page's six specs pass (19 tests), with
+          `search-suggestions.spec.ts` opening the full film without its images
 
     - [ ] **1.7.c Look at real films at 1024, 1280, 1920 and 2560px, and at 390px, in both color modes**
         - On the browsable stack: the crop, the fade, the poster over the foot, and the back link over a light still

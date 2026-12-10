@@ -4,7 +4,7 @@ import {
   renderWithRoute,
   screen,
 } from "@tests/helpers/test-renderer-with-routes";
-import { styleSystem, expectResolvedColor } from "@tests/helpers/theme-styles";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import { server } from "@tests/mocks/server";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
 import { apiBaseUrl } from "@/config/baseUrls";
@@ -39,19 +39,6 @@ async function renderDetail() {
   });
   await screen.findByRole("heading", { name: "A themed movie" });
 }
-
-it("draws all four dividers in the theme's subtle border", async () => {
-  await renderDetail();
-  const dividers = screen.getAllByRole("separator");
-  expect(dividers).toHaveLength(4);
-  for (const divider of dividers) {
-    expectResolvedColor(
-      divider,
-      "border-color",
-      "var(--chakra-colors-border-subtle-01)",
-    );
-  }
-});
 
 it("draws genre and company tags without a palette inset ring", async () => {
   await renderDetail();

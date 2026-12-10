@@ -98,34 +98,38 @@ browser.
         - The loaded page sits in a `Container` of its own, its markup unchanged inside, until 1.4 arranges it
         - Built through the Codex `build` route; checked by its tests and the diff. The film page's six specs pass
 
-- [ ] **1.4 The page has two arrangements, and its parts move between them — R2, R3, R25**
+- [x] **1.4 The page has two arrangements, and its parts move between them — R2, R3, R25**
 
     **Goal:** The page is read and tabbed in the order it is seen at either width, and a visitor who turns a tablet or
     resizes a window loses nothing they were doing in the bar.
 
-    - [ ] **1.4.a Let tests change the width of a rendered page**
-        - `mockViewport` in `tests/helpers/viewport.ts` registers no listener today, so no test can cross a breakpoint.
-          It returns `{ resize(width, height) }`, which tells each listener whose query changed (Chakra's
-          `useMediaQuery` reads `media` and `matches` from the event), inside `act`
-        - The tests that use it today pass unchanged
+    - [x] **1.4.a Let tests change the width of a rendered page**
+        - `mockViewport` in `tests/helpers/viewport.ts` returns `{ resize(width, height) }`. Each media query list keeps
+          its own listeners, since Chakra's `useMediaQuery` gives one handler to several queries; `resize` tells those
+          whose query changed, with the event's `media` and `matches`, inside `act`. `matches` is read live
+        - A throwaway probe, deleted after, crossed `lg`, `md` and orientation both ways through `useBreakpointValue`
+          and `useMediaQuery`. The 15 files that use the helper pass unchanged
 
-    - [ ] **1.4.b Write `MovieDetail.layout.test.tsx` in `pages/movie/__tests__/`**
-        - The document's order at 1280px and at 800px, for the parts the page has so far, with one `h1` and one bar.
-          2.2, 2.3 and 4.4 add theirs
-        - Crossing `lg` in each direction: a focused mark keeps focus; the locked-Watched note and the signed-out note
-          stay open; a keyboard rating still waiting on `FilmRating`'s 500 ms timer is saved once; and a log dialog
-          opened from the bar returns focus to the bar's button when it closes
-        - Expect the order tests to FAIL initially. The crossing tests pass before the arrangement exists, so each is
-          seen to fail against a bar given a different key at each width, restored after
+    - [x] **1.4.b Write `MovieDetail.layout.test.tsx` in `pages/movie/__tests__/`**
+        - The document's order at 1280px and at 800px (back link, poster, title block, then the overview and the bar in
+          each width's order, companies, cast, crew, log), with one `h1` and one region "Your film". Both failed against
+          the old page
+        - Crossing `lg` each way, with the real `FilmPanel`, `FilmLog` and `EntryDialogHost`: focus on Watched; the
+          locked-Watched note and the signed-out note; a keyboard rating waiting on the 500 ms timer saved once (fake
+          timers); and the log dialog returning focus to the same "Review" button. With `FilmPanel` keyed by width, all
+          ten failed, each on its own assertion, rerun independently of the build; the key was restored
 
-    - [ ] **1.4.c Build `FilmDetail` in `components/movie/detail/`, and leave `MovieDetail` the read and the states**
-        - `wide` comes from `useBreakpointValue({ base: false, lg: true }, { ssr: false })`
-        - Parts that show at both widths are keyed children of one parent. Only their order and styles depend on
-          `wide`, never their keys or their parent. React puts focus back on a part it moves
-        - In the wide layout the facts list follows the bar in the document and is placed under the poster by the grid
-        - Today's header lines and its sections for cast, crew and companies stay, in the new arrangement, until the
-          tasks that replace them. The dividers go now, and so does their test in `MovieDetail.styles.test.tsx`
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **1.4.c Build `FilmDetail` in `components/movie/detail/`, and leave `MovieDetail` the read and the states**
+        - `wide` from `useBreakpointValue({ base: false, lg: true }, { ssr: false })`. The parts above the cast are
+          children of one `Grid` at both widths; only the overview and the bar swap places, as a keyed pair
+        - Wide: columns `220px` and `minmax(0, 1fr)`. The back link spans row 1, the right column's parts take a row
+          each, and the template rows end in `1fr`. The poster and the companies share column 1's area from row 2 to
+          the end, the companies pushed down by the poster's height (`WIDE_POSTER_HEIGHT`) and the column gap, so the
+          right column's rows don't depend on the left's. Narrow: columns `92px` and `minmax(0, 1fr)`, the poster
+          beside the title block and every other part across both
+        - Cast, crew and the log follow the grid unchanged. The four dividers and their test went
+        - Built through the Codex `build` route; checked by its tests, the break rerun and the diff. The film page's six
+          specs pass
 
 - [ ] **1.5 Each film has a page of its own, opened at its top — R4, R22**
 

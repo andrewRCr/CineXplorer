@@ -370,23 +370,27 @@ still, facts, bar and people, at 1280px and 390px.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. No page reads it
           yet, so no spec runs
 
-- [ ] **4.2 Every person is drawn and linked one way — R14, R17, R18, R19**
+- [x] **4.2 Every person is drawn and linked one way — R14, R17, R18, R19**
 
     **Goal:** Person pages could replace TMDB's by changing one component, and a person without a photo looks as
     finished as one with it.
 
-    - [ ] **4.2.a Write `PersonLink.test.tsx` and `PersonCard.test.tsx`**
-        - The link to the person's TMDB address, as `TmdbLink` draws it
-        - The card: one link holds the photo and the name; the photo is decoration, at `w185`; the character or the
-          groups sit under the name, and a blank character leaves no line
-        - Initials for no photo and for a photo that fails, hidden from assistive technology: two words, one word, more
-          than two, and a first letter outside ASCII
-        - Expect tests to FAIL initially
+    - [x] **4.2.a Write `PersonLink.test.tsx` and `PersonCard.test.tsx`**
+        - The link to `https://www.themoviedb.org/person/{id}` as `TmdbLink` draws it; the card's one link holding the
+          `w185` photo (`alt=""`) and the name; the character or the groups under it, outside the link; no line for a
+          blank, `null` or missing detail; initials for no photo and for a failed one, hidden: two words, one, more than
+          two, "Émile Zola" as "ÉZ" and "Łukasz" as "Ł"
+        - All 15 failed against typed empty components
 
-    - [ ] **4.2.b Build both**
-        - `PersonLink` is the only place that knows a person's address
-        - The name and the groups wrap in full; the character takes at most two lines
-        - Run the tests - should now PASS
+    - [x] **4.2.b Build both**
+        - `PersonLink({ person, children, ...style })` passes `/person/{id}` to `TmdbLink`, its content the name by
+          default; no other code builds the address
+        - `PersonCard({ person, detail })`: the photo or the initials (on `badge`/`on-badge`, from `Array.from` on the
+          first and last words) in a round box of 80px below `md` and 96px from it, then the name, in one block link
+          that wraps anywhere; the detail under it, muted, in full for a crew member's groups and at most two lines for
+          a character
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. No page shows a
+          card yet, so no spec runs
 
 - [ ] **4.3 The cast and the crew each have a row — R14, R15, R16, R19**
 

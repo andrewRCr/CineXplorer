@@ -14,20 +14,18 @@ import {
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { pageContainerProps } from "@/components/layout/pageContainer";
-import CertificationBadge from "@/components/movie/CertificationBadge";
-import MovieUserScore from "@/components/movie/MovieUserScore";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
 import type {
   CastMember,
   CrewMember,
-  Genre,
   MovieDetail,
   ProductionCompany,
   SpokenLanguage,
 } from "@/types/movie";
 import { FilmDetailStill } from "./FilmDetailStill";
+import { FilmTitleBlock } from "./FilmTitleBlock";
 
 const WIDE_POSTER_WIDTH = 220;
 const WIDE_POSTER_HEIGHT = WIDE_POSTER_WIDTH * (3 / 2);
@@ -170,27 +168,11 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             )}
           </Box>
           <Stack key="title" gridColumn={2} gridRow={1} gap={2} mb={6}>
-            {/* header: movie title */}
-            <Heading as="h1" size="lg">
-              {movie.title}
-            </Heading>
+            <FilmTitleBlock film={movie} wide={wide} />
             {/* header: release date */}
             <Text fontSize="md" color="on-muted">
               {formattedReleaseDate}
             </Text>
-            {/* header: genres */}
-            <Flex gap={2} wrap="wrap" justify="center" align="center">
-              {movie.genres?.map((genre: Genre) => (
-                <Tag.Root
-                  key={genre.id}
-                  bg="badge"
-                  color="on-badge"
-                  boxShadow="none"
-                >
-                  <Tag.Label>{genre.name}</Tag.Label>
-                </Tag.Root>
-              ))}
-            </Flex>
             {/* header: spoken languages */}
             {movie.spoken_languages && movie.spoken_languages.length > 0 && (
               <Text fontSize="sm" color="on-muted">
@@ -199,27 +181,6 @@ export function FilmDetail({ movie }: FilmDetailProps) {
                   .join(", ")}
               </Text>
             )}
-            {/* header: certification & runtime */}
-            {(movie.us_certification || movie.runtime) && (
-              <Flex align="center" gap={2} fontSize="sm" color="on-muted">
-                <CertificationBadge certification={movie.us_certification} />
-                {movie.us_certification && movie.runtime && <Text>·</Text>}
-                {movie.runtime && (
-                  <Text>
-                    {Math.floor(movie.runtime / 60)}h {movie.runtime % 60}m
-                  </Text>
-                )}
-              </Flex>
-            )}
-            {/* header: user score */}
-            <Text fontWeight="bold">
-              User Score:{" "}
-              <MovieUserScore
-                score={movie.vote_average}
-                voteCount={movie.vote_count}
-                presentation="detailed"
-              />
-            </Text>
             {/* header: key crew section (creative leads) */}
             <Box mt={2}>
               {director && (

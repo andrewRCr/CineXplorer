@@ -213,25 +213,26 @@ browser.
 
 ### **Phase 2:** The page says what the film is
 
-- [ ] **2.1 The title block gives the film's facts in one line — R8**
+- [x] **2.1 The title block gives the film's facts in one line — R8**
 
     **Goal:** The year, runtime, certificate, genres and score are read at a glance, and a missing one leaves no trace.
 
-    - [ ] **2.1.a Write `FilmTitleBlock.test.tsx`**
-        - The facts in R8's order, with bullets hidden from assistive technology; in the narrow layout, the genres after
-          the score
-        - Each fact missing in turn, and all but the score missing: no bullet left over. A runtime of 0 shows nothing.
-          No votes shows "Not yet rated"
-        - Genres are text, and the title is the only `h1`
-        - Expect tests to FAIL initially
+    - [x] **2.1.a Write `FilmTitleBlock.test.tsx`**
+        - The facts in order with `aria-hidden` bullets, the genres after the score in the narrow layout; each fact
+          missing in turn and all but the score missing with no bullet left over; a runtime of 0 showing nothing; "Not
+          yet rated"; genres as text; one `h1`. All 11 failed against a typed stub
 
-    - [ ] **2.1.b Build `FilmTitleBlock`**
-        - In the narrow layout the genres take their own line under the other facts, so they come after the score in
-          the document too (R3)
-        - Each fact and each genre breaks inside only when it alone is wider than the line
-        - The genre half of the tag test in `MovieDetail.styles.test.tsx` goes with the tags
-        - Add to the phone case: the genres run onto a second line and stay inside the title block
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **2.1.b Build `FilmTitleBlock`**
+        - Each fact, and each genre with its comma, is an inline-block unit (`maxW="full"`, `overflowWrap="anywhere"`),
+          so the line wraps between units and breaks inside one only when it alone is wider than the line. Narrow, the
+          genres are a block line after the score. "User Score:" went with the old row
+        - In `FilmDetail` it replaces the title, genre tags, certificate and runtime row and score line; the full date,
+          languages and "Directed by"/"Written by" lines stay under it until 2.2 and 4.4
+        - The genre half of the tag test went
+        - The phone case: the genres run onto a second line and stay inside the title block; with `nowrap` on the
+          genre line it failed on the wrap, the containment and the page's width
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
+          specs pass
 
 - [ ] **2.2 The facts list gives the rest, and ends with a link to TMDB — R9, R19, R25**
 

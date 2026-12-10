@@ -252,6 +252,38 @@ test.describe("film artwork", () => {
                     "The phone back link starts below the still",
                 )
                 .toBeGreaterThanOrEqual(stillBox.bottom);
+
+            const titleBlock = page
+                .getByRole("heading", {
+                    level: 1,
+                    name: film.title,
+                    exact: true,
+                })
+                .locator("..");
+            const genres = film.genres ?? [];
+            const genreBoxes = await Promise.all(
+                genres.map(({ name }, index) =>
+                    bounds(
+                        titleBlock.getByText(
+                            index < genres.length - 1 ? `${name},` : name,
+                            { exact: true },
+                        ),
+                    ),
+                ),
+            );
+            const genreTops = genreBoxes.map(({ top }) => top);
+            expect
+                .soft(
+                    Math.max(...genreTops),
+                    "Phone genres wrap to a second line",
+                )
+                .toBeGreaterThan(Math.min(...genreTops));
+            expect
+                .soft(
+                    Math.max(...genreBoxes.map(({ right }) => right)),
+                    "Phone genres fit inside the title block",
+                )
+                .toBeLessThanOrEqual((await bounds(titleBlock)).right);
             await scanPage(page, info);
         });
     });

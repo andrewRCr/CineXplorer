@@ -1,9 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
-import {
-  renderWithRoute,
-  screen,
-} from "@tests/helpers/test-renderer-with-routes";
+import { screen } from "@tests/helpers/test-renderer";
+import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { styleSystem } from "@tests/helpers/theme-styles";
 import { server } from "@tests/mocks/server";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
@@ -17,7 +15,6 @@ beforeEach(() => {
         createMockMovieDetail({
           tmdb_id: 550,
           title: "A themed movie",
-          genres: [{ id: 28, name: "Action" }],
           production_companies: [
             {
               id: 1,
@@ -40,12 +37,11 @@ async function renderDetail() {
   await screen.findByRole("heading", { name: "A themed movie" });
 }
 
-it("draws genre and company tags without a palette inset ring", async () => {
+it("draws company tags without a palette inset ring", async () => {
   await renderDetail();
-  for (const name of ["Action", "Example Studio"]) {
-    // the tag label's enclosing root owns the recipe's box shadow
-    const tag = screen.getByText(name).parentElement;
-    if (!tag) throw new Error("Tag label must have a root");
-    expect(getComputedStyle(tag).boxShadow).toBe("none");
-  }
+  // the tag label's enclosing root owns the recipe's box shadow
+  // eslint-disable-next-line testing-library/no-node-access
+  const tag = screen.getByText("Example Studio").parentElement;
+  if (!tag) throw new Error("Tag label must have a root");
+  expect(getComputedStyle(tag).boxShadow).toBe("none");
 });

@@ -31,6 +31,8 @@ import userEvent from "@testing-library/user-event";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import type { MovieEntries } from "@/services/userMovieDataService";
 import { entry, freshEntry, Opener } from "./entryDialogFixtures";
+import { queryClient } from "@/lib/queryClient";
+import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 
 beforeEach(() => {
   clearBrowserAuth();
@@ -566,7 +568,7 @@ it.each(["retry", "new opening"] as const)(
   },
 );
 
-function observeReads() {
+function observeReads(readRecord?: () => Response | Promise<Response>) {
   const viewing = freshEntry();
   const initial = createMockUserMovieData({ user_on_watchlist: true });
   const saved = createMockUserMovieData({
@@ -575,10 +577,16 @@ function observeReads() {
     last_logged_on: viewing.watched_on,
   });
   const counts = { log: 0, library: 0, watchlist: 0 };
+  let recordReads = 0;
   let persisted = false;
   let navigateAway = () => {};
   let changeOwner = () => {};
+  let mutations = (): unknown[] => [];
   server.use(
+    http.get(recordUrl, () => {
+      recordReads++;
+      return readRecord?.() ?? HttpResponse.json(persisted ? saved : initial);
+    }),
     http.get(logPath, () => {
       counts.log++;
       return HttpResponse.json(
@@ -606,16 +614,36 @@ function observeReads() {
         void navigate("/next");
       };
       changeOwner = () => beginUserChange(client);
+      mutations = () =>
+        client
+          .getMutationCache()
+          .getAll()
+          .map(({ state }) => state.variables);
+      if (readRecord) {
+        const { retry } = queryClient.getDefaultOptions().queries ?? {};
+        client.setDefaultOptions({ queries: { retry, retryDelay: 0 } });
+      }
     }, [navigate, client]);
     const log = useQuery({ ...movieEntriesQuery(1), staleTime: Infinity });
+    const { state, press } = useUserMovieState(1, log.data?.record);
     useQuery(libraryQuery({}));
     useQuery(homeWatchlistQuery());
     return (
-      <output aria-label="Saved viewings">{log.data?.entries.length}</output>
+      <>
+        <button
+          aria-pressed={state.user_liked}
+          onClick={() => press("user_liked", !state.user_liked)}
+        >
+          Like
+        </button>
+        <output aria-label="Saved viewings">{log.data?.entries.length}</output>
+      </>
     );
   }
   return {
     counts,
+    recordReads: () => recordReads,
+    mutations: () => mutations(),
     Reads,
     navigateAway: () => navigateAway(),
     changeOwner: () => changeOwner(),
@@ -689,7 +717,7 @@ it.each(["Cancel", "Close", "Escape", "navigate", "discard"] as const)(
 );
 
 it("rereads when the failure arrives after closing", async () => {
-  const { counts, Reads, write } = observeReads();
+  const { counts, Reads, write, recordReads } = observeReads();
   const request = gate();
   const response = gate();
   server.use(
@@ -732,12 +760,14 @@ it("rereads when the failure arrives after closing", async () => {
     library: beforeResponse.library + 1,
     watchlist: beforeResponse.watchlist + 1,
   });
+  expect(recordReads()).toBe(1);
 });
 
 it.each(["close", "change user"] as const)(
   "avoids a duplicate or obsolete refresh after a lost response (%s)",
   async (action) => {
-    const { counts, Reads, result, write, changeOwner } = observeReads();
+    const { counts, Reads, result, write, changeOwner, recordReads } =
+      observeReads();
     const retryStarted = gate();
     const retryResponse = gate();
     let attempts = 0;
@@ -793,8 +823,232 @@ it.each(["close", "change user"] as const)(
         screen.queryByRole("status", { name: "Couldn't confirm the save" }),
       ).not.toBeInTheDocument();
     }
+    expect(recordReads()).toBe(0);
   },
 );
+
+it("keeps only create data in the mutation cache after closing", async () => {
+  const { Reads, mutations } = observeReads();
+  server.use(http.post(logPath, () => HttpResponse.error()));
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener />
+      <Reads />
+    </EntryDialogHost>,
+  );
+  await openLog(user);
+  await user.click(saveButton());
+  await failedSave();
+  await user.click(within(dialog()).getByRole("button", { name: "Close" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  const create = mutations().find(
+    (variables) => isRecord(variables) && variables.operation === "create",
+  );
+  expect(create).toStrictEqual({
+    kind: "entry",
+    operation: "create",
+    change: expect.any(Number),
+    data: {
+      draft_id: expect.any(String),
+      liked: false,
+      rating: null,
+      review: null,
+      rewatch: false,
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      watched_on: freshEntry().watched_on,
+    },
+  });
+});
+
+it("reads the marks before a write queued just after closing", async () => {
+  const releaseRecord = gate();
+  const requests: string[] = [];
+  const watched = createMockUserMovieData({ user_watched: true });
+  const { Reads } = observeReads(async () => {
+    requests.push("read marks");
+    await releaseRecord.wait;
+    requests.push("confirm marks");
+    return HttpResponse.json(watched);
+  });
+  server.use(
+    http.post(logPath, () => HttpResponse.error()),
+    http.patch(recordUrl, () => {
+      requests.push("save Like");
+      return HttpResponse.json(mockMovieSave({ ...watched, user_liked: true }));
+    }),
+  );
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener />
+      <Reads />
+    </EntryDialogHost>,
+  );
+  await openLog(user);
+  await user.click(saveButton());
+  await failedSave();
+  await user.click(within(dialog()).getByRole("button", { name: "Close" }));
+  const like = await screen.findByRole("button", { name: "Like" });
+  try {
+    await user.click(like);
+    expect(like).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(requests).toEqual(["read marks"]));
+  } finally {
+    releaseRecord.release();
+  }
+  await waitFor(() =>
+    expect(requests).toEqual(["read marks", "confirm marks", "save Like"]),
+  );
+  expect(like).toHaveAttribute("aria-pressed", "true");
+});
+
+it("refreshes the log, library and watchlist after the marks read exhausts its retries", async () => {
+  const { counts, Reads, recordReads, write } = observeReads(() =>
+    HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+  );
+  server.use(
+    http.post(logPath, () => {
+      write();
+      return HttpResponse.error();
+    }),
+  );
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener />
+      <Reads />
+    </EntryDialogHost>,
+  );
+  await openLog(user);
+  await user.click(saveButton());
+  await failedSave();
+  expect(recordReads()).toBe(0);
+  const beforeClose = { ...counts };
+  await user.click(within(dialog()).getByRole("button", { name: "Close" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Saved viewings" }),
+    ).toHaveTextContent("1"),
+  );
+  expect(recordReads()).toBe(3);
+  expect(counts).toEqual({
+    log: beforeClose.log + 1,
+    library: beforeClose.library + 1,
+    watchlist: beforeClose.watchlist + 1,
+  });
+  expect(
+    screen.queryByRole("status", { name: "Server error" }),
+  ).not.toBeInTheDocument();
+});
+
+it("reuses the lost save notice and removes it when a retry succeeds", async () => {
+  const { Reads, result, recordReads } = observeReads();
+  let attempts = 0;
+  server.use(
+    http.post(logPath, () =>
+      ++attempts <= 2
+        ? HttpResponse.error()
+        : HttpResponse.json(result, { status: 201 }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener />
+      <Reads />
+    </EntryDialogHost>,
+  );
+  await openLog(user);
+  const notices = () =>
+    screen.getAllByRole("status", { name: "Couldn't confirm the save" });
+  await user.click(saveButton());
+  await failedSave();
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  await user.click(saveButton());
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  expect(attempts).toBe(2);
+  expect.soft(notices()).toHaveLength(1);
+  await user.click(saveButton());
+  await screen.findByRole("status", { name: "Logged" });
+  expect(
+    screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+  ).not.toBeInTheDocument();
+  expect(recordReads()).toBe(0);
+});
+
+it("reads the marks on close without bringing back a notice that has gone", async () => {
+  const { Reads, write, recordReads } = observeReads();
+  server.use(
+    http.post(logPath, () => {
+      write();
+      return HttpResponse.error();
+    }),
+  );
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener />
+      <Reads />
+    </EntryDialogHost>,
+  );
+  await openLog(user);
+  await user.click(saveButton());
+  await failedSave();
+  act(() => toaster.remove());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+    ).not.toBeInTheDocument(),
+  );
+  await user.click(within(dialog()).getByRole("button", { name: "Close" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Saved viewings" }),
+    ).toHaveTextContent("1"),
+  );
+  expect(
+    screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+  ).not.toBeInTheDocument();
+  expect(recordReads()).toBe(1);
+});
+
+it("retires an in-flight marks read when the user changes", async () => {
+  const response = gate();
+  const { counts, Reads, changeOwner, recordReads } = observeReads(async () => {
+    await response.wait;
+    return HttpResponse.json(createMockUserMovieData({ user_liked: true }));
+  });
+  server.use(http.post(logPath, () => HttpResponse.error()));
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener />
+      <Reads />
+    </EntryDialogHost>,
+  );
+  await openLog(user);
+  await user.click(saveButton());
+  await failedSave();
+  const beforeClose = { ...counts };
+  await user.click(within(dialog()).getByRole("button", { name: "Close" }));
+  try {
+    await waitFor(() => expect(recordReads()).toBe(1));
+    await act(async () => changeOwner());
+  } finally {
+    response.release();
+  }
+  expect(counts).toEqual(beforeClose);
+  expect(screen.getByRole("button", { name: "Like" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(
+    screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+  ).not.toBeInTheDocument();
+});
 
 it.each(["edit", "delete"] as const)(
   "reports a lost %s response with the usual error",

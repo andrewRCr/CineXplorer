@@ -1,5 +1,6 @@
 import {
     mutationOptions,
+    MutationObserver,
     useMutation,
     type QueryClient,
     type UseMutationOptions,
@@ -10,6 +11,7 @@ import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
+    getUserMovieData,
     type EntryCreateInput,
     type EntryCreateResponse,
     type EntryInput,
@@ -27,6 +29,7 @@ import {
     movieWriteOptions,
     type EntryMutationResponse,
     type EntryVariables,
+    type RecordReadVariables,
 } from "./movieWriteOptions";
 
 type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
@@ -34,6 +37,34 @@ type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
 function refreshEntryReads(client: QueryClient) {
     void invalidateWatchlistAfterWrite(client, "library");
     void client.invalidateQueries({ queryKey: entriesKey });
+}
+
+export function isLostCreate(error: unknown) {
+    return isAxiosError(error) && !error.response && !isCancel(error);
+}
+
+/** replace this tab's last confirmed record, in turn with the film's writes, then refresh its lists */
+export function reconcileLostCreate(
+    client: QueryClient,
+    tmdbId: number,
+    change: number,
+) {
+    if (change !== getChangeCount()) return;
+    const { retry, retryDelay } = client.getDefaultOptions().queries ?? {};
+    const read = new MutationObserver(client, {
+        ...movieWriteOptions(tmdbId),
+        retry,
+        retryDelay,
+        mutationFn: ({ change }: RecordReadVariables) =>
+            getUserMovieData(tmdbId, {
+                signal: getSaveSignal(change),
+                shouldReportServerError: () => false,
+            }).then((response) => response.data),
+        onSettled: () => {
+            if (change === getChangeCount()) refreshEntryReads(client);
+        },
+    });
+    void read.mutate({ kind: "read", change }).catch(() => {});
 }
 
 export const entryMutationOptions = (
@@ -81,29 +112,9 @@ export const entryMutationOptions = (
             }
             refreshEntryReads(client);
         },
-        onError: (error, variables, _result, { client }) => {
+        onError: (error, variables) => {
             if (variables.change !== getChangeCount()) return;
-            if (
-                variables.operation === "create" &&
-                isAxiosError(error) &&
-                !error.response &&
-                !isCancel(error)
-            ) {
-                const refresh = () => {
-                    if (variables.change === getChangeCount())
-                        refreshEntryReads(client);
-                };
-                const isOpen = variables.onUnconfirmed?.(refresh) ?? false;
-                if (!variables.onUnconfirmed) refresh();
-                toaster.error({
-                    id: createSaveToastId(),
-                    title: "Couldn't confirm the save",
-                    description: isOpen
-                        ? "Check your connection and save again. It won't be logged twice."
-                        : "Check the film's log before you log it again.",
-                });
-                return;
-            }
+            if (variables.operation === "create" && isLostCreate(error)) return;
             toaster.error({
                 id: createSaveToastId(),
                 title: "Failed to save entry",
@@ -163,15 +174,11 @@ export function useMovieEntries(tmdbId: number) {
     }
     return {
         isPending: mutation.isPending,
-        createEntry: (
-            data: Omit<EntryCreateInput, "time_zone">,
-            onUnconfirmed?: EntryCreateVariables["onUnconfirmed"],
-        ) =>
+        createEntry: (data: Omit<EntryCreateInput, "time_zone">) =>
             writeEntry({
                 kind: "entry",
                 operation: "create",
                 data: withTimeZone(data),
-                onUnconfirmed,
                 change: getChangeCount(),
             }),
         editEntry: (entryId: number, data: EntryInput) =>

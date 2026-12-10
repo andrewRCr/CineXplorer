@@ -26,6 +26,10 @@ export const saveUserMovieData = (
         UserMovieDataSaveResponse
     >(tmdbId, data, config);
 
+/** read one film's tracked state; an untracked film answers 404 */
+export const getUserMovieData = (tmdbId: number, config?: AxiosRequestConfig) =>
+    apiClient.get<UserMovieDataSchema>(`/user-movie-data/${tmdbId}`, config);
+
 export type MovieListMove = components["schemas"]["UserMovieListMoveSchema"];
 export type OrderedMovieList = MovieListMove["list"];
 

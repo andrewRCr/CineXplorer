@@ -461,6 +461,54 @@ it("changing films keeps date and review and resets rating, Liked and Rewatch", 
   ).not.toBeInTheDocument();
 });
 
+it("an empty lost draft blocks a marks-only save only for its own film", async () => {
+  log({ record: createMockUserMovieData(), entries: [] });
+  const second = createMockUserMovieData({ tmdb_id: 2 });
+  server.use(
+    http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
+      HttpResponse.error(),
+    ),
+    http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+      HttpResponse.json([
+        createMockMovieSuggestion({ tmdb_id: 2, title: "Second film" }),
+      ]),
+    ),
+    http.get(`${apiBaseUrl}/user-movie-data/2/entries`, () =>
+      HttpResponse.json({ record: second, entries: [] }),
+    ),
+    http.patch(`${apiBaseUrl}/user-movie-data/2`, () =>
+      HttpResponse.json(mockMovieSave({ ...second, user_liked: true }, second)),
+    ),
+  );
+  const user = userEvent.setup();
+  render(<Probe filmChangeable />);
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  await user.click(saveButton());
+  await screen.findByRole("status", { name: "Couldn't confirm the save" });
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  await user.click(screen.getByRole("switch", { name: "Watched on" }));
+  await user.click(screen.getByRole("checkbox", { name: "Liked" }));
+  expect.soft(saveButton()).toBeDisabled();
+
+  await user.click(screen.getByRole("button", { name: "Change" }));
+  await user.type(screen.getByRole("combobox", { name: "Film" }), "second");
+  await user.click(
+    await screen.findByRole("option", { name: "Second film 2024" }),
+  );
+  const liked = screen.getByRole("checkbox", { name: "Liked" });
+  await waitFor(() => expect(liked).toBeEnabled());
+  await waitFor(() => expect(liked).not.toBeChecked());
+  expect(screen.getByRole("switch", { name: "Watched on" })).not.toBeChecked();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await user.click(liked);
+  await user.click(saveButton());
+  await waitFor(() =>
+    expect(savedResults()).toMatchObject([
+      { kind: "save", record: { tmdb_id: 2, user_liked: true } },
+    ]),
+  );
+});
+
 it("counts a long review and stops text at ten thousand characters", async () => {
   log();
   const user = userEvent.setup();

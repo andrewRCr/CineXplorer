@@ -1,16 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Box, Button, HStack, Image, Stack, Text } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
-import { useMovieEntries } from "@/hooks/movie/useMovieEntries";
+import {
+  isLostCreate,
+  reconcileLostCreate,
+  useMovieEntries,
+} from "@/hooks/movie/useMovieEntries";
 import {
   saveMutationOptions,
   useUserMovieState,
 } from "@/hooks/movie/useUserMovieState";
 import { movieEntriesQuery } from "@/lib/queries";
-import { getChangeCount } from "@/lib/session";
+import { createSaveToastId, getChangeCount } from "@/lib/session";
+import { toaster } from "@/components/core/chakra/toaster";
 import type { MoviePickerItem } from "@/types/movie";
 import { EntryFormFields } from "./EntryFormFields";
 import { localToday, isRewatch, type FormValues } from "./entryFormValues";
@@ -34,8 +39,11 @@ export type EntrySavedResult = {
 type CreateAttempt = {
   entries: MovieEntries["entries"];
   pending: boolean;
-  refresh?: () => void;
+  lost?: boolean;
 };
+const openAdvice =
+  "Check your connection and save again. It won't be logged twice.";
+const closedAdvice = "Check the film's log before you log it again.";
 
 export interface EntryFormProps extends EntryDialogOptions {
   owner?: number;
@@ -55,19 +63,30 @@ export function EntryForm({
 }: EntryFormProps) {
   const [owner] = useState(() => openingOwner ?? getChangeCount());
   const [draftId] = useState(() => crypto.randomUUID());
+  const client = useQueryClient();
   const attempts = useRef(new Map<number, CreateAttempt>());
+  const [lostFilms, setLostFilms] = useState(() => new Set<number>());
+  const notice = useRef<string | undefined>(undefined);
   const formOpen = useRef(false);
   useLayoutEffect(() => {
     formOpen.current = true;
     const byFilm = attempts.current;
     return () => {
       formOpen.current = false;
-      for (const attempt of byFilm.values()) {
+      if (owner !== getChangeCount()) return;
+      if (notice.current)
+        toaster.update(notice.current, (toast) => ({
+          ...toast,
+          description: closedAdvice,
+        }));
+      for (const [tmdbId, attempt] of byFilm) {
         // an in-flight retry will refresh once its outcome is known
-        if (!attempt.pending) attempt.refresh?.();
+        if (attempt.lost && !attempt.pending)
+          reconcileLostCreate(client, tmdbId, owner);
       }
+      byFilm.clear();
     };
-  }, []);
+  }, [client, owner]);
   const today = localToday();
   const [film, setFilm] = useState(initialFilm);
   const initialized = useRef<number | undefined>(undefined);
@@ -131,6 +150,10 @@ export function EntryForm({
     !values.dateOn ||
     (values.watchedOn.length === 10 && values.watchedOn <= today);
   const hasReview = values.review.trim().length > 0;
+  const needsEntryContent =
+    !values.dateOn &&
+    !hasReview &&
+    (entry || (film && lostFilms.has(film.tmdbId)));
   const changed = entry
     ? (values.dateOn ? values.watchedOn : null) !== entry.watched_on ||
       values.rating !== entry.rating ||
@@ -152,7 +175,7 @@ export function EntryForm({
     dateValid &&
     changed &&
     values.review.length <= 10000 &&
-    (!entry || values.dateOn || hasReview);
+    !needsEntryContent;
   const submit = async (values: FormValues) => {
     if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
     const shown = state;
@@ -201,14 +224,9 @@ export function EntryForm({
       attempts.current.set(film.tmdbId, draft);
       attempt = draft;
       draft.pending = true;
-      const result = await writes.createEntry(
-        { ...data, draft_id: draftId },
-        (refresh) => {
-          draft.refresh = refresh;
-          return formOpen.current;
-        },
-      );
-      draft.refresh = undefined;
+      const result = await writes.createEntry({ ...data, draft_id: draftId });
+      if (draft.lost && notice.current) toaster.remove(notice.current);
+      draft.lost = false;
       if (owner === getChangeCount())
         onSaved({
           kind: "create",
@@ -217,12 +235,25 @@ export function EntryForm({
           record: result.record,
           ...saved,
         });
-    } catch {
-      // shared mutations own error feedback; retain the draft for retry
+    } catch (error) {
+      if (!attempt || owner !== getChangeCount() || !isLostCreate(error))
+        return;
+      if (!attempt.lost && formOpen.current)
+        setLostFilms((films) => new Set(films).add(film.tmdbId));
+      attempt.lost = true;
+      // a toast still fading out swallows a new one with its ID
+      if (notice.current) toaster.remove(notice.current);
+      notice.current = createSaveToastId();
+      toaster.error({
+        id: notice.current,
+        title: "Couldn't confirm the save",
+        description: formOpen.current ? openAdvice : closedAdvice,
+      });
     } finally {
       if (attempt) {
         attempt.pending = false;
-        if (!formOpen.current) attempt.refresh?.();
+        if (!formOpen.current && attempt.lost)
+          reconcileLostCreate(client, film.tmdbId, owner);
       }
     }
   };
@@ -289,7 +320,7 @@ export function EntryForm({
             rewatchChosen.current = true;
           }}
         />
-        {entry && !values.dateOn && !hasReview && (
+        {needsEntryContent && (
           <Text role="alert">An entry needs a date or a review.</Text>
         )}
         <HStack justify="end">

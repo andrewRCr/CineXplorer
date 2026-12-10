@@ -17,11 +17,7 @@ export type SaveVariables = {
     change: number;
 };
 export type EntryVariables = { kind: "entry"; change: number } & (
-    | {
-          operation: "create";
-          data: EntryCreateInput;
-          onUnconfirmed?: (refresh: () => void) => boolean;
-      }
+    | { operation: "create"; data: EntryCreateInput }
     | { operation: "edit"; entryId: number; data: EntryWriteInput }
     | { operation: "delete"; entryId: number }
 );
@@ -30,8 +26,10 @@ export type MoveVariables = {
     position: number;
     change: number;
 };
+/** a read that takes its turn among the film's writes */
+export type RecordReadVariables = { kind: "read"; change: number };
 export type MovieWriteVariables =
-    SaveVariables | EntryVariables | MoveVariables;
+    SaveVariables | EntryVariables | MoveVariables | RecordReadVariables;
 export type EntryMutationResponse = EntryCreateResponse | EntryWriteResponse;
 export type MovieWriteResponse = UserMovieDataSchema | EntryMutationResponse;
 

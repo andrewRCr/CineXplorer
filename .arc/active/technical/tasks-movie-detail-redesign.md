@@ -182,7 +182,7 @@ browser.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
           specs pass
 
-- [ ] **1.7 A browser shows the frame with a whole film — R26**
+- [x] **1.7 A browser shows the frame with a whole film — R26**
 
     **Goal:** The still's place, size and source, and the page's width, are proven where they are drawn.
 
@@ -207,9 +207,17 @@ browser.
         - Built through the Codex `build` route. The film page's six specs pass (19 tests), with
           `search-suggestions.spec.ts` opening the full film without its images
 
-    - [ ] **1.7.c Look at real films at 1024, 1280, 1920 and 2560px, and at 390px, in both color modes**
-        - On the browsable stack: the crop, the fade, the poster over the foot, and the back link over a light still
-        - A change to a size the PRD gives goes to the PRD first
+    - [x] **1.7.c Look at real films at 1024, 1280, 1920 and 2560px, and at 390px, in both color modes**
+        - On the browsable stack with TMDB's images: Fight Club, The Grand Budapest Hotel, Mad Max: Fury Road and Dr.
+          Strangelove or: How I Learned to Stop Worrying and Love the Bomb, signed out
+        - The frame holds as given: the crop at 50% and 28% keeps the faces in the band up to 2560px, the foot fades
+          into the background in both modes, the poster overlaps it by 132px, and the back link's backing keeps it
+          legible over light stills (Mad Max's sky in both modes, the Grand Budapest's wall). Narrow, the still shows
+          whole with the back link on a row under it, and the long title wraps in full. No size the PRD gives needs
+          changing
+        - Open, for the PRD: the title is still section-sized (the heading recipe's `lg`, as before), which the PRD
+          names among today's faults but gives no size for. It was compared at `2xl` narrow and `4xl` wide, and at
+          `3xl` and `5xl`, with the size left unchanged until it is settled
 
 ### **Phase 2:** The page says what the film is
 

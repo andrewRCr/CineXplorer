@@ -119,8 +119,8 @@ later work unit keeps them green.
 
 ### 3. After Those
 
-- **Movie detail redesign:** backdrop, one action bar, a cast rail and a responsive layout; cast and crew link to
-  their TMDB pages
+- **Movie detail redesign** (in progress): backdrop, one action bar, a cast rail and a responsive layout; cast and
+  crew link to their TMDB pages
 - **Core user-movie UIs** ✅ (2026-11-15): watched, liked, rating and review controls on cards and the detail page,
   the Library for watched films, History at `/history` (a private timeline of viewings, reviews and the visitor's
   own changes), and the Watchlist as a poster grid. **Log** is their rating screen: one form for watched, the date,

@@ -72,6 +72,11 @@ are committed, and CI fails when types regenerated from the schema differ from t
 which checks every unsafe request ([ADR-035](adr-035-check-csrf-on-every-unsafe-request.md)). Django Ninja's check
 stays off, so that Django's middleware owns the validation.
 
+**Amendment (2026-12-10):** The interactive documentation at `/api/docs` is served only in development. Its page loads
+Swagger UI from a CDN, and on a deployed site those scripts would run on the same origin as the app's access token. The
+schema stays at `/api/openapi.json` in every environment, and the type generation, which exports it with a management
+command, is unaffected.
+
 Current state: DRF's views, serializers and routes were gone by 2025-10-21, but the unused `djangorestframework`
 package stayed in `backend/requirements/req.txt` until 2026-10-30; the drift check, first added as its own workflow,
 now runs in `.github/workflows/ci.yml`.

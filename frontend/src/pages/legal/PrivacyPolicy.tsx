@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 8, 2026"
+      effectiveDate="December 10, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -393,12 +393,6 @@ export default function PrivacyPolicy() {
           identifies you. Your browser loads posters and backdrops directly from
           TMDB's image servers, so TMDB receives your IP address and browser
           details, as any website hosting an image does.
-        </List.Item>
-        <List.Item>
-          <strong>API documentation.</strong> If you open the site's API
-          documentation, your browser loads its scripts and styles from jsDelivr
-          and can request its icon from the Django Ninja website. These requests
-          give those hosts your IP address and browser details.
         </List.Item>
       </List.Root>
       <Text>

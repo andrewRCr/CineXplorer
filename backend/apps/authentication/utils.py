@@ -1,6 +1,6 @@
-"""Authentication domain utilities for JWT token handling.
+"""authentication domain utilities for JWT token handling.
 
-This module provides helper functions for JWT settings retrieval,
+this module provides helper functions for JWT settings retrieval,
 token management, cookie setting, and token blacklisting operations.
 """
 
@@ -15,14 +15,14 @@ from ninja_jwt.tokens import RefreshToken
 
 
 class JWTSettings:
-    """Encapsulates JWT settings retrieval with typed access.
+    """encapsulates JWT settings retrieval with typed access.
 
-    Provides type-safe access to JWT configuration from Django settings
+    provides type-safe access to JWT configuration from Django settings
     with caching to avoid repeated dictionary lookups.
     """
 
     def __init__(self) -> None:
-        """Initialize JWT settings from Django SIMPLE_JWT configuration."""
+        """initialize JWT settings from Django SIMPLE_JWT configuration"""
         jwt_config = settings.SIMPLE_JWT  # Django settings are dynamic
         self.refresh_token_name: str = str(jwt_config["REFRESH_TOKEN_NAME"])
         # Django settings dynamic types
@@ -34,7 +34,7 @@ class JWTSettings:
 
 
 def get_jwt_settings() -> JWTSettings:
-    """Get typed JWT settings from Django configuration.
+    """get typed JWT settings from Django configuration
 
     Returns:
         JWTSettings instance with typed access to JWT configuration
@@ -54,13 +54,13 @@ def set_auth_cookie(
     lifetime: timedelta | None,
     samesite: Literal["Lax", "Strict", "None"] = "Lax",
 ) -> None:
-    """Set authentication token as HTTP-only secure cookie.
+    """set authentication token as HTTP-only secure cookie
 
     Args:
         response: HTTP response object to set cookie on
-        token_name: Cookie name (e.g., 'refresh_token')
+        token_name: cookie name (e.g., 'refresh_token')
         token_value: JWT token string
-        lifetime: Cookie lifetime, or None for a browser-session cookie
+        lifetime: cookie lifetime, or None for a browser-session cookie
         samesite: SameSite cookie attribute ('Lax', 'Strict', or 'None')
 
     Example:
@@ -85,16 +85,16 @@ def set_auth_cookie(
 
 
 def extract_user_id_from_token(token_value: str) -> str | int:
-    """Extract user_id from JWT token payload without signature verification.
+    """extract user_id from JWT token payload without signature verification.
 
-    Useful for logging and attribution when handling blacklisted or
-    invalid tokens. Does not validate token authenticity.
+    useful for logging and attribution when handling blacklisted or
+    invalid tokens. does not validate token authenticity.
 
     Args:
         token_value: JWT token string
 
     Returns:
-        User ID from token payload, or 'unknown' if extraction fails
+        user ID from token payload, or 'unknown' if extraction fails
 
     Example:
         >>> token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -109,9 +109,9 @@ def extract_user_id_from_token(token_value: str) -> str | int:
 
 
 def blacklist_token(token: RefreshToken) -> None:
-    """Blacklist a refresh token.
+    """blacklist a refresh token.
 
-    A failed write raises, so a caller never treats a token that can still renew as revoked.
+    a failed write raises, so a caller never treats a token that can still renew as revoked.
 
     Args:
         token: RefreshToken instance to blacklist
@@ -120,20 +120,20 @@ def blacklist_token(token: RefreshToken) -> None:
 
 
 def check_token_blacklist(token: RefreshToken) -> None:
-    """Check if token is blacklisted (manual check with error suppression).
+    """check if token is blacklisted (manual check with error suppression).
 
-    Attempts to check blacklist status. Suppresses AttributeError if
+    attempts to check blacklist status. suppresses AttributeError if
     blacklist functionality is not available.
 
     Args:
         token: RefreshToken instance to check
 
     Raises:
-        TokenError: If token is blacklisted (raised by ninja-jwt)
+        TokenError: if token is blacklisted (raised by ninja-jwt)
 
     Example:
         >>> refresh = RefreshToken(token_value)
-        >>> check_token_blacklist(refresh)  # Raises if blacklisted
+        >>> check_token_blacklist(refresh)  # raises if blacklisted
     """
     with contextlib.suppress(AttributeError):
         # check_blacklist() not available in type stubs

@@ -102,10 +102,10 @@ describe("MovieDetail - Back Button URL Construction", () => {
         "?page=3&tmdb_page_start=9&from=browse&minYear=1980&maxYear=1990&genres=28,12&minRating=7.0&maxRating=10.0&sortBy=vote_average.desc";
 
       await renderMovieDetailWithRoute("550", searchParams);
+      // the loading state's back link is replaced once the film arrives
+      await screen.findByRole("heading", { level: 1, name: "Fight Club" });
 
-      const backLink = await screen.findByRole("link", {
-        name: "Back to Results",
-      });
+      const backLink = screen.getByRole("link", { name: "Back to Results" });
 
       expect(backLink).toBeInTheDocument();
 

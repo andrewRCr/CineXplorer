@@ -77,24 +77,26 @@ browser.
           the image's 1x/2x `srcSet`
         - The tests pass with `FilmHero.test.tsx` unchanged
 
-- [ ] **1.3 The film route leaves the page container, and its three states share one frame — R1, R23**
+- [x] **1.3 The film route leaves the page container, and its three states share one frame — R1, R23**
 
     **Goal:** The film page can draw across the whole page, and a film that is loading, missing or failing looks the
     same as today, inside the page's margins.
 
-    - [ ] **1.3.a Write the tests**
-        - `AppLayout.test.tsx`: the film route renders outside the container, as Home does, and another route inside it.
-          Its one test uses the path as both the route and the address, so the film route needs the two apart
+    - [x] **1.3.a Write the tests**
+        - `AppLayout.test.tsx` takes a route and an address apart: Home and `ROUTES.MOVIE_DETAIL` at `/movie/550` render
+          outside the container, another route inside it
         - `MovieDetail.headings.test.tsx`: loading, error and not found each show the back link inside the page's
-          container. The spinner, the error's message and the not-found sentence stay as they are
-        - Expect the new cases to FAIL initially
+          container, with the spinner, the error's message and the not-found sentence. The new cases failed on their
+          assertions before the build
+        - `MovieDetail.test.tsx`'s filter-params test now waits for the film before taking the back link: the loading
+          state's link is a different element from the loaded page's, so a link taken while loading leaves the page
 
-    - [ ] **1.3.b Match `ROUTES.MOVIE_DETAIL` in `AppLayout`, and write the states' component**
-        - One component in `components/layout/` holds the container (`pageContainerProps`), the back link and the
-          centered content for all three. It takes the content and knows nothing about films, so a person page could
-          use it
-        - The loaded page gets a container of its own until 1.4 arranges it
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **1.3.b Match `ROUTES.MOVIE_DETAIL` in `AppLayout`, and write the states' component**
+        - `DetailPageState` in `components/layout/` is a `Container` with `pageContainerProps` and `py={4}`, holding
+          the back link and its content centered in the min height it is given (60vh for the spinner, 40vh for the
+          messages, as before). The old `maxW="6xl"` wrapper went, so the states' back link has the page's edges
+        - The loaded page sits in a `Container` of its own, its markup unchanged inside, until 1.4 arranges it
+        - Built through the Codex `build` route; checked by its tests and the diff. The film page's six specs pass
 
 - [ ] **1.4 The page has two arrangements, and its parts move between them — R2, R3, R25**
 

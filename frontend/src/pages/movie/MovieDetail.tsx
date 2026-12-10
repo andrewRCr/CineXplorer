@@ -13,9 +13,12 @@ import type {
   SpokenLanguage,
 } from "@/types/movie";
 import CertificationBadge from "@/components/movie/CertificationBadge";
+import { DetailPageState } from "@/components/layout/DetailPageState";
+import { pageContainerProps } from "@/components/layout/pageContainer";
 import { BackToCollectionLink } from "@/components/navigation";
 import {
   Box,
+  Container,
   Flex,
   Heading,
   Text,
@@ -84,12 +87,9 @@ const MovieDetail = () => {
        ============================================================ */
   if (isLoading) {
     return (
-      <Box maxW="6xl" mx="auto" p={4}>
-        <BackToCollectionLink searchParams={searchParams} />
-        <Flex align="center" justify="center" minH="60vh">
-          <Spinner size="xl" />
-        </Flex>
-      </Box>
+      <DetailPageState minH="60vh">
+        <Spinner size="xl" />
+      </DetailPageState>
     );
   }
 
@@ -98,53 +98,35 @@ const MovieDetail = () => {
 
   if (error && !is404) {
     return (
-      <Box maxW="6xl" mx="auto" p={4}>
-        <BackToCollectionLink searchParams={searchParams} />
-        <Box
-          minH="40vh"
-          display="flex"
-          flexDirection="column"
-          alignItems="center"
-          justifyContent="center"
-        >
-          <Heading as="h1" size="xl" mb={4}>
-            Error Loading Movie
-          </Heading>
-          <Text color="on-muted">
-            {error instanceof Error ? error.message : "Failed to load movie"}
-          </Text>
-        </Box>
-      </Box>
+      <DetailPageState minH="40vh">
+        <Heading as="h1" size="xl" mb={4}>
+          Error Loading Movie
+        </Heading>
+        <Text color="on-muted">
+          {error instanceof Error ? error.message : "Failed to load movie"}
+        </Text>
+      </DetailPageState>
     );
   }
 
   // 404 or no movie data - show not found
   if (is404 || !movie) {
     return (
-      <Box maxW="6xl" mx="auto" p={4}>
-        <BackToCollectionLink searchParams={searchParams} />
-        <Box
-          minH="40vh"
-          display="flex"
-          flexDirection="column"
-          alignItems="center"
-          justifyContent="center"
-        >
-          <Heading as="h1" size="xl" mb={4}>
-            Movie Not Found
-          </Heading>
-          <Text color="on-muted">
-            The movie you're looking for doesn't exist or has been removed.
-          </Text>
-        </Box>
-      </Box>
+      <DetailPageState minH="40vh">
+        <Heading as="h1" size="xl" mb={4}>
+          Movie Not Found
+        </Heading>
+        <Text color="on-muted">
+          The movie you're looking for doesn't exist or has been removed.
+        </Text>
+      </DetailPageState>
     );
   }
 
   /* ============================================================
      main render
      ============================================================ */
-  return (
+  const content = (
     <Box maxW="6xl" mx="auto" p={4}>
       {/* back to results button */}
       <BackToCollectionLink searchParams={searchParams} />
@@ -338,6 +320,12 @@ const MovieDetail = () => {
         </Flex>
       </Box>
     </Box>
+  );
+
+  return (
+    <Container {...pageContainerProps} flex="1">
+      {content}
+    </Container>
   );
 };
 

@@ -19,6 +19,7 @@ import { BackToCollectionLink } from "@/components/navigation";
 import type { CastMember, CrewMember, MovieDetail } from "@/types/movie";
 import { FilmDetailStill } from "./FilmDetailStill";
 import { FilmFacts } from "./FilmFacts";
+import { FilmOverview } from "./FilmOverview";
 import { FilmTitleBlock } from "./FilmTitleBlock";
 
 const WIDE_POSTER_WIDTH = 220;
@@ -58,24 +59,22 @@ export function FilmDetail({ movie }: FilmDetailProps) {
     Screenplay: "Screenplay by",
   };
 
-  const overview = movie.overview && (
+  const hasOverview = Boolean(movie.tagline || movie.overview);
+  const overview = hasOverview && (
     <Box
       key="overview"
       gridColumn={wide ? 2 : "1 / -1"}
       gridRow={wide ? 2 : undefined}
       mb={6}
     >
-      <Heading size="md" mb={2}>
-        Overview
-      </Heading>
-      <Text>{movie.overview}</Text>
+      <FilmOverview tagline={movie.tagline} overview={movie.overview} />
     </Box>
   );
   const actions = (
     <Box
       key="actions"
       gridColumn={wide ? 2 : "1 / -1"}
-      gridRow={wide ? (movie.overview ? 3 : 2) : undefined}
+      gridRow={wide ? (hasOverview ? 3 : 2) : undefined}
     >
       <FilmPanel movie={movie} reviewRef={reviewRef} />
     </Box>
@@ -107,7 +106,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
         <Grid
           templateColumns={`${posterWidth} minmax(0, 1fr)`}
           templateRows={
-            wide ? `repeat(${movie.overview ? 3 : 2}, auto) 1fr` : undefined
+            wide ? `repeat(${hasOverview ? 3 : 2}, auto) 1fr` : undefined
           }
           columnGap={COLUMN_GAP}
         >

@@ -19,7 +19,14 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 
-const movie = createMockMovieDetail({ tmdb_id: 550, title: "Fight Club" });
+const tagline = "Mischief. Mayhem. Soap.";
+const overview = "An insomniac office worker meets a soap maker.";
+const movie = createMockMovieDetail({
+  tmdb_id: 550,
+  title: "Fight Club",
+  tagline,
+  overview,
+});
 const entry = {
   id: 8,
   tmdb_id: movie.tmdb_id,
@@ -91,8 +98,8 @@ afterEach(() => {
 });
 
 it.each([
-  { width: 1280, middle: ["overview", "actions"] },
-  { width: 800, middle: ["actions", "overview"] },
+  { width: 1280, middle: ["tagline", "overview", "actions"] },
+  { width: 800, middle: ["actions", "tagline", "overview"] },
 ])(
   "puts the film parts in document order at $width px",
   async ({ width, middle }) => {
@@ -107,7 +114,8 @@ it.each([
       poster: screen.getByRole("img", { name: `Poster for ${movie.title}` }),
       title: screen.getByRole("heading", { name: movie.title, level: 1 }),
       actions: screen.getByRole("region", { name: "Your film" }),
-      overview: screen.getByRole("heading", { name: "Overview" }),
+      tagline: screen.getByText(tagline),
+      overview: screen.getByText(overview),
       facts: screen.getByRole("term"),
       cast: screen.getByRole("heading", { name: "Cast" }),
       crew: screen.getByRole("heading", { name: "Crew" }),
@@ -132,6 +140,9 @@ it.each([
       "crew",
       "log",
     ]);
+    expect(
+      screen.queryByRole("heading", { name: "Overview" }),
+    ).not.toBeInTheDocument();
   },
 );
 

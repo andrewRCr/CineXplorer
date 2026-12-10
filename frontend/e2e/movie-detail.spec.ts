@@ -156,6 +156,9 @@ test.describe("film artwork", () => {
         await page.emulateMedia({ colorScheme: "dark" });
         const frame = await loadHeldStill(page, () => 300);
         await expectFullWidthStill(page, frame.still);
+        await expect(
+            page.getByRole("button", { name: "Read more" }),
+        ).toHaveCount(0);
         const still = await bounds(frame.still);
         const poster = await bounds(frame.poster);
         expect.soft(still.height, "Still height at 1280px").toBe(300);
@@ -291,7 +294,51 @@ test.describe("film artwork", () => {
                     "Phone genres fit inside the title block",
                 )
                 .toBeLessThanOrEqual((await bounds(titleBlock)).right);
+
+            const overview = page.getByText(film.overview ?? "", {
+                exact: true,
+            });
+            const readMore = page.getByRole("button", { name: "Read more" });
+            const showLess = page.getByRole("button", { name: "Show less" });
+            await expect(readMore).toBeVisible();
+            const button = await bounds(readMore);
+            expect(button.width).toBeGreaterThanOrEqual(48);
+            expect(button.height).toBeGreaterThanOrEqual(48);
+
+            await readMore.click();
+            await expect(showLess).toHaveAttribute("aria-expanded", "true");
+            await expect
+                .poll(
+                    () =>
+                        overview.evaluate(
+                            (text) => text.scrollHeight - text.clientHeight,
+                        ),
+                    { message: "The open overview shows all its text" },
+                )
+                .toBe(0);
+
+            await showLess.click();
+            await expect(readMore).toBeVisible();
+            await expect
+                .poll(() =>
+                    overview.evaluate((text) => {
+                        const lineHeight = parseFloat(
+                            getComputedStyle(text).lineHeight,
+                        );
+                        return Math.abs(
+                            text.getBoundingClientRect().height -
+                                4 * lineHeight,
+                        );
+                    }),
+                )
+                .toBeLessThanOrEqual(1);
             await scanPage(page, info);
+
+            await page.setViewportSize({ width: 800, height: 844 });
+            await page.evaluate(() =>
+                document.fonts.ready.then(() => undefined),
+            );
+            await expect(readMore).toHaveCount(0);
         });
     });
 });

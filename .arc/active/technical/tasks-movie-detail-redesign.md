@@ -269,34 +269,32 @@ browser.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
           specs pass
 
-- [ ] **2.3 The overview is cut at four lines, and opens — R10**
+- [x] **2.3 The overview is cut at four lines, and opens — R10**
 
     **Goal:** Every film's page gives its overview the same room, and "Read more" shows exactly when there is more to
     read.
 
-    - [ ] **2.3.a Write `FilmOverview.test.tsx`**
-        - No button when four lines hold the text. When they don't: "Read more", then "Show less", with `aria-expanded`
-        - Judged again when the width changes, cut or open, and when a font finishes loading
-        - In page tests: an overview opened on one film is cut on the next, a film already read, seen to fail with
-          `FilmDetail`'s key removed; and one opened in the narrow layout is still open after crossing to the wide one,
-          where it fits, and back
-        - The tagline shows when there is one. With neither, nothing is drawn. In `MovieDetail.layout.test.tsx`: the
-          place of both at each width
-        - The tests supply the text's height, the resize and the fonts' event themselves: jsdom has no layout and no
-          `document.fonts`, and `tests/setup.ts` gives a `ResizeObserver` that never calls back
-        - Expect tests to FAIL initially
+    - [x] **2.3.a Write `FilmOverview.test.tsx`**
+        - No button when four lines hold the text; "Read more" then "Show less" with `aria-expanded` and `aria-controls`
+          when they don't; judged again on a resize, cut or open, and on `document.fonts`' `loadingdone`, each supplied
+          by the test. The tagline alone, the overview alone, and nothing drawn with neither
+        - `MovieDetail.overview.test.tsx`: an overview opened on one film is cut on the next, a film already read (it
+          stayed open with `FilmDetail`'s key removed); one opened narrow is still open after crossing to wide, where it
+          fits, and back
+        - `MovieDetail.layout.test.tsx` places the tagline and overview at each width by their text, the "Overview"
+          heading having gone
+        - 10 cases failed against a typed empty component
 
-    - [ ] **2.3.b Build `FilmOverview`**
-        - Compare the text's `scrollHeight` with the height of four lines, not with its own box: an open overview has no
-          cut box to compare
-        - A font that loads late can change the number of lines without changing the cut box's size, so no resize
-          fires. Judge again on `document.fonts`' `loadingdone` too, which jsdom doesn't have (`LegalDocument` reads
-          `document.fonts` already)
-        - Whether the visitor opened it is kept while the text fits and the button is gone
-        - Add to the cases: at 390px "Read more" shows; pressing it leaves none of the text cut, and "Show less" cuts it
-          to four lines again. The button goes when that page is widened to 800px, and never shows at 1280px. The
-          opening is seen to fail with only the button's label and state changing
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **2.3.b Build `FilmOverview`**
+        - The tagline (muted, italic) and the overview are one keyed part, left out of the grid when both are missing.
+          The overview takes `lineClamp={4}` while closed; its `scrollHeight` is compared with four times its computed
+          line height (rounded, since `scrollHeight` is whole pixels), on mount, on a `ResizeObserver` callback and on
+          `loadingdone`. Whether it was opened is kept while the button is gone
+        - "Read more" is a ghost button with `touchTarget`
+        - The phone case: "Read more" at least 48px, nothing cut once opened, four lines again after "Show less", no
+          button at 800px or 1280px. With the clamp kept on while open, the opened text was still cut by 96px
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
+          specs pass
 
 ### **Phase 3:** One bar marks the film
 

@@ -41,22 +41,24 @@ from, and photos of its cast and crew that open each person's page on TMDB.
 _Mode:_ `slice` — closes on a visitor seeing a film's still, facts, bar and people in the layout for their width, in a
 browser.
 
-- [ ] **1.1 The back link is one link — R5, R25**
+- [x] **1.1 The back link is one link — R5, R25**
 
     **Goal:** The back link takes one Tab stop, is announced as a link, and leads where it does today.
 
-    - [ ] **1.1.a Change `BackToCollectionLink.test.tsx`**
-        - "renders button inside link" becomes one link with no button inside it, reached by one press of Tab
-        - The variant and arrow tests find the link by its role, which passes before the change too. Every test of a
-          destination, a label or the `restoreScroll` state stays as written
-        - Expect the no-button and one-Tab test to FAIL initially
+    - [x] **1.1.a Change `BackToCollectionLink.test.tsx`**
+        - "renders button inside link" became "is one link with no button inside it, reached by one press of Tab": a
+          control rendered after the link takes the second press, since ESLint's `no-node-access` rules out reading
+          `document.activeElement`. Against the old link both its halves failed: the button inside, and the second press
+          landing on that button
+        - The variant and arrow tests find the link by its role. The tests of destinations, labels and `restoreScroll`
+          are unchanged
 
-    - [ ] **1.1.b Make it a `Button` with `asChild` around the router's `Link`, as `HomeHero` does**
-        - Add `touchTarget` in `frontend/src/theme/touch-target.ts`: a style that makes a control at least 48px wide
-          and 48px tall below `lg`, and at any width under `(hover: none)`. The back link uses it here; 2.2, 2.3, 3.2
-          and 4.3 use the same one
-        - Run the tests - should now PASS, with the film page's specs (Implementation Notes), four of which follow the
-          link
+    - [x] **1.1.b Make it a `Button` with `asChild` around the router's `Link`, as `HomeHero` does**
+        - `touchTarget` in `frontend/src/theme/touch-target.ts` sets `minW` and `minH` to `12` (48px) under Chakra's
+          `lgDown` condition and under `(hover: none)`. Both set the same values, so neither's order in the stylesheet
+          matters, and at `lg` with a mouse the recipe's size stands. The back link applies it through `css`
+        - The `Link` keeps its inline `textDecoration: none`, which its test checks
+        - The film page's six specs pass, four of them following the link
 
 - [ ] **1.2 The still's image can follow the film page's layout — R20**
 

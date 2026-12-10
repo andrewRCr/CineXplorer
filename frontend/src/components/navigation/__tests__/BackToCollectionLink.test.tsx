@@ -299,13 +299,27 @@ describe("BackToCollectionLink", () => {
       expect(screen.queryByText("Back to Results")).not.toBeInTheDocument();
     });
 
-    it("renders button inside link", () => {
+    it("is one link with no button inside it, reached by one press of Tab", async () => {
+      const user = userEvent.setup();
       const searchParams = createSearchParams({ from: "browse" });
 
-      render(<BackToCollectionLink searchParams={searchParams} />);
+      render(
+        <>
+          <BackToCollectionLink searchParams={searchParams} />
+          <button type="button">Next control</button>
+        </>,
+      );
 
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      const link = screen.getByRole("link", { name: "Back to Results" });
+      expect(within(link).queryByRole("button")).not.toBeInTheDocument();
+
+      await user.tab();
+      expect(link).toHaveFocus();
+      // the next press leaves the back link for the control after it
+      await user.tab();
+      expect(
+        screen.getByRole("button", { name: "Next control" }),
+      ).toHaveFocus();
     });
 
     it("renders with default variant (outline)", () => {
@@ -313,9 +327,9 @@ describe("BackToCollectionLink", () => {
 
       render(<BackToCollectionLink searchParams={searchParams} />);
 
-      // verify button renders - variant is passed to Chakra Button
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      // verify the link renders - variant is passed to Chakra Button
+      const link = screen.getByRole("link");
+      expect(link).toBeInTheDocument();
     });
 
     it("accepts ghost variant prop", () => {
@@ -326,8 +340,8 @@ describe("BackToCollectionLink", () => {
         <BackToCollectionLink searchParams={searchParams} variant="ghost" />,
       );
 
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      const link = screen.getByRole("link");
+      expect(link).toBeInTheDocument();
     });
 
     it("accepts solid variant prop", () => {
@@ -338,8 +352,8 @@ describe("BackToCollectionLink", () => {
         <BackToCollectionLink searchParams={searchParams} variant="solid" />,
       );
 
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      const link = screen.getByRole("link");
+      expect(link).toBeInTheDocument();
     });
 
     it("renders left arrow indicator", () => {
@@ -348,8 +362,8 @@ describe("BackToCollectionLink", () => {
       render(<BackToCollectionLink searchParams={searchParams} />);
 
       // arrow is rendered as LuArrowLeft icon (SVG)
-      const button = screen.getByRole("button");
-      const svg = within(button).getByTestId("back-to-results-icon");
+      const link = screen.getByRole("link");
+      const svg = within(link).getByTestId("back-to-results-icon");
       expect(svg).toBeInTheDocument();
     });
   });

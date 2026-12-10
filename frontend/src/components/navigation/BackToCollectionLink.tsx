@@ -1,7 +1,7 @@
 /**
  * BackToCollectionLink - navigation link for returning to movie/person collections
  *
- * provides a consistent "Back to Results" button that:
+ * provides a consistent "Back to Results" link, styled as a button, that:
  * - preserves filter parameters from the original collection view
  * - signals scroll restoration intent via React Router location state
  * - supports Browse routes (presets like now-playing, upcoming) and search routes
@@ -22,6 +22,7 @@
 import { Link } from "react-router";
 import { Box, Button } from "@chakra-ui/react";
 import { ROUTES } from "@/constants/routes";
+import { touchTarget } from "@/theme/touch-target";
 import { LuArrowLeft } from "react-icons/lu";
 
 export interface BackToCollectionLinkProps {
@@ -112,16 +113,16 @@ export function BackToCollectionLink({
 
   return (
     <Box mb={mb}>
-      <Link
-        to={backUrl}
-        state={{ restoreScroll: true }}
-        style={{ textDecoration: "none" }}
-      >
-        <Button variant={variant}>
+      <Button asChild variant={variant} css={touchTarget}>
+        <Link
+          to={backUrl}
+          state={{ restoreScroll: true }}
+          style={{ textDecoration: "none" }}
+        >
           <LuArrowLeft data-testid="back-to-results-icon" />
           {text}
-        </Button>
-      </Link>
+        </Link>
+      </Button>
     </Box>
   );
 }

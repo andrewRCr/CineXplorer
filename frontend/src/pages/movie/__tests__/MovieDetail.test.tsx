@@ -855,7 +855,7 @@ it("shows the signed-in film log beneath its tracking panel", async () => {
   ).toBeTruthy();
 });
 
-it("deleting the film's only entry updates the panel and returns focus to Review", async () => {
+it("deleting the film's only entry updates the panel and returns focus to Review or log", async () => {
   setAuthTokens(token());
   const entry = {
     id: 8,
@@ -902,7 +902,7 @@ it("deleting the film's only entry updates the panel and returns focus to Review
     ).getByRole("button", { name: "Delete" }),
   );
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Review" })).toHaveFocus(),
+    expect(screen.getByRole("button", { name: "Review or log" })).toHaveFocus(),
   );
   expect(
     screen.queryByRole("region", { name: "Your log" }),

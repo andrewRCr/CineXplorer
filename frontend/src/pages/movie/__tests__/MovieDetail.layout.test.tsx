@@ -241,10 +241,10 @@ describe.each([
     );
   });
 
-  it("returns dialog focus to the same Review button", async () => {
+  it("returns dialog focus to the same Review or log button", async () => {
     const { resize } = await show(from);
     const user = userEvent.setup();
-    const review = panel().getByRole("button", { name: "Review" });
+    const review = panel().getByRole("button", { name: "Review or log" });
     await user.click(review);
     const dialog = await screen.findByRole("dialog", { name: "Review or log" });
 

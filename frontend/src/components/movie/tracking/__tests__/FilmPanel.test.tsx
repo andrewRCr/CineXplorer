@@ -55,6 +55,12 @@ beforeEach(() => {
   );
 });
 
+it("names the film controls without a heading", () => {
+  show(<FilmPanel movie={film} />);
+  const panel = screen.getByRole("region", { name: "Your film" });
+  expect(within(panel).queryByRole("heading")).not.toBeInTheDocument();
+});
+
 it.each([
   ["Watched", "user_watched", false],
   ["Like", "user_liked", false],
@@ -98,9 +104,9 @@ it.each([
         }}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Your film" })).toBeVisible();
     const user = userEvent.setup();
-    const control = screen.getByRole("button", { name });
+    const panel = screen.getByRole("region", { name: "Your film" });
+    const control = within(panel).getByRole("button", { name });
     expect(control).toHaveAttribute("aria-pressed", String(initial));
     await user.click(control);
     await waitFor(() =>
@@ -181,9 +187,12 @@ it("pressing Watchlist again puts the film back in the watchlist and Next Up", a
   ]);
 });
 
-it("opens Review on the fixed film with Watched on off", async () => {
+it("opens Review or log on the fixed film with Watched on off", async () => {
   show(<FilmPanel movie={film} />);
-  await userEvent.setup().click(screen.getByRole("button", { name: "Review" }));
+  const panel = screen.getByRole("region", { name: "Your film" });
+  await userEvent
+    .setup()
+    .click(within(panel).getByRole("button", { name: "Review or log" }));
   const dialog = await screen.findByRole("dialog", { name: "Review or log" });
   expect(within(dialog).getByText("The film")).toBeVisible();
   expect(
@@ -258,7 +267,7 @@ it.each(["anonymous", "resolving"])(
       const panel = screen.getByRole("region", { name: "Your film" });
       expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
       const user = userEvent.setup();
-      for (const name of ["Watched", "Like", "Watchlist", "Review"]) {
+      for (const name of ["Watched", "Like", "Watchlist", "Review or log"]) {
         const control = within(panel).getByRole("button", { name });
         expect(control).toHaveAttribute("aria-disabled", "true");
         await user.click(control);

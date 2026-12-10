@@ -181,10 +181,10 @@ it("keeps the scroll position when the film is read again in place", async () =>
 });
 
 it.each([
-  { source: "bar", opener: "Review", dialog: "Review or log" },
+  { source: "bar", opener: "Review or log", dialog: "Review or log" },
   { source: "log", opener: "Edit entry 1, undated", dialog: "Edit entry" },
 ])(
-  "leaves Review unfocused after Back closes the dialog from the $source",
+  "leaves Review or log unfocused after Back closes the dialog from the $source",
   async ({ opener, dialog }) => {
     setAuthTokens(token());
     const entry = {
@@ -242,6 +242,8 @@ it.each([
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       );
     });
-    expect(screen.getByRole("button", { name: "Review" })).not.toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Review or log" }),
+    ).not.toHaveFocus();
   },
 );

@@ -295,6 +295,42 @@ test.describe("film artwork", () => {
                 )
                 .toBeLessThanOrEqual((await bounds(titleBlock)).right);
 
+            const bar = page.getByRole("region", { name: "Your film" });
+            const controlBounds = (name: string) =>
+                bounds(bar.getByRole("button", { name, exact: true }));
+            const marks = await Promise.all(
+                ["Watched", "Like", "Watchlist"].map(controlBounds),
+            );
+            const [rate, review] = await Promise.all([
+                controlBounds("Rate"),
+                controlBounds("Review or log"),
+            ]);
+            const markTops = marks.map(({ top }) => top);
+            expect
+                .soft(
+                    Math.max(...markTops) - Math.min(...markTops),
+                    "The three marks share a row",
+                )
+                .toBeLessThanOrEqual(1);
+            expect
+                .soft(rate.top, "Rate and Review or log share a row")
+                .toBe(review.top);
+            expect
+                .soft(
+                    Math.min(rate.top, review.top),
+                    "The rating and review row starts below the marks",
+                )
+                .toBeGreaterThan(
+                    Math.max(...marks.map(({ bottom }) => bottom)),
+                );
+            const tagline = page.getByText(film.tagline ?? "", { exact: true });
+            expect
+                .soft(
+                    (await bounds(bar)).bottom,
+                    "The bar ends above the tagline",
+                )
+                .toBeLessThan((await bounds(tagline)).top);
+
             const overview = page.getByText(film.overview ?? "", {
                 exact: true,
             });

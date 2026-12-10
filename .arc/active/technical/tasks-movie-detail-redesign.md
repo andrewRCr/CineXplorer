@@ -298,24 +298,28 @@ browser.
 
 ### **Phase 3:** One bar marks the film
 
-- [ ] **3.1 The controls sit in one bordered bar that ends in "Review or log" — R22, R25**
+- [x] **3.1 The controls sit in one bordered bar that ends in "Review or log" — R22, R25**
 
     **Goal:** The film page names its log action as the cards and the dialog do, and everything the controls do is
     unchanged.
 
-    - [ ] **3.1.a Change the tests that name the heading and the button**
-        - `FilmPanel.test.tsx`: the region is named "Your film" with no heading, and the button is "Review or log"
-        - `FilmPageWriteRefresh.test.tsx`, the deletion test in `MovieDetail.test.tsx`, and 1.4's and 1.5's tests find
-          the button by its new name
-        - The signed-out, resolving and locked tests keep their checks
-        - Expect the changed tests to FAIL initially
+    - [x] **3.1.a Change the tests that name the heading and the button**
+        - `FilmPanel.test.tsx`: the region is named "Your film" and holds no heading; the dialog, sign-in, write
+          refresh, deletion focus and focus across resize and Back find "Review or log". The signed-out, resolving and
+          locked checks are unchanged
+        - 11 failed first: the heading found, and no button by the new name
 
-    - [ ] **3.1.b Lay out the bar in `FilmPanel`**
-        - Below `lg` the three marks share one row, and the rating and the last button the next. Styles alone decide
-          it, so nothing in the bar is rebuilt
-        - The notes show under the controls. `direction` goes
-        - Add to the phone case: the two rows, and the bar before the tagline
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **3.1.b Lay out the bar in `FilmPanel`**
+        - A section named through `aria-label`, bordered in `border-subtle-01` with the `md` radius and `2` of padding.
+          The marks are one group and the rating with "Review or log" another; the outer `Flex` stacks them below `lg`
+          and sets them side by side from it, so nothing is rebuilt. The notes stay under the controls; `direction`
+          went
+        - The phone case: the two rows, and the bar above the tagline. With the groups forced into one row, the second
+          row's top failed (679px against more than 719px) and the page scrolled sideways
+        - `fix/retried-log` (PR #315) was still open: its `retried-log.spec.ts` presses "Review" by exact name on the
+          film page, and takes the new name when the two meet
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
+          specs pass
 
 - [ ] **3.2 Every control is large enough to touch — R22, § 7**
 

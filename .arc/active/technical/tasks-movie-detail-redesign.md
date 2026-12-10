@@ -60,23 +60,22 @@ browser.
         - The `Link` keeps its inline `textDecoration: none`, which its test checks
         - The film page's six specs pass, four of them following the link
 
-- [ ] **1.2 The still's image can follow the film page's layout — R20**
+- [x] **1.2 The still's image can follow the film page's layout — R20**
 
     **Goal:** The film page can ask for the wide or the narrow rule, and Home's hero requests exactly what it does
     today.
 
-    - [ ] **1.2.a Write `HeroArtwork.test.tsx` in `components/movie/__tests__/`**
-        - Home's sources, cropped and whole, as they are: pinned first, and seen to fail against a narrow break
-        - Wide: `original` from 80rem wide or at 2x and denser, and `w1280` otherwise, with nothing for a window's
-          height
-        - Narrow: `w1280` alone, with no `source` and no denser choice
-        - The film page's two cases: expect tests to FAIL initially. The optional input is declared first and left
-          unused, so they fail on their sources, not on a type
+    - [x] **1.2.a Write `HeroArtwork.test.tsx` in `components/movie/__tests__/`**
+        - Home's sources, cropped and whole, pinned as they are: each failed against its own break, the height query
+          dropped and the 2x choice dropped, restored after
+        - Wide: one `source` for `original` at `(min-width: 80rem), (min-resolution: 2dppx)`, over `w1280` with no
+          `srcSet`. Narrow: `w1280` alone, with no `source` and no `srcSet`
+        - With the input declared and unused, the two film page cases failed on their sources
 
-    - [ ] **1.2.b Add the optional input `sources`, `"wide"` or `"narrow"`**
-        - Left out, the sources are Home's. Wide is one `source` for `original` with the media query
-          `(min-width: 80rem), (min-resolution: 2dppx)`, over an image that names `w1280` alone
-        - Run the tests with `FilmHero.test.tsx` unchanged - should now PASS
+    - [x] **1.2.b Add the optional input `sources`, `"wide"` or `"narrow"`**
+        - A lookup gives each rule's media query for `original`; left out, Home's rule stands, its cropped query and
+          the image's 1x/2x `srcSet`
+        - The tests pass with `FilmHero.test.tsx` unchanged
 
 - [ ] **1.3 The film route leaves the page container, and its three states share one frame — R1, R23**
 

@@ -81,7 +81,7 @@ export function fullMovieDetail(id: number): Detail {
         ["Eli Brooks", "Theo"],
     ];
     const crew = [
-        ["Alejandro González Iñárritu", "Director"],
+        ["Maximiliano Fernández de la Fuente Villalobos", "Director"],
         ["Apichatpong Weerasethakul", "Director"],
         ["María Fernanda Montenegro", "Director"],
         ["Gabriela Fernández Villalobos", "Writer"],

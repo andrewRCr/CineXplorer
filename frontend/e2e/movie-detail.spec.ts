@@ -73,6 +73,132 @@ function moreOnTmdbLink(page: Page) {
     });
 }
 
+function castRow(page: Page) {
+    return page.getByRole("region", { name: "Cast", exact: true });
+}
+
+function fullCastLink(page: Page) {
+    return castRow(page).getByRole("link", {
+        name: "Full cast and crew, opens TMDB in a new tab",
+        exact: true,
+    });
+}
+
+async function expectWholeCrewName(page: Page) {
+    const name = "Maximiliano Fernández de la Fuente Villalobos";
+    const link = page
+        .getByRole("region", { name: "Crew", exact: true })
+        .getByRole("link", {
+            name: `${name}, opens TMDB in a new tab`,
+            exact: true,
+        });
+    const metrics = await link.evaluate((element, name) => {
+        const textNodes = document.createTreeWalker(
+            element,
+            NodeFilter.SHOW_TEXT,
+        );
+        let text = textNodes.nextNode();
+        while (text && text.textContent !== name) text = textNodes.nextNode();
+        if (!text) throw new Error(`Missing crew name: ${name}`);
+
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const { height } = range.getBoundingClientRect();
+        const { left, right, top, bottom, width } =
+            element.getBoundingClientRect();
+        return {
+            height,
+            lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+            width,
+            clientHeight: element.clientHeight,
+            scrollHeight: element.scrollHeight,
+            fits: [...range.getClientRects()].every(
+                (rect) =>
+                    rect.left >= left &&
+                    rect.right <= right &&
+                    rect.top >= top &&
+                    rect.bottom <= bottom,
+            ),
+        };
+    }, name);
+    expect
+        .soft(metrics.height, `${name} wraps at ${metrics.width}px`)
+        .toBeGreaterThan(2 * metrics.lineHeight);
+    expect
+        .soft(metrics.scrollHeight, `${name} is not clipped`)
+        .toBe(metrics.clientHeight);
+    expect
+        .soft(metrics.fits, `Every line of ${name} fits inside the link`)
+        .toBe(true);
+}
+
+async function expectTabRevealsNextPerson(page: Page) {
+    const list = castRow(page).getByRole("list");
+    const people = await list.getByRole("listitem").all();
+    const viewport = await bounds(list);
+    const cards = await Promise.all(people.map(bounds));
+    const firstOutside = cards.findIndex(
+        ({ right }) => right > viewport.right + 1,
+    );
+    expect(firstOutside).toBeGreaterThan(0);
+
+    const lastWhole = people[firstOutside - 1];
+    const next = people[firstOutside];
+    await lastWhole.getByRole("link").focus();
+    expect((await bounds(next)).right).toBeGreaterThan(
+        (await bounds(list)).right + 1,
+    );
+    await page.keyboard.press("Tab");
+    await expect(next.getByRole("link")).toBeFocused();
+    await expect
+        .poll(
+            async () => {
+                const { left, right } = await bounds(next);
+                const port = await bounds(list);
+                return Math.max(port.left - left, right - port.right);
+            },
+            { message: "Tab brings the next cast card wholly into view" },
+        )
+        .toBeLessThanOrEqual(1);
+}
+
+async function expectCastSnaps(page: Page) {
+    const list = castRow(page).getByRole("list");
+    const cards = list.getByRole("listitem");
+    const stride =
+        (await bounds(cards.nth(1))).left - (await bounds(cards.first())).left;
+    await list.evaluate((element, stride) => {
+        element.scrollLeft = stride;
+    }, stride);
+    await expect
+        .poll(() =>
+            list.evaluate(
+                (element, stride) => Math.abs(element.scrollLeft - stride),
+                stride,
+            ),
+        )
+        .toBeLessThanOrEqual(1);
+
+    const settled = await list.evaluate(
+        (element, stride) =>
+            new Promise<number>((resolve) => {
+                element.addEventListener(
+                    "scrollend",
+                    () => resolve(element.scrollLeft),
+                    { once: true },
+                );
+                element.scrollLeft = stride / 3;
+            }),
+        stride,
+    );
+    expect
+        .soft(
+            Math.abs(settled - Math.round(settled / stride) * stride),
+            `Cast settled at ${settled}px with a ${stride}px stride`,
+        )
+        .toBeLessThanOrEqual(1);
+}
+
 function filmBarButtons(bar: Locator) {
     return {
         Watched: bar.getByRole("button", { name: "Watched", exact: true }),
@@ -125,7 +251,8 @@ async function loadHeldStill(
         image.release();
     }
     await image.answered;
-    await waitForArtwork(page, frame.still, frame.poster);
+    const castPhoto = castRow(page).getByRole("presentation").first();
+    await waitForArtwork(page, frame.still, frame.poster, castPhoto);
     return frame;
 }
 
@@ -205,6 +332,14 @@ test.describe("film artwork", () => {
                 .soft((await bounds(button)).height, `${name} mouse height`)
                 .toBe(40);
         }
+        expect
+            .soft(
+                (await bounds(fullCastLink(page))).height,
+                "Desktop Full cast and crew link height",
+            )
+            .toBeGreaterThanOrEqual(24);
+        await expectWholeCrewName(page);
+        await expectTabRevealsNextPerson(page);
         await expectWordmarkAlignment(frame, 1280);
         await scanPage(page, info);
         await page
@@ -269,6 +404,8 @@ test.describe("film artwork", () => {
                 (bodyWidth) => (bodyWidth * 9) / 16,
             );
             await expectFullWidthStill(page, still);
+            await expectWholeCrewName(page);
+            await expectCastSnaps(page);
             const artwork = await still.evaluate(
                 (element: HTMLImageElement) => ({
                     fit: getComputedStyle(element).objectFit,
@@ -378,6 +515,7 @@ test.describe("film artwork", () => {
                 "Back to Results": back,
                 "Read more": readMore,
                 "More on TMDB": moreOnTmdbLink(page),
+                "Full cast and crew": fullCastLink(page),
                 ...barButtons,
                 Rate: rateButton,
             });
@@ -416,6 +554,26 @@ test.describe("film artwork", () => {
                 document.fonts.ready.then(() => undefined),
             );
             await expect(readMore).toHaveCount(0);
+            const arrows = ["cast", "crew"].map((label) =>
+                page.getByRole("button", {
+                    name: `Next ${label}`,
+                    exact: true,
+                }),
+            );
+            await expectTouchTargets({
+                "Next cast": arrows[0],
+                "Next crew": arrows[1],
+            });
+            const previousArrows: Record<string, Locator> = {};
+            for (const [index, label] of ["cast", "crew"].entries()) {
+                await arrows[index].click();
+                const name = `Previous ${label}`;
+                previousArrows[name] = page.getByRole("button", {
+                    name,
+                    exact: true,
+                });
+            }
+            await expectTouchTargets(previousArrows);
         });
     });
 
@@ -447,6 +605,7 @@ test.describe("film artwork", () => {
                 "Back to Results": back,
                 "Read more": readMore,
                 "More on TMDB": moreOnTmdbLink(page),
+                "Full cast and crew": fullCastLink(page),
                 ...filmBarButtons(bar),
             });
         });

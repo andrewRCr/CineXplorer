@@ -1,0 +1,145 @@
+import { afterEach, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
+import { mockViewport } from "@tests/helpers/viewport";
+import { PeopleRow } from "@/components/movie/detail/PeopleRow";
+
+const people = Array.from({ length: 14 }, (_, index) => ({
+  id: index + 1,
+  name: `Person ${index + 1}`,
+  profilePath: null,
+  character: "Detective",
+  detail: "Detective",
+}));
+
+function supplyRowGeometry(viewport: number, width: number, fullWidth: number) {
+  mockViewport(viewport, 800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
+    fullWidth,
+  );
+  return vi
+    .spyOn(HTMLElement.prototype, "scrollTo")
+    .mockImplementation(function (
+      this: HTMLElement,
+      options: ScrollToOptions | number = {},
+    ) {
+      if (typeof options === "object") this.scrollLeft = options.left ?? 0;
+      fireEvent.scroll(this);
+    });
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+it("names the section with its level-two heading and lists its people", () => {
+  mockViewport(390, 800);
+  render(<PeopleRow title="Cast" label="cast" people={people} />);
+
+  const row = within(screen.getByRole("region", { name: "Cast" }));
+  const heading = row.getByRole("heading", { name: "Cast", level: 2 });
+  expect(screen.getByRole("region", { name: "Cast" })).toHaveAttribute(
+    "aria-labelledby",
+    heading.id,
+  );
+  expect(within(row.getByRole("list")).getAllByRole("listitem")).toHaveLength(
+    people.length,
+  );
+});
+
+it.each([
+  { title: "Cast", label: "cast", reducedMotion: false },
+  { title: "Crew", label: "crew", reducedMotion: true },
+])(
+  "pages $label with a named arrow on each edge with more",
+  async ({ title, label, reducedMotion }) => {
+    const scrollTo = supplyRowGeometry(768, 768, 1792);
+    const matchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    if (!matchMedia) throw new Error("Expected a viewport media mock");
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      query === "(prefers-reduced-motion: reduce)"
+        ? { ...matchMedia(query), matches: reducedMotion }
+        : matchMedia(query),
+    );
+    render(<PeopleRow title={title} label={label} people={people} />);
+    const list = screen.getByRole("list");
+    const previous = { name: `Previous ${label}` };
+    const next = { name: `Next ${label}` };
+    const behavior = reducedMotion ? "auto" : "smooth";
+    const user = userEvent.setup();
+
+    expect(screen.queryByRole("button", previous)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", next));
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 768, behavior });
+    expect(list.scrollLeft).toBe(768);
+
+    const previousArrow = screen.getByRole("button", previous);
+    await user.click(screen.getByRole("button", next));
+    expect(list.scrollLeft).toBe(1024);
+    await waitFor(() =>
+      expect(screen.queryByRole("button", next)).not.toBeInTheDocument(),
+    );
+
+    await user.click(previousArrow);
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 256, behavior });
+    expect(list.scrollLeft).toBe(256);
+  },
+);
+
+it("has no arrows below md even with people on both sides", () => {
+  supplyRowGeometry(767, 751, 1700);
+  render(<PeopleRow title="Crew" label="crew" people={people} />);
+  const list = screen.getByRole("list");
+  list.scrollLeft = 500;
+  fireEvent.scroll(list);
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+});
+
+it("has one Tab stop for each person", async () => {
+  mockViewport(390, 800);
+  render(
+    <>
+      <PeopleRow title="Cast" label="cast" people={people.slice(0, 2)} />
+      <button>After cast</button>
+    </>,
+  );
+  const row = within(screen.getByRole("list"));
+  const user = userEvent.setup();
+  for (const person of people.slice(0, 2)) {
+    await user.tab();
+    expect(
+      row.getByRole("link", {
+        name: `${person.name}, opens TMDB in a new tab`,
+      }),
+    ).toHaveFocus();
+  }
+  await user.tab();
+  expect(screen.getByRole("button", { name: "After cast" })).toHaveFocus();
+});
+
+it("leaves out the section, heading and action when nobody is credited", () => {
+  mockViewport(1280, 800);
+  render(
+    <PeopleRow
+      title="Cast"
+      label="cast"
+      people={[]}
+      action={<a href="/cast">Full cast and crew</a>}
+    />,
+  );
+  expect(
+    screen.queryByRole("region", { name: "Cast" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Cast" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "Full cast and crew" }),
+  ).not.toBeInTheDocument();
+});

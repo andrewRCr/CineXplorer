@@ -392,44 +392,44 @@ still, facts, bar and people, at 1280px and 390px.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. No page shows a
           card yet, so no spec runs
 
-- [ ] **4.3 The cast and the crew each have a row — R14, R15, R16, R19**
+- [x] **4.3 The cast and the crew each have a row — R14, R15, R16, R19**
 
     **Goal:** A visitor can go through the film's people by arrow, swipe or Tab, and always sees whole names.
 
     - [x] **4.3.a Move `rowArrowProps` to `components/movie/sections/rowArrowProps.ts`**
         - Moved unchanged; `OrderedMovieRow` imports it. Its related tests (326) and `list-order.spec.ts` pass unchanged
 
-    - [ ] **4.3.b Write `peopleRowLayout.test.ts` and `PeopleRow.test.tsx`**
-        - The layout, across widths: whole people of at least 112px that fill the row from `md`; people of at least 92px
-          with part of the next one below it
-        - The row: a section named by its `h2`; an arrow only on an edge with more, and only from `md`; each arrow named
-          for its row and moving by the number in view; instant under reduced motion; one Tab stop for each person;
-          nothing at all for a row with nobody
-        - In a page test: the cast row with "Full cast and crew", then the crew row, then the log; and the addresses of
-          both film links in full, `https://www.themoviedb.org/movie/{id}` for "More on TMDB" and the same with `/cast`
-          for "Full cast and crew"
-        - Geometry is supplied as in `PosterScroller.test.tsx`. Expect tests to FAIL initially
+    - [x] **4.3.b Write `peopleRowLayout.test.ts` and `PeopleRow.test.tsx`**
+        - The layout across widths: from `md`, whole people of at least 112px filling the row; below it, people of at
+          least 92px with part of the next in view. The row: a section named by its `h2`; arrows only from `md` and only
+          on an edge with more, named for the row, moving by the number in view, instant under reduced motion; one Tab
+          stop per person; nothing for a row with nobody
+        - `MovieDetail.credits.test.tsx`: the cast row with "Full cast and crew", then the crew row, then the log, and
+          both film links' addresses in full (it failed with another film's ID given to the facts). The layout test
+          finds the rows by name and supplies credits, since an empty row is left out
+        - 21 assertions or queries failed against typed stubs
 
-    - [ ] **4.3.c Build `peopleRowLayout` and `PeopleRow`, and put both rows on the page**
-        - It pages with `usePosterScroll`. The layout function keeps one identity for each side of `md`, as
-          `OrderedMovieRow`'s does, or the hook measures on every render
-        - `rowArrowProps` centers an arrow on the whole row (`top: 50%`), so the row sets its own `top`, level with the
-          photos
-        - The list snaps each person to its start and hides its scrollbar, as `PosterScroller` sets them:
-          `usePosterScroll` sizes and pages the row but sets neither
-        - The list clips what it scrolls, so it leaves room for a focused person's outline
-        - Today's cast and crew sections go
-        - Both cases also wait for a photo in the cast row to decode before they measure, so they can't pass on initials
-        - Add to the cases: the longest name on more than two lines in the crew row with none of it cut, at both sizes;
-          the arrows' size at 800px; "Full cast and crew" among the touch targets; and, at 1280px, Tab past the last
-          person in view bringing the next one wholly into view; at 1280px with a mouse, "Full cast and crew" at least
-          24px tall; and at 390px, a scroll of part of a person settling on a person's edge. The settling is seen to
-          fail with snapping removed
-        - Headless Chromium hides scrollbars, and a spec can show them only for a whole file, as
-          `page-width.spec.ts` does. Add the film to that spec at 1280px, on the local target with `serveFilmImages`:
-          once its title shows, the cast row runs past its width and has no scrollbar. Seen to fail with the hiding
-          removed
-        - Run the tests - should now PASS, with the film page's specs, which `page-width.spec.ts` now joins
+    - [x] **4.3.c Build `peopleRowLayout` and `PeopleRow`, and put both rows on the page**
+        - `peopleRowLayout(width, desktop)`, gap 16px: from `md` the count of at least 112px that fills the width; below
+          it the most people of at least 92px that still leave 40% of the next in view
+        - `PeopleRow({ title, label, people, action })` pages with `usePosterScroll` through a layout function kept per
+          side of `md`, less the list's 8px side padding, which leaves room for a focused person's outline. Arrows from
+          `md` with `rowArrowProps`, their `top` at the photos' centers. The list snaps each person to its start, hides
+          its scrollbar and reveals a person on focus
+        - `FilmDetail` calls `filmCredits` once: the cast row with each character and "Full cast and crew" (`TmdbLink`
+          to `/movie/{id}/cast`, `touchTarget`, `minH="6"`), then the crew row with each person's groups. The old cast
+          and crew sections went
+        - The cases wait for a cast photo to decode. Added: the longest crew name on more than two lines with none of it
+          cut at 1280px and 390px; the arrows' size at 800px; "Full cast and crew" among the touch targets and at least
+          24px with a mouse; Tab past the last person in view bringing the next wholly into view; a partial scroll at
+          390px settling on a person's edge, which settled 49px off it with snapping removed
+        - The full film's first director became "Maximiliano Fernández de la Fuente Villalobos": its longest name before
+          took two lines at both sizes, where the fixture needs one of more than two
+        - `page-width.spec.ts` opens the film at 1280px on the local target: the cast list runs past its width with no
+          scrollbar. With the hiding removed the list was 198px tall over a 183px inside
+        - Built through the Codex `build` route, which stopped on the two-line name; the fixture, both breaks and the
+          runs were finished here. The film page's six specs with `page-width.spec.ts` and `list-order.spec.ts` pass in
+          one run (42 tests)
 
 - [ ] **4.4 The directors, writers and stars are named under the title — R12, R13**
 

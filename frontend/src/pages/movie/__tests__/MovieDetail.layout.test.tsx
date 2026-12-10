@@ -26,6 +26,8 @@ const movie = createMockMovieDetail({
   title: "Fight Club",
   tagline,
   overview,
+  cast: [{ id: 1, name: "Actor", character: "Detective" }],
+  crew: [{ id: 2, name: "Director", job: "Director" }],
 });
 const entry = {
   id: 8,
@@ -117,8 +119,8 @@ it.each([
       tagline: screen.getByText(tagline),
       overview: screen.getByText(overview),
       facts: screen.getByRole("term"),
-      cast: screen.getByRole("heading", { name: "Cast" }),
-      crew: screen.getByRole("heading", { name: "Crew" }),
+      cast: screen.getByRole("region", { name: "Cast" }),
+      crew: screen.getByRole("region", { name: "Crew" }),
       log,
     };
 

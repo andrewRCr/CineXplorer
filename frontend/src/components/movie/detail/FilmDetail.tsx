@@ -3,9 +3,7 @@ import { useSearchParams } from "react-router";
 import {
   Box,
   Container,
-  Flex,
   Grid,
-  Heading,
   Image,
   Stack,
   Text,
@@ -16,11 +14,15 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
-import type { CastMember, CrewMember, MovieDetail } from "@/types/movie";
+import { touchTarget } from "@/theme/touch-target";
+import type { CrewMember, MovieDetail } from "@/types/movie";
+import { filmCredits } from "./filmCredits";
 import { FilmDetailStill } from "./FilmDetailStill";
 import { FilmFacts } from "./FilmFacts";
 import { FilmOverview } from "./FilmOverview";
 import { FilmTitleBlock } from "./FilmTitleBlock";
+import { PeopleRow } from "./PeopleRow";
+import { TmdbLink } from "./TmdbLink";
 
 const WIDE_POSTER_WIDTH = 220;
 const WIDE_POSTER_HEIGHT = WIDE_POSTER_WIDTH * (3 / 2);
@@ -44,6 +46,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
   const posterName = `Poster for ${movie.title}`;
   const posterWidth = wide ? `${WIDE_POSTER_WIDTH}px` : "92px";
   const overlap = wide && stillPath ? WIDE_POSTER_OVERLAP : 0;
+  const { cast, crew } = filmCredits(movie.cast, movie.crew);
 
   // extract key crew members (creative leads)
   const director = movie.crew?.find(
@@ -183,62 +186,31 @@ export function FilmDetail({ movie }: FilmDetailProps) {
         </Grid>
       </Container>
       <Container {...pageContainerProps} pb={4}>
-        {/* cast section */}
-        <Box mb={6}>
-          <Heading size="md" mb={2}>
-            Cast
-          </Heading>
-          <Flex gap={4} wrap="wrap" justify="center">
-            {/* show top N cast members */}
-            {movie.cast?.slice(0, 5).map((actor: CastMember, idx: number) => (
-              <Box
-                key={actor.id || idx}
-                bg="layer-01"
-                p={2}
-                borderRadius="md"
-                minW="calc({sizes.24} + {sizes.6})"
-              >
-                <Text fontWeight="bold">{actor.name}</Text>
-                <Text fontSize="sm">as {actor.character}</Text>
-              </Box>
-            ))}
-          </Flex>
-        </Box>
-
-        {/* crew section */}
-        <Box mb={6}>
-          <Heading size="md" mb={2}>
-            Crew
-          </Heading>
-          <Flex gap={4} wrap="wrap" justify="center">
-            {/* filter for key roles: Director, Writer, etc */}
-            {movie.crew
-              ?.filter(
-                (member: CrewMember) =>
-                  member.job &&
-                  [
-                    "Director",
-                    "Writer",
-                    "Screenplay",
-                    "Director of Photography",
-                    "Editor",
-                    "Composer",
-                  ].includes(member.job),
-              )
-              .map((member: CrewMember) => (
-                <Box
-                  key={`${member.id}-${member.job}`}
-                  bg="layer-01"
-                  p={2}
-                  borderRadius="md"
-                  minW="calc({sizes.24} + {sizes.6})"
-                >
-                  <Text fontWeight="bold">{member.name}</Text>
-                  <Text fontSize="sm">{member.job}</Text>
-                </Box>
-              ))}
-          </Flex>
-        </Box>
+        <PeopleRow
+          title="Cast"
+          label="cast"
+          people={cast.map((person) => ({
+            ...person,
+            detail: person.character,
+          }))}
+          action={
+            <TmdbLink
+              path={`/movie/${movie.tmdb_id}/cast`}
+              css={touchTarget}
+              minH="6"
+            >
+              Full cast and crew
+            </TmdbLink>
+          }
+        />
+        <PeopleRow
+          title="Crew"
+          label="crew"
+          people={crew.map((person) => ({
+            ...person,
+            detail: person.groups.join(", "),
+          }))}
+        />
         <FilmLog movie={movie} fallbackFocus={() => reviewRef.current} />
       </Container>
     </Box>

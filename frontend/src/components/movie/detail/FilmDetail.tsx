@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
   Box,
@@ -12,6 +12,7 @@ import {
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import CertificationBadge from "@/components/movie/CertificationBadge";
 import MovieUserScore from "@/components/movie/MovieUserScore";
@@ -26,9 +27,11 @@ import type {
   ProductionCompany,
   SpokenLanguage,
 } from "@/types/movie";
+import { FilmDetailStill } from "./FilmDetailStill";
 
 const WIDE_POSTER_WIDTH = 220;
 const WIDE_POSTER_HEIGHT = WIDE_POSTER_WIDTH * (3 / 2);
+const WIDE_POSTER_OVERLAP = 132;
 const COLUMN_GAP = "8";
 
 interface FilmDetailProps {
@@ -38,8 +41,16 @@ interface FilmDetailProps {
 export function FilmDetail({ movie }: FilmDetailProps) {
   const reviewRef = useRef<HTMLButtonElement>(null);
   const [searchParams] = useSearchParams();
-  const wide = useBreakpointValue({ base: false, lg: true }, { ssr: false });
+  const wide =
+    useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
+  const [stillFailed, setStillFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const stillPath = stillFailed ? null : movie.backdrop_path;
+  const posterPath = posterFailed ? null : movie.poster_path;
+  const posterSrc = `https://image.tmdb.org/t/p/w342${posterPath}`;
+  const posterName = `Poster for ${movie.title}`;
   const posterWidth = wide ? `${WIDE_POSTER_WIDTH}px` : "92px";
+  const overlap = wide && stillPath ? WIDE_POSTER_OVERLAP : 0;
 
   // extract key crew members (creative leads)
   const director = movie.crew?.find(
@@ -79,7 +90,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
     <Box
       key="overview"
       gridColumn={wide ? 2 : "1 / -1"}
-      gridRow={wide ? 3 : undefined}
+      gridRow={wide ? 2 : undefined}
       mb={6}
     >
       <Heading size="md" mb={2}>
@@ -92,38 +103,73 @@ export function FilmDetail({ movie }: FilmDetailProps) {
     <Box
       key="actions"
       gridColumn={wide ? 2 : "1 / -1"}
-      gridRow={wide ? (movie.overview ? 4 : 3) : undefined}
+      gridRow={wide ? (movie.overview ? 3 : 2) : undefined}
     >
       <FilmPanel movie={movie} reviewRef={reviewRef} />
     </Box>
   );
 
   return (
-    <Container {...pageContainerProps} flex="1">
-      <Box maxW="6xl" mx="auto" p={4}>
+    <Box w="full" flex="1" position="relative" isolation="isolate">
+      {stillPath && (
+        <FilmDetailStill
+          path={stillPath}
+          wide={wide}
+          onError={() => setStillFailed(true)}
+        />
+      )}
+      <Container
+        {...pageContainerProps}
+        position={overlap ? "absolute" : undefined}
+        top={overlap ? 0 : undefined}
+        insetX={overlap ? 0 : undefined}
+        zIndex={overlap ? 2 : undefined}
+        pt={4}
+        pb={overlap ? undefined : 4}
+      >
+        <Box bg="background" w="fit-content" borderRadius="md">
+          <BackToCollectionLink searchParams={searchParams} mb={0} />
+        </Box>
+      </Container>
+      <Container {...pageContainerProps}>
         <Grid
           templateColumns={`${posterWidth} minmax(0, 1fr)`}
           templateRows={
-            wide ? `repeat(${movie.overview ? 4 : 3}, auto) 1fr` : undefined
+            wide ? `repeat(${movie.overview ? 3 : 2}, auto) 1fr` : undefined
           }
           columnGap={COLUMN_GAP}
         >
-          <Box key="back" gridColumn="1 / -1" gridRow={1}>
-            <BackToCollectionLink searchParams={searchParams} />
-          </Box>
-          <Image
+          <Box
             key="poster"
             gridColumn={1}
-            gridRow={wide ? "2 / -1" : 2}
+            gridRow={wide ? "1 / -1" : 1}
             alignSelf="start"
-            width="full"
+            w="full"
             aspectRatio="2 / 3"
-            src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
-            alt={`Poster for ${movie.title}`}
             borderRadius="md"
-            objectFit="cover"
-          />
-          <Stack key="title" gridColumn={2} gridRow={2} gap={2} mb={6}>
+            overflow="hidden"
+            mt={overlap ? `-${overlap}px` : undefined}
+            zIndex={overlap ? 1 : undefined}
+          >
+            {posterPath ? (
+              <Image
+                src={posterSrc}
+                srcSet={
+                  wide
+                    ? `${posterSrc} 1x, https://image.tmdb.org/t/p/w500${posterPath} 2x`
+                    : undefined
+                }
+                alt={posterName}
+                w="full"
+                h="full"
+                objectFit="cover"
+                onError={() => setPosterFailed(true)}
+              />
+            ) : (
+              <PosterPlaceholder w="full" h="full" aria-label={posterName} />
+            )}
+          </Box>
+          <Stack key="title" gridColumn={2} gridRow={1} gap={2} mb={6}>
             {/* header: movie title */}
             <Heading as="h1" size="lg">
               {movie.title}
@@ -202,11 +248,11 @@ export function FilmDetail({ movie }: FilmDetailProps) {
           <Box
             key="companies"
             gridColumn={wide ? 1 : "1 / -1"}
-            gridRow={wide ? "2 / -1" : undefined}
+            gridRow={wide ? "1 / -1" : undefined}
             alignSelf="start"
             mt={
               wide
-                ? `calc(${WIDE_POSTER_HEIGHT}px + {spacing.${COLUMN_GAP}})`
+                ? `calc(${WIDE_POSTER_HEIGHT - overlap}px + {spacing.${COLUMN_GAP}})`
                 : undefined
             }
             mb={6}
@@ -230,6 +276,8 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             </Flex>
           </Box>
         </Grid>
+      </Container>
+      <Container {...pageContainerProps} pb={4}>
         {/* cast section */}
         <Box mb={6}>
           <Heading size="md" mb={2}>
@@ -287,7 +335,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
           </Flex>
         </Box>
         <FilmLog movie={movie} fallbackFocus={() => reviewRef.current} />
-      </Box>
-    </Container>
+      </Container>
+    </Box>
   );
 }

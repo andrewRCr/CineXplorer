@@ -155,34 +155,32 @@ browser.
         - Built through the Codex `build` route; checked by its tests, the breaks rerun and the diff. The film page's six
           specs pass, `back-to-results.spec.ts` among them unchanged
 
-- [ ] **1.6 The still and the poster stand in both arrangements — R5, R6, R7, R21**
+- [x] **1.6 The still and the poster stand in both arrangements — R5, R6, R7, R21**
 
     **Goal:** A film's page opens on its still, and one without a still or a poster looks finished.
 
-    - [ ] **1.6.a Write the tests for what shows**
-        - In `components/movie/detail/__tests__/`: the still is decorative, with the wide sources cropped at
-          `HeroArtwork`'s default place (50% across, 28% down) and not mirrored in the wide layout, and the narrow
-          source whole in the narrow one. Its area is there while the still loads
-        - A film with no `backdrop_path`, and one whose still fails, have no area for it
-        - A still that failed for one film is tried for the next. The test goes straight to a film already read, since
-          the spinner of one still to be read clears the page by itself, and is seen to fail with `FilmDetail`'s key
-          removed
-        - The poster's sources by layout, and its alt text. With no `poster_path`, or after a failure, the placeholder
-          named by the film's title, at both widths
-        - Expect tests to FAIL initially, but for the missing still and the alt text, which hold on today's page
+    - [x] **1.6.a Write the tests for what shows**
+        - `FilmDetail.images.test.tsx` in `components/movie/detail/__tests__/`, through `MovieDetail`: the still's
+          sources, crop (50% 28%), no mirroring and decorative alt in the wide layout, and the whole `w1280` still in the
+          narrow one, each in the page before any load event; no still image for a film without `backdrop_path` or after
+          its still fails; a still that failed for film A tried for film B, a film already read; the poster's `w342` and
+          wide `srcSet`, its alt, and the placeholder named "Poster for {title}" with no `poster_path` or after a failure,
+          at both widths
+        - Before the build 11 of 15 failed; the no-still and alt cases held. The cross-film case failed with
+          `FilmDetail`'s key removed. Five runs in a row pass
 
-    - [ ] **1.6.b Build the still's area and the poster**
-        - The band is `clamp(300px, 23.4375vw, 440px)` tall, which is 300px to a 1280px window, then in proportion. Its
-          width is the page's, never `100vw`. In the narrow layout the area is 16:9 and as wide as the page, as Home's
-          hero is on phones. Either way the area has its size before the still arrives
-        - The area shows the dark palette's background while the still loads, through `Theme` as `FilmHero` does. The
-          fade at the band's foot sits outside that `Theme`, or it would fade into the dark palette in light mode
-        - The back link sits over the band on a solid backing: the `outline` variant's own background is transparent.
-          It keeps one parent, with or without a still and at both widths
-        - Whether the still failed is the page's state, since the back link's row and the poster's overlap depend on it
-        - The poster is 220px wide and overlaps the band's foot by 132px in the wide layout, and is 92px wide in the
-          narrow one
-        - Run the tests - should now PASS, with the film page's specs
+    - [x] **1.6.b Build the still's area and the poster**
+        - `FilmDetailStill` draws the area: the band `clamp(300px, 23.4375vw, 440px)` tall when wide, 16:9 when narrow,
+          `w="full"` (never `100vw`), with `Theme appearance="dark"` behind `HeroArtwork` and, when wide, the fade
+          (`transparent 55%` to `background`) as a sibling outside that `Theme`
+        - `FilmDetail` is a full-width box: the still, then one `Container` holding the back link on a `background`
+          backing with the button's `md` radius (absolute over the band's top when wide with a still, in flow
+          otherwise), then the grid's container, then the cast, crew and log's. The inner `maxW="6xl"` box went
+        - Whether the still or the poster failed is page state. The poster is a 2:3 box (220px wide, 92px narrow) with
+          `w342`, `w342 1x, w500 2x` when wide, and `PosterPlaceholder` named like the image; it overlaps the band by
+          `WIDE_POSTER_OVERLAP` (132px), and the companies' offset subtracts it
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
+          specs pass
 
 - [ ] **1.7 A browser shows the frame with a whole film — R26**
 

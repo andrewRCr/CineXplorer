@@ -350,28 +350,25 @@ browser.
 _Exit criterion:_ criteria 1 and 2: the desktop and phone cases in `movie-detail.spec.ts` show the whole film, its
 still, facts, bar and people, at 1280px and 390px.
 
-- [ ] **4.1 One function decides who the page names — R11, R12, R15, R16**
+- [x] **4.1 One function decides who the page names — R11, R12, R15, R16**
 
     **Goal:** Every place that names a person agrees on who they are, in what order, and how many are left out.
 
-    - [ ] **4.1.a Write `filmCredits.test.ts`**
-        - A blank name left out, and a name trimmed; a person repeated in a group, and in the cast, shown once at their
-          first credit
-        - A blank or repeated director takes neither a place nor a count, and the same for writers
-        - Each job name in R11's table in its group, and another job nowhere
-        - A person in two groups placed by the table, with both names joined in its order, when the payload gives the
-          later group first
-        - Two directors and two writers with the rest counted; three stars and no count; 20 cast; no limit on the crew;
-          and a film with no cast and no crew
-        - Limits come after repeats are removed: with a cast of A, A, B, C and on to T, the stars are A, B and C and the
-          twentieth is T
-        - Expect tests to FAIL initially
+    - [x] **4.1.a Write `filmCredits.test.ts`**
+        - 11 tests: blank names out and names trimmed; repeats shown once at their first credit, in a group and in the
+          cast; a blank or repeated director or writer taking neither a place nor a count; each job in its group and
+          "Producer" nowhere; a "Screenplay" credit before a "Director" credit placing the person with the directors as
+          `["Director", "Writer"]`; the limits, counts and empty lists; limits after repeats (stars A, B, C; the
+          twentieth T)
+        - All failed against a typed empty function; each limit and count was also seen to fail with its rule broken
 
-    - [ ] **4.1.b Write `filmCredits` in `components/movie/detail/`**
-        - It takes the payload's `cast` and `crew` and returns `directors` and `writers`, each as the people to show and
-          the number left out; `stars`; `cast`, with characters; and `crew`, with the names of each person's groups.
-          4.3 and 4.4 read these and limit nothing themselves
-        - Run the tests - should now PASS
+    - [x] **4.1.b Write `filmCredits` in `components/movie/detail/`**
+        - `filmCredits(cast, crew)` returns `directors` and `writers` as `{ people, more }` (two shown), `stars` (three),
+          `cast` (20, with the character or `null`) and `crew` (everyone in a group, placed by their first group, with
+          `groups` in the table's order). Names are trimmed and blanks dropped before anything else, and each group
+          keeps a person's first credit by TMDB ID
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. No page reads it
+          yet, so no spec runs
 
 - [ ] **4.2 Every person is drawn and linked one way — R14, R17, R18, R19**
 

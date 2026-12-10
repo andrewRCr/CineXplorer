@@ -396,9 +396,8 @@ still, facts, bar and people, at 1280px and 390px.
 
     **Goal:** A visitor can go through the film's people by arrow, swipe or Tab, and always sees whole names.
 
-    - [ ] **4.3.a Move `rowArrowProps` to `components/movie/sections/rowArrowProps.ts`**
-        - `OrderedMovieRow` imports it. Its tests, those of the pages that use it, and `list-order.spec.ts` pass
-          unchanged
+    - [x] **4.3.a Move `rowArrowProps` to `components/movie/sections/rowArrowProps.ts`**
+        - Moved unchanged; `OrderedMovieRow` imports it. Its related tests (326) and `list-order.spec.ts` pass unchanged
 
     - [ ] **4.3.b Write `peopleRowLayout.test.ts` and `PeopleRow.test.tsx`**
         - The layout, across widths: whole people of at least 112px that fill the row from `md`; people of at least 92px

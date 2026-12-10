@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Box, Button, HStack, Image, Stack, Text } from "@chakra-ui/react";
@@ -16,6 +16,7 @@ import { EntryFormFields } from "./EntryFormFields";
 import { localToday, isRewatch, type FormValues } from "./entryFormValues";
 import type { EntryDialogOptions } from "@/contexts/EntryDialogContext";
 import type {
+  MovieEntries,
   UserMovieDataPatchSchema,
   UserMovieDataSchema,
   UserMovieState,
@@ -30,6 +31,12 @@ export type EntrySavedResult = {
   | { kind: "save"; before: UserMovieState }
   | { kind: "edit"; shown: UserMovieState }
 );
+type CreateAttempt = {
+  entries: MovieEntries["entries"];
+  pending: boolean;
+  refresh?: () => void;
+};
+
 export interface EntryFormProps extends EntryDialogOptions {
   owner?: number;
   onSaved: (result: EntrySavedResult) => void;
@@ -47,6 +54,20 @@ export function EntryForm({
   onReviewDirtyChange,
 }: EntryFormProps) {
   const [owner] = useState(() => openingOwner ?? getChangeCount());
+  const [draftId] = useState(() => crypto.randomUUID());
+  const attempts = useRef(new Map<number, CreateAttempt>());
+  const formOpen = useRef(false);
+  useLayoutEffect(() => {
+    formOpen.current = true;
+    const byFilm = attempts.current;
+    return () => {
+      formOpen.current = false;
+      for (const attempt of byFilm.values()) {
+        // an in-flight retry will refresh once its outcome is known
+        if (!attempt.pending) attempt.refresh?.();
+      }
+    };
+  }, []);
   const today = localToday();
   const [film, setFilm] = useState(initialFilm);
   const initialized = useRef<number | undefined>(undefined);
@@ -91,16 +112,16 @@ export function EntryForm({
       ...current,
       rating: entry ? entry.rating : state.user_rating,
       liked: state.user_liked,
-      rewatch: entry
-        ? entry.rewatch
-        : isRewatch(log.data.entries, current.watchedOn),
+      ...(entry ? { rewatch: entry.rewatch } : {}),
     });
     initialized.current = film.tmdbId;
   }, [film, log.data, state, entry, getValues, reset]);
   useEffect(() => {
-    if (!entry && !rewatchChosen.current && log.data)
-      setValue("rewatch", isRewatch(log.data.entries, values.watchedOn));
-  }, [entry, log.data, values.watchedOn, setValue]);
+    if (!film || entry || rewatchChosen.current || !log.data) return;
+    const entries =
+      attempts.current.get(film.tmdbId)?.entries ?? log.data.entries;
+    setValue("rewatch", isRewatch(entries, values.watchedOn));
+  }, [film, entry, log.data, values.watchedOn, setValue]);
   const startingReview = entry?.review ?? "";
   useEffect(
     () => onReviewDirtyChange(values.review !== startingReview),
@@ -132,13 +153,14 @@ export function EntryForm({
     changed &&
     values.review.length <= 10000 &&
     (!entry || values.dateOn || hasReview);
-  const submit = handleSubmit(async (values) => {
-    if (!canSave || !film || owner !== getChangeCount()) return;
+  const submit = async (values: FormValues) => {
+    if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
     const shown = state;
     const sent: UserMovieDataPatchSchema = {
       user_liked: values.liked,
       ...(values.dateOn ? { user_watched: true } : {}),
     };
+    let attempt: CreateAttempt | undefined;
     try {
       if (!entry && !values.dateOn && !values.review.trim()) {
         sent.user_rating = values.rating;
@@ -172,7 +194,21 @@ export function EntryForm({
           onSaved({ kind: "edit", shown, record, ...saved });
         return;
       }
-      const result = await writes.createEntry(data);
+      const draft = attempts.current.get(film.tmdbId) ?? {
+        entries: log.data.entries,
+        pending: true,
+      };
+      attempts.current.set(film.tmdbId, draft);
+      attempt = draft;
+      draft.pending = true;
+      const result = await writes.createEntry(
+        { ...data, draft_id: draftId },
+        (refresh) => {
+          draft.refresh = refresh;
+          return formOpen.current;
+        },
+      );
+      draft.refresh = undefined;
       if (owner === getChangeCount())
         onSaved({
           kind: "create",
@@ -183,8 +219,13 @@ export function EntryForm({
         });
     } catch {
       // shared mutations own error feedback; retain the draft for retry
+    } finally {
+      if (attempt) {
+        attempt.pending = false;
+        if (!formOpen.current) attempt.refresh?.();
+      }
     }
-  });
+  };
   const choose = (film: MoviePickerItem | undefined) => {
     initialized.current = undefined;
     rewatchChosen.current = false;
@@ -193,7 +234,7 @@ export function EntryForm({
   return (
     <form
       onSubmit={(event) => {
-        void submit(event);
+        void handleSubmit(submit)(event);
       }}
       noValidate
     >

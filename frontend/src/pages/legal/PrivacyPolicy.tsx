@@ -180,8 +180,9 @@ export default function PrivacyPolicy() {
         <List.Item>
           the viewings and reviews you log, as many per film as you like, each
           with the date you watched (if you give one), its own rating, a review
-          of up to 10,000 characters, whether it was a rewatch, and when you
-          logged and last edited it;
+          of up to 10,000 characters, whether it was a rewatch, when you logged
+          and last edited it, and a random ID that keeps a repeated save from
+          logging it twice;
         </List.Item>
         <List.Item>
           a record of the changes you make to a film's watchlist, watched, liked

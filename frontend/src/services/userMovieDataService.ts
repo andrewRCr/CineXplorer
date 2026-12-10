@@ -85,10 +85,12 @@ export type EntryWriteInput = Pick<
         >
     >;
 export type EntryInput = Omit<EntryWriteInput, "time_zone">;
+export type EntryCreateInput = EntryWriteInput &
+    Pick<components["schemas"]["UserMovieEntryCreateSchema"], "draft_id">;
 
 export const createMovieEntry = (
     tmdbId: number,
-    data: EntryWriteInput,
+    data: EntryCreateInput,
     config?: AxiosRequestConfig,
 ) =>
     apiClient.post<EntryCreateResponse>(

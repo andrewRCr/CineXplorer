@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from errno import ENAMETOOLONG
 from typing import Annotated, Literal, Self
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ninja import Schema
@@ -163,6 +164,12 @@ class UserMovieEntryWriteSchema(Schema):
         if review is not None and "\x00" in review:
             raise ValueError("Review must not contain NUL characters")
         return review if review is not None and review.strip() else None
+
+
+class UserMovieEntryCreateSchema(UserMovieEntryWriteSchema):
+    """A new viewing or review with an optional draft ID."""
+
+    draft_id: UUID | None = None
 
 
 class UserMovieEntrySchema(Schema):

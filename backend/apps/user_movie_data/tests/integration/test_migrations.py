@@ -266,3 +266,51 @@ def test_ordered_list_migration_preserves_records_and_accepts_legacy_inserts() -
         ]
     finally:
         MigrationExecutor(connection).migrate(latest)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_entry_draft_migration_preserves_entries_and_accepts_legacy_inserts() -> None:
+    from datetime import date
+    from uuid import uuid4
+
+    previous = [("user_movie_data", "0006_usermoviedata_favorite_rank_and_more")]
+    target = [("user_movie_data", "0007_usermovieentry_draft_id")]
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    assert target[0] in executor.loader.graph.nodes, "The entry draft migration is missing"
+    try:
+        executor.migrate(list(previous))
+        historical = executor.loader.project_state(previous).apps
+        user = historical.get_model("users", "User").objects.create(username="drafts")
+        movie = historical.get_model("core", "Movie").objects.create(tmdb_id=1, title="Film")
+        record = historical.get_model("user_movie_data", "UserMovieData").objects.create(
+            user=user,
+            movie=movie,
+            user_watched=True,
+            watched_added_at=datetime(2020, 1, 1, tzinfo=UTC),
+        )
+        legacy_entries = historical.get_model("user_movie_data", "UserMovieEntry")
+        fields = {"record_id": record.pk, "made_on": date(2020, 1, 1)}
+        existing = legacy_entries.objects.create(**fields, review="Existing")
+        before = legacy_entries.objects.values().get(pk=existing.pk)
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(list(target))
+        entries = executor.loader.project_state(target).apps.get_model(
+            "user_movie_data", "UserMovieEntry"
+        )
+        assert entries.objects.values().get(pk=existing.pk) == {**before, "draft_id": None}
+        legacy = legacy_entries.objects.create(**fields, review="Old process")
+        legacy_before = legacy_entries.objects.values().get(pk=legacy.pk)
+        assert entries.objects.values().get(pk=legacy.pk) == {**legacy_before, "draft_id": None}
+        entries.objects.filter(pk=existing.pk).update(draft_id=uuid4())
+
+        MigrationExecutor(connection).migrate(list(previous))
+        with connection.cursor() as cursor:
+            columns = connection.introspection.get_table_description(
+                cursor, legacy_entries._meta.db_table
+            )
+        assert "draft_id" not in {column.name for column in columns}
+        assert list(legacy_entries.objects.order_by("pk").values()) == [before, legacy_before]
+    finally:
+        MigrationExecutor(connection).migrate(latest)

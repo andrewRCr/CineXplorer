@@ -1,13 +1,20 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@tests/helpers/test-renderer";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
+import { movieEntriesQuery } from "@/lib/queries";
 import { beginUserChange } from "@/lib/session";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
-import { Toaster } from "@/components/core/chakra/toaster";
+import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import type { EntryDialogOptions } from "@/contexts/EntryDialogContext";
 import type {
   EntryWriteResponse,
@@ -75,6 +82,7 @@ const saveButton = () => screen.getByRole("button", { name: "Save" });
 const dateInput = () => screen.getByLabelText("Date watched");
 beforeEach(() => {
   clearBrowserAuth();
+  act(() => toaster.remove());
   document.cookie = "csrftoken=form-test; path=/";
   vi.stubEnv("TZ", "America/Chicago");
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -213,6 +221,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
             ...(kind === "review" ? {} : { rewatch: kind === "dated" }),
             liked: true,
             time_zone: zone,
+            ...(kind === "edit" ? {} : { draft_id: expect.any(String) }),
           },
     ]);
     expect(savedResults()[0]).toEqual({
@@ -580,3 +589,88 @@ it("treats a whitespace-only review as unchanged when editing an entry without a
   await user.type(screen.getByRole("textbox", { name: "Review" }), "   ");
   expect(saveButton()).toBeDisabled();
 });
+
+it.each([false, true])(
+  "defaults Rewatch from the first attempt's log after a reread (film changed: %s)",
+  async (changeFilm) => {
+    const initialDate = "2026-11-13";
+    const older = { ...entry, watched_on: "2026-11-14" };
+    const viewing = { ...entry, id: 8, watched_on: initialDate };
+    let entries = [older];
+    server.use(
+      http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
+        HttpResponse.json({ record, entries }),
+      ),
+      http.get(`${apiBaseUrl}/user-movie-data/2/entries`, () =>
+        HttpResponse.json({
+          record: createMockUserMovieData({ tmdb_id: 2 }),
+          entries: [],
+        }),
+      ),
+      http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+        HttpResponse.json([
+          createMockMovieSuggestion({ tmdb_id: 1, title: "First film" }),
+          createMockMovieSuggestion({ tmdb_id: 2, title: "Second film" }),
+        ]),
+      ),
+      http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
+        entries = [older, viewing];
+        return HttpResponse.error();
+      }),
+    );
+    function Read() {
+      const log = useQuery(movieEntriesQuery(1));
+      return (
+        <>
+          <button onClick={() => void log.refetch()}>Read log again</button>
+          <output aria-label="Viewing count">{log.data?.entries.length}</output>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(
+      <>
+        <Probe filmChangeable />
+        <Read />
+      </>,
+    );
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    const rewatch = () => screen.getByRole("checkbox", { name: "Rewatch" });
+    const chooseDate = async (date: string) => {
+      await user.clear(dateInput());
+      await user.type(dateInput(), date);
+    };
+    await chooseDate(initialDate);
+    expect(rewatch()).not.toBeChecked();
+    await user.click(saveButton());
+    await screen.findByRole("status", {
+      name: /^(Couldn't confirm the save|Failed to save entry)$/,
+    });
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Read log again" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("status", { name: "Viewing count" }),
+      ).toHaveTextContent("2"),
+    );
+    if (changeFilm) {
+      for (const title of ["Second film", "First film"]) {
+        await user.click(screen.getByRole("button", { name: "Change" }));
+        await user.type(screen.getByRole("combobox", { name: "Film" }), title);
+        await user.click(
+          await screen.findByRole("option", { name: `${title} 2024` }),
+        );
+        await waitFor(() => expect(saveButton()).toBeEnabled());
+      }
+    }
+    await chooseDate("2026-11-14");
+    expect(rewatch()).toBeChecked();
+    await chooseDate(initialDate);
+    expect(rewatch()).not.toBeChecked();
+    await chooseDate("2026-11-14");
+    await user.click(rewatch());
+    await chooseDate(initialDate);
+    await chooseDate("2026-11-14");
+    expect(rewatch()).not.toBeChecked();
+  },
+);

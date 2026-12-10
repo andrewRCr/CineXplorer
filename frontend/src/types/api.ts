@@ -2286,6 +2286,40 @@ export interface components {
             rewatch: boolean;
         };
         /**
+         * UserMovieEntryCreateSchema
+         * @description A new viewing or review with an optional draft ID.
+         */
+        UserMovieEntryCreateSchema: {
+            /** Watched On */
+            watched_on?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Review */
+            review?: string | null;
+            /**
+             * Rewatch
+             * @default false
+             */
+            rewatch: boolean;
+            /** Liked */
+            liked: boolean;
+            /** Time Zone */
+            time_zone: string;
+            /** Draft Id */
+            draft_id?: string | null;
+        };
+        /** MovieEntriesSchema */
+        MovieEntriesSchema: {
+            record: components["schemas"]["UserMovieDataSchema"];
+            /** Entries */
+            entries: components["schemas"]["UserMovieEntrySchema"][];
+        };
+        /** UserMovieEntryWriteResponseSchema */
+        UserMovieEntryWriteResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
+        };
+        /**
          * UserMovieEntryWriteSchema
          * @description A complete viewing or review write in the user's time zone.
          */
@@ -2305,17 +2339,6 @@ export interface components {
             liked: boolean;
             /** Time Zone */
             time_zone: string;
-        };
-        /** MovieEntriesSchema */
-        MovieEntriesSchema: {
-            record: components["schemas"]["UserMovieDataSchema"];
-            /** Entries */
-            entries: components["schemas"]["UserMovieEntrySchema"][];
-        };
-        /** UserMovieEntryWriteResponseSchema */
-        UserMovieEntryWriteResponseSchema: {
-            entry: components["schemas"]["UserMovieEntrySchema"];
-            record: components["schemas"]["UserMovieDataSchema"];
         };
     };
     responses: never;
@@ -3764,7 +3787,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserMovieEntryWriteSchema"];
+                "application/json": components["schemas"]["UserMovieEntryCreateSchema"];
             };
         };
         responses: {

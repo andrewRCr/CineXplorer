@@ -1,14 +1,16 @@
 import {
     mutationOptions,
     useMutation,
+    type QueryClient,
     type UseMutationOptions,
 } from "@tanstack/react-query";
 import { useRef } from "react";
-import { CanceledError } from "axios";
+import { CanceledError, isAxiosError, isCancel } from "axios";
 import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
+    type EntryCreateInput,
     type EntryCreateResponse,
     type EntryInput,
     type EntryWriteResponse,
@@ -26,6 +28,13 @@ import {
     type EntryMutationResponse,
     type EntryVariables,
 } from "./movieWriteOptions";
+
+type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
+
+function refreshEntryReads(client: QueryClient) {
+    void invalidateWatchlistAfterWrite(client, "library");
+    void client.invalidateQueries({ queryKey: entriesKey });
+}
 
 export const entryMutationOptions = (
     tmdbId: number,
@@ -70,11 +79,31 @@ export const entryMutationOptions = (
                         },
                 );
             }
-            void invalidateWatchlistAfterWrite(client, "library");
-            void client.invalidateQueries({ queryKey: entriesKey });
+            refreshEntryReads(client);
         },
-        onError: (_error, variables) => {
+        onError: (error, variables, _result, { client }) => {
             if (variables.change !== getChangeCount()) return;
+            if (
+                variables.operation === "create" &&
+                isAxiosError(error) &&
+                !error.response &&
+                !isCancel(error)
+            ) {
+                const refresh = () => {
+                    if (variables.change === getChangeCount())
+                        refreshEntryReads(client);
+                };
+                const isOpen = variables.onUnconfirmed?.(refresh) ?? false;
+                if (!variables.onUnconfirmed) refresh();
+                toaster.error({
+                    id: createSaveToastId(),
+                    title: "Couldn't confirm the save",
+                    description: isOpen
+                        ? "Check your connection and save again. It won't be logged twice."
+                        : "Check the film's log before you log it again.",
+                });
+                return;
+            }
             toaster.error({
                 id: createSaveToastId(),
                 title: "Failed to save entry",
@@ -86,14 +115,14 @@ export const entryMutationOptions = (
 export function useMovieEntries(tmdbId: number) {
     const observerOwner = useRef<number | undefined>(undefined);
     const mutation = useMutation(entryMutationOptions(tmdbId));
-    const withTimeZone = (data: EntryInput) => ({
+    const withTimeZone = <T extends EntryInput>(data: T) => ({
         ...data,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     // cache retirement drops paused executions without settling their promises.
     // bind the caller before queueing, and detach its observer when ownership ends.
     function writeEntry(
-        variables: Extract<EntryVariables, { operation: "create" }>,
+        variables: EntryCreateVariables,
     ): Promise<EntryCreateResponse>;
     function writeEntry(
         variables: Exclude<EntryVariables, { operation: "create" }>,
@@ -134,11 +163,15 @@ export function useMovieEntries(tmdbId: number) {
     }
     return {
         isPending: mutation.isPending,
-        createEntry: (data: EntryInput) =>
+        createEntry: (
+            data: Omit<EntryCreateInput, "time_zone">,
+            onUnconfirmed?: EntryCreateVariables["onUnconfirmed"],
+        ) =>
             writeEntry({
                 kind: "entry",
                 operation: "create",
                 data: withTimeZone(data),
+                onUnconfirmed,
                 change: getChangeCount(),
             }),
         editEntry: (entryId: number, data: EntryInput) =>

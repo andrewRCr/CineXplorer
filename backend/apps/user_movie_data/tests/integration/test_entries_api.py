@@ -4,6 +4,7 @@ import json
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from django.core.serializers.json import DjangoJSONEncoder
@@ -14,7 +15,7 @@ from apps.core.tests.test_helpers import authenticate_client, create_user, get_c
 from apps.movie.tests.mock_paths import TMDB_CLIENT_GET_MOVIE_DETAILS
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
-from apps.user_movie_data.models import UserMovieData, UserMovieEntry
+from apps.user_movie_data.models import UserMovieChange, UserMovieData, UserMovieEntry
 from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
 from apps.users.models import User
 from config.api import api
@@ -40,7 +41,10 @@ def tmdb() -> Iterator[TMDBStub]:
 
 @pytest.fixture
 def signed_in() -> tuple[Client, User]:
-    user = create_user()
+    return sign_in(create_user())
+
+
+def sign_in(user: User) -> tuple[Client, User]:
     client = Client()
     authenticate_client(client, user.username, "testpass123")
     client.defaults["HTTP_X_CSRFTOKEN"] = get_csrf_token(client)
@@ -83,9 +87,137 @@ def test_entry_create_returns_history_and_record(
         "last_logged_on": "2020-01-01",
     }
     assert UserMovieData.objects.get().user == user
-    assert client.post(URL, BODY, content_type="application/json").status_code == 201
-    assert UserMovieEntry.objects.count() == 2
     assert tmdb.requested_endpoints == ["movie/550"]
+
+
+def test_creating_twice_without_a_draft_id_logs_two_viewings(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, _ = signed_in
+    first = client.post(URL, BODY, content_type="application/json")
+    second = client.post(URL, BODY, content_type="application/json")
+    assert first.status_code == second.status_code == 201
+    assert first.json()["entry"]["id"] != second.json()["entry"]["id"]
+    assert len(client.get(URL).json()["entries"]) == 2
+
+
+def test_unchanged_draft_keeps_both_timestamps_and_a_later_rating(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, _ = signed_in
+    draft = {**BODY, "draft_id": str(uuid4())}
+    first = client.post(URL, draft, content_type="application/json")
+    assert first.status_code == 201
+    assert (
+        client.patch(
+            URL.removesuffix("/entries"), {"user_rating": 9}, content_type="application/json"
+        ).status_code
+        == 200
+    )
+    entry = UserMovieEntry.objects.get()
+    record = UserMovieData.objects.get()
+    changes = list(UserMovieChange.objects.order_by("pk").values())
+
+    retry = client.post(URL, draft, content_type="application/json")
+
+    assert retry.status_code == 201
+    assert retry.json()["entry"] == first.json()["entry"]
+    assert "draft_id" not in retry.json()["entry"]
+    assert client.get(URL).json()["entries"] == [first.json()["entry"]]
+    assert retry.json()["record"]["user_rating"] == retry.json()["before"]["user_rating"] == 9
+    assert retry.json()["before"]["user_watched"] is True
+    assert UserMovieEntry.objects.get().updated_at == entry.updated_at
+    assert UserMovieData.objects.get().updated_at == record.updated_at
+    assert list(UserMovieChange.objects.order_by("pk").values()) == changes
+
+
+@pytest.mark.parametrize(("new_rating", "expected_rating"), [(7, 9), (8, 8)])
+def test_changed_draft_updates_its_entry_using_edit_rating_and_watchlist_rules(
+    signed_in: tuple[Client, User], new_rating: int, expected_rating: int
+) -> None:
+    client, _ = signed_in
+    record_url = URL.removesuffix("/entries")
+    draft = {**BODY, "draft_id": str(uuid4())}
+    first = client.post(URL, draft, content_type="application/json")
+    assert first.status_code == 201
+    assert (
+        client.patch(
+            record_url,
+            {"user_rating": 9, "user_on_watchlist": True},
+            content_type="application/json",
+        ).status_code
+        == 200
+    )
+
+    retry = client.post(
+        URL,
+        {
+            **draft,
+            "watched_on": datetime.now(UTC).date().isoformat(),
+            "rating": new_rating,
+            "review": "Corrected",
+            "rewatch": True,
+            "liked": False,
+        },
+        content_type="application/json",
+    )
+
+    assert retry.status_code == 201
+    result = retry.json()
+    assert result["entry"]["id"] == first.json()["entry"]["id"]
+    assert result["entry"]["review"] == "Corrected"
+    assert result["entry"]["rewatch"] is True
+    assert result["entry"]["rating"] == new_rating
+    assert result["record"]["user_rating"] == expected_rating
+    assert result["record"]["user_liked"] is False
+    assert result["record"]["user_watched"] is True
+    assert result["record"]["user_on_watchlist"] is True
+    assert result["before"]["user_rating"] == 9
+    assert result["before"]["user_liked"] is True
+    assert result["before"]["user_on_watchlist"] is True
+    assert client.get(URL).json()["entries"] == [result["entry"]]
+
+
+@pytest.mark.parametrize("other", ["user", "film"])
+def test_draft_id_is_only_unique_within_one_record(
+    signed_in: tuple[Client, User], other: str
+) -> None:
+    client, _ = signed_in
+    draft = {**BODY, "draft_id": str(uuid4())}
+    first = client.post(URL, draft, content_type="application/json")
+    assert first.status_code == 201
+    other_client = client
+    other_url = URL
+    if other == "user":
+        other_client, _ = sign_in(create_user(username="other"))
+    else:
+        create_movie(551)
+        other_url = "/api/user-movie-data/551/entries"
+    second = other_client.post(
+        other_url, {**draft, "review": "Another viewing"}, content_type="application/json"
+    )
+    assert second.status_code == 201
+    assert second.json()["entry"]["id"] != first.json()["entry"]["id"]
+    assert client.get(URL).json()["entries"] == [first.json()["entry"]]
+    assert other_client.get(other_url).json()["entries"] == [second.json()["entry"]]
+
+
+def test_deleting_a_retried_log_leaves_the_first_saves_marks(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, _ = signed_in
+    draft = {**BODY, "draft_id": str(uuid4())}
+    first = client.post(URL, draft, content_type="application/json")
+    assert first.status_code == 201
+    retry = client.post(URL, draft, content_type="application/json")
+    assert retry.status_code == 201
+    result = retry.json()
+    removed = client.delete(f"{URL}/{result['entry']['id']}")
+    assert removed.status_code == 200
+    assert client.get(URL).json()["entries"] == []
+    marks = {field: first.json()["record"][field] for field in result["before"]}
+    assert result["before"] == marks
+    assert {field: removed.json()["record"][field] for field in marks} == marks
 
 
 @pytest.mark.parametrize(
@@ -176,7 +308,13 @@ def test_create_invalid_semantics_precede_tmdb(
 
 @pytest.mark.parametrize(
     "fields",
-    [{"rating": 11}, {"review": "bad\x00review"}, {"time_zone": "Mars/Base"}, {"liked": None}],
+    [
+        {"rating": 11},
+        {"review": "bad\x00review"},
+        {"time_zone": "Mars/Base"},
+        {"liked": None},
+        pytest.param({"draft_id": "not-a-uuid"}, id="malformed-draft"),
+    ],
 )
 def test_create_invalid_shape_is_422(
     signed_in: tuple[Client, User], fields: dict[str, object]

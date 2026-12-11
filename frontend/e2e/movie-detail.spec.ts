@@ -41,6 +41,19 @@ function filmHeading(page: Page, { title }: { title: string }) {
     return page.getByRole("heading", { level: 1, name: title, exact: true });
 }
 
+async function expectTitleSize(page: Page, size: string) {
+    const title = filmHeading(page, film);
+    await expect(title).toBeVisible();
+    expect
+        .soft(
+            await title.evaluate(
+                (element) => getComputedStyle(element).fontSize,
+            ),
+            "Title size",
+        )
+        .toBe(size);
+}
+
 async function openFilm(page: Page) {
     if (!film.backdrop_path) throw new Error("The film must have a still");
     await page.goto(`/movie/${film.tmdb_id}`, {
@@ -539,6 +552,7 @@ test.describe("film artwork", () => {
         const frame = await loadHeldStill(page, () => 300);
         await expectFullWidthStill(page, frame.still);
         await expectGlance(page);
+        await expectTitleSize(page, "36px");
         await expect(
             page.getByRole("button", { name: "Read more" }),
         ).toHaveCount(0);
@@ -633,6 +647,7 @@ test.describe("film artwork", () => {
                 (bodyWidth) => (bodyWidth * 9) / 16,
             );
             await expectFullWidthStill(page, still);
+            await expectTitleSize(page, "24px");
             await expectWholeCrewName(page);
             await expectCastSnaps(page);
             const artwork = await still.evaluate(

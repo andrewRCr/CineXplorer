@@ -125,6 +125,7 @@ row of its own, and the poster overlaps nothing. The page moving up when a still
 **R8.** The title block:
 
 - The title is the page's only `h1`. It wraps and is never cut.
+- The title is 24px in the narrow layout and 36px in the wide one: the heading recipe's `2xl` and `4xl`.
 - Under it, the title line gives, in this order with a bullet between them: the year; the runtime ("2h 4m"); the
   certificate (`CertificationBadge`); the genres, comma-separated; and TMDB's score (`MovieUserScore`, in its "detailed"
   presentation, as today). The bullets are hidden from assistive technology.
@@ -413,6 +414,9 @@ and one review.
 - **D21: the tests** (R25, R26). _ADR:_ `none`, tactical.
 - **D22: the back link as one link** (R5), over a button inside a link, which takes two Tab stops. _ADR:_ `none`,
   tactical.
+- **D23: the title at 24px narrow and 36px wide** (R8), over the heading recipe's section size (18px), which read as a
+  section's title, and over 30px and 48px, at which a long title such as Dr. Strangelove's takes five lines on a phone
+  and pushes the bar down. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, an at-a-glance row and people rows",
 which records D1 to D7, D9, D11 to D15 and D18 with their alternatives.
@@ -486,3 +490,11 @@ which records D1 to D7, D9, D11 to D15 and D18 with their alternatives.
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-11, the title's size:** R8 now names the title's size, 24px in the narrow layout and 36px in the wide one
+  (D23), where the build had kept the heading recipe's section size, the fault § 1 names. Settled with the Owner after
+  comparing it with 30px and 48px on real films; no success criterion changes. ADR disposition: `none` (D23). Reviewed
+  as a low-depth amendment: the author's spec review over R8, § 1, § 7's rule on named sizes and D23; the independent
+  pass omitted at that depth.

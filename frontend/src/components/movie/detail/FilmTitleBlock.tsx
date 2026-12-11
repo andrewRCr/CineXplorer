@@ -57,7 +57,11 @@ export function FilmTitleBlock({ film, wide }: FilmTitleBlockProps) {
 
   return (
     <Stack gap={2}>
-      <Heading as="h1" size="lg" overflowWrap="anywhere">
+      <Heading
+        as="h1"
+        size={{ base: "2xl", lg: "4xl" }}
+        overflowWrap="anywhere"
+      >
         {film.title}
       </Heading>
       <Box fontSize="sm" color="on-muted">

@@ -242,6 +242,12 @@ browser.
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
           specs pass
 
+    - [x] **2.1.c Set the title's size (the PRD's amendment of 2026-12-11)**
+        - The title takes the heading recipe's `2xl` narrow and `4xl` wide, 24px and 36px, in place of its `lg`
+          (18px): settled with the Owner after comparing it with 30px and 48px on real films
+        - `movie-detail.spec.ts` checks the title is 36px in its desktop case and 24px in its phone case; both failed
+          against the old size (18px)
+
 - [x] **2.2 The facts list gives the rest, and ends with a link to TMDB — R9, R19, R25**
 
     **Goal:** Each fact about the film is on the page once, and a link that leaves the site says so before it is

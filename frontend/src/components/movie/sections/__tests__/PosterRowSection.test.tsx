@@ -25,12 +25,14 @@ import {
 } from "@/components/core/chakra/toaster";
 import { homeWindowQuery } from "@/lib/queries";
 import { getHomePaginationContextId } from "@/services/paginationContext";
+import { mockViewport } from "@tests/helpers/viewport";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 
 afterEach(() => vi.restoreAllMocks());
 
 it("holds the heading and placeholders until films arrive, then caps a named list at twenty", async () => {
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  mockViewport(332, 800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(316);
   const pending = gate();
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, async ({ request }) => {
@@ -58,12 +60,12 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
   );
   const section = screen.getByRole("region", { name: "Popular in theaters" });
   expect(within(section).getByRole("status")).toBeInTheDocument();
-  // the same measured viewport has two loading cards and two complete film slots
-  expect(
-    within(within(section).getByRole("status")).getAllByRole("listitem", {
-      hidden: true,
-    }),
-  ).toHaveLength(2);
+  const status = within(section).getByRole("status");
+  const [loadingCard] = within(status).getAllByRole("listitem", {
+    hidden: true,
+  });
+  expect(loadingCard).toHaveStyle({ aspectRatio: "2 / 3" });
+  expect(loadingCard).toHaveStyle({ paddingBottom: "28px" });
   expect(
     within(section).getByRole("link", { name: "See all" }),
   ).toHaveAttribute("href", "/browse/now-playing");

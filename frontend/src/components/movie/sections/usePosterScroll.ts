@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { posterRowLayout } from "./posterRowLayout";
+import type { CardLayout } from "@/components/movie/cardLayout";
 
 function scrollRow(element: HTMLUListElement, left: number) {
     element.scrollTo({
@@ -11,12 +11,10 @@ function scrollRow(element: HTMLUListElement, left: number) {
 }
 
 /** keep native scrolling aligned to whole cards as the viewport and films change */
-export function usePosterScroll(
-    columnLayout: typeof posterRowLayout = posterRowLayout,
-) {
+export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
     const list = useRef<HTMLUListElement | null>(null);
     const revealFrame = useRef(0);
-    const layout = useRef<ReturnType<typeof posterRowLayout> | null>(null);
+    const layout = useRef<CardLayout | null>(null);
     const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });

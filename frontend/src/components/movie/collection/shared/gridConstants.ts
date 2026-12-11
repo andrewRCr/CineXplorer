@@ -22,6 +22,9 @@ export const CARD_TEXT_HEIGHT = 28;
 /** gap between grid items in pixels */
 export const GAP = 16;
 
+/** vertical gap between rows in pixels */
+export const ROW_GAP = 20;
+
 /** number of skeleton cards to show during initial loading */
 export const SKELETON_COUNT = 20;
 

@@ -72,14 +72,17 @@ function visit(
     path,
     width,
   }: Pick<Page, "Component" | "path"> & { width: number },
-  rowWidth?: number,
+  rowGeometry?: { width: number; itemSize: number },
   touch?: boolean,
   extra?: ReactNode,
 ) {
   mockViewport(width, 800, touch);
   supplyListGeometry(
-    { x: rowWidth ?? width - 16, y: 800 },
-    rowWidth === undefined ? undefined : { stride: 200, itemSize: 184 },
+    { x: rowGeometry?.width ?? width - 16, y: 800 },
+    rowGeometry && {
+      stride: rowGeometry.itemSize + 16,
+      itemSize: rowGeometry.itemSize,
+    },
   );
   renderLibrary(
     <>
@@ -560,8 +563,8 @@ for (const pool of [true, false]) {
 }
 
 async function visitWithScrollableRow(page: Page) {
-  // each scrollport gives the row one 184px card and a 200px stride
-  const rowWidth = page === watchlist ? 184 : 246;
+  const rowWidth = 316;
+  const itemSize = page === watchlist ? 150 : 240;
   const items = [
     ...ranked(page),
     film(3, "Third Film", page.ranked),
@@ -570,7 +573,7 @@ async function visitWithScrollableRow(page: Page) {
     film(6, "New Film"),
   ];
   const api = pickerServer(items);
-  const user = visit(page, rowWidth);
+  const user = visit(page, { width: rowWidth, itemSize });
   const region = await screen.findByRole("region", { name: page.list });
   await user.click(within(region).getByRole("button", add(page)));
   const input = within(region).getByRole("combobox", add(page));
@@ -579,8 +582,13 @@ async function visitWithScrollableRow(page: Page) {
   vi.spyOn(row, "scrollTo").mockImplementation(
     (options: ScrollToOptions | number) => {
       if (typeof options !== "object") return;
+      const cardWidth = Number.parseFloat(
+        row.style.getPropertyValue("--poster-card-width"),
+      );
       const end =
-        within(row).getAllByRole("listitem").length * 200 - 16 - rowWidth;
+        within(row).getAllByRole("listitem").length * (cardWidth + 16) -
+        16 -
+        rowWidth;
       row.scrollLeft = Math.max(0, Math.min(options.left ?? 0, end));
       fireEvent.scroll(row);
     },
@@ -599,12 +607,12 @@ for (const page of pages) {
     expect(row.scrollLeft).toBe(0);
     read.release();
     await waitFor(() =>
-      expect(row.scrollLeft).toBe(page === watchlist ? 600 : 538),
+      expect(row.scrollLeft).toBe(page === watchlist ? 332 : 692),
     );
 
     await choose(user, input, "Fifth Film");
     await waitFor(() =>
-      expect(row.scrollLeft).toBe(page === watchlist ? 800 : 738),
+      expect(row.scrollLeft).toBe(page === watchlist ? 498 : 948),
     );
     expect(input).toHaveFocus();
     const last = within(row).getByRole("article", { name: "Fifth Film" });
@@ -622,13 +630,13 @@ it("ends at the last successful selection even when an earlier save finishes lat
   await waitFor(() => expect(patches).toEqual([{ id: 4, user_next_up: true }]));
   controls.beforeSave = async () => {};
   await choose(user, input, "Fifth Film");
-  await waitFor(() => expect(row.scrollLeft).toBe(600));
+  await waitFor(() => expect(row.scrollLeft).toBe(332));
   first.release();
   expect(
     await within(row).findByRole("article", { name: "Fourth Film" }),
   ).toBeVisible();
   await paint();
-  expect(row.scrollLeft).toBe(600);
+  expect(row.scrollLeft).toBe(332);
 });
 
 async function paint() {

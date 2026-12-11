@@ -5,7 +5,11 @@ import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import type { LeftOutMark } from "@/components/movie/cardMark";
 import type { usePosterScroll } from "./usePosterScroll";
-import { POSTER_GAP } from "./posterRowLayout";
+import {
+  CARD_TEXT_HEIGHT,
+  GAP,
+  MIN_CARD_WIDTH,
+} from "@/components/movie/collection/shared/gridConstants";
 
 export function PosterScroller({
   films,
@@ -28,7 +32,7 @@ export function PosterScroller({
       ref={listRef}
       aria-hidden={loading || undefined}
       display="flex"
-      gap={`${POSTER_GAP}px`}
+      gap={`${GAP}px`}
       overflowX="auto"
       scrollSnapType="x mandatory"
       scrollbarWidth="none"
@@ -40,16 +44,24 @@ export function PosterScroller({
     >
       {loading
         ? Array.from({ length: count }, (_, i) => (
-            <Box as="li" key={i} flex="0 0 var(--poster-card-width, 100%)">
-              <Skeleton bg="layer-02" h="360px" borderRadius="md" />
-            </Box>
+            <Skeleton
+              as="li"
+              key={i}
+              flex="0 0 var(--poster-card-width, 100%)"
+              minW={`${MIN_CARD_WIDTH}px`}
+              bg="layer-02"
+              borderRadius="md"
+              boxSizing="content-box"
+              aspectRatio="2 / 3"
+              pb={`${CARD_TEXT_HEIGHT}px`}
+            />
           ))
         : films.slice(0, 20).map((movie) => (
             <Box
               as="li"
               key={movie.tmdb_id}
               flex="0 0 var(--poster-card-width, 100%)"
-              minW="138px"
+              minW={`${MIN_CARD_WIDTH}px`}
               scrollSnapAlign="start"
             >
               <MovieCard

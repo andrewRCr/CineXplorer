@@ -1,4 +1,5 @@
 import { useQuery, type QueryKey } from "@tanstack/react-query";
+import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { FilmSection, type FilmQuery } from "./FilmSection";
 import { PosterScroller, PosterScrollButtons } from "./PosterScroller";
 import { usePosterScroll } from "./usePosterScroll";
@@ -14,7 +15,8 @@ export function PosterRowSection<Key extends QueryKey>({
 }) {
   const result = useQuery(query);
   const films = result.data?.results ?? [];
-  const scroll = usePosterScroll();
+  const { layout } = useRowCardLayout();
+  const scroll = usePosterScroll(layout);
   return (
     <FilmSection
       title={title}

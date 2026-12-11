@@ -21,6 +21,7 @@ import LibraryGrid, {
 import { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
 
 const url = `${apiBaseUrl}/user-movie-data/movies`;
+const estimatedPageHeight = 50 * (296.5 + 20);
 beforeEach(prepareLibrary);
 afterEach(() => {
   vi.useRealTimers();
@@ -60,8 +61,48 @@ it("reads a hundred cards and lays out measured fluid rows", async () => {
   const firstRow = rows[0];
   if (!firstRow) throw new Error("Missing first row");
   expect(within(firstRow).getByRole("link", { name: "Film 2" })).toBeVisible();
-  expect(rows[2]).toHaveStyle({ transform: "translateY(632px)" });
+  expect(rows[2]).toHaveStyle({ transform: "translateY(640px)" });
 });
+
+it.each([
+  { width: 304, sort: "title", rowHeight: 244 },
+  { width: 374, sort: "title", rowHeight: 296.5 },
+  { width: 374, sort: "watched", rowHeight: 324.5 },
+])(
+  "estimates rows in a $width px grid sorted by $sort",
+  async ({ width, sort, rowHeight }) => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(
+      width,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.hasAttribute("data-index") ? rowHeight : 0;
+      },
+    );
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json(
+          filmPage(Array.from({ length: 100 }, (_, index) => index + 1)),
+        ),
+      ),
+    );
+    renderLibrary(
+      <GridWithRead
+        params={{ watched: true }}
+        source="library"
+        errorMessage="Couldn't load your library."
+        cellFooter={sort === "watched" ? () => "Nov 14, 2026" : undefined}
+      />,
+    );
+    const grid = await screen.findByRole("grid", { name: "Films" });
+    const rows = within(grid).getAllByRole("row");
+    const [firstRow] = rows;
+    if (!firstRow) throw new Error("Missing first row");
+    expect(rows.length).toBeLessThan(50);
+    expect(within(firstRow).getAllByRole("gridcell")).toHaveLength(2);
+    expect(grid).toHaveStyle({ height: `${50 * rowHeight + 49 * 20}px` });
+  },
+);
 
 function GridBelowSection() {
   const aboveRef = useRef<HTMLElement>(null);
@@ -80,9 +121,9 @@ function GridBelowSection() {
 }
 
 it.each([
-  ["arrives", 0, 316, 37, 35],
-  ["grows", 316, 632, 35, 33],
-  ["goes away", 632, 0, 33, 37],
+  ["arrives", 0, 320, 35, 33],
+  ["grows", 320, 640, 33, 31],
+  ["goes away", 640, 0, 31, 35],
 ] as const)(
   "updates the visible grid rows when the section above %s",
   async (_change, initialHeight, nextHeight, initialFilm, nextFilm) => {
@@ -129,8 +170,9 @@ it.each([
     renderLibrary(<GridBelowSection />);
     const films = await screen.findByRole("grid", { name: "Films" });
     await within(films).findByRole("article", { name: "Film 1" });
-    for (let offset = 500; offset <= 6500; offset += 500)
+    for (let offset = 500; offset <= 6000; offset += 500)
       await scrollLibrary(offset);
+    await scrollLibrary(6390);
     const firstFilm = (id: number) => {
       const firstRow = within(films).getAllByRole("row")[0];
       if (!firstRow) throw new Error("Missing first visible row");
@@ -233,7 +275,7 @@ it("retries a later page, drops repeats and stops at the last page", async () =>
   );
   grid();
   await screen.findAllByRole("link", { name: "Film 1" });
-  await scrollLibrary(22000);
+  await scrollLibrary(estimatedPageHeight - 600);
   await act(async () => {
     await entered.wait;
   });
@@ -304,7 +346,7 @@ it("refetches loaded pages in order after a save without reading ahead during th
   );
   grid();
   await screen.findAllByRole("link", { name: "Film 1" });
-  await scrollLibrary(22000);
+  await scrollLibrary(estimatedPageHeight - 600);
   await screen.findAllByRole("link", { name: "Film 101" });
   await scrollLibrary(0);
   const user = userEvent.setup();
@@ -313,7 +355,7 @@ it("refetches loaded pages in order after a save without reading ahead during th
   await act(async () => {
     await entered.wait;
   });
-  await scrollLibrary(44000);
+  await scrollLibrary(2 * estimatedPageHeight - 600);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
   });

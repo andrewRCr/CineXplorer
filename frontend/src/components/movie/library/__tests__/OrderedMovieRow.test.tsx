@@ -39,12 +39,12 @@ function supplyRowGeometry(viewport: number, width: number, fullWidth: number) {
 }
 
 it("shows a named desktop arrow only on an edge with more films", async () => {
-  supplyRowGeometry(768, 720, (8 * 736) / 3 - 16);
+  supplyRowGeometry(768, 720, 9 * 184 - 16);
   render(
     <OrderedMovieRow
       list="next_up"
       title="Next Up"
-      films={films([1, 2, 3, 4, 5, 6, 7, 8])}
+      films={films([1, 2, 3, 4, 5, 6, 7, 8, 9])}
       source="watchlist"
     />,
   );
@@ -61,10 +61,40 @@ it("shows a named desktop arrow only on an edge with more films", async () => {
   expect(screen.getByRole("button", next)).toBeVisible();
 
   await user.click(screen.getByRole("button", next));
-  expect(list.scrollLeft).toBeCloseTo((5 * 736) / 3);
+  expect(list.scrollLeft).toBe(920);
   expect(screen.queryByRole("button", next)).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", previous));
-  expect(list.scrollLeft).toBeCloseTo((2 * 736) / 3);
+  expect(list.scrollLeft).toBe(184);
+});
+
+it.each([
+  { space: 138, description: "fits one card alone" },
+  { space: 120, description: "keeps the card at 138px" },
+])("$description in $space px from md", async ({ space }) => {
+  supplyRowGeometry(768, space, 446);
+  supplyListGeometry({ x: space }, { stride: 154, itemSize: 138 });
+  render(
+    <OrderedMovieRow
+      list="next_up"
+      title="Next Up"
+      films={films([1, 2, 3])}
+      source="watchlist"
+    />,
+  );
+  const list = screen.getByRole("list");
+  const [first, second] = within(list).getAllByRole("listitem");
+  if (!first || !second) throw new Error("Missing row cards");
+  const port = list.getBoundingClientRect();
+  expect(list.style.getPropertyValue("--poster-card-width")).toBe("138px");
+  expect(first.getBoundingClientRect().right - port.right).toBe(138 - space);
+  expect(second.getBoundingClientRect().left).toBeGreaterThan(port.right);
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Next films" }));
+  expect(list.scrollLeft).toBe(154);
+  expect(second.getBoundingClientRect().left).toBe(port.left);
+  await user.click(screen.getByRole("button", { name: "Previous films" }));
+  expect(list.scrollLeft).toBe(0);
 });
 
 it("leaves both arrows out below md even when there are films on both sides", async () => {
@@ -108,17 +138,20 @@ it("keeps every film in the list's order beyond the first twenty", () => {
 });
 
 it("loads a poster past the edge lazily", () => {
-  supplyRowGeometry(768, 720, (4 * 736) / 3 - 16);
+  supplyRowGeometry(768, 720, 5 * 184 - 16);
   render(
     <OrderedMovieRow
       list="favorites"
       title="Favorites"
-      films={films([3, 2, 1, 4])}
+      films={films([3, 2, 1, 4, 5])}
       source="library"
     />,
   );
-  const film = screen.getByRole("article", { name: "Film 4" });
-  expect(within(film).getByRole("img", { name: "Film 4" })).toHaveAttribute(
+  expect(
+    screen.getByRole("list").style.getPropertyValue("--poster-card-width"),
+  ).toBe("168px");
+  const film = screen.getByRole("article", { name: "Film 5" });
+  expect(within(film).getByRole("img", { name: "Film 5" })).toHaveAttribute(
     "loading",
     "lazy",
   );

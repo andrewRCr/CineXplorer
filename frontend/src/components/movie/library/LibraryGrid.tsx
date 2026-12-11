@@ -11,14 +11,21 @@ import { Box, Button, Heading, HStack, Spinner, Text } from "@chakra-ui/react";
 import type { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
 import type { MovieListItem } from "@/types/movie";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
+import { cardLayout } from "@/components/movie/cardLayout";
 import MovieCard from "@/components/movie/MovieCard";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
 import type { LeftOutMark } from "@/components/movie/cardMark";
-import { GAP } from "@/components/movie/collection/shared/gridConstants";
+import {
+  CARD_TEXT_HEIGHT,
+  GAP,
+  ROW_GAP,
+} from "@/components/movie/collection/shared/gridConstants";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
 import { useMeasuredLibrary } from "./useMeasuredLibrary";
 import { useGridCardFocus } from "./useGridCardFocus";
-import { libraryColumnCount } from "./libraryGrid";
+
+// the 24px date slot sits 4px below the card
+const DATE_SLOT_HEIGHT = 28;
 
 export interface LibraryGridProps {
   heading?: { title: string; sort: ReactNode; filters?: ReactNode };
@@ -61,13 +68,13 @@ export default function LibraryGrid({
   const hasHeading = heading !== undefined;
   const toolbar = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const [columns, setColumns] = useState(1);
+  const [width, setWidth] = useState(0);
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
     const element = container.current;
     if (!element) return;
     const measure = () => {
-      setColumns(libraryColumnCount(element.offsetWidth));
+      setWidth(element.offsetWidth);
       setScrollMargin(element.getBoundingClientRect().top + window.scrollY);
     };
     measure();
@@ -78,6 +85,7 @@ export default function LibraryGrid({
     if (toolbar.current) observer.observe(toolbar.current);
     return () => observer.disconnect();
   }, [aboveRef, waitForFirstLoad, hasHeading]);
+  const { count: columns, cardWidth } = cardLayout(width, "grid");
   const rowCount = waitForFirstLoad ? 0 : Math.ceil(movies.length / columns);
   const firstError = query.isError && !query.data;
   const virtualizer = useMeasuredLibrary({
@@ -87,8 +95,9 @@ export default function LibraryGrid({
     hasContent: rowCount > 0,
     isError: !waitForFirstLoad && firstError,
     count: rowCount,
-    estimateSize: () => 449,
-    gap: GAP,
+    estimateSize: () =>
+      cardWidth * 1.5 + CARD_TEXT_HEIGHT + (cellFooter ? DATE_SLOT_HEIGHT : 0),
+    gap: ROW_GAP,
     scrollMargin,
     overscan: 2,
   });
@@ -158,7 +167,7 @@ export default function LibraryGrid({
               transform={`translateY(${row.start - virtualizer.options.scrollMargin}px)`}
               display="grid"
               gridTemplateColumns={`repeat(${columns}, minmax(0, 1fr))`}
-              gap={`${GAP}px`}
+              columnGap={`${GAP}px`}
             >
               {movies
                 .slice(row.index * columns, (row.index + 1) * columns)

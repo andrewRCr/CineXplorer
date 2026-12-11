@@ -293,33 +293,36 @@ a search of `frontend/src` for `CARD_WIDTH`, `libraryColumnCount`, `orderedMovie
         - It returns `{ count, cardWidth, stride }`, the shape `usePosterScroll` takes; the old modules go in 3.2 and 3.3
         - Green run `b1edf3b1`: 28 passed; lint, format and type-check
 
-- [ ] **3.2 Home's rows and the personal pages take their widths from it — R18, R19, R20, R22, R24**
+- [x] **3.2 Home's rows and the personal pages take their widths from it — R18, R19, R20, R22, R24**
 
     **Goal:** Next Up, Favorites, Home's rows and the Library's and Watchlist's grids show R20's sizes, 16px apart
     across and, in a grid, 20px down.
 
-    - [ ] **3.2.a Change the tests**
-        - Scroll and stride arithmetic on the old widths: `OrderedMovieRow.test.tsx`, `PosterScroller.test.tsx`,
-          `WatchlistPlace.test.tsx` and `FilmPagePicker.test.tsx`. Row offsets with a 20px gap: `LibraryGrid.test.tsx`
-          and `LibraryScrollReturn.test.tsx`. `WatchlistSection.test.tsx`'s loading count. Find the rest by searching
-          the tests for the old modules' names and for 449
-        - `OrderedMovieRow.test.tsx` (R36), from `md`, where the row has arrows: a row in 138px of space shows one card
-          alone, with no part of a second, its arrows moving one card at a time; in 120px its card stays 138px and the
-          row scrolls
-        - `posterRowLayout.test.ts`, `orderedMovieRowLayout.test.ts` and `libraryGrid.test.ts` go with their modules
-        - Expect tests to FAIL initially
+    - [x] **3.2.a Change the tests**
+        - A headless Codex build (gpt-6.2-sol) changed the scroll and stride arithmetic in `OrderedMovieRow`,
+          `PosterScroller`, `WatchlistPlace` and `FilmPagePicker`'s tests, the row offsets with a 20px gap in
+          `LibraryGrid` and `LibraryScrollReturn`'s, the loading blocks in `PosterRowSection` and `WatchlistSection`'s,
+          and added `OrderedMovieRow`'s rows in 138px and 120px of space from `md`. The three old modules' tests went
+        - Red run `a7509d58`: 36 failed across eight files; the two minimum-width cases, passing on the old code, were
+          shown failing without its small-width fallback. `library.spec.ts`' 320px case measures a 144px card, two to a
+          row, with 20px to the next row
 
-    - [ ] **3.2.b Use the function in every row and personal grid**
-        - `OrderedMovieRow`, Home's `PosterRowSection` and `WatchlistSection` give `usePosterScroll` a row layout,
-          narrow below `md` as `OrderedMovieRow` reads it today. `PosterScroller`'s loading blocks take a card's width
-          and height (its width × 1.5 + 28), not today's 360px height
-        - `LibraryGrid` takes its columns and its first guess at a row's height from the function, with 20px between
-          rows
-        - `posterRowLayout.ts`, `orderedMovieRowLayout.ts` and `libraryGrid.ts` go. `OrderedMovieRow`'s arrows stay as
-          they are, in `rowArrowProps` if the redesign has merged
+    - [x] **3.2.b Use the function in every row and personal grid**
+        - `usePosterScroll` takes a `(width) => CardLayout`. `OrderedMovieRow`, `PosterRowSection` and
+          `WatchlistSection` pass `useRowCardLayout()`'s row layout, narrow below `md`. `PosterScroller`'s loading
+          blocks are a card's width, 2:3 plus the 28px line, and its gap is `GAP`
+        - `LibraryGrid` takes its columns from the grid layout and its first row height from the card width, plus the
+          date slot when it has one; `ROW_GAP` (20px) joins `gridConstants`. `posterRowLayout.ts`,
+          `orderedMovieRowLayout.ts` and `libraryGrid.ts` went
+        - After the build, the three copies of the breakpoint-aware row layout became `useRowCardLayout`
 
-    - [ ] **3.2.c Run the related tests, and `list-order.spec.ts` and `library.spec.ts` through `stack-check` - should
-      now PASS**
+    - [x] **3.2.c Checks**
+        - Related tests: 37 files, 598 passed; the full suite (4,297) in the build's run; lint, format and type-check
+        - `stack-check` run `9a0c11d1`: `list-order`, `card-title` and `card-layout` passed; `library.spec.ts` found one
+          289px card at 320px. `App.css` keeps a scrollbar's gutter (`scrollbar-gutter: stable`) even where headless
+          Chromium hides the scrollbar, so the page had 289px, and two cards would fall under 138px. A phone's scrollbar
+          overlays the page, as R20's table assumes, so the 320px case now takes the gutter away. Run `67a32a3d`: 2
+          passed
 
 - [ ] **3.3 Explore and Search take their widths from it, and their rows follow the width — R18, R21 to R24, R33, R34**
 

@@ -130,7 +130,7 @@ async function openFromDeep() {
         .map((row) => row.getAttribute("data-index"))
         .join(",")}`,
     );
-  expect(row).toHaveStyle({ transform: "translateY(6320px)" });
+  expect(row).toHaveStyle({ transform: "translateY(6400px)" });
   const link = screen.getByRole("link", { name: "Film 41" });
   await userEvent.setup().click(link);
   await screen.findByRole("heading", { name: "Film detail" });
@@ -203,7 +203,7 @@ it("restores the saved scroll position and rows when Next Up finishes after retu
     expect(
       within(firstRenderedRow).getByRole("article", { name: "Film 35" }),
     ).toBeVisible();
-    expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5372px)" });
+    expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5440px)" });
   });
 });
 
@@ -248,7 +248,7 @@ for (const path of ["/watchlist", "/library"]) {
               (row) => row.getAttribute("data-index") === "20",
             );
             if (!row) throw new Error("Missing returned row 20");
-            expect(row).toHaveStyle({ transform: "translateY(6320px)" });
+            expect(row).toHaveStyle({ transform: "translateY(6400px)" });
           });
         } else {
           await waitFor(() => expect(window.scrollY).toBe(0));
@@ -258,7 +258,7 @@ for (const path of ["/watchlist", "/library"]) {
           const nextRow = screen
             .getAllByRole("row")
             .find((row) => row.getAttribute("data-index") === "1");
-          expect(nextRow).toHaveStyle({ transform: "translateY(16px)" });
+          expect(nextRow).toHaveStyle({ transform: "translateY(20px)" });
           if (mode === "reload") {
             const link = screen.getByRole("link", {
               name: "Film 1",

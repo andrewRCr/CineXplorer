@@ -404,7 +404,8 @@ function ReadWatchlistSection() {
 }
 
 it("uses the measured row count for watchlist loading placeholders", async () => {
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  mockViewport(332, 800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(316);
   const pending = gate();
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
@@ -423,7 +424,7 @@ it("uses the measured row count for watchlist loading placeholders", async () =>
     const status = await screen.findByRole("status");
     expect(
       within(status).getAllByRole("listitem", { hidden: true }),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     pending.release();
     const region = screen.getByRole("region", { name: "Your watchlist" });
     await within(region).findByRole("heading", { name: "Film 1" });

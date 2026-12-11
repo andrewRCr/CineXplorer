@@ -7,18 +7,13 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import {
-  Box,
-  Heading,
-  HStack,
-  IconButton,
-  useBreakpointValue,
-} from "@chakra-ui/react";
+import { Box, Heading, HStack, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
+import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import {
   CARD_POSTER_PADDING,
@@ -31,7 +26,6 @@ import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
 import type { MoviePlaceReveal } from "./movieListFocus";
-import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
 import { useMovieListVisibility } from "./useMovieListVisibility";
 
 const OrderedMovie = memo(function OrderedMovie({
@@ -200,12 +194,7 @@ export function OrderedMovieRow({
 }) {
   const editNextUpPlaces = list === "next_up";
   const headingId = useId();
-  const desktop =
-    useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
-  const layout = useCallback(
-    (width: number) => orderedMovieRowLayout(width, desktop),
-    [desktop],
-  );
+  const { desktop, layout } = useRowCardLayout();
   const {
     ref: scrollRef,
     atStart,

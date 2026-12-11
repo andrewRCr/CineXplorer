@@ -50,6 +50,14 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
         return route.fallback();
     });
     await page.setViewportSize({ width: 320, height: 800 });
+    // a phone's scrollbar overlays the page; the gutter kept beside a desktop scrollbar would take 15px of the window
+    await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+            const style = document.createElement("style");
+            style.textContent = "html { scrollbar-gutter: auto; }";
+            document.head.append(style);
+        });
+    });
     await signIn(page, info, "/library?sort=watched");
 
     const grid = page.getByRole("grid", { name: /^Films$/ });
@@ -68,6 +76,7 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
     const cardBox = await card.boundingBox();
     const dateBox = await date.boundingBox();
     if (!cardBox || !dateBox) throw new Error("Missing dated card bounds");
+    expect(cardBox.width).toBe(144);
     expect(dateBox.x).toBeGreaterThanOrEqual(cardBox.x);
     expect(dateBox.x + dateBox.width).toBeLessThanOrEqual(
         cardBox.x + cardBox.width,
@@ -77,8 +86,9 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
         cardBox.y + cardBox.height,
     );
 
-    const rows = await grid.getByRole("row").all();
-    expect(rows.length).toBeGreaterThan(1);
+    const gridRows = grid.getByRole("row");
+    await expect(gridRows).toHaveCount(2);
+    const rows = await gridRows.all();
     for (const [index, row] of rows.entries()) {
         const rowBox = await row.boundingBox();
         if (!rowBox) throw new Error("Missing film row bounds");
@@ -99,7 +109,7 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
             .first()
             .boundingBox();
         if (!nextPoster) throw new Error("Missing next row poster bounds");
-        expect(rowBottom).toBeLessThanOrEqual(nextPoster.y);
+        expect(nextPoster.y - rowBottom).toBeCloseTo(20, 0);
     }
 
     const sort = page.getByRole("combobox", { name: "Sort by" });

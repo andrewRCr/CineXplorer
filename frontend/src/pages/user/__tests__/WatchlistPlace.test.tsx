@@ -85,9 +85,10 @@ function answerLibrary({
 }
 
 function supplyRowGeometry(reducedMotion: boolean) {
-  const width = reducedMotion ? 360 : 720;
-  const fullWidth = reducedMotion ? 1278 : (8 * 736) / 3 - 16;
-  mockViewport(reducedMotion ? 390 : 768, 800);
+  const width = reducedMotion ? 316 : 720;
+  const stride = reducedMotion ? 256 : 184;
+  const fullWidth = 8 * stride - 16;
+  mockViewport(reducedMotion ? 332 : 768, 800);
   const media = vi.mocked(window.matchMedia).getMockImplementation();
   if (!media) throw new Error("Viewport media mock is missing");
   vi.spyOn(window, "matchMedia").mockImplementation((query) => {
@@ -101,7 +102,14 @@ function supplyRowGeometry(reducedMotion: boolean) {
     .mockReturnValue(width);
   const scrollWidth = vi
     .spyOn(HTMLElement.prototype, "scrollWidth", "get")
-    .mockReturnValue(fullWidth);
+    .mockImplementation(function (this: HTMLElement) {
+      const cardWidth = Number.parseFloat(
+        this.style.getPropertyValue("--poster-card-width"),
+      );
+      if (Number.isNaN(cardWidth)) return width;
+      const count = within(this).queryAllByRole("listitem").length;
+      return Math.max(width, Math.round(count * (cardWidth + 16) - 16));
+    });
   const rowScroll = vi
     .spyOn(HTMLElement.prototype, "scrollTo")
     .mockImplementation(function (
@@ -109,7 +117,7 @@ function supplyRowGeometry(reducedMotion: boolean) {
       options: ScrollToOptions | number = {},
     ) {
       if (typeof options === "object") {
-        this.scrollLeft = Math.min(options.left ?? 0, fullWidth - width);
+        this.scrollLeft = Math.min(options.left ?? 0, this.scrollWidth - width);
       }
       fireEvent.scroll(this);
     });
@@ -123,6 +131,7 @@ function supplyRowGeometry(reducedMotion: boolean) {
   return {
     width,
     end: fullWidth - width,
+    stride,
     rowScroll,
     pageScroll,
     scrollIntoView,
@@ -138,8 +147,11 @@ async function edit(
   if (value) await user.type(field, value);
 }
 
-function renderWatchlist(viewport = 800) {
-  supplyListGeometry({ x: viewport });
+function renderWatchlist(viewport = 800, stride?: number) {
+  supplyListGeometry(
+    { x: viewport },
+    stride === undefined ? undefined : { stride, itemSize: stride - 16 },
+  );
   renderLibrary(
     <>
       <Watchlist />
@@ -177,10 +189,10 @@ it.each([
   async ({ reduced, behavior }) => {
     const response = gate();
     const { reads, writes } = answerLibrary({ beforeMove: response.wait });
-    const { width, end, rowScroll, pageScroll, scrollIntoView } =
+    const { width, stride, end, rowScroll, pageScroll, scrollIntoView } =
       supplyRowGeometry(reduced);
     try {
-      renderWatchlist(width);
+      renderWatchlist(width, stride);
       const field = await screen.findByRole("textbox", place(1));
       const row = screen.getByRole("region", { name: "Next Up" });
       const list = within(row).getByRole("list");
@@ -238,12 +250,11 @@ it("moves past the end to last on blur and leaves focus and scroll where they ar
 
 it("keeps the control reached by Tab in view when its ranked film moves", async () => {
   const { reads } = answerLibrary();
-  const { width, pageScroll } = supplyRowGeometry(false);
-  renderWatchlist(width);
+  const { width, stride, end, pageScroll } = supplyRowGeometry(false);
+  renderWatchlist(width, stride);
   const row = await screen.findByRole("region", { name: "Next Up" });
   const list = within(row).getByRole("list");
   const field = await within(list).findByRole("textbox", place(1));
-  const stride = (width + 16) / 3;
   const rect = vi
     .mocked(Element.prototype.getBoundingClientRect)
     .getMockImplementation();
@@ -280,6 +291,7 @@ it("keeps the control reached by Tab in view when its ranked film moves", async 
     const next = within(list).getByRole("button", {
       name: "Actions for Film 1",
     });
+    expect(list.scrollLeft).toBe(end);
     expect(next).toHaveFocus();
     expect(next.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       list.getBoundingClientRect().left,

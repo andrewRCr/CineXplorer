@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
+import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
@@ -17,7 +18,8 @@ export function WatchlistSection({
 }) {
   const films = result.data?.results ?? [];
   const [first, ...rest] = films;
-  const scroll = usePosterScroll();
+  const { layout } = useRowCardLayout();
+  const scroll = usePosterScroll(layout);
   return (
     <FilmSection
       title="Your watchlist"

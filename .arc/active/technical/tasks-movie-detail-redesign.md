@@ -515,7 +515,7 @@ still, facts, bar and people, at 1280px and 390px.
       belong to their owners") and Home's signed-out disclosure ("Film data from TMDB") stand as written.
       `legal-pages.spec.ts` and `page-width.spec.ts` pass (23 tests)
 
-- [ ] **4.7 The decisions and the new browser coverage are on record — R27**
+- [x] **4.7 The decisions and the new browser coverage are on record — R27**
 
     **Goal:** A reader learns why the page is laid out as it is, and what its browser tests prove, without this plan.
 
@@ -531,7 +531,12 @@ still, facts, bar and people, at 1280px and 390px.
         - `check-adr-records.mjs` reads commits and refuses a new record that reads `Proposed`, so it doesn't run here.
           It runs before the merge, once the accepted record is committed (`archive-completed.md` § 8)
 
-    - [ ] **4.7.b Update the three accounts of browser coverage**
+    - [x] **4.7.b Update the three accounts of browser coverage**
+        - `TECHNICAL-OVERVIEW.md` § End-to-End Testing (Coverage and Targets), `QUICK-REFERENCE.md`'s paragraph on the
+          Chromium specs and `strategy-testing-methodology.md` § E2E Test Coordination name the film page's cases, what
+          each checks, and which skip staging; checked against the specs, and markdownlint passes on the three
+        - Written through the Codex `write` route. Its first run stopped, rightly, on the brief's claim that both
+          people rows' snapping is checked at 390px (only the cast row's is); the corrected brief ran clean
         - `TECHNICAL-OVERVIEW.md` § End-to-End Testing, `QUICK-REFERENCE.md`'s paragraph on the Chromium specs, and
           `strategy-testing-methodology.md` § E2E Test Coordination: the film page's four cases, the full film and its
           stand-in images, what skips staging, the film page in `phone-width.spec.ts`, and the film case in

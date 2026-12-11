@@ -213,12 +213,30 @@ The project checks backend behavior, frontend components, and complete browser j
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
   width and by touch at 360×800, with the list's placement, caret, focus and scrolling checked at desktop width.
-  `page-width.spec.ts` checks that pages fit beside the scrollbar and share an edge, and `axe-motion.spec.ts` that
-  an audit interrupted by finite motion is run again
+  `page-width.spec.ts` checks that pages fit beside the scrollbar and share an edge, and that the film cast row
+  overflows horizontally without a scrollbar at 1280px. `axe-motion.spec.ts` checks that an audit interrupted by
+  finite motion is run again.
+  `movie-detail.spec.ts` opens a film from filtered Browse and uses Back to Results to return to the same filters.
+  Its local cases use the full detail fixture the catalogue serves for each film ID under its own title.
+  `serveFilmImages` provides stand-in stills, posters and credit photos and can hold or fail the still.
+  At 1280px the desktop case checks the reserved still area and full-width edges, poster alignment and overlap,
+  the credits row under the title, the longest crew name in full, Tab revealing the next cast card, and mouse
+  control heights. It scans both color modes with axe and checks the still band's growth at 1600px and 2560px.
+  With a failed still, the page starts with the back link. At 390px with a 3× device scale, the spec scans the
+  page and checks the whole still and its `w1280` source, the poster and back link below it, genre wrapping in
+  the title block, the director line, and the film bar's two rows above the tagline. It checks Read more and Show
+  less, touch target sizes, cast snapping, the longest crew name in full, and cast and crew arrow sizes at 800px.
+  A 1280px touch case checks control sizes. At 1280px a different film opens at the top and resets the people rows,
+  while choosing the same film again preserves the page position. At 1024px and 1280px the credits row fits its
+  column with a very long director name.
+  At 360px, `phone-width.spec.ts` checks that the film bar's buttons fit across the bar, the page fits its body,
+  and the page passes its axe scan. It opens the full fixture locally and the first Browse film on staging.
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
-  disables traces/screenshots; list ordering, tracking, rating and card-layout fixtures also skip staging,
-  and uploads no artifacts. The reload scenario supplies its own catalogue fixtures in both targets;
+  disables traces/screenshots, and uploads no artifacts. List ordering, tracking, rating and card-layout fixtures
+  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts`. The cast
+  scrollbar case is the only case in `page-width.spec.ts` that skips staging. The reload scenario supplies its own
+  catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and
   removes the stack. To iterate on one spec, start the worktree's browsable stack (`node scripts/worktree.mjs browse`)

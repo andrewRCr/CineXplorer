@@ -876,6 +876,31 @@ It also checks the privacy page for horizontal overflow at 360×800 and the stic
 Its local fixtures hold account responses until a visitor opens a legal document, then check the address and outcome.
 Sign-up stops at the check-your-email notice; email-link verification, OAuth and other browsers are outside this tier.
 
+`movie-detail.spec.ts` opens a film from filtered Browse, scans Browse and detail, and follows Back to Results
+to the same filters. The local catalogue serves `fullMovieDetail` for each film ID under its own title.
+`serveFilmImages` supplies decodable stand-ins for the still, poster and cast and crew photos and can hold or
+fail the still request. The local film cases cover these behaviors:
+
+- At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
+  the wordmark and overlaps the still. The credits row under the title keeps its groups on one line, the longest
+  crew name wraps in full, and Tab brings the next cast card fully into view. The spec checks mouse control
+  heights, scans in dark and light modes, and checks that the still band grows at 1600px and 2560px.
+- A failed desktop still disappears and leaves the back link first, above the poster.
+- At 390px with a 3× device scale, the whole still uses the `w1280` source and sits above the poster and back
+  link. Genres wrap within the title block and the director line follows. The film bar puts marks in one row
+  and rating and review in a second row before the tagline. Read more expands the overview and Show less
+  returns it to four lines. The spec checks touch target sizes, cast snapping and the longest crew name in
+  full, scans with axe, then checks the cast and crew arrows' touch target sizes at 800px.
+- At 1280px with touch input enabled, film controls meet the 48px minimum width and height. At the same width,
+  opening a film from scrolled Browse or switching to a cached film resets the page to the top. The switch
+  also resets both people rows. Choosing the same film again preserves the page position.
+- At 1024px and 1280px, the credits row stays inside its column with a very long director name.
+
+The 360px film case in `phone-width.spec.ts` runs on both targets, opening the full fixture with stand-in images
+locally and the first Browse film on staging. It checks the horizontal bounds of the film bar's buttons and the
+page width against its body, then scans with axe. With browser scrollbars enabled, `page-width.spec.ts` checks
+at 1280px that the cast row overflows horizontally without a scrollbar.
+
 - **`local`** (default): the real development backend, PostgreSQL, Redis, registration, and session cookies. Browser
   fixtures answer catalogue paths beginning `/api/movies`, `/api/genres`, `/api/keywords`, and `/api/people`. An
   unhandled catalogue method/path aborts and fails the spec with its method and path; requests to another origin are
@@ -887,9 +912,10 @@ Sign-up stops at the check-your-email notice; email-link verification, OAuth and
   writes and watchlist reads remain real. Backend integration tests cover the catalogue-enrichment boundary separately.
   Login setup may wait for one reported Retry-After window after a 429, recording that retry without clearing cache
   or changing the throttle.
-- **`staging`**: live catalogue data and an existing verified, non-staff account. Registration and the saved-film
-  journey are skipped. The Back to
-  Results reload scenario supplies its own browse/detail fixtures in both targets to control page height.
+- **`staging`**: live catalogue data and an existing verified, non-staff account. Registration, the saved-film
+  journey, the film artwork and scroll navigation cases in `movie-detail.spec.ts`, and the cast scrollbar case in
+  `page-width.spec.ts` are skipped. The cast scrollbar case is the only case in that spec that skips staging.
+  The Back to Results reload scenario supplies its own browse/detail fixtures in both targets to control page height.
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB.
   Both overrides serve only same-origin GETs. Tracking and rating specs skip before database setup on staging. The
   specs change none of the staging account's saved data.

@@ -16,6 +16,7 @@ import {
   homeActivityQuery,
   homeWatchlistQuery,
   libraryQuery,
+  movieDetailQuery,
   movieEntriesQuery,
 } from "@/lib/queries";
 import { http, HttpResponse } from "msw/http";
@@ -25,6 +26,7 @@ import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   mockEntryCreate,
   mockMovieSave,
+  createMockMovieDetail,
   createMockUserMovieData,
   createMockMovieSuggestion,
 } from "@tests/mocks/movieData";
@@ -582,7 +584,7 @@ function observeReads({
     last_logged_on: viewing.watched_on,
     ...marks,
   });
-  const counts = { log: 0, library: 0, watchlist: 0, activity: 0 };
+  const counts = { log: 0, detail: 0, library: 0, watchlist: 0, activity: 0 };
   let recordReads = 0;
   let persisted = false;
   let navigateAway = () => {};
@@ -592,6 +594,12 @@ function observeReads({
     http.get(recordUrl, () => {
       recordReads++;
       return HttpResponse.json(persisted ? saved : initial);
+    }),
+    http.get(`${apiBaseUrl}/movies/1`, () => {
+      counts.detail++;
+      return HttpResponse.json(
+        createMockMovieDetail({ user_movie_data: persisted ? saved : initial }),
+      );
     }),
     http.get(logPath, () => {
       counts.log++;
@@ -635,7 +643,9 @@ function observeReads({
           .map(({ state }) => state.variables);
     }, [navigate, client]);
     const log = useQuery({ ...movieEntriesQuery(1), staleTime: Infinity });
-    const { state, press } = useUserMovieState(1, log.data?.record);
+    // the film page's panel reads the film's own record, not its log
+    const film = useQuery({ ...movieDetailQuery(1), staleTime: Infinity });
+    const { state, press } = useUserMovieState(1, film.data?.user_movie_data);
     useQuery(libraryQuery({}));
     useQuery(homeWatchlistQuery());
     useQuery(homeActivityQuery());
@@ -721,6 +731,7 @@ it.each(["Cancel", "Close", "Escape", "navigate", "discard"] as const)(
     );
     expect(counts).toEqual({
       log: beforeClose.log + 1,
+      detail: beforeClose.detail + 1,
       library: beforeClose.library + 1,
       watchlist: beforeClose.watchlist + 1,
       activity: beforeClose.activity + 1,
@@ -771,6 +782,7 @@ it("rereads once when a save fails after closing", async () => {
   );
   expect(counts).toEqual({
     log: beforeResponse.log + 1,
+    detail: beforeResponse.detail + 1,
     library: beforeResponse.library + 1,
     watchlist: beforeResponse.watchlist + 1,
     activity: beforeResponse.activity + 1,
@@ -825,6 +837,7 @@ it.each(["close", "change user"] as const)(
       );
       expect(counts).toEqual({
         log: beforeClose.log + 1,
+        detail: beforeClose.detail,
         library: beforeClose.library + 1,
         watchlist: beforeClose.watchlist + 1,
         activity: beforeClose.activity + 1,

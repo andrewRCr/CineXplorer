@@ -73,8 +73,8 @@ export function EntryForm({
     return () => {
       formOpen.current = false;
       if (owner !== getChangeCount()) return;
-      let refresh = false;
-      for (const { notice, pending } of byFilm.values()) {
+      const lost: number[] = [];
+      for (const [tmdbId, { notice, pending }] of byFilm) {
         if (!notice) continue;
         // the toaster flushes synchronously, so update it after the form unmounts
         queueMicrotask(() => {
@@ -85,9 +85,9 @@ export function EntryForm({
           }));
         });
         // an in-flight retry will refresh once its outcome is known
-        if (!pending) refresh = true;
+        if (!pending) lost.push(tmdbId);
       }
-      if (refresh) refreshAfterLostCreate(client, owner);
+      if (lost.length) refreshAfterLostCreate(client, owner, lost);
       byFilm.clear();
     };
   }, [client, owner]);
@@ -257,7 +257,7 @@ export function EntryForm({
       if (attempt) {
         attempt.pending = false;
         if (!formOpen.current && attempt.notice)
-          refreshAfterLostCreate(client, owner);
+          refreshAfterLostCreate(client, owner, [film.tmdbId]);
       }
     }
   };

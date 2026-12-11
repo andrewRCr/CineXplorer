@@ -15,7 +15,7 @@ import {
     type EntryInput,
     type EntryWriteResponse,
 } from "@/services/userMovieDataService";
-import { entriesKey, movieEntriesQuery } from "@/lib/queries";
+import { entriesKey, movieDetailQuery, movieEntriesQuery } from "@/lib/queries";
 import {
     createSaveToastId,
     getChangeCount,
@@ -40,9 +40,19 @@ export function isLostCreate(error: unknown) {
     return isAxiosError(error) && !error.response && !isCancel(error);
 }
 
-/** reread the logs and lists once a form with a lost create has closed */
-export function refreshAfterLostCreate(client: QueryClient, change: number) {
-    if (change === getChangeCount()) refreshEntryReads(client);
+/** reread the logs, the lists and each lost create's film once its form has closed */
+export function refreshAfterLostCreate(
+    client: QueryClient,
+    change: number,
+    films: number[],
+) {
+    if (change !== getChangeCount()) return;
+    refreshEntryReads(client);
+    for (const tmdbId of films)
+        void client.invalidateQueries({
+            queryKey: movieDetailQuery(tmdbId).queryKey,
+            exact: true,
+        });
 }
 
 export const entryMutationOptions = (

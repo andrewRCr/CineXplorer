@@ -66,6 +66,11 @@ for (const action of ["retry", "close"] as const) {
                 "Check the film's log before you log it again.",
             );
         await expect(rows).toHaveCount(1);
+        await expect(
+            page
+                .getByRole("region", { name: "Your film" })
+                .getByRole("button", { name: "Watched", exact: true }),
+        ).toHaveAttribute("aria-pressed", "true");
         expect(await readEntries()).toHaveLength(1);
         expect(feedback).toContain("Couldn't confirm the save");
         expect(feedback).toContain(

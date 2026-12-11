@@ -1,10 +1,54 @@
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
+import { firstBrowseFilm } from "./browse-films";
+import { fullMovieDetail } from "./catalogue";
+import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
+
+test("film detail fits a 360px phone and passes its accessibility scan", async ({
+    page,
+}, info) => {
+    if (target.name === "local") await serveFilmImages(page);
+    const film =
+        target.name === "local"
+            ? fullMovieDetail(1)
+            : await firstBrowseFilm(page);
+    await page.goto(`/movie/${film.tmdb_id}`, {
+        waitUntil: "domcontentloaded",
+    });
+    await expect(
+        page.getByRole("heading", { level: 1, name: film.title, exact: true }),
+    ).toBeVisible();
+    const bar = page.getByRole("region", { name: "Your film", exact: true });
+    await expect(bar).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const barBox = await bar.boundingBox();
+    if (!barBox) throw new Error("The visible bar must have a box");
+    for (const control of await bar.getByRole("button").all()) {
+        const box = await control.boundingBox();
+        if (!box) throw new Error("A visible bar control must have a box");
+        const name = await control.textContent();
+        expect(box.x, `${name} starts inside the bar`).toBeGreaterThanOrEqual(
+            barBox.x,
+        );
+        expect(
+            box.x + box.width,
+            `${name} ends inside the bar`,
+        ).toBeLessThanOrEqual(barBox.x + barBox.width);
+    }
+    const { pageWidth, bodyWidth } = await page.evaluate(() => ({
+        pageWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.clientWidth,
+    }));
+    expect(pageWidth, "The film page fits its body").toBeLessThanOrEqual(
+        bodyWidth,
+    );
+    await scanPage(page, info);
+});
 
 async function expectInsideViewport(control: Locator) {
     await expect(control).toBeVisible();

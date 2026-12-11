@@ -75,6 +75,8 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
                 key={field}
                 variant="subtle"
                 css={touchTarget}
+                // the three marks share one row on the narrowest phones too
+                px={{ smDown: "2" }}
                 selected={state[field]}
                 aria-pressed={state[field]}
                 aria-disabled={!authenticated || isLocked || undefined}

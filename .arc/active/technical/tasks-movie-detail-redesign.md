@@ -483,11 +483,14 @@ still, facts, bar and people, at 1280px and 390px.
           down. `firstBrowseFilm` in `frontend/e2e/browse-films.ts` takes the first browse film for both specs
         - Built through the Codex `build` route
 
-    - [ ] **4.5.b Open the film page in `phone-width.spec.ts`**
-        - On both targets, with `serveFilmImages` on the local one: once the film's title is its `h1` and the bar is
-          there, the page is no wider than its body at 360px, and it passes its scan. On staging the title comes from
-          the browse answer, as `movie-detail.spec.ts` takes it
-        - Run the film page's specs, which `phone-width.spec.ts` now joins, and add no entry to `axe-baseline.ts`
+    - [x] **4.5.b Open the film page in `phone-width.spec.ts`**
+        - On both targets (the full film with `serveFilmImages` locally, the first browse film on staging): once the
+          title and the bar show at 360px, each of the bar's buttons sits inside the bar, the page is no wider than its
+          body, and the scan passes with no new baseline entry
+        - It found the bar's three marks, a row that doesn't wrap, 356px wide in a bar 311px wide inside at a 345px body:
+          "Watched" started at -5.5px and the page was 351px. Below `sm` the marks take `px="2"` in place of the
+          recipe's padding, which keeps them on one row (19px to 327px inside a bar from 8px to 337px)
+        - The film page's specs with `page-width.spec.ts` and `phone-width.spec.ts` pass in one run (28 tests)
 
     - [ ] **4.5.c Look at the finished page with real films**
         - On the browsable stack at 390, 800, 1024, 1280, 1920 and 2560px, in both color modes: a recent film, an older

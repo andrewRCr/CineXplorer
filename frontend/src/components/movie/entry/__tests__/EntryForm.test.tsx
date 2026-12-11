@@ -206,7 +206,6 @@ it.each(["dated", "review", "save", "edit"] as const)(
       kind === "save"
         ? {
             user_rating: null,
-            user_liked: true,
             time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           }
         : {
@@ -219,7 +218,6 @@ it.each(["dated", "review", "save", "edit"] as const)(
             rating: 7,
             review: kind === "dated" ? null : "A new review",
             ...(kind === "review" ? {} : { rewatch: kind === "dated" }),
-            liked: true,
             time_zone: zone,
             ...(kind === "edit" ? {} : { draft_id: expect.any(String) }),
           },
@@ -233,7 +231,6 @@ it.each(["dated", "review", "save", "edit"] as const)(
       record: kind === "save" ? savedRecord : returned,
       ...(kind === "dated" || kind === "review" ? { entryId: 8 } : {}),
       sent: {
-        user_liked: true,
         ...(kind === "save" ? { user_rating: null } : {}),
         ...(kind === "dated" || kind === "edit" ? { user_watched: true } : {}),
       },
@@ -265,10 +262,139 @@ it("Liked alone uses a record save and reports the server's previous state", asy
   await waitFor(() => expect(savedResults()[0]?.record).toEqual(saved));
   expect(savedResults()[0]).toHaveProperty("before", saved.before);
   expect(received).toEqual({
-    user_rating: null,
     user_liked: true,
     time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
+});
+
+it.each(["dated", "edit"] as const)(
+  "sends Like with a %s save only when the visitor changed it",
+  async (kind) => {
+    log();
+    const received: unknown[] = [];
+    const returned = { ...record, user_liked: false };
+    server.use(
+      http.post(
+        `${apiBaseUrl}/user-movie-data/1/entries`,
+        async ({ request }) => {
+          received.push(await request.json());
+          return HttpResponse.json(
+            mockEntryCreate(
+              { entry: { ...entry, id: 8 }, record: returned },
+              record,
+            ),
+            { status: 201 },
+          );
+        },
+      ),
+      http.put(
+        `${apiBaseUrl}/user-movie-data/1/entries/7`,
+        async ({ request }) => {
+          received.push(await request.json());
+          return HttpResponse.json({ entry, record: returned });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<Probe entry={kind === "edit" ? entry : undefined} />);
+    const liked = screen.getByRole("checkbox", { name: "Liked" });
+    await waitFor(() => expect(liked).toBeChecked());
+    await user.click(liked);
+    await user.click(saveButton());
+    await waitFor(() => expect(savedResults()).toHaveLength(1));
+    expect(received).toEqual([expect.objectContaining({ liked: false })]);
+    expect(savedResults()[0]?.sent).toEqual({
+      user_liked: false,
+      user_watched: true,
+    });
+  },
+);
+
+it.each(["dated", "edit", "save"] as const)(
+  "keeps sending Like after a lost save (%s), even set back to how it opened",
+  async (kind) => {
+    log();
+    const received: unknown[] = [];
+    const capture = async ({ request }: { request: Request }) => {
+      received.push(await request.json());
+      return HttpResponse.error();
+    };
+    server.use(
+      http.post(`${apiBaseUrl}/user-movie-data/1/entries`, capture),
+      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, capture),
+      http.patch(`${apiBaseUrl}/user-movie-data/1`, capture),
+    );
+    const user = userEvent.setup();
+    render(
+      <Probe
+        entry={kind === "edit" ? entry : undefined}
+        dateOn={kind !== "save"}
+      />,
+    );
+    const liked = screen.getByRole("checkbox", { name: "Liked" });
+    await waitFor(() => expect(liked).toBeChecked());
+    if (kind === "save") {
+      await user.tab();
+      await user.tab();
+      await user.keyboard("{ArrowLeft>7/}");
+    }
+    if (kind === "edit")
+      await user.type(screen.getByRole("textbox", { name: "Review" }), "!");
+    await user.click(liked);
+    await user.click(saveButton());
+    await waitFor(() => expect(received).toHaveLength(1));
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    await user.click(liked);
+    await user.click(saveButton());
+    await waitFor(() => expect(received).toHaveLength(2));
+    const like = kind === "save" ? "user_liked" : "liked";
+    expect(received[0]).toHaveProperty(like, false);
+    expect(received[1]).toHaveProperty(like, true);
+  },
+);
+
+it("keeps Save off when only the film's marks change under an open form", async () => {
+  log();
+  let received: unknown;
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
+      received = await request.json();
+      return HttpResponse.json(
+        mockMovieSave({ ...record, user_liked: false, user_rating: 9 }, record),
+      );
+    }),
+  );
+  function ElsewhereSave() {
+    const { state, save } = useUserMovieState(1, record);
+    return (
+      <>
+        <button onClick={() => save({ user_rating: 9, user_liked: false })}>
+          Change film
+        </button>
+        <output aria-label="Film liked">{String(state.user_liked)}</output>
+        <Probe dateOn={false} />
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  render(<ElsewhereSave />);
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "Liked" })).toBeChecked(),
+  );
+  expect(saveButton()).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Change film" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Film liked" }),
+    ).toHaveTextContent("false"),
+  );
+  expect(received).toEqual({
+    user_rating: 9,
+    user_liked: false,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  expect(screen.getByRole("checkbox", { name: "Liked" })).toBeChecked();
+  expect(saveButton()).toBeDisabled();
 });
 
 it("validates dates, treats whitespace as empty and keeps an edited entry's date or review", async () => {
@@ -549,7 +675,6 @@ it("zero stars reached by keyboard clears the rating", async () => {
   await waitFor(() => expect(savedResults()).toHaveLength(1));
   expect(received).toEqual({
     user_rating: null,
-    user_liked: true,
     time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 });

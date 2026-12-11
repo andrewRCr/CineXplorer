@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-11)
+Accepted (2026-12-11); Superseded in part by ADR-063 (an unchanged draft's comparison of the film's current Like)
 
 ## Context
 
@@ -70,3 +70,10 @@ more for; a revision number on each draft would close the first two.
 - A first attempt still running when a corrected one finishes, such as while TMDB stalls, overwrites the correction.
 - A Like changed elsewhere between two attempts is set back to the draft's.
 - A first attempt that finishes after a retry and its Undo records the entry again.
+
+**Amendment (2026-12-11):** [ADR-063](adr-063-send-like-with-an-entry-only-when-it-changed.md) sends Like with an
+entry only when the visitor changed it. An entry edited on a tab's older marks no longer sends that Like back, and an
+unchanged retry no longer sets back a Like changed elsewhere, which closes the second risk above. What stays of the
+last negative above is display: after a lost answer, the tab's film panel and the form's starting marks can show the
+earlier marks until it saves the film again or reloads, including when the reread on close fails or is cancelled, or
+an older read of the film's page lands after it.

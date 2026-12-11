@@ -6,13 +6,26 @@ import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
 import type { EntrySavedResult } from "./EntryForm";
 
+/**
+ * an edit changes Like, and Favorites with it, only when it sends Like; other differences from the marks it
+ * showed were made elsewhere
+ */
+function editBefore(result: Extract<EntrySavedResult, { kind: "edit" }>) {
+    if (!("user_liked" in result.sent)) return result.record;
+    return {
+        ...result.record,
+        user_liked: result.shown.user_liked,
+        user_favorite: result.shown.user_favorite,
+    };
+}
+
 /** confirm one completed dialog write; its Undo survives the form's unmount */
 export function showEntryFeedback(
     client: QueryClient,
     result: EntrySavedResult,
 ) {
     const change = getChangeCount();
-    const before = result.kind === "edit" ? result.shown : result.before;
+    const before = result.kind === "edit" ? editBefore(result) : result.before;
     const feedback = saveFeedback(before, result.record, result.sent);
     const undo = async () => {
         if (change !== getChangeCount()) return;

@@ -66,6 +66,10 @@ export function EntryForm({
   const client = useQueryClient();
   const attempts = useRef(new Map<number, CreateAttempt>());
   const [lostFilms, setLostFilms] = useState(() => new Set<number>());
+  // a failed or unanswered save may still have landed, so a mark sent once keeps being sent
+  const marksSent = useRef(
+    new Map<number, { liked: boolean; rating: boolean }>(),
+  );
   const formOpen = useRef(false);
   useLayoutEffect(() => {
     formOpen.current = true;
@@ -128,6 +132,13 @@ export function EntryForm({
     rewatch: watched.rewatch ?? defaults.rewatch,
     liked: watched.liked ?? defaults.liked,
   };
+  // the form counts Like and the rating as changed against what it opened with, not marks saved since
+  const openedWith = formState.defaultValues;
+  const marksChanged = (form: FormValues) => ({
+    liked: form.liked !== openedWith?.liked,
+    rating: form.rating !== openedWith?.rating,
+  });
+  const marks = marksChanged(values);
   useEffect(() => {
     if (!film || !log.data || initialized.current === film.tmdbId) return;
     const current = getValues();
@@ -163,11 +174,8 @@ export function EntryForm({
       values.rating !== entry.rating ||
       (hasReview ? values.review : null) !== entry.review ||
       (values.dateOn && values.rewatch) !== entry.rewatch ||
-      values.liked !== state.user_liked
-    : values.dateOn ||
-      hasReview ||
-      values.rating !== state.user_rating ||
-      values.liked !== state.user_liked;
+      marks.liked
+    : values.dateOn || hasReview || marks.rating || marks.liked;
   const inert =
     !film ||
     !log.data ||
@@ -183,14 +191,21 @@ export function EntryForm({
   const submit = async (values: FormValues) => {
     if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
     const shown = state;
+    const changedNow = marksChanged(values);
+    const sentEarlier = marksSent.current.get(film.tmdbId);
+    const sending = {
+      liked: changedNow.liked || sentEarlier?.liked === true,
+      rating: changedNow.rating || sentEarlier?.rating === true,
+    };
+    marksSent.current.set(film.tmdbId, sending);
     const sent: UserMovieDataPatchSchema = {
-      user_liked: values.liked,
+      ...(sending.liked ? { user_liked: values.liked } : {}),
       ...(values.dateOn ? { user_watched: true } : {}),
     };
     let attempt: CreateAttempt | undefined;
     try {
       if (!entry && !values.dateOn && !values.review.trim()) {
-        sent.user_rating = values.rating;
+        if (sending.rating) sent.user_rating = values.rating;
         const record = await save.mutateAsync({
           kind: "save",
           changes: sent,
@@ -212,7 +227,7 @@ export function EntryForm({
         rating: values.rating,
         review: values.review.trim() ? values.review : null,
         ...(values.dateOn ? { rewatch: values.rewatch } : {}),
-        liked: values.liked,
+        ...(sending.liked ? { liked: values.liked } : {}),
       };
       const saved = { dateOn: values.dateOn, sent };
       if (entry) {

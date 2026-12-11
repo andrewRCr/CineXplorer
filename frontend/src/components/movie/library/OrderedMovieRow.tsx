@@ -19,6 +19,7 @@ import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
+import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import {
   CARD_POSTER_PADDING,
   CARD_TEXT_HEIGHT,
@@ -119,6 +120,9 @@ const OrderedMovie = memo(function OrderedMovie({
           posterControl={posterControl}
           posterOnly={!whole}
           listControl={listControl}
+          leftOutMarks={
+            editable ? LIST_LEAVES_OUT.nextUp : LIST_LEAVES_OUT.favorites
+          }
           actionsRequireVisibleFocus
         />
       )}

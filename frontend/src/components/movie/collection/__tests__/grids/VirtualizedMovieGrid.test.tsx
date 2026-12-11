@@ -100,12 +100,12 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
     await screen.findByRole("article", movie(1));
 
-    // 194px-wide 2:3 poster + 128px text + 16px gap = 435px per row.
-    // the first row leaves the overscan when the third row starts at 870px.
-    await scrollTo(869);
+    const rowDistance = 194 * 1.5 + 28 + 16;
+    // the first row leaves the overscan when the third row starts
+    await scrollTo(2 * rowDistance - 1);
     expect(screen.getByRole("article", movie(1))).toBeVisible();
 
-    await scrollTo(871);
+    await scrollTo(2 * rowDistance + 1);
     expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
     expect(screen.getByRole("article", movie(9))).toBeVisible();
   });

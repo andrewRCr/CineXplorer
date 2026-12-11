@@ -276,6 +276,20 @@ it.each([
   },
 );
 
+it("shows a bookmark on an unrated favorite wanted again with the Liked filter on", async () => {
+  answerLibrary();
+  const { user } = visit();
+  const row = await section(favorites);
+  await findGrid();
+  await user.click(screen.getByRole("button", { name: "Liked" }));
+  await expectGridFilms([1, 2]);
+
+  const card = within(within(row).getByRole("article", cardName(2)));
+  expect(card.queryByRole("img", { name: "Liked" })).not.toBeInTheDocument();
+  expect(card.queryByRole("img", { name: "Watched" })).not.toBeInTheDocument();
+  expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
+});
+
 it("holds the grid until Favorites returns on the first load", async () => {
   const response = gate();
   onTestFinished(response.release);

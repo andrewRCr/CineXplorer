@@ -13,6 +13,7 @@ import type { MovieListItem } from "@/types/movie";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
 import MovieCard from "@/components/movie/MovieCard";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
+import type { LeftOutMark } from "@/components/movie/cardMark";
 import { GAP } from "@/components/movie/collection/shared/gridConstants";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
 import { useMeasuredLibrary } from "./useMeasuredLibrary";
@@ -28,6 +29,7 @@ export interface LibraryGridProps {
   empty?: ReactNode;
   cellFooter?: (movie: MovieListItem) => ReactNode;
   listControl?: MovieCardListControl;
+  leftOutMarks?: readonly LeftOutMark[];
   aboveRef?: RefObject<HTMLElement | null>;
   waitForFirstLoad?: boolean;
   emptyFocusEl?: () => HTMLElement | null;
@@ -41,6 +43,7 @@ export default function LibraryGrid({
   empty,
   cellFooter,
   listControl,
+  leftOutMarks,
   aboveRef,
   waitForFirstLoad = false,
   emptyFocusEl,
@@ -173,6 +176,7 @@ export default function LibraryGrid({
                         movie={movie}
                         source={source}
                         listControl={listControl}
+                        leftOutMarks={leftOutMarks}
                         actionsRequireVisibleFocus
                       />
                     </Box>

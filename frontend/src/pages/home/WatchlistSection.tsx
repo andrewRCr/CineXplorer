@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
+import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
 import {
@@ -38,7 +39,12 @@ export function WatchlistSection({
       {first && <LargeFilmCard film={first} />}
       {rest.length > 0 && (
         <Box mt={4}>
-          <PosterScroller films={rest} source="home" listRef={scroll.ref} />
+          <PosterScroller
+            films={rest}
+            source="home"
+            listRef={scroll.ref}
+            leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
+          />
         </Box>
       )}
     </FilmSection>

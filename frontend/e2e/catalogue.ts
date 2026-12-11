@@ -167,13 +167,23 @@ async function routeRestoreCatalogue(
 export async function useRestoreCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,
+    firstResponseReady: Promise<void>,
 ): Promise<void> {
+    let initial = true;
     await routeRestoreCatalogue(page, baseURL, async () => {
-        // results must arrive after the shorter loading grid has mounted
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        // the first visit measures the loading grid while the response is held
+        if (initial) {
+            initial = false;
+            await firstResponseReady;
+        } else {
+            // on return the shorter loading grid must have time to mount
+            await new Promise((resolve) => setTimeout(resolve, 400));
+        }
         return moviePage(1, 39, null);
     });
 }
+
+export const deepRestorePageSize = 20;
 
 /** several pages of 20 films, so a position can sit past the first page */
 export async function useDeepRestoreCatalogue(
@@ -181,10 +191,9 @@ export async function useDeepRestoreCatalogue(
     baseURL: string,
     total = 120,
 ): Promise<void> {
-    const pageSize = 20;
     await routeRestoreCatalogue(page, baseURL, async (url) => {
         const start = Number(url.searchParams.get("tmdb_page_start") ?? "1");
-        const count = Math.min(pageSize, total - start + 1);
+        const count = Math.min(deepRestorePageSize, total - start + 1);
         const next = start + count <= total ? start + count : null;
         return moviePage(start, count, next, total);
     });

@@ -298,10 +298,15 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(
-      await screen.findByRole("img", { name: "Rated 3.5 out of 5 stars" }),
-    ).toBeVisible();
-    expect(screen.getByRole("img", { name: "Watched" })).toBeVisible();
+    const loggedCard = within(screen.getByRole("article", { name: title }));
+    const rating = await loggedCard.findByRole("img", {
+      name: "Rated 3.5 out of 5 stars",
+    });
+    expect(rating).toBeVisible();
+    expect(loggedCard.getAllByRole("img")).toEqual([
+      loggedCard.getByRole("img", { name: title }),
+      rating,
+    ]);
     const logged = await screen.findByRole("status", { name: "Logged" });
     expect(
       within(logged).getByText("Also removed from your watchlist."),

@@ -5,8 +5,7 @@
  */
 
 import { Box, Skeleton } from "@chakra-ui/react";
-import MovieCard from "../../MovieCard";
-import MovieCardContainer from "../../MovieCardContainer";
+import MovieCard from "@/components/movie/MovieCard";
 import {
   CARD_WIDTH,
   GAP,
@@ -39,9 +38,7 @@ export const GridSkeletonLoader = ({
       bg="layer-02"
       data-testid={`skeleton-loader-${i}`}
     >
-      <MovieCardContainer>
-        <MovieCard movie={placeholderMovie} showControls={false} />
-      </MovieCardContainer>
+      <MovieCard movie={placeholderMovie} showControls={false} />
     </Skeleton>
   ));
 

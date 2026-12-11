@@ -1,12 +1,5 @@
-import { Card, Image, Box, Text, Icon } from "@chakra-ui/react";
-import {
-  useState,
-  useRef,
-  useEffect,
-  memo,
-  useMemo,
-  type ReactNode,
-} from "react";
+import { Image, Box, Text, Icon } from "@chakra-ui/react";
+import { useRef, useEffect, memo, useMemo, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { type MovieListItem } from "@/types/movie";
 import {
@@ -14,7 +7,6 @@ import {
   type MovieCardListControl,
 } from "./MovieCardActions";
 import { RatingStars } from "./RatingStars";
-import { LuEye } from "react-icons/lu";
 import {
   CARD_POSTER_PADDING,
   CARD_TEXT_HEIGHT,
@@ -23,6 +15,9 @@ import {
 import MovieUserScore from "./MovieUserScore";
 import { MovieCardTitle } from "./MovieCardTitle";
 import { enterCardZone, leaveCardZone } from "./cardTitleTiming";
+import { cardMark, type LeftOutMark } from "./cardMark";
+import { markIcons } from "./markIcons";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 
@@ -32,7 +27,7 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 //
 // displays a movie poster card with:
 // - poster image with hover zoom effect, opening the film's full title above it
-// - release year, score, watched mark and current rating
+// - release year, one visitor mark and score
 // - signed-in pointer controls or touch actions
 //
 // ============================================================================
@@ -47,8 +42,16 @@ interface MovieCardProps {
   posterControl?: ReactNode;
   posterOnly?: boolean;
   listControl?: MovieCardListControl;
+  leftOutMarks?: readonly LeftOutMark[];
   actionsRequireVisibleFocus?: boolean;
 }
+
+const NO_LEFT_OUT_MARKS: readonly LeftOutMark[] = [];
+const MARK_LABELS = {
+  liked: "Liked",
+  watched: "Watched",
+  watchlist: "On your watchlist",
+} satisfies Record<LeftOutMark, string>;
 
 const MovieCard = ({
   movie,
@@ -60,6 +63,7 @@ const MovieCard = ({
   posterControl,
   posterOnly = false,
   listControl,
+  leftOutMarks = NO_LEFT_OUT_MARKS,
   actionsRequireVisibleFocus,
 }: MovieCardProps) => {
   // ==========================================================================
@@ -67,7 +71,6 @@ const MovieCard = ({
   // ==========================================================================
 
   const [searchParams] = useSearchParams();
-  const [isCardHovered, setIsCardHovered] = useState(false);
   // the pointer on any card keeps the titles' shared timing warm
   const cardZone = useRef({});
   useEffect(() => {
@@ -114,100 +117,104 @@ const MovieCard = ({
 
   return (
     <Box
+      as="article"
+      aria-label={movie.title}
       className="group"
+      color="foreground"
+      boxShadow="none"
       width="100%"
       minW={`${MIN_CARD_WIDTH}px`}
-      height="100%"
       position="relative"
-      onMouseEnter={() => setIsCardHovered(true)}
-      onMouseLeave={() => setIsCardHovered(false)}
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") enterCardZone(cardZone.current);
       }}
       onPointerLeave={() => leaveCardZone(cardZone.current)}
     >
-      <Card.Root
-        as="article"
-        aria-label={movie.title}
-        color="foreground"
-        bg="layer-01"
-        height="100%"
-        display="flex"
-        flexDirection="column"
+      <Box
         position="relative"
-        overflow="hidden"
-        borderRadius={10}
-        borderWidth="0"
-        boxShadow={isCardHovered ? "shadow-md" : "shadow-sm"}
-        transition="all 0.3s ease-in-out"
-        _hover={{ bg: "layer-hover-01" }}
+        css={{
+          "& > a": {
+            borderRadius: "lg",
+            _focusVisible: {
+              outlineWidth: "2px",
+              outlineStyle: "solid",
+              outlineColor: "ring",
+              outlineOffset: "2px",
+            },
+          },
+        }}
       >
-        {/* poster image */}
-        <Box position="relative">
-          <MovieCardTitle
-            title={movie.title}
-            to={`/movie/${movie.tmdb_id}${queryString}`}
-            draggable={draggable}
-            posterOnly={posterOnly}
+        <MovieCardTitle
+          title={movie.title}
+          to={`/movie/${movie.tmdb_id}${queryString}`}
+          draggable={draggable}
+          posterOnly={posterOnly}
+        >
+          <Box
+            position="relative"
+            paddingBottom={CARD_POSTER_PADDING}
+            borderRadius="lg"
+            overflow="hidden"
+            isolation="isolate"
+            _groupHover={{
+              _after: {
+                content: '""',
+                position: "absolute",
+                inset: "0",
+                borderRadius: "inherit",
+                borderWidth: "2px",
+                borderStyle: "solid",
+                borderColor: "tertiary",
+                pointerEvents: "none",
+              },
+            }}
           >
             <Box
-              position="relative"
-              paddingBottom={CARD_POSTER_PADDING}
-              overflow="hidden"
+              position="absolute"
+              inset="0"
+              _motionSafe={{
+                transition: "transform 0.3s ease-in-out",
+                _groupHover: { transform: "scale(1.05)" },
+              }}
             >
-              <Box
-                position="absolute"
-                top="0"
-                left="0"
-                width="100%"
-                height="100%"
-                transform={isCardHovered ? "scale(1.05)" : "scale(1)"}
-                transition="transform 0.3s ease-in-out"
-                transformOrigin="center center"
-              >
-                {posterUrl ? (
-                  <Image
-                    width="100%"
-                    height="100%"
-                    objectFit="cover"
-                    src={posterUrl}
-                    alt={movie.title}
-                    loading={posterLoading}
-                    draggable={draggable}
-                  />
-                ) : (
-                  <PosterPlaceholder
-                    width="100%"
-                    height="100%"
-                    aria-label={movie.title}
-                  />
-                )}
-              </Box>
+              {posterUrl ? (
+                <Image
+                  width="100%"
+                  height="100%"
+                  objectFit="cover"
+                  src={posterUrl}
+                  alt={movie.title}
+                  loading={posterLoading}
+                  draggable={draggable}
+                />
+              ) : (
+                <PosterPlaceholder
+                  width="100%"
+                  height="100%"
+                  aria-label={movie.title}
+                />
+              )}
             </Box>
-          </MovieCardTitle>
-          {!posterOnly && posterControl && (
-            <Box position="absolute" top="2" insetInlineStart="2">
-              {posterControl}
-            </Box>
-          )}
-        </Box>
-
-        {posterOnly ? (
-          <Box
-            aria-hidden="true"
-            height={`${CARD_TEXT_HEIGHT}px`}
-            flex="none"
-          />
-        ) : (
-          <MovieCardDetails
-            movie={movie}
-            showControls={showControls}
-            listControl={listControl}
-            actionsRequireVisibleFocus={actionsRequireVisibleFocus}
-            isCardHovered={isCardHovered}
-          />
+          </Box>
+        </MovieCardTitle>
+        {!posterOnly && posterControl && (
+          <Box position="absolute" top="2" insetInlineStart="2">
+            {posterControl}
+          </Box>
         )}
-      </Card.Root>
+      </Box>
+
+      {posterOnly ? (
+        <Box aria-hidden="true" height={`${CARD_TEXT_HEIGHT}px`} />
+      ) : (
+        <MovieCardDetails
+          movie={movie}
+          showControls={showControls}
+          listControl={listControl}
+          leftOutMarks={leftOutMarks}
+          actionsRequireVisibleFocus={actionsRequireVisibleFocus}
+        />
+      )}
     </Box>
   );
 };
@@ -216,21 +223,23 @@ function MovieCardDetails({
   movie,
   showControls,
   listControl,
+  leftOutMarks,
   actionsRequireVisibleFocus,
-  isCardHovered,
 }: {
   movie: MovieListItem;
   showControls: boolean;
   listControl?: MovieCardListControl;
+  leftOutMarks: readonly LeftOutMark[];
   actionsRequireVisibleFocus?: boolean;
-  isCardHovered: boolean;
 }) {
   const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
   );
-  const releaseYear =
-    movie.release_date?.match(/^(\d{4})-\d{2}-\d{2}$/)?.[1] ?? "Year unknown";
+  const auth = useAuthContext();
+  const mark =
+    auth?.status === "authenticated" ? cardMark(state, leftOutMarks) : null;
+  const releaseYear = movie.release_date?.match(/^(\d{4})-\d{2}-\d{2}$/)?.[1];
 
   return (
     <>
@@ -253,65 +262,45 @@ function MovieCardDetails({
           />
         </Box>
       )}
-      {/* fixed year, score and stars block */}
-      <Box flex="1" display="flex" flexDirection="column">
-        <Card.Body
-          display="flex"
-          flexDirection="column"
-          p={3}
-          height={`${CARD_TEXT_HEIGHT}px`}
-          flex="none"
-        >
-          {/* year, score and watched mark */}
-          <Box>
-            <Box
-              display="flex"
-              justifyContent="space-between"
-              alignItems="center"
-              gap={1}
-            >
-              <Text
-                fontSize="sm"
-                fontFamily="body"
-                color="on-muted"
-                minW="0"
-                truncate
-              >
-                {releaseYear}
-              </Text>
-              <MovieUserScore
-                score={movie.vote_average}
-                voteCount={movie.vote_count}
-              />
-              {state.user_watched && (
-                <Icon
-                  as={LuEye}
-                  role="img"
-                  aria-label="Watched"
-                  aria-hidden={false}
-                  boxSize="14px"
-                  flexShrink={0}
-                />
-              )}
-            </Box>
-          </Box>
-          <Box minH="5" mt="1">
-            <RatingStars rating={state.user_rating} />
-          </Box>
-        </Card.Body>
-      </Box>
-
-      {/* animated accent line */}
       <Box
-        position="absolute"
-        bottom="0"
-        left="0"
-        width={isCardHovered ? "100%" : "0%"}
-        height="3px"
-        backgroundColor="tertiary"
-        transition="width 0.3s ease-in-out"
-        zIndex="1"
-      />
+        display="grid"
+        gridTemplateColumns="max-content 1fr max-content"
+        alignItems="center"
+        pt="2"
+        height={`${CARD_TEXT_HEIGHT}px`}
+        whiteSpace="nowrap"
+      >
+        <Text
+          fontSize="13px"
+          fontFamily="body"
+          lineHeight="20px"
+          color="on-muted"
+          role={releaseYear ? undefined : "img"}
+          aria-label={releaseYear ? undefined : "Year unknown"}
+        >
+          {releaseYear ?? "–"}
+        </Text>
+        <Box display="flex" justifyContent="center">
+          {mark?.kind === "rated" && (
+            <RatingStars rating={mark.rating} size="xs" />
+          )}
+          {mark && mark.kind !== "rated" && (
+            <Icon
+              as={markIcons[mark.kind].on}
+              role="img"
+              aria-label={MARK_LABELS[mark.kind]}
+              aria-hidden={false}
+              focusable="false"
+              color="imdb-gold"
+              boxSize="14px"
+            />
+          )}
+        </Box>
+        <MovieUserScore
+          score={movie.vote_average}
+          voteCount={movie.vote_count}
+        />
+      </Box>
     </>
   );
 }
@@ -344,6 +333,7 @@ const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
     prevProps.draggable === nextProps.draggable &&
     prevProps.posterOnly === nextProps.posterOnly &&
     prevProps.listControl === nextProps.listControl &&
+    prevProps.leftOutMarks === nextProps.leftOutMarks &&
     prevProps.actionsRequireVisibleFocus ===
       nextProps.actionsRequireVisibleFocus &&
     prevProps.posterControl === nextProps.posterControl

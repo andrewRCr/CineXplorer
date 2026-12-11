@@ -2,8 +2,7 @@ import { virtualizedMoviesKey } from "@/lib/queries";
 import { useEffect, useRef, useMemo, useState } from "react";
 import { Text, Box, Spinner } from "@chakra-ui/react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import MovieCard from "../MovieCard";
-import MovieCardContainer from "../MovieCardContainer";
+import MovieCard from "@/components/movie/MovieCard";
 import CatalogWindowTabs from "./CatalogWindowTabs";
 import { GridHeader } from "./GridHeader";
 import {
@@ -267,16 +266,12 @@ const VirtualizedMovieGrid = () => {
                     justifyContent="center"
                   >
                     {rowMovies.map((movie: MovieListItem) => (
-                      <MovieCardContainer
+                      <MovieCard
                         key={movie.tmdb_id}
-                        data-testid="movie-card-container"
-                      >
-                        <MovieCard
-                          movie={movie}
-                          source={source}
-                          query={query}
-                        />
-                      </MovieCardContainer>
+                        movie={movie}
+                        source={source}
+                        query={query}
+                      />
                     ))}
                   </Box>
                 );

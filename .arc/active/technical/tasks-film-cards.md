@@ -137,57 +137,44 @@ _Exit criterion:_ in Chromium, `card-layout.spec.ts`'s check of the line at 138p
         - Returns `{ kind: "rated", rating }`, `liked`, `watched`, `watchlist` or `null`; `LIST_LEAVES_OUT` names each
           list's left-out marks (`nextUp`, `watchlist`, `homeWatchlist`, `library`, `favorites`), which 2.2's lists pass
 
-- [ ] **2.2 A card is its poster and a line with the year, its mark and the score — R1 to R5, R11, R32, R33**
+- [x] **2.2 A card is its poster and a line with the year, its mark and the score — R1 to R5, R11, R32, R33**
 
     **Goal:** Every card is its width × 1.5 + 28px tall, and at 138px its year, mark and score fit on one line, apart.
 
-    - [ ] **2.2.a Change the tests**
-        - `MovieCard.test.tsx`: the year at the left in 13px `on-muted`, or a dash named "Year unknown"; the score at
-          the right without its outline, and few votes a dash without its chip; the mark centered between; no mark
-          signed out; no background, shadow or accent line
-        - `MovieUserScore.test.tsx`: the compact presentation's chip cases follow R3; the detailed one's stay
-        - The lists' marks, with a filter on where the case allows: `LibraryFilms.test.tsx` (the Liked filter keeps an
-          unrated liked film's heart; with no filter, since Liked and Rated both hide it, an unrated, unliked film
-          wanted again shows the bookmark), `LibraryFavorites.test.tsx` (the bookmark on an unrated favorite wanted
-          again, liked as every favorite is) and `Watchlist.test.tsx`. `tests/integration/tracking-journey.test.tsx`: a
-          rated film shows its stars alone
-        - `WatchlistSection.test.tsx` and `PosterRowSection.test.tsx`: a film only on the watchlist shows no mark in
-          Home's watchlist row and a bookmark in Home's other rows, which share `PosterScroller`
-        - `VirtualizedMovieGrid.test.tsx`'s distance between rows: 194 × 1.5 + 28 + 16, until 3.3 computes it
-        - `card-layout.spec.ts`'s first test (R32): signed in, at 138px, a card with a four-digit year, five stars and a
-          10.0 score, and one with no year, keep the year, mark and score inside the line and apart, and each card is
-          its width × 1.5 + 28px tall. The film with no year is served in a personal list, which can hold one: Explore's
-          browse pipeline drops a film without a date (`filter_movies_by_year`), while
-          `UserMovieDataService.get_library` returns a saved film's empty date
-        - `card-layout.spec.ts`, on a card whose stand-in poster is served at the size it asks for (`w342`, where
-          `servePosters` serves `w92`): under the pointer the image's wrapper grows and the frame's outline shows, the
-          frame's box unchanged; with reduced motion, the outline alone and no growth. Measured once the stand-in has
-          decoded (`image.decode()`, as `suggestion-rows.ts` does)
-        - `tracking-journey.spec.ts`: 194 × 1.5 + 28, until 3.3; a rated film shows its stars alone.
-          `list-order.spec.ts`: in the Library, a liked film shows a heart
-        - `back-to-results.spec.ts` (R33): derive both positions from the grid's drawn rows, the first past what the
-          20-card loading grid can scroll to and within the 39 films' rows, the second past the first response, so both
-          hold at 3.3's seven across
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Change the tests**
+        - A headless Codex build (gpt-6.2-sol) changed nine test files and four specs to one contract for the redrawn
+          card, written into its brief: `MovieCard.test.tsx` (the year in 13px `on-muted` or a dash named "Year
+          unknown", the score without outline or chip, one mark between, none signed out, no surface or accent line),
+          `MovieUserScore.test.tsx`'s compact cases, the lists' marks in `LibraryFilms`, `LibraryFavorites`,
+          `Watchlist`, `WatchlistSection`, `PosterRowSection` and `tracking-journey.test.tsx`, and
+          `VirtualizedMovieGrid.test.tsx`'s 335px row pitch
+        - `card-layout.spec.ts`: signed in, the known and unknown years served from the Watchlist (Explore drops a film
+          with no date), at 194px and 138px; and a new hover test on a decoded `w342` stand-in. `tracking-journey`
+          (194 × 319px, stars alone), `list-order` (the Library's heart), and `back-to-results`, whose two positions now
+          come from the drawn rows and the loading grid's measured limit (`catalogue.ts` holds the first response while
+          it measures)
+        - Red: vitest 39 of 180 failed on the behaviour; `stack-check` run `31b20b27`: six failed (the dash, the 8px
+          corner, the heart, 419px against 319px), `back-to-results` passing on its derived positions
 
-    - [ ] **2.2.b Redraw the card**
-        - `MovieCard` loses its background, shadow, hover color and accent line. The poster is 2:3 with 8px corners;
-          under it, 8px of space, then a 20px line: the year, the mark centered in the space between, the score. The
-          gaps give way first; nothing wraps. `CARD_TEXT_HEIGHT` becomes 28, and its users follow: the catalog grid's
-          row height, `OrderedMovieRow`'s rule for unmeasured rows and `posterOnly`'s space. `MovieCardContainer` and
-          its uses go
-        - Under the pointer the poster grows 5% inside its frame, clipped to its corners, and a 2px `tertiary` outline
-          that doesn't grow is drawn inside the frame's edge; with reduced motion, the outline alone. Keyboard focus
-          keeps the app's ring
-        - The mark: `RatingStars` gains a 12px size; a filled heart, eye or bookmark in `imdb-gold`, named "Liked",
-          "Watched" and "On your watchlist", from `components/movie/markIcons.ts`, one map of R11's Remix pairs
-          (`RiHeart3*`, `RiEye*`, `RiBookmark*`) that 4.1, 4.2 and 5.6 reuse
-        - `MovieUserScore`'s compact presentation drops the outline and the filled chip
-        - Each list passes the marks its films share: `OrderedMovieRow` by its list, `LibraryGrid` through a prop its
-          pages set, and Home's `WatchlistSection` through `PosterScroller`
+    - [x] **2.2.b Redraw the card**
+        - A second build, briefed with the same contract. `MovieCard` is a plain `article`: no surface, shadow or accent
+          line. The poster frame has 8px corners and clips; on the card's hover the image's wrapper scales 1.05 under
+          `_motionSafe`, and a frame pseudo-element draws the 2px `tertiary` outline. The line is a three-column grid
+          (`max-content 1fr max-content`), 8px over a 20px line: the year or the "Year unknown" dash, the mark centered
+          in the free column, the score; the free column's space gives way first
+        - `markIcons.ts` holds the outlined and filled Remix pairs; `RatingStars` gains a 12px `xs` size;
+          `MovieUserScore`'s compact presentation keeps the dot and number with no outline, padding or chip.
+          `CARD_TEXT_HEIGHT` is 28; `MovieCardContainer` and its three uses go
+        - `leftOutMarks` reaches the card from `OrderedMovieRow` (Next Up or Favorites), `LibraryGrid` (set by the
+          Watchlist and Library pages) and `PosterScroller` (Home's watchlist); the card's `memo` compares it
 
-    - [ ] **2.2.c Run the related tests, and `card-layout.spec.ts`, `tracking-journey.spec.ts`, `list-order.spec.ts`,
-      `back-to-results.spec.ts` and `browse.spec.ts` through `stack-check` - should now PASS**
+    - [x] **2.2.c Checks**
+        - The settled tests untouched by the build (their last write precedes its start); related tests 48 files, 700
+          passed; the full suite (4,274) in the build's run; lint, format and type-check
+        - `stack-check` run `db30b3ed`: `list-order`, `back-to-results` and `browse` passed; two spec locators were
+          wrong, not the card. `card-layout` sought the score as "10.0", but its chip reads "TMDB Rating: 10.0" with
+          the label visually hidden; `tracking-journey` counted every `img` in the card, the controls' icons among them,
+          for "stars alone", and now checks no other mark is named. Run `dc337b28`: both passed (6 of 6)
 
 - [ ] **2.3 A film with no poster shows its title — R6**
 

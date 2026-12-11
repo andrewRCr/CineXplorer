@@ -10,7 +10,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { createMockMovieListItem } from "@tests/mocks/movieData";
+import {
+  createMockMovieListItem,
+  createMockUserMovieData,
+} from "@tests/mocks/movieData";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import { setAuthTokens } from "@/utilities/tokenUtils";
 import { gate } from "@tests/helpers/web-locks";
 import {
   Toaster,
@@ -71,6 +77,32 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
     "href",
     "/movie/0?from=home",
   );
+});
+
+it("shows the bookmark on a film only wanted in a regular Home row", async () => {
+  clearBrowserAuth();
+  authHandlers();
+  setAuthTokens(token());
+  const film = createMockMovieListItem({
+    title: "Wanted film",
+    user_movie_data: createMockUserMovieData({ user_on_watchlist: true }),
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json({ results: [film] }),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <PosterRowSection
+        title="Popular in theaters"
+        query={homeWindowQuery("now-playing")}
+      />
+    </AuthContextProvider>,
+  );
+
+  const card = within(await screen.findByRole("article", { name: film.title }));
+  expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
 });
 
 it("hides an empty section", async () => {

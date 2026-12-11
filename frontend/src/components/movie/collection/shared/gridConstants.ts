@@ -13,9 +13,11 @@ export const CARD_WIDTH = 194;
 /** minimum width of a MovieCard at any viewport size */
 export const MIN_CARD_WIDTH = 138;
 
-/** fixed text block: two title lines, year and score, and a reserved stars line */
+/** vertical padding for a 2:3 poster frame */
 export const CARD_POSTER_PADDING = "150%";
-export const CARD_TEXT_HEIGHT = 128;
+
+/** fixed text block: 8px of space above a 20px line */
+export const CARD_TEXT_HEIGHT = 28;
 
 /** gap between grid items in pixels */
 export const GAP = 16;

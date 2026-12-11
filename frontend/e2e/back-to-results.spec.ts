@@ -1,6 +1,10 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
-import { useDeepRestoreCatalogue, useRestoreCatalogue } from "./catalogue";
+import {
+    deepRestorePageSize,
+    useDeepRestoreCatalogue,
+    useRestoreCatalogue,
+} from "./catalogue";
 import { target } from "./target";
 import type { Page } from "@playwright/test";
 
@@ -68,20 +72,70 @@ async function expectScrolledTo(page: Page, position: number) {
         .toBeLessThanOrEqual(20);
 }
 
+async function drawnRows(page: Page) {
+    const cards = page.getByRole("article", {
+        name: /^Movie \d+$/,
+        exact: true,
+    });
+    await expect(cards.first()).toBeVisible();
+    return cards.evaluateAll((elements) => {
+        const boxes = elements.map((element) =>
+            element.getBoundingClientRect(),
+        );
+        const first = boxes[0];
+        const nextRow = first && boxes.find((box) => box.top > first.top);
+        if (!first || !nextRow)
+            throw new Error("Expected two drawn rows of films");
+        return {
+            top: first.top + window.scrollY,
+            pitch: nextRow.top - first.top,
+            columns: boxes.filter((box) => box.top === first.top).length,
+            scrollLimit:
+                document.documentElement.scrollHeight - window.innerHeight,
+        };
+    });
+}
+
+async function scrollAndSave(page: Page, position: number) {
+    await page.evaluate((y) => window.scrollTo(0, y), position);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position);
+    await expectSavedPosition(page, position);
+}
+
 test("Back to Results restores the position after reloading detail", async ({
     page,
 }, info) => {
-    await useRestoreCatalogue(page, target.baseURL);
-    await page.goto("/browse");
+    let releaseResults: () => void = () => {};
+    const ready = new Promise<void>((resolve) => {
+        releaseResults = resolve;
+    });
+    await useRestoreCatalogue(page, target.baseURL, ready);
+    let loadingLimit: number;
+    try {
+        await page.goto("/browse");
+        await expect(page.getByTestId(/^skeleton-loader-/)).toHaveCount(20);
+        loadingLimit = await page.evaluate(() =>
+            Math.max(
+                0,
+                document.documentElement.scrollHeight - window.innerHeight,
+            ),
+        );
+    } finally {
+        releaseResults();
+    }
+
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
     await scanPage(page, info);
-    await page.evaluate(() => window.scrollTo(0, 2600));
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(2600);
-    await expectSavedPosition(page, 2600);
+    const { top, pitch, scrollLimit } = await drawnRows(page);
+    const nextRowTop =
+        top + (Math.floor((loadingLimit - top) / pitch) + 1) * pitch;
+    const position = Math.min(Math.ceil(nextRowTop), scrollLimit);
+    expect(position).toBeGreaterThan(loadingLimit);
+    await scrollAndSave(page, position);
     await openVisibleCard(page);
     await scanPage(page, info);
     await reloadAndReturn(page);
-    await expectScrolledTo(page, 2600);
+    await expectScrolledTo(page, position);
 });
 
 test("Back to Results returns past the first page after reloading detail", async ({
@@ -90,7 +144,11 @@ test("Back to Results returns past the first page after reloading detail", async
     await useDeepRestoreCatalogue(page, target.baseURL);
     await page.goto("/browse");
     await expect(page.getByText("120 results")).toBeVisible();
-    // load results by scrolling to their end until the page reaches past 6000
+    const { top, pitch, columns } = await drawnRows(page);
+    const firstResponseRows = Math.ceil(deepRestorePageSize / columns);
+    const position = Math.ceil(top + (firstResponseRows + 3) * pitch);
+
+    // load more rows by scrolling to the end, leaving room below the saved position
     await expect
         .poll(
             () =>
@@ -103,12 +161,10 @@ test("Back to Results returns past the first page after reloading detail", async
                 }),
             { timeout: 15_000 },
         )
-        .toBeGreaterThan(6500);
-    await page.evaluate(() => window.scrollTo(0, 6000));
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(6000);
-    await expectSavedPosition(page, 6000);
+        .toBeGreaterThan(position + 2 * pitch);
+    await scrollAndSave(page, position);
     await openVisibleCard(page);
     // after the reload only the first page loads; the return follows the later pages in
     await reloadAndReturn(page);
-    await expectScrolledTo(page, 6000);
+    await expectScrolledTo(page, position);
 });

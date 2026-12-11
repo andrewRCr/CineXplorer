@@ -1,8 +1,7 @@
 import { infiniteMoviesKey } from "@/lib/queries";
 import { useState, useCallback, useMemo } from "react";
 import { Box } from "@chakra-ui/react";
-import MovieCard from "../MovieCard";
-import MovieCardContainer from "../MovieCardContainer";
+import MovieCard from "@/components/movie/MovieCard";
 import { GridHeader } from "./GridHeader";
 import { ResultsFooterBar } from "./ResultsFooterBar";
 import {
@@ -164,9 +163,12 @@ const SequentialMovieGrid = () => {
             justifyContent="center"
           >
             {currentPageMovies.map((movie: MovieListItem) => (
-              <MovieCardContainer key={`${movie.tmdb_id}-${movie.title}`}>
-                <MovieCard movie={movie} source={source} query={query} />
-              </MovieCardContainer>
+              <MovieCard
+                key={`${movie.tmdb_id}-${movie.title}`}
+                movie={movie}
+                source={source}
+                query={query}
+              />
             ))}
           </Box>
         )}

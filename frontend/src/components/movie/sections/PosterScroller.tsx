@@ -3,6 +3,7 @@ import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { Ref } from "react";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
+import type { LeftOutMark } from "@/components/movie/cardMark";
 import type { usePosterScroll } from "./usePosterScroll";
 import { POSTER_GAP } from "./posterRowLayout";
 
@@ -11,12 +12,14 @@ export function PosterScroller({
   listRef,
   count = 1,
   source,
+  leftOutMarks,
   loading = false,
 }: {
   films: MovieListItem[];
   listRef: Ref<HTMLUListElement>;
   count?: number;
   source?: string;
+  leftOutMarks?: readonly LeftOutMark[];
   loading?: boolean;
 }) {
   return (
@@ -49,7 +52,11 @@ export function PosterScroller({
               minW="138px"
               scrollSnapAlign="start"
             >
-              <MovieCard movie={movie} source={source} />
+              <MovieCard
+                movie={movie}
+                source={source}
+                leftOutMarks={leftOutMarks}
+              />
             </Box>
           ))}
     </Box>

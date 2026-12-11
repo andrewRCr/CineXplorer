@@ -134,6 +134,66 @@ it("combines Liked and Rated and preserves them across sorting", async () => {
     (await screen.findAllByRole("link", { name: "null/true/rating" }))[0],
   ).toBeVisible();
 });
+it("keeps the heart on an unrated film under the Liked filter", async () => {
+  const film = storedFilm(1);
+  server.use(
+    readGrid((params) =>
+      HttpResponse.json({
+        ...filmPage([1]),
+        results: [
+          {
+            ...film,
+            title: params.get("liked") === "true" ? "Liked film" : film.title,
+            user_movie_data: createMockUserMovieData({
+              tmdb_id: film.tmdb_id,
+              user_watched: true,
+              user_liked: true,
+            }),
+          },
+        ],
+      }),
+    ),
+  );
+  page();
+
+  const filter = await screen.findByRole("button", { name: "Liked" });
+  await userEvent.setup().click(filter);
+  expect(filter).toHaveAttribute("aria-pressed", "true");
+  const card = within(
+    await screen.findByRole("article", { name: "Liked film" }),
+  );
+  expect(card.queryByRole("img", { name: "Watched" })).not.toBeInTheDocument();
+  expect(card.getByRole("img", { name: "Liked" })).toBeVisible();
+});
+
+it("shows a bookmark for an unrated, unliked film wanted again in the unfiltered Library", async () => {
+  const film = storedFilm(1);
+  server.use(
+    readGrid((params) => {
+      if (params.has("liked") || params.has("rated"))
+        return HttpResponse.json(filmPage([]));
+      return HttpResponse.json({
+        ...filmPage([1]),
+        results: [
+          {
+            ...film,
+            user_movie_data: createMockUserMovieData({
+              tmdb_id: film.tmdb_id,
+              user_watched: true,
+              user_on_watchlist: true,
+            }),
+          },
+        ],
+      });
+    }),
+  );
+  page();
+
+  const card = within(await screen.findByRole("article", { name: film.title }));
+  expect(card.queryByRole("img", { name: "Watched" })).not.toBeInTheDocument();
+  expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
+});
+
 it("formats Last watched as a calendar date and reserves its slot on other cards", async () => {
   const film = storedFilm(1);
   server.use(

@@ -382,7 +382,7 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
                 await navigate("Library");
                 const card = filmCard(page, second);
                 await expect(
-                    card.getByRole("img", { name: "Watched", exact: true }),
+                    card.getByRole("img", { name: "Liked", exact: true }),
                 ).toBeVisible();
                 await hoverCard(card, second);
                 const like = card.getByRole("button", {

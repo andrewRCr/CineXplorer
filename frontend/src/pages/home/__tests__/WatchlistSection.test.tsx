@@ -112,6 +112,46 @@ it.each([1, 3])(
       expect(within(region).getAllByRole("listitem")).toHaveLength(count - 1);
   },
 );
+it("omits the bookmark only in Home's watchlist row for the same wanted film", async () => {
+  const wanted = movie(2);
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
+      HttpResponse.json(createMockMoviePage([movie(1), wanted])),
+    ),
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json(createMockMoviePage([wanted])),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <ReadWatchlistSection />
+      <PosterRowSection
+        title="Popular in theaters"
+        query={homeWindowQuery("now-playing")}
+      />
+    </AuthContextProvider>,
+  );
+
+  const section = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const row = within(await section.findByRole("list"));
+  const card = within(row.getByRole("article", { name: "Film 2" }));
+  expect(card.getAllByRole("img")).toEqual([
+    card.getByRole("img", { name: "Film 2" }),
+  ]);
+
+  const theaters = within(
+    await screen.findByRole("region", { name: "Popular in theaters" }),
+  );
+  const sameFilm = within(
+    await theaters.findByRole("article", { name: "Film 2" }),
+  );
+  expect(
+    sameFilm.getByRole("img", { name: "On your watchlist" }),
+  ).toBeVisible();
+});
+
 it("leads with Next Up and keeps the remaining films in queue order", async () => {
   const firstInQueue = movie(1, { nextUp: true });
   const secondInQueue = movie(2, { nextUp: true });

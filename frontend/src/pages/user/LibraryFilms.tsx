@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Box, Button, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
+import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
@@ -84,6 +85,7 @@ const LibraryFilms = memo(function LibraryFilms({
         params={params}
         read={read}
         source="library"
+        leftOutMarks={LIST_LEAVES_OUT.library}
         errorMessage="Couldn't load your films."
         aboveRef={aboveRef}
         emptyFocusEl={emptyFocusEl}

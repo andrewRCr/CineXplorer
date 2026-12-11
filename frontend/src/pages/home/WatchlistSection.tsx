@@ -1,6 +1,12 @@
-import { useState } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { MovieListResponse } from "@/types/movie";
+import type { MovieListItem, MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
@@ -11,21 +17,161 @@ import {
   PosterScrollButtons,
 } from "@/components/movie/sections/PosterScroller";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import {
+  describeMovieListControl,
+  matchingMovieListControl,
+  neighborAfterRemoval,
+  type MovieListControl,
+} from "@/components/movie/library/movieListFocus";
+import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
+import type { PrepareCardLogReturnFocus } from "@/components/movie/MovieCardActions";
+
+interface WatchlistOrder {
+  ids: number[];
+  lead: number | undefined;
+}
+
+interface FilmFocusTarget {
+  id: number;
+  control?: MovieListControl;
+}
+
+const noFilms: MovieListItem[] = [];
+
+function focusAfterChange(
+  previous: WatchlistOrder,
+  current: WatchlistOrder,
+  from: FilmFocusTarget | null,
+): FilmFocusTarget | null {
+  if (from && current.ids.includes(from.id)) {
+    const moved = (previous.lead === from.id) !== (current.lead === from.id);
+    return moved ? { id: from.id } : from;
+  }
+  if (from) {
+    const neighbor = neighborAfterRemoval(previous.ids, current.ids, from.id);
+    if (neighbor !== undefined) return { id: neighbor, control: from.control };
+  }
+  const first = current.ids[0];
+  return first === undefined ? null : { id: first };
+}
 
 export function WatchlistSection({
   result,
+  headingRef,
 }: {
   result: UseQueryResult<MovieListResponse>;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const films = result.data?.results ?? [];
+  const films = result.data?.results ?? noFilms;
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
+  const lead = backdropPath ? first.tmdb_id : undefined;
   const [failedBackdropPath, setFailedBackdropPath] = useState<string | null>(
     null,
   );
   const rowFilms = backdropPath ? rest : films;
   const { layout } = useRowCardLayout();
   const scroll = usePosterScroll(layout);
+  const largeCard = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const order = useRef<WatchlistOrder>({ ids: [], lead: undefined });
+  const focused = useRef<(FilmFocusTarget & { element: HTMLElement }) | null>(
+    null,
+  );
+  const logFocus = useRef<{ target: FilmFocusTarget | null } | null>(null);
+
+  const focusElement = useCallback(
+    (target: FilmFocusTarget | null, current: WatchlistOrder) => {
+      if (!target) return headingRef?.current ?? null;
+      if (target.id === current.lead)
+        return (
+          largeCard.current?.querySelector<HTMLAnchorElement>("a[href]") ?? null
+        );
+      const item = row.current?.querySelector(
+        `[data-movie-list-id="${target.id}"]`,
+      );
+      if (!item) return null;
+      return target.control
+        ? (matchingMovieListControl(item, target.control) ?? null)
+        : item.querySelector<HTMLAnchorElement>("a[href]");
+    },
+    [headingRef],
+  );
+
+  useLayoutEffect(() => {
+    const previous = order.current;
+    const current = {
+      ids: films.map((film) => film.tmdb_id),
+      lead,
+    };
+    order.current = current;
+    const pending = logFocus.current;
+    if (pending)
+      pending.target = focusAfterChange(previous, current, pending.target);
+
+    const from = focused.current;
+    if (!from) return;
+    const target = focusAfterChange(previous, current, from);
+    if (target === from) return;
+
+    focused.current = null;
+    const active = document.activeElement;
+    if (active !== document.body && active !== from.element) return;
+    const element = focusElement(target, current);
+    if (element === active && target) {
+      // the large link can stay focused when its film changes
+      focused.current = { ...from, id: target.id };
+    } else {
+      element?.focus();
+    }
+  }, [films, focusElement, lead]);
+
+  const filmFocusProps = useCallback(
+    (id: number): MovieListItemFocusProps => ({
+      onFocus({ currentTarget, target }) {
+        focused.current = {
+          id,
+          element: target,
+          control: describeMovieListControl(currentTarget, target),
+        };
+      },
+      onBlur({ currentTarget, relatedTarget, target }) {
+        if (currentTarget.contains(relatedTarget)) return;
+        const leaving = focused.current;
+        if (leaving?.element !== target) return;
+        if (relatedTarget && relatedTarget !== document.body) {
+          focused.current = null;
+          return;
+        }
+        queueMicrotask(() => {
+          if (focused.current === leaving && currentTarget.isConnected)
+            focused.current = null;
+        });
+      },
+    }),
+    [],
+  );
+
+  const prepareLogReturnFocus = useCallback<PrepareCardLogReturnFocus>(
+    (id, opener) => {
+      const item = opener.closest("[data-movie-list-id]");
+      if (!item) return () => opener;
+      const from = { id, control: describeMovieListControl(item, opener) };
+      const pending: NonNullable<typeof logFocus.current> = { target: from };
+      logFocus.current = pending;
+      return () => {
+        if (logFocus.current === pending) logFocus.current = null;
+        const { target } = pending;
+        if (target === from)
+          return opener.isConnected
+            ? opener
+            : focusElement({ id }, order.current);
+        return focusElement(target, order.current);
+      };
+    },
+    [focusElement],
+  );
+
   return (
     <FilmSection
       title="Your watchlist"
@@ -47,21 +193,25 @@ export function WatchlistSection({
       }
     >
       {first && backdropPath && (
-        <LargeFilmCard
-          film={first}
-          artworkPath={
-            backdropPath === failedBackdropPath ? null : backdropPath
-          }
-          onArtworkError={() => setFailedBackdropPath(backdropPath)}
-        />
+        <Box ref={largeCard} {...filmFocusProps(first.tmdb_id)}>
+          <LargeFilmCard
+            film={first}
+            artworkPath={
+              backdropPath === failedBackdropPath ? null : backdropPath
+            }
+            onArtworkError={() => setFailedBackdropPath(backdropPath)}
+          />
+        </Box>
       )}
       {rowFilms.length > 0 && (
-        <Box mt={backdropPath ? 4 : undefined}>
+        <Box ref={row} mt={backdropPath ? 4 : undefined}>
           <PosterScroller
             films={rowFilms}
             source="home"
             listRef={scroll.ref}
             leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
+            filmFocusProps={filmFocusProps}
+            prepareLogReturnFocus={prepareLogReturnFocus}
           />
         </Box>
       )}

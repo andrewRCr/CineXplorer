@@ -569,30 +569,35 @@ still stored and listed.
           in the browser (the line boxes logged in a throwaway copy). Run `331f7c79`: `home-watchlist.spec.ts` and
           `list-order.spec.ts`, 23 passed
 
-- [ ] **5.4 Focus on Home follows a film that leaves its watchlist — R15**
+- [x] **5.4 Focus on Home follows a film that leaves its watchlist — R15**
 
     **Goal:** When the film that had focus, or that opened a dialog, leaves Home's watchlist, focus goes where the
     personal pages would send it, and a visitor who has moved on keeps their place.
 
-    - [ ] **5.4.a Write tests in `WatchlistSection.test.tsx`**
-        - After a mark, and after Log with the list refreshing before and after the dialog closes: focus to the same
-          control on the next film or the one before; to the large card's link when that film now leads; to the first
-          film's link when none of those shown remain; to Home's main heading when the section goes
-        - A late refresh leaves focus where the visitor moved it, on the same film in another section too
-        - A film moving between the row and the large card takes focus to its link in its new place, once any dialog has
-          closed, including one that moves while its Log dialog is open
-        - Expect tests to FAIL initially
+    - [x] **5.4.a Write tests in `WatchlistSection.test.tsx`**
+        - A headless Codex build (gpt-6.2-sol). 25 cases: after a mark, and after Log with the list refreshing before
+          and after the dialog closes, focus goes to the same control on the next film or the one before, to the large
+          card's link when that film now leads, to the first film's link (in the row or the large card) when none of
+          those shown remain, and to Home's main heading when the section goes; a removed film's touch menu closes onto
+          the next film's menu button; Log's target follows the order just before the film left; a film moving between
+          the row and the large card takes focus to its link, with focus or while its Log dialog is open; a late refresh
+          leaves focus on another control, or on the same film in another section
+        - Red run `2dcb232b`: 23 failed on today's code. The two late-refresh cases passed there, and failed with the new
+          code's guard for focus elsewhere removed (run `8f5601b6`)
 
-    - [ ] **5.4.b Implement in `WatchlistSection` - tests should now PASS**
-        - Build on the personal pages' pieces in `movieListFocus` (`neighborAfterRemoval`, `describeMovieListControl`,
-          `matchingMovieListControl`), not a second scheme. Home's `h1` takes focus through `tabIndex={-1}`
-        - Log's dialog restores focus itself (`EntryDialogHost`) and tells the list nothing when it closes. So Home's
-          cards pass Log a `returnFocus` that resolves Home's target as the dialog closes, with `preferReturnFocus`
-          (`EntryDialogOptions`): the card's own control while it remains, otherwise the target a refresh during the
-          dialog chose. `MovieCardActions` takes that resolver from its list through `PosterScroller`. A refresh after
-          the close finds focus on that control or the page, and `WatchlistSection` moves it as after a mark
-        - The retried log's change (#315) reworks Log's save in `EntryForm` and `useMovieEntries`; build on its version
-          if it has merged
+    - [x] **5.4.b Implement in `WatchlistSection` - tests should now PASS**
+        - `WatchlistSection` keeps the films' order and which one leads, and tracks the focused film's control through
+          `describeMovieListControl`. After a change it moves focus by `neighborAfterRemoval` and
+          `matchingMovieListControl`, or to the film's link when it moved between the row and the large card, only while
+          focus is on that control or on the page. Home's `h1` takes `tabIndex={-1}` in both of Home's forms
+        - Log: `PosterScroller` passes its list's resolver to `MovieCardActions` through a context. The card's Log
+          (button or touch menu) gives the dialog a `returnFocus` with `preferReturnFocus`: the card's own control while
+          it remains, otherwise the target a refresh during the dialog chose. Elsewhere Log returns focus as before
+        - The retried log's change (#315) hasn't merged, so Log's save is today's
+
+    - [x] **5.4.c Checks**
+        - Related tests 607 passed; the full suite (4,345); type-check, lint and format
+        - `stack-check` run `47056b35`: `home-watchlist.spec.ts` and `list-order.spec.ts`, 23 passed
 
 - [ ] **5.5 The large card's crop is looked at over real stills — R28**
 

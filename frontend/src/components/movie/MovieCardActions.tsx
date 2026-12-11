@@ -1,4 +1,11 @@
-import { useId, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Box,
   HStack,
@@ -49,6 +56,25 @@ const touchRowItem = {
 
 export type MovieCardListControl =
   { kind: "join-next-up" } | { kind: "leave"; list: OrderedMovieList };
+
+export type PrepareCardLogReturnFocus = (
+  id: number,
+  opener: HTMLButtonElement,
+) => () => HTMLElement | null;
+
+const CardLogReturnFocus = createContext<PrepareCardLogReturnFocus | undefined>(
+  undefined,
+);
+
+export function CardLogFocusScope({
+  prepare,
+  children,
+}: {
+  prepare: PrepareCardLogReturnFocus | undefined;
+  children: ReactNode;
+}) {
+  return <CardLogReturnFocus value={prepare}>{children}</CardLogReturnFocus>;
+}
 
 function getListAction(
   control: MovieCardListControl | undefined,
@@ -108,6 +134,7 @@ export function MovieCardActions({
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
   const { open } = useEntryDialog();
+  const prepareReturnFocus = useContext(CardLogReturnFocus);
   if (auth?.status !== "authenticated") return null;
   // the list read owns card membership and the controls that leave with it
   const listAction = getListAction(
@@ -135,7 +162,8 @@ export function MovieCardActions({
     },
   ] as const;
   const year = movie.release_date?.slice(0, 4) || null;
-  const review = () =>
+  const review = (opener: HTMLButtonElement | null) => {
+    const returnFocus = opener && prepareReturnFocus?.(movie.tmdb_id, opener);
     open({
       film: {
         tmdbId: movie.tmdb_id,
@@ -145,8 +173,10 @@ export function MovieCardActions({
       },
       dateOn: true,
       filmChangeable: false,
-      returnFocus: () => trigger.current,
+      returnFocus: returnFocus || (() => trigger.current),
+      preferReturnFocus: !!returnFocus,
     });
+  };
   if (!hover)
     return (
       <Menu.Root
@@ -232,7 +262,7 @@ export function MovieCardActions({
                   value="review"
                   valueText="Log"
                   aria-label="Review or log"
-                  onSelect={review}
+                  onSelect={() => review(trigger.current)}
                 >
                   <LuPenLine />
                   <Text>Log</Text>
@@ -356,7 +386,7 @@ export function MovieCardActions({
             bg="transparent"
             color="foreground"
             _hover={{ bg: "transparent", color: "tertiary" }}
-            onClick={review}
+            onClick={(event) => review(event.currentTarget)}
           >
             <LuPenLine />
           </IconButton>

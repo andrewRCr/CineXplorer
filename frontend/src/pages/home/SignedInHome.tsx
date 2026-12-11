@@ -1,7 +1,7 @@
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { RecentlyWatched } from "./RecentlyWatched";
 import type { MovieListResponse } from "@/types/movie";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Container, Heading, Text, VisuallyHidden } from "@chakra-ui/react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -29,6 +29,7 @@ function SettledHome({
   activity: UseQueryResult<ActivityPage>;
 }) {
   const [greet] = useState(() => greetedAt !== generation);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     greetedAt = generation;
   }, [generation]);
@@ -36,18 +37,20 @@ function SettledHome({
   return (
     <Container {...pageContainerProps}>
       {greet ? (
-        <Heading as="h1" size="2xl" pt={8} mb={4}>
+        <Heading as="h1" ref={heading} tabIndex={-1} size="2xl" pt={8} mb={4}>
           {set === "nothing-saved" ? "Welcome" : "Welcome back"}, {name}
         </Heading>
       ) : (
-        <VisuallyHidden as="h1">Home</VisuallyHidden>
+        <VisuallyHidden as="h1" ref={heading} tabIndex={-1}>
+          Home
+        </VisuallyHidden>
       )}
       {set === "nothing-saved" ? (
         <Text mt={greet ? 0 : 8} mb={4}>
           Films you add to your watchlist will show up here.
         </Text>
       ) : (
-        <WatchlistSection result={watchlist} />
+        <WatchlistSection result={watchlist} headingRef={heading} />
       )}
       <RecentlyWatched result={activity} />
       <WhatsOn />

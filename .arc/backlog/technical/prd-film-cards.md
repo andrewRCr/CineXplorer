@@ -1,0 +1,742 @@
+# PRD: Film Cards
+
+**Type:** Technical
+**Form:** detailed · PRD
+**Class:** Heavy
+**Status:** Ready for Implementation
+**Created:** 2026-12-10
+
+---
+
+## 1. Introduction/Overview
+
+The film card (`MovieCard` in `frontend/src/components/movie/MovieCard.tsx`) is how every list in the app shows a film:
+Explore, Search, the Watchlist, the Library and Home's rows. Four things weigh on it.
+
+- **A large, mostly empty text block.** Every card reserves 128px under its poster (`CARD_TEXT_HEIGHT`) for two title
+  lines, a line with the year, the score and the watched mark, and a line for the visitor's stars, blank for a film they
+  haven't rated. The title is usually on the poster already.
+- **Controls that cover the poster.** On a phone, a Next Up card carries a 44px number field (`MoviePlaceInput`) and a
+  32px menu button (`MovieCardActions`), together half the top edge of a 152px card. On desktop, hovering a film in the
+  Watchlist's grid opens two stacked rows of controls.
+- **A touch menu that says things twice.** A mark that is on shows a check in one column and its icon in another, and
+  the icon looks the same on or off.
+- **Three card sizes with no rule behind them.** In a 1280px window, Explore and Search draw 194px cards in fixed
+  columns (`VirtualizedMovieGrid`), the personal grids 160px (`libraryColumnCount`), and rows 189px
+  (`orderedMovieRowLayout`, `posterRowLayout`). The fixed columns also leave a 390px phone with one column in Explore,
+  and empty space on both sides of it.
+
+Home's large card (`LargeFilmCard`) leads the watchlist section with a 320px-tall box holding a poster, a few facts and
+the overview: a lot of screen for a short description.
+
+This work makes the card mostly poster and gives it one rule for its size:
+
+- **A poster and one thin line** with the year, the visitor's one mark and TMDB's score. The full title opens over the
+  poster on hover or keyboard focus, and in the touch menu.
+- **Controls that cover less:** a small number badge in place of Next Up's field, a quiet touch button, one bar of hover
+  controls with the list action in a corner, and a touch menu whose icons say what is on.
+- **One sizing rule** for every page, by arrangement: larger cards in rows, smaller in grids.
+- **Home's large card** as the film's still behind a small text panel.
+
+These are among the first screens a visitor sees, so they matter before launch. The design was settled in
+`draft-film-cards.md`, which holds the alternatives weighed and a comparison of ten film and streaming products; every
+binding decision is stated here.
+
+**Terms.**
+
+- **Row:** a short list that scrolls sideways: Next Up, Favorites and Home's rows. **Grid:** a list that wraps: Explore,
+  Search, the Library's grid and the Watchlist's grid.
+- **The line:** the strip under a card's poster.
+- **Mark:** one of the visitor's tracking states on a film: rated, liked, watched, on the watchlist.
+- **List action:** a card's control that adds it to a list or takes it out: "Add to Next Up", "Move out of Next Up",
+  "Remove from Favorites" (`getListAction` in `MovieCardActions`).
+- **Hover controls** and **touch menu:** the two forms of a card's controls, chosen by whether the device's main input
+  can hover (`(hover: hover)`, ADR-048).
+- **Space:** the width a page gives its cards: the window, less the page's side padding and any scrollbar.
+- **Wide** means from the theme's `lg` breakpoint (1024px) up, and **narrow** below it.
+
+## 2. Goals
+
+1. A card is its poster and one 28px line, and the year, the mark and the score fit on it at the narrowest card, 138px.
+2. Any visitor with a pointer or a keyboard, or signed in on a device whose main input is touch, can read any film's
+   full title without opening it; a film with no poster prints its title for everyone. The one exception is a title of
+   more than about 150 characters on Home's large card on a phone (R26).
+3. A card's controls take less of its poster, and the touch menu shows each mark's state once.
+4. Cards follow one sizing rule on every page: a row near 194px, a grid near 160px, never under 138px.
+5. A 390px phone shows two cards across in every grid, Explore included.
+6. Next Up can still be ordered by typing a number, by keyboard and by touch.
+7. Home's watchlist leads with the first film's still.
+
+## 3. User Stories
+
+- As a visitor browsing, I want to see more films on each screen, with what matters about each at a glance.
+- As a visitor whose posters don't show a film's title, I want to read it without opening the film.
+- As a phone user, I want two films across in Explore, and controls that don't cover the poster.
+- As a signed-in visitor, I want to see at a glance which films I've rated, liked, seen or saved, without the list
+  repeating what its page already says.
+- As a visitor ordering Next Up, I want to change a film's place by typing its number, without a field always open on
+  every card.
+- As a keyboard or screen-reader user, I want every title, mark and control named, and focus kept when a card leaves.
+- As a returning visitor, I want Home to lead with a picture of the film I plan to watch next.
+
+## 4. Requirements
+
+Every requirement is **P0**.
+
+### The card
+
+**R1.** A card has no background, shadow or accent line of its own. Its poster, 2:3 with 8px corners, sits on the page.
+Under it is one line, 28px in all: 8px of space, then 20px of text. Every card has the same height, its width × 1.5 +
+28px: a 160px card is 268px tall (ADR-048's fixed height, at a new value). `MovieCardContainer`, which only draws a
+shadow around the card, is removed.
+
+**R2.** Under the pointer, the poster grows 5% inside its frame, as today (`scale(1.05)`), clipped to the frame's 8px
+corners. The frame gains a 2px outline in `tertiary`, drawn just inside its edge, so a row that scrolls can't cut it off,
+and the outline doesn't grow with the poster. When the device asks for reduced motion the outline shows without the
+growth. Keyboard focus keeps the app's focus ring. The card's background change and its sliding accent line go. The
+outline is drawn over the artwork, so on a poster whose edge matches `tertiary` it doesn't show; that is accepted, since
+keyboard focus keeps its ring and the title and the controls still open.
+
+**R3.** The line holds the year at the left, TMDB's score at the right, and the visitor's one mark (R4) centered in the
+space between them. With no mark the middle is empty, and the year and score stay where they are.
+
+- The year is 13px, in `on-muted`.
+- The score keeps its colored dot and number (`MovieUserScore`) without its outline. A film with too few votes shows
+  today's dash without its filled chip. The film page's larger score is unchanged.
+- A film with no release date shows a dash in the year's place, whose accessible name is "Year unknown". The card
+  prints those words today; they don't fit beside five stars.
+- At 138px, a four-digit year, five 12px stars and a score of 10.0 fit on one line without overlapping. The gaps between
+  them give way first. Nothing in the line wraps.
+
+**R4.** The mark is the first of these that is true, in the stars' gold (`imdb-gold`):
+
+| Order | When | Mark | Accessible name |
+| --- | --- | --- | --- |
+| 1 | Rated | Their stars (`RatingStars`), 12px | "Rated 3.5 out of 5 stars", as today |
+| 2 | Liked | A filled heart | "Liked" |
+| 3 | Watched | A filled eye | "Watched" |
+| 4 | On the watchlist | A filled bookmark | "On your watchlist" |
+
+The database already requires a rated or liked film to be watched (`user_movie_rating_watched` and
+`user_movie_liked_watched` on `UserMovieData`), so stars or a heart in place of the eye hide nothing. A like on a rated
+film doesn't show in the line. Nor does the watchlist on a film already seen, except where a list leaves the eye out
+(R5). The controls show both.
+
+**R5.** A list leaves out the marks all its films share:
+
+| List | Leaves out | So a mark there means |
+| --- | --- | --- |
+| Next Up, the Watchlist's grid, Home's watchlist row | Bookmark | Already seen, and wanted again |
+| The Library's grid | Eye | Rated, liked or wanted again |
+| Favorites | Heart and eye | Rated or wanted again |
+
+A left-out mark gives way to the next in R4's order that is true, or to none. The list that draws the cards passes what
+to leave out; its filters don't change it, so with the Library's Liked filter on, a liked film with no rating still
+shows its heart. A film seen and back on the watchlist, with no rating or like, shows the bookmark in the Library, and
+an unrated favorite on the watchlist shows it in Favorites. Explore, Search and Home's other rows leave out nothing. A
+signed-out visitor's cards have no marks.
+
+**R6.** A film without a poster, or whose poster fails to load, shows its title, wrapped and centered, on the
+placeholder's plain field, where the card prints "No Image" today (`PosterPlaceholder`). Other users of the placeholder
+keep "No Image". A failure is remembered for that image's path only, so a card given another film, or a new path for the
+same film, tries the new image; Home's large card does the same with its still (R29).
+
+**R7.** The Library's date line (`cellFooter` in `LibraryGrid`, from `LibraryFilms`) shows only while the Library is
+sorted by Last watched, in either direction. It shows the date alone, as "Nov 14, 2026", and its accessible name is
+"Last watched Nov 14, 2026": with its label the line is about 157px at 12px and doesn't wrap, wider than a 144px or 147px
+card. Under that sort every card keeps the line's space, dated or not, so the grid's rows stay one height. Under any other
+sort the Library's cards match every other card.
+
+### The title
+
+**R8.** With a pointer resting on a poster, or keyboard focus on its link, the film's full title opens in the app's
+tooltip (`Tooltip`), above the poster with its arrow pointing at it, so it covers the space between rows rather than the
+film. Where there is no room above, it opens below.
+
+- It wraps and is never cut. Its text is 12px, and it fades in and out over 200 ms. The app's other tooltips keep their
+  size and timing.
+- It stays open while the pointer is on it, as WCAG 1.4.13 asks of content shown on hover (the library's `interactive`
+  setting). The space between the poster and the title counts as the title, so a pointer that crosses it slowly keeps it
+  open: the library starts its 150 ms close as the pointer leaves the poster, and the title sits 8px away, more beside
+  its arrow.
+- Six of the library's ways of closing a title matter here, and the card answers each; the others, a pointer-lock change
+  and the tooltip being disabled, stay as the library has them:
+    - The pointer leaves the poster and the title: it closes after 150 ms (R9).
+    - Focus leaves the poster: it closes, unless the pointer is on the title and focus went to something that opens no
+      tooltip of its own. The library closes a tooltip whenever its trigger loses focus to anything but another of its
+      triggers, so the card keeps its title's open state itself and overrides that close.
+    - Escape: it closes. One already closing, in the 150 ms after the pointer leaves it, finishes its close.
+    - Another tooltip opens: it closes (below).
+    - A press on the poster: it closes as the film opens.
+    - The page or the poster's row scrolls: a title opened by keyboard focus stays open and moves with its poster, since
+      a Tab onto a poster out of view scrolls it into view; one opened by the pointer closes, as the app's other
+      tooltips do. The library closes every tooltip on scroll by default (`closeOnScroll`), and reads that setting only
+      as a tooltip opens, so the card turns it off for its titles and handles scrolling itself: it closes a title opened
+      by the pointer, and cancels one still waiting to open under the pointer, as the library does by default.
+- One tooltip shows at a time, and the newest wins: a title or a control's name that opens closes any title already
+  open, including one the pointer is on. The one giving way fades out as the new one fades in. Over a control, the
+  control's own name shows in place of the title.
+
+**R9.** The title's timing:
+
+- The first title waits until the pointer has rested on a poster for 1.5 seconds, so crossing a page shows nothing.
+- Once a title, or the name of a card's control, has shown, each title opens as soon as the pointer reaches its poster,
+  until the pointer has been off the cards for 1 second; then the wait is back. The cards keep this state themselves and
+  set each title's delay from it: the library behind `Tooltip` skips its wait only while another of its tooltips is open
+  or still closing, which takes 150 ms after the pointer leaves it. In that time a title also opens at once after any
+  tooltip in the app, which is accepted. A tooltip closed by Escape, or by its trigger losing focus, closes at once.
+- Keyboard focus opens a title at once, on every device, whatever its main input. That includes a card that draws only
+  its poster until it comes into view or takes focus (`posterOnly`, ADR-056): the focus that makes it whole opens its
+  title on that same visit. The title stays open as the page or the row scrolls its poster into view (R8).
+- A touch never opens the title tooltip.
+
+**R10.** By touch, a signed-in visitor's touch menu shows the title and year at its top (R14). A signed-out visitor has
+no controls and no menu (ADR-048), so on a touch screen the poster carries the title and a tap opens the film. The poster's
+link is named for the film, as today, so a screen reader hears the title on every card. For a pointer or a touch, the
+device's main input decides between the hover controls and the touch menu, as ADR-048 does: on a laptop with a touch
+screen that is the pointer, so a tap on a poster opens the film without showing its title first. That is accepted.
+
+### The controls
+
+Which controls a card has, who sees them, and the choice between hover controls and a touch menu all stand (ADR-048).
+What changes is how they look and where they sit.
+
+**R11.** Watched, Like and Watchlist use one icon set, outlined when off and filled when on, from the Remix icons the
+app already draws its watchlist icon from: an eye (`RiEyeLine`, `RiEyeFill`), a heart (`RiHeart3Line`, `RiHeart3Fill`)
+and a bookmark (`RiBookmarkLine`, `RiBookmarkFill`). They replace Lucide's eye and heart (`LuEye`, `LuHeart`), which
+have no filled form, and today's two different watchlist drawings (`RiPlayListAddLine`, `RiPlayListFill`). The hover
+controls, the touch menu, the card's mark (R4) and the film page's bar (`FilmPanel`) all use them. A Watched mark that
+can't be turned off keeps its lock icon (`isWatchedLocked`). `FilmPanel`'s three marks stay in one row inside its bar on
+a 360px phone, as the film page's redesign lays them out (narrowed below `sm`), with the new icons in place.
+
+**R12.** The hover controls:
+
+- Watched, Like, Watchlist and Review or log stay in one solid bar at the poster's foot, as today.
+- The list action moves out of that bar to the poster's top right corner, 6px in: a 28px square button on the bar's
+  surface, with a plus to add the film to Next Up or an X to take it out of Next Up or Favorites. Its accessible names
+  stay as they are. It shows with the bar, on hover or keyboard focus.
+- The number field a Watchlist grid card shows on hover goes. A film added from its card joins the end of Next Up, and
+  its place is changed there. With it go the code that kept a typed number and the add button from saving twice
+  (`hasPendingNumberedJoin`, and the press tracking in `MovieCardActions`) and the client's use of the save's
+  `next_up_position` field. The server keeps the field.
+
+**R13.** The touch button is a 28px round button with three dots on a dark, see-through backing, 6px in from the
+poster's top right corner, in place of today's 32px square on the `popover` surface. It answers touches in a 48px square
+from that corner.
+
+- The backing is the theme's `backdrop` token, the dialogs' 70% black, the same in every palette and both modes.
+- The dots take a new semantic token, `on-backdrop`, white in every palette. The contrast checks (`contrast-checks.ts`)
+  hold it at 3:1 on `backdrop` laid over white, the lightest a poster can be; it is about 8.5:1 there. The checks read
+  only solid colors today (`contrast.ts`), so this one blends `backdrop`'s transparency over white itself.
+
+**R14.** The touch menu opens from that button:
+
+- From the top: the film's title and year; Watched, Like, Watchlist and Log in one row, each an icon over its name; and,
+  on a card that has one, the list action with its plus or X.
+- Each item is at least 48px wide and 48px tall.
+- A mark fills in when pressed and the menu stays open, so a visitor can see the change and set another. The list action
+  and Log close it.
+- To assistive technology it stays a menu: the marks are checkable items (`menuitemcheckbox`), and the arrow keys walk
+  the items in the order they are read. Log's accessible name stays "Review or log", which is too long to print under
+  an icon.
+- The reason a Watched mark is locked shows under the row once that mark is pressed, as it does on the film page. Today
+  it always shows, which in the Library would be nearly every film.
+
+**R15.** When a film leaves the list being shown, focus follows:
+
+- When a mark takes a film out of the list, its menu closes with its card.
+- On the Watchlist and the Library, focus moves as it does today: to the same control on the next film, or the one
+  before it (`neighborAfterRemoval`), and from a menu to that card's menu button (`describeMovieListControl`). With no film
+  left in a list, it goes to that list's add button, or its field if open; when the page becomes empty, to the page's
+  heading (ADR-056).
+- Home's watchlist gains the same step. Whenever the film that had focus, or that opened a dialog, leaves the list,
+  whatever removed it, focus moves to the same control on the next film, or the one before it, if focus is still on that
+  film or was lost with it. A visitor who has moved on keeps their place, on the same film in another of Home's sections
+  too. If the film that gets focus now leads as the large card, focus goes to its link. If none of the films the section
+  showed remain but others do, as after another tab changes the watchlist, focus goes to the first film's link, the
+  large card's when it leads. If no film is left, the section goes, and focus moves to Home's main heading. After a save
+  in Log's dialog, focus moves once the dialog has closed, whether the list refreshes before or after.
+- When the film that has focus, or that opened a dialog, stays in Home's watchlist but moves between the large card and
+  the row, as when its still arrives on a later read, focus moves to its link in its new place, once any dialog has
+  closed, unless the visitor has moved on.
+- The personal pages restore focus by the kind of control that had it (`describeMovieListControl` looks for an `input`
+  first). The badge (R16) is a button, so that lookup knows it.
+
+**R16.** Next Up's number is a badge in the poster's top left corner, 6px in: 24px tall and at least 24px wide, in
+today's ranked field's colors (`primary`, `on-primary`), its number 13px semibold with tabular figures.
+
+- It is a button named "Place of {title} in Next Up: {place}".
+- Pressing it, by pointer, touch or keyboard, puts today's field (`MoviePlaceInput`) in its place, focused within the
+  press's own event with its number selected, so a phone opens its keypad in the same tap.
+- The field follows today's rules: Enter, or leaving it, moves the film; a number past the end puts it last; anything
+  that isn't a place, or Escape, changes nothing. The badge then returns, with focus on it unless the visitor moved on.
+- By touch the badge answers in a 48px square from its corner, and so does the field while it is open; today's field is
+  44px by 36px.
+- Favorites' cards have no number, as today. Arrange keeps its number fields, handles and dragging.
+
+### Size
+
+**R17.** The arrangement sets a card's size, never the page. A row is a short, chosen set that scrolls sideways; a grid
+is everything in a collection, and wraps.
+
+| | Row | Grid |
+| --- | --- | --- |
+| Now | Next Up, Favorites, Home's rows | Explore, Search, the Library's grid, the Watchlist's grid |
+| Later, if built | Similar films | A person's films, custom lists |
+
+**R18.** One function sets every card's width. A row aims for 194px and a grid for 160px. The number across is the space
+plus one 16px gap, divided by the target plus one gap, rounded to the nearest whole number, and fewer where cards would
+be under 138px; the cards then fill the space. This is `posterRowLayout`'s calculation today, given a target. So 768px of
+space holds four 180px cards in a grid, though five of 141px would be slightly nearer 160px. It replaces
+the fixed columns in Explore and Search (`CARD_WIDTH`, `calculateColumnCount`), the personal grids' 150px minimum
+(`libraryColumnCount`) and the ordered rows' "one fewer than the grid" (`orderedMovieRowLayout`).
+
+**R19.** Below `md`, a row shows part of the next card, as Next Up and Favorites do today, so it reads as something to
+scroll: as many whole cards as the grid shows, and a quarter of one more, or one whole card fewer where that would take
+cards under 138px. A row with at least 138px of space always shows at least one whole card: where one card and a quarter
+of the next don't fit, the one card fills the space alone. Below 138px of space, the one card stays 138px wide and the
+row scrolls, as today (`orderedMovieRowLayout`). Home's rows, which show only whole cards today, follow.
+
+**R20.** The sizes that follow, by window, with no scrollbar taking room:
+
+| Window | Grid | Row |
+| --- | --- | --- |
+| 320px | 2 of 144px | 1 of 230px, and part of the next |
+| 360px | 2 of 164px | 2 of 139px, and part of the next |
+| 390px | 2 of 179px | 2 of 152px, and part of the next |
+| 768px | 4 of 168px | 4 of 168px |
+| 1024px | 6 of 147px | 5 of 179px |
+| 1280px | 7 of 160px | 6 of 189px |
+| 1440px and wider | 8 of 158px | 7 of 183px |
+
+- The space is the window less the page's side padding (`pageContainerProps`: 8px a side, 24px from `md` and 32px from
+  `lg`). The page stops widening at 1440px, the default limit of Chakra's `Container`. A scrollbar that takes room leaves
+  slightly less: with a 15px one, 1280px gives 7 of 158px and 6 of 187px.
+- If the page's maximum width changes, the widest row of the table follows the rule at the new width.
+- So at 360px and 390px a phone's row cards are smaller than its grid cards, at 320px larger, and at some tablet widths
+  the two are equal. All are accepted: a narrow screen needs a card wide enough for its line, and a row with at least
+  138px of space at least one whole card.
+- The personal pages change below 1280px too. At 1024px their grids go from five 179px cards to six of 147px, and Next
+  Up from four of 228px to five of 179px; at 768px Next Up goes from three of 229px to four of 168px; at 320px their
+  grids go from one column to two.
+
+**R21.** Every page gives its cards the same space. Explore and Search sit in a second padded box
+(`MovieCollectionLayout`), 16px a side, which would make their cards 155px at 1280px and leave a 320px phone one column.
+That box's side padding goes, so their content lines up with every other page's.
+
+**R22.** Cards are 16px apart across and, in a grid, 20px down, since the line has no card edge under it. A grid's last
+row starts at the left; Explore and Search center theirs today.
+
+**R23.** Explore's and Search's row heights stay computed, not measured (ADR-048): from the card's width, with the
+poster's 2:3 shape and the 28px line. Whenever that width changes, the rows' positions and the grid's total height change
+with it, including when the number of cards across stays the same. The virtual list (`useWindowVirtualizer`) doesn't do
+this alone: it keeps the heights it has until it is told to measure again. Returning to a saved scroll position
+(`useScrollPersistence`) scrolls again once the rows have drawn and as later pages arrive, so it needs those positions to
+be right for the current width.
+
+**R24.** Everything that assumes today's card follows the new size: the catalog grid and its development-only paged twin
+(`VirtualizedMovieGrid`, `SequentialMovieGrid`); the loading placeholders (`GridSkeletonLoader`, and the 360px blocks in
+`PosterScroller`); an ordered row before it is measured (`OrderedMovieRow`); the space under a card out of view
+(`posterOnly` in `MovieCard`); and the personal grids' 449px first guess at a row's height (`LibraryGrid`).
+
+### Home's large card
+
+**R25.** The large card stays at the head of Home's watchlist section and is still one link to the film. It is 320px tall
+in the wide layout and 260px in the narrow one, filled by the film's still, with a text panel in the hero's style
+(`textPanel` in `FilmHero`: hard-edged, the page's background at 90%), in the page's own light or dark mode.
+
+- In the wide layout the panel sits at the left edge, 24px above the foot, at most 500px wide. In the narrow layout it
+  runs the card's full width along the foot.
+
+**R26.** The panel holds a label (R27), the title, one line with the year, the runtime and the genres, cut where it
+doesn't fit, and at most two lines of the overview. A fact the film lacks is left out.
+
+- The title and the overview are in `foreground`; the label and the facts line, genres included, are in `on-muted`.
+  Today's genres are `tertiary`, which falls below 4.5:1 on the panel over a dark still in three light palettes (§ 6).
+- The title is never cut, since the card has no tooltip or menu to show the rest: a long one takes lines from the
+  overview, and all of it if it needs them.
+- A title too long even for the whole panel, over about 150 characters on a phone, is cut at the panel's top; the link's
+  accessible name and the film's page keep all of it. That is accepted for the handful of films it affects.
+
+**R27.** The label reads "Next up on your watchlist" when the film is in Next Up. With Next Up empty, Home leads with the
+newest film on the watchlist (the `queue` sort in `ordered_for_library`), and it reads "On your watchlist".
+
+**R28.** `HeroArtwork` draws the still at its default place, 50% across and 28% down. It takes TMDB's 1280px image
+(`w1280`), and the original only in the wide layout on screens of 2x density or more. In a 1280px window the card shows
+just under half of a 16:9 still's height, and at the page's widest about two fifths.
+
+- Today, cropping a still, `HeroArtwork` takes the original in any window from 80rem wide or 987px tall, and on every 2x
+  screen, phones included. So it gains an optional input, `sources`, a union of named rules for its image sources. Left
+  out, it keeps today's sources, so Home's hero is unchanged. The large card passes `"card"`, the rule above.
+- The film page's redesign, built at the same time, introduces this input with values of its own (`"wide"` and
+  `"narrow"`), and neither change waits for the other. If that input is on `main` when this work changes `HeroArtwork`,
+  this work adds `"card"` to it. If not, this work introduces `sources` with the same name and shape, holding `"card"`,
+  or brings in the redesign's version of it; the change that merges second joins the two unions into one input.
+
+**R29.** When the first film has no still stored, it takes its place at the head of the row as an ordinary card. A still
+that fails to load leaves the large card in place, with its panel and its link, over a plain field (`layer-01`), which
+also shows while the still loads. A failure is remembered for that still's path only, as for a poster (R6): the next
+film to lead, or a new path for the same film, gets its own try. Home's hero keeps its space the same way (`FilmHero`),
+though it drops the film's credit; giving way to an ordinary card would move the page, and take keyboard focus with it.
+
+**R30.** The server stores each film's still.
+
+- `Movie` (`backend/apps/core/models.py`) gains a nullable `backdrop_path`, with a migration. `movie_card_fields`
+  fills it, so all three places that write a stored film do: the first save (`get_or_fetch_card`), the film page's read
+  (`get_movie_by_id`) and the nightly refresh (`refresh_movie_cards`).
+- It has `poster_path`'s bound and checks: at most 255 characters, checked in `movie_card_fields` beside the poster's
+  path. A longer one fails the read as a bad reply from TMDB, as a poster's does, and the nightly refresh passes over
+  that film.
+- `MovieListItemSchema` gains the field. Both places that build a list's films fill it: the personal lists' read in
+  `UserMovieDataService.get_library`, which Home's watchlist uses, and `create_movie_base_from_tmdb`, for TMDB's lists.
+  The frontend's generated types (`types/api.ts`) follow.
+- A film already stored gets its path, if TMDB has one, the next time the server reads its details successfully, for its
+  page or in a nightly refresh. A refresh stops after 20 minutes and passes over a film whose read fails, so one run may
+  not reach every film. Until then, R29's ordinary card applies.
+
+**R31.** The privacy policy lists the film details the site saves from TMDB (`PrivacyPolicy`: "its TMDB ID, title,
+poster, release date, score, vote count, runtime, overview and genres"). The still joins that list, and the policy's
+effective date becomes the date the change merges.
+
+### Tests and documents
+
+**R32.** `card-layout.spec.ts` keeps its purpose with new measures:
+
+- At 138px, a card with a four-digit year, five stars and a score of 10.0, and one with no year, each keep their year,
+  mark and score inside the line and apart. The five-star case signs in, since only a signed-in visitor's cards have
+  marks (R5).
+- A Next Up card's badge, list action and bar stay at least 24px, inside the poster and clear of each other, on hover and
+  on focus.
+- By touch, the menu button, the badge, the field once open, and every item in the open menu (the marks, Log and the
+  list action) each answer in at least 48px by 48px. One tap on the badge focuses the field within the tap's own event,
+  with its number selected, as `list-order.spec.ts` checks Next Up's add field.
+
+The spec runs in Chromium, and once each in WebKit and Firefox before merge, as `list-order.spec.ts` does (ADR-056), so
+the line is measured in each browser (§ 6).
+
+**R33.** Browser specs that assert today's card change with it. What each has to prove:
+
+- `list-order.spec.ts`: Next Up's order reads from its badges and Arrange's from its fields. Both films join from the
+  corner's plus and leave from its X. A typed number moves a film; after Enter focus returns to its badge, and a visitor
+  who moved on keeps the focus and the view they moved to. Home shows the saved order as ordinary cards, since neither
+  seeded film has a still. In the Library, a liked film shows a heart.
+- `tracking-journey.spec.ts`: the marks and Log work by mouse, keyboard and touch, with the menu staying open between
+  marks; at both its widths the card has the width the shared function gives for its space, and that width × 1.5 + 28px
+  for its height, not today's 194px by 419px; a rated film shows its stars alone.
+- `library.spec.ts`: under the Last watched sort, a card at its narrowest with a dated viewing shows the date alone,
+  inside the card, with "Last watched" in its accessible name, and each row makes room for the line.
+- `back-to-results.spec.ts`: a return restores the position, both within the first response and past it. At seven
+  across, today's positions lie beyond the rows its films fill (39 films make 6 rows, 120 make 18). One response holds
+  at most 39 films (`apply_buffer_if_needed` tops up a short page only while it holds fewer than 20), so the first case
+  moves its position beyond what the 20-card loading grid can scroll to and within the 39 films' rows. The second serves
+  more pages, so its films reach past its position.
+
+**R34.** New browser checks, on the local target:
+
+- Explore at 390px shows two cards across, both wholly inside the window. Its filter row, which runs off a phone's edges
+  today, is other work.
+- At 1280px, Explore's cards are as wide as the Library's grid cards, seven across, at the width the shared function
+  gives for the page's content width.
+- After a resize that keeps the number across, Explore's rows are exactly one card and one 20px gap apart, and the
+  grid's height matches them.
+- A title opens above its poster after the wait on hover, at once on the next poster and after a control's name, and at
+  once on keyboard focus. It stays open while the pointer moves onto it, and while focus moves from its poster to
+  something with no tooltip, until Escape; focus moving to another poster opens that poster's title in its place, and
+  the first is gone by the end of its fade. By keyboard alone, a Tab that scrolls Explore's page to a poster, and the
+  first Tab onto a Next Up card out of view, leave that poster's title open once the scrolling stops. A pointer that
+  spends more than 150 ms between leaving a poster and reaching its title keeps the title open throughout.
+
+**R35.** Local browser runs refuse every request to another site (`fixtures.ts`), so a still or a poster there fails to
+load: the large card shows its plain field, and posters print titles. Specs that need images serve a stand-in, as
+`servePosters` does for the suggestion rows. One spec does so for Home and checks the large card after its still has
+decoded: at 1280px on a 1x and on a 2x screen, and at 390px on a 3x screen. At 390px, a title that fits only by taking the
+overview's lines shows whole, over fewer lines of the overview. The seeded films have no still, so the spec supplies
+Home's watchlist itself.
+
+**R36.** Component tests cover:
+
+- the order of the four marks, what each list leaves out, with a filter on, and the bookmark on an unrated film wanted
+  again in the Library and in Favorites;
+- the line with no year, and a film with no poster, a poster that fails, and after a failure a new path for the same
+  film, with nothing else about it changed, on the same mounted card, that loads;
+- the sizes in R20's table, from the shared function, and a row in 138px of space: one card alone, with no part of a
+  second, its arrows moving one card at a time; and one in 120px, whose card stays 138px;
+- the title's wait, its return after a second off the cards, keyboard focus, a card made whole by focus, a title kept
+  open as focus leaves for something with no tooltip, the newest title closing one under the pointer, and a title opened
+  by keyboard focus staying open through a scroll while one opened by the pointer closes, including a pointer reopening
+  a title after a keyboard visit to the same poster while another tooltip still shows, and a scroll of the page and of a
+  row each;
+- the touch menu's row, its items' states, the menu staying open after a mark and closing after Log and the list action;
+- the badge's swap to the field and back;
+- Home's two labels, a film with no still, a still that fails and keeps its card, and after a failure a new path for the
+  same film, with nothing else about it changed, and the next film's still, each loading on that same card;
+- the large card's panel text, `foreground` and `on-muted` on the page's background at 90% over black and over white, at
+  4.5:1 or more in every palette and mode;
+- the large card's image sources, and Home's hero with the sources it has today;
+- where focus goes when a film leaves Home's watchlist: to the next card, to the large card, to the first film's link
+  when none of those shown remain, and to the heading, after a mark and after Log with the list refreshing before and
+  after the dialog closes; and a late refresh leaving focus where a visitor moved it, on the same film in another
+  section too; and focus following a film that moves between the row and the large card, including one that moves while
+  its Log dialog is open.
+
+**R37.** Server tests show the migration, `movie_card_fields` filling `backdrop_path` (and leaving it empty when TMDB has
+none), accepting a path of 255 characters and failing one of 256, each of the three writers storing it, and both list
+builders returning it.
+
+**R38.** The work delivers two new ADRs (§ 8). `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
+`strategy-testing-methodology.md` describe the new card-layout check, which they give as 194px and 138px widths today,
+and the browser checks R34 and R35 add. The color token strategy (`strategy-color-tokens.md`) lists `on-backdrop`. Every
+passage that describes the card's score, its links or its surface changes with the card, found by searching the
+strategies, the reference documents, the theme's code comments and its development page for "movie card" and the score's
+chip wording; the film page's score stays as it is. That search finds these today, and no others outside file listings:
+the color token strategy's score rows, decision flow and outlined-chip example; the component styling strategy's
+decision tree, badge table, `Badge` notes, Movie Ratings section, its layer example labeled "Movie Card", and its drag
+example, which gives a "Draggable movie card" in Next Up and Favorites `layer-01` at rest; the data quality strategy's
+note on few votes; the testing strategy's note that a card's two links share its title; the score comments in
+`badge.ts`, `types.ts` and `extensions.ts`, and `layer-01`'s usage notes in `types.ts`, which name movie cards among its
+users; and on the development page, the score captions (`CineXplorerExtensionsSection`, `FeedbackStatusSection`) and the
+"Movie Card" layer example (`LayerSystemSection`).
+
+## 5. Non-Goals
+
+- **Arrange's rows, the pickers that add a film to a list, and dragging.**
+- **The film page's bar, beyond its icons.** It keeps its controls, their order and its place; only its icons change
+  (R11).
+- **A rating control on the card, or any new action on it.**
+- **Numbers on Favorites' cards.**
+- **A long press, a swipe or any other gesture on a card.**
+- **A setting for card size, or a list view beside the grid.**
+- **The calendar, the recently watched list and History's rows,** which draw their own posters, and their loading
+  blocks (`FilmSection`'s default).
+- **A focus point per film for Home's large card, and controls on it.**
+- **Removing the save's `next_up_position` field from the server.** The server keeps accepting it; only the app stops
+  sending it.
+- **The phone's navigation, toasts, Explore's filter row on a phone, and the wider polish of phone layouts.** They stay
+  as they are.
+- **The app's other tooltips,** which keep closing when the pointer moves onto them, and **the page container's width,**
+  which names a size Chakra 3 doesn't have (`container.xl`). That is separate work; whatever width it sets, the cards
+  follow R18 (R20).
+
+## 6. Technical Considerations
+
+**Shared code this touches.** `MovieCard`, `MovieCardActions`, `MoviePlaceInput`, `PosterPlaceholder`, `RatingStars`
+(its size only), `MovieUserScore` (its outline and chip only), `Tooltip` (through its props only), `HeroArtwork`,
+`LargeFilmCard`, `WatchlistSection`, `PosterScroller`, `usePosterScroll`, `posterRowLayout`, `OrderedMovieRow`,
+`orderedMovieRowLayout`, `LibraryGrid`, `libraryGrid`, `LibraryFilms`, `VirtualizedMovieGrid`, `SequentialMovieGrid`,
+`GridSkeletonLoader`, `gridConstants`, `MovieCollectionLayout`, `FilmPanel` (its icons only), `movieListFocus`,
+`PrivacyPolicy`, the theme's semantic tokens (`on-backdrop`) and `contrast-checks.ts`, and on the server `Movie`,
+`movie_card_fields`, `MovieListItemSchema`, `UserMovieDataService.get_library` and `create_movie_base_from_tmdb`.
+
+**The film page's redesign** is built at the same time, and neither waits for the other to merge. Both touch
+`FilmPanel`, `HeroArtwork`, `OrderedMovieRow`, `PrivacyPolicy` and the three accounts of browser coverage
+(`TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md`, `strategy-testing-methodology.md`), and the redesign calls
+`usePosterScroll`, which this work changes. The designs were read together:
+
+- The redesign keeps today's icons, and this work switches its bar to the new set (R11).
+- The redesign introduces `HeroArtwork`'s `sources` input, and this work adds `"card"` to it, in either order (R28).
+- The redesign's people rows page with `usePosterScroll` through a layout function of their own, and take their arrows
+  from `rowArrowProps`, which it moves out of `OrderedMovieRow` into a file of its own. This work keeps
+  `usePosterScroll`'s input for a layout function, and changes `OrderedMovieRow`'s sizes, not its arrows.
+- Home's large card and `FilmPanel`'s icons come last in this build, so they build on the redesign's `HeroArtwork` and
+  `FilmPanel` if it has merged by then. Neither waits for it.
+- Other changes in flight edit the privacy policy too, and take ADR numbers. The change that merges second reconciles
+  the policy's list and its effective date. The two ADRs take the next free numbers on `main` and the open branches when
+  they are written: ADR-061 and ADR-062 as of 2026-12-11, since ADR-059 is the retried log's (PR #315) and ADR-060 the
+  film page's.
+
+**Posters that don't show their title.** Some print it small, or in another language. The title is one hover or one menu
+away, or for a signed-out visitor on a touch screen, one tap. That is accepted.
+
+**What the sizes gain.** At 1280px a grid shows about 24 films in each 1,000px of scrolling, against about 12 today in
+Explore, 18 on the Watchlist and 17 in the Library.
+
+**The large card's crop is unchecked.** The default crop kept its subject in about 20 of 24 stills checked for the film
+page's band, a similar shape. The phone's card is closer to square, and the panel covers part of both. The build looks at
+a sample of stills at 1280px and 390px before the crop is kept.
+
+**The line's widths** were measured from the app's font, glyph by glyph, not on a rendered card. A score of 10.0 beside
+five stars is about 2px over the narrowest card's room at the gaps' widest, so the gaps give way (R3). The browser check
+(R32) measures the real line in Chromium, and once each in WebKit and Firefox before merge.
+
+**Contrast.** The gold marks and the score's dots now sit on the page itself, not on a card's surface. Both colors are
+already held to contrast on `background` in every palette (`contrast-checks.ts`). Two pairings are new: the touch
+button's backing (R13), and the large card's panel, text on the page's background at 90% over the still (R26). Over
+black and over white, `foreground` keeps at least 9.22:1 and `on-muted` at least 4.57:1 in every palette and mode;
+`tertiary`, today's genre color, falls to 3.99:1.
+
+**Tooltips on 100 cards.** Next Up can draw 100 cards; those out of view draw only a poster and gain their tooltip when
+they come into view or take focus (R9).
+
+**Size.** About 4,500 to 5,400 changed lines and 3.5 to 5 days, from the parts, not measured: the card 650, the controls
+600, sizes 350, Home's large card with the stored still 300, component and server tests 1,800 to 2,500, browser specs 550
+to 750, documents 250. The tests are the widest part of the range: about 25 test files, some 11,000 lines, name the card,
+its controls or its sizes. It stays one change: the line's contents set the narrowest card, and the controls have to fit
+on it. Home's large card sits on the row it leads and falls back to that row's card.
+
+## 7. Design Considerations
+
+- **Tokens and recipes.** Colors, type and spacing come from semantic tokens and existing recipes, in both color modes;
+  the sizes this PRD names are the exceptions. One token is new: `on-backdrop`, for the touch button's dots (R13).
+- **Contrast.** Text meets 4.5:1. The marks, the score's dot and the touch button's dots meet 3:1. The outline (R2) is
+  drawn over artwork and has no contrast floor.
+- **Touch targets.** 48px by 48px, the color token strategy's minimum: the touch button, the badge and its open field,
+  and the touch menu's items. The hover controls, used with a pointer, keep at least 24px.
+- **Reduced motion.** The poster's growth (R2) doesn't run. The title's fade (R8) is a change of opacity and stays.
+- **The design study** for the card is outside this repository; where it differs, this PRD holds.
+
+## 8. Design Decisions
+
+- **D1: the poster and one thin line** (R1, R3), over today's 128px block; over two title lines in an 88px block, which
+  saves 40px, still repeats the poster, and has room for a rating only as a star and a number; and over the poster alone
+  with its title on hover, which shows a phone nothing while browsing. _ADR:_ new ADR A.
+- **D2: the score always at the right, the mark between** (R3), over the score beside the year with the mark at the
+  right, which leaves the right empty on every film not marked, and over the score moving beside the year once a film is
+  marked, which jumps when a mark is set. _ADR:_ new ADR A.
+- **D3: one mark, by precedence** (R4), over a row of marks, which doesn't fit 138px beside five stars. _ADR:_ new ADR A.
+- **D4: lists leave out the marks all their films share, by list and not by filter** (R5), over every mark everywhere,
+  which repeats the page on every card, and over leaving out by the active filter, which changes a film's mark when a
+  filter is pressed. _ADR:_ new ADR A.
+- **D5: the title in a tooltip above the poster, with a first wait and then none** (R8, R9), over the title under the
+  poster, which is D1's 128px block; over no wait, which flashes a title at every poster a pointer crosses; and over a
+  wait on every title, which slows a visitor who has shown they want titles. _ADR:_ new ADR A.
+- **D6: no title control for signed-out touch visitors** (R10), over a menu button on signed-out cards, which would offer
+  only controls they can't use. _ADR:_ new ADR A.
+- **D7: the outline and the zoom under the pointer** (R2), over the zoom alone, which shows nothing when the device asks
+  for reduced motion, and over the outline alone, which drops the movement the card has today. Both stand in for the
+  card's background change and accent line, which go with the card's surface. _ADR:_ new ADR A.
+- **D8: one icon set, outlined and filled** (R11), over today's icons with a check beside them, which show a mark's state
+  twice. _ADR:_ new ADR A.
+- **D9: the list action in the corner, and the grid's number field removed** (R12), over the list action in the bar,
+  which makes the bar two rows on a Watchlist grid card. A film then joins Next Up at its end. _ADR:_ new ADR A, which
+  supersedes in part ADR-056 (the number field on a Watchlist grid card).
+- **D10: a quiet round touch button** (R13), over today's 32px square on the `popover` surface, which covers more of the
+  poster and draws more of the eye. _ADR:_ new ADR A.
+- **D11: the touch menu's marks in one row, staying open** (R14), over today's list with checks, and the same list with
+  filled icons, both taller. _ADR:_ new ADR A.
+- **D12: a badge that becomes the field** (R16), over a field on every card, the largest thing on the poster, and over a
+  number to read, changed only in Arrange, which makes ordering one film take a dialog. _ADR:_ new ADR A, which
+  supersedes in part ADR-056 (the number always open on Next Up's cards).
+- **D13: the arrangement sets the size** (R17), over one size everywhere, 189px, which makes a list chosen by hand look
+  like everything under it; over larger cards, 230px, which show fewer films on every screen; and over smaller cards in
+  Explore only, which change the same kind of grid between pages. _ADR:_ new ADR A.
+- **D14: Home's calculation with a target for each arrangement** (R18 to R20), over the personal pages' two rules used
+  everywhere, which keep a row's cards large on tablets (229px at 768px, 228px at 1024px), grow Home's rows to match,
+  and give a 320px phone one column. It changes the personal pages below 1280px. _ADR:_ new ADR A, which supersedes in
+  part ADR-050 (the personal grids' 150px minimum, and the catalog grid keeping its layout) and ADR-056 (how many cards
+  an ordered row shows).
+- **D15: one space for every page's cards** (R21), over Explore's and Search's second padding, which makes their cards
+  narrower than the rule gives. _ADR:_ new ADR A.
+- **D16: computed row heights that follow the width** (R23), over measuring rendered cards, which ADR-048 set aside for
+  the catalog. _ADR:_ new ADR A, which keeps ADR-048's computed heights.
+- **D17: the Library's date only under its sort, as the date alone** (R7), over a line reserved on every Library card,
+  which makes its cards taller than every other, and over the label and the date, which overflow the narrower cards.
+  _ADR:_ new ADR A.
+- **D18: the title on the placeholder for a missing poster** (R6), over today's "No Image", which leaves a card with no
+  title line unnamed to anyone looking at it. _ADR:_ new ADR A.
+- **D19: cards 16px apart across and 20px down, a grid's last row starting at the left** (R22), over a centered last
+  row, as Explore and Search have today while the personal grids start theirs at the left. The 20px down keeps the line,
+  which has no card edge under it, apart from the next row's posters. _ADR:_ new ADR A.
+- **D20: focus on Home follows the film that left** (R15), as the personal pages do, over leaving focus where it lands.
+  _ADR:_ new ADR A.
+- **D21: the still behind a text panel** (R25 to R27), over today's card, a lot of screen for a short description; over
+  a wide first card in the row; and over no large card. The still gives the space something to show. _ADR:_ new ADR B,
+  which supersedes in part ADR-046 (the watchlist's first film always shown large).
+- **D22: the still's path stored on the server** (R30), over reading the film's details when Home opens, which needs no
+  column but makes the card wait for a second read on a visit without those details cached. It revisits ADR-046's
+  reason for not storing stills, which was weighed for the hero alone. _ADR:_ new ADR B, which extends ADR-026's stored
+  fields.
+- **D23: a failed still keeps the card, a missing one gives way** (R29), over giving way in both cases, which moves the
+  page and takes focus with it. _ADR:_ new ADR B.
+- **D24: the still's image by layout and density** (R28): `w1280`, and the original only in the wide layout on dense
+  screens, over `HeroArtwork`'s rule today, which sends every 2x phone the original, several times the size, and over
+  `w1280` everywhere, which softens on a wide, dense screen. _ADR:_ new ADR B.
+- **D25: `HeroArtwork`'s sources as one input with a value per use** (R28), over a second input for the card. _ADR:_
+  `none`, tactical.
+- **D26: the policy's list** (R31). _ADR:_ `none`; it corrects a text ADR-052 already publishes.
+- **D27: the tests** (R32 to R37). _ADR:_ `none`, tactical.
+
+**ADRs this work delivers:**
+
+- **A:** "Show films as posters with one line under them", recording D1 to D20 with their alternatives. It
+  supersedes in part ADR-042 (on cards, the score's outline and its filled chip for few votes; and gold for star icons
+  only), ADR-050 and ADR-056 as D9, D12 and D14 say. ADR-048's one fixed height for every card stands, at a new value, and
+  so do its controls, their one solid bar and the touch menu's visible trigger.
+- **B:** "Lead Home's watchlist with the film's still", recording D21 to D24. It supersedes in part ADR-046 and extends
+  ADR-026.
+
+## 9. Success Criteria
+
+### Implemented
+
+1. **The line.** In `card-layout.spec.ts` at 138px, a card with a four-digit year, five stars and a 10.0 score, and one
+   with no year, keep the year, the mark and the score inside the line and apart, and each card is its width × 1.5 +
+   28px tall: signed in, in Chromium, and once each in WebKit and Firefox. (R1, R3, R32)
+2. **Two across on a phone, one space for every page.** At 390px, Explore shows two cards across, both wholly inside the
+   window, and every grid on the personal pages shows two. At 1280px, Explore's cards are as wide as the Library's grid
+   cards, seven across, at the width the shared function gives for the page's content width. (R18 to R21, R34)
+3. **One rule.** Tests of the shared function give every size in R20's table, for 768px of space four 180px grid cards,
+   for 138px of row space one card alone, and for 120px one 138px card. Explore, Search, the Library, the Watchlist,
+   Next Up, Favorites and Home's rows all take their widths from it; no other function sets a card's width. (R18 to R20,
+   R24)
+4. **Resizing.** After a resize that keeps the number across, Explore's rows are one card and one gap apart and the
+   grid's height matches; `back-to-results.spec.ts` restores a position within the first response and past it. (R23,
+   R33)
+5. **Marks.** Tests show R4's order, each list leaving out its marks with a filter on, the bookmark on an unrated film
+   wanted again in the Library and in Favorites, and a signed-out card with none. `list-order.spec.ts` shows a heart on
+   the Library's liked film; `tracking-journey.spec.ts` shows a rated film's stars alone. (R4, R5, R33)
+6. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the next
+   poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus moves to
+   something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by the end of
+   its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and reaching its
+   title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card out of view,
+   leave the title open once the scrolling stops. Component tests show the wait back after a second off the cards, and a
+   title opened by the pointer closing on scroll, after a keyboard visit too. (R8, R9)
+7. **No poster.** Tests show the title on the placeholder for a film with no poster and for one whose poster fails, a
+   new path for the same film, and nothing else changed, loading on the same card after a failure, and "No Image" kept
+   elsewhere. (R6)
+8. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's place when
+   it is locked, and Log's icon, in the hover controls, the touch menu and `FilmPanel`; the list action in the corner;
+   no number field on a Watchlist grid card; a film added there joining the end of Next Up; the touch menu's row,
+   staying open after a mark and closing after Log and the list action; and the lock's reason shown only once Watched is
+   pressed. Once both this work and the film page's redesign are in, the redesign's 360px check (`phone-width.spec.ts`)
+   passes with the new icons in `FilmPanel`. (R11 to R14)
+9. **Touch targets.** In `card-layout.spec.ts`, the touch button, the badge, the open field and each item of the open
+   menu answer in at least 48px by 48px, and the hover controls stay at least 24px, inside the poster and apart. (R12 to
+   R14, R16, R32)
+10. **Next Up's number.** By pointer, keyboard and touch, pressing a badge opens the field within the press's own event
+    with its number selected; typing a place and Enter moves the film and returns focus to its badge; Escape changes
+    nothing; a visitor who tabs on keeps their place. (R16, R33)
+11. **Focus when a film leaves.** Tests show Home moving focus to the next card, to the large card's link, to the first
+    film's link when none of those shown remain, and to its heading, after a mark and after Log in both orders of close
+    and refresh, following a film that moves between the row and the large card, with focus or while its Log dialog is
+    open, and leaving it where a visitor moved it. The personal pages' focus tests pass, with the menu now staying open.
+    (R15)
+12. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel with the
+    right label and the panel's title uncut. By its `currentSrc`, the still is the `w1280` image at 1280px on a 1x
+    screen and at 390px on a 3x screen, and the original at 1280px on a 2x screen. At 390px a title that fits only by
+    taking the overview's lines shows whole. Component tests show Home's hero with the sources it has today, the
+    ordinary card for a film with no still, the plain field for a still that fails, and after a failure a new path for
+    the same film, with nothing else changed, and the next film's still, each loading on that same card. (R25 to R29,
+    R35)
+13. **The stored still.** Server tests show the migration, the 255-character bound, each writer storing `backdrop_path`,
+    and both list builders returning it; the generated types carry it. (R30, R37)
+14. **The Library's date.** In `library.spec.ts`, under the Last watched sort, a narrow card shows the date alone inside
+    the card with "Last watched" in its accessible name; under another sort no card has the line. (R7, R33)
+15. **Accessibility.** The browser specs' scans pass with no new baseline entry, in both color modes where they run
+    both. A component test holds the large card's panel text at 4.5:1 or more over black and over white in every
+    palette. (R26, § 6, § 7)
+16. **Documents.** The two ADRs are among the numbered ADRs; the privacy policy lists the still with a new effective
+    date; the three accounts of browser coverage describe the new checks; the color token strategy lists `on-backdrop`;
+    and R38's search of the strategies, the reference documents, the theme's comments and its development page finds no
+    passage still describing the old card's score, links or surface. (R31, R38)
+
+### Proven live
+
+17. **On staging after the merge,** at 1280px and on a phone: Explore, the Watchlist and the Library show the card sizes
+    in R20; Home's watchlist leads with the still of a real film known to have one on TMDB, after that film has been
+    opened or refreshed and Home is reloaded; a poster's title opens on hover at 1280px; and on the phone, the touch
+    menu shows the film's title and year. The privacy policy there gives the date of the merge. (R20, R25 to R31)
+
+## 10. Open Questions
+
+None.

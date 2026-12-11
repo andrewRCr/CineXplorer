@@ -512,19 +512,22 @@ still stored and listed.
           `makemigrations --check` in the worktree's container (the host venv lacks `libpq`), no changes; ruff, ruff
           format and pyright; the frontend's type-check on the regenerated types
 
-- [ ] **5.2 `HeroArtwork` takes the large card's image sources — R28**
+- [x] **5.2 `HeroArtwork` takes the large card's image sources — R28**
 
     **Goal:** The large card's still is TMDB's `w1280`, the original only in the wide layout on a screen of 2x or more,
     and Home's hero keeps the sources it has today.
 
-    - [ ] **5.2.a Write tests in `HeroArtwork.test.tsx`, the redesign's if it has merged**
-        - `"card"`: `w1280`, and the original only in the wide layout at 2x or more; left out, today's sources
-        - Expect tests to FAIL initially
+    - [x] **5.2.a Write tests in `HeroArtwork.test.tsx`**
+        - `main` doesn't hold the redesign, so the file is new: `"card"` gives `w1280` with no `srcset` and one source,
+          the original, from `lg` (`64em`, the card's wide layout) at 2x or more; left out, a cropped hero keeps its
+          large-window source and its 1x and 2x `srcset`, and a contained one only the `srcset`
+        - Red run `bd7603bf`: the `"card"` case failed on the `srcset`. The two cases left out, met by today's code,
+          each failed with its rule removed (runs `b742745f` and `25690fb6`)
 
-    - [ ] **5.2.b Implement by what `main` holds - tests should now PASS**
-        - With the redesign's `sources` (`"wide" | "narrow"`) on `main`, add `"card"` to it. Without it, introduce
-          `sources` with the same name and shape, holding `"card"`, or bring in the redesign's version. The change that
-          merges second joins the two unions
+    - [x] **5.2.b Implement**
+        - `HeroArtwork` takes `sources?: "card"` with an `ORIGINAL_MEDIA` map, the redesign's name and shape, so the
+          change that merges second joins the two unions. Green run `f9fb0625`; related tests 11 files, 127 passed;
+          lint, format and type-check
 
 - [ ] **5.3 The large card is the film's still behind a text panel — R25 to R29, R33, R35, R36**
 

@@ -498,8 +498,13 @@ still, facts, bar and people, at 1280px and 390px.
           still, the title line, the row under the title in one line, the cut overview, the bar, the facts and both
           people rows with photos or initials. The film without a still opens on the back link with nothing overlapping
           the poster
-        - A "Next crew" arrow in a full-page shot of Dune was the capture's resize catching its fade: in place the row
-          doesn't scroll and the arrow is hidden
+        - Full-page shots of Dune showed a "Next crew" arrow at 800, 1024, 1280 and 2560px, with five people and room
+          to spare. Logged across 20 fresh loads in both modes, the arrow stays hidden; during a full-page capture the
+          crew row briefly measures 16px wide and takes the phone layout, its arrows come back with that moment's
+          edges, and 50ms later the row measures again and hides them. The shot catches that moment; the page in
+          place doesn't show it
+        - Nanook Taxi shows two "Edward Folger" crew cards: TMDB holds two people by that name (9219 directs and
+          writes, 1879929 edits), and the row merges by person, not by name
         - Left as they are, for a later look: a person's mark can wrap onto a line of its own; names in the rows take
           the link style, underlined; the ghost "Read more" is inset from the overview by its padding; and "Your rating"
           wraps beside its stars at 1024px

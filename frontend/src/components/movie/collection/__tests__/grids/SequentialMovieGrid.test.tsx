@@ -1,8 +1,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 import { server } from "@tests/mocks/server";
+import { cardLayout } from "@/components/movie/cardLayout";
+import { GAP, ROW_GAP } from "../../shared/gridConstants";
 import SequentialMovieGrid from "../../SequentialMovieGrid";
 import {
   browsePage,
@@ -52,6 +54,31 @@ describe("SequentialMovieGrid", () => {
     expect(screen.queryAllByTestId(/^skeleton-loader-/)).toHaveLength(0);
     expect(screen.getByText("Showing 1-2 of 360 results")).toBeVisible();
     for (const previous of buttons("Previous")) expect(previous).toBeDisabled();
+  });
+
+  it("keeps the shared columns and gaps when the last row is partial", async () => {
+    const width = 824;
+    const measuredWidth = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(width);
+    try {
+      serveBrowse(() => browsePage(1, 7));
+      renderGrid();
+      const last = await screen.findByRole("article", { name: "Movie 7" });
+      // eslint-disable-next-line testing-library/no-node-access -- the card's container supplies its layout
+      const grid = last.parentElement;
+      assert.isNotNull(grid);
+
+      const { count, cardWidth } = cardLayout(width, "grid");
+      expect(grid).toHaveStyle({
+        gridTemplateColumns: `repeat(${count}, ${cardWidth}px)`,
+        columnGap: `${GAP}px`,
+        rowGap: `${ROW_GAP}px`,
+        justifyContent: "start",
+      });
+    } finally {
+      measuredWidth.mockRestore();
+    }
   });
 
   it("uses the next cursor, shows a different-sized page, and revisits both pages from cache", async () => {

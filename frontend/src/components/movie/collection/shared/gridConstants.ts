@@ -7,9 +7,6 @@
 
 import { type MovieListItem } from "@/types/movie";
 
-/** card width in pixels. used for column count calculation and grid template. */
-export const CARD_WIDTH = 194;
-
 /** minimum width of a MovieCard at any viewport size */
 export const MIN_CARD_WIDTH = 138;
 
@@ -41,16 +38,4 @@ export const placeholderMovie: MovieListItem = {
     overview: "Loading overview...",
     genre_ids: [],
     runtime: 0,
-};
-
-/**
- * calculates how many cards fit per row based on container width.
- * accounts for gap between cards.
- *
- * formula: (containerWidth + GAP) / (CARD_WIDTH + GAP)
- * each card needs CARD_WIDTH + GAP, except the last card in row.
- */
-export const calculateColumnCount = (containerWidth: number): number => {
-    if (containerWidth <= 0) return 1;
-    return Math.max(1, Math.floor((containerWidth + GAP) / (CARD_WIDTH + GAP)));
 };

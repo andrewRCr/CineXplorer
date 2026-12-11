@@ -19,12 +19,16 @@ test("browse loads another page as the user scrolls", async ({
             url.searchParams.has("tmdb_page_start")
         );
     });
-    let nextReceived = false;
-    void nextResponse
-        .then(() => {
-            nextReceived = true;
-        })
-        .catch(() => undefined);
+    // scrolling stops once the next page is asked for, so the page doesn't pass where its films land
+    let nextRequested = false;
+    page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (
+            url.pathname === "/api/movies/browse" &&
+            url.searchParams.has("tmdb_page_start")
+        )
+            nextRequested = true;
+    });
     await page.goto("/browse");
     const first: MoviePage = await (await firstResponse).json();
     const initial = first.results ?? [];
@@ -55,8 +59,9 @@ test("browse loads another page as the user scrolls", async ({
     await expect
         .poll(
             async () => {
+                if (nextRequested) return true;
                 await page.mouse.wheel(0, 600);
-                return nextReceived;
+                return nextRequested;
             },
             { timeout: 15000 },
         )
@@ -75,7 +80,7 @@ test("browse loads another page as the user scrolls", async ({
                 const box = await card.boundingBox();
                 const height = await page.evaluate(() => window.innerHeight);
                 if (box && box.y >= 0 && box.y < height) return true;
-                await page.mouse.wheel(0, 400);
+                await page.mouse.wheel(0, box && box.y < 0 ? -400 : 400);
                 return false;
             },
             { timeout: 15000 },

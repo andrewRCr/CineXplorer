@@ -2,11 +2,13 @@ import { infiniteMoviesKey } from "@/lib/queries";
 import { useState, useCallback, useMemo } from "react";
 import { Box } from "@chakra-ui/react";
 import MovieCard from "@/components/movie/MovieCard";
+import { cardLayout } from "@/components/movie/cardLayout";
+import { useMeasuredWidth } from "./shared/useMeasuredWidth";
 import { GridHeader } from "./GridHeader";
 import { ResultsFooterBar } from "./ResultsFooterBar";
 import {
-  CARD_WIDTH,
   GAP,
+  ROW_GAP,
   GridErrorState,
   GridEmptyState,
   GridSkeletonLoader,
@@ -37,6 +39,9 @@ const SequentialMovieGrid = () => {
   const { source, query, finalFetcher, browseParams } =
     useMovieCollectionContext({});
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const { ref: containerRef, width: containerWidth } =
+    useMeasuredWidth<HTMLDivElement>();
+  const { count, cardWidth } = cardLayout(containerWidth ?? 0, "grid");
 
   // build stable query key (same as VirtualizedMovieGrid for cache sharing)
   const queryKey = infiniteMoviesKey(source, query, browseParams);
@@ -129,7 +134,7 @@ const SequentialMovieGrid = () => {
   );
 
   return (
-    <Box>
+    <Box ref={containerRef}>
       {/* grid header with pagination */}
       <GridHeader
         resultText={resultText}
@@ -157,10 +162,11 @@ const SequentialMovieGrid = () => {
         currentPageMovies.length > 0 && (
           <Box
             display="grid"
-            gridTemplateColumns={`repeat(auto-fit, ${CARD_WIDTH}px)`}
-            gap={`${GAP}px`}
+            gridTemplateColumns={`repeat(${count}, ${cardWidth}px)`}
+            columnGap={`${GAP}px`}
+            rowGap={`${ROW_GAP}px`}
             mb={6}
-            justifyContent="center"
+            justifyContent="start"
           >
             {currentPageMovies.map((movie: MovieListItem) => (
               <MovieCard

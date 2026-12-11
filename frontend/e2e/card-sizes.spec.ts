@@ -1,0 +1,195 @@
+import type { Locator, Page, TestInfo } from "@playwright/test";
+import { cardLayout } from "@/components/movie/cardLayout";
+import { scanPage } from "./axe";
+import { moviePage } from "./catalogue";
+import { expect, test } from "./fixtures";
+import { submitLogin } from "./login";
+import { target } from "./target";
+
+const exploreCount = 18;
+const explore = moviePage(1, exploreCount, null);
+const personal = moviePage(101, 8, null);
+
+async function signIn(page: Page, info: TestInfo) {
+    await page.route("**/api/movies/browse?*", (route) =>
+        route.fulfill({ json: explore }),
+    );
+    await page.route("**/api/user-movie-data/movies?*", (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const watched = params.get("watched") === "true";
+        const watchlist = params.get("watchlist") === "true";
+        if (params.get("next_up") === "true" || (!watched && !watchlist))
+            return route.fulfill({ json: moviePage(101, 0, null) });
+        return route.fulfill({
+            json: {
+                ...personal,
+                results: personal.results?.map((film) => ({
+                    ...film,
+                    user_movie_data: {
+                        tmdb_id: film.tmdb_id,
+                        user_watched: watched,
+                        user_on_watchlist: watchlist,
+                        user_liked: false,
+                        user_next_up: false,
+                        user_favorite: false,
+                        user_rating: null,
+                        has_entries: false,
+                        last_logged_on: null,
+                    },
+                })),
+            },
+        });
+    });
+    await page.goto("/login?next=%2Fbrowse");
+    await page
+        .getByLabel("Username or Email Address", { exact: true })
+        .fill(target.username);
+    await scanPage(page, info);
+    await page.getByLabel("Password", { exact: true }).fill(target.password);
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: "Login", exact: true }).click(),
+    );
+    await expect(
+        page.getByText(`${exploreCount} results`, { exact: true }),
+    ).toBeVisible();
+}
+
+async function readGrid(grid: Locator) {
+    return grid.evaluate((element) => {
+        if (!(element instanceof HTMLElement))
+            throw new Error("Expected an HTML grid element");
+        const cards = Array.from(
+            element.querySelectorAll("article"),
+            (card) => {
+                const { top, bottom, left, right, width, height } =
+                    card.getBoundingClientRect();
+                return { top, bottom, left, right, width, height };
+            },
+        );
+        const first = cards[0];
+        if (!first) throw new Error("Missing first grid card");
+        const firstRow = cards.filter((card) => card.top === first.top);
+        return {
+            width: element.offsetWidth,
+            height: element.getBoundingClientRect().height,
+            firstRow,
+            rowStarts: cards.filter(
+                (card, index) => card.top !== cards[index - 1]?.top,
+            ),
+        };
+    });
+}
+
+function exploreGrid(page: Page) {
+    return page
+        .getByRole("article", { name: "Movie 1", exact: true })
+        .locator("../..");
+}
+
+function personalGrid(page: Page) {
+    return page.getByRole("grid", { name: "Films", exact: true });
+}
+
+test.describe("card sizes", () => {
+    test.skip(target.name !== "local", "Card sizes use local film fixtures");
+
+    test.describe("phone", () => {
+        test.use({
+            viewport: { width: 390, height: 800 },
+            isMobile: true,
+            hasTouch: true,
+        });
+
+        test("Explore, Library and Watchlist fit two cards across", async ({
+            page,
+        }, info) => {
+            await signIn(page, info);
+            for (const [path, grid] of [
+                ["/browse", exploreGrid(page)],
+                ["/library", personalGrid(page)],
+                ["/watchlist", personalGrid(page)],
+            ] as const) {
+                await test.step(path, async () => {
+                    if (path !== "/browse") await page.goto(path);
+                    await expect(
+                        grid.getByRole("article").first(),
+                    ).toBeVisible();
+                    await scanPage(page, info);
+                    const { firstRow } = await readGrid(grid);
+                    expect(firstRow).toHaveLength(2);
+                    const [first, second] = firstRow;
+                    expect(first.left).toBeGreaterThanOrEqual(0);
+                    expect(second.right).toBeLessThanOrEqual(390);
+                    expect(second.left - first.right).toBeCloseTo(16, 1);
+                    if (path === "/browse") {
+                        await expect(
+                            grid.getByRole("article").nth(0),
+                        ).toBeInViewport({ ratio: 1 });
+                        await expect(
+                            grid.getByRole("article").nth(1),
+                        ).toBeInViewport({ ratio: 1 });
+                    }
+                });
+            }
+        });
+    });
+
+    test("Explore and Library have the same seven columns at 1280px", async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await signIn(page, info);
+        await scanPage(page, info);
+        const catalog = await readGrid(exploreGrid(page));
+
+        await page.goto("/library");
+        const library = personalGrid(page);
+        await expect(library.getByRole("article").first()).toBeVisible();
+        await scanPage(page, info);
+        const watched = await readGrid(library);
+
+        expect(catalog.width).toBe(watched.width);
+        for (const { width, firstRow } of [catalog, watched]) {
+            const layout = cardLayout(width, "grid");
+            expect(layout.count).toBe(7);
+            expect(firstRow).toHaveLength(layout.count);
+            for (const card of firstRow)
+                expect(card.width).toBeCloseTo(layout.cardWidth, 1);
+        }
+    });
+
+    test("Explore updates the row pitch and total grid height when resized", async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await signIn(page, info);
+        await scanPage(page, info);
+        const grid = exploreGrid(page);
+        const before = await readGrid(grid);
+
+        await page.setViewportSize({ width: 1245, height: 800 });
+        await expect(async () => {
+            const after = await readGrid(grid);
+            const { count, cardWidth } = cardLayout(after.width, "grid");
+            const rowCount = Math.ceil(exploreCount / count);
+            const rowHeight = cardWidth * 1.5 + 28;
+            expect(after.width).toBeLessThan(before.width);
+            expect(count).toBe(cardLayout(before.width, "grid").count);
+            expect(after.firstRow).toHaveLength(count);
+            expect(after.rowStarts).toHaveLength(rowCount);
+            for (const [index, card] of after.rowStarts.entries()) {
+                expect(card.width).toBeCloseTo(cardWidth, 1);
+                expect(card.height).toBeCloseTo(rowHeight, 1);
+                expect(card.left).toBe(after.firstRow[0].left);
+                if (index > 0)
+                    expect(
+                        card.top - after.rowStarts[index - 1].bottom,
+                    ).toBeCloseTo(20, 1);
+            }
+            expect(after.height).toBeCloseTo(
+                rowCount * rowHeight + (rowCount - 1) * 20,
+                1,
+            );
+        }).toPass({ timeout: 5000 });
+    });
+});

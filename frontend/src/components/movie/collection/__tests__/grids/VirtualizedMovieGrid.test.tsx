@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw/http";
 import { Link } from "react-router";
@@ -13,6 +13,8 @@ import {
 } from "vitest";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { server } from "@tests/mocks/server";
+import { cardLayout } from "@/components/movie/cardLayout";
+import { CARD_TEXT_HEIGHT, GAP, ROW_GAP } from "../../shared/gridConstants";
 import VirtualizedMovieGrid from "../../VirtualizedMovieGrid";
 import {
   browsePage,
@@ -23,22 +25,36 @@ import {
 } from "./grid-test-utils";
 
 const firstPage = browsePage(1, 20);
+const gridWidth = 824;
 const renderGrid = () => renderBrowseGrid("/browse", <VirtualizedMovieGrid />);
 const scrollTo = (position: number) =>
   act(async () => {
     window.scrollTo(0, position);
   });
 const movie = (id: number) => ({ name: `Movie ${id}` });
+
+function layoutParent(card: HTMLElement) {
+  // eslint-disable-next-line testing-library/no-node-access -- the card's container supplies its layout
+  const parent = card.parentElement;
+  assert.isNotNull(parent);
+  return parent;
+}
+
 // allow the 150 ms debounce and the request to reach MSW
 const waitForFetchDebounce = () =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 200)));
 
 describe("VirtualizedMovieGrid", () => {
+  let width: number;
+
   beforeEach(async () => {
     sessionStorage.clear();
     measuredCollectionGeometry();
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(824);
-    vi.stubGlobal("innerHeight", 600);
+    width = gridWidth;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+      () => width,
+    );
+    vi.stubGlobal("innerHeight", 400);
     await scrollTo(0);
   });
 
@@ -57,6 +73,14 @@ describe("VirtualizedMovieGrid", () => {
     try {
       expect(screen.getByText("Loading results...")).toBeVisible();
       expect(screen.getAllByTestId(/^skeleton-loader-/)).toHaveLength(20);
+      const skeleton = screen.getByTestId("skeleton-loader-0");
+      const { count, cardWidth } = cardLayout(gridWidth, "grid");
+      expect(layoutParent(skeleton)).toHaveStyle({
+        gridTemplateColumns: `repeat(${count}, ${cardWidth}px)`,
+        columnGap: `${GAP}px`,
+        rowGap: `${ROW_GAP}px`,
+      });
+      expect(screen.queryByRole("article")).not.toBeInTheDocument();
     } finally {
       pending.release();
     }
@@ -71,9 +95,12 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
 
     expect(await screen.findByRole("article", movie(1))).toBeVisible();
-    expect(screen.getByRole("article", movie(12))).toBeVisible();
-    expect(screen.getAllByRole("article")).toHaveLength(12);
-    expect(screen.queryByRole("article", movie(13))).not.toBeInTheDocument();
+    const { count } = cardLayout(gridWidth, "grid");
+    expect(screen.getByRole("article", movie(3 * count))).toBeVisible();
+    expect(screen.getAllByRole("article")).toHaveLength(3 * count);
+    expect(
+      screen.queryByRole("article", movie(3 * count + 1)),
+    ).not.toBeInTheDocument();
 
     await scrollTo(1200);
     expect(screen.getByRole("article", movie(20))).toBeVisible();
@@ -81,7 +108,8 @@ describe("VirtualizedMovieGrid", () => {
   });
 
   it("renders one column when the container fits one card", async () => {
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(194);
+    vi.stubGlobal("innerHeight", 600);
+    width = 194;
     serveBrowse(() => firstPage);
     renderGrid();
 
@@ -94,23 +122,90 @@ describe("VirtualizedMovieGrid", () => {
     expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
   });
 
-  it("includes the poster, text and gap in the distance between rows", async () => {
+  it("uses the shared columns and the poster, text and gap for row distance", async () => {
     vi.stubGlobal("innerHeight", 1);
     serveBrowse(() => firstPage);
     renderGrid();
-    await screen.findByRole("article", movie(1));
+    const first = await screen.findByRole("article", movie(1));
+    const row = layoutParent(first);
+    const { count, cardWidth } = cardLayout(gridWidth, "grid");
+    expect(within(row).getAllByRole("article")).toHaveLength(count);
+    expect(row).toHaveStyle({
+      gridTemplateColumns: `repeat(${count}, ${cardWidth}px)`,
+      columnGap: `${GAP}px`,
+    });
 
-    const rowDistance = 194 * 1.5 + 28 + 16;
+    const rowDistance = cardWidth * 1.5 + CARD_TEXT_HEIGHT + ROW_GAP;
     // the first row leaves the overscan when the third row starts
     await scrollTo(2 * rowDistance - 1);
     expect(screen.getByRole("article", movie(1))).toBeVisible();
 
     await scrollTo(2 * rowDistance + 1);
     expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
-    expect(screen.getByRole("article", movie(9))).toBeVisible();
+    expect(screen.getByRole("article", movie(2 * count + 1))).toBeVisible();
+  });
+
+  it("starts a partial last row in the first column at full card width", async () => {
+    serveBrowse(() => browsePage(1, 7));
+    renderGrid();
+    const last = await screen.findByRole("article", movie(7));
+    const row = layoutParent(last);
+
+    const { count, cardWidth } = cardLayout(gridWidth, "grid");
+    expect(within(row).getAllByRole("article")).toHaveLength(7 % count);
+    expect(row).toHaveStyle({
+      gridTemplateColumns: `repeat(${count}, ${cardWidth}px)`,
+      justifyContent: "start",
+    });
+  });
+
+  it("moves the rows and updates the grid height on a resize with the same count", async () => {
+    const notifyResize: (() => void)[] = [];
+    class GridResizeObserver extends ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super(callback);
+        notifyResize.push(() => callback([], this));
+      }
+    }
+    vi.stubGlobal("ResizeObserver", GridResizeObserver);
+    serveBrowse(() => firstPage);
+    renderGrid();
+
+    const first = await screen.findByRole("article", movie(1));
+    const grid = layoutParent(layoutParent(first));
+    const secondRow = () => {
+      const row = grid.children[1];
+      assert.isDefined(row);
+      return row;
+    };
+    const rowStart = () => {
+      const transform = getComputedStyle(secondRow()).transform;
+      return Number.parseFloat(transform.replace("translateY(", ""));
+    };
+    const gridHeight = () => Number.parseFloat(getComputedStyle(grid).height);
+    const startBefore = rowStart();
+    const heightBefore = gridHeight();
+    const before = cardLayout(gridWidth, "grid");
+    const wider = 864;
+    const after = cardLayout(wider, "grid");
+    expect(after.count).toBe(before.count);
+    const rows = Math.ceil(20 / after.count);
+
+    width = wider;
+    await act(async () => notifyResize.forEach((notify) => notify()));
+
+    const heightChange = (after.cardWidth - before.cardWidth) * 1.5;
+    expect(rowStart() - startBefore).toBe(heightChange);
+    expect(gridHeight() - heightBefore).toBe(rows * heightChange);
+    const rowHeight = after.cardWidth * 1.5 + CARD_TEXT_HEIGHT;
+    expect(secondRow()).toHaveStyle({
+      transform: `translateY(${rowHeight + ROW_GAP}px)`,
+    });
+    expect(gridHeight()).toBe(rows * rowHeight + (rows - 1) * ROW_GAP);
   });
 
   it("loads the next cursor near the bottom and keeps one request in flight", async () => {
+    vi.stubGlobal("innerHeight", 1);
     const pending = holdBrowsePage(browsePage(21, 4, 200));
     const cursors = serveBrowse((cursor) => {
       if (cursor === null) return browsePage(1, 20, 200, 6);

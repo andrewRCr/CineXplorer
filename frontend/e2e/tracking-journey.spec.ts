@@ -1,6 +1,7 @@
 import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
+import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
     test.describe(mode, () => {
@@ -95,8 +96,14 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 exact: true,
             });
             const box = await card.boundingBox();
-            expect(box?.width).toBe(194);
-            expect(box?.height).toBe(194 * 1.5 + 28);
+            const gridWidth = await card.evaluate((element) => {
+                const grid = element.parentElement?.parentElement;
+                if (!grid) throw new Error("Missing Explore grid");
+                return grid.offsetWidth;
+            });
+            const { cardWidth } = cardLayout(gridWidth, "grid");
+            expect(box?.width).toBeCloseTo(cardWidth, 1);
+            expect(box?.height).toBeCloseTo(cardWidth * 1.5 + 28, 1);
             if (mode === "mouse") {
                 await page
                     .getByRole("img", { name: tracking.title, exact: true })

@@ -324,36 +324,39 @@ a search of `frontend/src` for `CARD_WIDTH`, `libraryColumnCount`, `orderedMovie
           overlays the page, as R20's table assumes, so the 320px case now takes the gutter away. Run `67a32a3d`: 2
           passed
 
-- [ ] **3.3 Explore and Search take their widths from it, and their rows follow the width — R18, R21 to R24, R33, R34**
+- [x] **3.3 Explore and Search take their widths from it, and their rows follow the width — R18, R21 to R24, R33, R34**
 
     **Goal:** Explore and Search show the same cards as every grid, two across on a 390px phone, and after a resize or
     a return every row is where it is drawn.
 
-    - [ ] **3.3.a Change the tests, and write `e2e/card-sizes.spec.ts`**
-        - `VirtualizedMovieGrid.test.tsx`: columns and row distance from the function; after a width change that keeps
-          the count, the rows move and the total height follows. `SequentialMovieGrid.test.tsx`, for the development
-          twin, which lays its rows out in CSS that jsdom can't measure: its columns, card width and gaps from the
-          function, and its last row at the left, as styles. Both grids' last rows start at the left
-        - `card-sizes.spec.ts`, local target, signed in with its lists stubbed (R34): Explore at 390px shows two cards,
-          both wholly inside the window, and the Library's and the Watchlist's grids show two each. At 1280px Explore's
-          cards are as wide as the Library's grid cards, seven across, at the function's width for the page's content
-          width. After a resize that keeps the count, rows are exactly one card and 20px apart, and the grid's height
-          matches them
-        - `tracking-journey.spec.ts` (R33): at both its widths, the function's width, and that × 1.5 + 28
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Change the tests, and write `e2e/card-sizes.spec.ts`**
+        - A headless Codex build (gpt-6.2-sol). `VirtualizedMovieGrid.test.tsx`: columns and row distance from the
+          function, the partial last row at the left, and after a resize that keeps the count the rows move and the
+          total height follows. `SequentialMovieGrid.test.tsx`: its columns, card width, gaps and last row as styles
+        - `card-sizes.spec.ts`, signed in with its lists stubbed: two cards wholly inside a 390px window on Explore, the
+          Library and the Watchlist; at 1280px Explore's and the Library's cards the same, seven across, at the
+          function's width for the grid's measured width; after a resize that keeps the count, rows one card and 20px
+          apart and the grid's height matching. `tracking-journey.spec.ts` takes its width from the measured grid
+        - Red: unit run `fe7b5dc8`, six failed; `stack-check` run `8533af80` on the old source, all three `card-sizes`
+          cases and the three `tracking-journey` modes failed (one 194px card at 390px, five columns at 1280px)
 
-    - [ ] **3.3.b Use the function in the catalog grids**
-        - `VirtualizedMovieGrid` and its development twin `SequentialMovieGrid` take the count and the width from the
-          function for the container's width, 16px across and 20px down, the last row at the left
-        - The row height stays computed (ADR-048), from the width. The virtualizer keeps the heights it has until told
-          to measure again, so it is told whenever the width changes, even with the count unchanged, and
-          `useScrollPersistence`'s return lands on the rows as drawn
-        - `GridSkeletonLoader` takes the same columns; Chakra's `Skeleton` hides its cards while loading, so they show
-          no title. `MovieCollectionLayout`'s side padding goes, so Explore and Search share every page's space.
-          `CARD_WIDTH` and `calculateColumnCount` go from `gridConstants`
+    - [x] **3.3.b Use the function in the catalog grids**
+        - `VirtualizedMovieGrid` and `SequentialMovieGrid` take the count and width from `cardLayout` for the measured
+          container, 16px across and `ROW_GAP` down, the last row at the left; the row height is computed from the
+          width, and the virtualizer measures again on every width change and waits for the first width before
+          restoring a return. `GridSkeletonLoader` takes the same columns. `MovieCollectionLayout`'s side padding
+          went; its 1400px limit never binds inside the page's 1376px. `CARD_WIDTH` and `calculateColumnCount` went
+        - After the build, the three grids' measuring became one `useMeasuredWidth` hook
 
-    - [ ] **3.3.c Run the related tests, and `card-sizes.spec.ts`, `back-to-results.spec.ts`, `tracking-journey.spec.ts`
-      and `browse.spec.ts` through `stack-check` - should now PASS**
+    - [x] **3.3.c Checks**
+        - Related tests: 37 files, 601 passed; the full suite (4,300) in the build's run, whose first try hit the
+          inbox's known `MovieDetail.test.tsx` flake ("expected 1 to be 2" on the cached detail's second list read),
+          passing alone and on the rerun; lint, format and type-check
+        - `stack-check` run `7b930e91`: `card-sizes`, `back-to-results` and `tracking-journey` passed; `browse.spec.ts`
+          failed 4 of 4 repeated. Its next page loads on the first scroll (shown with the page's state logged), but the
+          spec wheeled on until the response landed and then searched only downward for the new page's first film,
+          which the denser grid places higher than the five-column one did. It now stops at the request and scrolls
+          up when the film is above: run `a6672a86`, 4 of 4 passed
 
 - [ ] **3.4 Check the sizes in a browser — R20, R21, R23, R33, R34**
 

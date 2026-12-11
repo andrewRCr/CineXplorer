@@ -7529,7 +7529,6 @@
           }
         },
         "required": [
-          "liked",
           "time_zone"
         ],
         "title": "UserMovieEntryCreateSchema",
@@ -7572,7 +7571,7 @@
         "type": "object"
       },
       "UserMovieEntryWriteSchema": {
-        "description": "A complete viewing or review write in the user's time zone.",
+        "description": "A complete viewing or review write in the user's time zone; Like is sent to change it.",
         "properties": {
           "watched_on": {
             "anyOf": [
@@ -7626,7 +7625,6 @@
           }
         },
         "required": [
-          "liked",
           "time_zone"
         ],
         "title": "UserMovieEntryWriteSchema",

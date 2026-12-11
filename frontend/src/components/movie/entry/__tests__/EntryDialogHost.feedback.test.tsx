@@ -337,6 +337,53 @@ async function logEntry(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole("status", { name: "Logged" });
 }
 
+it("reports only an edit's own changes, not marks changed in another tab", async () => {
+  const shown = createMockUserMovieData({
+    user_watched: true,
+    user_on_watchlist: true,
+    user_liked: true,
+    user_rating: 7,
+    has_entries: true,
+  });
+  const returned = { ...shown, user_on_watchlist: false, user_liked: false };
+  const edits: unknown[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
+      HttpResponse.json({ record: shown, entries: [entry] }),
+    ),
+    http.put(
+      `${apiBaseUrl}/user-movie-data/1/entries/7`,
+      async ({ request }) => {
+        edits.push(await request.json());
+        return HttpResponse.json({
+          entry: { ...entry, review: "Edited" },
+          record: returned,
+        });
+      },
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener edit />
+    </EntryDialogHost>,
+  );
+  await user.click(screen.getByRole("button", { name: "Open entry" }));
+  const review = screen.getByRole("textbox", { name: "Review" });
+  await waitFor(() => expect(review).toBeEnabled());
+  await user.clear(review);
+  await user.type(review, "Edited");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.getByText("Entry updated")).toBeVisible());
+  expect(edits).toEqual([
+    expect.not.objectContaining({ liked: expect.anything() }),
+  ]);
+  expect(screen.queryByText("Your like was removed.")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/removed from your watchlist/),
+  ).not.toBeInTheDocument();
+});
+
 it("retries a log's failed restore without deleting the entry again", async () => {
   const { events, deleteLog, restoreLog } = answerLogWrites();
   let restoreAttempts = 0;
@@ -886,7 +933,6 @@ it("keeps only create data in the mutation cache after closing", async () => {
     change: expect.any(Number),
     data: {
       draft_id: expect.any(String),
-      liked: false,
       rating: null,
       review: null,
       rewatch: false,

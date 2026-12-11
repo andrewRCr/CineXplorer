@@ -93,7 +93,8 @@ class UserMovieEntryService:
                 )
             if created:
                 previous: dict[str, object] = before.model_dump()
-                record.user_liked = payload.liked
+                if payload.liked is not None:
+                    record.user_liked = payload.liked
                 latest = (
                     UserMovieEntry.objects.get_queryset()
                     .filter(record=record)
@@ -119,7 +120,7 @@ class UserMovieEntryService:
                 or entry.rating != payload.rating
                 or entry.review != payload.review
                 or entry.rewatch != payload.rewatch
-                or record.user_liked != payload.liked
+                or (payload.liked is not None and record.user_liked != payload.liked)
             ):
                 self._apply_edit(record, entry, payload, zone)
             written = self._response(user, tmdb_id, entry)
@@ -183,7 +184,8 @@ class UserMovieEntryService:
             )
         ):
             record.user_rating = entry.rating
-        record.user_liked = payload.liked
+        if payload.liked is not None:
+            record.user_liked = payload.liked
         apply_list_leaves(record)
         stamp_list_joins(record, previous, now)
         record.save()

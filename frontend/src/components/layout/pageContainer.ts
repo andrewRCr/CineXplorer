@@ -1,8 +1,8 @@
 import type { ContainerProps } from "@chakra-ui/react";
 
-/** shared page width and padding, including Home's full-width sections */
+/** shared width and padding for the nav bar, the pages and Home's full-width sections */
 export const pageContainerProps = {
-    maxW: "container.xl",
+    maxW: "8xl",
     px: { base: 2, md: 6, lg: 8 },
     w: "100%",
 } satisfies ContainerProps;

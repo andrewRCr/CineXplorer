@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
-import { fullMovieDetail, type MoviePage } from "./catalogue";
+import { firstBrowseFilm } from "./browse-films";
+import { fullMovieDetail } from "./catalogue";
 import { filmStill, serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { target } from "./target";
@@ -8,13 +9,10 @@ import { target } from "./target";
 test("movie detail returns to the same browse filters", async ({
     page,
 }, info) => {
-    const response = page.waitForResponse(
-        (response) => new URL(response.url()).pathname === "/api/movies/browse",
+    const movie = await firstBrowseFilm(
+        page,
+        "/browse?minYear=1980&maxYear=1983",
     );
-    await page.goto("/browse?minYear=1980&maxYear=1983");
-    const movies: MoviePage = await (await response).json();
-    const movie = movies.results?.[0];
-    if (!movie) throw new Error("Filtered browse returned no movies");
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
     await scanPage(page, info);
     await page
@@ -39,14 +37,16 @@ test("movie detail returns to the same browse filters", async ({
 
 const film = fullMovieDetail(1);
 
+function filmHeading(page: Page, { title }: { title: string }) {
+    return page.getByRole("heading", { level: 1, name: title, exact: true });
+}
+
 async function openFilm(page: Page) {
     if (!film.backdrop_path) throw new Error("The film must have a still");
     await page.goto(`/movie/${film.tmdb_id}`, {
         waitUntil: "domcontentloaded",
     });
-    await expect(
-        page.getByRole("heading", { level: 1, name: film.title, exact: true }),
-    ).toBeVisible();
+    await expect(filmHeading(page, film)).toBeVisible();
     return {
         still: filmStill(page, film.backdrop_path),
         poster: page.getByRole("img", {
@@ -57,6 +57,104 @@ async function openFilm(page: Page) {
         banner: page.getByRole("banner"),
     };
 }
+
+async function chooseSuggestedFilm(
+    page: Page,
+    movie: Pick<typeof film, "tmdb_id" | "title">,
+    query: string,
+) {
+    const banner = page.getByRole("banner");
+    await banner
+        .getByRole("combobox", { name: "Search films", exact: true })
+        .fill(query);
+    await banner
+        .getByRole("listbox", { name: "Suggestions", exact: true })
+        .getByRole("option", { name: new RegExp(`^${movie.title} \\(`) })
+        .click();
+    await expect(page).toHaveURL(
+        `/movie/${movie.tmdb_id}?from=search&query=${encodeURIComponent(query)}`,
+    );
+    await expect(filmHeading(page, movie)).toBeVisible();
+}
+
+test.describe("film navigation", () => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("resets scroll for another film and keeps it for the same film", async ({
+        page,
+    }) => {
+        await serveFilmImages(page);
+        // the browse card is below the first row and also appears in suggestions
+        const earlierFilm = fullMovieDetail(8);
+        const scrollY = () => page.evaluate(() => window.scrollY);
+        await page.goto("/browse");
+        await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
+        const card = page
+            .getByRole("link", { name: earlierFilm.title, exact: true })
+            .first();
+        await page.evaluate(() => window.scrollTo(0, 240));
+        await expect(card).toBeInViewport({ ratio: 1 });
+        expect(
+            await scrollY(),
+            "Browse is scrolled before opening the film",
+        ).toBeGreaterThan(0);
+        await card.click();
+        await expect(filmHeading(page, earlierFilm)).toBeVisible();
+        expect(await scrollY(), "The film opens at the top from browse").toBe(
+            0,
+        );
+
+        await chooseSuggestedFilm(page, film, "movie");
+        const people = ["Cast", "Crew"].map((name) => {
+            const row = page.getByRole("region", { name, exact: true });
+            const list = row.getByRole("list");
+            return {
+                name,
+                next: row.getByRole("button", {
+                    name: `Next ${name.toLowerCase()}`,
+                    exact: true,
+                }),
+                scrollLeft: () =>
+                    list.evaluate((element) => element.scrollLeft),
+            };
+        });
+        for (const { next } of people) await next.click();
+        await page.evaluate(() => window.scrollTo(0, 160));
+        for (const { name, scrollLeft } of people) {
+            await expect
+                .poll(scrollLeft, {
+                    message: `${name} is scrolled before changing films`,
+                })
+                .toBeGreaterThan(0);
+        }
+        expect(
+            await scrollY(),
+            "The film is scrolled before changing films",
+        ).toBeGreaterThan(0);
+
+        // return to the film loaded from browse while its detail is still cached
+        await chooseSuggestedFilm(page, earlierFilm, "movie");
+        expect(await scrollY(), "The cached film opens at the top").toBe(0);
+        for (const { name, scrollLeft } of people) {
+            expect(await scrollLeft(), `${name} returns to its start`).toBe(0);
+        }
+
+        await page.evaluate(() => window.scrollTo(0, 160));
+        const before = await scrollY();
+        expect(
+            before,
+            "The film is scrolled before choosing it again",
+        ).toBeGreaterThan(0);
+        const address = page.url();
+        await chooseSuggestedFilm(page, earlierFilm, "movie 8");
+        expect(page.url()).not.toBe(address);
+        expect(
+            Math.abs((await scrollY()) - before),
+            "Choosing the same film keeps the page position",
+        ).toBeLessThanOrEqual(1);
+    });
+});
 
 function bounds(locator: Locator) {
     return locator.evaluate((element) => {

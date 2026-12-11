@@ -474,14 +474,14 @@ still, facts, bar and people, at 1280px and 390px.
     **Goal:** Moving from film to film never lands a visitor partway down a page, and the narrowest phone never scrolls
     sideways.
 
-    - [ ] **4.5.a Add the change-of-film case to `movie-detail.spec.ts`, at 1280px on the local target**
-        - A film opened from partway down the results opens at its top
-        - With the page and both rows scrolled, a film already read, chosen from the search suggestions, opens at its
-          top with both rows at their first person. The suggestions offer films 1 to 8, so the case first opens one
-          of them
-        - The film already shown, chosen from partway down its page, changes the address and leaves the page in place
-        - Both rows are checked away from their first person before the film changes. The case is seen to fail once with
-          the page's key removed and once with no position set, each restored after
+    - [x] **4.5.a Add the change-of-film case to `movie-detail.spec.ts`, at 1280px on the local target**
+        - Movie 8 opened from scrolled Browse results opens at its top; after Movie 1 with the page and both rows
+          scrolled (each checked away from its first person), Movie 8 chosen again from the suggestions, a film already
+          read, opens at its top with both rows at their first person; Movie 8 chosen again from partway down its page
+          changes the address and keeps the page within a pixel
+        - With `FilmDetail`'s key removed the cast row stayed at 742px; with no position set the cached film opened 160px
+          down. `firstBrowseFilm` in `frontend/e2e/browse-films.ts` takes the first browse film for both specs
+        - Built through the Codex `build` route
 
     - [ ] **4.5.b Open the film page in `phone-width.spec.ts`**
         - On both targets, with `serveFilmImages` on the local one: once the film's title is its `h1` and the bar is

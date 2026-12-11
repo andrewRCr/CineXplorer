@@ -358,13 +358,14 @@ a search of `frontend/src` for `CARD_WIDTH`, `libraryColumnCount`, `orderedMovie
           which the denser grid places higher than the five-column one did. It now stops at the request and scrolls
           up when the film is above: run `a6672a86`, 4 of 4 passed
 
-- [ ] **3.4 Check the sizes in a browser — R20, R21, R23, R33, R34**
+- [x] **3.4 Check the sizes in a browser — R20, R21, R23, R33, R34**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.
 
-    - Run `card-sizes.spec.ts`, `back-to-results.spec.ts`, `tracking-journey.spec.ts`, `list-order.spec.ts` and
-      `library.spec.ts` through `stack-check`, one run at a time, and the search the exit criterion names
-    - A failure stops the work under the Quality Gate Failure Protocol; its fix is a revision task, never made here
+    - A search of `frontend/src` for `CARD_WIDTH`, `libraryColumnCount`, `orderedMovieRowLayout`, `posterRowLayout`
+      and `calculateColumnCount` as whole words finds nothing
+    - `stack-check` run `52573ee1`: `card-sizes.spec.ts`, `back-to-results.spec.ts`, `tracking-journey.spec.ts`,
+      `list-order.spec.ts` and `library.spec.ts`, 29 passed
 
 ### **Phase 4:** A card's controls cover less of its poster
 

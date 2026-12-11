@@ -431,29 +431,43 @@ still, facts, bar and people, at 1280px and 390px.
           runs were finished here. The film page's six specs with `page-width.spec.ts` and `list-order.spec.ts` pass in
           one run (42 tests)
 
-- [ ] **4.4 The directors, writers and stars are named under the title — R12, R13**
+- [x] **4.4 The directors, writers and stars are named under the title — R12, R13**
 
     **Goal:** Whatever the names' lengths, a visitor learns at the top of the page who directed the film and, in the
     wide layout, who wrote it and who stars in it.
 
-    - [ ] **4.4.a Write `FilmGlance.test.tsx`, and finish the page's tests**
-        - Labels singular and plural, each group missing, the row missing with all three, and counts for directors and
-          writers only
-        - The narrow layout's line: "Directed by", two directors and the count, and no line without a director
-        - In `MovieDetail.layout.test.tsx`: the whole order at each width. In a page test: every person in the glance
-          row, the director line and both rows links to TMDB; and a film with each of the things criterion 4 lists
-          missing
-        - Expect tests to FAIL initially
+    - [x] **4.4.a Write `FilmGlance.test.tsx`, and finish the page's tests**
+        - Labels singular and plural; each group missing; nothing with all three empty; counts for directors and writers
+          only; the narrow line with "Directed by", two directors and the count, and none without a director
+        - `MovieDetail.glance.test.tsx`: at 1280px and 390px every person in the row, the line and both people rows
+          links to their TMDB page, and a film missing everything criterion 4 lists shows no empty label, stray
+          separator or 0 (with an empty group and a bare "Directed by" put back, all four failed). The layout test
+          holds the whole order at each width
+        - A name in the wide row is a box of its own so it can be shortened, so its computed name is "Name , opens TMDB
+          in a new tab"; the tests name that form exactly there and "Name, opens…" elsewhere
+        - 12 failed against an empty component
 
-    - [ ] **4.4.b Build the row and the line**
-        - The ellipsis goes on each name, inside its link. Nothing around the names clips, so a focused name keeps its
-          whole outline, and the link's mark and the group's count never shrink
-        - Today's "Directed by" and "Written by" lines go
-        - Add to the cases: at 1280px the row is one line and names the directors, writers and stars, with part of each
-          name and the whole of each count in view, once both counts are found; at 390px the director sits under the
-          genres
-        - Run the tests - should now PASS, with the film page's specs
-        - By hand at 1024px and 1280px with the full film: tabbing through the row shows each name's whole outline
+    - [x] **4.4.b Build the row and the line**
+        - `FilmGlance({ credits, wide })` after the title block. Wide: a `dl` of a group each for directors, writers and
+          stars (label over names, names joined by commas, then "+N"). The row is a grid with one column per group of
+          `minmax(<least>, max-content)`: the least is the label's width or 3ch and the mark for each name, with the
+          separators and the count, so the columns grow to whole names in equal steps and only a group too long for its
+          share is shortened, each name by its own ellipsis inside its link while the mark, separators and count keep
+          their width. Narrow: "Directed by" and up to two directors with the count, wrapping. The old "Directed by" and
+          "Written by" lines went
+        - Built first as a shrinking flex row, which let a group shrink below its names' least and spill: at 1024px the
+          full film's row ran 39px past its column, the last star past the row, and beside one very long director every
+          short name was cut. A case at 1024px with the full film, then 1024px and 1280px with that director, holds the
+          row and each group inside their width, every name inside the row and the names of a group that fits its share
+          whole (at 1024px the stars outgrow an equal share and are shortened too). It failed on all of these against
+          the flex row
+        - The desktop case: the row one line, naming the full film's directors, writers and stars, part of each name and
+          the whole of each count in view; it failed with the names allowed to wrap (48px at a 24px line) and with a
+          count allowed to shrink (8.9px cut). The phone case: the director line under the genres
+        - By hand at 1024px and 1280px with long names in every group: tabbing through the row shows each focused name's
+          whole outline. A shortened name can end short of its mark, since an ellipsis cuts at a whole letter
+        - Built through the Codex `build` route, which stopped on the spill; the grid, the fit case and the exact names
+          were done here. The film page's six specs with `page-width.spec.ts` pass (24 tests)
 
 - [ ] **4.5 A browser shows a change of film, and the page at 360px — R4, R26**
 

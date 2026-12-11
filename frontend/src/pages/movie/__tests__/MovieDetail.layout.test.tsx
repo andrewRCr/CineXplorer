@@ -26,6 +26,7 @@ const movie = createMockMovieDetail({
   title: "Fight Club",
   tagline,
   overview,
+  genres: [{ id: 18, name: "Drama" }],
   cast: [{ id: 1, name: "Actor", character: "Detective" }],
   crew: [{ id: 2, name: "Director", job: "Director" }],
 });
@@ -100,11 +101,19 @@ afterEach(() => {
 });
 
 it.each([
-  { width: 1280, middle: ["tagline", "overview", "actions"] },
-  { width: 800, middle: ["actions", "tagline", "overview"] },
+  {
+    width: 1280,
+    header: ["genre", "score", "credits"],
+    middle: ["tagline", "overview", "actions"],
+  },
+  {
+    width: 800,
+    header: ["score", "genre", "credits"],
+    middle: ["actions", "tagline", "overview"],
+  },
 ])(
   "puts the film parts in document order at $width px",
-  async ({ width, middle }) => {
+  async ({ width, header, middle }) => {
     await show(width);
     const log = await screen.findByRole("region", { name: "Your log" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -115,10 +124,19 @@ it.each([
       back: screen.getByRole("link", { name: "Back to Results" }),
       poster: screen.getByRole("img", { name: `Poster for ${movie.title}` }),
       title: screen.getByRole("heading", { name: movie.title, level: 1 }),
+      year: screen.getByText("2024", { exact: true }),
+      runtime: screen.getByText("2h 0m", { exact: true }),
+      certificate: screen.getByText("PG-13", { exact: true }),
+      genre: screen.getByText("Drama", { exact: true }),
+      score: screen.getByText("8.2", { exact: true }),
+      credits:
+        width === 1280
+          ? screen.getByText("Director", { selector: "dt", exact: true })
+          : screen.getByText(/^Directed by/),
       actions: screen.getByRole("region", { name: "Your film" }),
       tagline: screen.getByText(tagline),
       overview: screen.getByText(overview),
-      facts: screen.getByRole("term"),
+      facts: screen.getByText("Released", { exact: true }),
       cast: screen.getByRole("region", { name: "Cast" }),
       crew: screen.getByRole("region", { name: "Crew" }),
       log,
@@ -136,6 +154,10 @@ it.each([
       "back",
       "poster",
       "title",
+      "year",
+      "runtime",
+      "certificate",
+      ...header,
       ...middle,
       "facts",
       "cast",

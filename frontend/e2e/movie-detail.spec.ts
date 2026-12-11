@@ -84,6 +84,136 @@ function fullCastLink(page: Page) {
     });
 }
 
+async function expectGlance(page: Page) {
+    const row = page.locator("dl").filter({
+        has: page.getByRole("term").filter({ hasText: /^Directors$/ }),
+    });
+    await expect(row).toBeVisible();
+    const counts = row.getByText("+1", { exact: true });
+    await expect(counts).toHaveCount(2);
+    await expect(row.getByRole("term")).toHaveText([
+        "Directors",
+        "Writers",
+        "Stars",
+    ]);
+
+    const definitions = row.getByRole("definition");
+    const lines = await definitions.evaluateAll((elements) =>
+        elements.map((element) => {
+            const { top, height } = element.getBoundingClientRect();
+            return {
+                top,
+                height,
+                lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+            };
+        }),
+    );
+    expect(lines).toHaveLength(3);
+    for (const { top, height, lineHeight } of lines) {
+        expect(
+            Math.abs(top - lines[0].top),
+            "Credit groups share one top",
+        ).toBeLessThanOrEqual(1);
+        expect(
+            Math.abs(height - lineHeight),
+            `Credit names fit one line (${height}px at ${lineHeight}px line height)`,
+        ).toBeLessThanOrEqual(1);
+    }
+
+    const port = await bounds(row);
+    const groups = [
+        [
+            "Maximiliano Fernández de la Fuente Villalobos",
+            "Apichatpong Weerasethakul",
+        ],
+        ["Gabriela Fernández Villalobos", "Cristóbal Santiago de la Cruz"],
+        ["Imani Cole", "Diego Vega", "Lin Zhou"],
+    ];
+    for (const [index, names] of groups.entries()) {
+        const group = definitions.nth(index);
+        await expect(group.getByRole("link")).toHaveCount(names.length);
+        await expect(group.getByText("+1", { exact: true })).toHaveCount(
+            index < 2 ? 1 : 0,
+        );
+        for (const name of names) {
+            // a name in the row is a box of its own, so its computed name puts a space before the comma
+            const link = group.getByRole("link", {
+                name: `${name} , opens TMDB in a new tab`,
+                exact: true,
+            });
+            const box = await bounds(link);
+            const text = await bounds(link.getByText(name, { exact: true }));
+            const visibleWidth =
+                Math.min(text.right, port.right) -
+                Math.max(text.left, port.left);
+            expect(visibleWidth, `${name} is partly in view`).toBeGreaterThan(
+                0,
+            );
+            expect(
+                box.left,
+                `${name} starts inside the credits row`,
+            ).toBeGreaterThanOrEqual(port.left);
+            expect(
+                box.right,
+                `${name} ends inside the credits row`,
+            ).toBeLessThanOrEqual(port.right);
+        }
+    }
+
+    for (const count of await counts.all()) {
+        const clipped = await count.evaluate((element, port) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const text = range.getBoundingClientRect();
+            const box = element.getBoundingClientRect();
+            return Math.max(
+                Math.max(box.left, port.left) - text.left,
+                text.right - Math.min(box.right, port.right),
+            );
+        }, port);
+        expect(
+            clipped,
+            "Every credit count is wholly in view",
+        ).toBeLessThanOrEqual(1);
+    }
+}
+
+// the row and each group keep inside their width, and the names given show whole
+async function expectGlanceFits(page: Page, wholeNames: string[] = []) {
+    const row = page.locator("dl").filter({
+        has: page.getByRole("term").filter({ hasText: /^Directors?$/ }),
+    });
+    await expect(row).toBeVisible();
+    const spill = await row.evaluate((element) => ({
+        row: element.scrollWidth - element.clientWidth,
+        groups: Array.from(
+            element.querySelectorAll("dd"),
+            (group) => group.scrollWidth - group.clientWidth,
+        ),
+    }));
+    expect
+        .soft(spill.row, "The credits row fits its column")
+        .toBeLessThanOrEqual(0);
+    for (const [index, over] of spill.groups.entries()) {
+        expect
+            .soft(over, `Credit group ${index + 1} fits its share`)
+            .toBeLessThanOrEqual(0);
+    }
+    const port = await bounds(row);
+    for (const link of await row.getByRole("link").all()) {
+        const box = await bounds(link);
+        expect
+            .soft(box.right, "Each name ends inside the credits row")
+            .toBeLessThanOrEqual(port.right);
+    }
+    for (const name of wholeNames) {
+        const cut = await row
+            .getByText(name, { exact: true })
+            .evaluate((element) => element.scrollWidth - element.clientWidth);
+        expect.soft(cut, `${name} shows whole`).toBeLessThanOrEqual(0);
+    }
+}
+
 async function expectWholeCrewName(page: Page) {
     const name = "Maximiliano Fernández de la Fuente Villalobos";
     const link = page
@@ -310,6 +440,7 @@ test.describe("film artwork", () => {
         await page.emulateMedia({ colorScheme: "dark" });
         const frame = await loadHeldStill(page, () => 300);
         await expectFullWidthStill(page, frame.still);
+        await expectGlance(page);
         await expect(
             page.getByRole("button", { name: "Read more" }),
         ).toHaveCount(0);
@@ -463,6 +594,19 @@ test.describe("film artwork", () => {
                     "Phone genres fit inside the title block",
                 )
                 .toBeLessThanOrEqual((await bounds(titleBlock)).right);
+            const directorLine = page.getByText(/^Directed by/);
+            await expect(directorLine).toBeVisible();
+            const director = directorLine.getByRole("link", {
+                name: "Maximiliano Fernández de la Fuente Villalobos, opens TMDB in a new tab",
+                exact: true,
+            });
+            await expect(director).toBeVisible();
+            expect(
+                (await bounds(directorLine)).top,
+                "The director line follows the genres",
+            ).toBeGreaterThanOrEqual(
+                Math.max(...genreBoxes.map(({ bottom }) => bottom)),
+            );
 
             const bar = page.getByRole("region", { name: "Your film" });
             const barButtons = filmBarButtons(bar);
@@ -575,6 +719,47 @@ test.describe("film artwork", () => {
             }
             await expectTouchTargets(previousArrows);
         });
+    });
+
+    test("desktop keeps the credits row inside its column", async ({
+        page,
+    }) => {
+        await serveFilmImages(page);
+        await page.setViewportSize({ width: 1024, height: 800 });
+        await openFilm(page);
+        await expectGlanceFits(page);
+
+        // one very long director beside short writers and stars
+        const longName =
+            "Maximiliano Fernández de la Fuente Villalobos y Montenegro de la Cruz";
+        const otherCrew = (film.crew ?? []).filter(
+            ({ job }) =>
+                !["Director", "Writer", "Screenplay"].includes(job ?? ""),
+        );
+        await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+            route.fulfill({
+                json: {
+                    ...film,
+                    crew: [
+                        { id: 901, name: longName, job: "Director" },
+                        { id: 902, name: "Ana Ruiz", job: "Writer" },
+                        { id: 903, name: "Bo Li", job: "Screenplay" },
+                        ...otherCrew,
+                    ],
+                },
+            }),
+        );
+        // the groups share the row equally: at 1024px the stars outgrow their share and are shortened too
+        const shortNames = ["Ana Ruiz", "Bo Li"];
+        const stars = ["Imani Cole", "Diego Vega", "Lin Zhou"];
+        for (const [width, whole] of [
+            [1024, shortNames],
+            [1280, [...shortNames, ...stars]],
+        ] as const) {
+            await page.setViewportSize({ width, height: 800 });
+            await openFilm(page);
+            await expectGlanceFits(page, [...whole]);
+        }
     });
 
     test.describe("wide touch input", () => {

@@ -6,7 +6,6 @@ import {
   Grid,
   Image,
   Stack,
-  Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
@@ -15,10 +14,11 @@ import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
 import { touchTarget } from "@/theme/touch-target";
-import type { CrewMember, MovieDetail } from "@/types/movie";
+import type { MovieDetail } from "@/types/movie";
 import { filmCredits } from "./filmCredits";
 import { FilmDetailStill } from "./FilmDetailStill";
 import { FilmFacts } from "./FilmFacts";
+import { FilmGlance } from "./FilmGlance";
 import { FilmOverview } from "./FilmOverview";
 import { FilmTitleBlock } from "./FilmTitleBlock";
 import { PeopleRow } from "./PeopleRow";
@@ -46,21 +46,8 @@ export function FilmDetail({ movie }: FilmDetailProps) {
   const posterName = `Poster for ${movie.title}`;
   const posterWidth = wide ? `${WIDE_POSTER_WIDTH}px` : "92px";
   const overlap = wide && stillPath ? WIDE_POSTER_OVERLAP : 0;
-  const { cast, crew } = filmCredits(movie.cast, movie.crew);
-
-  // extract key crew members (creative leads)
-  const director = movie.crew?.find(
-    (member: CrewMember) => member.job === "Director",
-  );
-  const writers = movie.crew?.filter(
-    (member: CrewMember) =>
-      member.job && ["Writer", "Screenplay"].includes(member.job),
-  );
-
-  const jobPrefixMap: Record<string, string> = {
-    Writer: "Written by",
-    Screenplay: "Screenplay by",
-  };
+  const credits = filmCredits(movie.cast, movie.crew);
+  const { cast, crew } = credits;
 
   const hasOverview = Boolean(movie.tagline || movie.overview);
   const overview = hasOverview && (
@@ -145,28 +132,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
           </Box>
           <Stack key="title" gridColumn={2} gridRow={1} gap={2} mb={6}>
             <FilmTitleBlock film={movie} wide={wide} />
-            {/* header: key crew section (creative leads) */}
-            <Box mt={2}>
-              {director && (
-                <Text>
-                  Directed by <strong>{director.name}</strong>
-                </Text>
-              )}
-              {/* group writers by job and use custom prefix */}
-              {["Writer", "Screenplay"].map((job) => {
-                const jobWriters = writers?.filter(
-                  (w: CrewMember) => w.job === job,
-                );
-                return jobWriters && jobWriters.length > 0 ? (
-                  <Text key={job}>
-                    {jobPrefixMap[job]}{" "}
-                    <strong>
-                      {jobWriters.map((w: CrewMember) => w.name).join(", ")}
-                    </strong>
-                  </Text>
-                ) : null;
-              })}
-            </Box>
+            <FilmGlance credits={credits} wide={wide} />
           </Stack>
           {wide ? [overview, actions] : [actions, overview]}
           <Box

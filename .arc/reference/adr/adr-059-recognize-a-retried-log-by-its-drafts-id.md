@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-10)
+Accepted (2026-12-11)
 
 ## Context
 
@@ -39,9 +39,8 @@ The server looks for the ID under the record's row lock, so two attempts at once
 
 When no answer comes, the form says the save couldn't be confirmed and that saving again won't log it twice. From then
 on the draft may already be an entry, so it needs a date or a review, as an edit does. Once the form closes, the
-promise no longer holds, because a new form is a new draft. The message then points to the film's log, and the film's
-log, with its marks, and the lists are read again. The log is read in the film's own queue of writes, so its marks
-replace the last answer this tab had and stay in order with its other saves. A form for the film waits for that read.
+promise no longer holds, because a new form is a new draft. The message then points to the film's log, and the log and
+lists are read again.
 
 ## Consequences
 
@@ -58,6 +57,10 @@ replace the last answer this tab had and stay in order with its other saves. A f
 - A changed retry follows an edit's rules, so it changes neither watched nor the watchlist. Adding a date to an
   undated review that was already saved leaves a rewatch on the watchlist.
 - Closing the form and logging the film afresh can still record it twice.
+- If this tab saved anything for the film before a lost answer, its marks for the film stay as that save left them
+  until the tab saves the film again or reloads. An entry edited meanwhile sends that Like back, because every entry
+  save sends Like as its form shows it. Editing an entry while a log is still saving already does the same. Sending
+  Like only when the visitor changed it would close both.
 
 ### Risks
 

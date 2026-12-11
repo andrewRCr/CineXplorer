@@ -48,8 +48,8 @@ export type ActivityParams = Partial<
     components["schemas"]["ActivityQuerySchema"]
 >;
 
-export const getMovieEntries = (tmdbId: number, options?: ReadOptions) =>
-    userMovieDataService.get<MovieEntries>(`${tmdbId}/entries`, options);
+export const getMovieEntries = (tmdbId: number) =>
+    userMovieDataService.get<MovieEntries>(`${tmdbId}/entries`);
 
 export const getActivity = (params: ActivityParams, options?: ReadOptions) =>
     create("/user-movie-data/entries").getPaginated<ActivityPage>(

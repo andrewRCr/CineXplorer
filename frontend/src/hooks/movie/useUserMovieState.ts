@@ -267,16 +267,10 @@ export function useUserMovieState(
         has_entries: false,
         last_logged_on: null,
     };
-    let isReconciling = false;
-    let settledReads = 0;
     // the cache preserves insertion order even when submittedAt timestamps tie
     for (const write of writes) {
         const record = confirmedMovieRecord(write);
         if (record) state = record;
-        if (write.variables?.kind === "read") {
-            if (write.status === "pending") isReconciling = true;
-            else settledReads++;
-        }
     }
     for (const write of writes) {
         if (write.status === "pending" && write.variables?.kind === "save")
@@ -289,8 +283,6 @@ export function useUserMovieState(
     const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {
         state,
-        isReconciling,
-        settledReads,
         save: (changes: UserMovieDataPatchSchema) => write(changes),
         press,
     };

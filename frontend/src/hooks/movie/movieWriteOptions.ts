@@ -26,10 +26,8 @@ export type MoveVariables = {
     position: number;
     change: number;
 };
-/** a read that takes its turn among the film's writes */
-export type RecordReadVariables = { kind: "read"; change: number };
 export type MovieWriteVariables =
-    SaveVariables | EntryVariables | MoveVariables | RecordReadVariables;
+    SaveVariables | EntryVariables | MoveVariables;
 export type EntryMutationResponse = EntryCreateResponse | EntryWriteResponse;
 export type MovieWriteResponse = UserMovieDataSchema | EntryMutationResponse;
 

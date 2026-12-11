@@ -30,11 +30,10 @@ class HttpService {
      * fetch a single entity by ID
      * @param id - the entity's unique identifier
      */
-    get<T>(id: string | number, options?: ReadOptions) {
+    get<T>(id: string | number) {
         const controller = new AbortController();
         const request = apiClient
             .get<T>(`${this.endpoint}/${id}`, {
-                ...options,
                 signal: controller.signal,
             })
             .then((response) => ({ data: response.data }));

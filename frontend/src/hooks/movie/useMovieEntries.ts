@@ -1,6 +1,5 @@
 import {
     mutationOptions,
-    MutationObserver,
     useMutation,
     type QueryClient,
     type UseMutationOptions,
@@ -11,7 +10,6 @@ import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
-    getMovieEntries,
     type EntryCreateInput,
     type EntryCreateResponse,
     type EntryInput,
@@ -29,65 +27,22 @@ import {
     movieWriteOptions,
     type EntryMutationResponse,
     type EntryVariables,
-    type RecordReadVariables,
 } from "./movieWriteOptions";
 
 type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
 
-function refreshEntryReads(client: QueryClient, refreshedFilm?: number) {
+function refreshEntryReads(client: QueryClient) {
     void invalidateWatchlistAfterWrite(client, "library");
-    const refreshedLog =
-        refreshedFilm === undefined
-            ? undefined
-            : client.getQueryCache().find({
-                  queryKey: movieEntriesQuery(refreshedFilm).queryKey,
-              });
-    void client.invalidateQueries({
-        queryKey: entriesKey,
-        predicate: (query) => query !== refreshedLog,
-    });
+    void client.invalidateQueries({ queryKey: entriesKey });
 }
 
 export function isLostCreate(error: unknown) {
     return isAxiosError(error) && !error.response && !isCancel(error);
 }
 
-/** replace this tab's last confirmed record, in turn with the film's writes, then refresh its lists */
-export function reconcileLostCreate(
-    client: QueryClient,
-    tmdbId: number,
-    change: number,
-) {
-    if (change !== getChangeCount()) return;
-    const { retry, retryDelay } = client.getDefaultOptions().queries ?? {};
-    const { queryKey } = movieEntriesQuery(tmdbId);
-    const read = new MutationObserver(client, {
-        ...movieWriteOptions(tmdbId),
-        retry,
-        retryDelay,
-        mutationFn: async ({ change }: RecordReadVariables) => {
-            const signal = getSaveSignal(change);
-            const { request, cancel } = getMovieEntries(tmdbId, {
-                shouldReportServerError: () => false,
-            });
-            signal.addEventListener("abort", cancel, { once: true });
-            const { data } = await request.finally(() =>
-                signal.removeEventListener("abort", cancel),
-            );
-            if (change === getChangeCount()) {
-                // an older in-flight query could overwrite the reconciled log
-                await client.cancelQueries({ queryKey, exact: true });
-                if (change === getChangeCount())
-                    client.setQueryData(queryKey, data);
-            }
-            return data.record;
-        },
-        onSettled: (record) => {
-            if (change === getChangeCount())
-                refreshEntryReads(client, record ? tmdbId : undefined);
-        },
-    });
-    void read.mutate({ kind: "read", change }).catch(() => {});
+/** reread the logs and lists once a form with a lost create has closed */
+export function refreshAfterLostCreate(client: QueryClient, change: number) {
+    if (change === getChangeCount()) refreshEntryReads(client);
 }
 
 export const entryMutationOptions = (

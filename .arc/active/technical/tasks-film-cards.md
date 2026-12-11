@@ -270,27 +270,28 @@ _Exit criterion:_ `card-sizes.spec.ts`, `back-to-results.spec.ts` and `tracking-
 a search of `frontend/src` for `CARD_WIDTH`, `libraryColumnCount`, `orderedMovieRowLayout`, `posterRowLayout` and
 `calculateColumnCount` finds nothing.
 
-- [ ] **3.1 One function gives a card's width by its arrangement — R17 to R20**
+- [x] **3.1 One function gives a card's width by its arrangement — R17 to R20**
 
     **Goal:** Every size in R20's table, and R18's and R19's edge cases, come from one tested function.
 
-    - [ ] **3.1.a Write tests in `components/movie/__tests__/cardLayout.test.ts`**
-        - R20's table, given as space (the window less `pageContainerProps`' padding): grids of 2 at 144, 164 and 179, 4
-          at 168, 6 at 147, 7 at 160 and 8 at 158; rows below `md` with the grid's count and a quarter of one more (1 at
-          230, 2 at 139 and 152), and from `md` 4 at 168, 5 at 179, 6 at 189 and 7 at 183. With a 15px scrollbar at
-          1280px, 7 at 158 and 6 at 187
-        - 768px of grid space holds four 180px cards. A row in 138px of space has one card alone, with no part of a
-          second; in 120px, one 138px card. The stride is the width plus 16
-        - Expect tests to FAIL initially
+    - [x] **3.1.a Write tests in `components/movie/__tests__/cardLayout.test.ts`**
+        - R20's table, given as space (the window less `pageContainerProps`' padding, within its 1440px): grids at eight
+          windows from 320px to 1920px, rows from `md` at four, narrow rows below `md` at three, and the 15px scrollbar
+          at 1280px for both; each grid and row filling its space 16px apart, and each narrow row's cards, gaps and
+          quarter card filling it
+        - 768px of grid space holds four 180px cards; a row in 138px of space has one card alone, and in 120px one 138px
+          card, narrow or not; no card under 138px across the widths
+        - The old modules' inputs the table doesn't reach, with R19's results: 316px, 300px and 280px of narrow row
+          space hold one card and a quarter (240, 227.2 and 211.2px), and a grid in no space has one 138px card
+        - Red run `611e7018`: all 28 failed against a stub
 
-    - [ ] **3.1.b Implement `cardLayout` in `components/movie/cardLayout.ts` - tests should now PASS**
-        - `posterRowLayout`'s calculation given a target, 194 for a row and 160 for a grid, with fewer cards where one
-          would fall under 138px. Below `md` a row takes the grid's count and a quarter, one fewer, or one card alone
-        - It returns `{ count, cardWidth, stride }`, the shape `usePosterScroll` takes, so the redesign's people rows
-          keep passing their own layout
-        - The old modules' cases that R20's table doesn't cover move here as inputs, with results from R18 and R19, not
-          their old ones: 316px of row space below `md` held two cards and now holds one, 240px wide, and a quarter.
-          Their files go in 3.2 and 3.3
+    - [x] **3.1.b Implement `cardLayout` in `components/movie/cardLayout.ts`**
+        - `cardLayout(space, "row" | "grid", { narrow })` takes the count nearest the target (194 for a row, 160 for a
+          grid) that keeps every card at 138px or more, and the cards fill the space. A narrow row takes the grid's
+          count and a quarter of one more, fewer where that falls under 138px, and the one card alone where even one
+          and a quarter don't fit. Below 138px of space the one card keeps 138px
+        - It returns `{ count, cardWidth, stride }`, the shape `usePosterScroll` takes; the old modules go in 3.2 and 3.3
+        - Green run `b1edf3b1`: 28 passed; lint, format and type-check
 
 - [ ] **3.2 Home's rows and the personal pages take their widths from it — R18, R19, R20, R22, R24**
 

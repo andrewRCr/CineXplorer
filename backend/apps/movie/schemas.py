@@ -127,6 +127,7 @@ class MovieListItemSchema(Schema):
     tmdb_id: int
     title: str
     poster_path: str | None = None
+    backdrop_path: str | None = None
     release_date: date | None = None
     vote_average: float | None = None
     vote_count: int | None = None
@@ -197,7 +198,6 @@ class MovieDetailSchema(MovieListItemSchema):
     MovieListItemSchema has, plus the additional detail-specific fields.
     """
 
-    backdrop_path: str | None = None
     tagline: str | None = None
     overview: str | None = None
     genres: list[GenreSchema] = Field(default_factory=_empty_genre_list)

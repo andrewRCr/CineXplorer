@@ -5640,6 +5640,17 @@
             ],
             "title": "Poster Path"
           },
+          "backdrop_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backdrop Path"
+          },
           "release_date": {
             "anyOf": [
               {
@@ -6131,6 +6142,17 @@
             ],
             "title": "Poster Path"
           },
+          "backdrop_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backdrop Path"
+          },
           "release_date": {
             "anyOf": [
               {
@@ -6203,17 +6225,6 @@
                 "type": "null"
               }
             ]
-          },
-          "backdrop_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Backdrop Path"
           },
           "tagline": {
             "anyOf": [

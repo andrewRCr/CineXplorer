@@ -1537,6 +1537,8 @@ export interface components {
             title: string;
             /** Poster Path */
             poster_path?: string | null;
+            /** Backdrop Path */
+            backdrop_path?: string | null;
             /** Release Date */
             release_date?: string | null;
             /** Vote Average */
@@ -1731,6 +1733,8 @@ export interface components {
             title: string;
             /** Poster Path */
             poster_path?: string | null;
+            /** Backdrop Path */
+            backdrop_path?: string | null;
             /** Release Date */
             release_date?: string | null;
             /** Vote Average */
@@ -1744,8 +1748,6 @@ export interface components {
             /** Overview */
             overview?: string | null;
             user_movie_data?: components["schemas"]["UserMovieDataSchema"] | null;
-            /** Backdrop Path */
-            backdrop_path?: string | null;
             /** Tagline */
             tagline?: string | null;
             /** Genres */

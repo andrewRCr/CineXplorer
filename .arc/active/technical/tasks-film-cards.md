@@ -487,34 +487,30 @@ the documents describing the new card.
 _Exit criterion:_ `home-watchlist.spec.ts` and `list-order.spec.ts` pass in Chromium, and the server's tests show the
 still stored and listed.
 
-- [ ] **5.1 The server stores each film's still, and lists carry it — R30, R37**
+- [x] **5.1 The server stores each film's still, and lists carry it — R30, R37**
 
     **Goal:** A stored film gains its still's path from its next successful read, bounded as the poster's is, and every
     list of films carries it to the browser.
 
-    - [ ] **5.1.a Write tests**
-        - `core/tests/integration/test_models.py`, beside the card migration's test: the new migration adds a nullable
-          `backdrop_path` to existing films, and reverses
-        - `movie/tests/unit/test_movie_card_mapping.py`: `movie_card_fields` fills `backdrop_path`, or leaves it `None`
-          when TMDB has none; its boundary cases gain the field (255 characters accepted, 256 an upstream error)
-        - Each writer stores it: `get_or_fetch_card`'s first save, `get_movie_by_id`'s read of a stored film, and
-          `refresh_movie_cards`, which passes over a film whose path is too long
-        - Both list builders return it: `UserMovieDataService.get_library` and `create_movie_base_from_tmdb`
-        - The existing matrices over `title` and `poster_path` gain `backdrop_path`:
-          `movie/tests/integration/test_stored_movie_detail.py` (256 characters are a 502 for a stored film and a 200
-          for one not stored, nothing written; 255 are stored) and
-          `user_movie_data/tests/integration/test_save_service.py`'s first save of an unstorable card, which writes
-          nothing
-        - Expect tests to FAIL initially
+    - [x] **5.1.a Write tests**
+        - A headless Codex build (gpt-6.2-sol). The migration adds a nullable `backdrop_path` to an existing film and
+          reverses; `movie_card_fields` fills it or leaves it `None`, 255 characters accepted and 256 an upstream error;
+          the first save, a stored film's detail read and `refresh_movie_cards` (passing over a film whose path is too
+          long) store it; `get_library` and `create_movie_base_from_tmdb` return it; the stored-detail matrix (256 a 502
+          for a stored film and a 200 for one not stored, nothing written; 255 stored) and the first save of an
+          unstorable card, which writes nothing
+        - Red: `stack-check` backend run `3f489a6f`, all 15 new cases failed
 
-    - [ ] **5.1.b Implement**
-        - `Movie.backdrop_path`, a `CharField` of 255, null and blank, with its migration; `movie_card_fields` checks it
-          beside `poster_path`. `MovieListItemSchema` gains it, which `MovieDetailSchema` already declares;
-          `get_library` and `create_movie_base_from_tmdb` fill it
-        - Regenerate the schema and types (`npm run generate-types --prefix frontend`)
+    - [x] **5.1.b Implement**
+        - `Movie.backdrop_path` (`CharField` 255, null and blank) and migration `0011_movie_backdrop_path`; the shared
+          card mapping validates it beside `poster_path`, so all three writers store it; `MovieListItemSchema` carries
+          it, and the library and TMDB list builders fill it. The watchlist endpoint's expected response gains `null`
+          for a film without a still. Schema and types regenerated
 
-    - [ ] **5.1.c Run the `core`, `movie` and `user_movie_data` tests, `makemigrations --check`, ruff and pyright -
-      should now PASS**
+    - [x] **5.1.c Checks**
+        - `stack-check` backend run `84db086a`: `core`, `movie` and `user_movie_data`, 1,758 passed;
+          `makemigrations --check` in the worktree's container (the host venv lacks `libpq`), no changes; ruff, ruff
+          format and pyright; the frontend's type-check on the regenerated types
 
 - [ ] **5.2 `HeroArtwork` takes the large card's image sources — R28**
 

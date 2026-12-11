@@ -28,7 +28,13 @@ def tmdb() -> TMDBStub:
     stub = TMDBStub()
     stub.add_movie(
         create_tmdb_movie_detail(
-            550, "Stored card", "2023-01-01", 8.5, runtime=117, overview="Overview"
+            550,
+            "Stored card",
+            "2023-01-01",
+            8.5,
+            runtime=117,
+            overview="Overview",
+            backdrop_path="/still.jpg",
         )
     )
     return stub
@@ -67,6 +73,7 @@ def test_first_save_stores_card_and_default_user_state(
     )
     assert movie.refreshed_at is not None
     assert movie.refreshed_at <= timezone.now()
+    assert movie.backdrop_path == "/still.jpg"
     assert tmdb.requested_endpoints == ["movie/550"]
 
 
@@ -210,7 +217,7 @@ def test_concurrent_first_saves_merge_fields() -> None:
     assert record.user_watched is True
 
 
-@pytest.mark.parametrize("field", ["title", "poster_path"])
+@pytest.mark.parametrize("field", ["title", "poster_path", "backdrop_path"])
 def test_first_save_of_unstorable_card_writes_nothing(
     service: UserMovieDataService, user: User, tmdb: TMDBStub, field: str
 ) -> None:

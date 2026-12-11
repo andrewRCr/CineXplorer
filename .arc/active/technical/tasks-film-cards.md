@@ -472,13 +472,12 @@ _Exit criterion:_ `card-layout.spec.ts`'s control and touch-target checks, `list
           runs, and lint and format again after
         - `stack-check` run `07693225`: `list-order.spec.ts` and `card-layout.spec.ts`, 24 passed
 
-- [ ] **4.4 Check the controls in a browser — R12 to R16, R32, R33**
+- [x] **4.4 Check the controls in a browser — R12 to R16, R32, R33**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.
 
-    - Run `card-layout.spec.ts`, `list-order.spec.ts` and `tracking-journey.spec.ts` through `stack-check`, one run at a
-      time
-    - A failure stops the work under the Quality Gate Failure Protocol; its fix is a revision task, never made here
+    - `stack-check` run `f384adef`: `card-layout.spec.ts`, `list-order.spec.ts` and `tracking-journey.spec.ts`, 27
+      passed
 
 ### **Phase 5:** Home's watchlist leads with the film's still
 

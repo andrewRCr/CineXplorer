@@ -278,7 +278,7 @@ function WatchlistAndHome() {
 it.each([
   { write: "a move", newLead: 2 },
   { write: "a refused move", newLead: 3 },
-  { write: "a numbered join", newLead: 3 },
+  { write: "a join at the end", newLead: 3 },
 ])(
   "shows the new Home lead when its first read overlaps $write",
   async ({ write, newLead }) => {
@@ -293,10 +293,10 @@ it.each([
       firstHome.release();
     });
     const refused = write === "a refused move";
-    const join = write === "a numbered join";
+    const join = write === "a join at the end";
     const filmId = join ? 3 : 2;
-    const first = movie(1, { nextUp: true });
-    const second = movie(2, { nextUp: true });
+    const first = movie(1, { nextUp: !join });
+    const second = movie(2, { nextUp: !join });
     const pool = movie(3);
     const ranked = movie(3, { nextUp: true });
     let films = refused ? [first, ranked, second] : [first, second, pool];
@@ -347,16 +347,35 @@ it.each([
     const list = await screen.findByRole("region", {
       name: join ? "Rest of your watchlist" : "Next Up",
     });
-    const field = await within(list).findByRole("textbox", {
-      name: `Place of Film ${filmId} in Next Up`,
-    });
     const user = userEvent.setup();
-    await user.clear(field);
-    await user.type(field, "1{Enter}");
+    let inBar = false;
+    if (join) {
+      const card = await within(list).findByRole("article", {
+        name: `Film ${filmId}`,
+      });
+      const add = within(card).getByRole("button", {
+        name: `Add Film ${filmId} to Next Up`,
+      });
+      const bar = within(card).getByRole("group", {
+        name: `Your actions for Film ${filmId}`,
+      });
+      inBar = bar.contains(add);
+      await user.hover(card);
+      await user.click(add);
+    } else {
+      const field = await within(list).findByRole("textbox", {
+        name: `Place of Film ${filmId} in Next Up`,
+      });
+      await user.clear(field);
+      await user.type(field, "1{Enter}");
+    }
     await waitFor(() =>
       expect(requests).toEqual([
         join
-          ? expect.objectContaining({ user_next_up: true, next_up_position: 1 })
+          ? {
+              user_next_up: true,
+              time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }
           : { list: "next_up", position: 1 },
       ]),
     );
@@ -377,6 +396,7 @@ it.each([
       await home.findByRole("heading", { level: 3, name: `Film ${newLead}` }),
     ).toBeVisible();
     expect(homeReads).toBe(2);
+    expect(inBar).toBe(false);
   },
 );
 

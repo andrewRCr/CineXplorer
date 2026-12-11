@@ -231,32 +231,27 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             exact: true,
         });
 
-        await test.step("Join Next Up from the pool by number", async () => {
+        await test.step("Add both pool films from their corner buttons", async () => {
             await page.goto("/watchlist");
-            const firstCard = filmCard(pool, first);
             await expect(filmCard(pool, second)).toBeVisible();
             await expect(row).toHaveCount(0);
-            await hoverCard(firstCard, first);
-            await saveFromPage(page, first, () =>
-                enterPlace(placeField(firstCard, first), 1),
-            );
-            await expectOrder(row, [first]);
-            await expect(firstCard).toHaveCount(0);
-        });
-
-        await test.step("Add the other pool card to the end of Next Up", async () => {
-            const secondCard = filmCard(pool, second);
-            await hoverCard(secondCard, second);
-            await saveFromPage(page, second, () =>
-                secondCard
-                    .getByRole("button", {
-                        name: `Add ${second.title} to Next Up`,
-                        exact: true,
-                    })
-                    .click(),
-            );
-            await expectOrder(row, initialOrder);
-            await expect(secondCard).toHaveCount(0);
+            for (const [index, film] of initialOrder.entries()) {
+                const card = filmCard(pool, film);
+                await hoverCard(card, film);
+                const save = await saveFromPage(page, film, () =>
+                    card
+                        .getByRole("button", {
+                            name: `Add ${film.title} to Next Up`,
+                            exact: true,
+                        })
+                        .click(),
+                );
+                expect(save.request().postDataJSON()).not.toHaveProperty(
+                    "next_up_position",
+                );
+                await expectOrder(row, initialOrder.slice(0, index + 1));
+                await expect(card).toHaveCount(0);
+            }
             await scanPage(page, info);
         });
 
@@ -504,6 +499,18 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
             await expect(page).toHaveURL(/\/watchlist$/);
             await page.reload();
             await expectOrder(row, initialOrder);
+        });
+        await test.step("Move both films back to the pool from their corner buttons", async () => {
+            for (const film of initialOrder) {
+                const card = filmCard(row, film);
+                await hoverCard(card, film);
+                await saveFromPage(page, film, () =>
+                    removeFromNextUp(row, film).click(),
+                );
+                await expect(card).toHaveCount(0);
+                await expect(filmCard(pool, film)).toBeVisible();
+            }
+            await expect(row).toHaveCount(0);
         });
     } finally {
         listOrderAccount("remove", account);
@@ -960,11 +967,7 @@ test.describe("desktop list focus and scrolling", () => {
         await expect(actions).toHaveCSS("opacity", "1");
         await page.mouse.move(0, 0);
         await field.press("Tab");
-        await expect(
-            actions.getByRole("button", {
-                name: `Move ${film.title} out of Next Up`,
-            }),
-        ).toBeFocused();
+        await expect(removeFromNextUp(nextUpRegion(page), film)).toBeFocused();
         await expect(actions).toHaveCSS("opacity", "1");
     });
 });
@@ -976,8 +979,9 @@ function nextUpActions(row: Locator, film: Film) {
 }
 
 function removeFromNextUp(row: Locator, film: Film) {
-    return nextUpActions(row, film).getByRole("button", {
+    return filmCard(row, film).getByRole("button", {
         name: `Move ${film.title} out of Next Up`,
+        exact: true,
     });
 }
 

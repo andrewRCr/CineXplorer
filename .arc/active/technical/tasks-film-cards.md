@@ -375,31 +375,35 @@ and touch.
 _Exit criterion:_ `card-layout.spec.ts`'s control and touch-target checks, `list-order.spec.ts` and
 `tracking-journey.spec.ts` pass in Chromium.
 
-- [ ] **4.1 The hover bar is one row, with the list action in the poster's corner — R11, R12, R33**
+- [x] **4.1 The hover bar is one row, with the list action in the poster's corner — R11, R12, R33**
 
     **Goal:** A pointer visitor sets marks from one bar at the poster's foot and adds or removes a film from a corner
     button, and a film added from the Watchlist's grid joins the end of Next Up.
 
-    - [ ] **4.1.a Change the tests**
-        - `MovieCardControls.test.tsx`: the bar holds Watched, Like, Watchlist and Review or log, each mark's icon
-          outlined when off and filled when on, Log's pen (`LuPenLine`), and the lock for a locked Watched. The list
-          action is a 28px square button in the poster's top right corner, 6px in, named as today, showing with the bar
-          on hover or focus
-        - The grid's number field goes: `WatchlistCardActions.test.tsx`'s numbered joins become joins at the end,
-          `WatchlistSection.test.tsx`'s "a numbered join" case becomes a join at the end from the corner's plus, its
-          films set so the join changes Home's lead (Next Up empty before it), keeping its held first read and its check
-          of the second; `FilmPageRendering.test.tsx` counts no pool fields. No save sends `next_up_position`
-        - `card-layout.spec.ts`'s second test: the Pool film has no field; the Next Up film keeps its field until 4.3.
-          `list-order.spec.ts` (R33): both films join from the corner's plus and leave from its X
-        - Expect tests to FAIL initially
+    - [x] **4.1.a Change the tests**
+        - A headless Codex build (gpt-6.2-sol). `MovieCardControls.test.tsx`: the bar's four controls in one row, each
+          mark outlined off and filled on, Log's pen, the lock; the 28px corner button, 6px in, on the bar's surface,
+          named as today, showing with the bar. `WatchlistCardActions.test.tsx`: joins at the end by click, Enter and
+          Space, a failed join's retry, and focus handed on as the reads settle; the save body has no
+          `next_up_position`. `WatchlistSection.test.tsx`: a join at the end from the corner's plus changes Home's lead
+          from an empty Next Up, its first read held. `FilmPageRendering.test.tsx`: no pool fields
+        - `card-layout.spec.ts`: only the Next Up film has a field, and the corner button's size, inset, surface and
+          separation on hover and focus. `list-order.spec.ts`: both films join from the corner's plus, in order, and
+          leave from its X
+        - Red run `d4d2545d`: 18 failed. The lock, already drawn, was shown failing with the unlocked icon in its place
+          (run `30525d97`)
 
-    - [ ] **4.1.b Implement in `MovieCardActions`**
-        - The list action leaves the bar for the corner, a plus or an X on the bar's surface; the bar keeps its one
-          solid row. The grid's `MoviePlaceInput`, `hasPendingNumberedJoin` (`useUserMovieState`), the add button's
-          press and focus tracking, and the client's use of `next_up_position` go; the server keeps the field
+    - [x] **4.1.b Implement in `MovieCardActions`**
+        - The bar is one solid row of Watched, Like, Watchlist and Review or log, the marks from `markIcons`; the list
+          action is a corner button on the bar's surface, both shown together on hover or focus. The grid's
+          `MoviePlaceInput`, the add button's press and focus tracking, `hasPendingNumberedJoin` and the client's
+          `next_up_position` went; the server keeps the field
 
-    - [ ] **4.1.c Run the related tests, and `card-layout.spec.ts`, `list-order.spec.ts` and `tracking-journey.spec.ts`
-      through `stack-check` - should now PASS**
+    - [x] **4.1.c Checks**
+        - Related tests: 1,285 passed; the full suite (4,291); lint, format and type-check, in the build's runs and
+          lint and format again after
+        - `stack-check` run `0dc45a2b`: `card-layout.spec.ts`, `list-order.spec.ts` and `tracking-journey.spec.ts`, 25
+          passed
 
 - [ ] **4.2 A quiet touch button opens a menu that shows each mark once — R10, R11, R13 to R15, R32, R33**
 

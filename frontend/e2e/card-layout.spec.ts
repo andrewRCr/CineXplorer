@@ -307,7 +307,7 @@ async function visibleBox(control: Locator) {
     return box;
 }
 
-test("keeps hovered and focused Next Up card targets separate at 138px", async ({
+test("keeps hovered and focused Watchlist card targets separate at 138px", async ({
     page,
 }, info) => {
     test.skip(
@@ -360,7 +360,15 @@ test("keeps hovered and focused Next Up card targets separate at 138px", async (
         const place = card.getByRole("textbox", {
             name: `Place of ${title} in Next Up`,
         });
-        const listAction = card.getByRole("button", { name: action });
+        const hasPlace = title === "Next Up film";
+        await expect(place).toHaveCount(hasPlace ? 1 : 0);
+        const listAction = card.getByRole("button", {
+            name: action,
+            exact: true,
+        });
+        const bar = card.getByRole("group", {
+            name: `Your actions for ${title}`,
+        });
         const marks = ["Watched", "Like", "Watchlist", "Review or log"].map(
             (name) => card.getByRole("button", { name, exact: true }),
         );
@@ -376,16 +384,35 @@ test("keeps hovered and focused Next Up card targets separate at 138px", async (
                     });
                     await poster.focus();
                     await page.keyboard.press("Tab");
-                    await expect(place).toBeFocused();
-                    // the card's controls show once focus reaches them, not for its number's alone
-                    await page.keyboard.press("Tab");
+                    if (hasPlace) {
+                        await expect(place).toBeFocused();
+                        await expect(bar).toHaveCSS("opacity", "0");
+                        await expect(listAction).toHaveCSS("opacity", "0");
+                        await page.keyboard.press("Tab");
+                    }
                     await expect(listAction).toBeFocused();
                 }
                 const frame = await visibleBox(card);
                 expect(frame.width).toBe(138);
-                const boxes = await Promise.all(
-                    [place, listAction, ...marks].map(visibleBox),
+                const corner = await visibleBox(listAction);
+                expect(corner.width).toBe(28);
+                expect(corner.height).toBe(28);
+                expect(corner.y - frame.y).toBeCloseTo(6);
+                expect(
+                    frame.x + frame.width - corner.x - corner.width,
+                ).toBeCloseTo(6);
+                const surface = await bar.evaluate(
+                    (element) => getComputedStyle(element).backgroundColor,
                 );
+                await expect(listAction).toHaveCSS("background-color", surface);
+                const boxes = [
+                    corner,
+                    ...(await Promise.all(
+                        [...(hasPlace ? [place] : []), ...marks].map(
+                            visibleBox,
+                        ),
+                    )),
+                ];
                 for (const [index, box] of boxes.entries()) {
                     expect(box.width).toBeGreaterThanOrEqual(24);
                     expect(box.height).toBeGreaterThanOrEqual(24);

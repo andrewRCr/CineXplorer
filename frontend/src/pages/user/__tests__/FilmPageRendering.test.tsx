@@ -130,7 +130,7 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   expect(within(row).getAllByRole("article")).toHaveLength(100);
   expect(within(row).getAllByRole("textbox")).toHaveLength(7);
   expect(within(pool).getAllByRole("article")).toHaveLength(20);
-  expect(within(pool).getAllByRole("textbox")).toHaveLength(20);
+  expect(within(pool).queryAllByRole("textbox")).toHaveLength(0);
   expect(
     within(pool).getAllByRole("button", { name: /^Add Film .* to Next Up$/ }),
   ).toHaveLength(20);
@@ -152,7 +152,9 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   await user.unhover(add);
   await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   expect(add).not.toHaveAttribute("aria-describedby");
-  await user.click(within(pool).getByRole("textbox", place(101)));
+  const card = within(pool).getByRole("article", { name: "Film 101" });
+  within(card).getByRole("link", { name: "Film 101" }).focus();
+  await user.keyboard("{Escape}");
   await user.tab();
   expect(add).toHaveFocus();
   expect(screen.getByRole("tooltip")).toHaveTextContent("Add to Next Up");

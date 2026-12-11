@@ -1,4 +1,14 @@
 import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  RiBookmarkFill,
+  RiBookmarkLine,
+  RiEyeFill,
+  RiEyeLine,
+  RiHeart3Fill,
+  RiHeart3Line,
+} from "react-icons/ri";
+import { LuLockKeyhole, LuPenLine, LuPlus, LuX } from "react-icons/lu";
 import { beforeEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -59,11 +69,15 @@ beforeEach(() => {
   );
 });
 
-it("places named pointer controls after and outside the poster link", async () => {
+it("puts four named controls in one solid row outside the poster link", async () => {
   render(
     <Harness>
       <MovieCard
-        movie={createMockMovieListItem({ tmdb_id: 550, user_movie_data: null })}
+        movie={createMockMovieListItem({
+          tmdb_id: 550,
+          user_movie_data: createMockUserMovieData({ user_on_watchlist: true }),
+        })}
+        listControl={{ kind: "join-next-up" }}
       />
     </Harness>,
   );
@@ -77,8 +91,15 @@ it("places named pointer controls after and outside the poster link", async () =
     "Watchlist",
     "Review or log",
   ]);
-  for (const button of controls.slice(0, 3))
-    expect(button).toHaveAttribute("aria-pressed", "false");
+  const log = within(group).getByRole("button", { name: "Review or log" });
+  expect(log).toContainHTML(renderToStaticMarkup(<LuPenLine />));
+  const style = getComputedStyle(group);
+  expect(style).toMatchObject({
+    display: "flex",
+    flexDirection: "row",
+    position: "absolute",
+  });
+  expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   const card = screen.getByRole("article", { name: "Test Movie" });
   const poster = within(card).getByRole("link", {
     name: "Test Movie",
@@ -90,48 +111,55 @@ it("places named pointer controls after and outside the poster link", async () =
 });
 
 it.each([
-  ["Watched", "user_watched"],
-  ["Like", "user_liked"],
-  ["Watchlist", "user_on_watchlist"],
-] as const)("%s saves the opposite shown value", async (name, field) => {
-  const requests: unknown[] = [];
-  server.use(
-    http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
-      const changes = await request.json();
-      requests.push(changes);
-      return HttpResponse.json(
-        mockMovieSave(
-          createMockUserMovieData({
+  ["Watched", "user_watched", RiEyeLine, RiEyeFill],
+  ["Like", "user_liked", RiHeart3Line, RiHeart3Fill],
+  ["Watchlist", "user_on_watchlist", RiBookmarkLine, RiBookmarkFill],
+] as const)(
+  "%s uses outlined and filled icons when toggled",
+  async (name, field, Outline, Filled) => {
+    const requests: unknown[] = [];
+    server.use(
+      http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+        const changes = await request.json();
+        requests.push(changes);
+        return HttpResponse.json(
+          mockMovieSave(
+            createMockUserMovieData({
+              tmdb_id: 550,
+              [field]: true,
+              user_watched: field !== "user_on_watchlist",
+            }),
+          ),
+        );
+      }),
+    );
+    render(
+      <Harness>
+        <MovieCard
+          movie={createMockMovieListItem({
             tmdb_id: 550,
-            [field]: true,
-            user_watched: field !== "user_on_watchlist",
-          }),
-        ),
-      );
-    }),
-  );
-  render(
-    <Harness>
-      <MovieCard
-        movie={createMockMovieListItem({ tmdb_id: 550, user_movie_data: null })}
-      />
-    </Harness>,
-  );
-  await userEvent.setup().click(await screen.findByRole("button", { name }));
-  await waitFor(() =>
-    expect(requests).toEqual([
-      {
-        [field]: true,
-        press: true,
-        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      },
-    ]),
-  );
-  expect(screen.getByRole("button", { name })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-});
+            user_movie_data: null,
+          })}
+        />
+      </Harness>,
+    );
+    const button = await screen.findByRole("button", { name, pressed: false });
+    expect.soft(button).toContainHTML(renderToStaticMarkup(<Outline />));
+    await userEvent.setup().click(button);
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          [field]: true,
+          press: true,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      ]),
+    );
+    expect(screen.getByRole("button", { name, pressed: true })).toContainHTML(
+      renderToStaticMarkup(<Filled />),
+    );
+  },
+);
 
 it("opens a fixed film with the date on from a card", async () => {
   render(
@@ -181,11 +209,78 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     });
     expect(watched).toHaveAttribute("aria-disabled", "true");
     expect(watched).toBeEnabled();
+    expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
     expect(watched).toHaveAccessibleDescription(
       "Watched stays on while this film has your rating or any entries.",
     );
     await userEvent.setup().click(watched);
     expect(writes).toBe(0);
+  },
+);
+
+it.each([
+  {
+    control: { kind: "join-next-up" },
+    marks: { user_on_watchlist: true },
+    name: "Add Test Movie to Next Up",
+    Icon: LuPlus,
+  },
+  {
+    control: { kind: "leave", list: "next_up" },
+    marks: { user_on_watchlist: true, user_next_up: true },
+    name: "Move Test Movie out of Next Up",
+    Icon: LuX,
+  },
+  {
+    control: { kind: "leave", list: "favorites" },
+    marks: { user_favorite: true },
+    name: "Remove Test Movie from Favorites",
+    Icon: LuX,
+  },
+] as const)(
+  "shows $name in the corner with the bar",
+  async ({ control, marks, name, Icon }) => {
+    render(
+      <Harness>
+        <MovieCard
+          movie={createMockMovieListItem({
+            user_movie_data: createMockUserMovieData(marks),
+          })}
+          listControl={control}
+        />
+      </Harness>,
+    );
+    const card = screen.getByRole("article", { name: "Test Movie" });
+    const bar = await within(card).findByRole("group", {
+      name: "Your actions for Test Movie",
+    });
+    const button = within(card).getByRole("button", { name });
+    expect(button).toContainHTML(renderToStaticMarkup(<Icon />));
+    expect(bar).not.toContainElement(button);
+    const style = getComputedStyle(button);
+    expect(style).toMatchObject({
+      position: "absolute",
+      top: "6px",
+      right: "6px",
+      width: "28px",
+      height: "28px",
+      opacity: "0",
+    });
+    expect(style.backgroundColor).toBe(getComputedStyle(bar).backgroundColor);
+    expect(getComputedStyle(bar).opacity).toBe("0");
+
+    const user = userEvent.setup();
+    // jsdom does not match :hover, so exercise chakra's equivalent group state
+    card.setAttribute("data-hover", "");
+    expect(getComputedStyle(button).opacity).toBe("1");
+    expect(getComputedStyle(bar).opacity).toBe("1");
+    card.removeAttribute("data-hover");
+    expect(getComputedStyle(button).opacity).toBe("0");
+    await user.tab();
+    await user.tab();
+    expect(button).toHaveFocus();
+    expect(getComputedStyle(button).opacity).toBe("1");
+    expect(getComputedStyle(bar).opacity).toBe("1");
   },
 );
 

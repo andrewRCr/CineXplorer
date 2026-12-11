@@ -10,7 +10,7 @@ export type UserMovieDataSaveResponse =
     components["schemas"]["UserMovieDataSaveResponseSchema"];
 // the generator treats fields with defaults as required; PATCH accepts their omission
 export type UserMovieDataPatchSchema = Partial<
-    components["schemas"]["UserMovieDataPatchSchema"]
+    Omit<components["schemas"]["UserMovieDataPatchSchema"], "next_up_position">
 >;
 
 const userMovieDataService = create("/user-movie-data");

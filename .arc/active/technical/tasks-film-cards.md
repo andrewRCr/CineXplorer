@@ -121,23 +121,21 @@ signed-in touch visitor finds the title in the card's menu only from 4.2; until 
 _Exit criterion:_ in Chromium, `card-layout.spec.ts`'s check of the line at 138px, `card-title.spec.ts`,
 `library.spec.ts`'s date check and `tracking-journey.spec.ts` pass.
 
-- [ ] **2.1 A card has one mark, by precedence, less what its list leaves out — R4, R5, R36**
+- [x] **2.1 A card has one mark, by precedence, less what its list leaves out — R4, R5, R36**
 
     **Goal:** The mark a card shows is a pure function of the film's state and its list, pinned by tests before any
     card draws it.
 
-    - [ ] **2.1.a Write tests in `components/movie/__tests__/cardMark.test.ts`**
-        - R4's order over every state the database allows (a rated or liked film is watched): rated, liked, watched, on
-          the watchlist, none
-        - R5's table: Next Up, the Watchlist's grid and Home's watchlist row leave out the bookmark; the Library's grid
-          the eye; Favorites the heart and the eye. A left-out mark gives way to the next that is true, or to none
-        - An unrated film seen and wanted again shows the bookmark in the Library, unliked, and in Favorites, liked as
-          every favorite is (`user_movie_favorite_liked`); no state, no mark
-        - Expect tests to FAIL initially
+    - [x] **2.1.a Tests in `components/movie/__tests__/cardMark.test.ts`**
+        - R4's order over every state the database allows; R5's table, each list's left-out mark giving way to the next
+          that is true or to none; the bookmark on an unrated film wanted again in the Library and in Favorites (liked,
+          as every favorite is); no state and no visitor, no mark
+        - 14 of 15 failed over a stub returning no mark; the no-mark case, which the stub met, fails against a
+          `cardMark` that always returns the eye
 
-    - [ ] **2.1.b Implement `cardMark` in `components/movie/cardMark.ts` - tests should now PASS**
-        - `cardMark(state, leftOut)` returns the mark, with the rating for stars, or `null`. `leftOut` names marks
-          (`"liked"`, `"watched"`, `"watchlist"`); 2.2's lists pass it
+    - [x] **2.1.b `cardMark(state, leftOut)` in `components/movie/cardMark.ts`**
+        - Returns `{ kind: "rated", rating }`, `liked`, `watched`, `watchlist` or `null`; `LIST_LEAVES_OUT` names each
+          list's left-out marks (`nextUp`, `watchlist`, `homeWatchlist`, `library`, `favorites`), which 2.2's lists pass
 
 - [ ] **2.2 A card is its poster and a line with the year, its mark and the score — R1 to R5, R11, R32, R33**
 

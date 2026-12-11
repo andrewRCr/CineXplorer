@@ -354,10 +354,20 @@ it.each([
     const controlName = (id: number) =>
       hover ? removeName(id) : { name: `Actions for Film ${id}` };
     await user.click(within(row).getByRole("button", controlName(removed)));
-    if (!hover)
+    if (!hover) {
+      const menu = await screen.findByRole("menu");
+      const reason =
+        "Watched stays on while this film has your rating or any entries.";
+      expect.soft(within(menu).queryByText(reason)).not.toBeInTheDocument();
       await user.click(
-        await screen.findByRole("menuitem", { name: "Remove from Favorites" }),
+        within(menu).getByRole("menuitemcheckbox", { name: /^Watched/ }),
       );
+      expect(within(menu).getByText(reason)).toBeVisible();
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Remove from Favorites" }),
+      );
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+    }
 
     await expectRemovalToast(!hover);
     await expectFilms(row, [remaining]);

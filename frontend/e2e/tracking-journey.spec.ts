@@ -66,12 +66,11 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             const touchTrigger = page.getByRole("button", {
                 name: `Actions for ${tracking.title}`,
             });
+            const touchMenu = page.getByRole("menu");
             const cardAction = async (name: string) => {
                 if (mode === "touch") {
-                    await input.activate(touchTrigger);
-                    const menu = page.getByRole("menu");
                     await input.activate(
-                        menu.getByRole(
+                        touchMenu.getByRole(
                             name === "Review or log"
                                 ? "menuitem"
                                 : "menuitemcheckbox",
@@ -146,11 +145,26 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     buttonBox.y,
                 );
             }
-            await cardAction("Watchlist");
-            if (mode !== "touch")
+            if (mode === "touch") {
+                await input.activate(touchTrigger);
+                await expect(
+                    touchMenu.getByText(tracking.title, { exact: true }),
+                ).toBeVisible();
+                for (const mark of ["Watched", "Like", "Watchlist"]) {
+                    await cardAction(mark);
+                    await expect(
+                        touchMenu.getByRole("menuitemcheckbox", {
+                            name: mark,
+                            exact: true,
+                        }),
+                    ).toBeChecked();
+                }
+            } else {
+                await cardAction("Watchlist");
                 await expect(
                     actionGroup.getByRole("button", { name: "Watchlist" }),
                 ).toHaveAttribute("aria-pressed", "true");
+            }
             const fillLog = async (
                 rating: number,
                 review: string,
@@ -224,6 +238,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 await expect(dialog).toBeHidden();
             };
             await cardAction("Review or log");
+            if (mode === "touch") await expect(touchMenu).toBeHidden();
             await fillLog(7, "First browser viewing", false);
             const logged = page.getByRole("status", {
                 name: "Logged",

@@ -221,7 +221,7 @@ it.each([
     const pressed = within(card).getByRole("button", control(removed));
     await tabTo(user, pressed);
     if (menu) {
-      await openMenuOnFirstAction(user, "Move out of Next Up");
+      await openMenuOnListAction(user, "Move out of Next Up");
     }
     await user.keyboard("{Enter}");
     await waitFor(() => {
@@ -247,7 +247,7 @@ async function tabTo(
   expect(target).toHaveFocus();
 }
 
-async function openMenuOnFirstAction(
+async function openMenuOnListAction(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
 ) {
@@ -255,6 +255,7 @@ async function openMenuOnFirstAction(
   const option = await screen.findByRole("menuitem", { name });
   const menu = screen.getByRole("menu");
   await waitFor(() => expect(menu).toHaveFocus());
+  await user.keyboard("{End}");
   await waitFor(() =>
     expect(menu).toHaveAttribute("aria-activedescendant", option.id),
   );
@@ -302,7 +303,7 @@ it.each([
     }
     await tabTo(user, pressed);
     if (action === "menu") {
-      await openMenuOnFirstAction(user, "Add to Next Up");
+      await openMenuOnListAction(user, "Add to Next Up");
     }
     await user.keyboard("{Enter}");
     await waitFor(() => {
@@ -323,22 +324,36 @@ it.each([
   { action: "the add button", name: addName },
   { action: "the menu", name: "Actions for Film 3" },
   { action: "leaving the watchlist", name: "Watchlist" },
+  { action: "the Watchlist menu mark", name: "Actions for Film 3" },
 ] as const)(
   "focuses the Next Up add button after the last pool film leaves via $action",
   async ({ action, name }) => {
     const held = holdRead(false);
-    const { user, writes } = startWatchlist(action !== "the menu", {
+    const fromMenu =
+      action === "the menu" || action === "the Watchlist menu mark";
+    const { user, writes } = startWatchlist(!fromMenu, {
       held: [held],
     });
     const card = await poolCard(3);
     const pressed = within(card).getByRole("button", { name });
     await tabTo(user, pressed);
     if (action === "the menu") {
-      await openMenuOnFirstAction(user, "Add to Next Up");
+      await openMenuOnListAction(user, "Add to Next Up");
     }
-    await user.keyboard("{Enter}");
+    if (action === "the Watchlist menu mark") {
+      await user.keyboard("{ArrowDown}");
+      const menu = await screen.findByRole("menu");
+      await waitFor(() => expect(menu).toHaveFocus());
+      await user.click(
+        within(menu).getByRole("menuitemcheckbox", { name: "Watchlist" }),
+      );
+    } else await user.keyboard("{Enter}");
     await waitFor(() => expect(held.started).toBe(true));
-    await waitFor(() => expect(pressed).toHaveFocus());
+    if (action === "the Watchlist menu mark") {
+      expect(screen.getByRole("menu")).toHaveFocus();
+    } else {
+      await waitFor(() => expect(pressed).toHaveFocus());
+    }
     held.response.release();
 
     expect(
@@ -349,11 +364,13 @@ it.each([
     expect(
       within(row).getByRole("button", { name: "Add a film to Next Up" }),
     ).toHaveFocus();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(writes).toEqual([
       {
         id: 3,
         body:
-          action === "leaving the watchlist"
+          action === "leaving the watchlist" ||
+          action === "the Watchlist menu mark"
             ? { user_on_watchlist: false, press: true, time_zone }
             : { user_next_up: true, time_zone },
       },

@@ -439,11 +439,11 @@ for (const page of pages) {
         name: page.menuRemove,
       });
       if (control === "button") {
+        const menu = screen.getByRole("menu");
+        await waitFor(() => expect(menu).toHaveFocus());
+        await user.keyboard("{End}");
         await waitFor(() =>
-          expect(screen.getByRole("menu")).toHaveAttribute(
-            "aria-activedescendant",
-            remove.id,
-          ),
+          expect(menu).toHaveAttribute("aria-activedescendant", remove.id),
         );
         await user.keyboard("{Enter}");
       } else await user.click(remove);

@@ -118,6 +118,7 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "shadow-md": shadows.md,
         "shadow-lg": shadows.lg,
         backdrop: "rgba(0, 0, 0, 0.7)",
+        "on-backdrop": "#ffffff",
         "layer-hover-01": layer01States.hover,
         "layer-hover-02": layer02States.hover,
         "layer-selected-01": layer01States.selected,

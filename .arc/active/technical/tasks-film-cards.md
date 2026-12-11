@@ -405,39 +405,39 @@ _Exit criterion:_ `card-layout.spec.ts`'s control and touch-target checks, `list
         - `stack-check` run `0dc45a2b`: `card-layout.spec.ts`, `list-order.spec.ts` and `tracking-journey.spec.ts`, 25
           passed
 
-- [ ] **4.2 A quiet touch button opens a menu that shows each mark once — R10, R11, R13 to R15, R32, R33**
+- [x] **4.2 A quiet touch button opens a menu that shows each mark once — R10, R11, R13 to R15, R32, R33**
 
     **Goal:** A signed-in touch visitor opens a menu from a 28px round button, reads the film's title and year in it,
     sets several marks without it closing, and every target answers in 48px by 48px.
 
-    - [ ] **4.2.a Change the tests**
-        - `contrast-checks.test.ts`: the registered pair, `on-backdrop` on `backdrop` laid over a fixed white, not a
-          palette token or `on-backdrop` itself, at 3:1 or more in every palette and mode. `contrast.ts`'s tests: an
-          `rgba` color resolves, laid over what lies beneath it, and a literal color serves as the bottom layer
-        - `MovieCardControls.test.tsx`: the button is 28px and round, 6px in, three dots in `on-backdrop` on `backdrop`,
-          and answers in 48px. The menu: the title and year; Watched, Like, Watchlist and Log in one row, each an icon
-          over its name, Log's its pen; then the list action. The marks are `menuitemcheckbox` items, walked by arrow
-          keys in reading order; a mark fills and the menu stays open; Log and the list action close it; Log is named
-          "Review or log"; the lock's reason shows only once Watched is pressed
-        - Focus (R15): a mark that takes its film out of the list closes the menu with its card, and focus moves as
-          today. The personal pages' focus tests pass with the menu open between marks: search the tests for `Actions
-          for` (`WatchlistCardActions.test.tsx`, `LibraryFavorites.test.tsx`, `LibraryGrid.test.tsx` among them)
-        - `card-layout.spec.ts` (R32): by touch, the button and every item of the open menu (the marks, Log and the list
-          action) answer in at least 48px by 48px: a tap near each edge of that square reaches the control, not what
-          lies beneath. `tracking-journey.spec.ts` (R33): the marks and Log by touch, the menu staying open between
-          marks
-        - Expect tests to FAIL initially
+    - [x] **4.2.a Change the tests**
+        - A headless Codex build (gpt-6.2-sol). `contrast.test.ts`: an `rgba` color blends over the layer beneath it,
+          and a literal color serves as the bottom layer. `contrast-checks.test.ts`: `on-backdrop` on `backdrop` over a
+          fixed white, registered and at 3:1 or more in all ten palettes and modes
+        - `MovieCardControls.test.tsx`: the round 28px button in a 48px corner target, its dots and surface; the menu's
+          title and year, the row of icons over names, then the list action; arrow keys in reading order; each mark
+          filling with the menu open; Log ("Review or log") closing it; the lock's reason only once Watched is pressed.
+          The personal pages' focus tests (`WatchlistCardActions`, `LibraryFavorites`, `LibraryGrid`, `FilmPagePicker`)
+          with the menu open between marks and the list action last
+        - `card-layout.spec.ts`: by touch, the button and each menu item answer in at least 48px, taps near all four
+          edges reaching them. `tracking-journey.spec.ts`: Watched, Like and Watchlist in one opening of the menu, then
+          Log closing it
+        - Red run `bfc66a12`: 16 failed. Three focus cases changed for the list action's new place were shown failing
+          against the old menu (run `56576f3d`)
 
-    - [ ] **4.2.b Implement**
-        - `on-backdrop`, white in every palette, in the semantic color types and each palette adapter, with its pair in
-          `contrast-checks.ts`. `resolveColorStack` reads hex colors only, and every palette's `backdrop` is `rgba(0, 0,
-          0, 0.7)`: it learns to read an `rgba` color and to take a literal color as a layer, so the pair lays
-          `backdrop` over a fixed white and resolves in the test and in `verify-contrast` alike
-        - The button in `MovieCardActions`: 28px, round, three dots, its touch area 48px square from the corner
-        - The menu as R14 sets it; marks don't close it
+    - [x] **4.2.b Implement**
+        - `on-backdrop`, white, in the color types and the five palette adapters, with its pair in
+          `contrast-checks.ts`; `resolveColorStack` reads `rgba` colors, compositing them over the layers beneath, and
+          takes a literal color as a layer
+        - The trigger is a transparent 48px square at the poster's corner holding a 28px round `backdrop` dot in
+          `on-backdrop`, 6px in. The menu holds the title and year, Watched, Like, Watchlist and Log in one row (the
+          marks `menuitemcheckbox` items from `markIcons`, kept open on select), the lock's reason in a status line once
+          Watched is pressed, then the list action
 
-    - [ ] **4.2.c Run the related tests and `verify-contrast`, and `card-layout.spec.ts` and `tracking-journey.spec.ts`
-      through `stack-check` - should now PASS**
+    - [x] **4.2.c Checks**
+        - Related tests: 3,645 passed; the full suite (4,298); `verify-contrast` (1,518 pairs); lint, format and
+          type-check, in the build's runs, and lint, format and `verify-contrast` again after
+        - `stack-check` run `41d6230d`: `card-layout.spec.ts` and `tracking-journey.spec.ts`, 7 passed
 
 - [ ] **4.3 Next Up's number is a badge that becomes its field — R15, R16, R32, R33**
 

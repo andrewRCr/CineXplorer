@@ -8,6 +8,7 @@ const colors = {
     green: "#00ff00",
     reset: "#000000",
     border: "#888",
+    backdrop: "rgba(0, 0, 0, 0.7)",
 };
 
 describe("translucent color stacks", () => {
@@ -19,6 +20,21 @@ describe("translucent color stacks", () => {
         expect(resolveColorStack(["layer", "red/50"], colors)).toEqual([
             127.5, 0, 127.5,
         ]);
+    });
+
+    it("blends an rgba token over the layer beneath it", () => {
+        const result = resolveColorStack(["layer", "backdrop"], colors);
+        expect(result?.slice(0, 2)).toEqual([0, 0]);
+        expect(result?.[2]).toBeCloseTo(76.5);
+    });
+
+    it("uses a literal color as the backing layer", () => {
+        expect(
+            resolveColorStack(["#ffffff", "red/50"], {
+                ...colors,
+                background: "#000000",
+            }),
+        ).toEqual([255, 127.5, 127.5]);
     });
 
     it("composites nested overlays in painting order", () => {

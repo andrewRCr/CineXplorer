@@ -250,6 +250,7 @@ export function createCarbonAdapter(mode: "light" | "dark"): UnifiedTheme {
 
         // overlay tokens
         backdrop: "rgba(0, 0, 0, 0.7)",
+        "on-backdrop": "#ffffff",
 
         // interaction states (derived)
         "layer-hover-01": layer01States.hover,

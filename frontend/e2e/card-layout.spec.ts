@@ -307,13 +307,45 @@ async function visibleBox(control: Locator) {
     return box;
 }
 
-test("keeps hovered and focused Watchlist card targets separate at 138px", async ({
-    page,
-}, info) => {
-    test.skip(
-        target.name !== "local",
-        "Controlled card geometry uses local catalogue fixtures",
-    );
+async function tapTargetEdges(page: Page, control: Locator) {
+    await control.scrollIntoViewIfNeeded();
+    const box = await visibleBox(control);
+    expect(box.width).toBeGreaterThanOrEqual(48);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    for (const [dx, dy] of [
+        [-22, 0],
+        [22, 0],
+        [0, -22],
+        [0, 22],
+    ] as const) {
+        await control.evaluate((element) => {
+            element.removeAttribute("data-touch-hit");
+            // record the actual click target without changing the card for the next tap
+            window.addEventListener(
+                "click",
+                (event) => {
+                    element.setAttribute(
+                        "data-touch-hit",
+                        String(
+                            event.isTrusted &&
+                                event.composedPath().includes(element),
+                        ),
+                    );
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                },
+                { capture: true, once: true },
+            );
+        });
+        await page.touchscreen.tap(
+            box.x + box.width / 2 + dx,
+            box.y + box.height / 2 + dy,
+        );
+        await expect(control).toHaveAttribute("data-touch-hit", "true");
+    }
+}
+
+async function serveWatchlistCards(page: Page) {
     const catalogue = moviePage(1, 2, null);
     if (!catalogue.results) throw new Error("Watchlist fixtures are missing");
     const films = catalogue.results.map((film, index) => ({
@@ -345,6 +377,52 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
             },
         });
     });
+}
+
+test.describe("touch targets", () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 900 } });
+
+    test("answers edge taps on the card menu button and each menu item", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        await serveWatchlistCards(page);
+        await signInForWatchlist(page, info);
+        const trigger = page.getByRole("button", {
+            name: "Actions for Pool film",
+            exact: true,
+        });
+        await tapTargetEdges(page, trigger);
+        await trigger.tap();
+        const menu = page.getByRole("menu");
+        for (const [role, name] of [
+            ["menuitemcheckbox", "Watched"],
+            ["menuitemcheckbox", "Like"],
+            ["menuitemcheckbox", "Watchlist"],
+            ["menuitem", "Review or log"],
+            ["menuitem", "Add to Next Up"],
+        ] as const) {
+            await test.step(name, () =>
+                tapTargetEdges(
+                    page,
+                    menu.getByRole(role, { name, exact: true }),
+                ),
+            );
+        }
+    });
+});
+
+test("keeps hovered and focused Watchlist card targets separate at 138px", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name !== "local",
+        "Controlled card geometry uses local catalogue fixtures",
+    );
+    await serveWatchlistCards(page);
     await signInForWatchlist(page, info);
 
     for (const [title, action] of [

@@ -8,7 +8,13 @@ import {
   RiHeart3Fill,
   RiHeart3Line,
 } from "react-icons/ri";
-import { LuLockKeyhole, LuPenLine, LuPlus, LuX } from "react-icons/lu";
+import {
+  LuEllipsis,
+  LuLockKeyhole,
+  LuPenLine,
+  LuPlus,
+  LuX,
+} from "react-icons/lu";
 import { beforeEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -28,6 +34,7 @@ import MovieCard from "../MovieCard";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { GridSkeletonLoader } from "@/components/movie/collection/shared/GridSkeletonLoader";
 import { gate } from "@tests/helpers/web-locks";
+import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 
 function AuthStatus() {
   return <output aria-label="Session">{useAuthContext()?.status}</output>;
@@ -323,13 +330,178 @@ it.each([
   },
 );
 
+it("shows a round touch button inside a 48px corner target", async () => {
+  hoverDevice(false);
+  render(
+    <Harness>
+      <MovieCard movie={createMockMovieListItem()} />
+    </Harness>,
+    { system: styleSystem },
+  );
+  const trigger = await screen.findByRole("button", {
+    name: "Actions for Test Movie",
+  });
+  expect.soft(getComputedStyle(trigger)).toMatchObject({
+    width: "48px",
+    height: "48px",
+    position: "absolute",
+    top: "0px",
+    right: "0px",
+  });
+  expect(trigger).toContainHTML(renderToStaticMarkup(<LuEllipsis />));
+  // the icon's backing has its own box within the button's hit area
+  // eslint-disable-next-line testing-library/no-node-access
+  const backing = trigger.querySelector("svg")?.parentElement;
+  if (!backing) throw new Error("Missing touch button backing");
+  expect.soft(getComputedStyle(backing)).toMatchObject({
+    width: "28px",
+    height: "28px",
+    borderRadius: "9999px",
+    position: "absolute",
+    top: "6px",
+    right: "6px",
+  });
+  expectResolvedColor(
+    backing,
+    "background-color",
+    "var(--chakra-colors-backdrop)",
+  );
+  expectResolvedColor(backing, "color", "var(--chakra-colors-on-backdrop)");
+});
+
+it("shows the film and a row of stacked icon labels before the list action", async () => {
+  hoverDevice(false);
+  render(
+    <Harness>
+      <MovieCard
+        movie={createMockMovieListItem({
+          tmdb_id: 550,
+          release_date: "1999-10-15",
+          user_movie_data: createMockUserMovieData({
+            tmdb_id: 550,
+            user_on_watchlist: true,
+          }),
+        })}
+        listControl={{ kind: "join-next-up" }}
+      />
+    </Harness>,
+    { system: styleSystem },
+  );
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for Test Movie" }),
+  );
+  expect(
+    screen.queryByRole("group", { name: "Your actions for Test Movie" }),
+  ).not.toBeInTheDocument();
+  const menu = await screen.findByRole("menu");
+  const title = within(menu).getByText("Test Movie");
+  const year = within(menu).getByText("1999");
+  const row = within(menu).getByRole("group");
+  expect(
+    title.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    year.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(getComputedStyle(row)).toMatchObject({
+    display: "flex",
+    flexDirection: "row",
+  });
+  for (const [name, label, Icon] of [
+    ["Watched", "Watched", RiEyeLine],
+    ["Like", "Like", RiHeart3Line],
+    ["Watchlist", "Watchlist", RiBookmarkFill],
+    ["Review or log", "Log", LuPenLine],
+  ] as const) {
+    const item = within(row).getByRole(
+      name === "Review or log" ? "menuitem" : "menuitemcheckbox",
+      { name },
+    );
+    expect(item).toContainHTML(renderToStaticMarkup(<Icon />));
+    const text = within(item).getByText(label);
+    // eslint-disable-next-line testing-library/no-node-access
+    const icon = item.querySelector("svg");
+    expect(icon?.compareDocumentPosition(text)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(getComputedStyle(item)).toMatchObject({
+      flexDirection: "column",
+      minWidth: "48px",
+      minHeight: "48px",
+    });
+  }
+  const listAction = within(menu).getByRole("menuitem", {
+    name: "Add to Next Up",
+  });
+  expect(row.compareDocumentPosition(listAction)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  expect(listAction).toContainHTML(renderToStaticMarkup(<LuPlus />));
+  expect(getComputedStyle(listAction)).toMatchObject({
+    minWidth: "48px",
+    minHeight: "48px",
+  });
+  await user.click(
+    within(row).getByRole("menuitem", { name: "Review or log" }),
+  );
+  expect(
+    await screen.findByRole("dialog", { name: "Review or log" }),
+  ).toBeVisible();
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+});
+
+it("walks the touch menu by arrow key in reading order", async () => {
+  hoverDevice(false);
+  render(
+    <Harness>
+      <MovieCard
+        movie={createMockMovieListItem({
+          user_movie_data: createMockUserMovieData({ user_on_watchlist: true }),
+        })}
+        listControl={{ kind: "join-next-up" }}
+      />
+    </Harness>,
+  );
+  const trigger = await screen.findByRole("button", {
+    name: "Actions for Test Movie",
+  });
+  const user = userEvent.setup();
+  trigger.focus();
+  await user.keyboard("{ArrowDown}");
+  const menu = await screen.findByRole("menu");
+  await waitFor(() => expect(menu).toHaveFocus());
+  const names = [
+    "Watched",
+    "Like",
+    "Watchlist",
+    "Review or log",
+    "Add to Next Up",
+  ];
+  for (const [index, name] of names.entries()) {
+    const item = within(menu).getByRole(
+      index < 3 ? "menuitemcheckbox" : "menuitem",
+      { name },
+    );
+    if (index) await user.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(menu).toHaveAttribute("aria-activedescendant", item.id),
+    );
+  }
+  await user.keyboard("{ArrowUp}");
+  expect(menu).toHaveAttribute(
+    "aria-activedescendant",
+    within(menu).getByRole("menuitem", { name: "Review or log" }).id,
+  );
+});
+
 it.each([
-  ["Watched", "user_watched"],
-  ["Like", "user_liked"],
-  ["Watchlist", "user_on_watchlist"],
+  ["Watched", "user_watched", RiEyeLine, RiEyeFill],
+  ["Like", "user_liked", RiHeart3Line, RiHeart3Fill],
+  ["Watchlist", "user_on_watchlist", RiBookmarkLine, RiBookmarkFill],
 ] as const)(
-  "shows only the touch menu, whose %s saves and closes it",
-  async (name, field) => {
+  "fills %s and keeps the touch menu open after saving",
+  async (name, field, Outline, Filled) => {
     hoverDevice(false);
     const requests: unknown[] = [];
     server.use(
@@ -360,16 +532,13 @@ it.each([
     await user.click(
       await screen.findByRole("button", { name: "Actions for Test Movie" }),
     );
-    expect(
-      screen.queryByRole("group", { name: "Your actions for Test Movie" }),
-    ).not.toBeInTheDocument();
     const menu = await screen.findByRole("menu");
-    expect(
-      within(menu)
-        .getAllByRole("menuitemcheckbox")
-        .map((item) => item.textContent),
-    ).toEqual(["Watched", "Like", "Watchlist"]);
-    await user.click(within(menu).getByRole("menuitemcheckbox", { name }));
+    const item = within(menu).getByRole("menuitemcheckbox", {
+      name,
+      checked: false,
+    });
+    expect.soft(item).toContainHTML(renderToStaticMarkup(<Outline />));
+    await user.click(item);
     await waitFor(() =>
       expect(requests).toEqual([
         {
@@ -379,17 +548,14 @@ it.each([
         },
       ]),
     );
-    await waitFor(() =>
-      expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Actions for Test Movie" }),
-    );
-    expect(await screen.findByRole("menuitemcheckbox", { name })).toBeChecked();
+    expect(menu).toBeVisible();
+    expect(
+      within(menu).getByRole("menuitemcheckbox", { name, checked: true }),
+    ).toContainHTML(renderToStaticMarkup(<Filled />));
   },
 );
 
-it("reaches locked Watched by arrow key and keeps its menu open when chosen", async () => {
+it("reveals the Watched lock reason only after pressing it", async () => {
   hoverDevice(false);
   let writes = 0;
   server.use(
@@ -418,19 +584,26 @@ it("reaches locked Watched by arrow key and keeps its menu open when chosen", as
   trigger.focus();
   await user.keyboard("{ArrowDown}");
   const menu = await screen.findByRole("menu");
+  const reason =
+    "Watched stays on while this film has your rating or any entries.";
   const watched = within(menu).getByRole("menuitemcheckbox", {
     name: /^Watched/,
   });
   expect(watched).toHaveAttribute("aria-disabled", "true");
+  expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
   await waitFor(() => expect(watched).toHaveAttribute("data-highlighted"));
-  expect(
-    within(watched).getByText(
-      "Watched stays on while this film has your rating or any entries.",
-    ),
-  ).toBeVisible();
+  expect.soft(within(menu).queryByText(reason)).not.toBeInTheDocument();
   await user.keyboard("{Enter}");
   expect(menu).toBeVisible();
+  expect(within(menu).getByText(reason)).toBeVisible();
+  expect(watched).toHaveAccessibleDescription(reason);
   expect(writes).toBe(0);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await user.click(trigger);
+  expect(
+    within(await screen.findByRole("menu")).queryByText(reason),
+  ).not.toBeInTheDocument();
 });
 
 it("returns focus to the surviving touch trigger after logging", async () => {

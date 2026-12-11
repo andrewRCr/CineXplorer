@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import {
   Box,
   HStack,
@@ -9,16 +9,12 @@ import {
   useMediaQuery,
 } from "@chakra-ui/react";
 import {
-  LuCheck,
   LuEllipsis,
-  LuEye,
-  LuHeart,
   LuLockKeyhole,
   LuPenLine,
   LuPlus,
   LuX,
 } from "react-icons/lu";
-import { RiPlayListAddLine, RiPlayListFill } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import type { MoviePress } from "@/hooks/movie/useUserMovieState";
@@ -38,6 +34,18 @@ import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
 function noteNameShown({ open }: { open: boolean }) {
   if (open) noteCardTooltipShown();
 }
+
+const touchTarget = { minW: "48px", minH: "48px" };
+const touchRowItem = {
+  ...touchTarget,
+  flex: "1 0 auto",
+  flexDirection: "column",
+  justifyContent: "center",
+  gap: "1",
+  width: "auto",
+  px: "2",
+  textStyle: "xs",
+} as const;
 
 export type MovieCardListControl =
   { kind: "join-next-up" } | { kind: "leave"; list: OrderedMovieList };
@@ -96,6 +104,7 @@ export function MovieCardActions({
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
   const descriptionId = useId();
+  const [showWatchedLock, setShowWatchedLock] = useState(false);
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
   const { open } = useEntryDialog();
@@ -112,32 +121,26 @@ export function MovieCardActions({
     {
       name: "Watched",
       field: "user_watched",
-      icon: <LuEye />,
       icons: markIcons.watched,
     },
     {
       name: "Like",
       field: "user_liked",
-      icon: <LuHeart />,
       icons: markIcons.liked,
     },
     {
       name: "Watchlist",
       field: "user_on_watchlist",
       icons: markIcons.watchlist,
-      icon: state.user_on_watchlist ? (
-        <RiPlayListFill />
-      ) : (
-        <RiPlayListAddLine />
-      ),
     },
   ] as const;
+  const year = movie.release_date?.slice(0, 4) || null;
   const review = () =>
     open({
       film: {
         tmdbId: movie.tmdb_id,
         title: movie.title,
-        year: movie.release_date?.slice(0, 4) || null,
+        year,
         posterPath: movie.poster_path ?? null,
       },
       dateOn: true,
@@ -146,72 +149,117 @@ export function MovieCardActions({
     });
   if (!hover)
     return (
-      <Box position="absolute" top="6px" right="6px">
-        <Menu.Root unmountOnExit>
-          <Menu.Trigger asChild>
-            <IconButton
-              ref={trigger}
-              aria-label={`Actions for ${movie.title}`}
-              variant="ghost"
-              boxSize="32px"
-              minW="32px"
-              bg="popover"
-              color="foreground"
-              _hover={{ bg: "popover" }}
+      <Menu.Root
+        unmountOnExit
+        onOpenChange={({ open }) => {
+          if (!open) setShowWatchedLock(false);
+        }}
+      >
+        <Menu.Trigger asChild>
+          <IconButton
+            ref={trigger}
+            aria-label={`Actions for ${movie.title}`}
+            variant="ghost"
+            position="absolute"
+            top="0"
+            right="0"
+            boxSize="48px"
+            minW="48px"
+            bg="transparent"
+            _hover={{ bg: "transparent" }}
+            _active={{ bg: "transparent" }}
+          >
+            <Box
+              as="span"
+              aria-hidden="true"
+              position="absolute"
+              top="6px"
+              right="6px"
+              boxSize="28px"
+              borderRadius="full"
+              display="grid"
+              placeItems="center"
+              bg="backdrop"
+              color="on-backdrop"
             >
               <LuEllipsis />
-            </IconButton>
-          </Menu.Trigger>
-          <Portal>
-            <Menu.Positioner>
-              <Menu.Content>
-                {listAction && (
-                  <Menu.Item
-                    value="list-membership"
-                    minH="8"
-                    minW="8"
-                    onSelect={listAction.onActivate}
-                  >
-                    <listAction.icon />
-                    {listAction.name}
-                  </Menu.Item>
+            </Box>
+          </IconButton>
+        </Menu.Trigger>
+        <Portal>
+          <Menu.Positioner>
+            <Menu.Content maxW="xs">
+              <Box px="2" py="1" overflowWrap="anywhere">
+                <Text fontWeight="semibold">{movie.title}</Text>
+                {year && (
+                  <Text color="on-muted" textStyle="xs">
+                    {year}
+                  </Text>
                 )}
-                {actions.map(({ name, field, icon }) => {
+              </Box>
+              <HStack role="group" gap="0">
+                {actions.map(({ name, field, icons }) => {
                   const isLocked = field === "user_watched" && locked;
+                  const Icon = isLocked
+                    ? LuLockKeyhole
+                    : icons[state[field] ? "on" : "off"];
                   return (
                     <Menu.CheckboxItem
+                      {...touchRowItem}
                       key={field}
                       value={field}
+                      valueText={name}
                       checked={state[field]}
                       aria-disabled={isLocked || undefined}
-                      closeOnSelect={!isLocked}
+                      aria-describedby={
+                        isLocked && showWatchedLock ? descriptionId : undefined
+                      }
+                      closeOnSelect={false}
+                      css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
-                      onCheckedChange={() => {
-                        if (!isLocked) press(field, !state[field]);
+                      onCheckedChange={(checked) => {
+                        if (isLocked) setShowWatchedLock(true);
+                        else press(field, checked);
                       }}
                     >
-                      {isLocked ? <LuLockKeyhole /> : icon}
-                      <Box>
-                        <Text>{name}</Text>
-                        {isLocked && (
-                          <Text fontSize="xs">{WATCHED_LOCK_EXPLANATION}</Text>
-                        )}
-                      </Box>
-                      <Menu.ItemIndicator ms="auto">
-                        <LuCheck />
-                      </Menu.ItemIndicator>
+                      <Icon />
+                      <Text>{name}</Text>
                     </Menu.CheckboxItem>
                   );
                 })}
-                <Menu.Item value="review" onSelect={review}>
+                <Menu.Item
+                  {...touchRowItem}
+                  value="review"
+                  valueText="Log"
+                  aria-label="Review or log"
+                  onSelect={review}
+                >
                   <LuPenLine />
-                  Review or log
+                  <Text>Log</Text>
                 </Menu.Item>
-              </Menu.Content>
-            </Menu.Positioner>
-          </Portal>
-        </Menu.Root>
-      </Box>
+              </HStack>
+              <Box role="status" id={descriptionId}>
+                {locked && showWatchedLock && (
+                  <Text px="2" py="1" color="on-muted" textStyle="xs">
+                    {WATCHED_LOCK_EXPLANATION}
+                  </Text>
+                )}
+              </Box>
+              {listAction && (
+                <Menu.Item
+                  {...touchTarget}
+                  value="list-membership"
+                  valueText={listAction.name}
+                  onSelect={listAction.onActivate}
+                >
+                  <listAction.icon />
+                  {listAction.name}
+                </Menu.Item>
+              )}
+            </Menu.Content>
+          </Menu.Positioner>
+        </Portal>
+      </Menu.Root>
     );
   const focusSelector = !actionsRequireVisibleFocus
     ? "&:focus-within"

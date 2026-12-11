@@ -270,6 +270,9 @@ export interface UnifiedTheme {
      */
     backdrop: string;
 
+    /** foreground for controls on the backdrop */
+    "on-backdrop": string;
+
     // ===================================================================
     // INTERACTION STATES (per-layer interactive feedback)
     // ===================================================================

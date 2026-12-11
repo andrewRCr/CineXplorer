@@ -70,6 +70,12 @@ const semanticPairs: TokenPair[] = [
 
     { fg: "on-muted", bg: "muted" },
     { fg: "on-popover", bg: "popover" },
+    {
+        fg: "on-backdrop",
+        bg: "backdrop",
+        backdrop: ["#ffffff"],
+        threshold: "ui",
+    },
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },

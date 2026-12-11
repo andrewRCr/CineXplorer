@@ -351,18 +351,25 @@ it("refetches loaded pages in order after a save without reading ahead during th
   await scrollLibrary(0);
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Actions for Film 1" }));
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "Watchlist" }));
-  await act(async () => {
-    await entered.wait;
-  });
-  await scrollLibrary(2 * estimatedPageHeight - 600);
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  });
-  expect(reads).toEqual([1, 2, 1]);
-  await act(async () => {
-    held.release();
-  });
+  const menu = await screen.findByRole("menu");
+  await user.click(
+    within(menu).getByRole("menuitemcheckbox", { name: "Watchlist" }),
+  );
+  try {
+    await act(async () => {
+      await entered.wait;
+    });
+    expect(menu).toBeVisible();
+    await scrollLibrary(2 * estimatedPageHeight - 600);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(reads).toEqual([1, 2, 1]);
+  } finally {
+    await act(async () => {
+      held.release();
+    });
+  }
   expect(await screen.findByRole("link", { name: "Film 201" })).toBeVisible();
   expect(reads.slice(0, 4)).toEqual([1, 2, 1, 2]);
   await scrollLibrary(0);

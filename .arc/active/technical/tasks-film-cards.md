@@ -40,44 +40,30 @@ less of it, one sizing rule for every list, and Home's watchlist led by the film
 _Mode:_ `slice` — closes, with Phase 2, on a card that is its poster and one line, its title a hover or a focus away. A
 signed-in touch visitor finds the title in the card's menu only from 4.2; until then, on the film's page.
 
-- [ ] **1.1 Tests pin the title's timing and closes — R8, R9, R34, R36**
+- [x] **1.1 Tests pin the title's timing and closes — R8, R9, R34, R36**
 
     **Goal:** Every timing and close R8 and R9 set fails a test before the code exists, and the tests can be reviewed
     before the code is written.
 
-    - [ ] **1.1.a Write component tests in `components/movie/__tests__/MovieCardTitle.test.tsx`**
-        - With fake timers: the first title opens after 1.5 s at rest on a poster, not before; the next poster's opens
-          at once, and so does one after a card control's name has shown. With that title closed and the pointer 500 ms
-          off the cards, past the library's own 150 ms, the next still opens at once; after 1 s off the cards the wait
-          is back. A hovered card that is removed (a virtual row scrolled away, or the page left) counts as the pointer
-          leaving it: 1 s later the next poster waits
-        - Keyboard focus opens it at once, and so does the focus that makes a `posterOnly` card whole, its poster's link
-          staying the same element, with focus on it; a touch never opens it. A `posterOnly` card's poster under the
-          pointer while another tooltip shows neither opens its title nor closes the other; once the card is whole, with
-          the pointer still on it, the pointer's next movement starts its title's wait
-        - It opens above the poster with its arrow, in 12px text, and stays open with the pointer on it. Focus leaving
-          the poster for something with no tooltip keeps it while the pointer is on the title; Escape closes it, and a
-          title already closing finishes; a press on the poster closes it
-        - A newer title or control name closes the open title, including one under the pointer
-        - A title opened by focus stays open through a scroll of the page and of a row; one opened by the pointer
-          closes, and one waiting to open is cancelled: it doesn't open when its wait ends. If another tooltip opens
-          before that end, a movement on the poster while it shows opens the title at once; if it opens after the card
-          has refused, the title stays shut while the pointer stays on the poster, and leaving and coming back follows
-          the usual timing: the shared wait, none while warm, and at once while another tooltip shows. That includes a
-          pointer reopening the title after a keyboard visit to the same poster while another tooltip still shows
-        - `Tooltip`'s other users keep their size and timing
-        - Expect tests to FAIL initially
+    - [x] **1.1.a Component tests in `components/movie/__tests__/MovieCardTitle.test.tsx`**
+        - 30 cases drive `MovieCard` under fake timers (`setTimeout` and `Date`, with `jest` stubbed so Testing Library
+          sees the fake clock): the first wait, at once on the next poster and after a control's name, warm half a
+          second off the cards and cold after a second, a removed card counting as the pointer leaving; keyboard focus,
+          a `posterOnly` card made whole by focus, touch, and a `posterOnly` poster under the pointer while a control's
+          name shows; the open title's side, arrow and 12px text, staying open under the pointer, each close R8 lists
+          and the newest tooltip winning; the scroll cases of the page and of a row; the other tooltips' size and timing
+        - jsdom never ends a tooltip's fade-out, so the tests count a tooltip as shown by its `data-state`
+        - 26 failed before the code existed, on the missing title. Four passed incidentally: the other tooltips' size
+          and timing (shown failing with the shared tooltip style's text at `xs`, then restored), and the touch and two
+          scroll-cancel cases, whose failing evidence 1.2 takes against its own code
 
-    - [ ] **1.1.b Write `e2e/card-title.spec.ts`, local target only, stubbing its lists as `card-layout.spec.ts` does**
-        - R34's title checks on Explore and on Next Up: the wait on hover; at once on the next poster, after a control's
-          name and on keyboard focus; open while the pointer moves onto it, and while focus moves to something with no
-          tooltip, until Escape; focus moving to another poster opens its title, the first gone by the end of its fade
-        - By keyboard alone, a Tab that scrolls Explore to a poster, and the first Tab onto a Next Up card out of view,
-          leave that title open once scrolling stops. A pointer that takes more than 150 ms from the poster to its title
-          keeps it open, with the title above its poster and with it flipped below a poster at the window's top
-        - The title fades in and out over 200 ms, by opacity alone with no scale (its animations' names and duration),
-          under either motion setting, and a long title in a narrow window shows whole, every line inside the window
-        - Expect it to FAIL initially: run it once through `stack-check`
+    - [x] **1.1.b `e2e/card-title.spec.ts`, local target only, its lists stubbed as `card-layout.spec.ts` does**
+        - 11 tests on Explore and Next Up: the hover wait and the at-once cases, the title kept on blur until Escape and
+          given way to the next poster's, the Tab scrolls of Explore's page and of Next Up's row, slow crossings with
+          the title above and flipped below, the 200 ms fades under both motion settings, and a long title at 320px;
+          each scans what it reaches
+        - Written by a headless Codex build (gpt-6.2-sol) from this task's case list, and checked against it
+        - `stack-check` run `a8cd9d09`: all 11 failed on the missing title tooltip
 
 - [ ] **1.2 The poster opens the film's full title above it — R8, R9**
 

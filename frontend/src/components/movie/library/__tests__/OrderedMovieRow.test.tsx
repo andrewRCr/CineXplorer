@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -6,6 +6,15 @@ import {
   within,
 } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
+import {
+  expectResolvedColor,
+  resolveTokenStyle,
+  styleSystem,
+} from "@tests/helpers/theme-styles";
+import {
+  describeMovieListControl,
+  matchingMovieListControl,
+} from "@/components/movie/library/movieListFocus";
 import { mockViewport } from "@tests/helpers/viewport";
 import {
   supplyListGeometry,
@@ -180,7 +189,7 @@ it("disables native dragging on the poster image and link", () => {
 
 it("draws even a partly visible card whole before intersections arrive and swaps controls on scroll", () => {
   const geometry = supplyListGeometry({ x: 120 });
-  const startedWhole = watchForControlMount("Place of Film 3 in Next Up");
+  const startedWhole = watchForControlMount("Place of Film 3 in Next Up: 3");
   render(
     <OrderedMovieRow
       list="next_up"
@@ -192,11 +201,13 @@ it("draws even a partly visible card whole before intersections arrive and swaps
   const list = screen.getByRole("list");
   const second = within(list).getByRole("article", { name: "Film 2" });
   const third = within(list).getByRole("article", { name: "Film 3" });
-  const secondPlace = { name: "Place of Film 2 in Next Up" };
-  const thirdPlace = { name: "Place of Film 3 in Next Up" };
-  expect(within(second).getByRole("textbox", secondPlace)).toHaveValue("2");
+  const secondPlace = { name: "Place of Film 2 in Next Up: 2" };
+  const thirdPlace = { name: "Place of Film 3 in Next Up: 3" };
+  expect(within(second).getByRole("button", secondPlace)).toHaveTextContent(
+    "2",
+  );
   expect(
-    within(third).queryByRole("textbox", thirdPlace),
+    within(third).queryByRole("button", thirdPlace),
   ).not.toBeInTheDocument();
   expect(startedWhole()).toBe(false);
   const poster = within(third).getByRole("link", { name: "Film 3" });
@@ -209,10 +220,10 @@ it("draws even a partly visible card whole before intersections arrive and swaps
 
   geometry.scrollTo(list, 200);
 
-  expect(within(third).getByRole("textbox", thirdPlace)).toHaveValue("3");
+  expect(within(third).getByRole("button", thirdPlace)).toHaveTextContent("3");
   expect(within(third).getByRole("link", { name: "Film 3" })).toBe(poster);
   expect(
-    within(second).queryByRole("textbox", secondPlace),
+    within(second).queryByRole("button", secondPlace),
   ).not.toBeInTheDocument();
   expect(within(second).getAllByRole("link")).toEqual([
     within(second).getByRole("link", { name: "Film 2" }),
@@ -233,36 +244,153 @@ it("tabs from the last visible card to the next poster and keeps its controls wh
   const first = screen.getByRole("article", { name: "Film 1" });
   const second = screen.getByRole("article", { name: "Film 2" });
   const third = screen.getByRole("article", { name: "Film 3" });
-  const thirdPlace = { name: "Place of Film 3 in Next Up" };
+  const thirdPlace = { name: "Place of Film 3 in Next Up: 3" };
   const thirdPoster = within(third).getByRole("link", {
     name: "Film 3",
   });
 
-  for (const [card, title] of [
-    [first, "Film 1"],
-    [second, "Film 2"],
+  for (const [card, title, position] of [
+    [first, "Film 1", 1],
+    [second, "Film 2", 2],
   ] as const) {
     await user.tab();
     expect(within(card).getByRole("link", { name: title })).toHaveFocus();
     await user.tab();
     expect(
-      within(card).getByRole("textbox", {
-        name: `Place of ${title} in Next Up`,
+      within(card).getByRole("button", {
+        name: `Place of ${title} in Next Up: ${position}`,
       }),
     ).toHaveFocus();
   }
   expect(
-    within(third).queryByRole("textbox", thirdPlace),
+    within(third).queryByRole("button", thirdPlace),
   ).not.toBeInTheDocument();
 
   await user.tab();
 
   expect(thirdPoster).toHaveFocus();
-  const field = within(third).getByRole("textbox", thirdPlace);
+  const badge = within(third).getByRole("button", thirdPlace);
   await user.tab();
-  expect(field).toHaveFocus();
+  expect(badge).toHaveFocus();
   await user.tab();
   expect(
-    within(third).queryByRole("textbox", thirdPlace),
+    within(third).queryByRole("button", thirdPlace),
   ).not.toBeInTheDocument();
+});
+
+function renderPlaces() {
+  supplyListGeometry({ x: 200 });
+  return render(
+    <OrderedMovieRow
+      list="next_up"
+      title="Next Up"
+      films={films([1, 2])}
+      source="watchlist"
+    />,
+    { system: styleSystem },
+  );
+}
+
+const firstBadge = { name: "Place of Film 1 in Next Up: 1" };
+const firstField = { name: "Place of Film 1 in Next Up" };
+
+it("draws a compact ranked badge in the poster corner", () => {
+  renderPlaces();
+  const badge = screen.getByRole("button", firstBadge);
+  const number = within(badge).getByText("1");
+  const style = getComputedStyle(number);
+  expect(style.height).toBe(resolveTokenStyle(number, "height", "1.5rem"));
+  expect(style.minWidth).toBe(resolveTokenStyle(number, "min-width", "1.5rem"));
+  expect(style.fontSize).toBe("13px");
+  expect(style.fontWeight).toBe("600");
+  expect(style.fontVariantNumeric).toBe("tabular-nums");
+  expectResolvedColor(
+    number,
+    "background-color",
+    "var(--chakra-colors-primary)",
+  );
+  expectResolvedColor(number, "color", "var(--chakra-colors-on-primary)");
+  expect(screen.queryByRole("textbox", firstField)).not.toBeInTheDocument();
+});
+
+it.each(["pointer", "touch", "Enter", "Space"])(
+  "focuses and selects the place within the %s press",
+  async (press) => {
+    renderPlaces();
+    const badge = screen.getByRole("button", firstBadge);
+    let atClickEnd:
+      { focused: boolean; selection: (number | null)[] } | undefined;
+    function readFocus(event: MouseEvent) {
+      if (event.target !== badge) return;
+      const field = screen.queryByRole("textbox", firstField);
+      atClickEnd = {
+        focused: field?.matches(":focus") ?? false,
+        selection:
+          field instanceof HTMLInputElement
+            ? [field.selectionStart, field.selectionEnd]
+            : [],
+      };
+    }
+    document.addEventListener("click", readFocus);
+    onTestFinished(() => document.removeEventListener("click", readFocus));
+    const user = userEvent.setup();
+    if (press === "pointer") await user.click(badge);
+    else if (press === "touch")
+      await user.pointer([{ keys: "[TouchA>]", target: badge }, "[/TouchA]"]);
+    else {
+      await user.tab();
+      await user.tab();
+      expect(badge).toHaveFocus();
+      await user.keyboard(press === "Enter" ? "{Enter}" : " ");
+    }
+    const field = screen.getByRole("textbox", firstField);
+    expect(atClickEnd).toEqual({ focused: true, selection: [0, 1] });
+    expect(field).toHaveValue("1");
+    expect(field).toHaveFocus();
+    expect(badge).not.toBeInTheDocument();
+  },
+);
+
+it("sets a 48px touch target on both the badge and the open field", async () => {
+  renderPlaces();
+  function touchMinimums(element: HTMLElement) {
+    const rules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule) => rule instanceof CSSMediaRule)
+      .filter((rule) => rule.conditionText === "(hover: none)")
+      .flatMap((rule) => Array.from(rule.cssRules))
+      .filter((rule) => rule instanceof CSSStyleRule)
+      .filter((rule) => element.matches(rule.selectorText))
+      .reverse();
+    return ["min-width", "min-height"].map((property) => {
+      const value = rules
+        .find((rule) => rule.style.getPropertyValue(property))
+        ?.style.getPropertyValue(property);
+      return value && resolveTokenStyle(element, property, value);
+    });
+  }
+
+  const badge = screen.getByRole("button", firstBadge);
+  expect(touchMinimums(badge)).toEqual(["48px", "48px"]);
+  await userEvent.setup().click(badge);
+  expect(touchMinimums(screen.getByRole("textbox", firstField))).toEqual([
+    "48px",
+    "48px",
+  ]);
+});
+
+it("matches the badge by kind when its index among the controls differs", () => {
+  renderPlaces();
+  const [first, second] = screen.getAllByRole("listitem");
+  if (!first || !second) throw new Error("Missing row cards");
+  const badge = within(first).getByRole("button", firstBadge);
+  const nextBadge = within(second).getByRole("button", {
+    name: "Place of Film 2 in Next Up: 2",
+  });
+  // an extra preceding control makes the old index point to the poster
+  const extra = document.createElement("button");
+  second.prepend(extra);
+  expect(
+    matchingMovieListControl(second, describeMovieListControl(first, badge)),
+  ).toBe(nextBadge);
 });

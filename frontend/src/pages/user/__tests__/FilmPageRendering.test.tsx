@@ -59,6 +59,10 @@ const place = (id: number, list = "Next Up") => ({
   name: `Place of Film ${id} in ${list}`,
 });
 
+const badge = (id: number, position: number) => ({
+  name: `${place(id).name}: ${position}`,
+});
+
 function makeFilm(id: number, inList: boolean) {
   const movie = storedFilm(id);
   movie.user_movie_data = createMockUserMovieData({
@@ -128,7 +132,9 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   const row = await screen.findByRole("region", { name: "Next Up" });
   const pool = screen.getByRole("grid", { name: "Films" });
   expect(within(row).getAllByRole("article")).toHaveLength(100);
-  expect(within(row).getAllByRole("textbox")).toHaveLength(7);
+  expect(
+    within(row).getAllByRole("button", { name: /^Place of / }),
+  ).toHaveLength(7);
   expect(within(pool).getAllByRole("article")).toHaveLength(20);
   expect(within(pool).queryAllByRole("textbox")).toHaveLength(0);
   expect(
@@ -228,6 +234,8 @@ it.each([
     if (view === "Arrange") {
       await user.click(within(row).getByRole("button", { name: "Arrange" }));
       ordered = await screen.findByRole("dialog", { name: `Arrange ${list}` });
+    } else {
+      await user.click(within(row).getByRole("button", badge(1, 1)));
     }
     const input = within(ordered).getByRole("textbox", place(1, list));
     await user.clear(input);
@@ -235,12 +243,17 @@ it.each([
 
     counts.gridDraws = 0;
     await user.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(within(ordered).getByRole("textbox", place(2, list))).toHaveValue(
-        "1",
-      ),
-    );
-    expect(input).toHaveValue("2");
+    if (view === "row") {
+      expect(await within(row).findByRole("button", badge(2, 1))).toBeVisible();
+      expect(within(row).getByRole("button", badge(1, 2))).toHaveFocus();
+    } else {
+      await waitFor(() =>
+        expect(
+          within(ordered).getByRole("textbox", place(2, list)),
+        ).toHaveValue("1"),
+      );
+      expect(input).toHaveValue("2");
+    }
     expect(counts.gridDraws).toBe(0);
     write.release();
   },

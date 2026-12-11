@@ -439,44 +439,38 @@ _Exit criterion:_ `card-layout.spec.ts`'s control and touch-target checks, `list
           type-check, in the build's runs, and lint, format and `verify-contrast` again after
         - `stack-check` run `41d6230d`: `card-layout.spec.ts` and `tracking-journey.spec.ts`, 7 passed
 
-- [ ] **4.3 Next Up's number is a badge that becomes its field — R15, R16, R32, R33**
+- [x] **4.3 Next Up's number is a badge that becomes its field — R15, R16, R32, R33**
 
     **Goal:** Next Up's cards show their place in a small badge, and pressing it, by pointer, touch or keyboard, opens
     today's field within the same event with its number selected.
 
-    - [ ] **4.3.a Change the tests**
-        - The badge: a button named "Place of {title} in Next Up: {place}", 24px tall and at least 24px wide, in
-          `primary` and `on-primary`. A press puts `MoviePlaceInput` in its place, focused within the press's event with
-          its number selected. Enter or leaving moves the film; a number past the end puts it last; anything else, or
-          Escape, changes nothing. The badge returns, with focus unless the visitor moved on, after each way out: Enter
-          with the same number or with one that isn't a number, Escape before or after typing, and leaving for another
-          control. By touch, the badge and the open field each answer in 48px
-        - Tests that read a row card's field read its badge, and open it to type: search the tests for `Place of`
-          (`OrderedMovieRow.test.tsx`, `OrderedMovieRendering.test.tsx`, `WatchlistPlace.test.tsx`,
-          `WatchlistArrange.test.tsx`, `FilmPageRendering.test.tsx`, `FilmPagePicker.test.tsx` and
-          `WatchlistCardScope.test.tsx` among them). Arrange's fields stay
-        - Focus restores to a badge by its kind: `describeMovieListControl` knows it
-        - `list-order.spec.ts` (R33): Next Up's order reads from its badges and Arrange's from its fields; a typed
-          number moves a film and Enter returns focus to its badge; a visitor who moved on keeps the focus and the view
-          they moved to. Its field text-size check opens the field first. `card-layout.spec.ts` (R32): the badge, the
-          list action and the bar each stay at least 24px, inside the poster and apart, on hover and on focus; by touch,
-          the badge and the open field each answer in at least 48px by 48px, a tap near each edge of that square
-          reaching them and not the poster's link; one tap on the badge focuses the field within the tap's event, its
-          number selected, as `list-order.spec.ts` checks the add field
-        - Expect tests to FAIL initially
+    - [x] **4.3.a Change the tests**
+        - A headless Codex build (gpt-6.2-sol). `OrderedMovieRow.test.tsx`: the badge's name, size and colors; the field
+          focused with its number selected within a pointer press, a touch, Enter and Space; 48px touch targets for the
+          badge and the open field; focus restored to a badge by its kind. `WatchlistPlace.test.tsx`: each way out
+          (Enter moving, past the end, the same number, an empty field, zero, a negative, a fraction, a word, Escape
+          before and after typing, leaving for another control), where focus goes, and a refused move. The other tests
+          that read a row card's field read its badge and open it to type; Arrange's fields stay
+        - `list-order.spec.ts`: Next Up's order from its badges and Arrange's from its fields; Enter returns focus to
+          the moved film's badge; a visitor who moved on keeps the focus and view. `card-layout.spec.ts`: the badge, the
+          list action and the bar inside the poster and apart on hover and focus; the 48px touch edges; one tap
+          focusing the field with its number selected
+        - Red run `4ad30483`: 42 failed; two Arrange blur cases moved to the badge were shown failing against the old
+          code (run `779f04fa`)
 
-    - [ ] **4.3.b Implement**
-        - A badge in `OrderedMovie`'s `posterControl`, 6px in from the top left, its number 13px semibold with tabular
-          figures. The press handler swaps in the field and focuses it synchronously, so a phone opens its keypad in the
-          same tap
-        - `MoviePlaceInput` tells its owner when editing ends, moved or not, since `onPlace` fires only when the place
-          changes; Arrange's fields, which stay open, ignore it
-        - `movieListFocus`'s control selectors gain the badge. `OrderedMovie`'s reveal after a typed move checks that
-          its field still has focus; once Enter returns focus to the badge, it checks the badge, as
-          `list-order.spec.ts`'s long Enter move shows
+    - [x] **4.3.b Implement**
+        - `OrderedMovie`'s `posterControl` is a badge button (24px tall, `primary` on `on-primary`, its number 13px
+          semibold in tabular figures) that a press swaps for `MoviePlaceInput` under `flushSync` and focuses at once.
+          `MoviePlaceInput` gains `onEditEnd`, which the badge uses to return, taking focus back only when nothing else
+          holds it; Arrange's fields don't pass it. The card's poster control sits 6px in, its children 48px square on
+          a device without hover
+        - `movieListFocus`' control selectors gain the badge; the reveal after a typed move accepts focus on the field
+          or on the badge it returned to
 
-    - [ ] **4.3.c Run the related tests, and `list-order.spec.ts` and `card-layout.spec.ts` through `stack-check` -
-      should now PASS**
+    - [x] **4.3.c Checks**
+        - Related tests: 36 files, 580 passed; the full suite (4,310) twice; lint, format and type-check, in the build's
+          runs, and lint and format again after
+        - `stack-check` run `07693225`: `list-order.spec.ts` and `card-layout.spec.ts`, 24 passed
 
 - [ ] **4.4 Check the controls in a browser — R12 to R16, R32, R33**
 

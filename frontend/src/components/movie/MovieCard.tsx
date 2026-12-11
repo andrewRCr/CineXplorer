@@ -206,7 +206,17 @@ const MovieCard = ({
           </Box>
         </MovieCardTitle>
         {!posterOnly && posterControl && (
-          <Box position="absolute" top="2" insetInlineStart="2">
+          <Box
+            position="absolute"
+            top="1.5"
+            insetInlineStart="1.5"
+            display="flex"
+            css={{
+              "@media (hover: none)": {
+                "& > *": { minW: "12", minH: "12" },
+              },
+            }}
+          >
             {posterControl}
           </Box>
         )}

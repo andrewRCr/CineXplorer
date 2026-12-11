@@ -228,6 +228,10 @@ function expectOrder(dialog: HTMLElement, list: List, ids: number[]) {
   });
 }
 
+const nextUpBadge = (id: number, position: number) => ({
+  name: `${place(id, nextUp).name}: ${position}`,
+});
+
 function grip(row: HTMLElement) {
   // eslint-disable-next-line testing-library/no-node-access -- the pointer-only grip is hidden from assistive technology
   const handle = row.querySelector("[data-drag-handle]");
@@ -269,7 +273,9 @@ it("withholds Arrange after Next Up has loaded one film", async () => {
   supplyListGeometry({ x: 800 });
   renderLibrary(<Watchlist />);
   const row = await screen.findByRole("region", { name: "Next Up" });
-  expect(within(row).getByRole("textbox", place(1, nextUp))).toHaveValue("1");
+  expect(within(row).getByRole("button", nextUpBadge(1, 1))).toHaveTextContent(
+    "1",
+  );
   expect(within(row).queryByRole("button", arrange)).not.toBeInTheDocument();
 });
 
@@ -356,7 +362,7 @@ it.each([
 
 it.each([
   { action: "blur without another control", toAnotherControl: false },
-  { action: "blur to another number", toAnotherControl: true },
+  { action: "blur to another badge", toAnotherControl: true },
 ])(
   "moves a row card on $action and preserves the expected view",
   async ({ toAnotherControl }) => {
@@ -392,11 +398,12 @@ it.each([
     }
     const [firstRow, secondRow] = items;
     if (!firstRow || !secondRow) throw new Error("Missing films");
+    await user.click(within(firstRow).getByRole("button", nextUpBadge(1, 1)));
     const first = within(firstRow).getByRole("textbox", place(1, nextUp));
-    const second = within(secondRow).getByRole("textbox", place(2, nextUp));
+    const second = within(secondRow).getByRole("button", nextUpBadge(2, 2));
     await user.clear(first);
     await user.type(first, "8");
-    if (toAnotherControl) await user.click(second);
+    if (toAnotherControl) act(() => second.focus());
     else act(() => first.blur());
 
     await waitFor(() => expect(api.orderedReads()).toBe(2));
@@ -419,8 +426,8 @@ it.each([
         );
       });
       expect(
-        within(firstRow).getByRole("textbox", place(1, nextUp)),
-      ).not.toHaveFocus();
+        within(firstRow).getByRole("button", nextUpBadge(1, 8)),
+      ).toHaveFocus();
     }
   },
 );

@@ -674,3 +674,34 @@ it("does not scroll when the saved film has left before the current read", async
     within(row).queryByRole("article", { name: "Fourth Film" }),
   ).not.toBeInTheDocument();
 });
+
+it("returns focus to the next place badge when a refresh removes the focused film", async () => {
+  const films = ranked(watchlist);
+  pickerServer(films);
+  let client: QueryClient | undefined;
+  visit(
+    watchlist,
+    undefined,
+    undefined,
+    <ReadClient
+      capture={(current) => {
+        client = current;
+      }}
+    />,
+  );
+  const list = within(await header(watchlist));
+  const badge = await list.findByRole("button", {
+    name: "Place of First Film in Next Up: 1",
+  });
+  badge.focus();
+  expect(badge).toHaveFocus();
+  pickerServer(films.slice(1));
+  if (!client) throw new Error("Missing query client");
+  const queryClient = client;
+  await act(() => queryClient.invalidateQueries({ queryKey: libraryKey }));
+  expect(
+    await list.findByRole("button", {
+      name: "Place of Second Film in Next Up: 1",
+    }),
+  ).toHaveFocus();
+});

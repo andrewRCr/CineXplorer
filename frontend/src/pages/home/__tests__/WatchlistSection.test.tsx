@@ -363,7 +363,12 @@ it.each([
       await user.hover(card);
       await user.click(add);
     } else {
-      const field = await within(list).findByRole("textbox", {
+      await user.click(
+        await within(list).findByRole("button", {
+          name: `Place of Film ${filmId} in Next Up: ${refused ? 3 : 2}`,
+        }),
+      );
+      const field = within(list).getByRole("textbox", {
         name: `Place of Film ${filmId} in Next Up`,
       });
       await user.clear(field);

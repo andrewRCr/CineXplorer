@@ -22,6 +22,7 @@ interface MoviePlaceInputProps {
     reveal: MoviePlaceReveal | null,
     focusTarget?: EventTarget | null,
   ) => void;
+  onEditEnd?: (restoreFocus: boolean) => void;
 }
 
 const inputVariant = { variant: "outline", size: "sm" } as const;
@@ -76,6 +77,7 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   maxPosition = Number.MAX_SAFE_INTEGER,
   rankedClassName,
   onPlace,
+  onEditEnd,
 }: MoviePlaceInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const ranked = position !== null;
@@ -87,10 +89,11 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     setDraft(null);
     const text = draft?.trim() ?? "";
     const requested = Number(text);
-    if (!/^[0-9]+$/.test(text) || requested < 1) return;
-
-    const place = Math.min(requested, maxPosition);
-    if (place !== position) onPlace(place, reveal, focusTarget);
+    if (/^[0-9]+$/.test(text) && requested >= 1) {
+      const place = Math.min(requested, maxPosition);
+      if (place !== position) onPlace(place, reveal, focusTarget);
+    }
+    onEditEnd?.(reveal !== null);
   }
 
   const inputProps = {
@@ -113,10 +116,11 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
       if (event.key === "Enter") {
         event.preventDefault();
         commit("focused");
-      } else if (event.key === "Escape" && draft !== null) {
+      } else if (event.key === "Escape" && (draft !== null || onEditEnd)) {
         event.preventDefault();
         event.stopPropagation();
         setDraft(null);
+        onEditEnd?.(true);
       }
     },
   } satisfies ComponentProps<"input"> & { "data-place-draft"?: string };

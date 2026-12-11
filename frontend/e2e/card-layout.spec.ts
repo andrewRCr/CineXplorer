@@ -413,6 +413,63 @@ test.describe("touch targets", () => {
             );
         }
     });
+
+    test("answers edge taps on the place badge and field and focuses within one tap", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        await serveWatchlistCards(page);
+        await signInForWatchlist(page, info);
+        const card = page.getByRole("article", {
+            name: "Next Up film",
+            exact: true,
+        });
+        const badge = card.getByRole("button", {
+            name: "Place of Next Up film in Next Up: 1",
+            exact: true,
+        });
+        const field = card.getByRole("textbox", {
+            name: "Place of Next Up film in Next Up",
+            exact: true,
+        });
+        const poster = card.getByRole("link", {
+            name: "Next Up film",
+            exact: true,
+        });
+        await badge.scrollIntoViewIfNeeded();
+        const posterBox = await visibleBox(poster);
+        const badgeBox = await visibleBox(badge);
+        expect(badgeBox.x - posterBox.x).toBeCloseTo(6);
+        expect(badgeBox.y - posterBox.y).toBeCloseTo(6);
+        await tapTargetEdges(page, badge);
+
+        await badge.evaluate(() => {
+            window.addEventListener(
+                "click",
+                () => {
+                    const input = document.activeElement;
+                    if (input instanceof HTMLInputElement) {
+                        input.setAttribute(
+                            "data-selection-on-tap",
+                            `${input.selectionStart},${input.selectionEnd}`,
+                        );
+                    }
+                },
+                { once: true },
+            );
+        });
+        await badge.tap();
+        await expect(field).toBeFocused();
+        await expect(field).toHaveAttribute("data-selection-on-tap", "0,1");
+        const fieldBox = await visibleBox(field);
+        expect(fieldBox.x).toBeCloseTo(badgeBox.x);
+        expect(fieldBox.y).toBeCloseTo(badgeBox.y);
+        await tapTargetEdges(page, field);
+        await expect(page).toHaveURL(/\/watchlist$/);
+    });
 });
 
 test("keeps hovered and focused Watchlist card targets separate at 138px", async ({
@@ -435,9 +492,11 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
             element.style.transition = "none";
             element.style.width = "138px";
         });
-        const place = card.getByRole("textbox", {
-            name: `Place of ${title} in Next Up`,
+        const place = card.getByRole("button", {
+            name: `Place of ${title} in Next Up: 1`,
+            exact: true,
         });
+        const poster = card.getByRole("link", { name: title, exact: true });
         const hasPlace = title === "Next Up film";
         await expect(place).toHaveCount(hasPlace ? 1 : 0);
         const listAction = card.getByRole("button", {
@@ -456,10 +515,6 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
                     await card.hover();
                 } else {
                     await page.mouse.move(0, 0);
-                    const poster = card.getByRole("link", {
-                        name: title,
-                        exact: true,
-                    });
                     await poster.focus();
                     await page.keyboard.press("Tab");
                     if (hasPlace) {
@@ -470,7 +525,7 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
                     }
                     await expect(listAction).toBeFocused();
                 }
-                const frame = await visibleBox(card);
+                const frame = await visibleBox(poster);
                 expect(frame.width).toBe(138);
                 const corner = await visibleBox(listAction);
                 expect(corner.width).toBe(28);
@@ -483,13 +538,29 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
                     (element) => getComputedStyle(element).backgroundColor,
                 );
                 await expect(listAction).toHaveCSS("background-color", surface);
+                const barBox = await visibleBox(bar);
+                const badge = hasPlace ? await visibleBox(place) : null;
+                if (badge) {
+                    expect(badge.height).toBe(24);
+                    expect(badge.x - frame.x).toBeCloseTo(6);
+                    expect(badge.y - frame.y).toBeCloseTo(6);
+                }
+                const markBoxes = await Promise.all(marks.map(visibleBox));
+                for (const box of markBoxes) {
+                    expect(box.x).toBeGreaterThanOrEqual(barBox.x);
+                    expect(box.y).toBeGreaterThanOrEqual(barBox.y);
+                    expect(box.x + box.width).toBeLessThanOrEqual(
+                        barBox.x + barBox.width,
+                    );
+                    expect(box.y + box.height).toBeLessThanOrEqual(
+                        barBox.y + barBox.height,
+                    );
+                }
                 const boxes = [
                     corner,
-                    ...(await Promise.all(
-                        [...(hasPlace ? [place] : []), ...marks].map(
-                            visibleBox,
-                        ),
-                    )),
+                    ...(badge ? [badge] : []),
+                    ...markBoxes,
+                    barBox,
                 ];
                 for (const [index, box] of boxes.entries()) {
                     expect(box.width).toBeGreaterThanOrEqual(24);
@@ -503,6 +574,8 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
                         frame.y + frame.height,
                     );
                     for (const other of boxes.slice(index + 1)) {
+                        if (other === barBox && markBoxes.includes(box))
+                            continue;
                         const overlapX =
                             Math.min(box.x + box.width, other.x + other.width) -
                             Math.max(box.x, other.x);

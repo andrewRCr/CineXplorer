@@ -5,9 +5,11 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
-import { Box, Heading, HStack, IconButton } from "@chakra-ui/react";
+import { flushSync } from "react-dom";
+import { Box, chakra, Heading, HStack, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
@@ -58,27 +60,41 @@ const OrderedMovie = memo(function OrderedMovie({
   const editable = list === "next_up";
   const id = movie.tmdb_id;
   const position = index + 1;
+  const [editing, setEditing] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const badge = useRef<HTMLButtonElement>(null);
+  const restoreBadgeFocus = useRef(false);
   const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
     null,
   );
 
   useLayoutEffect(() => {
+    if (editing || !restoreBadgeFocus.current) return;
+    restoreBadgeFocus.current = false;
+    if (document.activeElement === document.body)
+      badge.current?.focus({ preventScroll: true });
+  }, [editing]);
+
+  useLayoutEffect(() => {
     const target = revealAt.current;
     revealAt.current = null;
     if (target?.place === position)
-      reveal(position - 1, () =>
-        target.focus === "focused"
-          ? document.activeElement === field.current
-          : document.activeElement === document.body,
-      );
+      reveal(position - 1, () => {
+        const active = document.activeElement;
+        return (
+          active === badge.current ||
+          active ===
+            (target.focus === "focused" ? field.current : document.body)
+        );
+      });
   }, [position, reveal]);
 
   const posterControl = useMemo(
     () =>
       measured &&
       whole &&
-      editable && (
+      editable &&
+      (editing ? (
         <MoviePlaceInput
           ref={field}
           title={movie.title}
@@ -89,9 +105,59 @@ const OrderedMovie = memo(function OrderedMovie({
             revealAt.current = focus && { place, focus };
             move(id, list, place);
           }}
+          onEditEnd={(restoreFocus) => {
+            restoreBadgeFocus.current = restoreFocus;
+            setEditing(false);
+          }}
         />
-      ),
-    [editable, id, length, list, measured, move, movie.title, position, whole],
+      ) : (
+        <chakra.button
+          ref={badge}
+          type="button"
+          aria-label={`Place of ${movie.title} in Next Up: ${position}`}
+          data-place-badge=""
+          display="inline-flex"
+          alignItems="flex-start"
+          cursor="pointer"
+          rounded="md"
+          focusVisibleRing="outside"
+          onClick={() => {
+            // focus before the press ends so a phone opens its keypad
+            flushSync(() => setEditing(true));
+            field.current?.focus({ preventScroll: true });
+          }}
+        >
+          <Box
+            as="span"
+            display="inline-flex"
+            alignItems="center"
+            justifyContent="center"
+            h="6"
+            minW="6"
+            px="1"
+            rounded="md"
+            bg="primary"
+            color="on-primary"
+            fontSize="13px"
+            fontWeight="semibold"
+            fontVariantNumeric="tabular-nums"
+          >
+            {position}
+          </Box>
+        </chakra.button>
+      )),
+    [
+      editable,
+      editing,
+      id,
+      length,
+      list,
+      measured,
+      move,
+      movie.title,
+      position,
+      whole,
+    ],
   );
 
   return (

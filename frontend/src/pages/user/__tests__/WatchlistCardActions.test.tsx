@@ -128,11 +128,11 @@ async function expectJoin(position: number) {
     expect(screen.getByText("Added to Next Up")).toBeVisible(),
   );
   const row = screen.getByRole("region", { name: "Next Up" });
-  await waitFor(() =>
-    expect(within(row).getByRole("textbox", { name: placeName })).toHaveValue(
-      String(position),
-    ),
-  );
+  expect(
+    await within(row).findByRole("button", {
+      name: `${placeName}: ${position}`,
+    }),
+  ).toHaveTextContent(String(position));
   await waitFor(() =>
     expect(screen.getAllByRole("article", { name: "Film 3" })).toHaveLength(1),
   );
@@ -169,7 +169,9 @@ it("adds a pool film last from its menu action", async () => {
     name: "Add to Next Up",
   });
   expect(
-    within(card).queryByRole("textbox", { name: placeName }),
+    within(card).queryByRole("button", {
+      name: /^Place of Film 3 in Next Up: /,
+    }),
   ).not.toBeInTheDocument();
   await user.click(action);
   await expectJoin(3);

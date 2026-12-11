@@ -136,6 +136,9 @@ function draw(view: View) {
 }
 
 const place = (id: number) => ({ name: `Place of Film ${id} in Next Up` });
+const badge = (id: number, position: number) => ({
+  name: `${place(id).name}: ${position}`,
+});
 
 it.each(views)(
   "%s previews pointer moves without drawing film shells",
@@ -186,22 +189,32 @@ it.each(views)(
       ),
     );
     const user = userEvent.setup();
+    if (view === "row")
+      await user.click(within(list).getByRole("button", badge(1, 1)));
     const input = within(list).getByRole("textbox", place(1));
     await user.clear(input);
     await user.type(input, "2");
     counts.items = 0;
     await user.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(within(list).getByRole("textbox", place(2))).toHaveValue("1"),
-    );
-    expect(input).toHaveValue("2");
-    expect(counts.items).toBe(2);
+    if (view === "row") {
+      expect(
+        await within(list).findByRole("button", badge(2, 1)),
+      ).toBeVisible();
+      expect(within(list).getByRole("button", badge(1, 2))).toHaveFocus();
+    } else {
+      await waitFor(() =>
+        expect(within(list).getByRole("textbox", place(2))).toHaveValue("1"),
+      );
+      expect(input).toHaveValue("2");
+    }
+    // the row also draws the edited card when its field closes
+    expect(counts.items).toBe(view === "row" ? 3 : 2);
   },
 );
 
 it("draws the visible row poster once before intersections arrive", () => {
   const { list } = draw("row");
-  expect(within(list).getByRole("textbox", place(1))).toHaveValue("1");
+  expect(within(list).getByRole("button", badge(1, 1))).toHaveTextContent("1");
   expect(counts.posters).toBe(1);
 });
 
@@ -241,8 +254,11 @@ function numberStyle(list: HTMLElement) {
   ];
 }
 
-it("shares ranked input styling across Arrange without styling each field separately", () => {
+it("shares ranked input styling across Arrange without styling each field separately", async () => {
   const row = draw("row");
+  await userEvent
+    .setup()
+    .click(within(row.list).getByRole("button", badge(1, 1)));
   const expected = numberStyle(row.list);
   row.unmount();
   const { list } = draw("Arrange");

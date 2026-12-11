@@ -10,13 +10,18 @@ import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
 import Browse from "@/pages/movie/Browse";
 import Library from "@/pages/user/Library";
 import LibraryHistory from "@/pages/user/LibraryHistory";
+import Watchlist from "@/pages/user/Watchlist";
+import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import { historyEntry, historyPage } from "@tests/helpers/history";
 import {
   prepareLibrary,
   renderLibrary,
   storedFilm,
 } from "@tests/helpers/library";
-import { createMockMoviePage } from "@tests/mocks/movieData";
+import {
+  createMockMoviePage,
+  createMockUserMovieData,
+} from "@tests/mocks/movieData";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { server } from "@tests/mocks/server";
 
@@ -52,6 +57,7 @@ function visit(path: string, hover: boolean) {
     <Routes>
       <Route index element={<Home />} />
       <Route path="library" element={<Library />} />
+      <Route path="watchlist" element={<Watchlist />} />
       <Route path="history" element={<LibraryHistory />} />
       <Route
         path="browse"
@@ -115,5 +121,32 @@ it("keeps Next Up actions off History entries", async () => {
   expectNoListControls(card);
   expect(
     within(card).queryByRole("button", { name: "Actions for Film 2" }),
+  ).not.toBeInTheDocument();
+});
+
+it("puts the place badge on Next Up cards only", async () => {
+  const ranked = storedFilm(1);
+  ranked.user_movie_data = createMockUserMovieData({
+    ...ranked.user_movie_data,
+    user_on_watchlist: true,
+    user_next_up: true,
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) =>
+      libraryMoviesResponse(request, [ranked, storedFilm(2)]),
+    ),
+  );
+  supplyListGeometry({ x: 800 });
+  visit("/watchlist", true);
+  const row = await screen.findByRole("region", { name: "Next Up" });
+  expect(
+    await within(row).findByRole("button", {
+      name: "Place of Film 1 in Next Up: 1",
+    }),
+  ).toBeVisible();
+  const pool = screen.getByRole("grid", { name: "Films" });
+  const unranked = within(pool).getByRole("article", { name: "Film 2" });
+  expect(
+    within(unranked).queryByRole("button", { name: /^Place of / }),
   ).not.toBeInTheDocument();
 });

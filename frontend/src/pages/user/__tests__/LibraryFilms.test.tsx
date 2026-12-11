@@ -194,7 +194,7 @@ it("shows a bookmark for an unrated, unliked film wanted again in the unfiltered
   expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
 });
 
-it("formats Last watched as a calendar date and reserves its slot on other cards", async () => {
+function answerWithDatedAndUndatedFilms() {
   const film = storedFilm(1);
   server.use(
     readGrid(() =>
@@ -215,17 +215,44 @@ it("formats Last watched as a calendar date and reserves its slot on other cards
       }),
     ),
   );
-  page();
-  expect(await screen.findByText("Last watched Nov 14, 2026")).toBeVisible();
-  const cells = screen.getAllByRole("gridcell");
-  expect(cells).toHaveLength(2);
-  const second = cells[1];
-  if (!second) throw new Error("Missing second film");
-  expect(within(second).queryByText(/Last watched/)).not.toBeInTheDocument();
-  for (const cell of cells)
-    expect(
-      getComputedStyle(within(cell).getByTestId("film-date-slot")).height,
-    ).toBe("24px");
+}
+
+it.each([
+  ["newest", "?sort=watched"],
+  ["oldest", "?sort=watched&direction=asc"],
+])(
+  "shows only the date and reserves the line on every card for Last watched: %s",
+  async (_direction, query) => {
+    answerWithDatedAndUndatedFilms();
+    page(query);
+
+    const grid = await screen.findByRole("grid", { name: "Films" });
+    const datedCard = within(grid).getByRole("gridcell", { name: /Film 1/ });
+    const undatedCard = within(grid).getByRole("gridcell", {
+      name: /Film 2/,
+    });
+    const date = within(datedCard).getByText(/Nov 14, 2026$/);
+    expect(date).toBeVisible();
+    expect.soft(date).toHaveTextContent(/^Nov 14, 2026$/);
+    expect.soft(date).toHaveAccessibleName("Last watched Nov 14, 2026");
+
+    const datedSlot = within(datedCard).getByTestId("film-date-slot");
+    const undatedSlot = within(undatedCard).getByTestId("film-date-slot");
+    expect(datedSlot).toContainElement(date);
+    expect(undatedSlot).toBeEmptyDOMElement();
+    expect(getComputedStyle(datedSlot).height).toBe("24px");
+    expect(getComputedStyle(undatedSlot).height).toBe("24px");
+  },
+);
+
+it("omits the date and its space when sorted by title", async () => {
+  answerWithDatedAndUndatedFilms();
+  page("?sort=title&direction=asc");
+
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  expect(within(grid).getAllByRole("gridcell")).toHaveLength(2);
+  expect.soft(within(grid).queryByText(/Nov 14, 2026/)).not.toBeInTheDocument();
+  expect(within(grid).queryAllByTestId("film-date-slot")).toHaveLength(0);
 });
 it.each(["", "?liked=true&sort=rating", "?rated=true&sort=rating"])(
   "shows the right empty state at %s",

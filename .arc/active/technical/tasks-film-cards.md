@@ -198,21 +198,25 @@ _Exit criterion:_ in Chromium, `card-layout.spec.ts`'s check of the line at 138p
           a printed title would match twice: film lookups go by role and name, and title text only inside tooltips
         - `stack-check` run `84c0af1e`: `card-layout`, `tracking-journey`, `list-order` and `browse`, 26 passed
 
-- [ ] **2.4 The Library's date shows alone, only under Last watched — R7, R33**
+- [x] **2.4 The Library's date shows alone, only under Last watched — R7, R33**
 
     **Goal:** Under the Last watched sort, a Library card at its narrowest shows its date inside the card; under any
     other sort the Library's cards match every other card.
 
-    - [ ] **2.4.a Change the tests**
-        - `LibraryFilms.test.tsx`: under either direction of Last watched, the date alone ("Nov 14, 2026"), named "Last
-          watched Nov 14, 2026", and every card keeps the line's space, dated or not; under another sort, no line
-        - `library.spec.ts` (R33): at 320px, sorted by Last watched, a card with a dated viewing shows the date alone
-          inside the card, with "Last watched" in its name, and each row makes room for the line; under another sort no
-          card has the line. 3.2 narrows that card to 144px
-        - Expect tests to FAIL initially
+    - [x] **2.4.a Change the tests**
+        - `LibraryFilms.test.tsx`: under either direction of Last watched, the date alone, named "Last watched Nov 14,
+          2026", 12px `on-muted` without wrapping, and the line's slot on every card, dated or not; under the title
+          sort, no line and no slot. Red run `9fe89592`: those three cases failed
+        - `library.spec.ts`: at 320px, sorted by Last watched, the dated card's date alone inside its cell, with its
+          name, a slot in every cell, and each row holding its slots clear of the next row; switched to the title sort,
+          no slot. Red run `ac9f0e6d`, on the old `LibraryFilms`: no date alone
 
-    - [ ] **2.4.b Pass `cellFooter` from `LibraryFilms` only under the `watched` sort, with the date alone - tests
-      should now PASS**
+    - [x] **2.4.b Pass `cellFooter` from `LibraryFilms` only under the `watched` sort, with the date alone**
+        - A headless Codex build (gpt-6.2-sol) wrote 2.4.a and this. The date is a span of role `group` named "Last
+          watched {date}", so the label reaches assistive technology without widening the line. `LibraryGrid` already
+          reserves its slot on every card whenever `cellFooter` is given, so it is unchanged
+        - Related tests (211) and type-check in the build's runs; lint and format. `stack-check` run `094e7fc1`:
+          `library.spec.ts`, 2 passed
 
 - [ ] **2.5 Check the card in a browser — R3, R7, R8, R9, R32, R33, R34**
 

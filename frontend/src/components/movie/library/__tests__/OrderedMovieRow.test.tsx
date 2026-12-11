@@ -124,7 +124,7 @@ it("loads a poster past the edge lazily", () => {
   );
 });
 
-it("disables native dragging on the poster and both links", () => {
+it("disables native dragging on the poster image and link", () => {
   supplyListGeometry({ x: 100 });
   render(
     <OrderedMovieRow
@@ -138,9 +138,11 @@ it("disables native dragging on the poster and both links", () => {
     "draggable",
     "false",
   );
-  for (const link of screen.getAllByRole("link", { name: "Film 1" })) {
-    expect(link).toHaveAttribute("draggable", "false");
-  }
+  const card = screen.getByRole("article", { name: "Film 1" });
+  expect(within(card).getByRole("link", { name: "Film 1" })).toHaveAttribute(
+    "draggable",
+    "false",
+  );
 });
 
 it("draws even a partly visible card whole before intersections arrive and swaps controls on scroll", () => {
@@ -175,15 +177,13 @@ it("draws even a partly visible card whole before intersections arrive and swaps
   geometry.scrollTo(list, 200);
 
   expect(within(third).getByRole("textbox", thirdPlace)).toHaveValue("3");
-  expect(within(third).getAllByRole("link", { name: "Film 3" })[0]).toBe(
-    poster,
-  );
+  expect(within(third).getByRole("link", { name: "Film 3" })).toBe(poster);
   expect(
     within(second).queryByRole("textbox", secondPlace),
   ).not.toBeInTheDocument();
-  expect(within(second).getAllByRole("link", { name: "Film 2" })).toHaveLength(
-    1,
-  );
+  expect(within(second).getAllByRole("link")).toEqual([
+    within(second).getByRole("link", { name: "Film 2" }),
+  ]);
 });
 
 it("tabs from the last visible card to the next poster and keeps its controls while focused", async () => {
@@ -197,30 +197,37 @@ it("tabs from the last visible card to the next poster and keeps its controls wh
     />,
   );
   const user = userEvent.setup();
+  const first = screen.getByRole("article", { name: "Film 1" });
   const second = screen.getByRole("article", { name: "Film 2" });
   const third = screen.getByRole("article", { name: "Film 3" });
   const thirdPlace = { name: "Place of Film 3 in Next Up" };
-  const title = within(second).getAllByRole("link", { name: "Film 2" })[1];
-  await user.tab();
-  await user.tab();
-  await user.tab();
-  await user.tab();
-  await user.tab();
-  await user.tab();
-  expect(title).toHaveFocus();
+  const thirdPoster = within(third).getByRole("link", {
+    name: "Film 3",
+  });
+
+  for (const [card, title] of [
+    [first, "Film 1"],
+    [second, "Film 2"],
+  ] as const) {
+    await user.tab();
+    expect(within(card).getByRole("link", { name: title })).toHaveFocus();
+    await user.tab();
+    expect(
+      within(card).getByRole("textbox", {
+        name: `Place of ${title} in Next Up`,
+      }),
+    ).toHaveFocus();
+  }
   expect(
     within(third).queryByRole("textbox", thirdPlace),
   ).not.toBeInTheDocument();
 
   await user.tab();
 
-  expect(
-    within(third).getAllByRole("link", { name: "Film 3" })[0],
-  ).toHaveFocus();
+  expect(thirdPoster).toHaveFocus();
   const field = within(third).getByRole("textbox", thirdPlace);
   await user.tab();
   expect(field).toHaveFocus();
-  await user.tab();
   await user.tab();
   expect(
     within(third).queryByRole("textbox", thirdPlace),

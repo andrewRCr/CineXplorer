@@ -275,9 +275,10 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
 
         await test.step("Drag the card back in the desktop row and reload", async () => {
             const poster = (film: Film) =>
-                filmCard(row, film)
-                    .getByRole("link", { name: film.title, exact: true })
-                    .first();
+                filmCard(row, film).getByRole("link", {
+                    name: film.title,
+                    exact: true,
+                });
             const [from, to] = await Promise.all([
                 bounds(poster(second)),
                 bounds(poster(first)),

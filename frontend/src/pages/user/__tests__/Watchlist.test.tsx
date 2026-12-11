@@ -219,9 +219,7 @@ it("offers Retry for the pool alone while Next Up shows its film", async () => {
   await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 it("focuses the Watchlist heading after removing its last film", async () => {
   let present = true;
@@ -257,17 +255,16 @@ it("focuses the Watchlist heading after removing its last film", async () => {
 it("opens films with the Watchlist source and sort", async () => {
   answerMovies(storedFilm(1));
   page("/watchlist?sort=title");
-  for (const link of await screen.findAllByRole("link", { name: "Film 1" })) {
-    const destination = new URL(
-      link.getAttribute("href") ?? "",
-      "http://localhost",
-    );
-    expect(destination.pathname).toBe("/movie/1");
-    expect(Object.fromEntries(destination.searchParams)).toEqual({
-      from: "watchlist",
-      sort: "title",
-    });
-  }
+  const link = await screen.findByRole("link", { name: "Film 1" });
+  const destination = new URL(
+    link.getAttribute("href") ?? "",
+    "http://localhost",
+  );
+  expect(destination.pathname).toBe("/movie/1");
+  expect(Object.fromEntries(destination.searchParams)).toEqual({
+    from: "watchlist",
+    sort: "title",
+  });
 });
 
 it("makes neither the Next Up nor the pool read for a signed-out visitor", async () => {

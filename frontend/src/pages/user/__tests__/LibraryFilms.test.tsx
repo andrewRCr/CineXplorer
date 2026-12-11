@@ -219,25 +219,22 @@ it("retries a failed first read", async () => {
   await screen.findByText("Couldn't load your films.");
   fail = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 
 it("opens films with the Library source, filters and sort", async () => {
   server.use(readGrid(() => HttpResponse.json(filmPage([1]))));
   page("?liked=true&sort=rating&direction=asc");
-  for (const link of await screen.findAllByRole("link", { name: "Film 1" })) {
-    const destination = new URL(
-      link.getAttribute("href") ?? "",
-      "http://localhost",
-    );
-    expect(destination.pathname).toBe("/movie/1");
-    expect(Object.fromEntries(destination.searchParams)).toEqual({
-      from: "library",
-      liked: "true",
-      sort: "rating",
-      direction: "asc",
-    });
-  }
+  const link = await screen.findByRole("link", { name: "Film 1" });
+  const destination = new URL(
+    link.getAttribute("href") ?? "",
+    "http://localhost",
+  );
+  expect(destination.pathname).toBe("/movie/1");
+  expect(Object.fromEntries(destination.searchParams)).toEqual({
+    from: "library",
+    liked: "true",
+    sort: "rating",
+    direction: "asc",
+  });
 });

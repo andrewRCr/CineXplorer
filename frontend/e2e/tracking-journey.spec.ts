@@ -254,7 +254,10 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 ).toBeVisible();
                 if (present)
                     await expect(
-                        page.getByText(tracking.title, { exact: true }),
+                        page.getByRole("article", {
+                            name: tracking.title,
+                            exact: true,
+                        }),
                     ).toBeVisible();
                 else
                     await expect(

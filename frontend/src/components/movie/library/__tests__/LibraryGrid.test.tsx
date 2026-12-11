@@ -54,16 +54,12 @@ it("reads a hundred cards and lays out measured fluid rows", async () => {
     }),
   );
   grid();
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
   const rows = screen.getAllByRole("row");
   expect(rows).toHaveLength(3);
   const firstRow = rows[0];
   if (!firstRow) throw new Error("Missing first row");
-  expect(
-    within(firstRow).getAllByRole("link", { name: "Film 2" })[0],
-  ).toBeVisible();
+  expect(within(firstRow).getByRole("link", { name: "Film 2" })).toBeVisible();
   expect(rows[2]).toHaveStyle({ transform: "translateY(632px)" });
 });
 
@@ -170,9 +166,7 @@ it("shows placeholders while waiting, then retries a failed first page", async (
   ).toBeVisible();
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 
 it("ends an empty collection at the first page", async () => {
@@ -256,9 +250,7 @@ it("retries a later page, drops repeats and stops at the last page", async () =>
   expect(window.scrollY).toBe(beforeFailure);
   fail = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 101" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 101" })).toBeVisible();
   const cells = screen.getAllByRole("gridcell");
   expect(
     cells.filter(
@@ -329,9 +321,7 @@ it("refetches loaded pages in order after a save without reading ahead during th
   await act(async () => {
     held.release();
   });
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 201" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 201" })).toBeVisible();
   expect(reads.slice(0, 4)).toEqual([1, 2, 1, 2]);
   await scrollLibrary(0);
   await waitFor(() =>

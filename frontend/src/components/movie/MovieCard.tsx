@@ -5,11 +5,9 @@ import {
   useEffect,
   memo,
   useMemo,
-  useCallback,
   type ReactNode,
-  type RefObject,
 } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { type MovieListItem } from "@/types/movie";
 import {
   MovieCardActions,
@@ -23,6 +21,8 @@ import {
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
 import MovieUserScore from "./MovieUserScore";
+import { MovieCardTitle } from "./MovieCardTitle";
+import { enterCardZone, leaveCardZone } from "./cardTitleTiming";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 
@@ -31,17 +31,11 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 // ============================================================================
 //
 // displays a movie poster card with:
-// - poster image with hover zoom effect
-// - title (with tooltip for truncated titles)
+// - poster image with hover zoom effect, opening the film's full title above it
 // - release year, score, watched mark and current rating
 // - signed-in pointer controls or touch actions
 //
 // ============================================================================
-
-// truncation detection constants
-const TRUNCATION_HEIGHT_BUFFER = 5;
-const RESIZE_DEBOUNCE_MS = 150;
-const INITIAL_CHECK_DELAY_MS = 50;
 
 interface MovieCardProps {
   movie: MovieListItem;
@@ -73,10 +67,13 @@ const MovieCard = ({
   // ==========================================================================
 
   const [searchParams] = useSearchParams();
-  const [isTitleTooltipOpen, setIsTitleTooltipOpen] = useState(false);
-  const [isTitleTruncated, setIsTitleTruncated] = useState(false);
   const [isCardHovered, setIsCardHovered] = useState(false);
-  const titleRef = useRef<HTMLParagraphElement>(null);
+  // the pointer on any card keeps the titles' shared timing warm
+  const cardZone = useRef({});
+  useEffect(() => {
+    const zone = cardZone.current;
+    return () => leaveCardZone(zone);
+  }, []);
 
   // build query string preserving filter parameters (not pagination)
   const queryString = useMemo(() => {
@@ -112,41 +109,6 @@ const MovieCard = ({
   }, [movie.poster_path]);
 
   // ==========================================================================
-  // title truncation detection
-  // ==========================================================================
-
-  const checkTruncation = useCallback(() => {
-    if (!titleRef.current) return;
-    const element = titleRef.current;
-    // simple heuristic: if scrollHeight > clientHeight, it's truncated
-    // works in all modern browsers (IE9+)
-    setIsTitleTruncated(
-      element.scrollHeight > element.clientHeight + TRUNCATION_HEIGHT_BUFFER,
-    );
-  }, []);
-
-  // debounced resize handler for truncation check
-  useEffect(() => {
-    if (posterOnly) return;
-    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
-    const debouncedCheck = () => {
-      if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(checkTruncation, RESIZE_DEBOUNCE_MS);
-    };
-
-    // initial check with small delay
-    const initialTimer = setTimeout(checkTruncation, INITIAL_CHECK_DELAY_MS);
-
-    window.addEventListener("resize", debouncedCheck);
-
-    return () => {
-      clearTimeout(initialTimer);
-      if (resizeTimer) clearTimeout(resizeTimer);
-      window.removeEventListener("resize", debouncedCheck);
-    };
-  }, [movie.title, checkTruncation, posterOnly]);
-
-  // ==========================================================================
   // render
   // ==========================================================================
 
@@ -159,6 +121,10 @@ const MovieCard = ({
       position="relative"
       onMouseEnter={() => setIsCardHovered(true)}
       onMouseLeave={() => setIsCardHovered(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") enterCardZone(cardZone.current);
+      }}
+      onPointerLeave={() => leaveCardZone(cardZone.current)}
     >
       <Card.Root
         as="article"
@@ -178,10 +144,11 @@ const MovieCard = ({
       >
         {/* poster image */}
         <Box position="relative">
-          <Link
+          <MovieCardTitle
+            title={movie.title}
             to={`/movie/${movie.tmdb_id}${queryString}`}
             draggable={draggable}
-            style={{ display: "block", textDecoration: "none" }}
+            posterOnly={posterOnly}
           >
             <Box
               position="relative"
@@ -217,7 +184,7 @@ const MovieCard = ({
                 )}
               </Box>
             </Box>
-          </Link>
+          </MovieCardTitle>
           {!posterOnly && posterControl && (
             <Box position="absolute" top="2" insetInlineStart="2">
               {posterControl}
@@ -234,16 +201,10 @@ const MovieCard = ({
         ) : (
           <MovieCardDetails
             movie={movie}
-            to={`/movie/${movie.tmdb_id}${queryString}`}
             showControls={showControls}
             listControl={listControl}
             actionsRequireVisibleFocus={actionsRequireVisibleFocus}
-            draggable={draggable}
-            titleRef={titleRef}
             isCardHovered={isCardHovered}
-            showTitleTooltip={isTitleTooltipOpen && isTitleTruncated}
-            onTitleEnter={() => isTitleTruncated && setIsTitleTooltipOpen(true)}
-            onTitleLeave={() => setIsTitleTooltipOpen(false)}
           />
         )}
       </Card.Root>
@@ -253,28 +214,16 @@ const MovieCard = ({
 
 function MovieCardDetails({
   movie,
-  to,
   showControls,
   listControl,
   actionsRequireVisibleFocus,
-  draggable,
-  titleRef,
   isCardHovered,
-  showTitleTooltip,
-  onTitleEnter,
-  onTitleLeave,
 }: {
   movie: MovieListItem;
-  to: string;
   showControls: boolean;
   listControl?: MovieCardListControl;
   actionsRequireVisibleFocus?: boolean;
-  draggable?: boolean;
-  titleRef: RefObject<HTMLParagraphElement | null>;
   isCardHovered: boolean;
-  showTitleTooltip: boolean;
-  onTitleEnter: () => void;
-  onTitleLeave: () => void;
 }) {
   const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
@@ -304,7 +253,7 @@ function MovieCardDetails({
           />
         </Box>
       )}
-      {/* fixed title, year, score and stars block */}
+      {/* fixed year, score and stars block */}
       <Box flex="1" display="flex" flexDirection="column">
         <Card.Body
           display="flex"
@@ -313,83 +262,6 @@ function MovieCardDetails({
           height={`${CARD_TEXT_HEIGHT}px`}
           flex="none"
         >
-          {/* title with tooltip */}
-          <Box mb={2} position="relative">
-            <Text
-              ref={titleRef}
-              fontSize="lg"
-              fontWeight="semibold"
-              fontFamily="heading"
-              lineHeight="1.2"
-              minH="2.4em"
-              cursor="pointer"
-              overflow="hidden"
-              textOverflow="ellipsis"
-              display="-webkit-box"
-              css={{
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-              }}
-              onMouseEnter={onTitleEnter}
-              onMouseLeave={onTitleLeave}
-            >
-              <Link
-                to={to}
-                draggable={draggable}
-                style={{ textDecoration: "none", color: "inherit" }}
-              >
-                {movie.title}
-              </Link>
-            </Text>
-
-            {/* title tooltip - only shows when truncated */}
-            {showTitleTooltip && (
-              <Box
-                position="absolute"
-                top="-40px"
-                left="0"
-                zIndex="tooltip"
-                pointerEvents="none"
-              >
-                <Box
-                  bg="popover"
-                  borderColor="border-strong-02"
-                  borderWidth="1px"
-                  borderRadius="md"
-                  shadow="lg"
-                  p={2}
-                  fontSize="sm"
-                  maxWidth="300px"
-                  width="auto"
-                  position="relative"
-                >
-                  {/* arrow pointing down */}
-                  <Box
-                    position="absolute"
-                    bottom="-6px"
-                    left="20px"
-                    width="0"
-                    height="0"
-                    borderLeft="6px solid transparent"
-                    borderRight="6px solid transparent"
-                    borderTopColor="popover"
-                    borderTopWidth="6px"
-                    borderTopStyle="solid"
-                  />
-                  <Text
-                    fontSize="sm"
-                    fontWeight="medium"
-                    fontFamily="body"
-                    color="on-popover"
-                    lineHeight="1.2"
-                  >
-                    {movie.title}
-                  </Text>
-                </Box>
-              </Box>
-            )}
-          </Box>
-
           {/* year, score and watched mark */}
           <Box>
             <Box

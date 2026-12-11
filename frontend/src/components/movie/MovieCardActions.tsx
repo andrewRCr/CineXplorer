@@ -28,6 +28,7 @@ import {
   type MoviePress,
 } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { noteCardTooltipShown } from "./cardTitleTiming";
 import { MoviePlaceInput } from "@/components/movie/library/MoviePlaceInput";
 import type { MovieListItem } from "@/types/movie";
 import type {
@@ -37,6 +38,11 @@ import type {
 } from "@/services/userMovieDataService";
 
 import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
+
+// a control's name showing lets the cards' titles open at once
+function noteNameShown({ open }: { open: boolean }) {
+  if (open) noteCardTooltipShown();
+}
 
 export type MovieCardListControl =
   { kind: "join-next-up" } | { kind: "leave"; list: OrderedMovieList };
@@ -245,7 +251,11 @@ export function MovieCardActions({
               }}
             />
           )}
-          <Tooltip content={listAction.name} positioning={{ placement: "top" }}>
+          <Tooltip
+            content={listAction.name}
+            positioning={{ placement: "top" }}
+            onOpenChange={noteNameShown}
+          >
             <IconButton
               ref={addButton}
               aria-label={listAction.label}
@@ -288,6 +298,7 @@ export function MovieCardActions({
           <Tooltip
             key={name}
             positioning={{ placement: "top" }}
+            onOpenChange={noteNameShown}
             content={
               field === "user_watched" && locked
                 ? WATCHED_LOCK_EXPLANATION
@@ -317,7 +328,11 @@ export function MovieCardActions({
             </IconButton>
           </Tooltip>
         ))}
-        <Tooltip content="Review or log" positioning={{ placement: "top" }}>
+        <Tooltip
+          content="Review or log"
+          positioning={{ placement: "top" }}
+          onOpenChange={noteNameShown}
+        >
           <IconButton
             aria-label="Review or log"
             variant="ghost"

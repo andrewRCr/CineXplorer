@@ -122,9 +122,8 @@ async function nextFrame() {
 
 async function visitFilm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(within(nav()).getByRole("link", { name: "Explore" }));
-  const links = await screen.findAllByRole("link", { name: title });
-  const link = links[0];
-  if (!link) throw new Error("Expected a film link");
+  const card = await screen.findByRole("article", { name: title });
+  const link = within(card).getByRole("link", { name: title });
   await user.click(link);
   await screen.findByRole("heading", { name: title }, coldRoute);
 }

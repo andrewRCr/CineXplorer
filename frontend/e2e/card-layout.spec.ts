@@ -190,9 +190,10 @@ test("keeps hovered and focused Next Up card targets separate at 138px", async (
                     await card.hover();
                 } else {
                     await page.mouse.move(0, 0);
-                    const poster = card
-                        .getByRole("link", { name: title, exact: true })
-                        .first();
+                    const poster = card.getByRole("link", {
+                        name: title,
+                        exact: true,
+                    });
                     await poster.focus();
                     await page.keyboard.press("Tab");
                     await expect(place).toBeFocused();

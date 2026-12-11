@@ -51,7 +51,7 @@ it.each([false, true])(
     render(
       <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
     );
-    await screen.findByText("Film 0");
+    await screen.findByRole("article", { name: "Film 0" });
     expect(
       screen.getByRole("button", { name: "Previous films" }),
     ).toBeDisabled();
@@ -83,7 +83,7 @@ it("disables both controls when the list fits", async () => {
   render(
     <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
   );
-  await screen.findByText("Test Movie");
+  await screen.findByRole("article", { name: "Test Movie" });
   expect(screen.getByRole("button", { name: "Previous films" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Next films" })).toBeDisabled();
 });
@@ -124,7 +124,7 @@ it("ends on an overlapping complete page instead of partial cards", async () => 
   render(
     <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
   );
-  await screen.findByText("Film 0");
+  await screen.findByRole("article", { name: "Film 0" });
   const next = screen.getByRole("button", { name: "Next films" });
   await userEvent.setup().click(next);
   expect(screen.getByRole("list").scrollLeft).toBeCloseTo(616);
@@ -142,7 +142,7 @@ it("pages from the actual snapped position after native scrolling", async () => 
   render(
     <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
   );
-  await screen.findByText("Film 0");
+  await screen.findByRole("article", { name: "Film 0" });
   const list = screen.getByRole("list");
   list.scrollLeft = 3 * 208;
   fireEvent.scroll(list);
@@ -170,7 +170,7 @@ it("realigns the final page to the new card edges after a resize", async () => {
   render(
     <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
   );
-  await screen.findByText("Film 0");
+  await screen.findByRole("article", { name: "Film 0" });
   const user = userEvent.setup();
   const next = screen.getByRole("button", { name: "Next films" });
   for (let i = 0; i < 3; i++) await user.click(next);

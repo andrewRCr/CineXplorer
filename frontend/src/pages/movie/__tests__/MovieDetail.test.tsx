@@ -794,11 +794,11 @@ it("shows a card save over a previously cached detail after the next list page l
       </MemoryRouter>
     </TestProviders>,
   );
-  await user.click(await screen.findByText("First movie", { selector: "a" }));
+  await user.click(await screen.findByRole("link", { name: "First movie" }));
   await screen.findByRole("heading", { name: "First movie" });
   expect(detailReads).toBe(1);
   await user.click(screen.getByRole("link", { name: "Back to Results" }));
-  await screen.findByText("First movie", { selector: "a" });
+  await screen.findByRole("link", { name: "First movie" });
   await waitFor(() => expect(firstReads).toBe(2));
   await user.click(screen.getByRole("button", { name: "Load next page" }));
   await waitFor(() => expect(nextReads).toBe(1));
@@ -808,8 +808,8 @@ it("shows a card save over a previously cached detail after the next list page l
   );
   expect(firstReads).toBe(2);
   next.release();
-  await screen.findByText("Second movie", { selector: "a" });
-  await user.click(screen.getByText("First movie", { selector: "a" }));
+  await screen.findByRole("link", { name: "Second movie" });
+  await user.click(screen.getByRole("link", { name: "First movie" }));
   await screen.findByRole("heading", { name: "First movie" });
   await waitFor(() => expect(detailReads).toBe(2));
   expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();

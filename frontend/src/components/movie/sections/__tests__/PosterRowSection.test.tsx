@@ -62,14 +62,15 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
     within(section).getByRole("link", { name: "See all" }),
   ).toHaveAttribute("href", "/browse/now-playing");
   pending.release();
-  await screen.findByText("Film 0");
+  const card = await within(section).findByRole("article", {
+    name: "Film 0",
+  });
   expect(within(section).getAllByRole("listitem")).toHaveLength(20);
-  expect(
-    within(section).getByRole("img", { name: "Film 0" }),
-  ).toBeInTheDocument();
-  expect(
-    within(section).getAllByRole("link", { name: "Film 0" })[0],
-  ).toHaveAttribute("href", "/movie/0?from=home");
+  expect(within(card).getByRole("img", { name: "Film 0" })).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Film 0" })).toHaveAttribute(
+    "href",
+    "/movie/0?from=home",
+  );
 });
 
 it("hides an empty section", async () => {
@@ -132,7 +133,7 @@ it("retries only its failed read and keeps failures out of the global toast", as
     screen.queryByRole("link", { name: "See all" }),
   ).not.toBeInTheDocument();
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  await screen.findByText("Recovered");
+  await screen.findByRole("article", { name: "Recovered" });
   expect(reads).toBe(2);
   expect(siblings).toBe(1);
 });

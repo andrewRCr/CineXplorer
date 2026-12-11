@@ -26,13 +26,15 @@ async function expectSavedPosition(page: Page, position: number) {
 
 /** opens a fully visible card, so opening it doesn't move the saved position */
 async function openVisibleCard(page: Page) {
-    const cards = page.getByRole("link", { name: /^Movie \d+$/, exact: true });
+    const posters = page
+        .getByRole("article", { name: /^Movie \d+$/, exact: true })
+        .getByRole("link", { name: /^Movie \d+$/, exact: true });
     let opened = false;
-    for (let index = 0; index < (await cards.count()); index++) {
-        const card = cards.nth(index);
-        const box = await card.boundingBox();
+    for (let index = 0; index < (await posters.count()); index++) {
+        const poster = posters.nth(index);
+        const box = await poster.boundingBox();
         if (box && box.y > 100 && box.y + box.height < 800) {
-            await card.click();
+            await poster.click();
             opened = true;
             break;
         }

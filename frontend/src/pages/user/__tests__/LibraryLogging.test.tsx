@@ -185,9 +185,7 @@ for (const page of ["Library", "History"]) {
       } finally {
         await act(async () => refreshed.release());
       }
-      expect(
-        (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-      ).toBeVisible();
+      expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
       expect(
         screen.queryByRole("button", { name: "Log a film" }),
       ).not.toBeInTheDocument();

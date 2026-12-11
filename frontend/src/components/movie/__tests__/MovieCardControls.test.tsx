@@ -59,7 +59,7 @@ beforeEach(() => {
   );
 });
 
-it("places named pointer controls between the poster and title, outside the link", async () => {
+it("places named pointer controls after and outside the poster link", async () => {
   render(
     <Harness>
       <MovieCard
@@ -79,17 +79,14 @@ it("places named pointer controls between the poster and title, outside the link
   ]);
   for (const button of controls.slice(0, 3))
     expect(button).toHaveAttribute("aria-pressed", "false");
-  const links = screen.getAllByRole("link", { name: "Test Movie" });
-  expect(links[0]).toBeDefined();
-  expect(links[1]).toBeDefined();
-  if (!links[0] || !links[1]) throw new Error("Both film links must exist");
+  const card = screen.getByRole("article", { name: "Test Movie" });
+  const poster = within(card).getByRole("link", {
+    name: "Test Movie",
+  });
   expect(
-    links[0].compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING,
+    poster.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(
-    group.compareDocumentPosition(links[1]) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-  expect(within(links[0]).queryByRole("group")).not.toBeInTheDocument();
+  expect(poster).not.toContainElement(group);
 });
 
 it.each([

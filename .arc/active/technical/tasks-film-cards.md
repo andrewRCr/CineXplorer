@@ -65,76 +65,56 @@ signed-in touch visitor finds the title in the card's menu only from 4.2; until 
         - Written by a headless Codex build (gpt-6.2-sol) from this task's case list, and checked against it
         - `stack-check` run `a8cd9d09`: all 11 failed on the missing title tooltip
 
-- [ ] **1.2 The poster opens the film's full title above it — R8, R9**
+- [x] **1.2 The poster opens the film's full title above it — R8, R9**
 
     **Goal:** A pointer or keyboard visitor reads any film's full title over its poster with R8's closes and R9's
     timing, and a touch never opens it.
 
-    - [ ] **1.2.a Share the title's timing across the cards**
-        - `components/movie/cardTitleTiming.ts` holds the cards' state: cold until a title or a card control's name has
-          shown, then warm until the pointer has been off every card for 1 s. Each title reads its `openDelay` from it
-          (1,500 ms cold, none warm). The cards report the pointer entering and leaving, a card removed with the pointer
-          on it reporting its leaving as it goes, and the tooltips in `MovieCardActions` report opening
+    - [x] **1.2.a Share the title's timing across the cards**
+        - `components/movie/cardTitleTiming.ts` keeps one state for every card: warm once a title or a card control's
+          name has shown, cold again a second after the pointer has left every card and title. Each card, and each open
+          title, reports the pointer entering and leaving it, and one removed with the pointer on it leaves as it
+          unmounts. Titles read their `openDelay` from it (1,500 ms cold, 0 warm) through `useSyncExternalStore`;
+          `MovieCardActions`' tooltips report showing through `onOpenChange`
 
-    - [ ] **1.2.b Make the poster's link the trigger of a `Tooltip` that holds the title**
-        - Through `Tooltip`'s props only: `interactive`, `closeOnScroll` off, `top` placement that flips, an 8px gap;
-          12px text and a 200 ms fade of opacity alone through `contentProps`, since the shared tooltip style
-          (`tooltipRecipe`) also scales
-        - The poster's link sits inside the tooltip on every card from its first draw, `posterOnly` ones included, so a
-          card becoming whole changes nothing above the link. Wrapping the link only then would replace it and drop the
-          focus that made the card whole (`OrderedMovieRow.test.tsx` checks it stays the same element). A closed tooltip
-          draws nothing, and a `posterOnly` card's title stays closed. ADR-056's limits on drawing 100 cards hold:
-          `FilmPageRendering.test.tsx`'s 100-card draw mounts no tooltip portal, and `OrderedMovieRendering.test.tsx`'s
-          draw counts stand
-        - The card keeps the title's open state (`open`, `onOpenChange`) and decides each change from its own record of
-          the pointer and focus, since the library's `onOpenChange` says only whether a tooltip opens or closes, never
-          why. It opens the title on visible focus itself, which covers a `posterOnly` card made whole by focus. It
-          takes the library's other closes as they come (Escape, another tooltip opening, a press, the pointer leaving)
-          and stops the one R8 overrides at its source: the poster link's own blur handler, which runs before the
-          library's (`mergeProps`), prevents its default while the pointer is on the title and focus went to something
-          with no tooltip, and the library skips a blur whose default is prevented
-        - On a scroll of the page or the poster's row, it closes a title the pointer opened by setting `open` false. A
-          title still waiting to open has `open` false already, so that changes nothing and the library's timer runs on.
-          When it ends, the library marks the title as opened by this pointer, asks to open (`onOpenChange`) and keeps
-          waiting for the answer, and the card refuses that one request; the mark keeps the title shut while the pointer
-          stays, and leaving clears it, so a return follows the usual timing (at once while another tooltip shows).
-          Another tooltip opening before the end closes the wait in the library (`trackStore`) with no mark set, so a
-          movement while that tooltip shows opens the title at once, as after the library's own scroll close
-        - The card refuses only a request the library waits on: an open asked for at the end of a wait, or on focus. It
-          never refuses a move the library has made by itself: a pointer moving onto a closed title while another
-          tooltip shows takes it straight to open, even under control, and the library's later close then waits on the
-          card's answer, so a title the card took for shut would stay on screen. So a `posterOnly` card's link keeps the
-          library from seeing the pointer: its own `onPointerMove` and `onPointerOver`, which run first, prevent their
-          default until the card is whole, and the library skips a pointer event whose default is prevented. Once the
-          card is whole, the next pointer movement reaches the library and starts the title's wait. `Tooltip`'s own
-          `disabled` can't serve here: it renders the bare link without the tooltip, so the link would be rebuilt
-        - The space between the poster and the title counts as the title: a transparent band on the side of the title's
-          content that faces the poster (its `data-side`: below the content when it opens above, above it when it flips
-          below), spanning the whole distance, the 8px gutter and the half of the arrow's height the library adds to it,
-          takes the pointer, so a pointer crossing slowly reaches the title (`content.pointer.move`) instead of leaving
-          both
-        - Read `@zag-js/tooltip` 1.47's `tooltip.machine.mjs` and `tooltip.connect.mjs` before relying on a close:
-          `trackScroll` reads `closeOnScroll` only as a tooltip opens, and its listener includes the window;
-          `trackStore` closes a tooltip when another opens; the trigger's blur closes unless focus moved to another
-          trigger of the same tooltip (its owner), which another poster or control is not; the trigger's focus opens
-          only when focus is visible
+    - [x] **1.2.b The poster's link is the trigger of a `Tooltip` that holds the title**
+        - `MovieCardTitle` draws the poster's link inside `Tooltip` on every card from its first draw: `interactive`,
+          `closeOnScroll` off, `top` placement that flips, an 8px gap; 12px text and a 200 ms fade of opacity alone
+          (`fade-in`, `fade-out`) through `contentProps`, and a transparent band on the side facing the poster, the gap
+          and half the arrow tall, that takes the pointer
+        - The card controls `open`. Its link records what last reached it, focus or the pointer, and so what each open
+          it accepts came from. An open asked for on focus while the card draws only its poster opens the title once
+          the card is whole, and lapses if focus leaves first; a `posterOnly` link prevents its pointer events'
+          defaults, so the library doesn't see the pointer until the card is whole
+        - Blur: the link's handler, which runs before the library's, keeps the title while the pointer is on it and
+          focus went to something with no tooltip. The tests found a second case: focus moving from one open title to
+          another poster closed both, since the first title's controlled close cleared the library's shared record of
+          the open tooltip just before the second opened, which the second read as a reason to close. A blur to another
+          tooltip's trigger is now left to the newer tooltip's opening to close, and a timeout after the event closes
+          the title if nothing opened
+        - Scroll: a capture listener on the window, while the pointer is on the poster or the title is open, closes a
+          title the pointer opened, and marks one still waiting so the card refuses the library's next open request;
+          the library's own closes clear the mark
+        - Read from `@zag-js/tooltip` 1.47's machine and connect, and from Ark's `asChild`, which runs the child's
+          handlers ahead of the trigger's
+        - Failing evidence for the cases that passed before the code: a card opening on any focus fails the touch case
+          (now a full tap, which focuses the link; a held touch never did), and a scroll that doesn't mark the wait
+          fails both scroll-cancel cases
 
-    - [ ] **1.2.c Take the title from under the poster**
-        - The two-line title link, its truncation check and its own tooltip go. The poster's link and the `article` keep
-          the film's name. The block under the poster keeps the year, score and stars until 2.2
-        - Tests that read the title under the poster change: `MovieCard.test.tsx` ("draws its title in the theme
-          foreground" and the title-structure cases) and `MovieCardControls.test.tsx`'s placement of the pointer
-          controls between the poster and the title
-        - Tests that find a film by its title's text, or by a second link to it, find its `article` or its poster's link
-          instead: `OrderedMovieRow.test.tsx`'s keyboard order, which then walks the controls that remain,
-          `PosterScroller.test.tsx`, `PosterRowSection.test.tsx` and `tracking-journey.spec.ts`'s Watchlist check among
-          them. Search the tests for `findByText(` and `getByText(` on a film's title and for `getAllByRole("link"`
+    - [x] **1.2.c Take the title from under the poster**
+        - The two-line title link, its truncation check and its hand-built tooltip are gone. The poster's link and the
+          `article` keep the film's name; the block under the poster keeps the year, score, eye and stars until 2.2
+        - A headless Codex build (gpt-6.2-sol) moved 15 test files and four specs (`tracking-journey`,
+          `back-to-results`, `card-layout`, `list-order`) onto the `article` or the poster's link, and the title cases
+          in `MovieCard.test.tsx` and `MovieCardControls.test.tsx` onto what is true now; no case was deleted. Its
+          Playwright-style `exact` option on Testing Library's role queries failed type-check and was removed
 
-    - [ ] **1.2.d Run the related tests, `FilmPageRendering.test.tsx` and `OrderedMovieRendering.test.tsx` among them,
-      and `card-title.spec.ts`, `card-layout.spec.ts`, `tracking-journey.spec.ts`, `list-order.spec.ts` and
-      `browse.spec.ts` through `stack-check` - should now PASS**
-        - An open title covers what lies above its poster: a spec that clicks there after hovering or focusing a poster
-          moves the pointer off or presses Escape first
+    - [x] **1.2.d Checks**
+        - Related tests: 36 files, 548 tests, `FilmPageRendering.test.tsx`'s 100-card draw (no tooltip portal) and
+          `OrderedMovieRendering.test.tsx`'s draw counts among them; the full frontend suite (4,249) in the build's
+          run; lint, format and type-check
+        - `stack-check` run `f01b5bc2`: `card-title`, `card-layout`, `tracking-journey`, `list-order` and `browse`, 36
+          passed
 
 ### **Phase 2:** A card is its poster and one line
 

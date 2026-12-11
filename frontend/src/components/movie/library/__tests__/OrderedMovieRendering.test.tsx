@@ -147,7 +147,7 @@ it.each(views)(
     if (!first) throw new Error("Missing first film");
     const press =
       view === "row"
-        ? within(first).getAllByRole("link", { name: "Film 1" })[0]
+        ? within(first).getByRole("link", { name: "Film 1" })
         : // eslint-disable-next-line testing-library/no-node-access -- the grip is pointer-only
           first.querySelector("[data-drag-handle]");
     if (!press) throw new Error("Missing drag target");

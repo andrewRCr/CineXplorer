@@ -255,10 +255,13 @@ describe("keyboard and touch", () => {
   it("never opens the title on a touch", async () => {
     hoverDevice(false);
     await renderCards(<Cards movies={[first]} />);
+    // a tap focuses the poster's link and opens the film
     await user.pointer([
       { keys: "[TouchA>]", target: poster(first.title) },
       { pointerName: "TouchA", target: poster(first.title) },
+      { keys: "[/TouchA]", target: poster(first.title) },
     ]);
+    expect(poster(first.title)).toHaveFocus();
     await wait(2000);
     expect(titleOf(first.title)).not.toBeInTheDocument();
   });

@@ -161,7 +161,7 @@ const ArrangeFilm = memo(function ArrangeFilm({
             </Text>
             {whole && year && <Text color="on-muted">{year}</Text>}
           </Box>
-          {/* Keep a started removal's pending state if the row scrolls away. */}
+          {/* keep a started removal's pending state if the row scrolls away */}
           {(whole || removalStarted) && (
             <ArrangeRemoval
               movie={movie}
@@ -323,7 +323,7 @@ function ArrangeFilmList({
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const reveal = useCallback<RevealPlace>((field, focus) => {
-    // Let the moved number paint before measuring and scrolling the list.
+    // let the moved number paint before measuring and scrolling the list
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const list = listRef.current;
@@ -333,8 +333,8 @@ function ArrangeFilmList({
             ? active === field
             : hasNoPlaceFocus(field, active);
         if (!list || !field.isConnected || !canReveal) return;
-        // Opening scales the rectangles; scrollTop uses the list's own pixels.
-        // A rounded layout height leaves a remainder; the second pass takes it.
+        // opening scales the rectangles; scrollTop uses the list's own pixels.
+        // a rounded layout height leaves a remainder; the second pass takes it.
         for (let pass = 0; pass < 2; pass++) {
           const view = list.getBoundingClientRect();
           const bounds = field.getBoundingClientRect();

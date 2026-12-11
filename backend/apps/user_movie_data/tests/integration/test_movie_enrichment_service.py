@@ -1,4 +1,4 @@
-"""Enrichment reads persisted user state without mutating the supplied movies."""
+"""enrichment reads persisted user state without mutating the supplied movies"""
 
 from __future__ import annotations
 

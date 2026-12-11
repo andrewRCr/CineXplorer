@@ -333,6 +333,24 @@ def test_development_tooling_matches_environment(environment: str, present: bool
     assert any("__debug__/" in route for route in routes) is present
 
 
+@pytest.mark.parametrize(
+    ("environment", "docs_url"),
+    [("staging", None), ("production", None), ("development", "/docs")],
+)
+def test_api_docs_page_is_served_only_in_development(
+    environment: str, docs_url: str | None
+) -> None:
+    values = load_settings(
+        {"ENVIRONMENT": environment, "DEBUG": "False", "DJANGO_ALLOWED_HOSTS": "testserver"},
+        ["config.api.api.docs_url", "config.api.api.openapi_url"],
+        setup=True,
+    )
+    assert values == {
+        "config.api.api.docs_url": docs_url,
+        "config.api.api.openapi_url": "/openapi.json",
+    }
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize(("environment", "expected"), [("staging", 403), ("development", 500)])
 def test_debug_error_route_environment(environment: str, expected: int) -> None:

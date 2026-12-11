@@ -12,11 +12,11 @@
 }
 
 # Django sends the four security headers the site block sets; drop its copies so each response carries one.
-# A repeated Cross-Origin-Opener-Policy does not parse, and browsers then ignore it.
+# a repeated Cross-Origin-Opener-Policy does not parse, and browsers then ignore it.
 (backend) {
 	reverse_proxy backend:8000 {
 		transport http {
-			# Retire idle connections before Gunicorn's two-second keepalive closes them.
+			# retire idle connections before Gunicorn's two-second keepalive closes them
 			keepalive 1s
 		}
 		header_down -X-Content-Type-Options
@@ -67,7 +67,7 @@
 		header Cache-Control no-cache
 		# the app's pages run only the site's own scripts and index.html's two inline scripts, by their hashes. styles
 		# may be inline, since the app's styling inserts them as it renders. sign-in posts a form whose answer
-		# redirects to Google or GitHub
+		# redirects to Google or GitHub.
 		header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-fLMBxYEcaNuS7Wy5EQPcWLrkYrgukyHS0akjkZaZ5C0=' 'sha256-oSJoyOfB/lzcGUXbpsR5qZ85SFS+lGEA0QvnBOQvjnM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://image.tmdb.org; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://accounts.google.com https://github.com"
 		try_files {path} /index.html
 		file_server

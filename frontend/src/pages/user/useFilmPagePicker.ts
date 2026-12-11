@@ -23,7 +23,7 @@ export function useFilmPagePicker(
         (handoff: PickerHandoff) => {
             const picker = control.current;
             if (!picker) return false;
-            // Either section can be the first to show a film from the empty field.
+            // either section can be the first to show a film from the empty field
             const chosen = ({ tmdb_id }: { tmdb_id: number }) =>
                 handoff.chosenFilms.has(tmdb_id);
             const chosenFilmArrived =

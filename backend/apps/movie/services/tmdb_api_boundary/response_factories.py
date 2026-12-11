@@ -10,11 +10,11 @@ these factories serve as the boundary layer for external TMDB data, ensuring:
 - centralized handling of TMDB API quirks (empty string dates, missing fields, etc.)
 
 usage:
-    # Convert TMDB movie response to MovieListItemSchema
+    # convert TMDB movie response to MovieListItemSchema
     tmdb_data = {"id": 550, "title": "Fight Club", ...}
     movie = create_movie_base_from_tmdb(tmdb_data)
 
-    # Convert TMDB paginated response
+    # convert TMDB paginated response
     tmdb_response = {"page": 1, "results": [...], ...}
     paginated = create_paginated_movie_response_from_tmdb(tmdb_response)
 

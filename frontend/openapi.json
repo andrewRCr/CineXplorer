@@ -4067,7 +4067,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserMovieEntryWriteSchema"
+                "$ref": "#/components/schemas/UserMovieEntryCreateSchema"
               }
             }
           },
@@ -7462,6 +7462,115 @@
         "title": "UserMovieEntrySchema",
         "type": "object"
       },
+      "UserMovieEntryCreateSchema": {
+        "description": "A new viewing or review with an optional draft ID.",
+        "properties": {
+          "watched_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watched On"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "rewatch": {
+            "default": false,
+            "title": "Rewatch",
+            "type": "boolean"
+          },
+          "liked": {
+            "title": "Liked",
+            "type": "boolean"
+          },
+          "time_zone": {
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id"
+          }
+        },
+        "required": [
+          "liked",
+          "time_zone"
+        ],
+        "title": "UserMovieEntryCreateSchema",
+        "type": "object"
+      },
+      "MovieEntriesSchema": {
+        "properties": {
+          "record": {
+            "$ref": "#/components/schemas/UserMovieDataSchema"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/UserMovieEntrySchema"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "record",
+          "entries"
+        ],
+        "title": "MovieEntriesSchema",
+        "type": "object"
+      },
+      "UserMovieEntryWriteResponseSchema": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/UserMovieEntrySchema"
+          },
+          "record": {
+            "$ref": "#/components/schemas/UserMovieDataSchema"
+          }
+        },
+        "required": [
+          "entry",
+          "record"
+        ],
+        "title": "UserMovieEntryWriteResponseSchema",
+        "type": "object"
+      },
       "UserMovieEntryWriteSchema": {
         "description": "A complete viewing or review write in the user's time zone.",
         "properties": {
@@ -7521,42 +7630,6 @@
           "time_zone"
         ],
         "title": "UserMovieEntryWriteSchema",
-        "type": "object"
-      },
-      "MovieEntriesSchema": {
-        "properties": {
-          "record": {
-            "$ref": "#/components/schemas/UserMovieDataSchema"
-          },
-          "entries": {
-            "items": {
-              "$ref": "#/components/schemas/UserMovieEntrySchema"
-            },
-            "title": "Entries",
-            "type": "array"
-          }
-        },
-        "required": [
-          "record",
-          "entries"
-        ],
-        "title": "MovieEntriesSchema",
-        "type": "object"
-      },
-      "UserMovieEntryWriteResponseSchema": {
-        "properties": {
-          "entry": {
-            "$ref": "#/components/schemas/UserMovieEntrySchema"
-          },
-          "record": {
-            "$ref": "#/components/schemas/UserMovieDataSchema"
-          }
-        },
-        "required": [
-          "entry",
-          "record"
-        ],
-        "title": "UserMovieEntryWriteResponseSchema",
         "type": "object"
       }
     },

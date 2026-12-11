@@ -1,4 +1,4 @@
-"""Exercise suggestion limits through the API and Redis."""
+"""exercise suggestion limits through the API and Redis"""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ INVALID_BEARER = "Bearer invalid"
 
 @pytest.fixture(autouse=True)
 def isolated_counters() -> Iterator[None]:
-    # Build Pydantic date schemas before freezegun replaces the date class.
+    # build Pydantic date schemas before freezegun replaces the date class
     get_resolver().resolve("/api/csrf/")
     config = deepcopy(settings.CACHES)
     config["default"]["KEY_PREFIX"] = f"movie-suggestion-test-{uuid4().hex}"
@@ -72,7 +72,7 @@ def tmdb_searches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def signed_client(user: User, mode: Literal["bearer", "session"]) -> Client:
     client = Client(REMOTE_ADDR=ADDRESS)
-    # The installed auth stubs omit the project model's inheritance.
+    # the installed auth stubs omit the project model's inheritance
     auth_user = cast(AbstractBaseUser, user)
     if mode == "bearer":
         client.defaults["HTTP_AUTHORIZATION"] = f"Bearer {AccessToken.for_user(auth_user)}"
@@ -157,7 +157,7 @@ def test_cached_short_and_refused_requests_all_count(tmdb_searches: list[str]) -
     make_suggestions(client, 58)
 
     assert client.get(URL, {"query": "a"}).status_code == 429
-    # The client still sees 429 regardless of whether the refused request increments the count.
+    # the client still sees 429 regardless of whether the refused request increments the count
     window_start = int(time())
     assert cache.get(f"movie-suggestion-address:{window_start}:{ADDRESS}") == 61
 
@@ -207,7 +207,7 @@ def test_unreachable_redis_still_allows_suggestions(
     assert record.exc_info is None
     for record in caplog.records:
         rendered = production_formatter.format(record)
-        # Compared without case, so neither the typed nor the normalized text appears.
+        # compared without case, so neither the typed nor the normalized text appears
         assert "distinctive-typed-fragment" not in rendered.lower()
         assert address not in rendered
 

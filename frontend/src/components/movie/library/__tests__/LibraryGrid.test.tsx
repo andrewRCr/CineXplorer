@@ -196,8 +196,8 @@ it("retries a later page, drops repeats and stops at the last page", async () =>
     toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
   });
   measuredCollectionGeometry((deliver) => requestAnimationFrame(deliver));
-  // The virtualizer defers row measurements while it counts the page as scrolling, and stops counting 150 ms of real
-  // time after the last scroll event. Settled means no frame is pending and the position held through a longer wait.
+  // the virtualizer defers row measurements while it counts the page as scrolling, and stops counting 150 ms of real
+  // time after the last scroll event. settled means no frame is pending and the position held through a longer wait.
   async function settleMeasurements() {
     for (let round = 0; round < 20; round++) {
       await act(async () => {
@@ -243,7 +243,7 @@ it("retries a later page, drops repeats and stops at the last page", async () =>
   await act(async () => {
     await entered.wait;
   });
-  // Finish measurement compensation while the failed response is still held.
+  // finish measurement compensation while the failed response is still held
   await settleMeasurements();
   const beforeFailure = window.scrollY;
   expect(beforeFailure).toBeGreaterThan(0);

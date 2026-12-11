@@ -24,7 +24,8 @@ The backend is a REST API built with Django and Django Ninja.
 - **Authentication**: Authentication is handled by `django-ninja-jwt` using JSON Web Tokens.
   A custom `JWTCookieAuthentication` backend is implemented to manage tokens securely in HTTP-only cookies.
 - **API Documentation**: Django Ninja automatically generates an OpenAPI 3 schema and Swagger UI.
-  The documentation is available at `/api/docs` with the schema at `/api/openapi.json`.
+  The documentation page is served at `/api/docs` in development only; the schema is at `/api/openapi.json` in every
+  environment.
 - **Code Style**: Linting is enforced using `ruff` (configured via `backend/pyproject.toml`).
 - **Type Checking**: Pyright-only approach with django-types for Django ORM support
     - **Pyright**: Primary type checker with Python 3.13 support, configured via `backend/pyrightconfig.json`

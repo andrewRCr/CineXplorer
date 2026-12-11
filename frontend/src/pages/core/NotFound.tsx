@@ -14,7 +14,7 @@ const NotFound = () => {
   const location = useLocation();
 
   return (
-    <Container maxW="container.lg">
+    <Container>
       <Box
         minH="60vh"
         display="flex"

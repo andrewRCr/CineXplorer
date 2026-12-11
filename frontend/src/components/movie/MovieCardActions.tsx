@@ -103,7 +103,7 @@ export function MovieCardActions({
   const client = useQueryClient();
   const { open } = useEntryDialog();
   if (auth?.status !== "authenticated") return null;
-  // The list read owns card membership and the controls that leave with it.
+  // the list read owns card membership and the controls that leave with it
   const listAction = getListAction(
     listControl,
     movie.user_movie_data,
@@ -263,7 +263,7 @@ export function MovieCardActions({
                 committedOnFocus.current = false;
               }}
               onClick={(event) => {
-                // The save can settle before this focus visit or pointer press completes.
+                // the save can settle before this focus visit or pointer press completes
                 const committed =
                   committedOnFocus.current ||
                   (event.detail > 0 && addPress.current === "committed");

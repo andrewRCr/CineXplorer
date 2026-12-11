@@ -4,7 +4,7 @@ LABEL maintainer="andrew.creekmore@me.com"
 ARG USER_UID=1000
 ARG USER_GID=1000
 
-# Reuse the base image's node account, matching the bind-mount owner.
+# reuse the base image's node account, matching the bind-mount owner
 RUN --mount=type=cache,id=cinexplorer-apk-frontend,target=/etc/apk/cache,sharing=locked \
     if [ "$(id -u node)" != "$USER_UID" ] || [ "$(id -g node)" != "$USER_GID" ]; then \
         rm -f /etc/apk/cache/APKINDEX.*.tar.gz && \

@@ -1,4 +1,4 @@
-"""Atomic fixed-window counters for each authenticated user's saves."""
+"""atomic fixed-window counters for each authenticated user's saves"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from apps.core.throttles import FixedWindowThrottle
 
 
 class SaveThrottle(FixedWindowThrottle):
-    """Count each authenticated user's save attempts."""
+    """count each authenticated user's save attempts"""
 
     _key_prefix = "movie-save"
 
@@ -21,6 +21,6 @@ class SaveThrottle(FixedWindowThrottle):
 
 
 class MoveThrottle(SaveThrottle):
-    """Count list moves separately from saves."""
+    """count list moves separately from saves"""
 
     _key_prefix = "movie-move"

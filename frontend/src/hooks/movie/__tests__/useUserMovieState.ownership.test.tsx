@@ -379,7 +379,7 @@ it.each(["provider", "password"] as const)(
         )
           return;
         changed = true;
-        // TanStack publishes onMutate's result just before calling mutationFn. This
+        // TanStack publishes onMutate's result just before calling mutationFn. this
         // replacement runs after its synchronous guard, ahead of Axios preparation.
         queueMicrotask(() => {
           invalidateAuthSession();

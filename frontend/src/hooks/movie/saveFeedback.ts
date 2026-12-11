@@ -68,7 +68,7 @@ function saveTitle(
     return record.user_watched ? "Marked as watched" : "Marked as not watched";
 }
 
-/** Describe the confirmed change and capture the previous values for Undo. */
+/** describe the confirmed change and capture the previous values for Undo */
 export function saveFeedback(
     before: UserMovieState,
     record: UserMovieState,
@@ -109,7 +109,7 @@ export function saveFeedback(
     let undo: UserMovieDataPatchSchema = {};
     for (const field of changed) undo = { ...undo, [field]: before[field] };
     if (changed.includes("user_watched")) {
-        // Keep the watched rules from changing an otherwise unaffected companion.
+        // keep the watched rules from changing an otherwise unaffected companion
         undo.user_on_watchlist ??= record.user_on_watchlist;
         undo.user_liked ??= record.user_liked;
     }
@@ -140,7 +140,7 @@ const restoredLabels = (record: UserMovieState) => ({
     user_favorite: record.user_favorite ? "in Favorites" : "out of Favorites",
 });
 
-/** Describe the restored fields and capture their values before the press. */
+/** describe the restored fields and capture their values before the press */
 export function reversalFeedback(
     record: UserMovieDataSaveResponse,
     sent: UserMovieDataPatchSchema,
@@ -166,7 +166,7 @@ export function reversalFeedback(
     for (const field of restored)
         discard = { ...discard, [field]: record.before[field] };
     if (discard.user_watched === true) {
-        // Let marking Watched take the film off the watchlist without a removal entry.
+        // let marking Watched take the film off the watchlist without a removal entry
         delete discard.user_on_watchlist;
     }
 
@@ -186,7 +186,7 @@ export function reversalFeedback(
     };
 }
 
-/** Confirm the memberships the Undo actually changed or could not restore. */
+/** confirm the memberships the Undo actually changed or could not restore */
 export function undoFeedback(record: UserMovieDataSaveResponse) {
     const changed = changedFields(record.before, record);
     const [first, ...others] = memberships.filter(({ field }) =>

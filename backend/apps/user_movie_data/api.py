@@ -25,6 +25,7 @@ from apps.user_movie_data.schemas import (
     UserMovieDataSaveResponseSchema,
     UserMovieDataSchema,
     UserMovieEntryCreateResponseSchema,
+    UserMovieEntryCreateSchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
     UserMovieListMoveSchema,
@@ -202,9 +203,11 @@ def delete_user_movie_data(request: HttpRequest, tmdb_id: PositiveTMDBId) -> Sta
     },
 )
 def create_movie_entry(
-    request: HttpRequest, tmdb_id: PositiveTMDBId, payload: UserMovieEntryWriteSchema
+    request: HttpRequest, tmdb_id: PositiveTMDBId, payload: UserMovieEntryCreateSchema
 ) -> Status[UserMovieEntryCreateResponseSchema]:
-    return Status(201, _entry_service.create(get_current_user(request), tmdb_id, payload))
+    return Status(
+        201, _entry_service.create(get_current_user(request), tmdb_id, payload, payload.draft_id)
+    )
 
 
 @user_movie_data_router.put(

@@ -1,4 +1,4 @@
-/** Give a jsdom list fixed-size items, a bounded scroll offset and pointer capture. */
+/** give a jsdom list fixed-size items, a bounded scroll offset and pointer capture */
 export function supplyDragGeometry(
     list: HTMLElement,
     axis: "x" | "y",

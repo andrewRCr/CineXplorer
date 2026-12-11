@@ -1,4 +1,4 @@
-"""Ordered list writes compose with concurrent joins, leaves and deletions."""
+"""ordered list writes compose with concurrent joins, leaves and deletions"""
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -35,7 +35,7 @@ def _order(user: User, flag: str) -> list[int]:
 
 
 class _OverlappingWrites:
-    """Pause the first real record lookup after it executes and launch a competing write."""
+    """pause the first real record lookup after it executes and launch a competing write"""
 
     def __init__(self) -> None:
         self.reached_lookup = Event()
@@ -52,7 +52,7 @@ class _OverlappingWrites:
         context: dict[str, object],
     ) -> object:
         result = execute(sql, params, many, context)
-        # A get_or_create of this film looks it up by movie and user before any record lock.
+        # a get_or_create of this film looks it up by movie and user before any record lock
         if (
             sql.startswith("SELECT")
             and f'FROM "{UserMovieData._meta.db_table}"' in sql
@@ -259,7 +259,7 @@ def test_leaving_both_lists_keeps_ranks_from_one_snapshot(competing_write: str) 
     assert count_statements > 0, "The competing write was never started"
     assert _order(user, "user_next_up") == _order(user, "user_favorite") == [later.movie_id]
     departing.refresh_from_db()
-    # The other write commits only after the count has run, so both ranks predate it.
+    # the other write commits only after the count has run, so both ranks predate it
     assert (departing.next_up_rank, departing.favorite_rank) == (2, 2)
     assert count_statements == 1
 
@@ -276,7 +276,7 @@ def _run_while_first_write_holds_locks(
     pause_when: Callable[[str], bool],
     second_write: Callable[[], int],
 ) -> tuple[int, int]:
-    """Release the first transaction only once Postgres reports the competing wait."""
+    """release the first transaction only once Postgres reports the competing wait"""
     reached_query = Event()
     query_or_finished = Event()
     release_query = Event()

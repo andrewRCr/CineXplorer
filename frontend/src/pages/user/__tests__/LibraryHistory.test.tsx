@@ -505,14 +505,14 @@ describe("measured History returns", () => {
         }),
       );
       await waitFor(() => expect(window.scrollY).toBe(0));
-      // Unmeasurable rows have zero height here; their offsets expose any old cache.
+      // unmeasurable rows have zero height here; their offsets expose any old cache
       await waitFor(() =>
         expect(screen.getAllByTestId("history-row")[0]).toHaveStyle({
           transform: "translateY(0px)",
         }),
       );
       if (mode === "reload" || mode === "fresh") {
-        // Opening a film without scrolling must not revive the previous visit's position.
+        // opening a film without scrolling must not revive the previous visit's position
         const firstLink = screen
           .getAllByRole("link")
           .find((link) => link.getAttribute("href")?.includes("from=history"));

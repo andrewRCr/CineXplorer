@@ -560,7 +560,7 @@ for (const pool of [true, false]) {
 }
 
 async function visitWithScrollableRow(page: Page) {
-  // Each scrollport gives the row one 184px card and a 200px stride.
+  // each scrollport gives the row one 184px card and a 200px stride
   const rowWidth = page === watchlist ? 184 : 246;
   const items = [
     ...ranked(page),

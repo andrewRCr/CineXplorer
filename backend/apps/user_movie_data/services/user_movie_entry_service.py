@@ -1,6 +1,7 @@
-"""Write private viewing and review history under the owning film's record lock."""
+"""write private viewing and review history under the owning film's record lock"""
 
 from datetime import date
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import AbstractBaseUser
@@ -35,7 +36,7 @@ from apps.user_movie_data.services.user_movie_data_service import UserMovieDataS
 
 
 class UserMovieEntryService:
-    """Serialize writes of a film's history with writes of its current facts."""
+    """serialize writes of a film's history with writes of its current facts"""
 
     def __init__(self, tmdb_client: TMDBApiClient | None = None) -> None:
         self._tmdb_client = tmdb_client if tmdb_client is not None else TMDBApiClient()
@@ -62,7 +63,11 @@ class UserMovieEntryService:
         )
 
     def create(
-        self, user: AbstractBaseUser, tmdb_id: int, payload: UserMovieEntryWriteSchema
+        self,
+        user: AbstractBaseUser,
+        tmdb_id: int,
+        payload: UserMovieEntryWriteSchema,
+        draft_id: UUID | None = None,
     ) -> UserMovieEntryCreateResponseSchema:
         zone, _ = self._validate(payload)
         movie = get_or_fetch_card(self._tmdb_client, tmdb_id)
@@ -72,36 +77,51 @@ class UserMovieEntryService:
             )
             now = timezone.now()
             before = UserMovieStateSchema.from_record(record)
-            previous: dict[str, object] = before.model_dump()
-            entry = UserMovieEntry.objects.create(
-                record=record,
-                watched_on=payload.watched_on,
-                rating=payload.rating,
-                review=payload.review,
-                rewatch=payload.rewatch,
-                made_on=now.astimezone(zone).date(),
-            )
-            record.user_liked = payload.liked
-            latest = (
-                UserMovieEntry.objects.get_queryset()
-                .filter(record=record)
-                .ordered_for_history()
-                .first()
-            )
-            if payload.rating is not None and latest is not None and latest.pk == entry.pk:
-                record.user_rating = payload.rating
-            apply_entry_create(record, payload.watched_on, zone)
-            apply_list_leaves(record)
-            stamp_list_joins(record, previous, now)
-            record.save()
-            record_changes(
-                record,
-                previous,
-                {"user_rating"},
-                now,
-                now.astimezone(zone).date(),
-                from_entry=True,
-            )
+            fields = {
+                "watched_on": payload.watched_on,
+                "rating": payload.rating,
+                "review": payload.review,
+                "rewatch": payload.rewatch,
+                "made_on": now.astimezone(zone).date(),
+            }
+            if draft_id is None:
+                entry = UserMovieEntry.objects.create(record=record, **fields)
+                created = True
+            else:
+                entry, created = UserMovieEntry.objects.get_or_create(
+                    record=record, draft_id=draft_id, defaults=fields
+                )
+            if created:
+                previous: dict[str, object] = before.model_dump()
+                record.user_liked = payload.liked
+                latest = (
+                    UserMovieEntry.objects.get_queryset()
+                    .filter(record=record)
+                    .ordered_for_history()
+                    .first()
+                )
+                if payload.rating is not None and latest is not None and latest.pk == entry.pk:
+                    record.user_rating = payload.rating
+                apply_entry_create(record, payload.watched_on, zone)
+                apply_list_leaves(record)
+                stamp_list_joins(record, previous, now)
+                record.save()
+                record_changes(
+                    record,
+                    previous,
+                    {"user_rating"},
+                    now,
+                    entry.made_on,
+                    from_entry=True,
+                )
+            elif (
+                entry.watched_on != payload.watched_on
+                or entry.rating != payload.rating
+                or entry.review != payload.review
+                or entry.rewatch != payload.rewatch
+                or record.user_liked != payload.liked
+            ):
+                self._apply_edit(record, entry, payload, zone)
             written = self._response(user, tmdb_id, entry)
             return UserMovieEntryCreateResponseSchema(
                 entry=written.entry, record=written.record, before=before
@@ -131,41 +151,50 @@ class UserMovieEntryService:
         zone, _ = self._validate(payload)
         with transaction.atomic():
             record, entry = self._locked_entry(user, tmdb_id, entry_id)
-            now = timezone.now()
-            previous = {attribute: getattr(record, attribute) for _, attribute in CHANGE_FIELDS}
-            history = UserMovieEntry.objects.get_queryset().filter(record=record)
-            previous_latest = history.ordered_for_history().first()
-            previous_rating = entry.rating
-            entry.watched_on = payload.watched_on
-            entry.rating = payload.rating
-            entry.review = payload.review
-            entry.rewatch = payload.rewatch
-            entry.save()
-            latest = history.ordered_for_history().first()
-            if (
-                entry.rating is not None
-                and latest is not None
-                and latest.pk == entry.pk
-                and (
-                    previous_rating != entry.rating
-                    or previous_latest is None
-                    or previous_latest.pk != entry.pk
-                )
-            ):
-                record.user_rating = entry.rating
-            record.user_liked = payload.liked
-            apply_list_leaves(record)
-            stamp_list_joins(record, previous, now)
-            record.save()
-            record_changes(
-                record,
-                previous,
-                {"user_rating"},
-                now,
-                now.astimezone(zone).date(),
-                from_entry=True,
-            )
+            self._apply_edit(record, entry, payload, zone)
             return self._response(user, tmdb_id, entry)
+
+    @staticmethod
+    def _apply_edit(
+        record: UserMovieData,
+        entry: UserMovieEntry,
+        payload: UserMovieEntryWriteSchema,
+        zone: ZoneInfo,
+    ) -> None:
+        now = timezone.now()
+        previous = {attribute: getattr(record, attribute) for _, attribute in CHANGE_FIELDS}
+        history = UserMovieEntry.objects.get_queryset().filter(record=record)
+        previous_latest = history.ordered_for_history().first()
+        previous_rating = entry.rating
+        entry.watched_on = payload.watched_on
+        entry.rating = payload.rating
+        entry.review = payload.review
+        entry.rewatch = payload.rewatch
+        entry.save()
+        latest = history.ordered_for_history().first()
+        if (
+            entry.rating is not None
+            and latest is not None
+            and latest.pk == entry.pk
+            and (
+                previous_rating != entry.rating
+                or previous_latest is None
+                or previous_latest.pk != entry.pk
+            )
+        ):
+            record.user_rating = entry.rating
+        record.user_liked = payload.liked
+        apply_list_leaves(record)
+        stamp_list_joins(record, previous, now)
+        record.save()
+        record_changes(
+            record,
+            previous,
+            {"user_rating"},
+            now,
+            now.astimezone(zone).date(),
+            from_entry=True,
+        )
 
     def delete(
         self, user: AbstractBaseUser, tmdb_id: int, entry_id: int
@@ -182,7 +211,7 @@ class UserMovieEntryService:
             )
 
     def get_for_movie(self, user: AbstractBaseUser, tmdb_id: int) -> MovieEntriesSchema:
-        """Read only stored private history, returning defaults for an untracked film."""
+        """read only stored private history, returning defaults for an untracked film"""
         try:
             record = self._records.get_by_tmdb_id(user, tmdb_id)
         except NotFoundError:
@@ -209,7 +238,7 @@ class UserMovieEntryService:
     def get_activity(
         self, user: AbstractBaseUser, query: ActivityQuerySchema
     ) -> PaginatedResponse[ActivityEntrySchema]:
-        """Page dated viewings across the owner's stored films."""
+        """page dated viewings across the owner's stored films"""
         history = (
             UserMovieEntry.objects.filter(record__user=user, watched_on__isnull=False)
             .select_related("record__movie")

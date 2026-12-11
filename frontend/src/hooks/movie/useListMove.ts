@@ -36,7 +36,7 @@ const hasPendingMove = (client: QueryClient, list: OrderedMovieList) =>
 
 const subscribedClients = new WeakSet<QueryClient>();
 
-/** Reconcile from the cache so a move can finish between renders or off-page. */
+/** reconcile from the cache so a move can finish between renders or off-page */
 function subscribeToMoves(client: QueryClient) {
     if (subscribedClients.has(client)) return;
     subscribedClients.add(client);
@@ -56,7 +56,7 @@ function subscribeToMoves(client: QueryClient) {
             return;
 
         if (getErrorStatus(error) === 409) {
-            // The film's departure can also affect other Library reads.
+            // the film's departure can also affect other Library reads
             void invalidateWatchlistAfterWrite(client, "library");
             return;
         }
@@ -67,7 +67,7 @@ function subscribeToMoves(client: QueryClient) {
     });
 }
 
-/** The row, Arrange and the picker share the same ordered page and Retry. */
+/** the row, Arrange and the picker share the same ordered page and Retry */
 export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
     const client = useQueryClient();
     const {
@@ -92,7 +92,7 @@ export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
         isSuccess,
         fetchStatus,
         isCurrent: () => {
-            // A save can notify its observer before this observer sees the refetch.
+            // a save can notify its observer before this observer sees the refetch
             const latest = client.getQueryState(listFilter(list).queryKey);
             return (
                 latest?.fetchStatus === "idle" &&
@@ -101,12 +101,12 @@ export function useOrderedMovieList(list: OrderedMovieList, enabled = true) {
                     (isError && latest.status === "error"))
             );
         },
-        // A direct refetch bypasses the pending-move check.
+        // a direct refetch bypasses the pending-move check
         retry: () => client.invalidateQueries(listFilter(list)),
     };
 }
 
-/** Move a film in one of its lists, through the same queue as its other writes. */
+/** move a film in one of its lists, through the same queue as its other writes */
 function listMoveOptions(tmdbId: number, onRefused?: () => void) {
     return {
         ...movieWriteOptions(tmdbId),
@@ -129,7 +129,7 @@ function listMoveOptions(tmdbId: number, onRefused?: () => void) {
             }
             subscribeToMoves(client);
             const filter = listFilter(kind);
-            // Cancellation reverts the read synchronously, before the new order is written.
+            // cancellation reverts the read synchronously, before the new order is written
             void client.cancelQueries(filter);
             const page = client.getQueryData(filter.queryKey);
             const films = page?.results;
@@ -162,13 +162,13 @@ function listMoveOptions(tmdbId: number, onRefused?: () => void) {
             });
         },
         onSettled: () => {
-            // Cached writes outlive the drag and its DOM nodes.
+            // cached writes outlive the drag and its DOM nodes
             onRefused = undefined;
         },
     };
 }
 
-/** Submit through the film's write queue without subscribing a list item to mutation state. */
+/** submit through the film's write queue without subscribing a list item to mutation state */
 export function useListMove() {
     const client = useQueryClient();
     return useCallback(
@@ -185,7 +185,7 @@ export function useListMove() {
             void observer
                 .mutate({ kind: list, position, change: getChangeCount() })
                 .catch(() => {
-                    // The mutation's onError reports the failed move.
+                    // the mutation's onError reports the failed move
                 })
                 .finally(() => observer.reset());
         },

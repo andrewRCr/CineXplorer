@@ -1,4 +1,4 @@
-"""The authenticated save API is addressed only by TMDB ID."""
+"""the authenticated save API is addressed only by TMDB ID"""
 
 from __future__ import annotations
 

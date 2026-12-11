@@ -231,7 +231,6 @@ const YearSelector = ({
           w="85px"
           h="32px"
           minH="32px"
-          fontSize="14px"
           borderRadius="4px"
           // active filter indication: primary color when year has value
           color={localMinYear && !isRouteConstrained ? "primary" : "foreground"}
@@ -262,7 +261,6 @@ const YearSelector = ({
           w="85px"
           h="32px"
           minH="32px"
-          fontSize="14px"
           borderRadius="4px"
           // active filter indication: primary color when year has value
           color={localMaxYear && !isRouteConstrained ? "primary" : "foreground"}

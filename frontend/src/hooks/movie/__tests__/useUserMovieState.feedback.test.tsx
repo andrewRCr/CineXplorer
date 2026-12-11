@@ -51,7 +51,7 @@ afterEach(() => act(() => toaster.remove()));
 
 const saveUrl = `${apiBaseUrl}/user-movie-data/1`;
 const filmState = () => screen.getByRole("status", { name: "Film state" });
-// A toast is in the document a frame before it shows; wait for both.
+// a toast is in the document a frame before it shows; wait for both
 async function toast(name: string) {
   const status = await screen.findByRole("status", { name });
   await waitFor(() => expect(status).toBeVisible());
@@ -260,7 +260,7 @@ it.each([
     duration: 8000,
   },
 ])("$name", async ({ initial, accepted, changes, title, duration }) => {
-  // Feed the toast clock frames at explicit times, leaving user events and MSW on real timers.
+  // feed the toast clock frames at explicit times, leaving user events and MSW on real timers
   const frames = new Map<number, FrameRequestCallback>();
   let now = 0;
   let nextFrame = 0;
@@ -293,7 +293,7 @@ it.each([
   );
   const user = renderProbe(record, changes);
   await user.click(screen.getByRole("button", { name: "Save" }));
-  // Frames are fed by hand here, so the toast is found before it shows.
+  // frames are fed by hand here, so the toast is found before it shows
   const saved = await screen.findByRole("status", { name: title });
   await frameAt(duration - 1);
   expect(saved).toHaveAttribute("data-state", "open");

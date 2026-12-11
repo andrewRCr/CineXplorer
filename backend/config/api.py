@@ -9,6 +9,7 @@ This module creates the central NinjaAPI instance with:
 
 from __future__ import annotations
 
+from django.conf import settings
 from ninja import NinjaAPI
 
 # import our native JWT authentication scheme
@@ -33,7 +34,9 @@ api = NinjaAPI(
         "with refresh tokens stored only in HTTP-only cookies, and falls back "
         "to Django sessions for Google and GitHub sign-in."
     ),
-    docs_url="/docs",
+    # the docs page runs scripts from a CDN, and any script on the site's origin can read the
+    # access token in Web storage, so deployed sites don't serve the page
+    docs_url="/docs" if settings.ENVIRONMENT == "development" else None,
     openapi_url="/openapi.json",
     auth=jwt_session_auth,  # global authentication scheme
 )

@@ -107,7 +107,7 @@ const OrderedMovie = memo(function OrderedMovie({
       {...focusProps(id)}
     >
       {editable && (
-        // Replace a moved card's snap area so the browser won't follow it on blur.
+        // replace a moved card's snap area so the browser won't follow it on blur
         <span key={index} aria-hidden="true" data-snap-area="" />
       )}
       {measured && (
@@ -141,7 +141,7 @@ const rowStyles = {
     pointerEvents: "none",
     scrollSnapAlign: "start",
   },
-  // Before cards mount, match their poster ratio and fixed text block.
+  // before cards mount, match their poster ratio and fixed text block
   "&[data-measuring] > li::before": {
     content: '""',
     display: "block",
@@ -151,7 +151,7 @@ const rowStyles = {
   },
 } as const;
 
-// An arrow fades at its edge but stays mounted, out of reach while hidden.
+// an arrow fades at its edge but stays mounted, out of reach while hidden
 function rowArrowProps(hidden: boolean) {
   return {
     variant: "solid",

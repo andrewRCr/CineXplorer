@@ -10,7 +10,7 @@ function overlaps(a: DOMRectReadOnly, b: DOMRectReadOnly) {
     );
 }
 
-/** Supply scrollport and item geometry before mount, and deliver intersections only when scrolled. */
+/** supply scrollport and item geometry before mount, and deliver intersections only when scrolled */
 export function supplyListGeometry(
     viewports: { x?: number; y?: number },
     { stride = 100, itemSize = 90 } = {},
@@ -119,7 +119,7 @@ export function supplyListGeometry(
     };
 }
 
-/** Detect a control that was attached and removed in the same layout pass. */
+/** detect a control that was attached and removed in the same layout pass */
 export function watchForControlMount(label: string) {
     const selector = `[aria-label="${CSS.escape(label)}"]`;
     let mounted = false;

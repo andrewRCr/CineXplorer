@@ -1,4 +1,5 @@
 import type {
+    EntryCreateInput,
     EntryCreateResponse,
     EntryWriteInput,
     EntryWriteResponse,
@@ -16,7 +17,7 @@ export type SaveVariables = {
     change: number;
 };
 export type EntryVariables = { kind: "entry"; change: number } & (
-    | { operation: "create"; data: EntryWriteInput }
+    | { operation: "create"; data: EntryCreateInput }
     | { operation: "edit"; entryId: number; data: EntryWriteInput }
     | { operation: "delete"; entryId: number }
 );
@@ -34,7 +35,7 @@ export const movieWritesKey = ["movie-save"] as const;
 export const movieWriteKey = (tmdbId: number | undefined) =>
     [...movieWritesKey, tmdbId] as const;
 
-/** Every write of a film shares its queue and keeps its confirmed record. */
+/** every write of a film shares its queue and keeps its confirmed record */
 export const movieWriteOptions = (tmdbId: number) => ({
     mutationKey: movieWriteKey(tmdbId),
     scope: { id: `movie-save:${tmdbId}` },

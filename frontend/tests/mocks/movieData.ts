@@ -6,8 +6,8 @@ import {
 } from "@/types/movie";
 
 /**
- * Factory for creating mock movie list items (for grids, lists, cards).
- * Uses MovieListItem shape with genre_ids (not genres).
+ * factory for creating mock movie list items (for grids, lists, cards).
+ * uses MovieListItem shape with genre_ids (not genres).
  */
 export const createMockMovieListItem = (
     overrides: Partial<MovieListItem> = {},
@@ -38,8 +38,8 @@ export const createMockMovieSuggestion = (
 });
 
 /**
- * Factory for creating mock movie detail (for detail pages).
- * Uses MovieDetail shape with full genre objects.
+ * factory for creating mock movie detail (for detail pages).
+ * uses MovieDetail shape with full genre objects.
  */
 export const createMockMovieDetail = (
     overrides: Partial<MovieDetail> = {},
@@ -66,7 +66,7 @@ export const createMockMovieDetail = (
 });
 
 /**
- * Factory for creating multiple mock movie list items.
+ * factory for creating multiple mock movie list items
  */
 export const createMockMovieListItems = (
     count: number = 5,
@@ -81,7 +81,7 @@ export const createMockMovieListItems = (
     );
 };
 
-// Common movie filter mock data
+// common movie filter mock data
 export const mockMovieFilters = {
     genre: "",
     year: "",
@@ -91,7 +91,7 @@ export const mockMovieFilters = {
     query: "",
 };
 
-// Mock API responses
+// mock API responses
 export const mockPaginatedResponse = {
     page: 1,
     results: createMockMovieListItems(20),
@@ -99,7 +99,7 @@ export const mockPaginatedResponse = {
     total_results: 2000,
 };
 
-// Mock genre data
+// mock genre data
 export const mockGenres = [
     { id: 28, name: "Action" },
     { id: 12, name: "Adventure" },
@@ -110,7 +110,7 @@ export const mockGenres = [
     { id: 18, name: "Drama" },
 ];
 
-/** Complete user state embedded on a film or returned by a read. */
+/** complete user state embedded on a film or returned by a read */
 export const createMockUserMovieData = (
     overrides: Partial<components["schemas"]["UserMovieDataSchema"]> = {},
 ): components["schemas"]["UserMovieDataSchema"] => ({
@@ -166,7 +166,7 @@ export function mockEntryCreate(
     return { ...response, before: beforeMovieWrite(previous) };
 }
 
-/** One complete list page, as the movie and Library endpoints return it. */
+/** one complete list page, as the movie and Library endpoints return it */
 export function createMockMoviePage(
     results: MovieListItem[],
 ): MovieListResponse {

@@ -1,4 +1,4 @@
-"""Authentication service for registration, login, tokens, and profile management."""
+"""authentication service for registration, login, tokens, and profile management"""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ from middleware.logging import get_correlation_id
 
 
 class UserProtocol(Protocol):
-    """User shape used by authentication service."""
+    """user shape used by authentication service"""
 
     id: int
     username: str
@@ -66,11 +66,11 @@ class UserProtocol(Protocol):
     is_active: bool
 
     def set_password(self, raw_password: str | None) -> None:
-        """Hash and set password."""
+        """hash and set password"""
         ...
 
     def save(self, *args: object, **kwargs: object) -> None:
-        """Persist changes."""
+        """persist changes"""
         ...
 
     def delete(
@@ -78,57 +78,57 @@ class UserProtocol(Protocol):
         using: object = ...,
         keep_parents: bool = ...,
     ) -> tuple[int, dict[str, int]]:
-        """Delete user."""
+        """delete user"""
         ...
 
 
 class UserQuerySetProtocol(Protocol):
-    """Minimal queryset interface for auth checks."""
+    """minimal queryset interface for auth checks"""
 
     def exists(self) -> bool:
-        """Return whether the queryset has results."""
+        """return whether the queryset has results"""
         ...
 
 
 class UserManagerProtocol(Protocol):
-    """Manager interface for the user model."""
+    """manager interface for the user model"""
 
     def create_user(self, **kwargs: str) -> UserProtocol:
-        """Create a user."""
+        """create a user"""
         ...
 
     def get(self, **kwargs: object) -> UserProtocol:
-        """Fetch a single user."""
+        """fetch a single user"""
         ...
 
     def filter(self, **kwargs: object) -> UserQuerySetProtocol:
-        """Filter users."""
+        """filter users"""
         ...
 
 
 class UserModelProtocol(Protocol):
-    """User model interface with manager."""
+    """user model interface with manager"""
 
     objects: UserManagerProtocol
     DoesNotExist: type[Exception]
 
 
 class EmailConfirmationHMACProtocol(Protocol):
-    """Protocol for EmailConfirmationHMAC dependency injection."""
+    """protocol for EmailConfirmationHMAC dependency injection"""
 
     @classmethod
     def from_key(cls, key: str) -> EmailConfirmation | None:
-        """Return confirmation for key or None."""
+        """return confirmation for key or None"""
 
 
-# Resend token configuration
+# resend token configuration
 RESEND_TOKEN_EXPIRY_SECONDS = 600  # 10 minutes
 RESEND_VERIFICATION_CACHE_PREFIX = "resend_verification_token:"
 RESEND_LINK_EXPIRED_MESSAGE = "This resend link has expired. Sign in again to get a new one."
 
 
 class AuthenticationService:
-    """Service layer for authentication operations with DI support."""
+    """service layer for authentication operations with DI support"""
 
     def __init__(
         self,
@@ -171,10 +171,10 @@ class AuthenticationService:
 
     @staticmethod
     def _mask_email(email: str) -> str:
-        """Mask email address for display in error responses.
+        """mask email address for display in error responses.
 
-        Reveals first character of local part and full domain.
-        Example: "test@example.com" -> "t***@example.com"
+        reveals first character of local part and full domain.
+        example: "test@example.com" -> "t***@example.com"
         """
         if "@" not in email:
             return "***"
@@ -184,10 +184,10 @@ class AuthenticationService:
         return f"{local[0]}***@{domain}"
 
     def _generate_resend_token(self, user_id: int) -> str:
-        """Generate a cryptographically secure resend token and store in cache.
+        """generate a cryptographically secure resend token and store in cache.
 
-        Token is stored as a hash in cache with the user_id as value.
-        Returns the plain token for inclusion in the response.
+        token is stored as a hash in cache with the user_id as value.
+        returns the plain token for inclusion in the response.
         """
         token = secrets.token_urlsafe(48)  # 64 chars base64
         token_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -197,10 +197,10 @@ class AuthenticationService:
         return token
 
     def _validate_resend_token(self, token: str) -> int | None:
-        """Validate a resend token and return the user_id if valid.
+        """validate a resend token and return the user_id if valid.
 
-        Reading does not consume the token; a successful send does.
-        Returns None if token is invalid, expired, or already used.
+        reading does not consume the token; a successful send does.
+        returns None if token is invalid, expired, or already used.
         """
         token_hash = hashlib.sha256(token.encode()).hexdigest()
         cache_key = f"{RESEND_VERIFICATION_CACHE_PREFIX}{token_hash}"
@@ -210,7 +210,7 @@ class AuthenticationService:
         return user_id
 
     # =========================================================================
-    # Registration
+    # registration
     # =========================================================================
 
     def register_user(
@@ -218,11 +218,11 @@ class AuthenticationService:
         request: HttpRequest,
         payload: RegisterInputSchema,
     ) -> tuple[int, RegisterResponseSchema | dict[str, object]]:
-        """Register a new user and send email verification."""
+        """register a new user and send email verification"""
         correlation_id = get_correlation_id(request) or "unknown"
         log_context = {"correlation_id": correlation_id}
         forbidden_usernames = settings.FORBIDDEN_USERNAMES
-        # allauth lowercases an email before matching it at sign-in, so store it lowercase.
+        # allauth lowercases an email before matching it at sign-in, so store it lowercase
         email = payload.email.lower()
 
         if payload.username.lower() in forbidden_usernames:
@@ -271,7 +271,7 @@ class AuthenticationService:
                     last_name=payload.last_name or "",
                 )
 
-                # Create email address record (without sending - we'll send manually)
+                # create email address record (without sending - we'll send manually)
                 email_address = self._email_address_model.objects.create(
                     user=user,
                     email=email,
@@ -279,16 +279,16 @@ class AuthenticationService:
                     primary=True,
                 )
 
-                # Send verification email and check if it was actually sent
+                # send verification email and check if it was actually sent
                 email_sent = send_verification_email_to_address(
                     request, email_address, signup=True
                 )
 
                 if not email_sent:
-                    # Email wasn't sent - raise to trigger rollback
+                    # email wasn't sent - raise to trigger rollback
                     raise RuntimeError("Verification email could not be sent")
 
-            # Transaction committed successfully - user and email records created
+            # transaction committed successfully - user and email records created
             self._logger.info(
                 "Registration successful | "
                 f"user_id={user.id} | username={payload.username} | cid={correlation_id}",
@@ -304,8 +304,8 @@ class AuthenticationService:
                 "email_sent": True,
             }
         except IntegrityError as exc:
-            # A rival account took the username or address after the checks above, and the
-            # database's unique constraints refused this one. The error's text quotes the
+            # a rival account took the username or address after the checks above, and the
+            # database's unique constraints refused this one. the error's text quotes the
             # value, so only its type is logged.
             self._logger.warning(
                 "Registration failed: Username or email taken during registration | "
@@ -317,8 +317,8 @@ class AuthenticationService:
                 "error": "Username or email address already associated with an existing account."
             }
         except Exception as exc:
-            # Transaction automatically rolled back - no manual cleanup needed.
-            # The exception's text can carry the address, so only its type is logged.
+            # transaction automatically rolled back - no manual cleanup needed.
+            # the exception's text can carry the address, so only its type is logged.
             self._logger.error(
                 f"Registration failed: Email sending error | error_type={type(exc).__name__}",
                 extra={"error_type": type(exc).__name__},
@@ -332,7 +332,7 @@ class AuthenticationService:
             }
 
     # =========================================================================
-    # Login / Logout / Token Management
+    # login / logout / token management
     # =========================================================================
 
     def obtain_token(
@@ -341,7 +341,7 @@ class AuthenticationService:
         response: HttpResponse,
         payload: TokenObtainInputSchema,
     ) -> tuple[int, TokenResponseSchema | dict[str, object]]:
-        """Authenticate user and return JWT tokens."""
+        """authenticate user and return JWT tokens"""
         login = payload.login
         password = payload.password
 
@@ -366,7 +366,7 @@ class AuthenticationService:
             )
             return 401, {"error": "Unable to authenticate with provided credentials."}
 
-        # Single cast after validation - user satisfies both protocol and base class
+        # single cast after validation - user satisfies both protocol and base class
         user = cast(UserProtocol, authenticated_user)
 
         if not self._email_address_model.objects.filter(
@@ -420,7 +420,7 @@ class AuthenticationService:
         request: HttpRequest,
         response: HttpResponse,
     ) -> tuple[int, HybridTokenRefreshResponseSchema | dict[str, object]]:
-        """Refresh access token and rotate refresh cookie (hybrid auth)."""
+        """refresh access token and rotate refresh cookie (hybrid auth)"""
         try:
             jwt_settings = self._jwt_settings_provider()
             refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
@@ -459,9 +459,9 @@ class AuthenticationService:
                 "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
                 "issued_at": datetime.now(UTC).isoformat(),
             }
-            # Older refresh tokens were issued with persistent cookies.
+            # older refresh tokens were issued with persistent cookies
             remember_me = old_refresh.payload.get("remember_me", True) is True
-            # Issue the new token only if the old one is revoked, so the old one can't renew too
+            # issue the new token only if the old one is revoked, so the old one can't renew too
             with transaction.atomic():
                 new_refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user))
                 self._blacklist_token_fn(old_refresh)
@@ -511,18 +511,18 @@ class AuthenticationService:
     def logout(
         self, request: HttpRequest, response: HttpResponse
     ) -> tuple[int, dict[str, object]]:
-        """Revoke the refresh token and clear its browser cookie."""
+        """revoke the refresh token and clear its browser cookie"""
         jwt_settings = self._jwt_settings_provider()
         refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
         if refresh_token_value:
             try:
                 refresh = self._refresh_token_cls(refresh_token_value)
             except TokenError:
-                # Invalid or already revoked credentials cannot renew.
+                # invalid or already revoked credentials cannot renew
                 pass
             else:
-                # A successful sign-out must persist revocation.
-                # Storage errors reach the API handler.
+                # a successful sign-out must persist revocation.
+                # storage errors reach the API handler.
                 refresh.blacklist()
         response.set_cookie(
             jwt_settings.refresh_token_name,
@@ -537,11 +537,11 @@ class AuthenticationService:
         return 200, {"message": "Logged out successfully."}
 
     # =========================================================================
-    # Profile Operations
+    # profile operations
     # =========================================================================
 
     def get_user_profile(self, user: UserProtocol) -> UserProfileSchema:
-        """Return user profile with computed fields."""
+        """return user profile with computed fields"""
         profile = UserProfileSchema.model_validate(user)
         profile.email_verified = self._email_address_model.objects.filter(
             user=user,
@@ -551,7 +551,7 @@ class AuthenticationService:
         return profile
 
     # =========================================================================
-    # Email Verification
+    # email verification
     # =========================================================================
 
     def verify_email(
@@ -559,7 +559,7 @@ class AuthenticationService:
         request: HttpRequest,
         payload: EmailVerificationInputSchema,
     ) -> tuple[int, EmailVerificationResponseSchema | dict[str, str]]:
-        """Verify email address using confirmation key."""
+        """verify email address using confirmation key"""
         try:
             confirmation = self._email_confirmation_hmac.from_key(payload.key)
 
@@ -577,7 +577,7 @@ class AuthenticationService:
             self._logger.info(f"Confirming email for user_id={email_address.user_id}")
             confirmation.confirm(request)
 
-            # Send welcome email after successful verification
+            # send welcome email after successful verification
             send_welcome_email(cast(UserEmailProtocol, email_address.user))
 
             return 200, {
@@ -611,17 +611,17 @@ class AuthenticationService:
         request: HttpRequest,
         payload: ResendVerificationInputSchema,
     ) -> tuple[int, ResendVerificationResponseSchema | dict[str, str]]:
-        """Resend email verification using opaque token from login error.
+        """resend email verification using opaque token from login error.
 
-        Token-based approach prevents user enumeration while enabling resend
+        token-based approach prevents user enumeration while enabling resend
         for all login methods (email or username).
 
         Raises:
-            InvalidInputError: The token is unknown, expired or already spent. It is random
+            InvalidInputError: the token is unknown, expired or already spent. it is random
                 and issued only after a correct password, so refusing it reveals nothing
                 about any account.
         """
-        # Read the token; keep it available until an email has been sent.
+        # read the token; keep it available until an email has been sent
         user_id = self._validate_resend_token(payload.resend_token)
 
         if user_id is None:
@@ -633,7 +633,7 @@ class AuthenticationService:
         try:
             user = self._user_model.objects.get(id=user_id)
 
-            # Check if already verified (edge case: verified between login and resend)
+            # check if already verified (edge case: verified between login and resend)
             if self._email_address_model.objects.filter(
                 user=user,
                 verified=True,
@@ -641,7 +641,7 @@ class AuthenticationService:
                 self._logger.info(f"Resend skipped: user_id={user_id} already verified")
                 return 200, {"message": "Verification email sent successfully."}
 
-            # Send verification email
+            # send verification email
             try:
                 email_address = self._email_address_model.objects.get(
                     user=user,
@@ -650,7 +650,7 @@ class AuthenticationService:
                 email_address.send_confirmation(request)
                 self._logger.info(f"Resend verification email sent to user_id={user_id}")
             except self._email_address_model.DoesNotExist:
-                # Create EmailAddress record if missing (shouldn't happen normally)
+                # create EmailAddress record if missing (shouldn't happen normally)
                 self._email_address_model.objects.add_email(
                     request,
                     cast(AbstractBaseUser, user),
@@ -674,7 +674,7 @@ class AuthenticationService:
             cache.set(cache_key, user_id, timeout=RESEND_TOKEN_EXPIRY_SECONDS)
             raise UpstreamError(EMAIL_DELIVERY_FAILURE_MESSAGE, status_code=503) from None
         except self._user_model.DoesNotExist:
-            # User deleted between token generation and resend (rare edge case)
+            # user deleted between token generation and resend (rare edge case)
             self._logger.warning(f"Resend verification: user_id={user_id} not found")
             return 200, {"message": "Verification email sent successfully."}
 

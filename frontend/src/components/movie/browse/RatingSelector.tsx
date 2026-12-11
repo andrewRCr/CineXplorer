@@ -165,7 +165,6 @@ const RatingSelector = ({
           w="70px"
           h="32px"
           minH="32px"
-          fontSize="14px"
           borderRadius="4px"
           // active filter indication: primary color when rating has value
           color={localMinRating ? "primary" : "foreground"}
@@ -196,7 +195,6 @@ const RatingSelector = ({
           w="70px"
           h="32px"
           minH="32px"
-          fontSize="14px"
           borderRadius="4px"
           // active filter indication: primary color when rating has value
           color={localMaxRating ? "primary" : "foreground"}

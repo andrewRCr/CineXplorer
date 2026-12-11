@@ -437,7 +437,7 @@ describe("sign-in session read", () => {
     const tokenEntered = gate();
     const releaseToken = gate();
     let reads = 0;
-    // A token from an earlier visit that the page renews before reading the profile.
+    // a token from an earlier visit that the page renews before reading the profile
     setAuthTokens(token(1));
     issueToken(async () => {
       tokenEntered.release();
@@ -515,7 +515,7 @@ describe("sign-in session read", () => {
     const { client } = view.result.current;
     server.use(
       http.get(profileUrl, async () => {
-        // A page the visitor opens while the sign-in waits reads with the new token.
+        // a page the visitor opens while the sign-in waits reads with the new token
         void client.refetchQueries({ queryKey: filmsKey });
         await lateEntered.wait;
         return unavailable(503);
@@ -529,7 +529,7 @@ describe("sign-in session read", () => {
         ).toEqual(failedSignIn);
       });
       await waitFor(() => expect(credentials).toHaveLength(3));
-      // The read made with the new token answers only after the rollback.
+      // the read made with the new token answers only after the rollback
       releaseLate.release();
       await waitFor(() => expect(settled).toBe(3));
     } finally {

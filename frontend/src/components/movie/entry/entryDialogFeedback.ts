@@ -6,7 +6,7 @@ import { saveMutationOptions } from "@/hooks/movie/useUserMovieState";
 import { createSaveToastId, getChangeCount } from "@/lib/session";
 import type { EntrySavedResult } from "./EntryForm";
 
-/** Confirm one completed dialog write; its Undo survives the form's unmount. */
+/** confirm one completed dialog write; its Undo survives the form's unmount */
 export function showEntryFeedback(
     client: QueryClient,
     result: EntrySavedResult,

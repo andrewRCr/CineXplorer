@@ -12,18 +12,18 @@ import {
 /**
  * useAuth
  *
- * Session state comes from the shared query; authentication commands write it after cancelling reads.
- * It is used by AuthContextProvider to provide state to the context.
+ * session state comes from the shared query; authentication commands write it after cancelling reads.
+ * it is used by AuthContextProvider to provide state to the context.
  *
- * Supports hybrid authentication:
- * - Instant auth detection from localStorage (no network call needed)
+ * supports hybrid authentication:
+ * - instant auth detection from localStorage (no network call needed)
  * - OAuth callbacks authenticated through their allauth session
- * - Shared token refresh on load, idle checks, profile loading and API refusals
+ * - shared token refresh on load, idle checks, profile loading and API refusals
  *
- * Relationship:
- * - Called by AuthContextProvider to get auth state and actions.
- * - State is shared via AuthContext.
- * - Components access state using useAuthContext.
+ * relationship:
+ * - called by AuthContextProvider to get auth state and actions.
+ * - state is shared via AuthContext.
+ * - components access state using useAuthContext.
  */
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
@@ -80,8 +80,8 @@ function blocksOAuthNavigation(pathname: string, search: string): boolean {
 }
 
 /**
- * Ask the server to revoke and delete the refresh cookie a failed sign-in received, unless a newer sign-in or sign-out
- * has taken over since. If that fails too, the cookie stays until it expires or the next sign-in replaces it; the app
+ * ask the server to revoke and delete the refresh cookie a failed sign-in received, unless a newer sign-in or sign-out
+ * has taken over since. if that fails too, the cookie stays until it expires or the next sign-in replaces it; the app
  * never renews without a stored access token.
  */
 async function retireRefreshCookie(attempt: number | undefined): Promise<void> {
@@ -122,7 +122,7 @@ export function useAuth(): AuthStateProps {
         };
     });
     const [initialStatus] = useState<AuthStatus>(() => {
-        // Detect access tokens in localStorage, then sessionStorage.
+        // detect access tokens in localStorage, then sessionStorage
         const { access_token } = getAuthTokens();
         const isExpired = areTokensExpired();
         const hasAuthFlag = getInitialAuthenticatedValue();
@@ -135,8 +135,8 @@ export function useAuth(): AuthStateProps {
             result: signedIn,
         });
 
-        // Preserve immediate sign-in for a current stored token and flag until the
-        // session query lands. Other visitors stay resolving during its first read.
+        // preserve immediate sign-in for a current stored token and flag until the
+        // session query lands. other visitors stay resolving during its first read.
         return signedIn ? "authenticated" : "resolving";
     });
     const client = useQueryClient();
@@ -150,8 +150,8 @@ export function useAuth(): AuthStateProps {
               : "anonymous";
     const isAuthenticated = status === "authenticated";
 
-    // Renew idle password sessions before considering them signed out.
-    // Provider sessions have no access token and are managed by allauth.
+    // renew idle password sessions before considering them signed out.
+    // provider sessions have no access token and are managed by allauth.
     useEffect(() => {
         const checkTokenExpiration = async () => {
             if (isSessionResolving()) return;
@@ -191,7 +191,7 @@ export function useAuth(): AuthStateProps {
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         const errorCode = params.get("error");
-        // Browser history can change before React Router commits the location.
+        // browser history can change before React Router commits the location
         const canNavigate =
             !blocksOAuthNavigation(location.pathname, location.search) &&
             !blocksOAuthNavigation(
@@ -199,7 +199,7 @@ export function useAuth(): AuthStateProps {
                 window.location.search,
             );
         if (errorCode && canNavigate) {
-            // Use the fixed failure code in reports because the URL is user-controlled.
+            // use the fixed failure code in reports because the URL is user-controlled
             logger.error("OAuth authentication failed", { error: "oauth" });
             void navigate(loginPathFor(safeReturnPath(params.get("next"))), {
                 state: {
@@ -257,15 +257,15 @@ export function useAuth(): AuthStateProps {
     ]);
 
     const logout = useCallback(async () => {
-        // Check authentication pattern BEFORE clearing tokens
+        // check authentication pattern BEFORE clearing tokens
         const { access_token } = getAuthTokens();
         const isJWTUser = access_token !== null;
 
-        // Invalidate queued and in-flight renewal before clearing the session.
+        // invalidate queued and in-flight renewal before clearing the session
         invalidateAuthSession();
-        // Clear local state and tokens
+        // clear local state and tokens
         clearAuthTokens();
-        // Cancellation retires the read synchronously before this write and navigation.
+        // cancellation retires the read synchronously before this write and navigation
         void client.cancelQueries({ queryKey: sessionKey });
         client.setQueryData(sessionQuery().queryKey, null);
         void changeOfUser(client);
@@ -284,15 +284,15 @@ export function useAuth(): AuthStateProps {
                 await ensureCsrfTokenCookie(apiBaseUrl);
                 const response = await fetch(ALLAUTH_SESSION_URL, {
                     method: "DELETE",
-                    credentials: "include", // Send session cookie
+                    credentials: "include", // send session cookie
                     headers: {
                         "Content-Type": "application/json",
                         "X-CSRFToken": getCsrfToken() || "",
                     },
                 });
 
-                // 401 is acceptable - means session already expired/cleared
-                // We've already cleared local state, so logout succeeded from UX perspective
+                // 401 is acceptable - means session already expired/cleared.
+                // we've already cleared local state, so logout succeeded from UX perspective.
                 if (!response.ok && response.status !== 401) {
                     logger.warn(
                         `[useAuth] Session DELETE returned ${response.status}, but local state already cleared`,
@@ -301,7 +301,7 @@ export function useAuth(): AuthStateProps {
             }
         } catch (error) {
             logger.error("Logout failed", { error });
-            // The local session is already anonymous; always finish with a fresh read.
+            // the local session is already anonymous; always finish with a fresh read
         } finally {
             if (isLegalDocumentPath(window.location.pathname)) {
                 window.location.reload();
@@ -331,12 +331,12 @@ export function useAuth(): AuthStateProps {
             const accessToken = response.access_token;
 
             if (user_id && accessToken) {
-                // Choose storage based on remember me setting
+                // choose storage based on remember me setting
                 const storage: TokenStorage = rememberMe
                     ? "localStorage"
                     : "sessionStorage";
 
-                // A new sign-in owns storage and supersedes any previous renewal.
+                // a new sign-in owns storage and supersedes any previous renewal
                 invalidateAuthSession();
                 attempt = getAuthSessionVersion();
                 clearAuthTokens();
@@ -346,15 +346,15 @@ export function useAuth(): AuthStateProps {
                 const user = await client.fetchQuery({
                     ...sessionQuery(),
                     staleTime: 0,
-                    // The form answers at once, online or not; the visitor can sign in again.
+                    // the form answers at once, online or not; the visitor can sign in again
                     networkMode: "always",
                     retry: false,
                 });
-                // Other queries read again for whoever the session read found.
+                // other queries read again for whoever the session read found
                 void resetUserQueries(client);
-                // A refused read has already cleared the new token.
+                // a refused read has already cleared the new token
                 if (user) return { success: true, data: undefined };
-                // A read that a newer sign-in cancelled also ends here, with the session's earlier empty value.
+                // a read that a newer sign-in cancelled also ends here, with the session's earlier empty value
                 await retireRefreshCookie(attempt);
                 return {
                     success: false,
@@ -362,7 +362,7 @@ export function useAuth(): AuthStateProps {
                 };
             }
 
-            // Login response missing required credentials
+            // login response missing required credentials
             logger.error("[useAuth] login() response missing tokens", {
                 hasUserId: !!user_id,
                 hasAccessToken: !!accessToken,
@@ -383,9 +383,9 @@ export function useAuth(): AuthStateProps {
             };
 
             if (error instanceof RetryableSessionReadError) {
-                // A sign-in whose session can't be read leaves nothing stored or cached.
+                // a sign-in whose session can't be read leaves nothing stored or cached
                 clearAuthTokens();
-                // A failed read keeps any profile an earlier read cached.
+                // a failed read keeps any profile an earlier read cached
                 client.setQueryData(sessionQuery().queryKey, null);
                 void resetUserQueries(client);
                 await retireRefreshCookie(attempt);

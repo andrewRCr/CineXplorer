@@ -117,7 +117,7 @@ test("email-verification guidance and resend action fit above the form on a phon
         .fill("browser-viewer");
     await page.getByLabel("Password", { exact: true }).fill("correct-password");
     await page.getByRole("button", { name: "Login", exact: true }).click();
-    // The card's copy: the app's live region, outside the app root, repeats it for screen readers
+    // the card's copy: the app's live region, outside the app root, repeats it for screen readers
     const message = page
         .locator("#root")
         .getByText(
@@ -372,7 +372,7 @@ test("a sign-in whose session can't be read retires its refresh cookie", async (
         );
     await expect.poll(refreshCookie).toBeUndefined();
 
-    // A copy of the cookie taken before the failure can no longer renew
+    // a copy of the cookie taken before the failure can no longer renew
     await page.context().addCookies([
         {
             name: "refresh_token",

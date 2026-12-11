@@ -129,7 +129,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await expect(
         page.getByRole("link", { name: secondTitle, exact: true }).first(),
     ).toBeVisible();
-    // The footer must contribute to the measured row height, even when empty.
+    // the footer must contribute to the measured row height, even when empty
     const filmRows = page
         .getByRole("grid", { name: "Films", exact: true })
         .getByRole("row");
@@ -145,7 +145,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
             expect(cellBox.y + cellBox.height).toBeLessThanOrEqual(
                 rowBox.y + rowBox.height + 1,
             );
-            // Include descendants that overflow an otherwise correctly sized cell.
+            // include descendants that overflow an otherwise correctly sized cell
             const content = await cell.evaluate((element) => ({
                 height: element.clientHeight,
                 scrollHeight: element.scrollHeight,

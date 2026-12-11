@@ -94,7 +94,7 @@ async function show(rating: number | null = 7) {
 }
 const group = () => screen.getByRole("radiogroup", { name: "Your rating" });
 function timedUser() {
-  // Testing Library detects fake clocks through the Jest timer API.
+  // Testing Library detects fake clocks through the Jest timer API
   vi.stubGlobal("jest", vi);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
@@ -229,7 +229,7 @@ it.each([
   );
   const user = userEvent.setup();
   await user.click(within(group()).getByRole("radio", { name: "4 stars" }));
-  // The confirmed state includes the server-derived Watched flag for a first rating.
+  // the confirmed state includes the server-derived Watched flag for a first rating
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Watched" })).toHaveAttribute(
       "aria-pressed",
@@ -308,7 +308,7 @@ it.each(["zero", "Clear"])(
     } else
       await user.click(screen.getByRole("button", { name: "Clear rating" }));
     await saved(null);
-    // The answer and the toast arrive on the real clock once the save is sent.
+    // the answer and the toast arrive on the real clock once the save is sent
     vi.useRealTimers();
     await waitFor(() =>
       expect(screen.getByText("Rating cleared")).toBeVisible(),

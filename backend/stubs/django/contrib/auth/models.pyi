@@ -37,15 +37,15 @@ from typing import ClassVar, Protocol
 from django.db import models
 from django.db.models import Manager
 
-# Simple protocol for related managers (groups, user_permissions)
-# We only care about .count() method for our use case
+# simple protocol for related managers (groups, user_permissions)
+# we only care about .count() method for our use case
 class _RelatedManagerProtocol(Protocol):
     """Protocol for Django RelatedManager with count() method."""
     def count(self) -> int: ...
     def all(self) -> object: ...
     def filter(self, **kwargs: object) -> object: ...
 
-# User Manager
+# user manager
 class UserManager(Manager[AbstractUser]):
     """Manager for User/AbstractUser with custom methods."""
 
@@ -59,7 +59,7 @@ class UserManager(Manager[AbstractUser]):
     ) -> AbstractUser:
         """Create and save a superuser with the given username, email, and password."""
 
-# Dummy base classes for stub file - extend models.Model for proper type variance
+# dummy base classes for stub file - extend models.Model for proper type variance
 class AbstractBaseUser(models.Model):
     """Base user with authentication support."""
 
@@ -82,33 +82,33 @@ class AbstractUser(AbstractBaseUser, PermissionsMixin):
     eliminating "unknown type" warnings in Pyright/Pylance.
     """
 
-    # Primary key
+    # primary key
     id: int
 
-    # Core identity fields
+    # core identity fields
     username: str
     first_name: str
     last_name: str
     email: str
 
-    # Permission/status fields
+    # permission/status fields
     is_staff: bool
     is_active: bool
     is_superuser: bool
 
-    # Timestamps
+    # timestamps
     date_joined: datetime
     last_login: datetime | None
 
-    # Related managers (many-to-many)
-    # Protocol-based typing - provides .count() method type safety
+    # related managers (many-to-many)
+    # protocol-based typing - provides .count() method type safety
     groups: _RelatedManagerProtocol
     user_permissions: _RelatedManagerProtocol
 
-    # Manager (UserManager with create_user method)
+    # manager (UserManager with create_user method)
     objects: ClassVar[UserManager]  # pyright: ignore[reportIncompatibleVariableOverride]
 
-    # Methods
+    # methods
     def get_full_name(self) -> str: ...
     def get_short_name(self) -> str: ...
     def email_user(
@@ -121,7 +121,7 @@ class User(AbstractUser):
     Inherits all fields from AbstractUser.
     """
 
-    # Manager (UserManager with create_user method)
+    # manager (UserManager with create_user method)
     objects: ClassVar[UserManager]
 
 class AnonymousUser:

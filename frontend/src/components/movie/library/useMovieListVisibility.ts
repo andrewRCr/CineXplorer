@@ -29,7 +29,7 @@ function sameIds(a: Set<number>, b: Set<number>) {
     return a.size === b.size && Array.from(a).every((id) => b.has(id));
 }
 
-/** Keep each item in layout and render its extra controls when visible or focused. */
+/** keep each item in layout and render its extra controls when visible or focused */
 export function useMovieListVisibility(
     films: readonly MovieListItem[],
     listRef: RefObject<HTMLUListElement | HTMLOListElement | null>,
@@ -56,7 +56,7 @@ export function useMovieListVisibility(
         const current = focus.current;
         if (current) {
             if (ids.includes(current.id)) {
-                // A keyed DOM move can drop focus even though the same control survives.
+                // a keyed DOM move can drop focus even though the same control survives
                 if (
                     document.activeElement === document.body &&
                     current.element.isConnected
@@ -104,7 +104,7 @@ export function useMovieListVisibility(
             if (item) idsByItem.set(item, id);
         });
 
-        // The item shells establish geometry before the films are drawn.
+        // the item shells establish geometry before the films are drawn
         const bounds = list.getBoundingClientRect();
         const visible = new Set<number>();
         for (const [item, id] of idsByItem) {
@@ -130,7 +130,7 @@ export function useMovieListVisibility(
             );
         publish();
 
-        // A shared edge has zero area. Ask for a callback when positive overlap begins.
+        // a shared edge has zero area. ask for a callback when positive overlap begins.
         const observer = new IntersectionObserver(
             (entries) => {
                 for (const {
@@ -184,13 +184,13 @@ export function useMovieListVisibility(
                 if (currentTarget.contains(relatedTarget)) return;
                 const leaving = focus.current;
                 queueMicrotask(() => {
-                    // Wait for focus entering another control, including one in a portal.
+                    // wait for focus entering another control, including one in a portal
                     if (
                         focus.current !== leaving ||
                         leaving?.element !== target
                     )
                         return;
-                    // A removed item is handled by the layout effect.
+                    // a removed item is handled by the layout effect
                     if (!currentTarget.isConnected) return;
                     focus.current = null;
                     setFocusedId(null);

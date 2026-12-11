@@ -21,7 +21,7 @@ interface CardFocus {
     control: MovieListControl;
 }
 
-/** Restore a grid control when new results remove its card or move it to another row. */
+/** restore a grid control when new results remove its card or move it to another row */
 export function useGridCardFocus(
     enabled: boolean,
     movies: MovieListItem[],
@@ -55,7 +55,7 @@ export function useGridCardFocus(
                 previous !== ids &&
                 (active === document.body || active === current.element)
             ) {
-                // A surviving card can remount under a different virtual row.
+                // a surviving card can remount under a different virtual row
                 const id = ids.includes(current.id)
                     ? current.id
                     : neighborAfterRemoval(previous, ids, current.id);
@@ -83,7 +83,7 @@ export function useGridCardFocus(
             return;
         }
 
-        // Wait for the virtualizer to mount the destination before focusing it.
+        // wait for the virtualizer to mount the destination before focusing it
         const row = Math.floor(index / columns);
         if (target.scrolledRow !== row) {
             target.scrolledRow = row;

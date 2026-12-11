@@ -23,7 +23,7 @@ export function useEmptyFilmPage(
         !foundFilms &&
         (wasEmpty || (bothSettled && listCount === 0 && gridCount === 0));
 
-    // Keep an established empty page mounted while its empty reads refresh.
+    // keep an established empty page mounted while its empty reads refresh
     if (showEmpty !== wasEmpty) setWasEmpty(showEmpty);
     return showEmpty;
 }

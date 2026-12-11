@@ -1,16 +1,16 @@
-"""Integration tests for movie endpoint enrichment.
+"""integration tests for movie endpoint enrichment.
 
-These tests verify that movie discovery endpoints correctly integrate with
+these tests verify that movie discovery endpoints correctly integrate with
 the MovieEnrichmentService to populate user_movie_data fields for authenticated users.
 
-This is retroactive test coverage for Task 7 (OAuth headless migration) where
+this is retroactive test coverage for Task 7 (OAuth headless migration) where
 the enrichment integration was implemented before tests were written.
 
-Tests verify:
-    - Discovery endpoints include user_movie_data for authenticated users
-    - Discovery endpoints work for unauthenticated users (user_movie_data is None)
-    - Detail endpoint includes user_movie_data for authenticated users
-    - Enrichment is transparent (doesn't break existing API contract)
+tests verify:
+    - discovery endpoints include user_movie_data for authenticated users
+    - discovery endpoints work for unauthenticated users (user_movie_data is None)
+    - detail endpoint includes user_movie_data for authenticated users
+    - enrichment is transparent (doesn't break existing API contract).
 """
 
 from __future__ import annotations
@@ -43,14 +43,14 @@ if TYPE_CHECKING:
 HTTP_200_OK = HTTPStatus.OK
 
 # =========================
-# Test Setup Helper Methods
+# test setup helper methods
 # =========================
 
 
 def create_movie_stub(tmdb_id: int, title: str = "Test Movie") -> Movie:
-    """Create and return a new Movie stub object.
+    """create and return a new Movie stub object.
 
-    This mimics the behavior of the service layer, which creates a local stub
+    this mimics the behavior of the service layer, which creates a local stub
     for a movie fetched from the TMDB API.
     """
     return Movie.objects.create(
@@ -59,7 +59,7 @@ def create_movie_stub(tmdb_id: int, title: str = "Test Movie") -> Movie:
 
 
 # =========================
-# Endpoint Enrichment Integration Tests
+# endpoint enrichment integration tests
 # =========================
 
 
@@ -69,12 +69,12 @@ def create_movie_stub(tmdb_id: int, title: str = "Test Movie") -> Movie:
     [
         (
             "/api/movies/now-playing",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/upcoming", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
         (
             "/api/movies/search?query=test",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/browse", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
     ],
@@ -86,14 +86,14 @@ def test_discovery_endpoint_enriches_user_movie_data_for_authenticated_user(
     endpoint: str,
     mock_path: str,
 ) -> None:
-    """Test that discovery endpoints include user_movie_data for authenticated users.
+    """test that discovery endpoints include user_movie_data for authenticated users.
 
-    Parametrized to test: now-playing, upcoming, search, and discover endpoints.
-    All should enrich movies with user-specific data when user is authenticated.
+    parametrized to test: now-playing, upcoming, search, and discover endpoints.
+    all should enrich movies with user-specific data when user is authenticated.
 
-    This verifies the enrichment integration added in Task 7 (OAuth headless migration).
+    this verifies the enrichment integration added in Task 7 (OAuth headless migration).
     """
-    # Arrange: Create movie stub and user data
+    # arrange: create movie stub and user data
     movie_stub = create_movie_stub(tmdb_id=101, title="Blade Runner")
     record = create_user_movie_data(
         user=user,
@@ -112,22 +112,22 @@ def test_discovery_endpoint_enriches_user_movie_data_for_authenticated_user(
     UserMovieEntry.objects.create(
         record=record, watched_on=date(2020, 1, 2), made_on=date(2020, 1, 3)
     )
-    # Arrange: Mock TMDB API response using test helper
+    # arrange: mock TMDB API response using test helper
     movies = [create_tmdb_movie(101, "Blade Runner", "1982-06-25", 8.1, poster_path="/test.jpg")]
     mock_api_response = create_mock_paginated_response(movies=movies, page=1, total_pages=1)
 
-    # Act: Call endpoint as authenticated user
+    # act: call endpoint as authenticated user
     with patch(mock_path, return_value=mock_api_response):
         api_client.force_login(cast(AbstractBaseUser, user))
         res = api_client.get(endpoint)
 
-    # Assert: Response includes enriched user_movie_data
+    # assert: response includes enriched user_movie_data
     assert res.status_code == HTTP_200_OK
     data = res.json()
     assert "results" in data
     assert len(data["results"]) == 1
 
-    # Verify user_movie_data is populated
+    # verify user_movie_data is populated
     movie_data = data["results"][0]
     assert "user_movie_data" in movie_data
     user_data = movie_data["user_movie_data"]
@@ -159,12 +159,12 @@ def test_discovery_endpoint_enriches_user_movie_data_for_authenticated_user(
     [
         (
             "/api/movies/now-playing",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/upcoming", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
         (
             "/api/movies/search?query=test",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/browse", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
     ],
@@ -173,31 +173,31 @@ def test_discovery_endpoint_enriches_user_movie_data_for_authenticated_user(
 def test_discovery_endpoint_works_for_unauthenticated_user(
     api_client: Client, endpoint: str, mock_path: str
 ) -> None:
-    """Test that discovery endpoints work for unauthenticated users.
+    """test that discovery endpoints work for unauthenticated users.
 
-    Parametrized to test: now-playing, upcoming, search, and discover endpoints.
-    All should return movies with user_movie_data as None for unauthenticated users.
+    parametrized to test: now-playing, upcoming, search, and discover endpoints.
+    all should return movies with user_movie_data as None for unauthenticated users.
 
-    This verifies that enrichment is transparent and doesn't break public API access.
+    this verifies that enrichment is transparent and doesn't break public API access.
     """
-    # Arrange: Create movie stub (but NO UserMovieData since no user is authenticated)
+    # arrange: create movie stub (but NO UserMovieData since no user is authenticated)
     create_movie_stub(tmdb_id=101, title="Blade Runner")
 
-    # Arrange: Mock TMDB API response using test helper
+    # arrange: mock TMDB API response using test helper
     movies = [create_tmdb_movie(101, "Blade Runner", "1982-06-25", 8.1, poster_path="/test.jpg")]
     mock_api_response = create_mock_paginated_response(movies=movies, page=1, total_pages=1)
 
-    # Act: Call endpoint without authentication
+    # act: call endpoint without authentication
     with patch(mock_path, return_value=mock_api_response):
         res = api_client.get(endpoint)
 
-    # Assert: Response includes user_movie_data field as None
+    # assert: response includes user_movie_data field as None
     assert res.status_code == HTTP_200_OK
     data = res.json()
     assert "results" in data
     assert len(data["results"]) == 1
 
-    # Verify user_movie_data is None for unauthenticated user
+    # verify user_movie_data is None for unauthenticated user
     movie_data = data["results"][0]
     assert "user_movie_data" in movie_data
     assert movie_data["user_movie_data"] is None
@@ -209,12 +209,12 @@ def test_discovery_endpoint_works_for_unauthenticated_user(
     [
         (
             "/api/movies/now-playing",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/upcoming", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
         (
             "/api/movies/search?query=test",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/browse", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
     ],
@@ -226,33 +226,33 @@ def test_discovery_endpoint_returns_none_for_movies_without_user_data(
     endpoint: str,
     mock_path: str,
 ) -> None:
-    """Test that discovery endpoints return None for movies without UserMovieData.
+    """test that discovery endpoints return None for movies without UserMovieData.
 
-    Parametrized to test: now-playing, upcoming, search, and discover endpoints.
-    Even with an authenticated user, movies without UserMovieData entries should
+    parametrized to test: now-playing, upcoming, search, and discover endpoints.
+    even with an authenticated user, movies without UserMovieData entries should
     have user_movie_data as None.
 
-    This verifies that enrichment correctly handles sparse user data.
+    this verifies that enrichment correctly handles sparse user data.
     """
-    # Arrange: Create movie stub but NO UserMovieData (user hasn't interacted with this movie)
+    # arrange: create movie stub but NO UserMovieData (user hasn't interacted with this movie)
     create_movie_stub(tmdb_id=101, title="Blade Runner")
 
-    # Arrange: Mock TMDB API response using test helper
+    # arrange: mock TMDB API response using test helper
     movies = [create_tmdb_movie(101, "Blade Runner", "1982-06-25", 8.1, poster_path="/test.jpg")]
     mock_api_response = create_mock_paginated_response(movies=movies, page=1, total_pages=1)
 
-    # Act: Call endpoint as authenticated user
+    # act: call endpoint as authenticated user
     with patch(mock_path, return_value=mock_api_response):
         api_client.force_login(cast(AbstractBaseUser, user))
         res = api_client.get(endpoint)
 
-    # Assert: Response includes user_movie_data as None (no data exists for this movie)
+    # assert: response includes user_movie_data as None (no data exists for this movie)
     assert res.status_code == HTTP_200_OK
     data = res.json()
     assert "results" in data
     assert len(data["results"]) == 1
 
-    # Verify user_movie_data is None (movie exists but no user interaction)
+    # verify user_movie_data is None (movie exists but no user interaction)
     movie_data = data["results"][0]
     assert "user_movie_data" in movie_data
     assert movie_data["user_movie_data"] is None
@@ -267,12 +267,12 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
     api_client: Client,
     user: User,
 ) -> None:
-    """Test that movie detail endpoint includes user_movie_data for authenticated users.
+    """test that movie detail endpoint includes user_movie_data for authenticated users.
 
-    This verifies the enrichment integration added in Task 7 (OAuth headless migration)
+    this verifies the enrichment integration added in Task 7 (OAuth headless migration)
     for the detail endpoint specifically.
     """
-    # Arrange: Create movie stub and user data
+    # arrange: create movie stub and user data
     movie_stub = create_movie_stub(tmdb_id=78, title="Blade Runner")
     create_user_movie_data(
         user=user,
@@ -284,7 +284,7 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
         user_rating=9,
     )
 
-    # Arrange: Mock TMDB API responses
+    # arrange: mock TMDB API responses
     mock_info_response = create_mock_movie_detail_response(
         tmdb_id=78,
         title="Blade Runner",
@@ -299,17 +299,17 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
     mock_get_movie_details.return_value = mock_info_response
     mock_tmdb_get.return_value = mock_credits_response
 
-    # Act: Call detail endpoint as authenticated user
+    # act: call detail endpoint as authenticated user
     api_client.force_login(cast(AbstractBaseUser, user))
     res = api_client.get(f"/api/movies/{movie_stub.tmdb_id}")
 
-    # Assert: Response includes enriched user_movie_data
+    # assert: response includes enriched user_movie_data
     assert res.status_code == HTTP_200_OK
     data = res.json()
     assert data["tmdb_id"] == 78
     assert "user_movie_data" in data
 
-    # Verify user_movie_data is populated
+    # verify user_movie_data is populated
     user_data = data["user_movie_data"]
     assert user_data is not None
     assert set(user_data) == {
@@ -337,15 +337,15 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
 def test_movie_detail_endpoint_works_for_unauthenticated_user(
     mock_get_movie_details: Mock, mock_tmdb_get: Mock, api_client: Client
 ) -> None:
-    """Test that movie detail endpoint works for unauthenticated users.
+    """test that movie detail endpoint works for unauthenticated users.
 
-    This verifies that enrichment is transparent and doesn't break public API access.
+    this verifies that enrichment is transparent and doesn't break public API access.
     """
-    # Arrange: Create movie stub (no UserMovieData)
+    # arrange: create movie stub (no UserMovieData)
     tmdb_id = 78
     create_movie_stub(tmdb_id=tmdb_id, title="Blade Runner")
 
-    # Arrange: Mock TMDB API responses
+    # arrange: mock TMDB API responses
     mock_info_response = create_mock_movie_detail_response(
         tmdb_id=tmdb_id,
         title="Blade Runner",
@@ -360,10 +360,10 @@ def test_movie_detail_endpoint_works_for_unauthenticated_user(
     mock_get_movie_details.return_value = mock_info_response
     mock_tmdb_get.return_value = mock_credits_response
 
-    # Act: Call detail endpoint without authentication
+    # act: call detail endpoint without authentication
     res = api_client.get(f"/api/movies/{tmdb_id}")
 
-    # Assert: Response includes user_movie_data as None
+    # assert: response includes user_movie_data as None
     assert res.status_code == HTTP_200_OK
     data = res.json()
     assert data["tmdb_id"] == tmdb_id
@@ -377,7 +377,7 @@ def test_movie_detail_endpoint_works_for_unauthenticated_user(
     [
         (
             "/api/movies/now-playing",
-            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # Now uses discover endpoint
+            "apps.core.services.tmdb_api_client.TMDBApiClient.get",  # now uses discover endpoint
         ),
         ("/api/movies/browse?genres=28", "apps.core.services.tmdb_api_client.TMDBApiClient.get"),
     ],
@@ -389,23 +389,23 @@ def test_enrichment_handles_multiple_movies_efficiently(
     endpoint: str,
     mock_path: str,
 ) -> None:
-    """Test that enrichment handles multiple movies with mixed user data efficiently.
+    """test that enrichment handles multiple movies with mixed user data efficiently.
 
-    Verifies that:
-    - Movies with user data are enriched
-    - Movies without user data have None
-    - Bulk query optimization works (tested in service unit tests)
+    verifies that:
+    - movies with user data are enriched
+    - movies without user data have None
+    - bulk query optimization works (tested in service unit tests).
     """
-    # Arrange: Create multiple movie stubs - some with user data, some without
+    # arrange: create multiple movie stubs - some with user data, some without
     movie1 = create_movie_stub(tmdb_id=101, title="Blade Runner")
     movie2 = create_movie_stub(tmdb_id=102, title="Chinatown")
-    create_movie_stub(tmdb_id=103, title="The Matrix")  # No user data
+    create_movie_stub(tmdb_id=103, title="The Matrix")  # no user data
 
-    # Create user data for first two movies only
+    # create user data for first two movies only
     create_user_movie_data(user=user, movie=movie1, user_watched=True, user_rating=9)
     create_user_movie_data(user=user, movie=movie2, user_on_watchlist=True)
 
-    # Arrange: Mock TMDB API response with 3 movies using test helper
+    # arrange: mock TMDB API response with 3 movies using test helper
     movies = [
         create_tmdb_movie(101, "Blade Runner", "1982-06-25", 8.1, poster_path="/test1.jpg"),
         create_tmdb_movie(102, "Chinatown", "1974-06-20", 8.2, poster_path="/test2.jpg"),
@@ -413,26 +413,26 @@ def test_enrichment_handles_multiple_movies_efficiently(
     ]
     mock_api_response = create_mock_paginated_response(movies=movies, page=1, total_pages=1)
 
-    # Act: Call endpoint as authenticated user
+    # act: call endpoint as authenticated user
     with patch(mock_path, return_value=mock_api_response):
         api_client.force_login(cast(AbstractBaseUser, user))
         res = api_client.get(endpoint)
 
-    # Assert: Response includes mixed enrichment
+    # assert: response includes mixed enrichment
     assert res.status_code == HTTP_200_OK
     data = res.json()
     assert len(data["results"]) == 3
 
-    # Movie 1: Has user data (watched)
+    # movie 1: has user data (watched)
     assert data["results"][0]["user_movie_data"] is not None
     assert data["results"][0]["user_movie_data"]["user_watched"] is True
     assert data["results"][0]["user_movie_data"]["user_rating"] == 9
 
-    # Movie 2: Has user data (on watchlist)
+    # movie 2: has user data (on watchlist)
     assert data["results"][1]["user_movie_data"] is not None
     assert data["results"][1]["user_movie_data"]["user_on_watchlist"] is True
 
-    # Movie 3: No user data
+    # movie 3: no user data
     assert data["results"][2]["user_movie_data"] is None
 
 
@@ -516,7 +516,7 @@ def test_public_movie_reads_do_not_silently_discard_bearer_authentication(
 def test_expired_continuation_preserves_movies_for_authenticated_retry(
     api_client: Client, user: User, endpoint: str
 ) -> None:
-    """Refusing a credential must not consume movies the browser has not received."""
+    """refusing a credential must not consume movies the browser has not received"""
     url = f"/api/movies/{endpoint}"
     initial_params: dict[str, str | int] = {"query": "test"} if endpoint == "search" else {}
     headers = {"X-Pagination-Context": "expiry-retry"}
@@ -528,7 +528,7 @@ def test_expired_continuation_preserves_movies_for_authenticated_retry(
         for movie_id in range(1, 21)
     ]
     next_ids = list(range(21, 41))
-    # A repeated movie proves that real cross-request deduplication is active.
+    # a repeated movie proves that real cross-request deduplication is active
     next_movies = [
         create_tmdb_movie(movie_id, f"Movie {movie_id}", "2023-01-01", 8.1)
         for movie_id in [1, *next_ids]

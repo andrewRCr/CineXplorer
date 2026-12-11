@@ -1,4 +1,4 @@
-"""A repeated film control can restore the last mark and erase its History."""
+"""a repeated film control can restore the last mark and erase its History"""
 
 import json
 from collections.abc import Iterator
@@ -265,7 +265,7 @@ def test_reversal_skips_full_favorites_and_a_later_add_is_refused(
     assert record.favorite_rank == 1
     assert _history(record) == []
 
-    # A list's own control can also encounter the full list after a reversal.
+    # a list's own control can also encounter the full list after a reversal
     spare = UserMovieData.objects.get(user=user, movie_id=1001)
     assert (
         json_patch(client, "/api/user-movie-data/1001", {"user_favorite": False}).status_code

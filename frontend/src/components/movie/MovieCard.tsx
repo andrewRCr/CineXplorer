@@ -27,18 +27,18 @@ import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
 
 // ============================================================================
-// MovieCard Component
+// MovieCard component
 // ============================================================================
 //
-// Displays a movie poster card with:
-// - Poster image with hover zoom effect
-// - Title (with tooltip for truncated titles)
-// - Release year, score, watched mark and current rating
-// - Signed-in pointer controls or touch actions
+// displays a movie poster card with:
+// - poster image with hover zoom effect
+// - title (with tooltip for truncated titles)
+// - release year, score, watched mark and current rating
+// - signed-in pointer controls or touch actions
 //
 // ============================================================================
 
-// Truncation detection constants
+// truncation detection constants
 const TRUNCATION_HEIGHT_BUFFER = 5;
 const RESIZE_DEBOUNCE_MS = 150;
 const INITIAL_CHECK_DELAY_MS = 50;
@@ -69,7 +69,7 @@ const MovieCard = ({
   actionsRequireVisibleFocus,
 }: MovieCardProps) => {
   // ==========================================================================
-  // State & Hooks
+  // state & hooks
   // ==========================================================================
 
   const [searchParams] = useSearchParams();
@@ -78,18 +78,18 @@ const MovieCard = ({
   const [isCardHovered, setIsCardHovered] = useState(false);
   const titleRef = useRef<HTMLParagraphElement>(null);
 
-  // Build query string preserving filter parameters (not pagination)
+  // build query string preserving filter parameters (not pagination)
   const queryString = useMemo(() => {
     const params: Record<string, string> = {};
     searchParams.forEach((value, key) => {
-      // Skip pagination params - infinite scroll doesn't use them
+      // skip pagination params - infinite scroll doesn't use them
       if (key === "page" || key === "tmdb_page_start") return;
       if (value) {
         params[key] = value;
       }
     });
 
-    // Props override URL - source and query only
+    // props override URL - source and query only
     if (source) {
       params.from = source;
     }
@@ -104,7 +104,7 @@ const MovieCard = ({
     return queryStr ? `?${queryStr}` : "";
   }, [searchParams, source, query]);
 
-  // Poster image URL
+  // poster image URL
   const posterUrl = useMemo(() => {
     return movie.poster_path
       ? `https://image.tmdb.org/t/p/w342${movie.poster_path}`
@@ -112,20 +112,20 @@ const MovieCard = ({
   }, [movie.poster_path]);
 
   // ==========================================================================
-  // Title Truncation Detection
+  // title truncation detection
   // ==========================================================================
 
   const checkTruncation = useCallback(() => {
     if (!titleRef.current) return;
     const element = titleRef.current;
-    // Simple heuristic: if scrollHeight > clientHeight, it's truncated
-    // Works in all modern browsers (IE9+)
+    // simple heuristic: if scrollHeight > clientHeight, it's truncated
+    // works in all modern browsers (IE9+)
     setIsTitleTruncated(
       element.scrollHeight > element.clientHeight + TRUNCATION_HEIGHT_BUFFER,
     );
   }, []);
 
-  // Debounced resize handler for truncation check
+  // debounced resize handler for truncation check
   useEffect(() => {
     if (posterOnly) return;
     let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -134,7 +134,7 @@ const MovieCard = ({
       resizeTimer = setTimeout(checkTruncation, RESIZE_DEBOUNCE_MS);
     };
 
-    // Initial check with small delay
+    // initial check with small delay
     const initialTimer = setTimeout(checkTruncation, INITIAL_CHECK_DELAY_MS);
 
     window.addEventListener("resize", debouncedCheck);
@@ -147,7 +147,7 @@ const MovieCard = ({
   }, [movie.title, checkTruncation, posterOnly]);
 
   // ==========================================================================
-  // Render
+  // render
   // ==========================================================================
 
   return (
@@ -176,7 +176,7 @@ const MovieCard = ({
         transition="all 0.3s ease-in-out"
         _hover={{ bg: "layer-hover-01" }}
       >
-        {/* Poster Image */}
+        {/* poster image */}
         <Box position="relative">
           <Link
             to={`/movie/${movie.tmdb_id}${queryString}`}
@@ -304,7 +304,7 @@ function MovieCardDetails({
           />
         </Box>
       )}
-      {/* Fixed title, year, score and stars block */}
+      {/* fixed title, year, score and stars block */}
       <Box flex="1" display="flex" flexDirection="column">
         <Card.Body
           display="flex"
@@ -313,7 +313,7 @@ function MovieCardDetails({
           height={`${CARD_TEXT_HEIGHT}px`}
           flex="none"
         >
-          {/* Title with Tooltip */}
+          {/* title with tooltip */}
           <Box mb={2} position="relative">
             <Text
               ref={titleRef}
@@ -342,7 +342,7 @@ function MovieCardDetails({
               </Link>
             </Text>
 
-            {/* Title Tooltip - only shows when truncated */}
+            {/* title tooltip - only shows when truncated */}
             {showTitleTooltip && (
               <Box
                 position="absolute"
@@ -363,7 +363,7 @@ function MovieCardDetails({
                   width="auto"
                   position="relative"
                 >
-                  {/* Arrow pointing down */}
+                  {/* arrow pointing down */}
                   <Box
                     position="absolute"
                     bottom="-6px"
@@ -390,7 +390,7 @@ function MovieCardDetails({
             )}
           </Box>
 
-          {/* Year, score and watched mark */}
+          {/* year, score and watched mark */}
           <Box>
             <Box
               display="flex"
@@ -429,7 +429,7 @@ function MovieCardDetails({
         </Card.Body>
       </Box>
 
-      {/* Animated Accent Line */}
+      {/* animated accent line */}
       <Box
         position="absolute"
         bottom="0"
@@ -445,7 +445,7 @@ function MovieCardDetails({
 }
 
 // ============================================================================
-// Memoization
+// memoization
 // ============================================================================
 
 const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {

@@ -36,6 +36,8 @@ import { zIndexSemanticTokens } from "./layout/z-index";
 // import recipes
 import {
     buttonRecipe,
+    inputRecipe,
+    textareaRecipe,
     selectRecipe,
     comboboxRecipe,
     ratingGroupRecipe,
@@ -207,6 +209,9 @@ const baseConfig = defineConfig({
             button: buttonRecipe,
             // badge recipe (status: success, warning, error, info, neutral)
             badge: badgeRecipe,
+            // text fields: 16px text on touch screens
+            input: inputRecipe,
+            textarea: textareaRecipe,
         },
         slotRecipes: {
             // checkbox slot recipe (root, control, indicator, label slots)

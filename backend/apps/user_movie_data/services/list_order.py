@@ -1,4 +1,4 @@
-"""Change a user's ordered movie lists within the record write transaction."""
+"""change a user's ordered movie lists within the record write transaction"""
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
@@ -58,7 +58,7 @@ class ListJoin:
 
 
 def prepare_list_changes(changes: dict[str, object]) -> tuple[list[ListJoin], set[str]]:
-    """Extract joins and explicit leaves and supply companions for joins before card lookup."""
+    """extract joins and explicit leaves and supply companions for joins before card lookup"""
     joins: list[ListJoin] = []
     leaves: set[str] = set()
     for movie_list in _LISTS:
@@ -79,7 +79,7 @@ def prepare_list_changes(changes: dict[str, object]) -> tuple[list[ListJoin], se
 def lock_join_records(
     user: AbstractBaseUser, movie: Movie, joins: list[ListJoin], *, all_lists: bool = False
 ) -> tuple[UserMovieData, bool, list[UserMovieData]]:
-    """Serialize list joins and lock their members together with the target record."""
+    """serialize list joins and lock their members together with the target record"""
     User.objects.select_for_update(no_key=True).get(pk=user.pk)
     records = UserMovieData.objects.get_queryset().for_user(user)
     membership = Q()
@@ -97,7 +97,7 @@ def lock_join_records(
             for candidate in locked:
                 if candidate.pk == record.pk:
                     return candidate, created, locked
-            # A deletion won before the lock. Release this batch before looking up the
+            # a deletion won before the lock. release this batch before looking up the
             # record again so any replacement can join the next batch in ID order.
             transaction.set_rollback(True)
 
@@ -105,7 +105,7 @@ def lock_join_records(
 def move_list_member(
     user: AbstractBaseUser, tmdb_id: int, list_name: OrderedMovieListName, position: int
 ) -> None:
-    """Move a still-listed film under the caller's write transaction."""
+    """move a still-listed film under the caller's write transaction"""
     movie_list = next(movie_list for movie_list in _LISTS if movie_list.key == list_name)
     User.objects.select_for_update(no_key=True).get(pk=user.pk)
     locked = (
@@ -146,7 +146,7 @@ def apply_list_joins(
     *,
     undo: bool,
 ) -> list[OrderedMovieListName]:
-    """Insert memberships in locked order, returning lists an Undo couldn't rejoin."""
+    """insert memberships in locked order, returning lists an Undo couldn't rejoin"""
     full_lists: list[OrderedMovieListName] = []
     for join in joins:
         movie_list = join.movie_list
@@ -180,7 +180,7 @@ def apply_list_joins(
 
 
 def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) -> None:
-    """Keep the departure index on the record already locked by the caller."""
+    """keep the departure index on the record already locked by the caller"""
     earlier_by_list: dict[_MovieList, Q] = {}
     for movie_list in _LISTS:
         if not getattr(record, movie_list.flag):
@@ -203,7 +203,7 @@ def apply_list_leaves(record: UserMovieData, requested: Collection[str] = ()) ->
         [(movie_list, earlier)] = earlier_by_list.items()
         counts = {movie_list.key: records.filter(earlier).count()}
     else:
-        # One statement gives both counts the same snapshot under READ COMMITTED.
+        # one statement gives both counts the same snapshot under READ COMMITTED
         counts = records.aggregate(
             **{
                 movie_list.key: Count("pk", filter=earlier)
@@ -222,7 +222,7 @@ def restore_list_memberships(
     previous_ranks: Mapping[str, int | None],
     locked: list[UserMovieData],
 ) -> list[OrderedMovieListName]:
-    """Restore changed memberships using the current lists and kept departure ranks."""
+    """restore changed memberships using the current lists and kept departure ranks"""
     joins: list[ListJoin] = []
     for movie_list in _LISTS:
         before = getattr(state, movie_list.flag)

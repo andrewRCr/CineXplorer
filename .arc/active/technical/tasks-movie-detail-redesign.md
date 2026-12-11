@@ -519,10 +519,15 @@ still, facts, bar and people, at 1280px and 390px.
 
     **Goal:** A reader learns why the page is laid out as it is, and what its browser tests prove, without this plan.
 
-    - [ ] **4.7.a Write the ADR, reading `Proposed`, with the next free number**
-        - "Lay out the film page around a still, an at-a-glance row and people rows": D1 to D7, D9, D11 to D15 and D18,
-          with their alternatives. Its text stands without planning history
-        - ADR-059 is taken by work not yet merged. Check `main` and the open branches for the next number
+    - [x] **4.7.a Write the ADR, reading `Proposed`, with the next free number**
+        - `adr-060-lay-out-the-film-page-around-a-still-an-at-a-glance-row-and-people-rows.md`, reading `Proposed`: the
+          band and the whole still on phones, the default crop, one split at `lg`, the facts under the poster, the
+          at-a-glance row and the people rows, one rule for the credits, the bar's place, the links to TMDB through
+          one component, the still's image by layout and density, the route outside the container, "Review or log",
+          the overview's four lines and the states' one frame, each with the alternatives weighed. Its text stands
+          without planning history
+        - ADR-059 is the retried log's (`fix/retried-log`, open); `main` ends at 058 and no other branch, pushed or local,
+          holds a later one
         - `check-adr-records.mjs` reads commits and refuses a new record that reads `Proposed`, so it doesn't run here.
           It runs before the merge, once the accepted record is committed (`archive-completed.md` § 8)
 

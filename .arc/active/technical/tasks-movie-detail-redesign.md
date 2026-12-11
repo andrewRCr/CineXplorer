@@ -469,7 +469,7 @@ still, facts, bar and people, at 1280px and 390px.
         - Built through the Codex `build` route, which stopped on the spill; the grid, the fit case and the exact names
           were done here. The film page's six specs with `page-width.spec.ts` pass (24 tests)
 
-- [ ] **4.5 A browser shows a change of film, and the page at 360px — R4, R26**
+- [x] **4.5 A browser shows a change of film, and the page at 360px — R4, R26**
 
     **Goal:** Moving from film to film never lands a visitor partway down a page, and the narrowest phone never scrolls
     sideways.
@@ -492,9 +492,17 @@ still, facts, bar and people, at 1280px and 390px.
           recipe's padding, which keeps them on one row (19px to 327px inside a bar from 8px to 337px)
         - The film page's specs with `page-width.spec.ts` and `phone-width.spec.ts` pass in one run (28 tests)
 
-    - [ ] **4.5.c Look at the finished page with real films**
-        - On the browsable stack at 390, 800, 1024, 1280, 1920 and 2560px, in both color modes: a recent film, an older
-          one, and one with no still
+    - [x] **4.5.c Look at the finished page with real films**
+        - On the browsable stack at 390, 800, 1024, 1280, 1920 and 2560px in both color modes, signed out: Dune: Part
+          Two, Seven Samurai and Nanook Taxi (no still). The page reads as designed at each width: the band or the whole
+          still, the title line, the row under the title in one line, the cut overview, the bar, the facts and both
+          people rows with photos or initials. The film without a still opens on the back link with nothing overlapping
+          the poster
+        - A "Next crew" arrow in a full-page shot of Dune was the capture's resize catching its fade: in place the row
+          doesn't scroll and the arrow is hidden
+        - Left as they are, for a later look: a person's mark can wrap onto a line of its own; names in the rows take
+          the link style, underlined; the ghost "Read more" is inset from the overview by its padding; and "Your rating"
+          wraps beside its stars at 1024px
 
 - [ ] **4.6 The privacy policy names the photos — R24**
 

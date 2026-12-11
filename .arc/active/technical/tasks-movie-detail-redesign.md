@@ -504,14 +504,16 @@ still, facts, bar and people, at 1280px and 390px.
           the link style, underlined; the ghost "Read more" is inset from the overview by its padding; and "Your rating"
           wraps beside its stars at 1024px
 
-- [ ] **4.6 The privacy policy names the photos — R24**
+- [x] **4.6 The privacy policy names the photos — R24**
 
     **Goal:** The policy says everything a visitor's browser loads from TMDB.
 
-    - [ ] 4.6.a Add cast and crew photos to the sentence on TMDB's image servers in `PrivacyPolicy`, and set the
-      effective date
-    - [ ] 4.6.b Read the rest of the policy, the terms and Home's signed-out disclosure against the change, and run
-      `legal-pages.spec.ts` and `page-width.spec.ts`, which open the policy
+    - [x] 4.6.a The sentence on TMDB's image servers in `PrivacyPolicy` now reads "Your browser loads posters, backdrops
+      and photos of the cast and crew directly from TMDB's image servers". The effective date already reads December
+      10, 2026; it becomes the date this merges, if that differs
+    - [x] 4.6.b The rest of the policy (the saved film details hold no photos), the terms ("posters and other images
+      belong to their owners") and Home's signed-out disclosure ("Film data from TMDB") stand as written.
+      `legal-pages.spec.ts` and `page-width.spec.ts` pass (23 tests)
 
 - [ ] **4.7 The decisions and the new browser coverage are on record — R27**
 

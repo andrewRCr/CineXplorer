@@ -564,8 +564,9 @@ button's backing (R13), and the large card's panel, text on the page's backgroun
 black and over white, `foreground` keeps at least 9.22:1 and `on-muted` at least 4.57:1 in every palette and mode;
 `tertiary`, today's genre color, falls to 3.99:1.
 
-**Tooltips on 100 cards.** Next Up can draw 100 cards; those out of view draw only a poster and gain their tooltip when
-they come into view or take focus (R9).
+**Tooltips on 100 cards.** Next Up can draw 100 cards; those out of view draw only a poster and gain their title when
+they come into view or take focus (R9). The tooltip wraps every poster's link from its first draw, closed and drawing
+nothing, so the link stays the same element when its card becomes whole and keeps the focus that made it whole.
 
 **Size.** About 4,500 to 5,400 changed lines and 3.5 to 5 days, from the parts, not measured: the card 650, the controls
 600, sizes 350, Home's large card with the stored still 300, component and server tests 1,800 to 2,500, browser specs 550

@@ -409,7 +409,8 @@ change is a guess until the build.
   (`useScrollPersistence`). It scrolls again once the rows have drawn and as later pages arrive, so what it needs is
   rows placed for the current width (Size, 6). `back-to-results.spec.ts` covers the return, with more films (Tests, 2).
 - **Tooltips add to each card's cost.** Next Up can draw 100 cards; those out of view draw only a poster, and gain their
-  tooltip when they come into view or take focus. A card made whole by focus opens its title on that same visit (The
+  title when they come into view or take focus; the tooltip wraps every poster's link from its first draw, so the link
+  keeps the focus that makes its card whole. A card made whole by focus opens its title on that same visit (The
   card, 5).
 - **Gold marks and score dots now sit on the page itself.** Both colors are already held to contrast on `background` in
   every palette (`contrast-checks.ts`). The touch button's backing has to hold over the lightest poster.

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Box, Container } from "@chakra-ui/react";
+import { pageContainerProps } from "@/components/layout/pageContainer";
 import PhoneNavBar from "./PhoneNavBar";
 import WideNavBar from "./WideNavBar";
 
@@ -31,12 +32,7 @@ export default function NavBar() {
       borderBottomStyle="solid"
       borderColor="border-strong-01"
     >
-      <Container
-        maxW="container.xl"
-        px={{ base: 2, md: 6, lg: 8 }}
-        w="100%"
-        h="100%"
-      >
+      <Container {...pageContainerProps} h="100%">
         <Box display={{ base: "block", lg: "none" }} h="100%">
           <PhoneNavBar />
         </Box>

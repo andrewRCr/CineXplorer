@@ -13,7 +13,7 @@ const Forbidden = () => {
   const navigate = useNavigate();
 
   return (
-    <Container maxW="container.lg">
+    <Container>
       <Box
         minH="60vh"
         display="flex"

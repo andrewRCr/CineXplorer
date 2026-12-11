@@ -1,4 +1,5 @@
 import type {
+    EntryCreateInput,
     EntryCreateResponse,
     EntryWriteInput,
     EntryWriteResponse,
@@ -16,7 +17,7 @@ export type SaveVariables = {
     change: number;
 };
 export type EntryVariables = { kind: "entry"; change: number } & (
-    | { operation: "create"; data: EntryWriteInput }
+    | { operation: "create"; data: EntryCreateInput }
     | { operation: "edit"; entryId: number; data: EntryWriteInput }
     | { operation: "delete"; entryId: number }
 );

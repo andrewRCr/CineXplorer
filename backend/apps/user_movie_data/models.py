@@ -233,6 +233,7 @@ class UserMovieEntry(models.Model):
     record: models.ForeignKey[UserMovieData] = models.ForeignKey(
         UserMovieData, on_delete=models.CASCADE, related_name="entries"
     )
+    draft_id = models.UUIDField(blank=True, null=True)
     watched_on = models.DateField(blank=True, null=True)
     rating = models.IntegerField(
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(10)]
@@ -248,6 +249,9 @@ class UserMovieEntry(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                fields=("record", "draft_id"), name="user_movie_entry_record_draft"
+            ),
             models.CheckConstraint(
                 condition=models.Q(watched_on__isnull=False) | models.Q(review__isnull=False),
                 name="user_movie_entry_has_content",

@@ -118,6 +118,32 @@ it("validates white on the backdrop over fixed white in every palette and mode",
     }
 });
 
+it.each([
+    { fg: "foreground", backdrop: ["#000000"] },
+    { fg: "foreground", backdrop: ["#ffffff"] },
+    { fg: "on-muted", backdrop: ["#000000"] },
+    { fg: "on-muted", backdrop: ["#ffffff"] },
+])(
+    "holds $fg to 4.5:1 on the watchlist panel over $backdrop in every palette and mode",
+    ({ fg, backdrop }) => {
+        const pair = { fg, bg: "background/90", backdrop };
+        for (const theme of themes) {
+            const registered = matchingPairs(pair, theme);
+            expect(registered).toHaveLength(1);
+            for (const mode of ["light", "dark"] as const) {
+                const [result] = validateTheme(
+                    createUnifiedTheme(theme, mode),
+                    theme,
+                    mode,
+                    registered,
+                );
+                expect(result?.ratio).toBeGreaterThanOrEqual(4.5);
+                expect(result?.passed).toBe(true);
+            }
+        }
+    },
+);
+
 it("skips scoped pairs outside their named themes without counting a contrast result", () => {
     const pair = {
         fg: "foreground",

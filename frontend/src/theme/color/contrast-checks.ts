@@ -109,6 +109,12 @@ const textOnSurfaces: TokenPair[] = [
     // Chakra's muted text (fg.muted) on overlay panels
     { fg: "on-muted", bg: "popover" },
 
+    // watchlist panel text over the darkest and lightest stills
+    { fg: "foreground", bg: "background/90", backdrop: ["#000000"] },
+    { fg: "foreground", bg: "background/90", backdrop: ["#ffffff"] },
+    { fg: "on-muted", bg: "background/90", backdrop: ["#000000"] },
+    { fg: "on-muted", bg: "background/90", backdrop: ["#ffffff"] },
+
     // selected text (global text-selection colors) on each surface that carries text
     { fg: "foreground", bg: "tertiary/20" },
     { fg: "foreground", bg: "tertiary/20", backdrop: ["layer-01"] },

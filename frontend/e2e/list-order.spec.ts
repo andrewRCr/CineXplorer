@@ -360,15 +360,11 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
                 name: "Your watchlist",
                 exact: true,
             });
-            await expect(
-                homeWatchlist.getByRole("heading", {
-                    level: 3,
-                    name: second.title,
-                    exact: true,
-                }),
-            ).toBeVisible();
-            await expect(homeWatchlist.getByRole("article")).toHaveCount(1);
-            await expect(filmCard(homeWatchlist, first)).toBeVisible();
+            const row = homeWatchlist.getByRole("list");
+            const cards = row.getByRole("article");
+            await expect(cards).toHaveCount(2);
+            await expect(cards.nth(0)).toHaveAccessibleName(second.title);
+            await expect(cards.nth(1)).toHaveAccessibleName(first.title);
             await scanPage(page, info);
         });
 

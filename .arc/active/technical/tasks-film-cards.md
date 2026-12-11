@@ -529,43 +529,45 @@ still stored and listed.
           change that merges second joins the two unions. Green run `f9fb0625`; related tests 11 files, 127 passed;
           lint, format and type-check
 
-- [ ] **5.3 The large card is the film's still behind a text panel — R25 to R29, R33, R35, R36**
+- [x] **5.3 The large card is the film's still behind a text panel — R25 to R29, R33, R35, R36**
 
     **Goal:** Home's watchlist leads with the first film's still behind a panel that names it, keeps its place while the
     still loads and when it fails, and gives way to an ordinary card when the film has none, as a browser shows with a
     stand-in still.
 
-    - [ ] **5.3.a Change the tests, and write `e2e/home-watchlist.spec.ts`**
-        - `LargeFilmCard.test.tsx`: one link to the film. The label reads "Next up on your watchlist" for a Next Up film
-          and "On your watchlist" otherwise; then the title, one facts line (year, runtime, genres) without what the
-          film lacks, and at most two lines of the overview. A long title takes the overview's lines, all of them if it
-          needs them, and is never cut; one too long even for the whole panel is cut at the panel's top, the card
-          keeping its height and the link the whole title as its name. Text only in `foreground` and `on-muted`
-        - The panel's text: `foreground` and `on-muted` on `background` at 90%, over black and over white, at 4.5:1 or
-          more in every palette and mode
-        - A film with no stored still leads the row as an ordinary card. Until its still loads, and after it fails, the
-          card keeps its height, panel and link over `layer-01`; after a failure a new path for the same film, nothing
-          else changed, and the next film's still each load on that same card
-        - `WatchlistSection.test.tsx` and `Home.test.tsx` read the lead from the large card's link, or the row's first
-          card when that film has no still. `list-order.spec.ts` (R33): Home shows the saved order as ordinary cards
-        - `home-watchlist.spec.ts`, local target (R35): it serves a stand-in still (`serveFilmImages` in
-          `film-images.ts` if the redesign has merged, otherwise as `servePosters` serves posters) and supplies Home's
-          watchlist itself, since the seeded films have no still. Held back, the still leaves the card's field, panel
-          and link in place. Once it has decoded, by its `currentSrc`: `w1280` at 1280px on a 1x screen and at 390px on
-          a 3x screen, and the original at 1280px on a 2x screen. The label is right and the panel's title whole. At
-          390px a title that fits only by taking the overview's lines shows whole over fewer of them, and one of about
-          200 characters is cut at the panel's top, the card still 260px tall and its link named in full
-        - Expect tests to FAIL initially
+    - [x] **5.3.a Change the tests, and write `e2e/home-watchlist.spec.ts`**
+        - A headless Codex build (gpt-6.2-sol). `LargeFilmCard.test.tsx`: one link, both labels, the facts line without
+          missing facts, text in `foreground` and `on-muted`, and a title too long for the panel kept whole in the link's
+          name. `contrast-checks.test.ts`: `foreground` and `on-muted` on `background` at 90% over black and over white,
+          at 4.5:1 in all ten palettes and modes. `WatchlistSection.test.tsx` and `Home.test.tsx`: the lead read from
+          the large card's link, or the row's first card for a film with no still; the field held while the still loads
+          and after it fails; a new path and the next film loading on the same card. `list-order.spec.ts`: Home's saved
+          order as ordinary cards
+        - `home-watchlist.spec.ts`: a gated stand-in still and a supplied watchlist; the field, panel and link held
+          until the still decodes; `currentSrc` `w1280` at 1280px 1x and 390px 3x and the original at 1280px 2x; both
+          labels; at 390px a title over fewer overview lines, and a 197-character one cut at the panel's top in a 260px
+          card, its link's name keeping all of it
+        - Red: unit run `830122ea`, 20 failed; `stack-check` run `9f12d8c9` on the old source, the four
+          `home-watchlist` cases and `list-order`'s Home order failed
 
-    - [ ] **5.3.b Implement**
-        - `LargeFilmCard`: 320px tall wide and 260px narrow; `HeroArtwork` with `sources="card"` at its default place; a
-          panel in `FilmHero`'s `textPanel` style at the left, 24px above the foot and at most 500px wide, or full width
-          along the foot when narrow. A title too long for the whole panel is cut at the panel's top
-        - `WatchlistSection` leads with it only when the first film has a `backdrop_path`, and remembers a failure for
-          that path only
+    - [x] **5.3.b Implement**
+        - `LargeFilmCard`: one link over `layer-01`, 260px narrow and 320px from `lg`, `HeroArtwork` with
+          `sources="card"`, and a panel on `background` at 90% (the hero's `textPanel` style), at the left 24px above the
+          foot and at most 500px wide, or full width along the foot; the label, the title (never cut, taking the
+          overview's lines), the facts line and two overview lines. `WatchlistSection` leads with it only when the first
+          film has a `backdrop_path`, and remembers a failed path only. The four panel pairs join `contrast-checks.ts`
+        - The build named the link by its title alone; the browser's accessibility scan failed it
+          (`label-content-name-mismatch`: a control's visible text belongs in its name). The link takes its name from its
+          content, as before, which keeps the whole title, and the tests check that the name holds the whole title.
+          The spec's line counter counted Chromium's two rects for one overview line as two lines; it counts distinct
+          lines
 
-    - [ ] **5.3.c Run the related tests, and `home-watchlist.spec.ts` and `list-order.spec.ts` through `stack-check` -
-      should now PASS**
+    - [x] **5.3.c Checks**
+        - Related tests: 1,655 passed in the build, 107 after the fix; the full suite (4,320); `verify-contrast`; lint,
+          format and type-check
+        - `stack-check` run `62b48004`: `list-order` passed, `home-watchlist` failed for the two causes above, each shown
+          in the browser (the line boxes logged in a throwaway copy). Run `331f7c79`: `home-watchlist.spec.ts` and
+          `list-order.spec.ts`, 23 passed
 
 - [ ] **5.4 Focus on Home follows a film that leaves its watchlist — R15**
 

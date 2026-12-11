@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
@@ -18,6 +19,11 @@ export function WatchlistSection({
 }) {
   const films = result.data?.results ?? [];
   const [first, ...rest] = films;
+  const backdropPath = first?.backdrop_path;
+  const [failedBackdropPath, setFailedBackdropPath] = useState<string | null>(
+    null,
+  );
+  const rowFilms = backdropPath ? rest : films;
   const { layout } = useRowCardLayout();
   const scroll = usePosterScroll(layout);
   return (
@@ -35,14 +41,24 @@ export function WatchlistSection({
         />
       }
       controls={
-        rest.length > 0 ? <PosterScrollButtons scroll={scroll} /> : undefined
+        rowFilms.length > 0 ? (
+          <PosterScrollButtons scroll={scroll} />
+        ) : undefined
       }
     >
-      {first && <LargeFilmCard film={first} />}
-      {rest.length > 0 && (
-        <Box mt={4}>
+      {first && backdropPath && (
+        <LargeFilmCard
+          film={first}
+          artworkPath={
+            backdropPath === failedBackdropPath ? null : backdropPath
+          }
+          onArtworkError={() => setFailedBackdropPath(backdropPath)}
+        />
+      )}
+      {rowFilms.length > 0 && (
+        <Box mt={backdropPath ? 4 : undefined}>
           <PosterScroller
-            films={rest}
+            films={rowFilms}
             source="home"
             listRef={scroll.ref}
             leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}

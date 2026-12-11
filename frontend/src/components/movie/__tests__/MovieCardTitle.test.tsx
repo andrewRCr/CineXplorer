@@ -470,7 +470,48 @@ describe("scrolling", () => {
     expect(titleOf(first.title)).toBeVisible();
   });
 
-  it("keeps a refused title shut while the pointer stays, then follows the usual timing on its return", async () => {
+  it("waits again from the pointer's next movement once the library's own request was refused", async () => {
+    await renderCards(<Cards movies={[first]} />);
+    await user.hover(poster(first.title));
+    await wait(500);
+    fireEvent.scroll(document);
+    await wait(1500);
+    expect(titleOf(first.title)).not.toBeInTheDocument();
+    await user.pointer({ target: poster(first.title), coords: { x: 6, y: 6 } });
+    await wait(1499);
+    expect(titleOf(first.title)).not.toBeInTheDocument();
+    await wait(1);
+    expect(titleOf(first.title)).toBeVisible();
+  });
+
+  it("waits again from a movement made before the cancelled wait would have ended", async () => {
+    await renderCards(<Cards movies={[first]} />);
+    await user.hover(poster(first.title));
+    await wait(500);
+    fireEvent.scroll(document);
+    await user.pointer({ target: poster(first.title), coords: { x: 6, y: 6 } });
+    await wait(1499);
+    expect(titleOf(first.title)).not.toBeInTheDocument();
+    await wait(1);
+    expect(titleOf(first.title)).toBeVisible();
+  });
+
+  it("cancels the new wait on another scroll, and waits again from the next movement", async () => {
+    await renderCards(<Cards movies={[first]} />);
+    await user.hover(poster(first.title));
+    await wait(500);
+    fireEvent.scroll(document);
+    await user.pointer({ target: poster(first.title), coords: { x: 6, y: 6 } });
+    await wait(1000);
+    fireEvent.scroll(document);
+    await wait(2000);
+    expect(titleOf(first.title)).not.toBeInTheDocument();
+    await user.pointer({ target: poster(first.title), coords: { x: 8, y: 8 } });
+    await wait(1500);
+    expect(titleOf(first.title)).toBeVisible();
+  });
+
+  it("opens a refused title at once on a movement while another tooltip shows, and leaving and returning still opens it", async () => {
     await renderCards(<Cards movies={[second, first]} />);
     await user.hover(poster(first.title));
     await wait(500);
@@ -480,9 +521,10 @@ describe("scrolling", () => {
     await wait(0);
     expect(titleOf(second.title)).toBeVisible();
     await user.pointer({ target: poster(first.title), coords: { x: 6, y: 6 } });
-    await wait(1500);
-    expect(titleOf(first.title)).not.toBeInTheDocument();
+    await wait(0);
+    expect(titleOf(first.title)).toBeVisible();
     await user.unhover(poster(first.title));
+    await wait(200);
     await user.hover(poster(first.title));
     await wait(0);
     expect(titleOf(first.title)).toBeVisible();

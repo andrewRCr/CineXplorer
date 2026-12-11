@@ -9,6 +9,7 @@ import {
 import { Link } from "react-router";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import {
+  cardTitleOpenDelay,
   enterCardZone,
   leaveCardZone,
   noteCardTooltipShown,
@@ -18,6 +19,13 @@ import {
 // the space between the poster and its title, the gutter and half the arrow the library adds to it
 const TITLE_GAP_PX = 8;
 const TOOLTIP_TRIGGER = '[data-scope="tooltip"][data-part="trigger"]';
+
+type Wait = { current: ReturnType<typeof setTimeout> | undefined };
+
+function stopWaiting(wait: Wait) {
+  clearTimeout(wait.current);
+  wait.current = undefined;
+}
 
 interface MovieCardTitleProps {
   title: string;
@@ -52,9 +60,12 @@ export function MovieCardTitle({
     focused: false,
     onPoster: false,
     onTitle: false,
-    // a scroll cancels a title still waiting to open: the library's next request is refused
-    refuse: false,
+    // a scroll cancelled the title's wait under the pointer. the library would wait again from the pointer's next
+    // move, but once its request is refused it waits for the pointer to leave, so the card refuses its requests and
+    // runs the new wait itself
+    cancelled: false,
   });
+  const ownWait: Wait = useRef(undefined);
   const titleZone = useRef({});
   const open = wanted && !posterOnly;
 
@@ -72,7 +83,8 @@ export function MovieCardTitle({
         state.openedBy = null;
         setWanted(false);
       } else if (!state.openedBy && state.onPoster && !posterOnly) {
-        state.refuse = true;
+        state.cancelled = true;
+        stopWaiting(ownWait);
       }
     };
     window.addEventListener("scroll", onScroll, {
@@ -86,21 +98,26 @@ export function MovieCardTitle({
   // a title removed with the pointer on it counts as the pointer leaving it
   useEffect(() => {
     const zone = titleZone.current;
-    return () => leaveCardZone(zone);
+    const wait = ownWait;
+    return () => {
+      leaveCardZone(zone);
+      stopWaiting(wait);
+    };
   }, []);
 
   const onOpenChange = ({ open: next }: { open: boolean }) => {
     const state = record.current;
     if (!next) {
+      // a close while the wait is cancelled, as another tooltip opens, ends the card's wait but not the cancel: the
+      // pointer's next move waits again until the pointer leaves
       state.openedBy = null;
-      state.refuse = false;
+      stopWaiting(ownWait);
       setWanted(false);
       return;
     }
-    if (state.refuse && state.cause === "pointer") {
-      state.refuse = false;
-      return;
-    }
+    if (state.cancelled && state.cause === "pointer") return;
+    state.cancelled = false;
+    stopWaiting(ownWait);
     state.openedBy = state.cause;
     setWanted(true);
   };
@@ -132,11 +149,23 @@ export function MovieCardTitle({
       setWanted(false);
     }
   };
-  // the library would open a title over another tooltip at once, even under control
+  const openAfterWait = () => {
+    ownWait.current = undefined;
+    const state = record.current;
+    if (!state.cancelled || !state.onPoster) return;
+    state.cancelled = false;
+    state.openedBy = "pointer";
+    setWanted(true);
+  };
+  // the library would open a title over another tooltip at once, even under control. after a cancelled wait, the
+  // pointer's next move starts the card's own
   const onPointerSeen = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
-    record.current.cause = "pointer";
+    const state = record.current;
+    state.cause = "pointer";
     if (posterOnly) event.preventDefault();
+    if (state.cancelled && ownWait.current === undefined)
+      ownWait.current = setTimeout(openAfterWait, cardTitleOpenDelay());
   };
 
   return (
@@ -199,7 +228,8 @@ export function MovieCardTitle({
         onPointerLeave={() => {
           const state = record.current;
           state.onPoster = false;
-          state.refuse = false;
+          state.cancelled = false;
+          stopWaiting(ownWait);
           setEngaged(false);
         }}
       >

@@ -52,7 +52,14 @@ function subscribe(listener: () => void) {
     };
 }
 
+const openDelay = (isWarm: boolean) => (isWarm ? 0 : FIRST_WAIT_MS);
+
 /** how long a title waits for the pointer before it opens */
 export function useCardTitleOpenDelay() {
-    return useSyncExternalStore(subscribe, () => warm) ? 0 : FIRST_WAIT_MS;
+    return openDelay(useSyncExternalStore(subscribe, () => warm));
+}
+
+/** the same wait, read outside a render */
+export function cardTitleOpenDelay() {
+    return openDelay(warm);
 }

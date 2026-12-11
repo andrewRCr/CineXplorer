@@ -218,13 +218,48 @@ _Exit criterion:_ in Chromium, `card-layout.spec.ts`'s check of the line at 138p
         - Related tests (211) and type-check in the build's runs; lint and format. `stack-check` run `094e7fc1`:
           `library.spec.ts`, 2 passed
 
-- [ ] **2.5 Check the card in a browser — R3, R7, R8, R9, R32, R33, R34**
+- [x] **2.5 Check the card in a browser — R3, R7, R8, R9, R32, R33, R34**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.
 
-    - Run `card-layout.spec.ts`, `card-title.spec.ts`, `library.spec.ts` and `tracking-journey.spec.ts` through
-      `stack-check`, one run at a time
-    - A failure stops the work under the Quality Gate Failure Protocol; its fix is a revision task, never made here
+    - `card-layout.spec.ts`, `card-title.spec.ts`, `library.spec.ts` and `tracking-journey.spec.ts` through
+      `stack-check`
+    - First run `2d7e05a8`: 18 passed, and `card-title.spec.ts`' "the title stays open crossing at bottom" failed,
+      intermittently (1 in 6 repeated, 4 in 12 with its timing logged). The work stopped, and revision task 2.6 fixed it
+    - After 2.6, run `0cc92e8f`: 19 passed
+
+- [x] **2.6 Revision: a scroll-cancelled title waits again from the pointer's next move, and the crossing spec waits
+  for its own scroll — R9**
+
+    **Goal:** A title whose wait a scroll cancelled opens after a new wait from the pointer's next move, as the
+    library's own would, and the bottom crossing passes every run.
+
+    - The spec scrolled its poster to the top and moved the pointer onto it at once. In every failing run the scroll's
+      event, which the browser sends a frame later, arrived after the pointer reached the poster, so the card cancelled
+      the title's wait (R9) and the single move never opened it; in every passing run the scroll's event came first
+    - The card refused the library's open request after a scroll, and the library then waits for the pointer to leave
+      before asking again, where its own scroll handling returns the tooltip to closed and its next move starts a new
+      wait. R9 asks for the library's behavior
+
+    - [x] **2.6.a Change the tests in `MovieCardTitle.test.tsx`**
+        - After a scroll cancels the wait, the pointer's next move starts a new one: after the library's request was
+          refused, and from a move before it would have come; a scroll during the card's wait cancels that one too; with
+          another tooltip showing, the move opens the title at once, and leaving and returning still opens it. These
+          replace "keeps a refused title shut while the pointer stays"
+        - Red run `57db57f7`: all four failed, the title never opening; each earlier "not yet" held
+
+    - [x] **2.6.b The card runs the new wait itself, at the shared delay, and refuses the library's requests meanwhile**
+        - `MovieCardTitle` marks a wait a scroll cancels, refuses the library's pointer requests while marked, and on
+          the pointer's next move starts its own wait at `cardTitleOpenDelay()`, the shared delay read outside a render
+          (`cardTitleTiming`); a scroll stops that wait, and the pointer leaving or an accepted open clears the mark
+        - A close from the library while marked, as another tooltip opens, stops the card's wait but keeps the mark:
+          first written to clear it, the at-once case failed, since the library had closed the stuck wait as the second
+          title opened
+        - Green: 33 of 33; related tests 36 files, 565 passed; lint, format and type-check
+
+    - [x] **2.6.c `card-title.spec.ts` waits for its scroll's event before moving the pointer**
+        - `stack-check` run `973d8d43`, both crossings 15 times each on the runner that had failed the bottom one: 30
+          passed
 
 ### **Phase 3:** Every list sizes its cards by one rule
 

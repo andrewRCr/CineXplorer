@@ -239,10 +239,19 @@ for (const side of ["top", "bottom"] as const) {
     test(`the title stays open crossing at ${side}`, async ({ page }, info) => {
         await openList(page, info, "/browse", { signedIn: false });
         const trigger = poster(page, firstTitle);
+        // the scroll's event comes a frame later, and reaching a poster before it would cancel the title's wait
         if (side === "bottom")
-            await trigger.evaluate((element) => {
-                window.scrollBy(0, element.getBoundingClientRect().top);
-            });
+            await trigger.evaluate(
+                (element) =>
+                    new Promise<void>((resolve) => {
+                        const top = element.getBoundingClientRect().top;
+                        if (Math.abs(top) < 1) return resolve();
+                        window.addEventListener("scroll", () => resolve(), {
+                            once: true,
+                        });
+                        window.scrollBy(0, top);
+                    }),
+            );
         const from = await box(trigger);
         if (side === "bottom") expect(Math.abs(from.y)).toBeLessThanOrEqual(1);
         await page.mouse.move(

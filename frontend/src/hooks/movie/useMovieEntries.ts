@@ -40,7 +40,7 @@ export function isLostCreate(error: unknown) {
     return isAxiosError(error) && !error.response && !isCancel(error);
 }
 
-/** reread the logs, the lists and each lost create's film once its form has closed */
+/** once a form with a lost create closes, reread the logs and lists and update each film's page */
 export function refreshAfterLostCreate(
     client: QueryClient,
     change: number,
@@ -49,10 +49,17 @@ export function refreshAfterLostCreate(
     if (change !== getChangeCount()) return;
     refreshEntryReads(client);
     for (const tmdbId of films)
-        void client.invalidateQueries({
-            queryKey: movieDetailQuery(tmdbId).queryKey,
-            exact: true,
-        });
+        // a failed reread of the page's own record would replace the whole page
+        void client
+            .fetchQuery({ ...movieEntriesQuery(tmdbId), staleTime: 0 })
+            .then(({ record }) => {
+                if (change !== getChangeCount()) return;
+                client.setQueryData(
+                    movieDetailQuery(tmdbId).queryKey,
+                    (film) => film && { ...film, user_movie_data: record },
+                );
+            })
+            .catch(() => {});
 }
 
 export const entryMutationOptions = (

@@ -731,7 +731,7 @@ it.each(["Cancel", "Close", "Escape", "navigate", "discard"] as const)(
     );
     expect(counts).toEqual({
       log: beforeClose.log + 1,
-      detail: beforeClose.detail + 1,
+      detail: beforeClose.detail,
       library: beforeClose.library + 1,
       watchlist: beforeClose.watchlist + 1,
       activity: beforeClose.activity + 1,
@@ -782,7 +782,7 @@ it("rereads once when a save fails after closing", async () => {
   );
   expect(counts).toEqual({
     log: beforeResponse.log + 1,
-    detail: beforeResponse.detail + 1,
+    detail: beforeResponse.detail,
     library: beforeResponse.library + 1,
     watchlist: beforeResponse.watchlist + 1,
     activity: beforeResponse.activity + 1,

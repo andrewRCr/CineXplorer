@@ -176,26 +176,27 @@ _Exit criterion:_ in Chromium, `card-layout.spec.ts`'s check of the line at 138p
           the label visually hidden; `tracking-journey` counted every `img` in the card, the controls' icons among them,
           for "stars alone", and now checks no other mark is named. Run `dc337b28`: both passed (6 of 6)
 
-- [ ] **2.3 A film with no poster shows its title — R6**
+- [x] **2.3 A film with no poster shows its title — R6**
 
     **Goal:** A card whose film has no poster, or whose poster fails, prints the title, and a new path on the same card
     tries again.
 
-    - [ ] **2.3.a Write tests in `MovieCard.test.tsx`**
-        - No poster, and a poster that fails: the title, wrapped and centered, on the placeholder's field
-        - After a failure, the same mounted card rerendered with only `poster_path` changed loads the new image
-        - `PosterPlaceholder`'s other users keep "No Image"
-        - Expect tests to FAIL initially
+    - [x] **2.3.a Tests in `MovieCard.test.tsx`**
+        - No poster (`null` and `""`) and a poster that fails: the title wrapped and centered on the placeholder's
+          `badge` field in `on-badge`; after a failure, the same mounted card rerendered with only `poster_path` changed
+          loads the new image; an untitled `PosterPlaceholder` keeps "No Image"
+        - Red run `cee8fd96`: the four new cases failed (no title text; the old source kept). The "No Image" check, met
+          by today's placeholder, fails against one that always prints a title
 
-    - [ ] **2.3.b Implement - tests should now PASS**
-        - `PosterPlaceholder` takes an optional title to print in place of "No Image". `MovieCard` remembers the path
-          that failed, not a flag, and its `memo` comparison gains `poster_path`: today it compares the film's ID and
-          marks alone, so a new path wouldn't redraw the card
+    - [x] **2.3.b Implement**
+        - A headless Codex build (gpt-6.2-sol) wrote 2.3.a and this. `PosterPlaceholder` takes an optional `title`,
+          printed through a `foreignObject` that wraps and centers it, and named by it; untitled, it keeps "No Image".
+          `MovieCard` remembers the path that failed, and its `memo` comparison gains `poster_path`
 
-    - [ ] **2.3.c Run `card-layout.spec.ts`, `tracking-journey.spec.ts`, `list-order.spec.ts` and `browse.spec.ts`
-      through `stack-check`**
-        - `fixtures.ts` aborts every request to another origin, so TMDB's images fail in local runs (R35) and every
-          poster no spec serves now prints its title: a locator that reads a card's text may find it twice
+    - [x] **2.3.c Checks**
+        - Related tests (881) and type-check in the build's runs; lint and format. The build found no spec locator that
+          a printed title would match twice: film lookups go by role and name, and title text only inside tooltips
+        - `stack-check` run `84c0af1e`: `card-layout`, `tracking-journey`, `list-order` and `browse`, 26 passed
 
 - [ ] **2.4 The Library's date shows alone, only under Last watched — R7, R33**
 

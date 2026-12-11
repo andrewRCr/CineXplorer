@@ -1,5 +1,12 @@
 import { Image, Box, Text, Icon } from "@chakra-ui/react";
-import { useRef, useEffect, memo, useMemo, type ReactNode } from "react";
+import {
+  useRef,
+  useEffect,
+  useState,
+  memo,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "react-router";
 import { type MovieListItem } from "@/types/movie";
 import {
@@ -71,6 +78,7 @@ const MovieCard = ({
   // ==========================================================================
 
   const [searchParams] = useSearchParams();
+  const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
   // the pointer on any card keeps the titles' shared timing warm
   const cardZone = useRef({});
   useEffect(() => {
@@ -104,12 +112,11 @@ const MovieCard = ({
     return queryStr ? `?${queryStr}` : "";
   }, [searchParams, source, query]);
 
-  // poster image URL
-  const posterUrl = useMemo(() => {
-    return movie.poster_path
-      ? `https://image.tmdb.org/t/p/w342${movie.poster_path}`
+  const posterPath = movie.poster_path ?? null;
+  const posterUrl =
+    posterPath && posterPath !== failedPosterPath
+      ? `https://image.tmdb.org/t/p/w342${posterPath}`
       : null;
-  }, [movie.poster_path]);
 
   // ==========================================================================
   // render
@@ -186,12 +193,13 @@ const MovieCard = ({
                   alt={movie.title}
                   loading={posterLoading}
                   draggable={draggable}
+                  onError={() => setFailedPosterPath(posterPath)}
                 />
               ) : (
                 <PosterPlaceholder
                   width="100%"
                   height="100%"
-                  aria-label={movie.title}
+                  title={movie.title}
                 />
               )}
             </Box>
@@ -312,6 +320,7 @@ function MovieCardDetails({
 const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
   return (
     prevProps.movie.tmdb_id === nextProps.movie.tmdb_id &&
+    prevProps.movie.poster_path === nextProps.movie.poster_path &&
     prevProps.movie.user_movie_data?.user_on_watchlist ===
       nextProps.movie.user_movie_data?.user_on_watchlist &&
     prevProps.movie.user_movie_data?.user_watched ===

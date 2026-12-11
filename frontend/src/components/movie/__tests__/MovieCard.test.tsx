@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   act,
+  fireEvent,
   render as renderBase,
   screen,
   isInaccessible,
@@ -22,6 +23,7 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
+import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import MovieCard from "../MovieCard";
 import {
   styleSystem,
@@ -66,6 +68,26 @@ const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 function posterLink(title: string) {
   const card = screen.getByRole("article", { name: title });
   return within(card).getByRole("link", { name: title });
+}
+
+function expectTitledPlaceholder(title: string) {
+  const placeholder = within(posterLink(title)).getByRole("img", {
+    name: title,
+  });
+  const label = within(placeholder).getByText(title, { exact: true });
+  expect(label).toBeVisible();
+  expect(label).toHaveStyle({
+    placeItems: "center",
+    textAlign: "center",
+    whiteSpace: "normal",
+    overflowWrap: "anywhere",
+  });
+  expectResolvedColor(
+    placeholder,
+    "background-color",
+    "var(--chakra-colors-badge)",
+  );
+  expectResolvedColor(label, "color", "var(--chakra-colors-on-badge)");
 }
 
 describe("MovieCard Component", () => {
@@ -132,32 +154,59 @@ describe("MovieCard Component", () => {
     });
 
     it.each([null, ""])(
-      "uses theme colors for the local placeholder when poster_path is %j",
+      "wraps and centers the film title on the placeholder when poster_path is %j",
       (posterPath) => {
         const movieWithoutPoster = createMockMovieListItem({
           poster_path: posterPath,
-          title: "No Poster Movie",
+          title: "A Film With a Long Title and No Poster",
         });
 
-        render(<MovieCard {...defaultProps} movie={movieWithoutPoster} />, {
-          system: styleSystem,
-        });
+        render(
+          <>
+            <MovieCard {...defaultProps} movie={movieWithoutPoster} />
+            <PosterPlaceholder aria-label="Generic poster" />
+          </>,
+          { system: styleSystem },
+        );
 
-        const posterImage = screen.getByRole("img", {
-          name: "No Poster Movie",
-        });
-        expectResolvedColor(
-          posterImage,
-          "background-color",
-          "var(--chakra-colors-badge)",
-        );
-        expectResolvedColor(
-          posterImage,
-          "color",
-          "var(--chakra-colors-on-badge)",
-        );
+        expect(
+          screen.getByRole("img", { name: "Generic poster" }),
+        ).toHaveTextContent(/^No\s*Image$/);
+        expectTitledPlaceholder(movieWithoutPoster.title);
       },
     );
+
+    it("wraps and centers the film title on the placeholder after a poster error", () => {
+      const movie = createMockMovieListItem({
+        title: "A Film Whose Poster Could Not Load",
+        poster_path: "/broken.jpg",
+      });
+      render(<MovieCard movie={movie} />, { system: styleSystem });
+
+      fireEvent.error(screen.getByAltText(movie.title));
+
+      expectTitledPlaceholder(movie.title);
+      expect(screen.queryByAltText(movie.title)).not.toBeInTheDocument();
+    });
+
+    it("tries a new poster path on the same card after a poster error", () => {
+      const movie = createMockMovieListItem({ poster_path: "/broken.jpg" });
+      const { rerender } = render(<MovieCard movie={movie} />);
+      const link = posterLink(movie.title);
+      fireEvent.error(within(link).getByAltText(movie.title));
+
+      rerender(
+        <MovieCard movie={{ ...movie, poster_path: "/replacement.jpg" }} />,
+      );
+
+      expect(posterLink(movie.title)).toBe(link);
+      expect(
+        within(link).getByRole("img", { name: movie.title }),
+      ).toHaveAttribute(
+        "src",
+        "https://image.tmdb.org/t/p/w342/replacement.jpg",
+      );
+    });
   });
 
   describe("Navigation Links", () => {

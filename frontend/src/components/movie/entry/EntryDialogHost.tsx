@@ -6,7 +6,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useLocation } from "react-router";
+import {
+  createPath,
+  matchPath,
+  NavigationType,
+  useLocation,
+  useNavigationType,
+} from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, IconButton, Portal } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
@@ -16,7 +22,10 @@ import {
 } from "@/contexts/EntryDialogContext";
 import { EntryForm, type EntrySavedResult } from "./EntryForm";
 import { showEntryFeedback } from "./entryDialogFeedback";
+import { ROUTES } from "@/constants/routes";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { getChangeCount, getSaveSignal } from "@/lib/session";
+import { returnPathFrom } from "@/utilities/returnPath";
 
 interface Opening {
   options: EntryDialogOptions;
@@ -28,7 +37,9 @@ interface Opening {
 export function EntryDialogHost({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const location = useLocation();
-  const [routeKey, setRouteKey] = useState(location.key);
+  const navigationType = useNavigationType();
+  const auth = useAuthContext();
+  const [previousLocation, setPreviousLocation] = useState(location);
   const [request, setRequest] = useState<Opening | null>(null);
   const [isOpen, setOpen] = useState(false);
   const [reviewDirty, setReviewDirty] = useState(false);
@@ -56,11 +67,21 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     request.signal.addEventListener("abort", retire, { once: true });
     return () => request.signal.removeEventListener("abort", retire);
   }, [request]);
-  // navigation closes the old draft before rendering the destination, including history traversal
-  if (routeKey !== location.key) {
-    setRouteKey(location.key);
-    setOpen(false);
-    setDiscardOpen(false);
+  if (previousLocation.key !== location.key) {
+    setPreviousLocation(location);
+    // a draft opened after authentication can follow the sign-in redirect
+    const continuesSignIn =
+      navigationType !== NavigationType.Pop &&
+      matchPath(ROUTES.LOGIN, previousLocation.pathname) &&
+      createPath(location) === returnPathFrom(previousLocation.search) &&
+      auth?.status === "authenticated" &&
+      request !== null &&
+      request.owner === getChangeCount() &&
+      !request.signal.aborted;
+    if (!continuesSignIn) {
+      setOpen(false);
+      setDiscardOpen(false);
+    }
   }
   const open = useCallback((options: EntryDialogOptions) => {
     const owner = getChangeCount();

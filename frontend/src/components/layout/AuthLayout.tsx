@@ -1,19 +1,10 @@
-import BaseLayout from "./BaseLayout";
 import { Box } from "@chakra-ui/react";
+import { Outlet } from "react-router";
 
-interface AuthLayoutProps {
-  children: React.ReactNode;
-}
-
-const AuthLayout = ({ children }: AuthLayoutProps) => {
-  return (
-    <BaseLayout>
-      {/* full viewport container for auth pages */}
-      <Box position="relative" flex="1" w="100%">
-        {children}
-      </Box>
-    </BaseLayout>
-  );
-};
+const AuthLayout = () => (
+  <Box position="relative" flex="1" w="100%">
+    <Outlet />
+  </Box>
+);
 
 export default AuthLayout;

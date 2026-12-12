@@ -6,6 +6,7 @@ import "./App.css";
 import MovieCollectionLayout from "./components/movie/collection/MovieCollectionLayout";
 import AppLayout from "./components/layout/AppLayout";
 import AuthLayout from "./components/layout/AuthLayout";
+import BaseLayout from "./components/layout/BaseLayout";
 import LoadingContent from "./components/layout/LoadingContent";
 import AuthContextProvider from "./components/auth/AuthContextProvider";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -53,110 +54,95 @@ const App: React.FC = () => {
         <AuthContextProvider>
           <Suspense fallback={<LoadingContent mode="layout" />}>
             <Routes>
-              {/* auth routes - separate layout */}
-              <Route
-                path={ROUTES.LOGIN}
-                element={
-                  <AuthLayout>
-                    <Login />
-                  </AuthLayout>
-                }
-              />
-              <Route
-                path={ROUTES.REGISTER}
-                element={
-                  <AuthLayout>
-                    <Register />
-                  </AuthLayout>
-                }
-              />
-              <Route
-                path={ROUTES.FORGOT_PASSWORD}
-                element={
-                  <AuthLayout>
-                    <ForgotPassword />
-                  </AuthLayout>
-                }
-              />
-
-              {/* content routes - full app layout */}
-              <Route element={<AppLayout />}>
-                <Route path={ROUTES.PRIVACY} element={<PrivacyPolicy />} />
-                <Route path={ROUTES.TERMS} element={<TermsOfService />} />
-                {/* Home is the canonical landing page */}
-                <Route path={ROUTES.HOME} element={<Home />} />
-                {/* /featured redirects to Home (alias for explicit nav reference) */}
-                <Route
-                  path={ROUTES.FEATURED}
-                  element={<Navigate to={ROUTES.HOME} replace />}
-                />
-                {/* pages that need a signed-in user */}
-                <Route element={<ProtectedRoute />}>
-                  <Route path={ROUTES.PROFILE} element={<Profile />} />
-                  <Route path={ROUTES.WATCHLIST} element={<Watchlist />} />
-                  <Route path={ROUTES.LIBRARY} element={<Library />} />
-                  <Route path={ROUTES.HISTORY} element={<LibraryHistory />} />
-                  <Route path={ROUTES.SETTINGS} element={<Settings />} />
-                </Route>
-
-                {/* Browse routes - main layout (title in GridHeader) */}
-                <Route
-                  path={ROUTES.BROWSE}
-                  element={
-                    <MovieCollectionLayout
-                      showBrowseControls={true}
-                      renderPageHeader={false}
-                    />
-                  }
-                >
-                  <Route index element={<Browse />} />
-                  <Route path="now-playing" element={<NowPlaying />} />
-                  <Route path="upcoming" element={<Upcoming />} />
-                </Route>
-
-                {BrowseSequential && (
+              <Route element={<BaseLayout />}>
+                <Route element={<AuthLayout />}>
+                  <Route path={ROUTES.LOGIN} element={<Login />} />
+                  <Route path={ROUTES.REGISTER} element={<Register />} />
                   <Route
-                    path={ROUTES.BROWSE_SEQUENTIAL}
+                    path={ROUTES.FORGOT_PASSWORD}
+                    element={<ForgotPassword />}
+                  />
+                </Route>
+
+                {/* content routes - full app layout */}
+                <Route element={<AppLayout />}>
+                  <Route path={ROUTES.PRIVACY} element={<PrivacyPolicy />} />
+                  <Route path={ROUTES.TERMS} element={<TermsOfService />} />
+                  {/* Home is the canonical landing page */}
+                  <Route path={ROUTES.HOME} element={<Home />} />
+                  {/* /featured redirects to Home (alias for explicit nav reference) */}
+                  <Route
+                    path={ROUTES.FEATURED}
+                    element={<Navigate to={ROUTES.HOME} replace />}
+                  />
+                  {/* pages that need a signed-in user */}
+                  <Route element={<ProtectedRoute />}>
+                    <Route path={ROUTES.PROFILE} element={<Profile />} />
+                    <Route path={ROUTES.WATCHLIST} element={<Watchlist />} />
+                    <Route path={ROUTES.LIBRARY} element={<Library />} />
+                    <Route path={ROUTES.HISTORY} element={<LibraryHistory />} />
+                    <Route path={ROUTES.SETTINGS} element={<Settings />} />
+                  </Route>
+
+                  {/* Browse routes - main layout (title in GridHeader) */}
+                  <Route
+                    path={ROUTES.BROWSE}
                     element={
                       <MovieCollectionLayout
-                        showBrowseControls
-                        renderPageHeader
+                        showBrowseControls={true}
+                        renderPageHeader={false}
                       />
                     }
                   >
-                    <Route index element={<BrowseSequential />} />
+                    <Route index element={<Browse />} />
+                    <Route path="now-playing" element={<NowPlaying />} />
+                    <Route path="upcoming" element={<Upcoming />} />
                   </Route>
-                )}
 
-                {/* search results with shared layout (title in GridHeader) */}
-                <Route
-                  path={ROUTES.SEARCH_RESULTS}
-                  element={
-                    <MovieCollectionLayout
-                      showBrowseControls={false}
-                      renderPageHeader={false}
-                    />
-                  }
-                >
-                  <Route index element={<SearchResults />} />
-                </Route>
-                <Route path={ROUTES.MOVIE_DETAIL} element={<MovieDetail />} />
-                {TypographyDebug && (
+                  {BrowseSequential && (
+                    <Route
+                      path={ROUTES.BROWSE_SEQUENTIAL}
+                      element={
+                        <MovieCollectionLayout
+                          showBrowseControls
+                          renderPageHeader
+                        />
+                      }
+                    >
+                      <Route index element={<BrowseSequential />} />
+                    </Route>
+                  )}
+
+                  {/* search results with shared layout (title in GridHeader) */}
                   <Route
-                    path={ROUTES.TYPOGRAPHY_TEST}
-                    element={<TypographyDebug />}
-                  />
-                )}
-                {ThemeDebug && (
-                  <Route path="/dev/theme-debug" element={<ThemeDebug />} />
-                )}
-                {LayoutDebug && (
-                  <Route path="/dev/layout-debug" element={<LayoutDebug />} />
-                )}
-                {/* system pages */}
-                <Route path="/forbidden" element={<Forbidden />} />
-                {/* catch-all 404 route - must be last */}
-                <Route path="*" element={<NotFound />} />
+                    path={ROUTES.SEARCH_RESULTS}
+                    element={
+                      <MovieCollectionLayout
+                        showBrowseControls={false}
+                        renderPageHeader={false}
+                      />
+                    }
+                  >
+                    <Route index element={<SearchResults />} />
+                  </Route>
+                  <Route path={ROUTES.MOVIE_DETAIL} element={<MovieDetail />} />
+                  {TypographyDebug && (
+                    <Route
+                      path={ROUTES.TYPOGRAPHY_TEST}
+                      element={<TypographyDebug />}
+                    />
+                  )}
+                  {ThemeDebug && (
+                    <Route path="/dev/theme-debug" element={<ThemeDebug />} />
+                  )}
+                  {LayoutDebug && (
+                    <Route path="/dev/layout-debug" element={<LayoutDebug />} />
+                  )}
+                  {/* system pages */}
+                  <Route path="/forbidden" element={<Forbidden />} />
+                  {/* catch-all 404 route - must be last */}
+                  <Route path="*" element={<NotFound />} />
+                </Route>
               </Route>
 
               {TestLogin && (

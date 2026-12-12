@@ -319,9 +319,13 @@ it.each(["Cancel", "Close", "Escape"])(
   },
 );
 
-it.each([-1, 1])(
-  "history navigation %s closes a dirty dialog without saving or asking",
-  async (direction) => {
+it.each([
+  { move: -1, destination: "/first" },
+  { move: 1, destination: "/third" },
+  { move: "/elsewhere", destination: "/elsewhere" },
+] as const)(
+  "navigation to $destination closes a dirty dialog without saving or asking",
+  async ({ move, destination }) => {
     const router = createMemoryRouter(
       [
         {
@@ -347,8 +351,11 @@ it.each([-1, 1])(
       expect(screen.getByRole("textbox", { name: "Review" })).toBeEnabled(),
     );
     await user.type(screen.getByRole("textbox", { name: "Review" }), "Unsaved");
-    await act(async () => router.navigate(direction));
-    expect(location).toHaveTextContent(direction < 0 ? "/first" : "/third");
+    await act(async () => {
+      if (typeof move === "number") await router.navigate(move);
+      else await router.navigate(move);
+    });
+    expect(location).toHaveTextContent(destination);
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );

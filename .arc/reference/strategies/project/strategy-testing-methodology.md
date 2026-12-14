@@ -863,8 +863,11 @@ Arrange and picker states, and skips staging. Before merge, run it once each in 
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
 and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
-watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating.
+watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
+opens the film controls sheet to change Watchlist and again to verify the mark on return.
 `rating-selection.spec.ts` covers first-click/tap half-star selection, whole stars, cancelled touch and persistence.
+The touch case opens the film controls sheet to rate, checks the clear button's touch target and reopens the sheet
+after reload to verify the saved rating.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
@@ -882,24 +885,33 @@ to the same filters. The local catalogue serves `fullMovieDetail` for each film 
 fail the still request. The local film cases cover these behaviors:
 
 - At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
-  the wordmark and overlaps the still. The credits row under the title keeps its groups on one line, the longest
-  crew name wraps in full, and Tab brings the next cast card fully into view. The spec checks mouse control
-  heights, scans in dark and light modes, and checks that the still band grows at 1600px and 2560px.
+  the wordmark and overlaps the still. The panel sits under the poster, and the facts sit to the right of the
+  overview, level with the tagline. The credit line and the lines between rules show whole names as text. The
+  longest crew name wraps in full, and each people list takes focus and scrolls with Right Arrow. The spec checks
+  mouse control heights, scans in dark and light modes, and checks that the band grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
-- At 390px with a 3× device scale, the whole still uses the `w1280` source and sits above the poster and back
-  link. Genres wrap within the title block and the director line follows. The film bar puts marks in one row
-  and rating and review in a second row before the tagline. Read more expands the overview and Show less
-  returns it to four lines. The spec checks touch target sizes, cast snapping and the longest crew name in
-  full, scans with axe, then checks the cast and crew arrows' touch target sizes at 800px.
+- At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
+  overlapping poster. Genres wrap within the title block and the director credit sits under the title.
+  Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,
+  cast snapping, three whole cast entries and part of a fourth, and the longest crew name in full.
+- The phone's controls button is centered under the overview and fits on the first screen. Its sheet puts four
+  touch-sized tiles in one row with stars below and focus on Watched. Widening the open sheet to 800px closes it,
+  focuses the button and leaves the page exposed and scrollable. The tablet checks cover the 260px band, the facts
+  under the poster, the available Read more button and the cast and crew arrow sizes. Axe scans the phone page,
+  the open sheet and the tablet page.
 - At 1280px with touch input enabled, film controls meet the 48px minimum width and height. At the same width,
   opening a film from scrolled Browse or switching to a cached film resets the page to the top. The switch
   also resets both people rows. Choosing the same film again preserves the page position.
-- At 1024px and 1280px, the credits row stays inside its column with a very long director name.
+- At 1024px and 1280px, the credit line and band stay within the title column with a very long director name.
+  A writer named at 1280px joins the count at 800px and reappears at 1280px. Two merged-credit cases at 800px
+  check that "Written and directed by" wraps with the first name whole when the label or count makes the line
+  too wide. The separate writers' line is omitted.
 
 The 360px film case in `phone-width.spec.ts` runs on both targets, opening the full fixture with stand-in images
-locally and the first Browse film on staging. It checks the horizontal bounds of the film bar's buttons and the
-page width against its body, then scans with axe. With browser scrollbars enabled, `page-width.spec.ts` checks
-at 1280px that the cast row overflows horizontally without a scrollbar.
+locally and the first Browse film on staging. It checks page width against the body, keeps the button and sheet
+controls inside the viewport, and scans the page and open sheet with axe. A separate local case uses phone
+emulation at 360px to check for three whole cast entries and part of a fourth. With browser scrollbars enabled,
+`page-width.spec.ts` checks at 1280px that the cast row overflows horizontally without a scrollbar.
 
 - **`local`** (default): the real development backend, PostgreSQL, Redis, registration, and session cookies. Browser
   fixtures answer catalogue paths beginning `/api/movies`, `/api/genres`, `/api/keywords`, and `/api/people`. An
@@ -944,8 +956,9 @@ only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `ge
 `evaluate()` are prohibited. Reading a found element's state or `boundingBox()` is allowed.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
-first labelled field on the auth forms. Tracking also scans the entry dialog and phone rating sheet. `scanPage`
-observes finite animations across the document and waits up to five seconds for them to settle before each audit.
+first labelled field on the auth forms. The tracking journey also scans the entry dialog, and the rating spec scans
+the phone's film controls sheet. `scanPage` observes finite animations across the document and waits up to five seconds
+for them to settle before each audit.
 If finite motion resumes before the frame after the audit, the helper discards that result and waits again. It fails
 after three interrupted attempts. Infinite motion continues, and a settling timeout reports the active motion.
 `background.spec.ts` scans the pages its rendered-app tests reach. Scans use

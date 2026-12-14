@@ -825,11 +825,11 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - Built here, not delegated. With today's layout put back, both browser counts failed; the film page's eight
           specs pass (32 tests)
 
-- [ ] **5.8 The amended decisions and the browser coverage are on record — R27**
+- [x] **5.8 The amended decisions and the browser coverage are on record — R27**
 
     **Goal:** A reader learns why the page takes its three arrangements and its controls' two forms, without this plan.
 
-    - [ ] **5.8.a Rewrite ADR-060, still reading `Proposed`**
+    - [x] **5.8.a Rewrite ADR-060, still reading `Proposed`**
         - Renamed "Lay out the film page around a still, a credit line and people rows" (file and title), with the PRD's
           amended decisions: the band at every width, three arrangements, the facts' column, the credit line and band
           with whole names, the controls' panel and button with their pop-up and its forms, the stars at every width,
@@ -837,9 +837,12 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - ADR-048's status adds "Superseded in part by ADR-060 (the film page's panel in view when signed out)", and
           ADR-060's context cites it: below `lg` the controls are behind the button, which signed-out visitors still
           see
-    - [ ] **5.8.b Update the three accounts of browser coverage**
+    - [x] **5.8.b Update the three accounts of browser coverage**
         - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` where they describe the
           film page's cases: the tablet width, the pop-up, the rows without links. markdownlint passes
+        - Written through the Codex `write` route; checked by its report, a search of the ADR for planning vocabulary,
+          and markdownlint on the five files (exit 0). ADR-060's Status reads "Proposed; Supersedes ADR-048 in part (the
+          film page's panel in view when signed out)", and ADR-048's names ADR-060 in turn
 
 ### **Phase 6:** Verification
 

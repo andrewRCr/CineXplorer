@@ -40,6 +40,15 @@ export function isLostCreate(error: unknown) {
     return isAxiosError(error) && !error.response && !isCancel(error);
 }
 
+/** a write with no answer, or a server or gateway error, may still have been applied */
+export function mayHaveLanded(error: unknown) {
+    return (
+        isAxiosError(error) &&
+        !isCancel(error) &&
+        (!error.response || error.response.status >= 500)
+    );
+}
+
 /** once a form with a lost create closes, reread the logs and lists and update each film's page */
 export function refreshAfterLostCreate(
     client: QueryClient,

@@ -6,6 +6,7 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
 import {
   isLostCreate,
+  mayHaveLanded,
   refreshAfterLostCreate,
   useMovieEntries,
 } from "@/hooks/movie/useMovieEntries";
@@ -66,9 +67,9 @@ export function EntryForm({
   const client = useQueryClient();
   const attempts = useRef(new Map<number, CreateAttempt>());
   const [lostFilms, setLostFilms] = useState(() => new Set<number>());
-  // a save that got no answer may still have landed, so the marks it sent are remembered for its film
+  // a save whose outcome is unknown may have landed, so the marks it sent keep being sent for its film
   const [marksSent, setMarksSent] = useState(
-    () => new Map<number, { liked?: boolean; rating?: number | null }>(),
+    () => new Map<number, { liked: boolean; rating: boolean }>(),
   );
   const formOpen = useRef(false);
   useLayoutEffect(() => {
@@ -133,17 +134,13 @@ export function EntryForm({
     liked: watched.liked ?? defaults.liked,
   };
   // Like and the rating count as changed against what the form opened with, not marks saved since, and
-  // against what a save with no answer sent
+  // always once a save whose outcome is unknown sent them
   const openedWith = formState.defaultValues;
   const marksChanged = (form: FormValues) => {
     const sent = film ? marksSent.get(film.tmdbId) : undefined;
     return {
-      liked:
-        form.liked !== openedWith?.liked ||
-        (sent?.liked !== undefined && form.liked !== sent.liked),
-      rating:
-        form.rating !== openedWith?.rating ||
-        (sent?.rating !== undefined && form.rating !== sent.rating),
+      liked: form.liked !== openedWith?.liked || sent?.liked === true,
+      rating: form.rating !== openedWith?.rating || sent?.rating === true,
     };
   };
   const marks = marksChanged(values);
@@ -199,12 +196,7 @@ export function EntryForm({
   const submit = async (values: FormValues) => {
     if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
     const shown = state;
-    const changedNow = marksChanged(values);
-    const sentEarlier = marksSent.get(film.tmdbId);
-    const sending = {
-      liked: changedNow.liked || sentEarlier?.liked !== undefined,
-      rating: changedNow.rating || sentEarlier?.rating !== undefined,
-    };
+    const sending = marksChanged(values);
     const sent: UserMovieDataPatchSchema = {
       ...(sending.liked ? { user_liked: values.liked } : {}),
       ...(values.dateOn ? { user_watched: true } : {}),
@@ -263,17 +255,17 @@ export function EntryForm({
         });
       }
     } catch (error) {
-      if (owner !== getChangeCount() || !isLostCreate(error)) return;
-      setMarksSent((films) =>
-        new Map(films).set(film.tmdbId, {
-          ...films.get(film.tmdbId),
-          ...(sent.user_liked !== undefined ? { liked: sent.user_liked } : {}),
-          ...(sent.user_rating !== undefined
-            ? { rating: sent.user_rating }
-            : {}),
-        }),
-      );
-      if (!attempt) return;
+      if (owner !== getChangeCount()) return;
+      if (mayHaveLanded(error))
+        setMarksSent((films) =>
+          new Map(films).set(film.tmdbId, {
+            liked:
+              films.get(film.tmdbId)?.liked === true || "user_liked" in sent,
+            rating:
+              films.get(film.tmdbId)?.rating === true || "user_rating" in sent,
+          }),
+        );
+      if (!attempt || !isLostCreate(error)) return;
       if (!attempt.notice && formOpen.current)
         setLostFilms((films) => new Set(films).add(film.tmdbId));
       // a toast still fading out swallows a new one with its ID

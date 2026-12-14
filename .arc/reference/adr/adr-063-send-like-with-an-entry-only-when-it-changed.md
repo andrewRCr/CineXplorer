@@ -34,11 +34,11 @@ before.
 The form's save without an entry (no date or review) sends Like and the rating the same way, through the record
 save's rule that an omitted field stays as it is.
 
-The form counts Like and the rating as changed against what it opened with, so a change saved elsewhere while it is
-open neither enables Save nor goes out with the visitor's save. A save that got no answer may still have landed, so
-the form remembers the Like it sent, and the rating it sent in a save without an entry. It keeps sending a remembered
-mark for that film, and counts it as changed until it matches what was sent, so the visitor can set it back. A save
-the server refused leaves nothing to remember.
+The form counts Like and the rating as changed against what it opened with, so a change saved elsewhere while it is open
+neither enables Save nor goes out with the visitor's save. A save whose outcome is unknown (no answer, or a server or
+gateway error) may still have landed, so once one has sent a film's Like, or its rating in a save without an entry, the
+form sends that mark with every later save of the film while it stays open, and counts it as changed, as it did before
+this decision. A save the server refused changes nothing.
 
 An edit's confirmation takes the film's marks from the server's answer, except that when the edit sends Like, Like
 and Favorites are compared with the marks the form showed.

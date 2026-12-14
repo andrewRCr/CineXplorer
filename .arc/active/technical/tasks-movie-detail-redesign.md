@@ -623,7 +623,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           now checks that each starts below the marks; the build's tweak to squeeze the label beside the stars went.
           The film page's eight specs pass (27, then the three the fix touched, 12)
 
-- [ ] **5.3 The page takes three arrangements, with the band at every width — R2, R3, R5, R6, R20, R21, R22**
+- [x] **5.3 The page takes three arrangements, with the band at every width — R2, R3, R5, R6, R20, R21, R22**
 
     **Goal:** A visitor on a phone, a tablet or a desktop sees the still's band with the poster over its foot, and each
     part of the page where R2 places it.
@@ -631,12 +631,15 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
     **Search terms:** "Your film" and the tagline where a check measures position; the still's and the poster's
     sizes and sources (`currentSrc`, `w1280`, `original`, `w342`, `w500`); `FilmDetailStill`, `contained`, `wide`.
 
-    - [ ] **5.3.a Change `MovieDetail.layout.test.tsx` and `FilmDetail.images.test.tsx`**
+    - [x] **5.3.a Change `MovieDetail.layout.test.tsx` and `FilmDetail.images.test.tsx`**
         - With `mockViewport`, the document's order in each arrangement as R3 gives it, the controls rendered once;
           crossing `md` and `lg` in each direction keeps a focused "More on TMDB" and an opened overview
         - The still's sources by the wide rule from `md` and `w1280` below it; the poster's `w500` on 2x screens at
           every width. Each seen failing against today's two arrangements
-    - [ ] **5.3.b Build them in `FilmDetail` and `FilmDetailStill`**
+        - Six assertions failed first: the genres after the score at 800px, no wide still source there, the controls
+          before the overview at 390px and 800px, no poster `srcset` below `lg`, and a contained still at 390px. With
+          the overview and the facts forced to remount, all eight crossing checks failed
+    - [x] **5.3.b Build them in `FilmDetail` and `FilmDetailStill`**
         - The band at every width (180px, 260px, the desktop rule) with its fade; the poster at 124, 180 and 220px over
           its foot by 48, 108 and 132px; the phone's 16px between poster and title block
         - Tablet: two columns, the facts under the poster. Desktop: three columns, the title block spanning the middle
@@ -644,7 +647,10 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           panel (`layer-01`, no border, the marks one row of icons over names, 32px stars, "Review or log" as wide as
           the panel). Below `lg` the controls keep today's bar, under the overview, until 5.4. Until then the panel and
           the bar are one element styled by width, so the crossing tests in `MovieDetail.layout.test.tsx` hold
-    - [ ] **5.3.c Change the browser cases**
+        - One table gives each arrangement's band, poster, overlap, gap and still sources. Column 1's items span every
+          row from the top with a computed margin, and the last row is `1fr`, so the poster's height never stretches
+          the rows beside it: the parts keep one parent and one order at every width
+    - [x] **5.3.c Change the browser cases**
         - `movie-detail.spec.ts`: the desktop case holds the three columns, the facts' top level with the tagline's
           and the panel under the poster; the phone case a 180px band with the body's edges, the `w1280` still and the
           124px poster over its foot; widened to 800px, a 260px band, the title still 24px, the 180px poster with the
@@ -654,6 +660,9 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - The full film's overview, measured first in the desktop case's middle column, takes no more than four lines
           there (R26); only if it takes more is it shortened, keeping it cut at 390px and 800px.
           `page-width.spec.ts` and `phone-width.spec.ts` pass with the film page's specs
+        - The full film's overview fits four lines in the desktop case's middle column, so it is unchanged
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          eight specs pass (28 tests). The new browser checks were written with the layout, not run against the old one
 
 - [ ] **5.4 Below `lg` one button opens the controls — R3, R22**
 

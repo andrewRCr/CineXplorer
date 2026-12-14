@@ -20,7 +20,9 @@ import MovieDetail from "@/pages/movie/MovieDetail";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 
 const tagline = "Mischief. Mayhem. Soap.";
-const overview = "An insomniac office worker meets a soap maker.";
+const overview = "An insomniac office worker meets a soap maker. "
+  .repeat(6)
+  .trim();
 const movie = createMockMovieDetail({
   tmdb_id: 550,
   title: "Fight Club",
@@ -96,6 +98,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   act(() => toaster.remove());
 });
@@ -104,16 +107,18 @@ it.each([
   {
     width: 1280,
     header: ["genre", "score", "credits"],
-    middle: ["tagline", "overview", "actions"],
   },
   {
     width: 800,
+    header: ["genre", "score", "credits"],
+  },
+  {
+    width: 390,
     header: ["score", "genre", "credits"],
-    middle: ["actions", "tagline", "overview"],
   },
 ])(
   "puts the film parts in document order at $width px",
-  async ({ width, header, middle }) => {
+  async ({ width, header }) => {
     await show(width);
     const log = await screen.findByRole("region", { name: "Your log" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -158,7 +163,9 @@ it.each([
       "runtime",
       "certificate",
       ...header,
-      ...middle,
+      "tagline",
+      "overview",
+      "actions",
       "facts",
       "cast",
       "crew",
@@ -170,9 +177,15 @@ it.each([
   },
 );
 
-describe.each([
+const desktopCrossings = [
   { from: 1280, to: 800 },
   { from: 800, to: 1280 },
+] as const;
+
+describe.each([
+  ...desktopCrossings,
+  { from: 390, to: 800 },
+  { from: 800, to: 390 },
 ])("resizing from $from to $to px", ({ from, to }) => {
   it("keeps focus on More on TMDB", async () => {
     const { resize } = await show(from);
@@ -185,6 +198,40 @@ describe.each([
     expect(moreOnTmdb()).toHaveFocus();
   });
 
+  it("keeps an opened overview expanded", async () => {
+    const lineHeight = 24;
+    const getComputedStyle = window.getComputedStyle;
+    vi.stubGlobal("getComputedStyle", (element: Element) => {
+      const style = getComputedStyle(element);
+      if (element.textContent === overview) {
+        Object.defineProperty(style, "lineHeight", {
+          value: `${lineHeight}px`,
+        });
+      }
+      return style;
+    });
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(
+      function (this: Element) {
+        return this.textContent === overview ? 5 * lineHeight : 0;
+      },
+    );
+    const { resize } = await show(from);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Read more" }));
+    expect(
+      screen.getByRole("button", { name: "Show less", expanded: true }),
+    ).toBeVisible();
+
+    resize(to, 900);
+
+    expect(
+      screen.getByRole("button", { name: "Show less", expanded: true }),
+    ).toBeVisible();
+  });
+});
+
+describe.each(desktopCrossings)("$from to $to px", ({ from, to }) => {
   it("keeps focus on Watched", async () => {
     const { resize } = await show(from);
     const mark = watched();
@@ -270,7 +317,9 @@ describe.each([
     const user = userEvent.setup();
     const review = panel().getByRole("button", { name: "Review or log" });
     await user.click(review);
-    const dialog = await screen.findByRole("dialog", { name: "Review or log" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Review or log",
+    });
 
     resize(to, 900);
 

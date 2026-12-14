@@ -55,18 +55,14 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
     <Box
       as="section"
       aria-label="Your film"
-      borderWidth="1px"
+      bg={{ lg: "layer-01" }}
+      borderWidth={{ base: "1px", lg: "0" }}
       borderColor="border-subtle-01"
       borderRadius="md"
       p="2"
       mb="6"
     >
-      <Flex
-        direction={{ base: "column", lg: "row" }}
-        gap="2"
-        justify="center"
-        align="center"
-      >
+      <Flex direction="column" gap="2" justify="center" align="center">
         <Flex gap="2" align="center">
           {toggles.map(({ name, field, icons }) => {
             const isLocked = field === "user_watched" && locked;
@@ -82,7 +78,10 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
                 variant="subtle"
                 css={touchTarget}
                 // the three marks share one row on the narrowest phones too
-                px={{ smDown: "2" }}
+                px={{ smDown: "2", lg: "1" }}
+                flexDirection={{ lg: "column" }}
+                gap={{ lg: "0.5" }}
+                lineHeight={{ lg: "shorter" }}
                 selected={pressed}
                 aria-pressed={pressed}
                 aria-disabled={!authenticated || isLocked || undefined}
@@ -104,10 +103,12 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
           })}
         </Flex>
         <Flex
+          direction={{ lg: "column" }}
           gap="2"
           align="center"
           justify="center"
           maxW="full"
+          w={{ lg: "full" }}
           wrap={{ base: "wrap", lg: "nowrap" }}
         >
           <FilmRating
@@ -122,6 +123,7 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
             ref={reviewRef}
             variant="outline"
             css={touchTarget}
+            w={{ lg: "full" }}
             aria-disabled={!authenticated || undefined}
             _disabled={{ opacity: 1 }}
             onClick={() => {

@@ -24,10 +24,29 @@ import { FilmTitleBlock } from "./FilmTitleBlock";
 import { PeopleRow } from "./PeopleRow";
 import { TmdbLink } from "./TmdbLink";
 
-const WIDE_POSTER_WIDTH = 220;
-const WIDE_POSTER_HEIGHT = WIDE_POSTER_WIDTH * (3 / 2);
-const WIDE_POSTER_OVERLAP = 132;
-const COLUMN_GAP = "8";
+const arrangements = {
+  phone: {
+    stillHeight: "180px",
+    posterWidth: 124,
+    posterOverlap: 48,
+    columnGap: "4",
+    stillSources: "narrow",
+  },
+  tablet: {
+    stillHeight: "260px",
+    posterWidth: 180,
+    posterOverlap: 108,
+    columnGap: "8",
+    stillSources: "wide",
+  },
+  desktop: {
+    stillHeight: "clamp(300px, 23.4375vw, 440px)",
+    posterWidth: 220,
+    posterOverlap: 132,
+    columnGap: "8",
+    stillSources: "wide",
+  },
+} as const;
 
 interface FilmDetailProps {
   movie: MovieDetail;
@@ -36,74 +55,69 @@ interface FilmDetailProps {
 export function FilmDetail({ movie }: FilmDetailProps) {
   const reviewRef = useRef<HTMLButtonElement>(null);
   const [searchParams] = useSearchParams();
-  const wide =
-    useBreakpointValue({ base: false, lg: true }, { ssr: false }) ?? false;
+  const arrangement =
+    useBreakpointValue(
+      { base: "phone", md: "tablet", lg: "desktop" } as const,
+      { ssr: false },
+    ) ?? "phone";
+  const { stillHeight, posterWidth, posterOverlap, columnGap, stillSources } =
+    arrangements[arrangement];
+  const phone = arrangement === "phone";
+  const desktop = arrangement === "desktop";
   const [stillFailed, setStillFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
   const stillPath = stillFailed ? null : movie.backdrop_path;
   const posterPath = posterFailed ? null : movie.poster_path;
   const posterSrc = `https://image.tmdb.org/t/p/w342${posterPath}`;
   const posterName = `Poster for ${movie.title}`;
-  const posterWidth = wide ? `${WIDE_POSTER_WIDTH}px` : "92px";
-  const overlap = wide && stillPath ? WIDE_POSTER_OVERLAP : 0;
+  const overlap = stillPath ? posterOverlap : 0;
   const credits = filmCredits(movie.cast, movie.crew);
   const { cast, crew } = credits;
 
   const hasOverview = Boolean(movie.tagline || movie.overview);
-  const overview = hasOverview && (
-    <Box
-      key="overview"
-      gridColumn={wide ? 2 : "1 / -1"}
-      gridRow={wide ? 2 : undefined}
-      mb={6}
-    >
-      <FilmOverview tagline={movie.tagline} overview={movie.overview} />
-    </Box>
-  );
-  const actions = (
-    <Box
-      key="actions"
-      gridColumn={wide ? 2 : "1 / -1"}
-      gridRow={wide ? (hasOverview ? 3 : 2) : undefined}
-    >
-      <FilmPanel movie={movie} reviewRef={reviewRef} />
-    </Box>
-  );
+  const titleRow = stillPath ? 1 : 2;
+  const overviewRow = titleRow + 1;
+  const controlsRow = overviewRow + Number(hasOverview);
+  const leftColumnRows = `${titleRow} / -1`;
+  const belowPoster = `calc(${posterWidth * 1.5 - overlap}px + {spacing.${columnGap}})`;
+  const columns = `${posterWidth}px minmax(0, 1fr)`;
+  // the last track absorbs the height of the spanning left column without stretching the auto rows
+  const rows = `repeat(${desktop ? overviewRow : controlsRow}, auto) 1fr`;
 
   return (
     <Box w="full" flex="1" position="relative" isolation="isolate">
       {stillPath && (
         <FilmDetailStill
           path={stillPath}
-          wide={wide}
+          height={stillHeight}
+          sources={stillSources}
           onError={() => setStillFailed(true)}
         />
       )}
-      <Container
-        {...pageContainerProps}
-        position={overlap ? "absolute" : undefined}
-        top={overlap ? 0 : undefined}
-        insetX={overlap ? 0 : undefined}
-        zIndex={overlap ? 2 : undefined}
-        pt={4}
-        pb={overlap ? undefined : 4}
-      >
-        <Box bg="background" w="fit-content" borderRadius="md">
-          <BackToCollectionLink searchParams={searchParams} mb={0} />
-        </Box>
-      </Container>
       <Container {...pageContainerProps}>
         <Grid
-          templateColumns={`${posterWidth} minmax(0, 1fr)`}
-          templateRows={
-            wide ? `repeat(${hasOverview ? 3 : 2}, auto) 1fr` : undefined
-          }
-          columnGap={COLUMN_GAP}
+          position="relative"
+          templateColumns={desktop ? `${columns} ${posterWidth}px` : columns}
+          templateRows={phone ? undefined : rows}
+          columnGap={columnGap}
         >
           <Box
-            key="poster"
+            gridColumn={stillPath ? undefined : "1 / -1"}
+            gridRow={stillPath ? undefined : 1}
+            position={stillPath ? "absolute" : undefined}
+            top={stillPath ? `calc({spacing.4} - ${stillHeight})` : undefined}
+            left={stillPath ? 0 : undefined}
+            zIndex={stillPath ? 2 : undefined}
+            my={stillPath ? undefined : 4}
+            bg="background"
+            w="fit-content"
+            borderRadius={{ base: "full", lg: "md" }}
+          >
+            <BackToCollectionLink searchParams={searchParams} mb={0} />
+          </Box>
+          <Box
             gridColumn={1}
-            gridRow={wide ? "1 / -1" : 1}
+            gridRow={phone ? titleRow : leftColumnRows}
             alignSelf="start"
             w="full"
             aspectRatio="2 / 3"
@@ -115,11 +129,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             {posterPath ? (
               <Image
                 src={posterSrc}
-                srcSet={
-                  wide
-                    ? `${posterSrc} 1x, https://image.tmdb.org/t/p/w500${posterPath} 2x`
-                    : undefined
-                }
+                srcSet={`${posterSrc} 1x, https://image.tmdb.org/t/p/w500${posterPath} 2x`}
                 alt={posterName}
                 w="full"
                 h="full"
@@ -130,21 +140,35 @@ export function FilmDetail({ movie }: FilmDetailProps) {
               <PosterPlaceholder w="full" h="full" aria-label={posterName} />
             )}
           </Box>
-          <Stack key="title" gridColumn={2} gridRow={1} gap={2} mb={6}>
-            <FilmTitleBlock film={movie} wide={wide} />
-            <FilmGlance credits={credits} wide={wide} />
+          <Stack
+            gridColumn={desktop ? "2 / -1" : 2}
+            gridRow={titleRow}
+            gap={2}
+            mb={6}
+          >
+            <FilmTitleBlock film={movie} wide={!phone} />
+            <FilmGlance credits={credits} wide={desktop} />
           </Stack>
-          {wide ? [overview, actions] : [actions, overview]}
+          {hasOverview && (
+            <Box gridColumn={phone ? "1 / -1" : 2} gridRow={overviewRow} mb={6}>
+              <FilmOverview tagline={movie.tagline} overview={movie.overview} />
+            </Box>
+          )}
           <Box
-            key="facts"
-            gridColumn={wide ? 1 : "1 / -1"}
-            gridRow={wide ? "1 / -1" : undefined}
-            alignSelf="start"
-            mt={
-              wide
-                ? `calc(${WIDE_POSTER_HEIGHT - overlap}px + {spacing.${COLUMN_GAP}})`
-                : undefined
+            gridColumn={desktop ? 1 : phone ? "1 / -1" : 2}
+            gridRow={desktop ? leftColumnRows : controlsRow}
+            alignSelf={desktop ? "start" : undefined}
+            mt={desktop ? belowPoster : undefined}
+          >
+            <FilmPanel movie={movie} reviewRef={reviewRef} />
+          </Box>
+          <Box
+            gridColumn={desktop ? 3 : phone ? "1 / -1" : 1}
+            gridRow={
+              desktop ? overviewRow : phone ? controlsRow + 1 : leftColumnRows
             }
+            alignSelf="start"
+            mt={arrangement === "tablet" ? belowPoster : undefined}
             mb={6}
           >
             <FilmFacts movie={movie} />

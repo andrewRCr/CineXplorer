@@ -71,37 +71,40 @@ function expectBackBeforeFilmContent() {
 
 afterEach(() => vi.restoreAllMocks());
 
-it("shows a decorative, cropped still with the wide sources before it loads", async () => {
-  await show(1280);
+it.each([1280, 800])(
+  "shows a decorative, cropped still with the wide sources at %i px before it loads",
+  async (width) => {
+    await show(width);
 
-  expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
-  const image = screen.getByAltText("");
-  expect(image).toHaveAttribute("alt", "");
-  expect(image).not.toHaveAttribute("srcset");
-  const sources = pictureSources();
-  expect(sources).toHaveLength(1);
-  expect(sources[0]).toHaveAttribute(
-    "media",
-    "(min-width: 80rem), (min-resolution: 2dppx)",
-  );
-  expect(sources[0]).toHaveAttribute(
-    "srcset",
-    tmdb("original", "/fight-club-still.jpg"),
-  );
-  const style = getComputedStyle(image);
-  expect(style.objectFit).toBe("cover");
-  expect(style.objectPosition).toBe("50% 28%");
-  expect(style.transform).toBe("none");
-});
+    expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
+    const image = screen.getByAltText("");
+    expect(image).toHaveAttribute("alt", "");
+    expect(image).not.toHaveAttribute("srcset");
+    const sources = pictureSources();
+    expect(sources).toHaveLength(1);
+    expect(sources[0]).toHaveAttribute(
+      "media",
+      "(min-width: 80rem), (min-resolution: 2dppx)",
+    );
+    expect(sources[0]).toHaveAttribute(
+      "srcset",
+      tmdb("original", "/fight-club-still.jpg"),
+    );
+    const style = getComputedStyle(image);
+    expect(style.objectFit).toBe("cover");
+    expect(style.objectPosition).toBe("50% 28%");
+    expect(style.transform).toBe("none");
+  },
+);
 
-it("shows the whole still with just w1280 in the narrow layout before it loads", async () => {
-  await show(800);
+it("shows a cropped still with just w1280 on a phone before it loads", async () => {
+  await show(390);
 
   expect(screen.queryByAltText("")).toHaveAttribute("src", stillUrl);
   const image = screen.getByAltText("");
   expect(image).not.toHaveAttribute("srcset");
   expect(pictureSources()).toHaveLength(0);
-  expect(getComputedStyle(image).objectFit).toBe("contain");
+  expect(getComputedStyle(image).objectFit).toBe("cover");
 });
 
 it.each([1280, 800])(
@@ -171,22 +174,18 @@ it.each([1280, 800])(
   },
 );
 
-it("offers both poster densities in the wide layout", async () => {
-  await show(1280);
+it.each([1280, 800, 390])(
+  "offers both poster densities at %i px",
+  async (width) => {
+    await show(width);
 
-  expect(poster()).toHaveAttribute("src", posterUrl);
-  expect(poster()).toHaveAttribute(
-    "srcset",
-    `${posterUrl} 1x, ${tmdb("w500", "/fight-club-poster.jpg")} 2x`,
-  );
-});
-
-it("uses only w342 for the poster in the narrow layout", async () => {
-  await show(800);
-
-  expect(poster()).toHaveAttribute("src", posterUrl);
-  expect(poster()).not.toHaveAttribute("srcset");
-});
+    expect(poster()).toHaveAttribute("src", posterUrl);
+    expect(poster()).toHaveAttribute(
+      "srcset",
+      `${posterUrl} 1x, ${tmdb("w500", "/fight-club-poster.jpg")} 2x`,
+    );
+  },
+);
 
 it.each([1280, 800])(
   "shows a named placeholder when there is no poster at %i px",

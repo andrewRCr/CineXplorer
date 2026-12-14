@@ -184,6 +184,12 @@ function moreOnTmdbLink(page: Page) {
     });
 }
 
+function filmFacts(page: Page) {
+    return page.locator("dl").filter({
+        has: page.getByRole("term").filter({ hasText: /^Released$/ }),
+    });
+}
+
 function castRow(page: Page) {
     return page.getByRole("region", { name: "Cast", exact: true });
 }
@@ -573,8 +579,32 @@ test.describe("film artwork", () => {
                 "Desktop TMDB link height",
             )
             .toBeGreaterThanOrEqual(24);
-        const bar = page.getByRole("region", { name: "Your film" });
-        for (const [name, button] of Object.entries(filmBarButtons(bar))) {
+        const panel = page.getByRole("region", { name: "Your film" });
+        const [controls, overview, facts, tagline] = await Promise.all([
+            bounds(panel),
+            bounds(page.getByText(film.overview ?? "", { exact: true })),
+            bounds(filmFacts(page)),
+            bounds(page.getByText(film.tagline ?? "", { exact: true })),
+        ]);
+        expect
+            .soft(controls.top, "The panel sits below the poster")
+            .toBeGreaterThan(poster.bottom);
+        expect
+            .soft(controls.left, "The panel aligns with the poster")
+            .toBe(poster.left);
+        expect
+            .soft(overview.left, "The overview sits to the right of the poster")
+            .toBeGreaterThan(poster.right);
+        expect
+            .soft(facts.left, "The facts sit to the right of the overview")
+            .toBeGreaterThan(overview.right);
+        expect
+            .soft(
+                Math.abs(facts.top - tagline.top),
+                "The facts align with the tagline",
+            )
+            .toBeLessThanOrEqual(1);
+        for (const [name, button] of Object.entries(filmBarButtons(panel))) {
             expect
                 .soft((await bounds(button)).height, `${name} mouse height`)
                 .toBe(40);
@@ -643,12 +673,12 @@ test.describe("film artwork", () => {
             deviceScaleFactor: 3,
         });
 
-        test("shows the whole still above the back link and poster", async ({
+        test("shows a cropped still behind the back link and poster on phone and tablet", async ({
             page,
         }, info) => {
             const { still, poster, back } = await loadHeldStill(
                 page,
-                (bodyWidth) => (bodyWidth * 9) / 16,
+                () => 180,
             );
             await expectFullWidthStill(page, still);
             await expectTitleSize(page, "24px");
@@ -661,24 +691,26 @@ test.describe("film artwork", () => {
                 }),
             );
             expect
-                .soft(artwork.fit, "Phone still is contained")
-                .toBe("contain");
+                .soft(artwork.fit, "Phone still covers the band")
+                .toBe("cover");
             expect
                 .soft(artwork.source, "Phone still uses w1280")
                 .toBe(`https://image.tmdb.org/t/p/w1280${film.backdrop_path}`);
 
             const stillBox = await bounds(still);
             const posterBox = await bounds(poster);
-            expect.soft(posterBox.width, "Phone poster width").toBe(92);
+            const backBox = await bounds(back);
+            expect.soft(stillBox.height, "Phone still height").toBe(180);
+            expect.soft(posterBox.width, "Phone poster width").toBe(124);
             expect
-                .soft(posterBox.top, "The phone poster starts below the still")
-                .toBeGreaterThanOrEqual(stillBox.bottom);
+                .soft(stillBox.bottom - posterBox.top, "Phone poster overlap")
+                .toBe(48);
             expect
-                .soft(
-                    (await bounds(back)).top,
-                    "The phone back link starts below the still",
-                )
-                .toBeGreaterThanOrEqual(stillBox.bottom);
+                .soft(backBox.top, "The back link starts inside the band")
+                .toBeGreaterThanOrEqual(stillBox.top);
+            expect
+                .soft(backBox.bottom, "The back link ends inside the band")
+                .toBeLessThanOrEqual(stillBox.bottom);
             await expect(
                 back.getByText("Results", { exact: true }),
                 "The phone back link shows the arrow alone",
@@ -697,13 +729,17 @@ test.describe("film artwork", () => {
                 .soft(backShape.round, "The phone back link is round")
                 .toBe(true);
 
-            const titleBlock = page
-                .getByRole("heading", {
-                    level: 1,
-                    name: film.title,
-                    exact: true,
-                })
-                .locator("..");
+            const titleBlock = filmHeading(page, film).locator("..");
+            const titleBox = await bounds(titleBlock);
+            expect
+                .soft(
+                    titleBox.left - posterBox.right,
+                    "The gap between the phone title and poster",
+                )
+                .toBe(16);
+            expect
+                .soft(titleBox.top, "The title starts beside the poster")
+                .toBeLessThan(posterBox.bottom);
             const genres = film.genres ?? [];
             const genreBoxes = await Promise.all(
                 genres.map(({ name }, index) =>
@@ -727,7 +763,7 @@ test.describe("film artwork", () => {
                     Math.max(...genreBoxes.map(({ right }) => right)),
                     "Phone genres fit inside the title block",
                 )
-                .toBeLessThanOrEqual((await bounds(titleBlock)).right);
+                .toBeLessThanOrEqual(titleBox.right);
             const directorLine = page.getByText(/^Directed by/);
             await expect(directorLine).toBeVisible();
             const director = directorLine.getByRole("link", {
@@ -771,17 +807,15 @@ test.describe("film artwork", () => {
             expect
                 .soft(review.top, "Review or log starts below the marks")
                 .toBeGreaterThan(marksBottom);
-            const tagline = page.getByText(film.tagline ?? "", { exact: true });
-            expect
-                .soft(
-                    (await bounds(bar)).bottom,
-                    "The bar ends above the tagline",
-                )
-                .toBeLessThan((await bounds(tagline)).top);
-
             const overview = page.getByText(film.overview ?? "", {
                 exact: true,
             });
+            expect
+                .soft(
+                    (await bounds(bar)).top,
+                    "The bar starts below the overview",
+                )
+                .toBeGreaterThan((await bounds(overview)).bottom);
             const readMore = page.getByRole("button", { name: "Read more" });
             const showLess = page.getByRole("button", { name: "Show less" });
             await expect(readMore).toBeVisible();
@@ -823,10 +857,24 @@ test.describe("film artwork", () => {
             await scanPage(page, info);
 
             await page.setViewportSize({ width: 800, height: 844 });
-            await page.evaluate(() =>
-                document.fonts.ready.then(() => undefined),
-            );
-            await expect(readMore).toHaveCount(0);
+            await expect
+                .poll(async () => (await bounds(still)).height)
+                .toBe(260);
+            await waitForArtwork(page, still, poster);
+            await expectTitleSize(page, "24px");
+            await expect(readMore).toBeVisible();
+            const [tabletPoster, facts] = await Promise.all([
+                bounds(poster),
+                bounds(filmFacts(page)),
+            ]);
+            expect.soft(tabletPoster.width, "Tablet poster width").toBe(180);
+            expect
+                .soft(facts.top, "The tablet facts sit below the poster")
+                .toBeGreaterThan(tabletPoster.bottom);
+            expect
+                .soft(facts.left, "The tablet facts align with the poster")
+                .toBe(tabletPoster.left);
+            await scanPage(page, info);
             const arrows = ["cast", "crew"].map((label) =>
                 page.getByRole("button", {
                     name: `Next ${label}`,

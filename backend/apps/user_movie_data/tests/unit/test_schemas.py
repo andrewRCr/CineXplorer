@@ -91,14 +91,19 @@ def test_entry_write_validation(changes: dict[str, object]) -> None:
         UserMovieEntryWriteSchema.model_validate({"liked": False, "time_zone": "UTC", **changes})
 
 
-@pytest.mark.parametrize("missing", ["liked", "time_zone"])
-def test_entry_required_fields(missing: str) -> None:
+def test_entry_requires_a_time_zone() -> None:
     from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
 
-    fields: dict[str, object] = {"liked": False, "time_zone": "UTC"}
-    del fields[missing]
     with pytest.raises(ValidationError):
-        UserMovieEntryWriteSchema.model_validate(fields)
+        UserMovieEntryWriteSchema.model_validate({"liked": False})
+
+
+def test_entry_like_may_be_left_out_but_not_sent_empty() -> None:
+    from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
+
+    assert UserMovieEntryWriteSchema.model_validate({"time_zone": "UTC"}).liked is None
+    with pytest.raises(ValidationError):
+        UserMovieEntryWriteSchema.model_validate({"liked": None, "time_zone": "UTC"})
 
 
 def test_entry_write_defaults_and_review_normalization() -> None:

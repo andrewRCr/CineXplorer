@@ -2302,7 +2302,7 @@ export interface components {
              */
             rewatch: boolean;
             /** Liked */
-            liked: boolean;
+            liked?: boolean;
             /** Time Zone */
             time_zone: string;
             /** Draft Id */
@@ -2321,7 +2321,7 @@ export interface components {
         };
         /**
          * UserMovieEntryWriteSchema
-         * @description A complete viewing or review write in the user's time zone.
+         * @description A complete viewing or review write in the user's time zone; Like is sent to change it.
          */
         UserMovieEntryWriteSchema: {
             /** Watched On */
@@ -2336,7 +2336,7 @@ export interface components {
              */
             rewatch: boolean;
             /** Liked */
-            liked: boolean;
+            liked?: boolean;
             /** Time Zone */
             time_zone: string;
         };

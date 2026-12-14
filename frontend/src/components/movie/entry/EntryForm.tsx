@@ -6,6 +6,7 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
 import {
   isLostCreate,
+  mayHaveLanded,
   refreshAfterLostCreate,
   useMovieEntries,
 } from "@/hooks/movie/useMovieEntries";
@@ -66,6 +67,10 @@ export function EntryForm({
   const client = useQueryClient();
   const attempts = useRef(new Map<number, CreateAttempt>());
   const [lostFilms, setLostFilms] = useState(() => new Set<number>());
+  // a save whose outcome is unknown may have landed, so the marks it sent keep being sent for its film
+  const [marksSent, setMarksSent] = useState(
+    () => new Map<number, { liked: boolean; rating: boolean }>(),
+  );
   const formOpen = useRef(false);
   useLayoutEffect(() => {
     formOpen.current = true;
@@ -128,6 +133,17 @@ export function EntryForm({
     rewatch: watched.rewatch ?? defaults.rewatch,
     liked: watched.liked ?? defaults.liked,
   };
+  // Like and the rating count as changed against what the form opened with, not marks saved since, and
+  // always once a save whose outcome is unknown sent them
+  const openedWith = formState.defaultValues;
+  const marksChanged = (form: FormValues) => {
+    const sent = film ? marksSent.get(film.tmdbId) : undefined;
+    return {
+      liked: form.liked !== openedWith?.liked || sent?.liked === true,
+      rating: form.rating !== openedWith?.rating || sent?.rating === true,
+    };
+  };
+  const marks = marksChanged(values);
   useEffect(() => {
     if (!film || !log.data || initialized.current === film.tmdbId) return;
     const current = getValues();
@@ -163,11 +179,8 @@ export function EntryForm({
       values.rating !== entry.rating ||
       (hasReview ? values.review : null) !== entry.review ||
       (values.dateOn && values.rewatch) !== entry.rewatch ||
-      values.liked !== state.user_liked
-    : values.dateOn ||
-      hasReview ||
-      values.rating !== state.user_rating ||
-      values.liked !== state.user_liked;
+      marks.liked
+    : values.dateOn || hasReview || marks.rating || marks.liked;
   const inert =
     !film ||
     !log.data ||
@@ -183,14 +196,15 @@ export function EntryForm({
   const submit = async (values: FormValues) => {
     if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
     const shown = state;
+    const sending = marksChanged(values);
     const sent: UserMovieDataPatchSchema = {
-      user_liked: values.liked,
+      ...(sending.liked ? { user_liked: values.liked } : {}),
       ...(values.dateOn ? { user_watched: true } : {}),
     };
     let attempt: CreateAttempt | undefined;
     try {
       if (!entry && !values.dateOn && !values.review.trim()) {
-        sent.user_rating = values.rating;
+        if (sending.rating) sent.user_rating = values.rating;
         const record = await save.mutateAsync({
           kind: "save",
           changes: sent,
@@ -212,7 +226,7 @@ export function EntryForm({
         rating: values.rating,
         review: values.review.trim() ? values.review : null,
         ...(values.dateOn ? { rewatch: values.rewatch } : {}),
-        liked: values.liked,
+        ...(sending.liked ? { liked: values.liked } : {}),
       };
       const saved = { dateOn: values.dateOn, sent };
       if (entry) {
@@ -241,8 +255,17 @@ export function EntryForm({
         });
       }
     } catch (error) {
-      if (!attempt || owner !== getChangeCount() || !isLostCreate(error))
-        return;
+      if (owner !== getChangeCount()) return;
+      if (mayHaveLanded(error))
+        setMarksSent((films) =>
+          new Map(films).set(film.tmdbId, {
+            liked:
+              films.get(film.tmdbId)?.liked === true || "user_liked" in sent,
+            rating:
+              films.get(film.tmdbId)?.rating === true || "user_rating" in sent,
+          }),
+        );
+      if (!attempt || !isLostCreate(error)) return;
       if (!attempt.notice && formOpen.current)
         setLostFilms((films) => new Set(films).add(film.tmdbId));
       // a toast still fading out swallows a new one with its ID

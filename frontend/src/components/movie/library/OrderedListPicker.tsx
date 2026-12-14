@@ -35,7 +35,7 @@ import {
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
-import { fieldBorder, type FieldFill } from "@/theme/field-fill";
+import type { FieldFill } from "@/theme/field-fill";
 
 type FilmChoice = {
   value: string;
@@ -423,7 +423,7 @@ function PickerField({
               placeholder="Search for a film"
               size="sm"
               bg={fill}
-              borderColor={fieldBorder[fill].rest}
+              borderColor="border-strong-01"
               focusRingColor="ring"
               onChange={(event) => setText(event.currentTarget.value)}
               onBlur={() => {

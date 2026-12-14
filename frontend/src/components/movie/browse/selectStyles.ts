@@ -1,6 +1,9 @@
-import { fieldBorder, fieldHover, type FieldFill } from "@/theme/field-fill";
+import type { FieldFill } from "@/theme/field-fill";
 
-/** a browse select trigger, filled for the surface it sits on */
+/**
+ * a browse select trigger, filled for the surface it sits on. its own resting border outranks the select recipe's
+ * states, so it sets the hover and open borders too
+ */
 export function browseSelectTriggerProps(fill: FieldFill = "field-02") {
     return {
         minH: "32px",
@@ -8,10 +11,14 @@ export function browseSelectTriggerProps(fill: FieldFill = "field-02") {
         fontSize: "14px",
         lineHeight: "1.2",
         border: "1px solid",
-        borderColor: fieldBorder[fill].rest,
+        borderColor: "button-outline",
         backgroundColor: fill,
         _hover: {
-            bg: fieldHover(fill),
+            bg: "tertiary/8",
+            borderColor: "border-strong-02",
+        },
+        _expanded: {
+            borderColor: "border-strong-02",
         },
         _focusVisible: {
             borderColor: "tertiary",

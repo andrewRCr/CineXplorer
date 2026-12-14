@@ -79,14 +79,19 @@ function renderDark(ui: ReactElement) {
 }
 
 function expectDistinctBorderRoles(element: HTMLElement) {
-  const levels = ["01", "02", "03"].map((level) =>
+  expect(
     resolveTokenColor(
       element,
       "border-color",
-      `var(--chakra-colors-border-strong-${level})`,
+      "var(--chakra-colors-border-strong-02)",
+    ),
+  ).not.toBe(
+    resolveTokenColor(
+      element,
+      "border-color",
+      "var(--chakra-colors-border-strong-01)",
     ),
   );
-  expect(new Set(levels).size).toBe(3);
 }
 
 async function openPicker({ dark = false } = {}) {
@@ -101,7 +106,7 @@ async function openPicker({ dark = false } = {}) {
   return { user, trigger, list };
 }
 
-it("fills the resting trigger with field-02 and draws its border in border-strong-02", () => {
+it("fills the resting trigger with field-02 and draws its border in border-strong-01", () => {
   renderDark(<Field />);
   const trigger = screen.getByRole("combobox", { name: "Choice" });
   expectDistinctBorderRoles(trigger);
@@ -113,18 +118,18 @@ it("fills the resting trigger with field-02 and draws its border in border-stron
   expectResolvedColor(
     trigger,
     "border-color",
-    "var(--chakra-colors-border-strong-02)",
+    "var(--chakra-colors-border-strong-01)",
   );
 });
 
-it("draws the open trigger's border in border-strong-03", async () => {
+it("draws the open trigger's border in border-strong-02", async () => {
   const { trigger } = await openPicker({ dark: true });
   expect(trigger).toHaveAttribute("aria-expanded", "true");
   expectDistinctBorderRoles(trigger);
   expectResolvedColor(
     trigger,
     "border-color",
-    "var(--chakra-colors-border-strong-03)",
+    "var(--chakra-colors-border-strong-02)",
   );
 });
 

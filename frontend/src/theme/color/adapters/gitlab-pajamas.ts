@@ -270,7 +270,13 @@ export function createPajamasAdapter(mode: "light" | "dark"): UnifiedTheme {
         "layer-02": layer02,
         "layer-03": layer03,
         popover,
-        ...fieldTokens({ background, layer01, layer02, layer03, popover }),
+        ...fieldTokens(mode, {
+            background,
+            layer01,
+            layer02,
+            layer03,
+            popover,
+        }),
         "on-popover": popoverForeground,
 
         // border hierarchy (derived for consistency)

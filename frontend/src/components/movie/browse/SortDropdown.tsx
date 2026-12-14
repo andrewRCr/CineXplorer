@@ -80,6 +80,7 @@ const SortDropdown = ({
             w={SORT_WIDTH}
             {...browseSelectTriggerProps()}
             borderRadius="4px"
+            // DESIGN: uses button-outline (not input) for visual consistency with adjacent filter dropdowns
             css={BROWSE_SELECT_TRIGGER_CSS}
           >
             <Select.ValueText placeholder="Sort by" />

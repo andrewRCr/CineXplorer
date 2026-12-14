@@ -108,7 +108,7 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "layer-02": palette.layer02,
         "layer-03": palette.layer03,
         popover: palette.layer02,
-        ...fieldTokens({
+        ...fieldTokens(mode, {
             background: palette.background,
             layer01: palette.layer01,
             layer02: palette.layer02,

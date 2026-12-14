@@ -77,7 +77,7 @@ it.each(CERTIFICATION_OPTIONS)(
     expectResolvedColor(
       pill,
       "border-color",
-      "var(--chakra-colors-border-strong-02)",
+      "var(--chakra-colors-border-strong-01)",
     );
     expectResolvedColor(pill, "color", "var(--chakra-colors-on-muted)");
   },

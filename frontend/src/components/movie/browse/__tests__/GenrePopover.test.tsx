@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
+import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import GenrePopover from "../GenrePopover";
 
 // mock the genre options to have a predictable test set
@@ -370,6 +371,36 @@ describe("GenrePopover Component", () => {
 
       expect(actionCheckbox.checked).toBe(false);
       expect(comedyCheckbox.checked).toBe(true);
+    });
+  });
+
+  describe("Checkbox fills", () => {
+    it("keeps a checked genre's fill while the pointer is on it", async () => {
+      const user = userEvent.setup();
+      render(<GenrePopover {...defaultProps} selectedGenres={[28]} />, {
+        system: styleSystem,
+      });
+      await user.click(screen.getByRole("button", { name: /1 selected/i }));
+      // the visible box is the hidden input's sibling and has no role of its own
+      const control = (name: string) => {
+        const input = screen.getByRole("checkbox", { name });
+        // eslint-disable-next-line testing-library/no-node-access
+        return input.nextElementSibling as HTMLElement;
+      };
+      await screen.findByRole("checkbox", { name: "Action" });
+      const checked = control("Action");
+      const empty = control("Comedy");
+      expectResolvedColor(
+        empty,
+        "background-color",
+        "var(--chakra-colors-field-03)",
+      );
+      checked.setAttribute("data-hover", "");
+      expectResolvedColor(
+        checked,
+        "background-color",
+        "var(--chakra-colors-tertiary)",
+      );
     });
   });
 

@@ -136,9 +136,10 @@ export interface UnifiedTheme {
     /**
      * field fill for inputs, selects and empty checkboxes on the page.
      *
-     * **rule:** a field fills with the layer one step above the surface it sits on, as IBM Carbon's field tokens do,
-     * so it differs from its surface in both modes. `field-01` sits on `background`, `field-02` on `layer-01`,
-     * `field-03` on `layer-02`; `field-popover` on `popover`. each pairs with the strong border of its own level.
+     * **rule:** in light mode a field fills with the layer one step above the surface it sits on, as IBM Carbon's
+     * field tokens do, so it differs from its surface; in dark mode it takes its surface's own color and reads as
+     * see-through, while `field-popover` takes the page color. `field-01` sits on `background`, `field-02` on
+     * `layer-01`, `field-03` on `layer-02`; `field-popover` on `popover`.
      */
     "field-01": string;
 

@@ -1,6 +1,5 @@
 import { Box, CheckboxCard, CheckboxGroup, Flex, Text } from "@chakra-ui/react";
 import { CERTIFICATION_OPTIONS } from "@/components/movie/utils/certificationUtils";
-import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 interface CertificationFilterProps {
   selectedCertifications: string[];
@@ -49,9 +48,7 @@ const CertificationFilter = ({
                   bg={isSelected ? "tertiary" : "field-02"}
                   color={isSelected ? "on-tertiary" : "on-muted"}
                   borderWidth="1px"
-                  borderColor={
-                    isSelected ? "tertiary" : fieldBorder["field-02"].rest
-                  }
+                  borderColor={isSelected ? "tertiary" : "border-strong-01"}
                   focusRingColor="ring"
                   _checked={{ borderColor: "tertiary", boxShadow: "none" }}
                   borderRadius="md"
@@ -61,7 +58,7 @@ const CertificationFilter = ({
                   flex="0 0 auto"
                   _hover={{
                     borderColor: isSelected ? "tertiary" : "tertiary",
-                    bg: isSelected ? "tertiary" : fieldHover("field-02"),
+                    bg: isSelected ? "tertiary" : "tertiary/8",
                   }}
                   transition="all 0.15s ease-out"
                 >

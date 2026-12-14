@@ -929,27 +929,31 @@ import { StyledInput, StyledTextarea } from "@/components/common";
 <StyledTextarea placeholder="Enter description..." />
 ```
 
-**Field fills (ADR-065):** a field fills with the token one step above the surface it sits on, and takes the strong
-border of the same level:
+**Field fills (ADR-065):** a field fills with the token for the surface it sits on:
 
-| Field sits on            | Fill            | Border at rest     | Border on hover    |
-|--------------------------|-----------------|--------------------|--------------------|
-| The page (`background`)  | `field-01`      | `border-strong-01` | `border-strong-02` |
-| `layer-01` (the default) | `field-02`      | `border-strong-02` | `border-strong-03` |
-| `layer-02`               | `field-03`      | `border-strong-03` | `border-strong-03` |
-| `popover`                | `field-popover` | `border-strong-03` | `border-strong-03` |
+| Field sits on            | Fill            | Light mode fill          | Dark mode fill |
+|--------------------------|-----------------|--------------------------|----------------|
+| The page (`background`)  | `field-01`      | `layer-01`               | `background`   |
+| `layer-01` (the default) | `field-02`      | `layer-02`               | `layer-01`     |
+| `layer-02`               | `field-03`      | `layer-03`               | `layer-02`     |
+| `popover`                | `field-popover` | `layer-01` or `layer-03` | `background`   |
+
+In light mode a field takes the layer one step above its surface (for a pop-up, `layer-01` where the pop-up uses the
+page color, otherwise `layer-03`). In dark mode it takes its surface's color, so it reads as see-through, and a
+pop-up's field takes the page color. The fill doesn't change a field's border, which follows Layer-Aware Border
+Tokens below: on `layer-01`, `border-strong-01` at rest and `border-strong-02` on hover. A field that has
+a hover replaces its fill with the `tertiary/8` tint over the surface.
 
 The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
-sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from `@/theme/field-fill`, whose
-`fieldBorder` and `fieldHover` give the matching border and hover tint. In light mode `field-02` is the page's own
-color, so a field on the page needs `field-01`. `field-03` holds only checkboxes: Primer's dark placeholder on it
-falls below 4.5:1.
+sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from the `FieldFill` type in
+`@/theme/field-fill`. In light mode `field-02` is the page's own color, so a field on the page needs `field-01`.
+`field-03` holds only checkboxes, so the contrast check pairs no placeholder with it.
 
 **What the wrapper provides:**
 
 - Border-only focus indicators (no outline rings)
-- The `field-02` fill and its border, for fields on `layer-01` surfaces
-- Hover state with a stronger border and a tint over the fill (consistent with button patterns)
+- The `field-02` fill, for fields on `layer-01` surfaces
+- Hover state with a stronger border and the tint over the surface (consistent with button patterns)
 - All interaction states handled automatically
 
 **Why wrappers instead of recipes?** Text input patterns require `:hover:not(:focus)` pseudo-selectors that Chakra UI v3
@@ -984,10 +988,11 @@ Chakra Select component structure.
 
 **What the recipe provides:**
 
-- Trigger states (the `field-02` fill and its border at rest, border upgrade and a tint over the fill on hover, the
-  hover border while open, `tertiary` border on keyboard focus), set in its default `outline` variant: Chakra's
+- Trigger states (the `field-02` fill at rest, border upgrade and the tint over the surface on hover,
+  `border-strong-02` while open, `tertiary` border on keyboard focus), set in its default `outline` variant: Chakra's
   outline variant sets the resting and open colors, which override the same keys in base styles, and the hover and
-  focus states sit beside them
+  focus states sit beside them. A trigger that sets its own resting border outranks every recipe state, so it sets
+  its hover and open borders too
 - Content styling (muted background, elevated with subtle border)
 - Highlighted option (keyboard or pointer) with solid `tertiary` fill and `on-tertiary` text, or an inset 2px
   solid outline in the system color `Highlight` in forced colors

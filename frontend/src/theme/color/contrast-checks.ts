@@ -165,8 +165,9 @@ const bordersOnSurfaces: TokenPair[] = [
 /**
  * category 4b: field fills
  *
- * pattern: a field's text, placeholder and border on its own fill; each field takes the strong border of its own
- * level, and the pop-up's field the highest. field-03 holds checkboxes only, so it carries no placeholder
+ * pattern: a field's text, placeholder, active-filter text and border on its own fill. field-03 holds checkboxes
+ * only, so it carries no placeholder. its border is checked in light mode only, in the field token tests: a dark
+ * field-03 is the layer-02 pop-up it sits on, where the genre checkboxes keep their border
  * source: Component Styling Strategy - Form Inputs (field fills); ADR-065
  */
 const fieldsOnSurfaces: TokenPair[] = [
@@ -177,10 +178,10 @@ const fieldsOnSurfaces: TokenPair[] = [
     { fg: "on-muted", bg: "field-01" },
     { fg: "on-muted", bg: "field-02" },
     { fg: "on-muted", bg: "field-popover" },
+    { fg: "primary", bg: "field-02" },
     { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
-    { fg: "border-strong-02", bg: "field-02", threshold: "ui" },
-    { fg: "border-strong-03", bg: "field-03", threshold: "ui" },
-    { fg: "border-strong-03", bg: "field-popover", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
 ];
 
 /**

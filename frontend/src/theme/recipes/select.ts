@@ -1,7 +1,6 @@
 import { defineSlotRecipe } from "@chakra-ui/react";
 import { selectAnatomy } from "@chakra-ui/react/anatomy";
 import { listItemHighlight } from "@/theme/list-item-highlight";
-import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 /**
  * select slot recipe implementing dropdown/select control patterns
@@ -24,8 +23,8 @@ export const selectRecipe = defineSlotRecipe({
         indicator: { color: "foreground", _disabled: { color: "on-muted" } },
         /**
          * trigger: select control that opens dropdown
-         * - fills with field-02, with its border at rest → the next border up (hover, open) → tertiary (focus)
-         * - hover adds a tertiary tint over the fill
+         * - border hierarchy: border-strong-01 (default) → border-strong-02 (hover, open) → tertiary (focus)
+         * - fills with field-02; hover shows the tertiary/8 tint over the surface in place of the fill
          * - border-only focus (matches StyledInput pattern, not outline rings like buttons)
          *
          * note: Select.Trigger uses border-only focus (like text inputs) because it's
@@ -82,16 +81,16 @@ export const selectRecipe = defineSlotRecipe({
             outline: {
                 trigger: {
                     bg: "field-02",
-                    borderColor: fieldBorder["field-02"].rest,
+                    borderColor: "border-strong-01",
                     _hover: {
-                        borderColor: fieldBorder["field-02"].hover,
-                        bg: fieldHover("field-02"),
+                        borderColor: "border-strong-02",
+                        bg: "tertiary/8",
                         _disabled: {
-                            borderColor: fieldBorder["field-02"].rest,
+                            borderColor: "border-strong-01",
                             bg: "field-02",
                         },
                     },
-                    _expanded: { borderColor: fieldBorder["field-02"].hover },
+                    _expanded: { borderColor: "border-strong-02" },
                     _focusVisible: {
                         borderColor: "tertiary",
                         outline: "none",

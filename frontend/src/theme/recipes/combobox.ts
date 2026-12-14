@@ -2,7 +2,6 @@ import { defineSlotRecipe } from "@chakra-ui/react";
 import { comboboxAnatomy } from "@chakra-ui/react/anatomy";
 import { listItemHighlight } from "@/theme/list-item-highlight";
 import { touchFieldText } from "@/theme/touch-field-text";
-import { fieldBorder } from "@/theme/field-fill";
 
 export const comboboxRecipe = defineSlotRecipe({
     slots: comboboxAnatomy.keys(),
@@ -19,13 +18,8 @@ export const comboboxRecipe = defineSlotRecipe({
     },
     variants: {
         variant: {
-            // fills with the field color for panels, dialogs and the nav bar, where most fields sit
-            outline: {
-                input: {
-                    bg: "field-02",
-                    borderColor: fieldBorder["field-02"].rest,
-                },
-            },
+            // light mode fills a field with the layer above the panels, dialogs and nav bar most fields sit on
+            outline: { input: { bg: "field-02" } },
         },
     },
 });

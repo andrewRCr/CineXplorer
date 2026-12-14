@@ -18,7 +18,6 @@ import { languageOptions } from "@/constants/browseOptions";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import type { BrowseParams } from "@/types/browseTypes";
 import { hasActiveFilters } from "@/utilities/browseParamUtils";
-import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 interface AdvancedFiltersPanelProps {
   browseParams: BrowseParams;
@@ -124,11 +123,13 @@ const AdvancedFiltersPanel = ({
               h="32px"
               fontSize="14px"
               bg="field-02"
-              borderColor={fieldBorder["field-02"].rest}
+              borderColor="border-strong-01"
               _hover={{
-                borderColor: fieldBorder["field-02"].hover,
-                bg: fieldHover("field-02"),
+                borderColor: "border-strong-02",
+                bg: "tertiary/8",
               }}
+              // its own resting border outranks the recipe's open border
+              _expanded={{ borderColor: "border-strong-02" }}
               _focusVisible={{ borderColor: "tertiary" }}
               css={{
                 padding: "0 12px",

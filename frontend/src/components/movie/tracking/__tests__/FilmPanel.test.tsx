@@ -1,4 +1,14 @@
 import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LuLockKeyhole } from "react-icons/lu";
+import {
+  RiBookmarkFill,
+  RiBookmarkLine,
+  RiEyeFill,
+  RiEyeLine,
+  RiHeart3Fill,
+  RiHeart3Line,
+} from "react-icons/ri";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -61,6 +71,12 @@ it("names the film controls without a heading", () => {
   expect(within(panel).queryByRole("heading")).not.toBeInTheDocument();
 });
 
+const icons = {
+  Watched: { off: <RiEyeLine />, on: <RiEyeFill /> },
+  Like: { off: <RiHeart3Line />, on: <RiHeart3Fill /> },
+  Watchlist: { off: <RiBookmarkLine />, on: <RiBookmarkFill /> },
+};
+
 it.each([
   ["Watched", "user_watched", false],
   ["Like", "user_liked", false],
@@ -108,6 +124,9 @@ it.each([
     const panel = screen.getByRole("region", { name: "Your film" });
     const control = within(panel).getByRole("button", { name });
     expect(control).toHaveAttribute("aria-pressed", String(initial));
+    expect(control).toContainHTML(
+      renderToStaticMarkup(icons[name][initial ? "on" : "off"]),
+    );
     await user.click(control);
     await waitFor(() =>
       expect(requests).toEqual([
@@ -119,6 +138,9 @@ it.each([
       ]),
     );
     expect(control).toHaveAttribute("aria-pressed", String(!initial));
+    expect(control).toContainHTML(
+      renderToStaticMarkup(icons[name][initial ? "off" : "on"]),
+    );
   },
 );
 
@@ -227,6 +249,7 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     );
     const panel = screen.getByRole("region", { name: "Your film" });
     const watched = within(panel).getByRole("button", { name: "Watched" });
+    expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
     expect(watched).toHaveAttribute("aria-disabled", "true");
     expect(watched).toHaveAccessibleDescription(
       "Watched stays on while this film has your rating or any entries.",

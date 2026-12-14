@@ -586,20 +586,22 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           wide and the round check failed. Nine suites (155 tests), the type check and the film page's eight specs
           (28 tests) pass
 
-- [ ] **5.2 The marks and the rating take their new form — R22, § 7**
+- [x] **5.2 The marks and the rating take their new form — R22, § 7**
 
     **Goal:** A visitor sees at once which marks are on, and rates with the stars at any width.
 
     **Search terms:** "Rate", "Not rated", "Your rating", "Done", "Clear rating", the marks' current icons (`LuEye`,
     `LuHeart`, `LuLockKeyhole`, `RiPlayListAddLine`), and "Your film" where a check measures the bar's rows.
 
-    - [ ] **5.2.a Change `FilmPanel.test.tsx` and `FilmRating.test.tsx`**
+    - [x] **5.2.a Change `FilmPanel.test.tsx` and `FilmRating.test.tsx`**
         - Each mark's icon follows its state, outlined when off and filled when on, the lock for a locked Watched; a
           mark's `aria-pressed` is unchanged
         - The stars at 390px with no sheet and no "Rate"; "Your rating" the group's accessible name, with no visible
           label and no "Not rated"; a × named "Clear rating" after a rating, which clears it; the stars at half opacity
           signed out, a press showing the sign-in note. Each seen failing against today's controls
-    - [ ] **5.2.b Build them in `FilmPanel` and `FilmRating`**
+        - 14 assertions failed first: the old icons, "Rate" and no stars at 390px, the visible labels, full-opacity
+          stars and no ×. The lock check passed already, and failed with the eye drawn in its place
+    - [x] **5.2.b Build them in `FilmPanel` and `FilmRating`**
         - The Remix pairs R22 names, through one map of the three marks' icons in `frontend/src/components/movie/`
           (the film cards keep the same map on their branch; whichever merges second keeps one)
         - `FilmRating` draws its stars at every width: the sheet below `md`, its "Rate" button and "Not rated" go; the
@@ -613,6 +615,13 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - `rating-selection.spec.ts` keeps its cancelled-touch and saved-rating checks across reloads, reading the
           stars' own state where it read "Not rated", the sheet's "Done" and the old rating display. The film page's
           specs pass
+        - `markIcons.ts` is the film cards' file copied whole, so the two branches hold the same map. The radiogroup is
+          named by `aria-label`, and its generated `aria-labelledby` is cleared since the label isn't drawn
+        - The search found no other film-page caller; the other hits are the cards' icons and the library's "Done"
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. At 390px the
+          stars fill the row, so "Review or log" takes the next: the spec's check that they share a row failed, and
+          now checks that each starts below the marks; the build's tweak to squeeze the label beside the stars went.
+          The film page's eight specs pass (27, then the three the fix touched, 12)
 
 - [ ] **5.3 The page takes three arrangements, with the band at every width — R2, R3, R5, R6, R20, R21, R22**
 

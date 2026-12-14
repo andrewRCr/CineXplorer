@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LuX } from "react-icons/lu";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -23,6 +25,7 @@ import {
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { gate } from "@tests/helpers/web-locks";
+import { mockViewport } from "@tests/helpers/viewport";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";
@@ -38,18 +41,6 @@ let record = createMockUserMovieData({
   user_watched: true,
 });
 let requests: unknown[] = [];
-function device(wide = true) {
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-    matches: wide && query.includes("min-width"),
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
-}
 function Session() {
   const auth = useAuthContext();
   return (
@@ -124,7 +115,7 @@ beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
   setAuthTokens(token());
-  device();
+  mockViewport(1280, 900);
   record = createMockUserMovieData({
     tmdb_id: 550,
     user_rating: 7,
@@ -342,37 +333,35 @@ it("Clear replaces a pending keyboard value with only a null save", async () => 
 });
 
 it.each([null, 7])(
-  "phones show %s and rate in one bottom sheet",
+  "phones show the stars in place with a rating of %s",
   async (rating) => {
-    device(false);
+    mockViewport(390, 900, true);
     await show(rating);
-    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
-    if (rating === null) expect(screen.getByText("Not rated")).toBeVisible();
+    expect
+      .soft(screen.queryByRole("button", { name: "Rate" }))
+      .not.toBeInTheDocument();
+    const stars = within(group());
+    expect(group()).toBeVisible();
+    if (rating === null)
+      expect(stars.queryByRole("radio", { checked: true })).toBeNull();
     else
       expect(
-        screen.getByRole("img", { name: "Rated 3.5 out of 5 stars" }),
+        stars.getByRole("radio", { name: "3.5 stars", checked: true }),
       ).toBeVisible();
     const user = userEvent.setup();
-    const rate = screen.getByRole("button", { name: "Rate" });
-    await user.click(rate);
-    const sheet = await screen.findByRole("dialog", { name: "Your rating" });
-    expect(within(sheet).getAllByRole("radiogroup")).toHaveLength(1);
-    const star = within(sheet).getByRole("radio", { name: "5 stars" });
-    expect(parseFloat(getComputedStyle(star).width)).toBeGreaterThanOrEqual(48);
-    await user.click(star);
+    await user.click(stars.getByRole("radio", { name: "5 stars" }));
     await saved(10);
-    await user.click(within(sheet).getByRole("button", { name: "Done" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
-    await waitFor(() => expect(rate).toHaveFocus());
-    expect(requests).toEqual([
-      {
-        user_rating: 10,
-        press: true,
-        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      },
-    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);
+
+it.each([390, 1280])(
+  "keeps rating text out of the page at %ipx",
+  async (width) => {
+    mockViewport(width, 900);
+    await show(null);
+    expect(screen.queryByText("Your rating")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not rated")).not.toBeInTheDocument();
   },
 );
 
@@ -407,28 +396,22 @@ it.each(["anonymous", "resolving"])(
       ).not.toBeInTheDocument();
       const star = within(group()).getByRole("radio", { name: "4 stars" });
       expect(star).toHaveAttribute("aria-disabled", "true");
+      const panel = within(screen.getByRole("region", { name: "Your film" }));
+      expect(panel.queryByRole("status")).not.toBeInTheDocument();
       const user = userEvent.setup();
       await user.click(star);
+      if (status === "anonymous")
+        expect(panel.getByRole("status")).toHaveTextContent(
+          "Sign in to mark films watched, rate and log them, and keep a watchlist.",
+        );
+      else expect(panel.queryByRole("status")).not.toBeInTheDocument();
       act(() => star.focus());
       await user.keyboard("{ArrowRight}");
       expect(
         within(group()).queryByRole("radio", { checked: true }),
       ).not.toBeInTheDocument();
       expect(requests).toEqual([]);
-      if (status === "anonymous")
-        expect(
-          within(screen.getByRole("region", { name: "Your film" })).getByRole(
-            "status",
-          ),
-        ).toHaveTextContent(
-          "Sign in to mark films watched, rate and log them, and keep a watchlist.",
-        );
-      else
-        expect(
-          within(screen.getByRole("region", { name: "Your film" })).queryByRole(
-            "status",
-          ),
-        ).not.toBeInTheDocument();
+      expect(getComputedStyle(group()).opacity).toBe("0.5");
     } finally {
       held.release();
       view.unmount();
@@ -486,23 +469,17 @@ it("a refused rating restores the confirmed stars and shows the save error", asy
   ]);
 });
 
-it("Done closes an unchanged phone rating without a save; Clear saves null", async () => {
-  device(false);
+it.each([390, 1280])("clears the rating with an × at %ipx", async (width) => {
+  mockViewport(width, 900);
   await show();
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Rate" }));
-  await user.click(await screen.findByRole("button", { name: "Done" }));
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-  );
-  expect(requests).toEqual([]);
-  await user.click(screen.getByRole("button", { name: "Rate" }));
-  await user.click(await screen.findByRole("button", { name: "Clear rating" }));
+  const clear = screen.getByRole("button", { name: "Clear rating" });
+  expect(clear).toContainHTML(renderToStaticMarkup(<LuX />));
+  await userEvent.setup().click(clear);
   await saved(null);
-  await waitFor(() => expect(screen.getByText("Rating cleared")).toBeVisible());
-  await user.click(screen.getByRole("button", { name: "Done" }));
   await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    expect(
+      screen.queryByRole("button", { name: "Clear rating" }),
+    ).not.toBeInTheDocument(),
   );
-  expect(screen.getByText("Not rated")).toBeVisible();
+  expect(within(group()).queryByRole("radio", { checked: true })).toBeNull();
 });

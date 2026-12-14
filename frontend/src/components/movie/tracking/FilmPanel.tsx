@@ -1,8 +1,8 @@
 import { useId, useState, type Ref } from "react";
 import { Box, Button, Flex, Link as ChakraLink, Text } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
-import { LuEye, LuHeart, LuLockKeyhole, LuPenLine } from "react-icons/lu";
-import { RiPlayListAddLine } from "react-icons/ri";
+import { LuLockKeyhole, LuPenLine } from "react-icons/lu";
+import { markIcons } from "@/components/movie/markIcons";
 import type { MovieDetail } from "@/types/movie";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
@@ -42,13 +42,13 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
     {
       name: "Watched",
       field: "user_watched",
-      icon: locked ? <LuLockKeyhole /> : <LuEye />,
+      icons: markIcons.watched,
     },
-    { name: "Like", field: "user_liked", icon: <LuHeart /> },
+    { name: "Like", field: "user_liked", icons: markIcons.liked },
     {
       name: "Watchlist",
       field: "user_on_watchlist",
-      icon: <RiPlayListAddLine />,
+      icons: markIcons.watchlist,
     },
   ] as const;
   return (
@@ -68,8 +68,14 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
         align="center"
       >
         <Flex gap="2" align="center">
-          {toggles.map(({ name, field, icon }) => {
+          {toggles.map(({ name, field, icons }) => {
             const isLocked = field === "user_watched" && locked;
+            const pressed = state[field];
+            const Icon = isLocked
+              ? LuLockKeyhole
+              : pressed
+                ? icons.on
+                : icons.off;
             return (
               <Button
                 key={field}
@@ -77,8 +83,8 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
                 css={touchTarget}
                 // the three marks share one row on the narrowest phones too
                 px={{ smDown: "2" }}
-                selected={state[field]}
-                aria-pressed={state[field]}
+                selected={pressed}
+                aria-pressed={pressed}
                 aria-disabled={!authenticated || isLocked || undefined}
                 aria-describedby={isLocked ? lockId : undefined}
                 _disabled={{ opacity: 1 }}
@@ -88,20 +94,27 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
                     setShowLock(true);
                     return;
                   }
-                  press(field, !state[field]);
+                  press(field, !pressed);
                 }}
               >
-                {icon}
+                <Icon />
                 {name}
               </Button>
             );
           })}
         </Flex>
-        <Flex gap="2" align="center">
+        <Flex
+          gap="2"
+          align="center"
+          justify="center"
+          maxW="full"
+          wrap={{ base: "wrap", lg: "nowrap" }}
+        >
           <FilmRating
             tmdbId={movie.tmdb_id}
             rating={state.user_rating}
             status={status}
+            starSize={{ base: "48px", lg: "32px" }}
             allowAction={allowAction}
             onSave={(rating) => press("user_rating", rating)}
           />

@@ -28,19 +28,18 @@ for (const touch of [false, true]) {
                 name: "Your film",
                 exact: true,
             });
-            const rate = panel.getByRole("button", {
-                name: "Rate",
-                exact: true,
-            });
             await expect(panel).toBeVisible();
             await scanPage(page, info);
-            if (touch) await rate.tap();
-            const group = page.getByRole("radiogroup", {
+            const group = panel.getByRole("radiogroup", {
                 name: "Your rating",
                 exact: true,
             });
             await expect(group).toBeVisible();
-            if (touch) await scanPage(page, info);
+            const checkedStar = group.getByRole("radio", { checked: true });
+            const clear = panel.getByRole("button", {
+                name: "Clear rating",
+                exact: true,
+            });
             let saves = 0;
             page.on("request", (request) => {
                 if (
@@ -73,24 +72,17 @@ for (const touch of [false, true]) {
                 await session.detach();
                 // observe beyond the keyboard debounce before a later selection could hide a delayed save
                 await delay(600);
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveCount(0);
-                await expect(
-                    page.getByRole("button", {
-                        name: "Clear rating",
-                        exact: true,
-                    }),
-                ).toHaveCount(0);
+                await expect(checkedStar).toHaveCount(0);
+                await expect(clear).toHaveCount(0);
                 expect(saves).toBe(0);
                 await page.reload();
-                await expect(
-                    panel.getByText("Not rated", { exact: true }),
-                ).toBeVisible();
-                await rate.tap();
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveCount(0);
+                await expect(group).toBeVisible();
+                await expect(group).not.toHaveAttribute(
+                    "aria-disabled",
+                    "true",
+                );
+                await expect(checkedStar).toHaveCount(0);
+                await scanPage(page, info);
             }
             for (const half of [true, false]) {
                 const star = group.getByRole("radio", {
@@ -113,31 +105,23 @@ for (const touch of [false, true]) {
                 else await star.click({ position });
                 expect((await save).ok()).toBe(true);
                 expect(saves).toBe(half ? 1 : 2);
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveAccessibleName(half ? "3.5 stars" : "4 stars");
-                await scanPage(page, info);
-                if (touch)
-                    await page
-                        .getByRole("dialog", {
-                            name: "Your rating",
-                            exact: true,
-                        })
-                        .getByRole("button", { name: "Done", exact: true })
-                        .tap();
-                await page.reload();
-                if (touch) {
-                    await expect(
-                        panel.getByRole("img", {
-                            name: `Rated ${half ? "3.5" : "4"} out of 5 stars`,
-                            exact: true,
-                        }),
-                    ).toBeVisible();
-                    await rate.tap();
+                const rating = half ? "3.5 stars" : "4 stars";
+                await expect(checkedStar).toHaveAccessibleName(rating);
+                if (touch && half) {
+                    await expect(clear).toBeVisible();
+                    const target = await clear.boundingBox();
+                    if (!target)
+                        throw new Error("Clear rating must have a layout box");
+                    expect
+                        .soft(target.width, "Clear rating touch width")
+                        .toBeGreaterThanOrEqual(48);
+                    expect
+                        .soft(target.height, "Clear rating touch height")
+                        .toBeGreaterThanOrEqual(48);
                 }
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveAccessibleName(half ? "3.5 stars" : "4 stars");
+                await scanPage(page, info);
+                await page.reload();
+                await expect(checkedStar).toHaveAccessibleName(rating);
                 await scanPage(page, info);
             }
         });

@@ -1,15 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  Box,
-  Button,
-  Drawer,
-  HStack,
-  Portal,
-  RatingGroup,
-  Text,
-  useBreakpointValue,
-} from "@chakra-ui/react";
-import { RatingStars } from "@/components/movie/RatingStars";
+import { Box, HStack, IconButton, RatingGroup } from "@chakra-ui/react";
+import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { touchTarget } from "@/theme/touch-target";
 import type { AuthStatus } from "@/types/auth-state";
@@ -19,6 +10,7 @@ interface FilmRatingProps {
   tmdbId: number;
   rating: number | null;
   status: AuthStatus | undefined;
+  starSize: RatingGroup.ItemProps["boxSize"];
   allowAction: () => boolean;
   onSave: (rating: number | null) => void;
 }
@@ -48,11 +40,8 @@ export function FilmRating(props: FilmRatingProps) {
 }
 
 function RatingControl(props: FilmRatingProps) {
-  const { tmdbId, rating, status, allowAction } = props;
+  const { tmdbId, rating, status, starSize, allowAction } = props;
   const authenticated = status === "authenticated";
-  const wide = useBreakpointValue({ base: false, md: true }, { ssr: false });
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState<number | null>(null);
   const pending = useRef<PendingRating | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -88,8 +77,9 @@ function RatingControl(props: FilmRatingProps) {
     latest.current.onSave(next.value > 0 ? next.value * 2 : null);
   };
   const value = authenticated ? (preview ?? (rating ?? 0) / 2) : 0;
-  const controls = (
+  return (
     <Box
+      maxW="full"
       onBlur={(event) => {
         if (
           !(event.relatedTarget instanceof Node) ||
@@ -114,10 +104,13 @@ function RatingControl(props: FilmRatingProps) {
               timer.current = setTimeout(flush, 500);
           }}
         >
-          <RatingGroup.Label>Your rating</RatingGroup.Label>
           {/* the value change settles after the click handlers; consume it once afterward */}
           <RatingGroup.Control
+            // clear the generated reference to the omitted label
+            aria-labelledby=""
+            aria-label="Your rating"
             aria-disabled={!authenticated || undefined}
+            opacity={authenticated ? undefined : 0.5}
             onClick={() => queueMicrotask(flush)}
           >
             {[1, 2, 3, 4, 5].map((index) => (
@@ -126,8 +119,8 @@ function RatingControl(props: FilmRatingProps) {
                 index={index}
                 disabled={!authenticated}
                 aria-disabled={!authenticated || undefined}
-                boxSize={wide ? undefined : "48px"}
-                fontSize={wide ? undefined : "48px"}
+                boxSize={starSize}
+                fontSize={starSize}
                 onKeyDownCapture={(event) => {
                   if (!RATING_KEYS.has(event.key)) return;
                   if (!allowAction()) {
@@ -156,75 +149,21 @@ function RatingControl(props: FilmRatingProps) {
           <RatingGroup.HiddenInput />
         </RatingGroup.Root>
         {value > 0 && (
-          <Button
+          <IconButton
+            aria-label="Clear rating"
             size="sm"
-            variant="outline"
-            css={wide ? touchTarget : undefined}
+            variant="ghost"
+            css={touchTarget}
             onClick={() => {
               if (!allowAction()) return;
               discard();
               props.onSave(null);
             }}
           >
-            Clear rating
-          </Button>
+            <LuX />
+          </IconButton>
         )}
       </HStack>
     </Box>
-  );
-  if (wide) return controls;
-  const close = () => {
-    flush();
-    setOpen(false);
-  };
-  return (
-    <>
-      <HStack>
-        {authenticated && rating !== null ? (
-          <RatingStars rating={rating} />
-        ) : (
-          <Text>Not rated</Text>
-        )}
-        <Button
-          ref={trigger}
-          variant="outline"
-          css={touchTarget}
-          aria-disabled={!authenticated || undefined}
-          onClick={() => {
-            if (allowAction()) setOpen(true);
-          }}
-        >
-          Rate
-        </Button>
-      </HStack>
-      <Drawer.Root
-        open={open}
-        placement="bottom"
-        unmountOnExit
-        onOpenChange={({ open: next }) => {
-          if (!next) close();
-        }}
-        finalFocusEl={() => trigger.current}
-      >
-        <Portal>
-          <Drawer.Backdrop />
-          <Drawer.Positioner>
-            <Drawer.Content
-              bg="layer-01"
-              color="foreground"
-              aria-describedby={undefined}
-            >
-              <Drawer.Header>
-                <Drawer.Title>Your rating</Drawer.Title>
-              </Drawer.Header>
-              <Drawer.Body>{open && controls}</Drawer.Body>
-              <Drawer.Footer>
-                <Button onClick={close}>Done</Button>
-              </Drawer.Footer>
-            </Drawer.Content>
-          </Drawer.Positioner>
-        </Portal>
-      </Drawer.Root>
-    </>
   );
 }

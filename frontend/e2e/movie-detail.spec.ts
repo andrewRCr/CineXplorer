@@ -744,8 +744,8 @@ test.describe("film artwork", () => {
 
             const bar = page.getByRole("region", { name: "Your film" });
             const barButtons = filmBarButtons(bar);
-            const rateButton = bar.getByRole("button", {
-                name: "Rate",
+            const stars = bar.getByRole("radiogroup", {
+                name: "Your rating",
                 exact: true,
             });
             const marks = await Promise.all(
@@ -753,8 +753,8 @@ test.describe("film artwork", () => {
                     bounds,
                 ),
             );
-            const [rate, review] = await Promise.all([
-                bounds(rateButton),
+            const [rating, review] = await Promise.all([
+                bounds(stars),
                 bounds(barButtons["Review or log"]),
             ]);
             const markTops = marks.map(({ top }) => top);
@@ -764,17 +764,13 @@ test.describe("film artwork", () => {
                     "The three marks share a row",
                 )
                 .toBeLessThanOrEqual(1);
+            const marksBottom = Math.max(...marks.map(({ bottom }) => bottom));
             expect
-                .soft(rate.top, "Rate and Review or log share a row")
-                .toBe(review.top);
+                .soft(rating.top, "The stars start below the marks")
+                .toBeGreaterThan(marksBottom);
             expect
-                .soft(
-                    Math.min(rate.top, review.top),
-                    "The rating and review row starts below the marks",
-                )
-                .toBeGreaterThan(
-                    Math.max(...marks.map(({ bottom }) => bottom)),
-                );
+                .soft(review.top, "Review or log starts below the marks")
+                .toBeGreaterThan(marksBottom);
             const tagline = page.getByText(film.tagline ?? "", { exact: true });
             expect
                 .soft(
@@ -795,7 +791,6 @@ test.describe("film artwork", () => {
                 "More on TMDB": moreOnTmdbLink(page),
                 "Full cast and crew": fullCastLink(page),
                 ...barButtons,
-                Rate: rateButton,
             });
 
             await readMore.click();
@@ -914,6 +909,12 @@ test.describe("film artwork", () => {
             const bar = page.getByRole("region", { name: "Your film" });
             await expect(
                 bar.getByText("Your rating", { exact: true }),
+            ).toHaveCount(0);
+            await expect(
+                bar.getByRole("radiogroup", {
+                    name: "Your rating",
+                    exact: true,
+                }),
             ).toBeVisible();
             await expect(
                 bar.getByRole("button", { name: "Rate", exact: true }),

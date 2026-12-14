@@ -1,7 +1,14 @@
 import { ROUTES } from "@/constants/routes";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router";
 import { lazy, Suspense } from "react";
 import "./App.css";
+import { urlNormalization } from "@/utilities/urlNormalization";
 
 import MovieCollectionLayout from "./components/movie/collection/MovieCollectionLayout";
 import AppLayout from "./components/layout/AppLayout";
@@ -47,6 +54,11 @@ const LayoutDebug = import.meta.env.DEV
 const NotFound = lazy(() => import("./pages/core/NotFound"));
 const Forbidden = lazy(() => import("./pages/core/Forbidden"));
 
+function FeaturedRedirect() {
+  const { key } = useLocation();
+  return <Navigate to={ROUTES.HOME} {...urlNormalization(key)} />;
+}
+
 const App: React.FC = () => {
   return (
     <ErrorBoundary showErrorDetails={import.meta.env.MODE === "development"}>
@@ -73,7 +85,7 @@ const App: React.FC = () => {
                   {/* /featured redirects to Home (alias for explicit nav reference) */}
                   <Route
                     path={ROUTES.FEATURED}
-                    element={<Navigate to={ROUTES.HOME} replace />}
+                    element={<FeaturedRedirect />}
                   />
                   {/* pages that need a signed-in user */}
                   <Route element={<ProtectedRoute />}>

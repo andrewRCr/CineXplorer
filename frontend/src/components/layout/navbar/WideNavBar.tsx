@@ -10,6 +10,7 @@ import AccountControl from "./AccountControl";
 export default function WideNavBar() {
   const auth = useAuthContext();
   const openLog = useLogDialog();
+  const logButtonId = "wide-nav-log";
   return (
     <HStack w="100%" h="100%" gap="4">
       <Wordmark />
@@ -18,7 +19,12 @@ export default function WideNavBar() {
         <SearchField />
       </Box>
       {auth?.status === "authenticated" && (
-        <Button size="sm" flexShrink="0" onClick={() => openLog()}>
+        <Button
+          id={logButtonId}
+          size="sm"
+          flexShrink="0"
+          onClick={() => openLog(() => document.getElementById(logButtonId))}
+        >
           <LuPlus />
           Log
         </Button>

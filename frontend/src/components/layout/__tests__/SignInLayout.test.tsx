@@ -1,99 +1,181 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, expect, it, vi } from "vitest";
-import App from "@/App";
-import { ThemeSelectProvider } from "@/components/core/chakra/theme-provider";
-import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
-import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
-import { TestProviders } from "@tests/helpers/test-providers";
+import { expect, it, vi } from "vitest";
+import { mockAuthSearch } from "@/__tests__/App.search.fixtures";
+import { apiBaseUrl } from "@/config/baseUrls";
+import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
+import { setAuthTokens } from "@/utilities/tokenUtils";
+import { setupAppTest, startAt } from "@tests/helpers/app-test";
+import { profile, token } from "@tests/helpers/auth";
 import {
+  createMockMovieListItems,
+  createMockMoviePage,
   createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
+import { gate } from "@tests/helpers/web-locks";
 
-const canNavigate = vi.hoisted(() => vi.fn(() => false));
+setupAppTest();
 
-vi.mock("react-router", async (importOriginal) => {
-  const router = await importOriginal<typeof import("react-router")>();
-  return {
-    ...router,
-    BrowserRouter: ({ children }: { children: React.ReactNode }) => (
-      <router.MemoryRouter initialEntries={["/login?next=/browse"]}>
-        {children}
-      </router.MemoryRouter>
-    ),
-  };
-});
-
-vi.mock("@/hooks/auth/useOAuthFlow", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("@/hooks/auth/useOAuthFlow")>();
-  return {
-    useOAuthFlow: (onError?: (error: string) => void) => ({
-      ...original.useOAuthFlow(onError),
-      canNavigate: canNavigate(),
-    }),
-  };
-});
-
-vi.mock("@/pages/movie/Browse", () => ({
-  default: () => <h1>Browse results</h1>,
-}));
-
-function TestApp() {
-  return (
-    <ThemeSelectProvider>
-      <TestProviders>
-        <App />
-      </TestProviders>
-    </ThemeSelectProvider>
-  );
+function holdOAuthDisplayTimers() {
+  const schedule = globalThis.setTimeout;
+  const pending: Array<() => void> = [];
+  const timer = vi
+    .spyOn(globalThis, "setTimeout")
+    .mockImplementation((callback, delay, ...args) => {
+      if (delay !== 500) return schedule(callback, delay, ...args);
+      pending.push(() => callback(...args));
+      return schedule(() => {}, delay);
+    });
+  return { pending, restore: () => timer.mockRestore() };
 }
 
-afterEach(clearBrowserAuth);
-
-it("keeps Log open with its draft across the sign-in redirect", async () => {
-  clearBrowserAuth();
-  authHandlers();
-  server.use(
-    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
-      HttpResponse.json({
-        meta: { is_authenticated: true },
-        data: { user: profile },
+it.each([
+  ["/login", "/browse", "/browse", "2 results", "cancel"],
+  ["/login", "/browse", "/browse", "2 results", "discard"],
+  ["/login", "/browse", "/browse", "2 results", "back"],
+  ["/login", "/featured", "/", "Films you add to your watchlist", "discard"],
+  ["/login", "/watchlist?sort=added", "/watchlist", "Watchlist", "discard"],
+  [
+    "/login",
+    "/browse/upcoming?minYear=1990&genres=27",
+    "/browse/upcoming?genres=27",
+    "2 results",
+    "discard",
+  ],
+  ["/lo%67in", "/browse", "/browse", "2 results", "discard"],
+])(
+  "handles the Log draft from %s to %s (%s, %s, %s)",
+  async (login, next, destination, readyText, action) => {
+    const address = `${login}?next=${encodeURIComponent(next)}`;
+    const user = userEvent.setup();
+    const session = gate();
+    homeHandlers();
+    server.use(
+      http.get(`${apiBaseUrl}/profile/`, async () => {
+        await session.wait;
+        return HttpResponse.json(profile);
       }),
-    ),
-    http.get(`${apiBaseUrl}/movies/suggestions`, () =>
-      HttpResponse.json([createMockMovieSuggestion({ title: "Test film" })]),
-    ),
-    http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
-      HttpResponse.json({ record: createMockUserMovieData(), entries: [] }),
-    ),
-  );
-  const user = userEvent.setup();
-  const view = render(<TestApp />);
+      http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+        HttpResponse.json([createMockMovieSuggestion({ title: "Test film" })]),
+      ),
+      http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
+        HttpResponse.json({ record: createMockUserMovieData(), entries: [] }),
+      ),
+      ...["browse", "upcoming"].map((route) =>
+        http.get(`${apiBaseUrl}/movies/${route}`, () =>
+          HttpResponse.json(createMockMoviePage(createMockMovieListItems(2))),
+        ),
+      ),
+    );
+    setAuthTokens(token());
+    sessionStorage.setItem("oauth_in_progress", "google");
+    sessionStorage.setItem("oauth_start_time", String(Date.now()));
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    const timers = holdOAuthDisplayTimers();
+    try {
+      if (action === "back") {
+        window.history.replaceState({ key: "prior", idx: 0 }, "", next);
+        window.history.pushState({ key: "login", idx: 1 }, "", address);
+      }
+      startAt(address);
+      await waitFor(() =>
+        expect(timers.pending.length).toBeGreaterThanOrEqual(2),
+      );
+    } finally {
+      timers.restore();
+      clock.mockRestore();
+      session.release();
+    }
 
-  await screen.findByRole("heading", { name: "Sign in" });
-  await user.click(await screen.findByRole("button", { name: "Log" }));
-  const dialog = await screen.findByRole("dialog", { name: "Review or log" });
-  await user.type(
-    within(dialog).getByRole("combobox", { name: "Film" }),
-    "test",
-  );
-  await user.click(
-    await within(dialog).findByRole("option", { name: "Test film 2024" }),
-  );
-  const review = within(dialog).getByRole("textbox", { name: "Review" });
-  await waitFor(() => expect(review).toBeEnabled());
-  await user.type(review, "A note worth keeping");
+    const trigger = { name: "Log" };
+    const original = await screen.findByRole("button", trigger);
+    await user.click(original);
+    const dialog = await screen.findByRole("dialog", { name: "Review or log" });
+    await user.type(
+      within(dialog).getByRole("combobox", { name: "Film" }),
+      "test",
+    );
+    await user.click(
+      await within(dialog).findByRole("option", { name: "Test film 2024" }),
+    );
+    const review = within(dialog).getByRole("textbox", { name: "Review" });
+    await waitFor(() => expect(review).toBeEnabled());
+    await user.type(review, "A note worth keeping");
+    expect(window.location.pathname + window.location.search).toBe(address);
 
-  // release the sign-in redirect after Log opens on the still-visible page
-  canNavigate.mockReturnValue(true);
-  view.rerender(<TestApp />);
+    await act(async () => {
+      if (action === "back") window.history.back();
+      else timers.pending.forEach((release) => release());
+    });
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe(
+        destination,
+      ),
+    );
+    await screen.findByText(readyText, {
+      exact: readyText !== "Films you add to your watchlist",
+      selector: readyText === "Watchlist" ? "h1" : undefined,
+    });
+    if (action === "back") {
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("dialog", { name: "Review or log" }),
+        ).not.toBeInTheDocument(),
+      );
+      return;
+    }
 
-  await screen.findByText("Browse results");
-  expect(screen.getByRole("dialog", { name: "Review or log" })).toBe(dialog);
-  expect(dialog).toHaveAttribute("data-state", "open");
-  expect(review).toHaveValue("A note worth keeping");
-});
+    const live = screen.getByRole("dialog", { name: "Review or log" });
+    const currentReview = within(live).getByRole("textbox", { name: "Review" });
+    expect(live).toBeVisible();
+    expect(currentReview).toHaveValue("A note worth keeping");
+    if (action === "cancel") await user.clear(currentReview);
+    await user.click(within(live).getByRole("button", { name: "Cancel" }));
+    if (action === "discard") {
+      const confirmation = await screen.findByRole("alertdialog", {
+        name: "Discard your review?",
+      });
+      await user.click(
+        within(confirmation).getByRole("button", { name: "Discard" }),
+      );
+    }
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Review or log" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(original).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", trigger)).toHaveFocus(),
+    );
+  },
+);
+
+it.each(["/lo%67in", "/regis%74er", "/forgot%2Dpassword"])(
+  "resets navbar search when leaving the encoded auth route %s",
+  async (path) => {
+    mockAuthSearch();
+    const user = userEvent.setup();
+    startAt(path);
+    await screen.findByRole("textbox", {
+      name: path.startsWith("/lo")
+        ? "Username or Email Address"
+        : "Email Address",
+    });
+    const field = screen.getByRole("combobox", { name: "Search films" });
+    await user.type(field, "al");
+    await user.click(
+      await screen.findByRole("option", { name: 'Search for "al"' }),
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: 'Search Results for "al"',
+    });
+    expect(screen.getByRole("combobox", { name: "Search films" })).toHaveValue(
+      "",
+    );
+  },
+);

@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   createPath,
-  matchPath,
   NavigationType,
   useLocation,
   useNavigationType,
@@ -25,7 +24,8 @@ import { showEntryFeedback } from "./entryDialogFeedback";
 import { ROUTES } from "@/constants/routes";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { getChangeCount, getSaveSignal } from "@/lib/session";
-import { returnPathFrom } from "@/utilities/returnPath";
+import { normalizesLocation } from "@/utilities/urlNormalization";
+import { returnPathFrom, signInRoute } from "@/utilities/returnPath";
 
 interface Opening {
   options: EntryDialogOptions;
@@ -39,7 +39,10 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const auth = useAuthContext();
-  const [previousLocation, setPreviousLocation] = useState(location);
+  const [navigation, setNavigation] = useState({
+    location,
+    signInOpeningId: null as number | null,
+  });
   const [request, setRequest] = useState<Opening | null>(null);
   const [isOpen, setOpen] = useState(false);
   const [reviewDirty, setReviewDirty] = useState(false);
@@ -67,17 +70,28 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     request.signal.addEventListener("abort", retire, { once: true });
     return () => request.signal.removeEventListener("abort", retire);
   }, [request]);
+  const { location: previousLocation, signInOpeningId } = navigation;
   if (previousLocation.key !== location.key) {
-    setPreviousLocation(location);
-    // a draft opened after authentication can follow the sign-in redirect
-    const continuesSignIn =
+    const leavesSignIn =
       navigationType !== NavigationType.Pop &&
-      matchPath(ROUTES.LOGIN, previousLocation.pathname) &&
-      createPath(location) === returnPathFrom(previousLocation.search) &&
+      signInRoute(previousLocation.pathname) === ROUTES.LOGIN &&
+      createPath(location) === returnPathFrom(previousLocation.search);
+    const normalizesSignInDestination =
+      navigationType === NavigationType.Replace &&
+      signInOpeningId === request?.id &&
+      normalizesLocation(location.state, previousLocation.key);
+    // carry only the active signed-in draft through automatic route corrections
+    const continuesSignIn =
+      (leavesSignIn || normalizesSignInDestination) &&
+      isOpen &&
       auth?.status === "authenticated" &&
       request !== null &&
       request.owner === getChangeCount() &&
       !request.signal.aborted;
+    setNavigation({
+      location,
+      signInOpeningId: continuesSignIn ? request.id : null,
+    });
     if (!continuesSignIn) {
       setOpen(false);
       setDiscardOpen(false);
@@ -121,6 +135,17 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     if (reviewDirty) setDiscardOpen(true);
     else setOpen(false);
   };
+  const restoreRedirectFocus = () => {
+    if (isOpen || discardOpen || !request || signInOpeningId !== request.id)
+      return;
+    // both dialog layers must finish releasing focus after discarding a draft
+    requestAnimationFrame(() => {
+      if (owns(request) && document.activeElement === document.body) {
+        const target = fallback.current?.();
+        if (target?.isConnected) target.focus();
+      }
+    });
+  };
   const saved = (result: EntrySavedResult, opening: Opening) => {
     if (opening.owner !== getChangeCount()) return;
     if (owns(opening)) {
@@ -141,6 +166,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         placement="center"
         size={{ mdDown: "full", md: "md" }}
         scrollBehavior="inside"
+        onExitComplete={restoreRedirectFocus}
         restoreFocus={request !== null && request.owner === getChangeCount()}
         finalFocusEl={() => {
           if (!owns(request)) return null;
@@ -198,6 +224,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         onOpenChange={({ open }) => {
           if (owns(request)) setDiscardOpen(open);
         }}
+        onExitComplete={restoreRedirectFocus}
         restoreFocus={request !== null && request.owner === getChangeCount()}
         placement="center"
         size="sm"

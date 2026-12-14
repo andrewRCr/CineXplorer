@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { matchPath, Outlet, useLocation } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { Box } from "@chakra-ui/react";
 import GoogleLogo from "@/assets/GoogleLogo";
 import GitHubLogo from "@/assets/GitHubLogo";
-import { ROUTES } from "@/constants/routes";
+import { signInRoute } from "@/utilities/returnPath";
 import ErrorBoundary from "@/components/core/ErrorBoundary";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import NavBar from "./navbar/NavBar";
@@ -33,9 +33,7 @@ function ContentLoading() {
 
 export default function BaseLayout() {
   const location = useLocation();
-  const authPage = [ROUTES.LOGIN, ROUTES.REGISTER, ROUTES.FORGOT_PASSWORD].some(
-    (path) => matchPath(path, location.pathname),
-  );
+  const authPage = signInRoute(location.pathname);
   return (
     <EntryDialogHost>
       <Box

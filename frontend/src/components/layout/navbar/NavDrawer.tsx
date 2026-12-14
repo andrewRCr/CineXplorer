@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useLogDialog } from "./useLogDialog";
 import {
@@ -14,7 +13,7 @@ import MainNavLinks from "./MainNavLinks";
 export default function NavDrawer() {
   const auth = useAuthContext();
   const openLog = useLogDialog();
-  const trigger = useRef<HTMLButtonElement>(null);
+  const menuButtonId = "phone-nav-menu";
   // reset portalled interaction state when its CSS-controlled row changes layout
   const layout = useBreakpointValue(
     { base: "phone", lg: "wide" },
@@ -24,7 +23,7 @@ export default function NavDrawer() {
     <Drawer.Root key={layout} placement="start" unmountOnExit>
       <Drawer.Trigger asChild>
         <IconButton
-          ref={trigger}
+          id={menuButtonId}
           aria-label="Open menu"
           size="sm"
           variant="ghost"
@@ -74,7 +73,7 @@ export default function NavDrawer() {
                         mb="4"
                         onClick={() => {
                           drawer.setOpen(false);
-                          openLog(() => trigger.current);
+                          openLog(() => document.getElementById(menuButtonId));
                         }}
                       >
                         <LuPlus />

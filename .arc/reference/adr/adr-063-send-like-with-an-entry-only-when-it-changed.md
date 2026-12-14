@@ -35,10 +35,13 @@ The form's save without an entry (no date or review) sends Like and the rating t
 save's rule that an omitted field stays as it is.
 
 The form counts Like and the rating as changed against what it opened with, so a change saved elsewhere while it is
-open neither enables Save nor goes out with the visitor's save. A save that failed or lost its answer may still have
-landed, so once the form has sent a film's Like, or its rating in a save without an entry, it keeps sending that mark
-for the film, even set back to how it opened. An edit's confirmation reports only what the edit sent, not a change
-made elsewhere.
+open neither enables Save nor goes out with the visitor's save. A save that got no answer may still have landed, so
+the form remembers the Like it sent, and the rating it sent in a save without an entry. It keeps sending a remembered
+mark for that film, and counts it as changed until it matches what was sent, so the visitor can set it back. A save
+the server refused leaves nothing to remember.
+
+An edit's confirmation takes the film's marks from the server's answer, except that when the edit sends Like, Like
+and Favorites are compared with the marks the form showed.
 
 An unchanged retry of a lost log counts Like only when the draft carries it. This replaces the part of ADR-059's
 unchanged-draft rule that also compared the film's current Like.
@@ -48,8 +51,9 @@ unchanged-draft rule that also compared the film's current Like.
 ### Positive
 
 - A Like made in another tab, or by a save still finishing, survives an entry edited on older marks.
-- An unchanged retry no longer sets back a Like changed elsewhere between attempts.
-- An edit's confirmation no longer reports another tab's changes as its own.
+- An unchanged retry whose draft leaves Like out no longer sets back a Like changed elsewhere between attempts. A
+  retry that carries Like still sets it, as any write that sends Like does.
+- An edit that leaves Like out no longer reports another tab's changes as its own.
 - The API publishes Like as an optional boolean, so a client can't mistake null for "leave it".
 
 ### Negative
@@ -60,3 +64,5 @@ unchanged-draft rule that also compared the film's current Like.
   creating an entry would close this.
 - A tab's displayed marks can still lag a change made elsewhere until it reads the film again; only what it sends has
   changed.
+- An edit that unlikes the film can report "Also removed from Favorites." when another tab already took it out of
+  Favorites, since the edit's answer carries no state from before it.

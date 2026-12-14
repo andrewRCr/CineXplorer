@@ -71,9 +71,9 @@ more for; a revision number on each draft would close the first two.
 - A Like changed elsewhere between two attempts is set back to the draft's.
 - A first attempt that finishes after a retry and its Undo records the entry again.
 
-**Amendment (2026-12-11):** [ADR-063](adr-063-send-like-with-an-entry-only-when-it-changed.md) sends Like with an
-entry only when the visitor changed it. An entry edited on a tab's older marks no longer sends that Like back, and an
-unchanged retry no longer sets back a Like changed elsewhere, which closes the second risk above. What stays of the
-last negative above is display: after a lost answer, the tab's film panel and the form's starting marks can show the
-earlier marks until it saves the film again or reloads, including when the reread on close fails or is cancelled, or
-an older read of the film's page lands after it.
+**Amendment (2026-12-11):** [ADR-063](adr-063-send-like-with-an-entry-only-when-it-changed.md) sends Like with an entry
+only when the visitor changed it. An entry edited on a tab's older marks no longer sends that Like back, and an
+unchanged retry whose draft leaves Like out no longer sets back a Like changed elsewhere, so the second risk above
+remains only for a draft that changes Like. What stays of the last negative above is display: after a lost answer, the
+tab's film panel and the form's starting marks can show the earlier marks until it saves the film again or reloads,
+including when the reread on close fails or is cancelled, or an older read of the film's page lands after it.

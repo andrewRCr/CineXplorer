@@ -353,6 +353,96 @@ it.each(["dated", "edit", "save"] as const)(
   },
 );
 
+it.each(["edit", "save"] as const)(
+  "lets the visitor set back their only change when a save got no answer (%s)",
+  async (kind) => {
+    log();
+    const received: unknown[] = [];
+    const answer = async (request: Request, saved: () => Response) => {
+      received.push(await request.json());
+      return received.length === 1 ? HttpResponse.error() : saved();
+    };
+    server.use(
+      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
+        answer(request, () => HttpResponse.json({ entry, record })),
+      ),
+      http.patch(`${apiBaseUrl}/user-movie-data/1`, ({ request }) =>
+        answer(request, () => HttpResponse.json(mockMovieSave(record, record))),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <Probe
+        entry={kind === "edit" ? entry : undefined}
+        dateOn={kind === "edit"}
+      />,
+    );
+    const liked = screen.getByRole("checkbox", { name: "Liked" });
+    await waitFor(() => expect(liked).toBeChecked());
+    await user.click(liked);
+    await user.click(saveButton());
+    await waitFor(() => expect(received).toHaveLength(1));
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    await user.click(liked);
+    expect(saveButton()).toBeEnabled();
+    await user.click(saveButton());
+    await waitFor(() => expect(received).toHaveLength(2));
+    const like = kind === "save" ? "user_liked" : "liked";
+    expect(received[0]).toHaveProperty(like, false);
+    expect(received[1]).toHaveProperty(like, true);
+  },
+);
+
+it("leaves the rating out of a marks-only save after a refused review carried one", async () => {
+  log();
+  const received: unknown[] = [];
+  server.use(
+    http.post(
+      `${apiBaseUrl}/user-movie-data/1/entries`,
+      async ({ request }) => {
+        received.push(await request.json());
+        return HttpResponse.json(
+          { detail: "Too many requests" },
+          { status: 429 },
+        );
+      },
+    ),
+    http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
+      received.push(await request.json());
+      return HttpResponse.json(
+        mockMovieSave({ ...record, user_liked: false }, record),
+      );
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Probe dateOn={false} />);
+  const liked = screen.getByRole("checkbox", { name: "Liked" });
+  await waitFor(() => expect(liked).toBeChecked());
+  await user.tab();
+  await user.tab();
+  await user.keyboard("{ArrowRight}");
+  const review = screen.getByRole("textbox", { name: "Review" });
+  await user.type(review, "Trying a review");
+  await user.click(saveButton());
+  await waitFor(() => expect(received).toHaveLength(1));
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  await user.clear(review);
+  await user.tab({ shift: true });
+  await user.tab({ shift: true });
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByRole("radio", { checked: true })).toHaveAccessibleName(
+    /3.5/,
+  );
+  await user.click(liked);
+  await user.click(saveButton());
+  await waitFor(() => expect(received).toHaveLength(2));
+  expect(received[0]).toHaveProperty("rating", 8);
+  expect(received[1]).toEqual({
+    user_liked: false,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+});
+
 it("keeps Save off when only the film's marks change under an open form", async () => {
   log();
   let received: unknown;

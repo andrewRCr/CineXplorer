@@ -15,9 +15,10 @@ import {
 import type { BrowseParams } from "@/types/browseTypes";
 import { analyzeYearFilter } from "@/utilities/yearFilterAnalysis";
 import {
-  BROWSE_SELECT_TRIGGER_BASE_PROPS,
+  browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "./selectStyles";
+import { fieldBorder } from "@/theme/field-fill";
 
 const GENRE_WIDTH = "140px";
 const YEAR_WIDTH = "110px";
@@ -248,9 +249,8 @@ const ConnectedDropdowns = ({
           <Select.Label srOnly>Genre</Select.Label>
           <Select.Trigger
             w={GENRE_WIDTH}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="4px 0 0 4px"
-            // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
               opacity: 1,
               cursor: "not-allowed",
@@ -316,9 +316,8 @@ const ConnectedDropdowns = ({
           <Select.Label srOnly>Year</Select.Label>
           <Select.Trigger
             w={yearWidth}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="0"
-            // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
               opacity: 1,
               cursor: "not-allowed",
@@ -363,7 +362,8 @@ const ConnectedDropdowns = ({
           size="sm"
           variant="outline"
           borderRadius="0 4px 4px 0"
-          borderColor="button-outline"
+          // shares the joined genre and year fields' border so the group reads as one
+          borderColor={fieldBorder["field-02"].rest}
           // active filter indication: primary color when panel is open or advanced filters applied
           color={
             isAdvancedOpen || hasActiveAdvancedFilters

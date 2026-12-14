@@ -160,9 +160,9 @@ layer-02:    #393939 (progressively lighter)
 layer-03:    #525252 (progressively lighter)
 ```
 
-Marquee reverses the light tones: its deep-cream page and panel (`background` and `layer-02`, `#F2E8CE`)
-alternate with pale-cream cards and raised surfaces (`layer-01` and `layer-03`, `#FBF6E9`). The four adapted
-palettes keep the lighter page and darker cards shown above. Dark layers progressively lighten in every theme.
+Marquee follows the same order: its pale-cream page and panel (`background` and `layer-02`, `#FBF6E9`) alternate
+with deep-cream cards and raised surfaces (`layer-01` and `layer-03`, `#F2E8CE`). Dark layers progressively lighten
+in every theme.
 
 **Why alternating in light mode:** Progressive darkening on white becomes indistinguishable. Alternating creates clear
 visual "nesting" - you can see when elements are inside others.
@@ -929,23 +929,27 @@ import { StyledInput, StyledTextarea } from "@/components/common";
 <StyledTextarea placeholder="Enter description..." />
 ```
 
-**Layer prop for context-appropriate borders:**
+**Field fills (ADR-065):** a field fills with the token one step above the surface it sits on, and takes the strong
+border of the same level:
 
-```tsx
-// Forms on layer-01 or background (default)
-<StyledInput layer="01" />
+| Field sits on            | Fill            | Border at rest     | Border on hover    |
+|--------------------------|-----------------|--------------------|--------------------|
+| The page (`background`)  | `field-01`      | `border-strong-01` | `border-strong-02` |
+| `layer-01` (the default) | `field-02`      | `border-strong-02` | `border-strong-03` |
+| `layer-02`               | `field-03`      | `border-strong-03` | `border-strong-03` |
+| `popover`                | `field-popover` | `border-strong-03` | `border-strong-03` |
 
-// Forms on layer-02 (darker cards/panels)
-<StyledInput layer="02" />
-```
-
-The `layer` prop adjusts border strength to maintain visibility against different background layers.
+The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
+sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from `@/theme/field-fill`, whose
+`fieldBorder` and `fieldHover` give the matching border and hover tint. In light mode `field-02` is the page's own
+color, so a field on the page needs `field-01`. `field-03` holds only checkboxes: Primer's dark placeholder on it
+falls below 4.5:1.
 
 **What the wrapper provides:**
 
 - Border-only focus indicators (no outline rings)
-- Hover state with background tint (consistent with button patterns)
-- Layer-aware border hierarchy (01/02 for lighter backgrounds, 02/03 for darker)
+- The `field-02` fill and its border, for fields on `layer-01` surfaces
+- Hover state with a stronger border and a tint over the fill (consistent with button patterns)
 - All interaction states handled automatically
 
 **Why wrappers instead of recipes?** Text input patterns require `:hover:not(:focus)` pseudo-selectors that Chakra UI v3
@@ -980,9 +984,10 @@ Chakra Select component structure.
 
 **What the recipe provides:**
 
-- Trigger states (border upgrade and background tint on hover, `border-strong-02` while open, `tertiary` border on
-  keyboard focus), set in its default `outline` variant: Chakra's outline variant sets the resting and open colors,
-  which override the same keys in base styles, and the hover and focus states sit beside them
+- Trigger states (the `field-02` fill and its border at rest, border upgrade and a tint over the fill on hover, the
+  hover border while open, `tertiary` border on keyboard focus), set in its default `outline` variant: Chakra's
+  outline variant sets the resting and open colors, which override the same keys in base styles, and the hover and
+  focus states sit beside them
 - Content styling (muted background, elevated with subtle border)
 - Highlighted option (keyboard or pointer) with solid `tertiary` fill and `on-tertiary` text, or an inset 2px
   solid outline in the system color `Highlight` in forced colors
@@ -1018,6 +1023,7 @@ Checkboxes use Chakra UI v3 recipes. The recipe handles all styling automaticall
 **What the recipe provides:**
 
 - 2px borders (differentiates from text inputs which use 1px)
+- An empty box filled with `field-02`; a box on another surface sets its fill (see Form Inputs)
 - Primary background and border when checked
 - Checkmark indicator with high-contrast color
 - Hover states (border upgrade + subtle background tint)

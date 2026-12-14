@@ -617,15 +617,7 @@ const Login = () => {
               }}
             >
               <Checkbox.HiddenInput />
-              <Checkbox.Control
-                borderWidth="2px"
-                borderColor="border-strong-01"
-                _hover={{ bg: "layer-hover-01" }}
-                _checked={{
-                  bg: "primary",
-                  borderColor: "primary",
-                }}
-              >
+              <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
               <Checkbox.Label fontSize="16px">Remember Me</Checkbox.Label>

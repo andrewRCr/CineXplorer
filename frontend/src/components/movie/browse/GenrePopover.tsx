@@ -11,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { FiChevronDown } from "react-icons/fi";
 import { genreOptions } from "@/constants/browseOptions";
+import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 interface GenrePopoverProps {
   selectedGenres: number[];
@@ -77,10 +78,11 @@ const GenrePopover = ({
             h="32px"
             justifyContent="space-between"
             fontWeight="normal"
-            borderColor="button-outline"
-            bg="transparent"
+            // a field like the select triggers beside it
+            borderColor={fieldBorder["field-02"].rest}
+            bg="field-02"
             color={selectedGenres.length > 0 ? "primary" : "foreground"}
-            _hover={{ bg: "tertiary/8" }}
+            _hover={{ bg: fieldHover("field-02") }}
             _expanded={{ borderColor: "tertiary" }}
           >
             {triggerText}
@@ -113,10 +115,15 @@ const GenrePopover = ({
                         cursor="pointer"
                       >
                         <Checkbox.HiddenInput />
+                        {/* the pop-up is layer-02, so an empty box fills with the field color above it */}
                         <Checkbox.Control
+                          bg="field-03"
                           borderColor={
-                            isSelected ? "tertiary" : "border-strong-01"
+                            isSelected
+                              ? "tertiary"
+                              : fieldBorder["field-03"].rest
                           }
+                          _hover={{ bg: fieldHover("field-03") }}
                           _checked={{
                             bg: "tertiary",
                             borderColor: "tertiary",

@@ -40,6 +40,19 @@ const required: RequiredPair[] = [
     { fg: "on-primary", bg: "primary" },
     { fg: "on-muted", bg: "background" },
     { fg: "foreground", bg: "layer-02", threshold: "ui" },
+    // a field's text, its placeholder and its own border level on its fill; field-03 holds checkboxes only
+    ...["field-01", "field-02", "field-03", "field-popover"].map((bg) => ({
+        fg: "foreground",
+        bg,
+    })),
+    ...["field-01", "field-02", "field-popover"].map((bg) => ({
+        fg: "on-muted",
+        bg,
+    })),
+    { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
+    { fg: "border-strong-02", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-03", bg: "field-03", threshold: "ui" },
+    { fg: "border-strong-03", bg: "field-popover", threshold: "ui" },
     ...statuses.flatMap((fg) => surfaces.map((bg) => ({ fg, bg }))),
     {
         fg: "border-subtle-01",

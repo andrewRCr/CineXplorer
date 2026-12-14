@@ -9,6 +9,7 @@ import {
 import { Input, useChakraContext, useRecipe } from "@chakra-ui/react";
 import { ClassNames } from "@emotion/react";
 import { hasNoPlaceFocus, type MoviePlaceReveal } from "./movieListFocus";
+import { fieldBorder } from "@/theme/field-fill";
 
 interface MoviePlaceInputProps {
   ref?: Ref<HTMLInputElement>;
@@ -41,9 +42,10 @@ const rankedStyles = {
 } as const;
 const unrankedStyles = {
   ...placeStyles,
-  bg: "background",
+  // the unranked field opens in a pop-up
+  bg: "field-popover",
   color: "foreground",
-  borderColor: "border-strong-01",
+  borderColor: fieldBorder["field-popover"].rest,
   focusRingColor: "ring",
 } as const;
 

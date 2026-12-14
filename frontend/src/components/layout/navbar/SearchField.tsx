@@ -23,6 +23,7 @@ import { PAGINATED_SOURCES, ROUTES } from "@/constants/routes";
 import { useMovieSuggestions } from "@/hooks/movie/useMovieSuggestions";
 import { announce } from "@/lib/announcer";
 import { listItemHighlight } from "@/theme/list-item-highlight";
+import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 type Suggestion = number | "search";
 
@@ -189,20 +190,20 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       borderRadius="md"
       borderWidth="1px"
       borderStyle="solid"
-      borderColor="border-strong-01"
-      bg="transparent"
+      borderColor={fieldBorder["field-02"].rest}
+      bg="field-02"
       onSubmit={(event) => {
         event.preventDefault();
         choose("search");
       }}
       css={{
         "&:hover:not(:has(input:focus-visible))": {
-          borderColor: "border-strong-02",
-          bg: "tertiary/8",
+          borderColor: fieldBorder["field-02"].hover,
+          bg: fieldHover("field-02"),
         },
         "&:has(input:focus-visible)": {
           borderColor: "tertiary",
-          bg: "transparent",
+          bg: "field-02",
         },
       }}
     >

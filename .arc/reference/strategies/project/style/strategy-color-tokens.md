@@ -515,18 +515,21 @@ Fast lookup cheat sheet for common token choices.
 | Genre tag                | `badge` / `on-badge`                                     | `<Badge variant="neutral">Action</Badge>`                                |
 | Secondary text           | `on-muted`                                               | `<Text color="on-muted">`                                                |
 | Border                   | `border-strong-01`                                       | `<Card borderColor="border-strong-01">`                                  |
-| Input field (layer-01)   | `border-strong-01`                                       | `<Input borderColor="border-strong-01">`                                 |
-| Input field (layer-02)   | `border-strong-02`                                       | `<Input borderColor="border-strong-02">`                                 |
+| Field on the page        | `field-01` + `border-strong-01`                          | `bg="field-01"` (Library's sort select)                                  |
+| Field on layer-01        | `field-02` + `border-strong-02`                          | `<Input>`, `<Select.Trigger>` (the recipes' default)                     |
+| Field on layer-02        | `field-03` + `border-strong-03`                          | `<Checkbox.Control bg="field-03">` (checkboxes only)                     |
+| Field in a pop-up        | `field-popover` + `border-strong-03`                     | `bg="field-popover"`                                                     |
 | Focus ring               | `ring`                                                   | `outlineColor="ring"`                                                    |
 
 ### Token Count by Category
 
-**Total canonical tokens:** ~67 (across UnifiedTheme interface)
+**Total canonical tokens:** ~71 (across UnifiedTheme interface)
 
 **Breakdown:**
 
 - **Core structure:** 7 (background, foreground, layer-01/02/03, popover pair)
 - **Border hierarchy:** 5 (border-subtle-00/02, border-strong-01/02/03)
+- **Fields:** 4 (field-01/02/03, field-popover: the layer one step above a field's surface; ADR-065)
 - **Shadows:** 3 (shadow-sm/md/lg)
 - **Layer interactions:** 6 (layer-hover/selected/active × 2 layers)
 - **Semantic colors:** 8 (primary, secondary, tertiary, muted with `on-*` pairs)

@@ -62,20 +62,22 @@ it.each(CERTIFICATION_OPTIONS)(
 );
 
 it.each(CERTIFICATION_OPTIONS)(
-  "keeps unselected %s transparent with a strong neutral border",
+  "fills unselected %s with the field color and its border",
   (certification) => {
     render(
       <CertificationFilter selectedCertifications={[]} onChange={() => {}} />,
       { system: styleSystem },
     );
     const pill = pillFor(certification);
-    expect(getComputedStyle(pill).backgroundColor).toMatch(
-      /^(transparent|rgba\(0, 0, 0, 0\))$/,
+    expectResolvedColor(
+      pill,
+      "background-color",
+      "var(--chakra-colors-field-02)",
     );
     expectResolvedColor(
       pill,
       "border-color",
-      "var(--chakra-colors-border-strong-01)",
+      "var(--chakra-colors-border-strong-02)",
     );
     expectResolvedColor(pill, "color", "var(--chakra-colors-on-muted)");
   },

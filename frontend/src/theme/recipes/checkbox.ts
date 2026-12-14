@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@chakra-ui/react";
 import { checkboxAnatomy } from "@chakra-ui/react/anatomy";
+import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 /**
  * checkbox slot recipe implementing form control patterns
@@ -71,10 +72,12 @@ export const checkboxRecipe = defineSlotRecipe({
             solid: {
                 control: {
                     borderWidth: "2px",
-                    borderColor: "border-strong-01",
+                    // an empty box fills with the field color for panels and dialogs, where most sit
+                    bg: "field-02",
+                    borderColor: fieldBorder["field-02"].rest,
                     _hover: {
-                        borderColor: "border-strong-02",
-                        bg: "tertiary/8",
+                        borderColor: fieldBorder["field-02"].hover,
+                        bg: fieldHover("field-02"),
                     },
                     _checked: {
                         bg: "primary",

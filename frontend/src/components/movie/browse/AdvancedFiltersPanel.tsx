@@ -18,6 +18,7 @@ import { languageOptions } from "@/constants/browseOptions";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import type { BrowseParams } from "@/types/browseTypes";
 import { hasActiveFilters } from "@/utilities/browseParamUtils";
+import { fieldBorder, fieldHover } from "@/theme/field-fill";
 
 interface AdvancedFiltersPanelProps {
   browseParams: BrowseParams;
@@ -122,11 +123,11 @@ const AdvancedFiltersPanel = ({
               minH="32px"
               h="32px"
               fontSize="14px"
-              bg="transparent"
-              borderColor="border-strong-01"
+              bg="field-02"
+              borderColor={fieldBorder["field-02"].rest}
               _hover={{
-                borderColor: "border-strong-02",
-                bg: "tertiary/8",
+                borderColor: fieldBorder["field-02"].hover,
+                bg: fieldHover("field-02"),
               }}
               _focusVisible={{ borderColor: "tertiary" }}
               css={{

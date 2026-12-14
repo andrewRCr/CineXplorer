@@ -134,6 +134,24 @@ export interface UnifiedTheme {
     popover: string;
 
     /**
+     * field fill for inputs, selects and empty checkboxes on the page.
+     *
+     * **rule:** a field fills with the layer one step above the surface it sits on, as IBM Carbon's field tokens do,
+     * so it differs from its surface in both modes. `field-01` sits on `background`, `field-02` on `layer-01`,
+     * `field-03` on `layer-02`; `field-popover` on `popover`. each pairs with the strong border of its own level.
+     */
+    "field-01": string;
+
+    /** field fill on `layer-01` surfaces (panels, dialogs, the nav bar) */
+    "field-02": string;
+
+    /** field fill on `layer-02` surfaces */
+    "field-03": string;
+
+    /** field fill on `popover` surfaces: the layer one step above whichever layer the palette's popover uses */
+    "field-popover": string;
+
+    /**
      * text color on popover backgrounds (ADR-011 canonical naming).
      *
      * **naming convention:** uses industry-standard `on-*` prefix for consistency.

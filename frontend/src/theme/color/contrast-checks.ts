@@ -163,6 +163,27 @@ const bordersOnSurfaces: TokenPair[] = [
 ];
 
 /**
+ * category 4b: field fills
+ *
+ * pattern: a field's text, placeholder and border on its own fill; each field takes the strong border of its own
+ * level, and the pop-up's field the highest. field-03 holds checkboxes only, so it carries no placeholder
+ * source: Component Styling Strategy - Form Inputs (field fills); ADR-065
+ */
+const fieldsOnSurfaces: TokenPair[] = [
+    { fg: "foreground", bg: "field-01" },
+    { fg: "foreground", bg: "field-02" },
+    { fg: "foreground", bg: "field-03" },
+    { fg: "foreground", bg: "field-popover" },
+    { fg: "on-muted", bg: "field-01" },
+    { fg: "on-muted", bg: "field-02" },
+    { fg: "on-muted", bg: "field-popover" },
+    { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
+    { fg: "border-strong-02", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-03", bg: "field-03", threshold: "ui" },
+    { fg: "border-strong-03", bg: "field-popover", threshold: "ui" },
+];
+
+/**
  * category 5: interaction states on surfaces
  *
  * pattern: hover, selected, active states on interactive surfaces
@@ -320,6 +341,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...statusInteractions,
     ...interactiveOnSurfaces,
     ...bordersOnSurfaces,
+    ...fieldsOnSurfaces,
     ...interactionStates,
     ...focusIndicators,
     ...alertDescriptions,

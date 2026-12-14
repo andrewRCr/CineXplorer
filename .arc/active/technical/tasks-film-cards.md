@@ -27,7 +27,7 @@ less of it, one sizing rule for every list, and Home's watchlist led by the film
 ### Won't Do
 
 - Arrange's rows, the pickers, dragging, or Favorites' numbers
-- The film page's bar beyond its icons, or the app's other tooltips
+- The film page's bar, its icons included, or the app's other tooltips
 - Remove `next_up_position` from the server
 - See the PRD's Non-Goals for the full list
 
@@ -599,29 +599,29 @@ still stored and listed.
         - Related tests 607 passed; the full suite (4,345); type-check, lint and format
         - `stack-check` run `47056b35`: `home-watchlist.spec.ts` and `list-order.spec.ts`, 23 passed
 
-- [ ] **5.5 The large card's crop is looked at over real stills — R28**
+- [x] **5.5 The large card's crop is looked at over real stills — R28**
 
     **Goal:** The still's default place (50% across, 28% down) is kept only after a look at real stills, wide and
     narrow.
 
-    - On the worktree's browsable stack, which loads TMDB's images: add about a dozen films with stills to the
-      watchlist, whose first save stores the still, then bring each to the head of Next Up in turn and shoot Home's
-      large card at 1280px and 390px for review. Home shows only the leading film's still
-    - Record the outcome here: the crop is kept, or the work stops for a PRD amendment
+    - On the worktree's browsable stack, twelve films with stills went to the watchlist and Next Up through the save,
+      which stored each still: 2001: A Space Odyssey, The Matrix, Inception, Interstellar, The Godfather, Pulp Fiction,
+      Parasite, Blade Runner 2049, Mad Max: Fury Road, Spirited Away, The Fellowship of the Ring and Dune. Each was moved
+      to Next Up's head in turn, and Home's large card shot at 1280px on a 1x screen and 390px on a 3x one
+    - The crop is kept (Owner). At 390px the still fills the card's height, so only its place across applies. Separate
+      work is to aim each still at its faces once this work has merged
+    - The panel covered too much at both widths: its top sat 25% to 37% of the way down the card, measured in the page.
+      The PRD's amendment of 2026-12-14 drops the overview and fits the panel to its title (5.9), after a look at
+      variants of the panel over five of the twelve
 
-- [ ] **5.6 The film page's bar shows the new icons — R11**
+- [~] **5.6 The film page's bar shows the new icons — R11**
 
     **Goal:** `FilmPanel`'s three marks use the outlined and filled pairs and stay in one row inside its bar on a 360px
     phone.
 
-    - `FilmPanel` takes `markIcons` as `main` holds it when this task starts: the redesign's bar if it has merged,
-      today's otherwise. `FilmPanel.test.tsx` shows each pair on and off, the lock and Log's pen
-    - The same-row check (R11) lands with whichever of the two merges second. If the redesign is on `main` when this
-      task starts, or reaches it before this work merges (merge `main` then, on approval, into the open pull request if
-      there is one), add to its `phone-width.spec.ts` 360px check that Watched, Like and Watchlist share one row (one
-      top), since it checks only that each control ends inside the bar, and run it through `stack-check`. If this work
-      merges first, its close report hands that assertion to the redesign, to add when it reconciles, as the PRD's § 6
-      has the second change reconcile the policy and the ADR numbers
+    - Dropped by the PRD's amendment of 2026-12-14: the film page's redesign, which is reworking that bar, takes the new
+      icon pairs into `FilmPanel` itself (Owner, 2026-12-11). This work leaves `FilmPanel` alone, and criterion 8 gives
+      way to 18, without it
 
 - [ ] **5.7 The privacy policy lists the still — R31**
 
@@ -633,20 +633,66 @@ still stored and listed.
 
 - [ ] **5.8 The two ADRs record the decisions, and the documents follow — R38**
 
-    **Goal:** Two ADRs record D1 to D24 reading `Proposed`, and no strategy, reference document, theme comment or
-    development page still describes the old card.
+    **Goal:** Two ADRs record D1 to D24, D28 and D29 reading `Proposed`, and no strategy, reference document, theme
+    comment or development page still describes the old card.
 
     - ADR A, "Show films as posters with one line under them", records D1 to D20 and supersedes in part ADR-042, ADR-050
       and ADR-056 as the PRD's § 8 says; ADR-048 stands at a new height. ADR B, "Lead Home's watchlist with the film's
-      still", records D21 to D24, supersedes in part ADR-046 and extends ADR-026. Each takes the next free number on
-      `main` and the open branches when written (061 and 062 as of 2026-12-11); the close report names them
+      still", records D21 to D24, D28 and D29, supersedes in part ADR-046 and extends ADR-026. Each takes the next
+      free number on `main` and the open branches when written (061 and 062 as of 2026-12-11); the close report names
+      them
     - `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and `strategy-testing-methodology.md` describe
       `card-layout.spec.ts`'s new measures and the three new specs; `strategy-color-tokens.md` lists `on-backdrop`
     - R38's search of the strategies, reference documents, theme comments and development page, for "movie card" and the
       score's chip wording; R38 names what it finds today. The film page's score stays as it is
     - The superseded ADRs' Status lines change when these two are accepted, at verification. Markdown lint passes
 
-- [ ] **5.9 Check Home and the journey in a browser — R15, R25 to R29, R33, R35**
+- [ ] **5.9 The large card's panel fits its title — R25 to R27, R35**
+
+    **Goal:** The panel holds the label, the title and one line of facts with at most two whole genres, no overview, and
+    is no wider than its title needs in the wide layout, as a browser shows.
+
+    - [ ] **5.9.a Change the tests**
+        - `LargeFilmCard.test.tsx`: the labels "Next up" and "Latest addition"; no overview; the facts line with the
+          year, the runtime and at most two genres in TMDB's order, a missing fact left out, and no line when none shows
+        - `WatchlistSection.test.tsx` and `Home.test.tsx`: the new labels
+        - `home-watchlist.spec.ts`: at 1280px, for a title on one line, one that wraps, and one whose balanced lines
+          change once the panel narrows (such as "The Two Towers — A Night at the Opera"), the panel is as wide as the
+          widest of the title's lines as they wrap in the full 500px (measured in the spec as a reference), the label,
+          and the year with the runtime, plus its 48px of side padding, within a pixel; a title whose balanced lines
+          would gain a line in the narrowed panel (such as six copies of "ルパン三世 七人の侍" joined by an ideographic space)
+          keeps the panel at 500px and shows whole; on one card, a short title followed by a long one, and the reverse,
+          ends with the panel a fresh card gives it; 16px above and below the text; the title's `text-wrap` is
+          `balance`; no overview. A genre that fits shows, one that doesn't is absent and none is cut, a first genre too
+          wide for a film with no year or runtime leaves no facts line, and the link's name holds only the genres shown.
+          At 390px the panel runs the card's width with 12px above and below. At 1280px and at 390px, for the longest
+          title that fits and the first that doesn't, one of them short with long words, the label and the facts line
+          show whole inside the panel's padding, and the title that doesn't fit loses only its top lines, its link's
+          name whole; at 1280px a film with no facts line holds one line more. A title's lines count as shown only
+          inside the title's own box (the spec's `textLines` checks the card's edge today)
+        - Expect tests to FAIL initially
+
+    - [ ] **5.9.b Implement in `LargeFilmCard` - tests should now PASS**
+        - The overview goes; the labels follow R27 and the padding R25; the title takes `text-wrap: balance`, in its own
+          box between the label and the facts line, which clips a title too long for the card at its top (its text
+          aligned to the box's foot) while the label, the facts line and the padding stay. The facts line holds the year
+          and the runtime, then the genres, at most two, taken in order with their separators while the line fits the
+          panel's width less its padding, stopping at the first that doesn't fit; those left out aren't rendered. With
+          no year or runtime and a first genre too wide, the line is left out
+        - In the wide layout the card lays the title out in the full 500px, measures its lines (their client rects), and
+          sets the panel's width from the widest of them, the label, and the year with the runtime; it then counts the
+          title's lines once in the narrowed panel, and if balancing there added one, sets the panel back to 500px; then
+          it fits the genres to the width set. It does this after layout, and again whenever the title, the label or the
+          facts change, the card's width changes, or the fonts load, never because the title balanced again. The narrow
+          layout keeps the card's width; the genres are fitted in both
+
+    - [ ] **5.9.c Checks, and a look**
+        - Related tests, lint, format and type-check; `home-watchlist.spec.ts` and `list-order.spec.ts` through
+          `stack-check`
+        - On the browsable stack, shoot the five films of the panel's variants (The Godfather, Pulp Fiction, Spirited
+          Away, Dune, The Fellowship of the Ring) at 1280px and 390px, for review before 5.10
+
+- [ ] **5.10 Check Home and the journey in a browser — R15, R25 to R29, R33, R35**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.
 
@@ -656,10 +702,8 @@ still stored and listed.
 
 ### **Phase 6:** Verification
 
-- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1, for criteria 1 to 16. Criterion 1's runs of
-  `card-layout.spec.ts` in WebKit and in Firefox go one at a time. Criterion 8's 360px check, with the same-row
-  assertion, runs on a tree holding both: this branch if the redesign has merged, or else a temporary merge of the two;
-  its run is recorded beside the criterion)
+- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1, for criteria 1 to 16, 18 and 19; 8 and 12 were
+  replaced. Criterion 1's runs of `card-layout.spec.ts` in WebKit and in Firefox go one at a time)
 
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
@@ -672,14 +716,11 @@ still stored and listed.
   (keep the style), `pageContainerProps`' `8xl` width (R20 holds at 1440px), and the phone's field text size in the
   input recipe, no longer in `MoviePlaceInput`
 - **The film page's redesign** (`technical/movie-detail-redesign`) builds beside this work, and neither waits. Shared:
-  `HeroArtwork` (5.2), `FilmPanel` (5.6), `OrderedMovieRow`, whose arrows it moves to `rowArrowProps` (3.2),
-  `usePosterScroll`, whose people rows pass their own layout (3.1), `PrivacyPolicy` (5.7) and the three accounts of
-  browser coverage (5.8). Its `film-images.ts` stands in for stills (5.3). Check what `main` holds when each of those
-  tasks starts, and run `node scripts/worktree.mjs overlap` on those files before the build and before the merge.
-  `overlap` lists only what isn't on `main` yet, so before asking to merge, also check `main` itself for the redesign:
-  if it landed while the pull request was open, 5.6's same-row assertion joins the pull request and runs. Check again
-  right before the merge itself, after approval: a redesign merged in between holds the merge for that assertion, its
-  run and a new ask
+  `HeroArtwork` (5.2), `OrderedMovieRow`, whose arrows it moves to `rowArrowProps` (3.2), `usePosterScroll`, whose
+  people rows pass their own layout (3.1), `PrivacyPolicy` (5.7) and the three accounts of browser coverage (5.8). Its
+  `film-images.ts` stands in for stills (5.3). It takes the new icon pairs into `FilmPanel` itself. Check what `main`
+  holds when each of those tasks starts, and run `node scripts/worktree.mjs overlap` on those files before the build
+  and before the merge
 - **The retried log** (#315) also changes `PrivacyPolicy` (5.7), Log's save (5.4) and
   `tests/integration/tracking-journey.test.tsx` (2.2), and takes ADR-059
 - **Library behavior is read from source.** Every round of the PRD's review found the tooltip's behavior assumed from
@@ -725,12 +766,14 @@ still stored and listed.
 - [ ] 7. **No poster.** Tests show the title on the placeholder for a film with no poster and for one whose poster
   fails, a new path for the same film, and nothing else changed, loading on the same card after a failure, and "No
   Image" kept elsewhere. (R6)
-- [ ] 8. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
+- [~] 8. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
   place when it is locked, and Log's icon, in the hover controls, the touch menu and `FilmPanel`; the list action in the
-  corner; no number field on a Watchlist grid card; a film added there joining the end of Next Up; the touch menu's
-  row, staying open after a mark and closing after Log and the list action; and the lock's reason shown only once
-  Watched is pressed. Once both this work and the film page's redesign are in, the redesign's 360px check
-  (`phone-width.spec.ts`) passes with the new icons in `FilmPanel`. (R11 to R14)
+  corner; no number field on a Watchlist grid card; a film added there joining the end of Next Up; the touch menu's row,
+  staying open after a mark and closing after Log and the list action; and the lock's reason shown only once Watched is
+  pressed. Once both this work and the film page's redesign are in, the redesign's 360px check (`phone-width.spec.ts`)
+  passes with the new icons in `FilmPanel`. (R11 to R14)
+  _Replaced by 18, without `FilmPanel`, whose icons the film page's redesign changes (amendment of
+  2026-12-14)._
 - [ ] 9. **Touch targets.** In `card-layout.spec.ts`, the touch button, the badge, the open field and each item of the
   open menu answer in at least 48px by 48px, and the hover controls stay at least 24px, inside the poster and apart.
   (R12 to R14, R16, R32)
@@ -742,12 +785,13 @@ still stored and listed.
   close and refresh, following a film that moves between the row and the large card, with focus or while its Log
   dialog is open, and leaving it where a visitor moved it. The personal pages' focus tests pass, with the menu now
   staying open. (R15)
-- [ ] 12. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel
-  with the right label and the panel's title uncut. By its `currentSrc`, the still is the `w1280` image at 1280px on a
-  1x screen and at 390px on a 3x screen, and the original at 1280px on a 2x screen. At 390px a title that fits only by
+- [~] 12. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel with
+  the right label and the panel's title uncut. By its `currentSrc`, the still is the `w1280` image at 1280px on a 1x
+  screen and at 390px on a 3x screen, and the original at 1280px on a 2x screen. At 390px a title that fits only by
   taking the overview's lines shows whole. Component tests show Home's hero with the sources it has today, the ordinary
   card for a film with no still, the plain field for a still that fails, and after a failure a new path for the same
   film, with nothing else changed, and the next film's still, each loading on that same card. (R25 to R29, R35)
+  _Replaced by 19, with the panel's new contents and width (amendment of 2026-12-14)._
 - [ ] 13. **The stored still.** Server tests show the migration, the 255-character bound, each writer storing
   `backdrop_path`, and both list builders returning it; the generated types carry it. (R30, R37)
 - [ ] 14. **The Library's date.** In `library.spec.ts`, under the Last watched sort, a narrow card shows the date alone
@@ -766,3 +810,25 @@ still stored and listed.
   card sizes in R20; Home's watchlist leads with the still of a real film known to have one on TMDB, after that film
   has been opened or refreshed and Home is reloaded; a poster's title opens on hover at 1280px; and on the phone, the
   touch menu shows the film's title and year. The privacy policy there gives the date of the merge. (R20, R25 to R31)
+
+### Implemented, replacing criteria 8 and 12
+
+- [ ] 18. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
+  place when it is locked, and Log's icon, in the hover controls and the touch menu; the list action in the corner; no
+  number field on a Watchlist grid card; a film added there joining the end of Next Up; the touch menu's row, staying
+  open after a mark and closing after Log and the list action; and the lock's reason shown only once Watched is pressed.
+  (R11 to R14)
+- [ ] 19. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel with
+  the right label, the title uncut and no overview. By its `currentSrc`, the still is the `w1280` image at 1280px on a
+  1x screen and at 390px on a 3x screen, and the original at 1280px on a 2x screen. At 1280px, for a title on one line,
+  one that wraps, and one whose lines wrap differently once the panel narrows, the panel is as wide as the widest of the
+  title's lines as they wrap in the full 500px, the label, and the year with the runtime, with its padding; a title
+  whose balanced lines would gain a line in the narrowed panel keeps the panel at 500px and shows whole; on one card, a
+  short title followed by a long one, and the reverse, ends with the panel a fresh card gives it. A genre that fits
+  shows, one that doesn't is absent, not cut, a first genre too wide for a film with no year or runtime leaves no facts
+  line, and the link's name holds only the genres shown. At 1280px and at 390px, for the longest title that fits and the
+  first that doesn't, one of them short with long words, the label and the facts line show whole inside the panel's
+  padding, and the title that doesn't fit loses only its top lines; at 1280px, a film with no facts line holds one line
+  more. Component tests show both labels, at most two genres, Home's hero with the sources it has today, the ordinary
+  card for a film with no still, the plain field for a still that fails, and after a failure a new path for the same
+  film, with nothing else changed, and the next film's still, each loading on that same card. (R25 to R29, R35)

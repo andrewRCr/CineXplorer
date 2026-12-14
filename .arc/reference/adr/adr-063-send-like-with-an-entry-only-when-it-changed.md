@@ -38,7 +38,7 @@ The form counts Like and the rating as changed against what it opened with, so a
 neither enables Save nor goes out with the visitor's save. A save whose outcome is unknown (no answer, or a server or
 gateway error) may still have landed, so once one has sent a film's Like, or its rating in a save without an entry, the
 form sends that mark with every later save of the film while it stays open, and counts it as changed, as it did before
-this decision. A save the server refused changes nothing.
+this decision. A save the server refused, or one whose sign-in couldn't be renewed, changes nothing.
 
 An edit's confirmation takes the film's marks from the server's answer, except that when the edit sends Like, Like
 and Favorites are compared with the marks the form showed.

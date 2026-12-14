@@ -13,6 +13,7 @@ import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { movieEntriesQuery } from "@/lib/queries";
 import { beginUserChange } from "@/lib/session";
+import { setAuthTokens } from "@/utilities/tokenUtils";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import type { EntryDialogOptions } from "@/contexts/EntryDialogContext";
@@ -20,7 +21,7 @@ import type {
   EntryWriteResponse,
   MovieEntries,
 } from "@/services/userMovieDataService";
-import { clearBrowserAuth } from "@tests/helpers/auth";
+import { clearBrowserAuth, token } from "@tests/helpers/auth";
 import {
   mockMovieSave,
   mockEntryCreate,
@@ -441,6 +442,45 @@ it.each([
   const like = kind === "save" ? "user_liked" : "liked";
   expect(received.at(-1)).toHaveProperty(like, true);
 });
+
+it.each(["before the save is sent", "after the save's 401"] as const)(
+  "doesn't count a failed sign-in renewal as a save that may have landed (%s)",
+  async (when) => {
+    log();
+    const renewed = token(Math.floor(Date.now() / 1000) + 900);
+    let renewals = 0;
+    const received: unknown[] = [];
+    server.use(
+      http.post(`${apiBaseUrl}/auth/refresh`, () => {
+        renewals++;
+        return renewals === 1
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : HttpResponse.json({ access_token: renewed });
+      }),
+      http.put(
+        `${apiBaseUrl}/user-movie-data/1/entries/7`,
+        async ({ request }) => {
+          received.push(await request.json());
+          return request.headers.get("authorization") === `Bearer ${renewed}`
+            ? HttpResponse.json({ entry, record })
+            : HttpResponse.json({ detail: "Unauthorized" }, { status: 401 });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<Probe entry={entry} dateOn />);
+    const liked = screen.getByRole("checkbox", { name: "Liked" });
+    await waitFor(() => expect(liked).toBeChecked());
+    setAuthTokens(when === "before the save is sent" ? token(1) : token());
+    await user.click(liked);
+    await user.click(saveButton());
+    await waitFor(() => expect(renewals).toBe(1));
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+    expect(received).toHaveLength(when === "before the save is sent" ? 0 : 1);
+    await user.click(liked);
+    expect(saveButton()).toBeDisabled();
+  },
+);
 
 it("leaves the rating out of a marks-only save after a refused review carried one", async () => {
   log();

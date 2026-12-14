@@ -5,6 +5,7 @@ import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import { expectThreePeopleAndPart } from "./people-rows";
 import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
@@ -49,6 +50,30 @@ test("film detail fits a 360px phone and passes its accessibility scan", async (
     await expectInsideViewport(
         sheet.getByRole("radiogroup", { name: "Your rating" }),
     );
+});
+
+test.describe("on a phone", () => {
+    // a phone's scrollbar overlays the page, where a desktop window keeps the page's scrollbar gutter
+    test.use({ isMobile: true, hasTouch: true });
+
+    test("the cast row holds three people and part of a fourth at 360px", async ({
+        page,
+    }) => {
+        test.skip(target.name !== "local", "the full film is served locally");
+        await serveFilmImages(page);
+        const film = fullMovieDetail(1);
+        await page.goto(`/movie/${film.tmdb_id}`, {
+            waitUntil: "domcontentloaded",
+        });
+        await expect(
+            page.getByRole("heading", {
+                level: 1,
+                name: film.title,
+                exact: true,
+            }),
+        ).toBeVisible();
+        await expectThreePeopleAndPart(page);
+    });
 });
 
 async function expectInsideViewport(control: Locator) {

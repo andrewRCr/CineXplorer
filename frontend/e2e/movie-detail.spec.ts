@@ -3,6 +3,7 @@ import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { filmStill, serveFilmImages } from "./film-images";
+import { expectThreePeopleAndPart } from "./people-rows";
 import { test, expect } from "./fixtures";
 import { target } from "./target";
 
@@ -678,6 +679,7 @@ test.describe("film artwork", () => {
             );
             await expectFullWidthStill(page, still);
             await expectTitleSize(page, "24px");
+            await expectThreePeopleAndPart(page);
             await expectWholeCrewName(page);
             await expectCastSnaps(page);
             const artwork = await still.evaluate(

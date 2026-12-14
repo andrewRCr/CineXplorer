@@ -802,20 +802,28 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           eight specs pass (31 tests). With the list's tab stop removed, axe's `scrollable-region-focusable` failed
           three cases; with the arrow keys blocked, the desktop case failed on "ArrowRight scrolls the Cast list"
 
-- [ ] **5.7 A phone's people rows hold three people and part of a fourth — R14**
+- [x] **5.7 A phone's people rows hold three people and part of a fourth — R14**
 
     **Goal:** The cast and crew photos on a phone sit as close as desktop's.
 
     **Search terms:** `peopleRowLayout`, the rows' gap and share of the next person, and counts of cards in view.
 
-    - [ ] **5.7.a Change `peopleRowLayout.test.ts`**
+    - [x] **5.7.a Change `peopleRowLayout.test.ts`**
         - Below `md`: 8px between people and about a third of the next shown, three people and part of a fourth at
           360, 390 and 430px, each at least 92px. From `md`: unchanged. Seen failing against today's 16px and 0.4
-    - [ ] **5.7.b Build it in `peopleRowLayout` and `PeopleRow`**
+        - 10 of 18 failed first, on the gap, the count at 360px and the narrowest row, once a `peopleRowGap` returning
+          today's 16px let every case reach its assertions
+    - [x] **5.7.b Build it in `peopleRowLayout` and `PeopleRow`**
         - The gap and the share of the next person by arrangement; the list's gap follows. The phone case at 390px and
           `phone-width.spec.ts` at 360px, on the full film and so on the local target only, count three whole people and
           part of a fourth in the cast row, measured in the browser, since the row's own padding and the page's leave
           the layout less than the window's width. The film page's specs pass
+        - `peopleRowGap` gives 16px from `md` and 8px below, and the row's inline padding is half of it, so a phone's
+          row is 24px less than its window. `expectThreePeopleAndPart` (in `e2e/people-rows.ts`) counts the cast row
+          at its start. The 360px count runs as a phone (`isMobile`): a desktop window keeps the page's 15px scrollbar
+          gutter (`App.css`), which leaves room for two people at 92px, while a phone's scrollbar overlays the page
+        - Built here, not delegated. With today's layout put back, both browser counts failed; the film page's eight
+          specs pass (32 tests)
 
 - [ ] **5.8 The amended decisions and the browser coverage are on record — R27**
 

@@ -10,7 +10,7 @@ import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import type { FilmCredits } from "./filmCredits";
-import { PEOPLE_GAP, peopleRowLayout } from "./peopleRowLayout";
+import { peopleRowGap, peopleRowLayout } from "./peopleRowLayout";
 import { PersonCard } from "./PersonCard";
 
 type Credit = FilmCredits["cast"][number] | FilmCredits["crew"][number];
@@ -22,16 +22,17 @@ interface PeopleRowProps {
   action?: ReactNode;
 }
 
-const inlinePadding = PEOPLE_GAP / 2;
 const arrowTop = "calc(48px + {spacing.2})";
 
 export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
   const headingId = useId();
   const desktop =
     useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
+  const gap = peopleRowGap(desktop);
+  const inlinePadding = gap / 2;
   const layout = useCallback(
-    (width: number) => peopleRowLayout(width - 2 * inlinePadding, desktop),
-    [desktop],
+    (width: number) => peopleRowLayout(width - gap, desktop),
+    [desktop, gap],
   );
   const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
 
@@ -77,7 +78,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           focusRingColor="ring"
           ref={ref}
           display="flex"
-          gap={`${PEOPLE_GAP}px`}
+          gap={`${gap}px`}
           overflowX="auto"
           scrollSnapType="x mandatory"
           scrollPaddingInline={`${inlinePadding}px`}

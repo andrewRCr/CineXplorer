@@ -8,18 +8,19 @@
 
 ## Overview
 
-**Purpose:** Give the film page a layout made for desktop and phone widths, with the film's still, one bar to mark it
-from, and photos of its cast and crew that open each person's page on TMDB.
+**Purpose:** Give the film page a layout made for phone, tablet and desktop widths, with the film's still, one place to
+mark it from, and photos of its cast and crew, each named in full.
 
 ## Scope
 
 ### Will Do
 
-- Take the film route out of the page container, and lay the page out in two arrangements split at `lg`
+- Take the film route out of the page container, and lay the page out in three arrangements split at `md` and `lg`
 - Show the still through `HeroArtwork`, with image sources chosen by layout and density
 - Replace the header, boxes and dividers with a title block, a facts list, and a tagline and overview
-- Put `FilmPanel`'s controls in one bordered bar with "Review or log"
-- Add the credit rules, the person link, the at-a-glance row, the director line, and the cast and crew rows
+- Give `FilmPanel`'s controls two forms: a panel under the poster on desktop, and a button with a pop-up below `lg`;
+  the rating as stars at every width, with the film cards' outlined and filled icons for the marks
+- Add the credit rules, the credit line, the credits band, the person's name as text, and the cast and crew rows
 - Start each film's page afresh, at its top
 - Add a full film to the browser tests' catalogue, four cases to `movie-detail.spec.ts`, and the film page to
   `phone-width.spec.ts` and `page-width.spec.ts`
@@ -29,7 +30,8 @@ from, and photos of its cast and crew that open each person's page on TMDB.
 
 - Person pages, similar films, or a focus point per film
 - Server changes: the payload already carries every field used here
-- Changes to the log dialog, the rating sheet, the visitor's log, or which controls the bar holds
+- Changes to the log dialog, the visitor's log, or which controls the page holds
+- The light mode's surfaces
 - See the PRD's Non-Goals for the full list
 
 ---
@@ -152,8 +154,8 @@ browser.
           The "Review" button's ref lives in `FilmDetail`, so a page that has gone gives `FilmLog`'s `fallbackFocus`
           nothing
         - A `useLayoutEffect` in `MovieDetail` calls `window.scrollTo(0, 0)` and depends only on `Number(id)`
-        - Built through the Codex `build` route; checked by its tests, the breaks rerun and the diff. The film page's six
-          specs pass, `back-to-results.spec.ts` among them unchanged
+        - Built through the Codex `build` route; checked by its tests, the breaks rerun and the diff. The film page's
+          six specs pass, `back-to-results.spec.ts` among them unchanged
 
 - [x] **1.6 The still and the poster stand in both arrangements — R5, R6, R7, R21**
 
@@ -161,11 +163,11 @@ browser.
 
     - [x] **1.6.a Write the tests for what shows**
         - `FilmDetail.images.test.tsx` in `components/movie/detail/__tests__/`, through `MovieDetail`: the still's
-          sources, crop (50% 28%), no mirroring and decorative alt in the wide layout, and the whole `w1280` still in the
-          narrow one, each in the page before any load event; no still image for a film without `backdrop_path` or after
-          its still fails; a still that failed for film A tried for film B, a film already read; the poster's `w342` and
-          wide `srcSet`, its alt, and the placeholder named "Poster for {title}" with no `poster_path` or after a failure,
-          at both widths
+          sources, crop (50% 28%), no mirroring and decorative alt in the wide layout, and the whole `w1280` still in
+          the narrow one, each in the page before any load event; no still image for a film without `backdrop_path` or
+          after its still fails; a still that failed for film A tried for film B, a film already read; the poster's
+          `w342` and wide `srcSet`, its alt, and the placeholder named "Poster for {title}" with no `poster_path` or
+          after a failure, at both widths
         - Before the build 11 of 15 failed; the no-still and alt cases held. The cross-film case failed with
           `FilmDetail`'s key removed. Five runs in a row pass
 
@@ -179,18 +181,18 @@ browser.
         - Whether the still or the poster failed is page state. The poster is a 2:3 box (220px wide, 92px narrow) with
           `w342`, `w342 1x, w500 2x` when wide, and `PosterPlaceholder` named like the image; it overlaps the band by
           `WIDE_POSTER_OVERLAP` (132px), and the companies' offset subtracts it
-        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
-          specs pass
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          six specs pass
 
 - [x] **1.7 A browser shows the frame with a whole film — R26**
 
     **Goal:** The still's place, size and source, and the page's width, are proven where they are drawn.
 
     - [x] **1.7.a Add the full film and the stand-in images**
-        - `fullMovieDetail(id)` in `frontend/e2e/catalogue.ts`, served by `catalogueResponse` for every film ID under the
-          browse list's title for it: both artwork paths, a tagline, a 298-character overview (8 lines at 390px, 4 at
-          800px, 3 at 1280px when probed), six genres, four languages, a one-word studio name, 20 cast and 12 crew across
-          the five groups with three directors and three writers. `movieDetail` and its users are unchanged
+        - `fullMovieDetail(id)` in `frontend/e2e/catalogue.ts`, served by `catalogueResponse` for every film ID under
+          the browse list's title for it: both artwork paths, a tagline, a 298-character overview (8 lines at 390px, 4
+          at 800px, 3 at 1280px when probed), six genres, four languages, a one-word studio name, 20 cast and 12 crew
+          across the five groups with three directors and three writers. `movieDetail` and its users are unchanged
         - `serveFilmImages(page, { still })` in `frontend/e2e/film-images.ts` answers each TMDB size with an SVG in its
           own shape (the still 16:9) and can hold the still or fail it at every size, signalling when its request is
           intercepted and answered. The people row's three-line name and the photos' decoding are left to 4.3, when the
@@ -239,8 +241,8 @@ browser.
         - The genre half of the tag test went
         - The phone case: the genres run onto a second line and stay inside the title block; with `nowrap` on the
           genre line it failed on the wrap, the containment and the page's width
-        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
-          specs pass
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          six specs pass
 
     - [x] **2.1.c Set the title's size (the PRD's amendment of 2026-12-11)**
         - The title takes the heading recipe's `2xl` narrow and `4xl` wide, 24px and 36px, in place of its `lg`
@@ -272,8 +274,8 @@ browser.
         - In `FilmDetail` the list takes the companies' slot (key `facts`); the date and languages lines under the title
           and the companies' section went, and `MovieDetail.styles.test.tsx` with its last test
         - The desktop case: "More on TMDB" at least 24px tall with a mouse; it measured 20px with `minH` removed
-        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
-          specs pass
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          six specs pass
 
 - [x] **2.3 The overview is cut at four lines, and opens — R10**
 
@@ -299,8 +301,8 @@ browser.
         - "Read more" is a ghost button with `touchTarget`
         - The phone case: "Read more" at least 48px, nothing cut once opened, four lines again after "Show less", no
           button at 800px or 1280px. With the clamp kept on while open, the opened text was still cut by 96px
-        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
-          specs pass
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          six specs pass
 
 ### **Phase 3:** One bar marks the film
 
@@ -324,8 +326,8 @@ browser.
           row's top failed (679px against more than 719px) and the page scrolled sideways
         - `fix/retried-log` (PR #315) was still open: its `retried-log.spec.ts` presses "Review" by exact name on the
           film page, and takes the new name when the two meet
-        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's six
-          specs pass
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          six specs pass
 
 - [x] **3.2 Every control is large enough to touch — R22, § 7**
 
@@ -369,10 +371,10 @@ still, facts, bar and people, at 1280px and 390px.
         - All failed against a typed empty function; each limit and count was also seen to fail with its rule broken
 
     - [x] **4.1.b Write `filmCredits` in `components/movie/detail/`**
-        - `filmCredits(cast, crew)` returns `directors` and `writers` as `{ people, more }` (two shown), `stars` (three),
-          `cast` (20, with the character or `null`) and `crew` (everyone in a group, placed by their first group, with
-          `groups` in the table's order). Names are trimmed and blanks dropped before anything else, and each group
-          keeps a person's first credit by TMDB ID
+        - `filmCredits(cast, crew)` returns `directors` and `writers` as `{ people, more }` (two shown), `stars`
+          (three), `cast` (20, with the character or `null`) and `crew` (everyone in a group, placed by their first
+          group, with `groups` in the table's order). Names are trimmed and blanks dropped before anything else, and
+          each group keeps a person's first credit by TMDB ID
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. No page reads it
           yet, so no spec runs
 
@@ -485,16 +487,16 @@ still, facts, bar and people, at 1280px and 390px.
           scrolled (each checked away from its first person), Movie 8 chosen again from the suggestions, a film already
           read, opens at its top with both rows at their first person; Movie 8 chosen again from partway down its page
           changes the address and keeps the page within a pixel
-        - With `FilmDetail`'s key removed the cast row stayed at 742px; with no position set the cached film opened 160px
-          down. `firstBrowseFilm` in `frontend/e2e/browse-films.ts` takes the first browse film for both specs
+        - With `FilmDetail`'s key removed the cast row stayed at 742px; with no position set the cached film opened
+          160px down. `firstBrowseFilm` in `frontend/e2e/browse-films.ts` takes the first browse film for both specs
         - Built through the Codex `build` route
 
     - [x] **4.5.b Open the film page in `phone-width.spec.ts`**
         - On both targets (the full film with `serveFilmImages` locally, the first browse film on staging): once the
           title and the bar show at 360px, each of the bar's buttons sits inside the bar, the page is no wider than its
           body, and the scan passes with no new baseline entry
-        - It found the bar's three marks, a row that doesn't wrap, 356px wide in a bar 311px wide inside at a 345px body:
-          "Watched" started at -5.5px and the page was 351px. Below `sm` the marks take `px="2"` in place of the
+        - It found the bar's three marks, a row that doesn't wrap, 356px wide in a bar 311px wide inside at a 345px
+          body: "Watched" started at -5.5px and the page was 351px. Below `sm` the marks take `px="2"` in place of the
           recipe's padding, which keeps them on one row (19px to 327px inside a bar from 8px to 337px)
         - The film page's specs with `page-width.spec.ts` and `phone-width.spec.ts` pass in one run (28 tests)
 
@@ -537,8 +539,8 @@ still, facts, bar and people, at 1280px and 390px.
           one component, the still's image by layout and density, the route outside the container, "Review or log",
           the overview's four lines and the states' one frame, each with the alternatives weighed. Its text stands
           without planning history
-        - ADR-059 is the retried log's (`fix/retried-log`, open); `main` ends at 058 and no other branch, pushed or local,
-          holds a later one
+        - ADR-059 is the retried log's (`fix/retried-log`, open); `main` ends at 058 and no other branch, pushed or
+          local, holds a later one
         - `check-adr-records.mjs` reads commits and refuses a new record that reads `Proposed`, so it doesn't run here.
           It runs before the merge, once the accepted record is committed (`archive-completed.md` § 8)
 
@@ -553,12 +555,232 @@ still, facts, bar and people, at 1280px and 390px.
           stand-in images, what skips staging, the film page in `phone-width.spec.ts`, and the film case in
           `page-width.spec.ts`, which alone in that spec skips staging
 
-### **Phase 5:** Verification
+### **Phase 5:** The page takes the form settled on 2026-12-11
 
-- [ ] **5.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for criteria
-  1 to 13)
+_Exit criterion:_ criteria 15 to 20: the desktop, phone and tablet cases in `movie-detail.spec.ts` show the three
+arrangements, the credits and both forms of the controls, and the scans pass at 390px and 800px.
 
-- [ ] **5.2 Prove criterion 14 on staging** (after the merge; load `archive-completed.md` § 9)
+- [ ] **5.1 The back link shows its arrow alone below `lg` — R5**
+
+    **Goal:** The back link covers less of the still on phones and tablets, and still says where it leads.
+
+    **Search terms:** "Back to", `BackToCollectionLink`, and the back link's role and name in tests that find it as
+    text.
+
+    - [ ] **5.1.a Change `BackToCollectionLink.test.tsx` and `MovieDetail.test.tsx`**
+        - The link's accessible name is its full label ("Back to Results") for each destination; its visible text,
+          inside the part that is hidden below `lg`, is the place without "Back to" ("Results"). Seen failing against
+          today's link, whose visible text is the full label
+        - `MovieDetail.test.tsx`'s route, loading and error cases, which find "Back to Results" as text, find the link
+          by that accessible name
+    - [ ] **5.1.b Build it in `BackToCollectionLink`**
+        - `aria-label` with the full label; the short label in a part hidden below `lg`; below `lg` a round button with
+          no inline padding. Destinations and `restoreScroll` are unchanged
+        - The phone case in `movie-detail.spec.ts` measures it round and at least 48 by 48px; the film page's specs pass
+
+- [ ] **5.2 The marks and the rating take their new form — R22, § 7**
+
+    **Goal:** A visitor sees at once which marks are on, and rates with the stars at any width.
+
+    **Search terms:** "Rate", "Not rated", "Your rating", "Done", "Clear rating", the marks' current icons (`LuEye`,
+    `LuHeart`, `LuLockKeyhole`, `RiPlayListAddLine`), and "Your film" where a check measures the bar's rows.
+
+    - [ ] **5.2.a Change `FilmPanel.test.tsx` and `FilmRating.test.tsx`**
+        - Each mark's icon follows its state, outlined when off and filled when on, the lock for a locked Watched; a
+          mark's `aria-pressed` is unchanged
+        - The stars at 390px with no sheet and no "Rate"; "Your rating" the group's accessible name, with no visible
+          label and no "Not rated"; a × named "Clear rating" after a rating, which clears it; the stars at half opacity
+          signed out, a press showing the sign-in note. Each seen failing against today's controls
+    - [ ] **5.2.b Build them in `FilmPanel` and `FilmRating`**
+        - The Remix pairs R22 names, through one map of the three marks' icons in `frontend/src/components/movie/`
+          (the film cards keep the same map on their branch; whichever merges second keeps one)
+        - `FilmRating` draws its stars at every width: the sheet below `md`, its "Rate" button and "Not rated" go; the
+          label is read but not shown; "Clear rating" becomes the × with `touchTarget`. Star sizes come from the
+          caller
+        - Until 5.4, the bar below `lg` holds the stars where "Rate" was, under the marks
+        - The callers that press or measure what goes: `rating-selection.spec.ts`'s touch case rates with the stars in
+          place of "Rate", and measures the × at least 48 by 48px after its rating; `movie-detail.spec.ts` drops its
+          measure of "Rate" at 390px, whose case is signed out, measures the bar's rows with the stars where it used
+          "Rate", and no longer expects the visible "Your rating" at 1280px with touch
+        - `rating-selection.spec.ts` keeps its cancelled-touch and saved-rating checks across reloads, reading the
+          stars' own state where it read "Not rated", the sheet's "Done" and the old rating display. The film page's
+          specs pass
+
+- [ ] **5.3 The page takes three arrangements, with the band at every width — R2, R3, R5, R6, R20, R21, R22**
+
+    **Goal:** A visitor on a phone, a tablet or a desktop sees the still's band with the poster over its foot, and each
+    part of the page where R2 places it.
+
+    **Search terms:** "Your film" and the tagline where a check measures position; the still's and the poster's
+    sizes and sources (`currentSrc`, `w1280`, `original`, `w342`, `w500`); `FilmDetailStill`, `contained`, `wide`.
+
+    - [ ] **5.3.a Change `MovieDetail.layout.test.tsx` and `FilmDetail.images.test.tsx`**
+        - With `mockViewport`, the document's order in each arrangement as R3 gives it, the controls rendered once;
+          crossing `md` and `lg` in each direction keeps a focused "More on TMDB" and an opened overview
+        - The still's sources by the wide rule from `md` and `w1280` below it; the poster's `w500` on 2x screens at
+          every width. Each seen failing against today's two arrangements
+    - [ ] **5.3.b Build them in `FilmDetail` and `FilmDetailStill`**
+        - The band at every width (180px, 260px, the desktop rule) with its fade; the poster at 124, 180 and 220px over
+          its foot by 48, 108 and 132px; the phone's 16px between poster and title block
+        - Tablet: two columns, the facts under the poster. Desktop: three columns, the title block spanning the middle
+          and right, the facts in the right column level with the tagline, and the controls under the poster as R22's
+          panel (`layer-01`, no border, the marks one row of icons over names, 32px stars, "Review or log" as wide as
+          the panel). Below `lg` the controls keep today's bar, under the overview, until 5.4. Until then the panel and
+          the bar are one element styled by width, so the crossing tests in `MovieDetail.layout.test.tsx` hold
+    - [ ] **5.3.c Change the browser cases**
+        - `movie-detail.spec.ts`: the desktop case holds the three columns, the facts' top level with the tagline's
+          and the panel under the poster; the phone case a 180px band with the body's edges, the `w1280` still and the
+          124px poster over its foot; widened to 800px, a 260px band, the title still 24px, the 180px poster with the
+          facts under it, and "Read more" still showing. The phone case's check that the bar ends above the tagline
+          becomes the order R3 gives, the bar after the overview. Once the 800px layout settles, the phone case scans
+          the page again
+        - The full film's overview, measured first in the desktop case's middle column, takes no more than four lines
+          there (R26); only if it takes more is it shortened, keeping it cut at 390px and 800px.
+          `page-width.spec.ts` and `phone-width.spec.ts` pass with the film page's specs
+
+- [ ] **5.4 Below `lg` one button opens the controls — R3, R22**
+
+    **Goal:** On a phone or a tablet the controls take one small row, show what the visitor has marked, and open where
+    a thumb or a pointer expects them.
+
+    **Search terms:** "Your film", "Watched", "Like", "Watchlist", "Review or log", "Your rating", `aria-pressed`,
+    `fallbackFocus`, and every `resize` or `mockViewport` crossing.
+
+    - [ ] **5.4.a Write the button's and the pop-up's tests, in a new file beside `MovieDetail.layout.test.tsx`**
+        - The button: its marks and stars, or "Mark, rate or log" (also signed out); its name in words; `aria-expanded`
+        - A sheet below `md` and a menu from `md`, each a dialog named "Your film" with the title and year, the four
+          tiles (Log named "Review or log"), the stars and the notes; focus on the first mark on opening; a mark keeping
+          it open; Log closing it and opening the dialog; Escape closing it, returning focus to the button and saving a
+          waiting keyboard rating
+        - Each crossing from a state that exists at its starting width. With the pop-up open, crossing `md` in each
+          direction and `lg` upward: it closes, a waiting rating is saved once, and focus moves as R3 gives it. Crossing
+          `lg` downward from desktop: a rating waiting in the panel is saved once, a note open in it closes, and focus
+          inside it moves to the button. Crossing `lg` upward from a tablet with focus on the closed button moves it to
+          the panel's first mark. The layout test's "saves a pending keyboard rating once" and "keeps focus on Watched",
+          and its other crossings between 800px and 1280px, become these cases
+        - The log dialog, opened from the panel at 1280px, from the closed button's pop-up at 800px, and from the log's
+          Edit button, then the window crossing `lg`: the dialog stays open, and closing it returns focus to its opener
+          while that is on the page, and otherwise to the controls' place in the new arrangement. Opened from the
+          navigation's "Log a film", it keeps the navigation's return, as `tracking-journey.spec.ts` checks
+        - `fallbackFocus` is the panel's "Review or log" from `lg` and the button below it, and only for the film shown
+        - Written against a typed, empty button, so each first run reaches an assertion
+        - `MovieDetail.test.tsx` and `MovieDetail.change.test.tsx`, which press the controls on a page drawn at jsdom's
+          default width, the phone arrangement, open the pop-up first or set a desktop width with `mockViewport`. The
+          Back cases in `MovieDetail.change.test.tsx` check focus against the destination film's own button.
+          `FilmPageWriteRefresh.test.tsx` mounts `FilmPanel` itself at 1280px and is unchanged
+        - The checks that find the bar's region at a phone's or a tablet's width move to the new form: in
+          `MovieDetail.layout.test.tsx`, the controls rendered once and in order as the closed button; in
+          `movie-detail.spec.ts`'s phone case, the button's place and size, and, open, the tiles in one row with the
+          stars under them
+    - [ ] **5.4.b Build the button and its pop-up**
+        - Centred under the overview, 12px below it, with `touchTarget`. Chakra's `Drawer` (bottom) below `md` and
+          `Popover` from `md` (`min(360px, 100vw - 16px)`), around `FilmPanel` in its pop-up form: the title and year,
+          the four tiles in one row, 48px stars, the notes
+        - `rating-selection.spec.ts`'s touch case rates in the pop-up; `tracking-journey.spec.ts`'s touch case opens it
+          before pressing Watchlist, and again to read Watchlist on its return to the film, its rating staying in the
+          log dialog; checks that read the rating or a mark after a reload open the pop-up first; and the journey closes
+          the sheet before it opens the navigation menu, on both visits; `phone-width.spec.ts` checks the button at
+          360px, and opens the pop-up to check the controls inside the window. The phone case measures the button and,
+          open, each tile at least 48 by 48px, and on its 844px screen the button's foot on the first screen. The film
+          page's specs pass
+
+- [ ] **5.5 The director is under the title, and the writers and stars between rules — R8, R12, R13**
+
+    **Goal:** Whatever the names' lengths, a visitor reads every name shown whole, and learns at the top of the page
+    who directed the film.
+
+    **Search terms:** "Director", "Directed by", "Writer", "Written by", "Stars", "Starring", `dl`, `dt`,
+    `definition`, `FilmGlance`.
+
+    - [ ] **5.5.a Change `FilmGlance.test.tsx` and `MovieDetail.glance.test.tsx`**
+        - The credit line under the title, before the title line, at every width: "Directed by", two directors and the
+          count, none without a director; "Written and directed by" when the film's directors and writers are the same
+          people, at most two, decided from the credits before any fitting, so the label holds at every width
+        - From `md` the band: "Written by" with two writers and the count, left out when merged; "Starring" with three
+          stars, never counted; each line left out when empty, the band when both are; none on phones
+        - `MovieDetail.layout.test.tsx`'s order check finds the credit line, the title line and the band, at every
+          width, where it found the "Director" term and the "Directed by" line
+        - Seen failing against today's row and line
+    - [ ] **5.5.b Build the credit line and the band**
+        - From `md`, each line one line of whole names: whether a name fits is measured with the label, separators and
+          count; names that don't fit join the count (writers, directors) or are left out (stars); the first stays, and
+          when the label, it and any count don't fit, the line wraps between words. On phones the credit line wraps
+          between names. Rules in `border-subtle-01` above and below the band. The at-a-glance row and its shortening go
+        - The desktop case: the credit line and each band line one line of whole names, none cut. The phone case: the
+          credit line under the title and no band. Widened to 800px, the writers' line leaves out a writer it names at
+          1280px, counts them, and names them again when widened back. Measure the full film's writers at 800px first;
+          only if none is left out, give the full film a writer whose name forces it, and rerun the cases that share it
+          (criterion 8's longest name, the touch-desktop case, and 1280px's "Read more")
+        - A case at 800px serves the full film with one person as its only director and writer, whose name fits the
+          credit line alone but not after "Written and directed by"; the case measures both widths first, so it fails
+          under a rule that only wraps a name too wide on its own. The credit line reads "Written and directed by",
+          keeps the name whole and wraps between words, and the band has no writers' line
+        - A second case at 800px makes two different people the full film's only directors and writers, each credited as
+          both, the second too long to fit, so the credit line reads "Written and directed by" and the second becomes
+          "+1". The first name is short enough that the label and it fit without the count and not with it, both widths
+          measured first; the line keeps the name and wraps
+        - `movie-detail.spec.ts`'s checks of the at-a-glance row (its groups, links and fit, at 1280px and 1024px)
+          become the credit line's and the band's, keeping their width and whole-name checks; the phone case's director
+          under the genres becomes the credit line under the title. The film page's specs pass
+
+- [ ] **5.6 Names are text, and the people rows take focus — R14, R18, R19**
+
+    **Goal:** No name leads off the site, and a keyboard still scrolls each people row.
+
+    **Search terms:** "opens TMDB", "/person/", `PersonLink`, `PersonCard`, the people rows' `link` locators, and
+    `expectWholeCrewName`.
+
+    - [ ] **5.6.a Change `PersonLink.test.tsx`, `PersonCard.test.tsx`, `PeopleRow.test.tsx` and
+      `MovieDetail.credits.test.tsx`**
+        - A person's name as text with no link, mark or Tab stop, in the card, the credit line and the band; "More on
+          TMDB" and "Full cast and crew" unchanged; each row's list focusable and named by its heading (jsdom can't
+          scroll, so the browser checks the arrow keys). Seen failing against today's links
+    - [ ] **5.6.b Build it**
+        - `PersonLink` becomes the one component that shows a person's name (renamed for what it does), with no
+          address; `PersonCard` draws photo and name with no link; the list in `PeopleRow` takes `tabIndex={0}` and
+          `aria-labelledby` its heading, and the reveal on a person's focus goes. The axe scans pass
+        - The desktop case focuses each people row's list and presses the right arrow key: each list scrolls further.
+          `movie-detail.spec.ts`'s check of a crew member's whole name finds the name as text, so its range and
+          clipping checks (criterion 8) still run, and so does every check that finds a person by their link: the credit
+          line, the band and the rows
+
+- [ ] **5.7 A phone's people rows hold three people and part of a fourth — R14**
+
+    **Goal:** The cast and crew photos on a phone sit as close as desktop's.
+
+    **Search terms:** `peopleRowLayout`, the rows' gap and share of the next person, and counts of cards in view.
+
+    - [ ] **5.7.a Change `peopleRowLayout.test.ts`**
+        - Below `md`: 8px between people and about a third of the next shown, three people and part of a fourth at
+          360, 390 and 430px, each at least 92px. From `md`: unchanged. Seen failing against today's 16px and 0.4
+    - [ ] **5.7.b Build it in `peopleRowLayout` and `PeopleRow`**
+        - The gap and the share of the next person by arrangement; the list's gap follows. The phone case at 390px and
+          `phone-width.spec.ts` at 360px, on the full film and so on the local target only, count three whole people and
+          part of a fourth in the cast row, measured in the browser, since the row's own padding and the page's leave
+          the layout less than the window's width. The film page's specs pass
+
+- [ ] **5.8 The amended decisions and the browser coverage are on record — R27**
+
+    **Goal:** A reader learns why the page takes its three arrangements and its controls' two forms, without this plan.
+
+    - [ ] **5.8.a Rewrite ADR-060, still reading `Proposed`**
+        - Renamed "Lay out the film page around a still, a credit line and people rows" (file and title), with the PRD's
+          amended decisions: the band at every width, three arrangements, the facts' column, the credit line and band
+          with whole names, the controls' panel and button with their pop-up and its forms, the stars at every width,
+          names as text until person pages. Its text stands without planning history
+        - ADR-048's status adds "Superseded in part by ADR-060 (the film page's panel in view when signed out)", and
+          ADR-060's context cites it: below `lg` the controls are behind the button, which signed-out visitors still
+          see
+    - [ ] **5.8.b Update the three accounts of browser coverage**
+        - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` where they describe the
+          film page's cases: the tablet width, the pop-up, the rows without links. markdownlint passes
+
+### **Phase 6:** Verification
+
+- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for
+  criteria 4 to 6, 8, 9, 11, 13 and 15 to 20)
+
+- [ ] **6.2 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The page is shown to work with real films, real images and the deployed Content Security Policy, with the
     evidence recorded beside the criterion.
@@ -568,17 +790,25 @@ still, facts, bar and people, at 1280px and 390px.
 - **Start from `main` as it is then.** It already changes `PrivacyPolicy.tsx` and adds `frontend/src/theme/`'s
   `touch-field-text.ts`, which 1.1's `touch-target.ts` sits beside
 - **Work in progress elsewhere:**
-    - `fix/retried-log` changes `PrivacyPolicy.tsx` and adds `retried-log.spec.ts`, which clicks "Review" on the film
-      page. Once it merges, that spec joins 3.1's renames and checks
-    - The film cards' redesign, whose design is approved on `technical/film-cards`, draws the tracking marks from one
-      icon set everywhere, the bar included. The bar takes the shared controls as they stand, and whichever lands
-      second adapts. It also draws Home's large card through `HeroArtwork` with its own rule for the still's sources:
-      whichever lands second adds its rule to `sources` as another value, not a second input
+    - `fix/retried-log` merged to `main` as `dba81b0c` (PR #315). Its `retried-log.spec.ts` presses "Review" on the
+      film page and joins 3.1's rename when `main` is next merged in, which needs the Owner's yes; both change
+      `PrivacyPolicy.tsx`, and this branch keeps both changes, dated the merge day
+    - The film cards' redesign on `technical/film-cards`, being built, keeps the three marks' icon pairs in
+      `frontend/src/components/movie/markIcons.ts` and hasn't touched `FilmPanel`. 5.2 uses the same pairs; whichever
+      lands second keeps one map. It also draws Home's large card through `HeroArtwork` with its own rule for the
+      still's sources: whichever lands second adds its rule to `sources` as another value, not a second input
     - Run `node scripts/worktree.mjs overlap` on the shared files before the build and before the merge
 - **On the day of the merge,** set the privacy policy's effective date to that day, before the last CI run
-- **"The film page's specs"** are the six that open it: `movie-detail`, `back-to-results`, `search-suggestions`,
-  `tracking-journey`, `rating-selection` and `library`. `page-width` joins in 4.3, `phone-width` in 4.5, and
-  `retried-log` once it merges. Every task that changes the page runs them all, one run at a time in a checkout
+- **Callers follow their markup.** Before a task changes code, it searches the unit tests (`frontend/src/` and
+  `frontend/tests/`) and the browser specs and their helpers (`frontend/e2e/`) for its search terms: the names, texts
+  and locators of what it removes, renames or moves. Every hit is updated in that task to check the same thing on the
+  new page, or removed with its reason in the task's record. The callers a task names are those known when it was
+  planned; the search finds the rest
+- **"The film page's specs"** are the eight that open it: `movie-detail`, `back-to-results`, `search-suggestions`,
+  `tracking-journey`, `rating-selection`, `library`, `page-width` and `phone-width`, and `retried-log` once `main` is
+  merged in. Every task that changes the page runs them all, one run at a time in a checkout
+- **The design studies** for the amendment named "three arrangements" were throwaway changes, never committed; Phase 5
+  builds from the PRD, not from them
 - **New page tests go in new files.** `MovieDetail.test.tsx` is 918 lines, past the size at which the testing strategy
   splits a file
 - **A test must be able to fail for what it checks:**
@@ -586,9 +816,10 @@ still, facts, bar and people, at 1280px and 390px.
       declares the input, in a typed, empty form, since a missing import or a type error proves nothing
     - When a test passes before its code exists, as one that something doesn't change often does, it is seen to fail
       against a narrow break of what it protects, restored after
-- **The crossing tests can fail in jsdom.** With the real `FilmPanel` and `EntryDialogHost`, focus, an open note, a
-  waiting rating and the dialog's return all hold when the bar moves, in both directions, and each is lost when it is
-  rebuilt
+- **The crossing tests can fail in jsdom.** With the real `FilmPanel` and `EntryDialogHost`, the parts that move keep
+  focus and an opened overview across `md` and `lg`, in both directions. The controls, rebuilt at `lg` from 5.4, save a
+  waiting rating once, close an open note, move focus and keep the dialog's return as R3 gives it; each is lost when
+  the rebuild isn't handled
 - **jsdom has no layout and applies no media queries.** It can check order, names, sources and state. Sizes, overlap,
   cut text and touch targets are checked in the browser
 - **Wait for fonts before measuring text** in a browser case: the app's fonts load after the first text is drawn
@@ -597,21 +828,22 @@ still, facts, bar and people, at 1280px and 390px.
 
 ### Implemented
 
-- [ ] 1. **Desktop.** In `movie-detail.spec.ts` at 1280px, once the still, the poster and a photo have decoded: the
+- [~] 1. **Desktop.** In `movie-detail.spec.ts` at 1280px, once the still, the poster and a photo have decoded: the
   still's edges are the page body's, the poster overlaps its foot, the at-a-glance row is one line and names the
   fixture's directors, writers and stars, "Read more" doesn't show, and the page is no wider than its body. The band is
-  300px tall there, 375px at 1600px and 440px at 2560px. (R1, R2, R5, R10, R12, R26)
-- [ ] 2. **Phone.** In `movie-detail.spec.ts` at 390px on a 3x screen, once the same images have decoded: the still is
+  300px tall there, 375px at 1600px and 440px at 2560px. (R1, R2, R5, R10, R12, R26) _Replaced by 15 (amendment of
+  2026-12-11, three arrangements)._
+- [~] 2. **Phone.** In `movie-detail.spec.ts` at 390px on a 3x screen, once the same images have decoded: the still is
   whole, has the page body's edges and is the `w1280` image by its `currentSrc`; nothing overlaps it; the director sits
   under the genres; the genres run onto a second line and stay inside the title block; the action bar comes before the
   tagline; each control § 7 lists that shows at this width is at least 48px wide and 48px tall; and the page is no wider
   than its body. "Read more" shows, and goes when the same loaded page is widened to 800px, where the people rows'
   arrows are measured the same way. `phone-width.spec.ts` shows the page no wider than its body at 360px. At 1280px with
   touch input, the controls § 7 lists that show there are also at least 48px wide and 48px tall. (R1, R2, R6, R8, R10,
-  R13, R20, R22, R26, § 7)
-- [ ] 3. **Order.** Tests show the document's order at each width as R3 gives it, with one `h1` and one action bar.
+  R13, R20, R22, R26, § 7) _Replaced by 16 (amendment of 2026-12-11, three arrangements)._
+- [~] 3. **Order.** Tests show the document's order at each width as R3 gives it, with one `h1` and one action bar.
   Crossing `lg` in each direction keeps focus on a focused "More on TMDB", and an overview opened in the narrow layout
-  is still open on the return to it. (R2, R3, R8)
+  is still open on the return to it. (R2, R3, R8) _Replaced by 17 (amendment of 2026-12-11, three arrangements)._
 - [ ] 4. **What's missing.** Component tests show the page for a film with no still, a still that fails, no poster, a
   poster that fails, no tagline, no overview, no cast, no crew, and no date, runtime, certificate, genres, languages or
   studios: no empty label, stray bullet, printed 0 or gap where each would be. (R7 to R10, R12 to R14, R21)
@@ -621,9 +853,10 @@ still, facts, bar and people, at 1280px and 390px.
   a blank or repeated director taking neither a place nor a count; each job name in R11 in its group; a person in two
   groups joined and placed by R11's table, even when the payload gives the later group first; three stars with no count;
   and 20 cast. (R11, R12, R15, R16)
-- [ ] 7. **People links.** Tests show every person in both rows, the at-a-glance row and the director line linking to
+- [~] 7. **People links.** Tests show every person in both rows, the at-a-glance row and the director line linking to
   their TMDB address, and R19's two film links to theirs, each in a new tab with its `rel` and an accessible name that
-  says so; and one Tab stop for each person in a row, and for the back link. (R5, R18, R19)
+  says so; and one Tab stop for each person in a row, and for the back link. (R5, R18, R19) _Replaced by 18
+  (amendment of 2026-12-11, three arrangements)._
 - [ ] 8. **Rows.** Tests show arrows only on edges with more, from `md` up only; each arrow moving by the number in
   view; and initials for a person with no photo and for one whose photo fails. The desktop and phone cases show the
   fixture's longest name on more than two lines in the crew row, with none of it cut. Next Up's and Favorites' own tests
@@ -634,27 +867,85 @@ still, facts, bar and people, at 1280px and 390px.
   people rows scrolled, choosing a film already read from the search suggestions opens it at its top, with both rows at
   their first person. Choosing the film already shown, from partway down its page, changes the address and leaves the
   page where it is. `back-to-results.spec.ts` passes unchanged. (R4, R10)
-- [ ] 10. **The bar.** Tests show "Review or log" opening the dialog for this film, the region's name with no visible
+- [~] 10. **The bar.** Tests show "Review or log" opening the dialog for this film, the region's name with no visible
   heading, the signed-out and locked notes, and focus returning to the button after the only entry is deleted. Crossing
   `lg` in each direction keeps focus on a focused mark, keeps an open note, saves once a keyboard rating that was still
   waiting to save, and leaves an open dialog returning focus to the bar's button. Going Back to a film already read,
   with a dialog open from the bar or from the log's Edit button, doesn't focus that film's button.
-  `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass. (R3, R22)
+  `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass. (R3, R22) _Replaced by 19 (amendment of 2026-12-11,
+  three arrangements)._
 - [ ] 11. **Image sources.** Tests show the wide layout's sources as R20 gives them, and Home's hero with the sources it
   has today. (R20)
-- [ ] 12. **Keyboard and accessibility.** The scans in `movie-detail.spec.ts`, in both color modes, and in
+- [~] 12. **Keyboard and accessibility.** The scans in `movie-detail.spec.ts`, in both color modes, and in
   `phone-width.spec.ts` pass with no new baseline entry. Checked by hand at 1024px and 1280px with the fixture's long
   names: tabbing through the at-a-glance row shows each name's whole focus outline. Checked by hand at 800px, and at
   1280px with touch input, signed in on a rated film with a long overview: "Clear rating" and "Read more" are each at
-  least 48px wide and 48px tall. (R12, R19, § 7)
+  least 48px wide and 48px tall. (R12, R19, § 7) _Replaced by 20 (amendment of 2026-12-11, three arrangements)._
 - [ ] 13. **The policy and the documents.** The privacy policy names cast and crew photos. The new ADR is among the
   numbered ADRs. `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` describe the new
   browser coverage. (R24, R27)
+- [ ] 15. **Desktop.** In `movie-detail.spec.ts` at 1280px, once the still, the poster and a photo have decoded: the
+  still's edges are the page body's, and the poster overlaps its foot; the credit line sits under the title; the band's
+  "Written by" and "Starring" lines are each one line of whole names, naming the fixture's writers and stars as many as
+  fit; the controls' panel sits under the poster, the overview in the middle column and the facts list in the right, its
+  top level with the tagline's; "Read more" doesn't show; and the page is no wider than its body. The band is 300px tall
+  there, 375px at 1600px and 440px at 2560px. (R1, R2, R5, R10, R12, R13, R22, R26)
+- [ ] 16. **Phone and tablet.** In `movie-detail.spec.ts` at 390px on a 3x screen, once the same images have decoded:
+  the band is 180px tall with the page body's edges, and its still is the `w1280` image by its `currentSrc`; the poster,
+  124px wide, overlaps its foot beside the title block; the credit line sits under the title and there is no credits
+  band; the title is 24px; the genres run onto a second line and stay inside the title block; the tagline, the overview,
+  the controls' button and the facts list follow in that order, and on a screen 844px tall the button's foot is on the
+  first screen; the cast row shows three people and part of a fourth; each control § 7 lists that shows at this width is
+  at least 48px wide and 48px tall; and the page is no wider than its body. "Read more" shows. Widened to 800px, the
+  same loaded page takes the tablet arrangement: a 260px band, the title still 24px, the poster 180px wide with the
+  facts list under it, the credits band, and the button under the overview; "Read more" still shows; the writers' line
+  leaves out a writer that it names at 1280px, counting them, and names them again when the window is widened back; and
+  the people rows' arrows are measured as the controls were. `phone-width.spec.ts` shows the page no wider than its body
+  at 360px, and on the full film the cast row showing three whole people and part of a fourth. At 1280px with touch
+  input, the controls § 7 lists that show there are also at least 48px wide and 48px tall. (R1, R2, R5, R8, R10, R12 to
+  R14, R20, R22, R26, § 7)
+- [ ] 17. **Order.** Tests show the document's order in each of the three arrangements as R3 gives it, with one `h1` and
+  the controls rendered once. Crossing `md` and `lg` in each direction keeps focus on a focused "More on TMDB", and an
+  overview opened on a phone is still open on the return to it. (R2, R3, R8)
+- [ ] 18. **People as text.** Tests show no person as a link or a Tab stop, in either row, the credit line or the band,
+  and R19's two film links to their TMDB addresses, each in a new tab with its `rel` and an accessible name that says
+  so; one Tab stop for the back link, named by its full label at every width while it shows the arrow alone below `lg`;
+  and each people row's list taking focus by its heading's name. In `movie-detail.spec.ts` at 1280px, each people row's
+  list, focused, scrolls further on a press of the right arrow key. (R5, R14, R18, R19)
+- [ ] 19. **The controls.** Tests show:
+    - From `lg`, the panel: the region "Your film" with no visible heading, the three marks with their outlined and
+      filled icons, the stars, and "Review or log" opening the dialog for this film.
+    - Below `lg`, the button: its marks and stars or "Mark, rate or log", its name in words and `aria-expanded`; a sheet
+      below `md` and a menu from `md`, each a dialog named "Your film" holding the title and year, the four tiles and
+      the stars; focus on the first mark when it opens; a mark keeping it open; Log closing it and opening the dialog;
+      and Escape closing it and returning focus to the button.
+    - At both, × clearing a rating; the stars dimmed when signed out, and the sign-in note on a press; the locked note;
+      and focus returning to the controls' place after the only entry is deleted.
+    - With the pop-up open, crossing `md` in each direction and `lg` upward closes it, saves once a keyboard rating that
+      was still waiting to save, and moves focus as R3 gives it; crossing `lg` downward from desktop does the same for a
+      rating waiting in the panel, a note open in it and focus inside it; and crossing `lg` upward from a tablet moves
+      focus on the closed button to the panel's first mark. With the log dialog open from the controls or the log's Edit
+      button, from either side of `lg`, crossing it leaves the dialog open, and closing it returns focus as R3 gives it.
+      Going Back to a film already read, with a dialog open from the controls or from the log's Edit button, doesn't
+      focus that film's controls.
+    - `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass, their touch cases opening the pop-up. (R3, R22)
+- [ ] 20. **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the
+  desktop case's at 1280px in both color modes, and the phone case's at 390px and again at 800px in the color mode the
+  page opens in; and `phone-width.spec.ts`'s at 360px, in that mode too. Checked by hand, signed in on a rated film with
+  a long overview: at 800px the controls' button, "Read more", and "Clear rating" in the open pop-up; at 1280px with
+  touch input the panel's marks, "Review or log", "Clear rating" and "Read more"; each at least 48px wide and 48px tall.
+  (R14, R19, R22, § 7)
 
 ### Proven live
 
-- [ ] 14. **On staging after the merge,** three real films (one recent, one older, and one with no still) are opened at
+- [~] 14. **On staging after the merge,** three real films (one recent, one older, and one with no still) are opened at
   a desktop and a phone width. Every image the film has loads from TMDB, with nothing blocked by the Content Security
   Policy, and a person's link, "More on TMDB" and "Full cast and crew" each open the right page. The first two show
   their still. The third has no area for one: the back link is on a row of its own and the poster overlaps nothing. The
-  privacy policy there gives the date of the merge. (R5 to R7, R18 to R21, R24)
+  privacy policy there gives the date of the merge. (R5 to R7, R18 to R21, R24) _Replaced by 21 (amendment of
+  2026-12-11, three arrangements)._
+- [ ] 21. **On staging after the merge,** three real films (one recent, one older, and one with no still) are opened at
+  a desktop, a tablet and a phone width. Every image the film has loads from TMDB, with nothing blocked by the Content
+  Security Policy, and "More on TMDB" and "Full cast and crew" each open the right page. The first two show their still
+  in the band. The third has no area for one: the back link is on a row of its own and the poster overlaps nothing. The
+  privacy policy there gives the date of the merge. (R5, R7, R19 to R21, R24)

@@ -2,6 +2,8 @@
  * BackToCollectionLink - navigation link for returning to movie/person collections
  *
  * provides a consistent "Back to Results" link, styled as a button, that:
+ * - shows the arrow and the place it returns to ("Results") from `lg`, and the arrow alone in a round button below it,
+ *   while its accessible name is always the full label
  * - preserves filter parameters from the original collection view
  * - signals scroll restoration intent via React Router location state
  * - supports Browse routes (presets like now-playing, upcoming) and search routes
@@ -20,7 +22,7 @@
  */
 
 import { Link } from "react-router";
-import { Box, Button } from "@chakra-ui/react";
+import { Box, Button, defineStyle } from "@chakra-ui/react";
 import { ROUTES } from "@/constants/routes";
 import { touchTarget } from "@/theme/touch-target";
 import { LuArrowLeft } from "react-icons/lu";
@@ -57,6 +59,16 @@ export interface BackToCollectionLinkProps {
  * - `page`, `tmdb_page_start`: pagination params not used in infinite scroll
  */
 const EXCLUDED_PARAMS = new Set(["from", "page", "tmdb_page_start"]);
+
+/**
+ * the touch target's 48px minimum, and below `lg` a round button with no inline padding, so the arrow alone fills it
+ */
+const backLinkStyle = defineStyle({
+  ...touchTarget,
+  lgDown: { minW: "12", minH: "12", px: "0", borderRadius: "full" },
+});
+
+const LABEL_PREFIX = "Back to ";
 
 /**
  * builds the back URL from search params.
@@ -110,17 +122,24 @@ export function BackToCollectionLink({
   };
   const text =
     label ?? labels[searchParams.get("from") ?? ""] ?? "Back to Results";
+  // the place alone ("Results"), shown beside the arrow from `lg`
+  const place = text.startsWith(LABEL_PREFIX)
+    ? text.slice(LABEL_PREFIX.length)
+    : text;
 
   return (
     <Box mb={mb}>
-      <Button asChild variant={variant} css={touchTarget}>
+      <Button asChild variant={variant} css={backLinkStyle}>
         <Link
           to={backUrl}
           state={{ restoreScroll: true }}
           style={{ textDecoration: "none" }}
+          aria-label={text}
         >
           <LuArrowLeft data-testid="back-to-results-icon" />
-          {text}
+          <Box as="span" hideBelow="lg">
+            {place}
+          </Box>
         </Link>
       </Button>
     </Box>

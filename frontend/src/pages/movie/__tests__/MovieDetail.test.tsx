@@ -92,8 +92,8 @@ describe("MovieDetail - Back Button URL Construction", () => {
       const searchParams = "?page=2&from=popular&query=action";
       await renderMovieDetailWithRoute("550", searchParams);
 
-      const backButton = screen.getByText("Back to Results");
-      expect(backButton).toBeInTheDocument();
+      const backLink = screen.getByRole("link", { name: "Back to Results" });
+      expect(backLink).toBeInTheDocument();
     });
 
     it("constructs back URL with filter params but NOT page params", async () => {
@@ -429,7 +429,9 @@ describe("MovieDetail - Back Button URL Construction", () => {
       await renderMovieDetailWithRoute("550", "?page=2&from=browse");
 
       // back button should be visible immediately
-      expect(screen.getByText("Back to Results")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Back to Results" }),
+      ).toBeInTheDocument();
       act(() => release.release());
     });
 
@@ -444,7 +446,9 @@ describe("MovieDetail - Back Button URL Construction", () => {
 
       await screen.findByRole("heading", { name: "Error Loading Movie" });
       // back button should still work on error
-      expect(screen.getByText("Back to Results")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Back to Results" }),
+      ).toBeInTheDocument();
     });
   });
 });

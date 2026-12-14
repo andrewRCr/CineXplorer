@@ -556,6 +556,10 @@ test.describe("film artwork", () => {
         await expect(
             page.getByRole("button", { name: "Read more" }),
         ).toHaveCount(0);
+        await expect(
+            frame.back.getByText("Results", { exact: true }),
+            "The desktop back link shows the place it returns to",
+        ).toBeVisible();
         const still = await bounds(frame.still);
         const poster = await bounds(frame.poster);
         expect.soft(still.height, "Still height at 1280px").toBe(300);
@@ -675,6 +679,23 @@ test.describe("film artwork", () => {
                     "The phone back link starts below the still",
                 )
                 .toBeGreaterThanOrEqual(stillBox.bottom);
+            await expect(
+                back.getByText("Results", { exact: true }),
+                "The phone back link shows the arrow alone",
+            ).toBeHidden();
+            const backShape = await back.evaluate((link) => {
+                const { width, height } = link.getBoundingClientRect();
+                const radius = parseFloat(
+                    getComputedStyle(link).borderTopLeftRadius,
+                );
+                return { width, height, round: radius >= height / 2 };
+            });
+            expect
+                .soft(backShape.width, "The phone back link is as wide as tall")
+                .toBe(backShape.height);
+            expect
+                .soft(backShape.round, "The phone back link is round")
+                .toBe(true);
 
             const titleBlock = page
                 .getByRole("heading", {

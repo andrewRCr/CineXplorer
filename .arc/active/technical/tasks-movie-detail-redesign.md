@@ -560,23 +560,31 @@ still, facts, bar and people, at 1280px and 390px.
 _Exit criterion:_ criteria 15 to 20: the desktop, phone and tablet cases in `movie-detail.spec.ts` show the three
 arrangements, the credits and both forms of the controls, and the scans pass at 390px and 800px.
 
-- [ ] **5.1 The back link shows its arrow alone below `lg` — R5**
+- [x] **5.1 The back link shows its arrow alone below `lg` — R5**
 
     **Goal:** The back link covers less of the still on phones and tablets, and still says where it leads.
 
     **Search terms:** "Back to", `BackToCollectionLink`, and the back link's role and name in tests that find it as
     text.
 
-    - [ ] **5.1.a Change `BackToCollectionLink.test.tsx` and `MovieDetail.test.tsx`**
+    - [x] **5.1.a Change `BackToCollectionLink.test.tsx` and `MovieDetail.test.tsx`**
         - The link's accessible name is its full label ("Back to Results") for each destination; its visible text,
           inside the part that is hidden below `lg`, is the place without "Back to" ("Results"). Seen failing against
           today's link, whose visible text is the full label
         - `MovieDetail.test.tsx`'s route, loading and error cases, which find "Back to Results" as text, find the link
           by that accessible name
-    - [ ] **5.1.b Build it in `BackToCollectionLink`**
+        - The search found no other caller reading the link's text: every other test and spec finds it by its name,
+          which stays the full label. All five destination cases failed first, on the missing short label
+    - [x] **5.1.b Build it in `BackToCollectionLink`**
         - `aria-label` with the full label; the short label in a part hidden below `lg`; below `lg` a round button with
           no inline padding. Destinations and `restoreScroll` are unchanged
         - The phone case in `movie-detail.spec.ts` measures it round and at least 48 by 48px; the film page's specs pass
+        - One style gives `touchTarget`'s 48px and, below `lg`, no inline padding and a full radius. The place is the
+          label less "Back to "; a custom label without it shows whole
+        - The desktop case sees "Results"; the phone case sees it hidden and the link 48px square and round. With the
+          label shown below `lg` the hidden check failed, and with the padding and radius kept the link measured 54px
+          wide and the round check failed. Nine suites (155 tests), the type check and the film page's eight specs
+          (28 tests) pass
 
 - [ ] **5.2 The marks and the rating take their new form — R22, § 7**
 

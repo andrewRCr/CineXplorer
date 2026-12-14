@@ -277,13 +277,24 @@ describe("BackToCollectionLink", () => {
   });
 
   describe("component rendering", () => {
-    it("renders with default label 'Back to Results'", () => {
-      const searchParams = createSearchParams({ from: "browse" });
+    it.each([
+      ["browse", "Back to Results", "Results"],
+      ["home", "Back to Home", "Home"],
+      ["watchlist", "Back to Watchlist", "Watchlist"],
+      ["library", "Back to Library", "Library"],
+      ["history", "Back to History", "History"],
+    ])(
+      "from %s, is named %s and shows the place it returns to",
+      (from, name, place) => {
+        const searchParams = createSearchParams({ from });
 
-      render(<BackToCollectionLink searchParams={searchParams} />);
+        render(<BackToCollectionLink searchParams={searchParams} />);
 
-      expect(screen.getByText("Back to Results")).toBeInTheDocument();
-    });
+        const link = screen.getByRole("link", { name });
+        expect(within(link).getByText(place, { exact: true })).toBeVisible();
+        expect(screen.queryByText(name)).not.toBeInTheDocument();
+      },
+    );
 
     it("renders with custom label", () => {
       const searchParams = createSearchParams({ from: "search" });

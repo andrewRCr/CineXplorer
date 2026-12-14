@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { mockAuthSearch } from "@/__tests__/App.search.fixtures";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { homeHandlers } from "@/pages/home/__tests__/homeFixtures";
@@ -56,10 +56,18 @@ it.each([
 ])(
   "handles the Log draft from %s to %s (%s, %s, %s)",
   async (login, next, destination, readyText, action) => {
+    const holdsBrowseResults = action === "cancel";
+    if (holdsBrowseResults) {
+      // load the real destination before timing the redirect and checking its UI
+      await import("@/pages/movie/Browse");
+    }
+
     const address = `${login}?next=${encodeURIComponent(next)}`;
     const user = userEvent.setup();
     const session = gate();
     const movieResults = gate();
+    const resultsRequested = vi.fn();
+    onTestFinished(movieResults.release);
     homeHandlers();
     server.use(
       http.get(`${apiBaseUrl}/profile/`, async () => {
@@ -74,7 +82,10 @@ it.each([
       ),
       ...["browse", "upcoming"].map((route) =>
         http.get(`${apiBaseUrl}/movies/${route}`, async () => {
-          if (action === "cancel") await movieResults.wait;
+          if (holdsBrowseResults && route === "browse") {
+            resultsRequested();
+            await movieResults.wait;
+          }
           return HttpResponse.json(
             createMockMoviePage(createMockMovieListItems(2)),
           );
@@ -126,18 +137,17 @@ it.each([
         destination,
       ),
     );
-    try {
-      await screen.findByText(readyText, {
-        exact: destination !== "/",
-        selector: destination.startsWith("/browse")
-          ? "a[aria-current=page]"
-          : destination === "/watchlist"
-            ? "h1"
-            : undefined,
-      });
-    } finally {
-      movieResults.release();
+    if (holdsBrowseResults) {
+      await waitFor(() => expect(resultsRequested).toHaveBeenCalled());
     }
+    await screen.findByText(readyText, {
+      exact: destination !== "/",
+      selector: destination.startsWith("/browse")
+        ? "a[aria-current=page]"
+        : destination === "/watchlist"
+          ? "h1"
+          : undefined,
+    });
     if (action === "back") {
       await waitFor(() =>
         expect(
@@ -151,6 +161,7 @@ it.each([
     const currentReview = within(live).getByRole("textbox", { name: "Review" });
     expect(live).toBeVisible();
     expect(currentReview).toHaveValue("A note worth keeping");
+    movieResults.release();
     if (action === "cancel") await user.clear(currentReview);
     await user.click(within(live).getByRole("button", { name: "Cancel" }));
     if (action === "discard") {

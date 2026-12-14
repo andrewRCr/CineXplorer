@@ -21,6 +21,7 @@ import {
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
+import { isRenewalFailure } from "@/services/apiClient";
 import { toaster } from "@/components/core/chakra/toaster";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
@@ -38,6 +39,16 @@ function refreshEntryReads(client: QueryClient) {
 
 export function isLostCreate(error: unknown) {
     return isAxiosError(error) && !error.response && !isCancel(error);
+}
+
+/** a write with no answer, or a server or gateway error, may still have been applied; a failed renewal wasn't */
+export function mayHaveLanded(error: unknown) {
+    return (
+        isAxiosError(error) &&
+        !isCancel(error) &&
+        !isRenewalFailure(error) &&
+        (!error.response || error.response.status >= 500)
+    );
 }
 
 /** once a form with a lost create closes, reread the logs and lists and update each film's page */

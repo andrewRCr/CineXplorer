@@ -112,13 +112,14 @@ for (const page of ["Library", "History"]) {
         http.post(
           `${apiBaseUrl}/user-movie-data/1/entries`,
           async ({ request }) => {
-            expect(await request.json()).toMatchObject({
+            const body = await request.json();
+            expect(body).toMatchObject({
               watched_on: today,
               rating: null,
               review: null,
               rewatch: false,
-              liked: false,
             });
+            expect(body).not.toHaveProperty("liked");
             saved = true;
             return HttpResponse.json(
               mockEntryCreate({ record, entry }, initial),

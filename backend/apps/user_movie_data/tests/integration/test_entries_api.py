@@ -285,6 +285,91 @@ def test_writing_an_entry_with_liked_false_leaves_favorites(
     assert target.favorite_rank == 2
 
 
+WITHOUT_LIKED = {key: value for key, value in BODY.items() if key != "liked"}
+
+
+@pytest.mark.parametrize("liked", [True, False])
+def test_creating_an_entry_without_liked_leaves_the_films_like(
+    signed_in: tuple[Client, User], liked: bool
+) -> None:
+    client, user = signed_in
+    create_user_movie_data(user, user_watched=True, user_liked=liked)
+
+    response = client.post(URL, WITHOUT_LIKED, content_type="application/json")
+
+    assert response.status_code == 201
+    assert response.json()["record"]["user_liked"] is liked
+    assert UserMovieData.objects.get().user_liked is liked
+
+
+@pytest.mark.parametrize("liked", [True, False])
+def test_editing_an_entry_without_liked_leaves_a_like_changed_elsewhere(
+    signed_in: tuple[Client, User], liked: bool
+) -> None:
+    client, _ = signed_in
+    created = client.post(URL, {**BODY, "liked": not liked}, content_type="application/json")
+    assert created.status_code == 201
+    assert (
+        client.patch(
+            URL.removesuffix("/entries"), {"user_liked": liked}, content_type="application/json"
+        ).status_code
+        == 200
+    )
+
+    response = client.put(
+        f"{URL}/{created.json()['entry']['id']}",
+        {**WITHOUT_LIKED, "review": "Edited"},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 200
+    assert response.json()["entry"]["review"] == "Edited"
+    assert response.json()["record"]["user_liked"] is liked
+    assert UserMovieData.objects.get().user_liked is liked
+
+
+def test_unchanged_draft_without_liked_keeps_a_like_changed_elsewhere(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, _ = signed_in
+    draft = {**WITHOUT_LIKED, "draft_id": str(uuid4())}
+    first = client.post(URL, draft, content_type="application/json")
+    assert first.status_code == 201
+    assert first.json()["record"]["user_liked"] is False
+    assert (
+        client.patch(
+            URL.removesuffix("/entries"), {"user_liked": True}, content_type="application/json"
+        ).status_code
+        == 200
+    )
+    entry = UserMovieEntry.objects.get()
+    record = UserMovieData.objects.get()
+    changes = list(UserMovieChange.objects.order_by("pk").values())
+
+    retry = client.post(URL, draft, content_type="application/json")
+
+    assert retry.status_code == 201
+    assert retry.json()["entry"] == first.json()["entry"]
+    assert retry.json()["record"]["user_liked"] is True
+    assert UserMovieEntry.objects.get().updated_at == entry.updated_at
+    assert UserMovieData.objects.get().updated_at == record.updated_at
+    assert list(UserMovieChange.objects.order_by("pk").values()) == changes
+
+
+def test_editing_an_entry_with_a_null_like_is_422(signed_in: tuple[Client, User]) -> None:
+    client, _ = signed_in
+    entry_id = client.post(URL, BODY, content_type="application/json").json()["entry"]["id"]
+    before = UserMovieData.objects.values().get()
+
+    response = client.put(
+        f"{URL}/{entry_id}", {**BODY, "liked": None}, content_type="application/json"
+    )
+
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], str)
+    assert UserMovieData.objects.values().get() == before
+
+
 @pytest.mark.parametrize(
     "fields",
     [

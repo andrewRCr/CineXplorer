@@ -17,6 +17,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from apps.core.exceptions import InvalidInputError
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
@@ -149,14 +150,23 @@ class LibraryQuerySchema(Schema):
 
 
 class UserMovieEntryWriteSchema(Schema):
-    """A complete viewing or review write in the user's time zone."""
+    """A complete viewing or review write in the user's time zone; Like is sent to change it."""
 
     watched_on: date | None = None
     rating: int | None = Field(default=None, ge=1, le=10)
     review: str | None = Field(default=None, max_length=10000)
     rewatch: bool = False
-    liked: bool
+    # published as an optional boolean: left out keeps the film's Like, and null is refused
+    liked: bool | SkipJsonSchema[None] = None
     time_zone: TimeZoneName
+
+    @field_validator("liked", mode="before")
+    @classmethod
+    def refuse_null_liked(cls, liked: object) -> object:
+        # an omitted Like leaves the film's Like; a sent one must say which
+        if liked is None:
+            raise ValueError("Liked must be true or false when sent")
+        return liked
 
     @field_validator("review")
     @classmethod

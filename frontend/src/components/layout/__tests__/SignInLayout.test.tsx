@@ -33,25 +33,33 @@ function holdOAuthDisplayTimers() {
 }
 
 it.each([
-  ["/login", "/browse", "/browse", "2 results", "cancel"],
-  ["/login", "/browse", "/browse", "2 results", "discard"],
-  ["/login", "/browse", "/browse", "2 results", "back"],
+  ["/login", "/browse", "/browse", "All films", "cancel"],
+  ["/login", "/browse", "/browse", "All films", "discard"],
+  ["/login", "/browse", "/browse", "All films", "back"],
   ["/login", "/featured", "/", "Films you add to your watchlist", "discard"],
+  [
+    "/login",
+    "/search?query=%20",
+    "/",
+    "Films you add to your watchlist",
+    "discard",
+  ],
   ["/login", "/watchlist?sort=added", "/watchlist", "Watchlist", "discard"],
   [
     "/login",
     "/browse/upcoming?minYear=1990&genres=27",
     "/browse/upcoming?genres=27",
-    "2 results",
+    "Coming soon",
     "discard",
   ],
-  ["/lo%67in", "/browse", "/browse", "2 results", "discard"],
+  ["/lo%67in", "/browse", "/browse", "All films", "discard"],
 ])(
   "handles the Log draft from %s to %s (%s, %s, %s)",
   async (login, next, destination, readyText, action) => {
     const address = `${login}?next=${encodeURIComponent(next)}`;
     const user = userEvent.setup();
     const session = gate();
+    const movieResults = gate();
     homeHandlers();
     server.use(
       http.get(`${apiBaseUrl}/profile/`, async () => {
@@ -65,9 +73,12 @@ it.each([
         HttpResponse.json({ record: createMockUserMovieData(), entries: [] }),
       ),
       ...["browse", "upcoming"].map((route) =>
-        http.get(`${apiBaseUrl}/movies/${route}`, () =>
-          HttpResponse.json(createMockMoviePage(createMockMovieListItems(2))),
-        ),
+        http.get(`${apiBaseUrl}/movies/${route}`, async () => {
+          if (action === "cancel") await movieResults.wait;
+          return HttpResponse.json(
+            createMockMoviePage(createMockMovieListItems(2)),
+          );
+        }),
       ),
     );
     setAuthTokens(token());
@@ -115,10 +126,18 @@ it.each([
         destination,
       ),
     );
-    await screen.findByText(readyText, {
-      exact: readyText !== "Films you add to your watchlist",
-      selector: readyText === "Watchlist" ? "h1" : undefined,
-    });
+    try {
+      await screen.findByText(readyText, {
+        exact: destination !== "/",
+        selector: destination.startsWith("/browse")
+          ? "a[aria-current=page]"
+          : destination === "/watchlist"
+            ? "h1"
+            : undefined,
+      });
+    } finally {
+      movieResults.release();
+    }
     if (action === "back") {
       await waitFor(() =>
         expect(

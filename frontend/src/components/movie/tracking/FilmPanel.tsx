@@ -1,8 +1,22 @@
-import { useId, useState, type Ref } from "react";
-import { Box, Button, Flex, Link as ChakraLink, Text } from "@chakra-ui/react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import {
+  Box,
+  Button,
+  Flex,
+  Link as ChakraLink,
+  Text,
+  useBreakpointValue,
+} from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
-import { LuLockKeyhole, LuPenLine } from "react-icons/lu";
+import { LuChevronDown, LuLockKeyhole, LuPenLine } from "react-icons/lu";
 import { markIcons } from "@/components/movie/markIcons";
+import { RatingStars } from "@/components/movie/RatingStars";
 import type { MovieDetail } from "@/types/movie";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
@@ -14,58 +28,147 @@ import {
   WATCHED_LOCK_EXPLANATION,
 } from "@/components/movie/watchedLock";
 
+import { FilmControlsPopup } from "./FilmControlsPopup";
 import { FilmRating } from "./FilmRating";
+
+const marks = [
+  {
+    name: "Watched",
+    summary: "watched",
+    field: "user_watched",
+    icons: markIcons.watched,
+  },
+  {
+    name: "Like",
+    summary: "liked",
+    field: "user_liked",
+    icons: markIcons.liked,
+  },
+  {
+    name: "Watchlist",
+    summary: "on watchlist",
+    field: "user_on_watchlist",
+    icons: markIcons.watchlist,
+  },
+] as const;
 
 interface FilmPanelProps {
   movie: MovieDetail;
-  reviewRef?: Ref<HTMLButtonElement>;
+  controlsRef?: RefObject<HTMLButtonElement | null>;
+  returnFocus?: () => HTMLElement | null;
 }
-export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
+
+export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const lockId = useId();
+  const triggerId = useId();
   const { status } = useAuthContext() ?? {};
   const { state, press } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
   );
-  const { open } = useEntryDialog();
+  const { open: openEntry } = useEntryDialog();
   const location = useLocation();
-  const [showSignIn, setShowSignIn] = useState(false);
-  const [showLock, setShowLock] = useState(false);
+  const nextForm =
+    useBreakpointValue({ base: "sheet", md: "menu", lg: "panel" } as const, {
+      ssr: false,
+    }) ?? "sheet";
+  const [form, setForm] = useState(nextForm);
+  const [isOpen, setOpen] = useState(false);
+  const [note, setNote] = useState<"sign-in" | "lock" | null>(null);
+  const localControlsRef = useRef<HTMLButtonElement>(null);
+  const placeRef = controlsRef ?? localControlsRef;
+  const firstMark = useRef<HTMLButtonElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const flushRating = useRef<() => void>(null);
+  const restoreFocus = useRef(false);
+  const desktop = form === "panel";
+
+  useLayoutEffect(() => {
+    if (form === nextForm) return;
+    flushRating.current?.();
+    const focused = document.activeElement;
+    restoreFocus.current =
+      focused === placeRef.current ||
+      !!panel.current?.contains(focused) ||
+      !!content.current?.contains(focused);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the old form before the new one paints
+    setNote(null);
+    setOpen(false);
+    setForm(nextForm);
+  }, [placeRef, form, nextForm]);
+
+  useLayoutEffect(() => {
+    if (form !== nextForm) return;
+    if (restoreFocus.current) {
+      restoreFocus.current = false;
+      (desktop ? firstMark.current : placeRef.current)?.focus({
+        preventScroll: true,
+      });
+    } else if (isOpen) {
+      // move focus to Watched even when the mark is locked or signed out
+      firstMark.current?.focus({ preventScroll: true });
+    }
+  }, [placeRef, desktop, form, isOpen, nextForm]);
+
   const locked = isWatchedLocked(state);
   const authenticated = status === "authenticated";
+  const year = movie.release_date?.slice(0, 4) || null;
   const allowAction = () => {
     if (authenticated) return true;
-    if (status === "anonymous") setShowSignIn(true);
+    if (status === "anonymous") setNote("sign-in");
     return false;
   };
-  const toggles = [
-    {
-      name: "Watched",
-      field: "user_watched",
-      icons: markIcons.watched,
-    },
-    { name: "Like", field: "user_liked", icons: markIcons.liked },
-    {
-      name: "Watchlist",
-      field: "user_on_watchlist",
-      icons: markIcons.watchlist,
-    },
-  ] as const;
-  return (
-    <Box
-      as="section"
-      aria-label="Your film"
-      bg={{ lg: "layer-01" }}
-      borderWidth={{ base: "1px", lg: "0" }}
-      borderColor="border-subtle-01"
-      borderRadius="md"
-      p="2"
-      mb="6"
+
+  const closePopup = (restore = true) => {
+    flushRating.current?.();
+    restoreFocus.current = restore;
+    setNote(null);
+    setOpen(false);
+  };
+
+  const log = (
+    <Button
+      ref={desktop ? placeRef : undefined}
+      variant="outline"
+      css={touchTarget}
+      w={desktop ? "full" : undefined}
+      px={desktop ? undefined : "2"}
+      flexDirection={desktop ? undefined : "column"}
+      gap={desktop ? undefined : "0.5"}
+      lineHeight={desktop ? undefined : "shorter"}
+      aria-label={desktop ? undefined : "Review or log"}
+      aria-disabled={!authenticated || undefined}
+      _disabled={{ opacity: 1 }}
+      onClick={() => {
+        if (!allowAction()) return;
+        // close without returning pop-up focus so the entry dialog takes focus on open
+        if (!desktop) closePopup(false);
+        openEntry({
+          film: {
+            tmdbId: movie.tmdb_id,
+            title: movie.title,
+            year,
+            posterPath: movie.poster_path ?? null,
+          },
+          dateOn: false,
+          filmChangeable: false,
+          returnFocus: returnFocus ?? (() => placeRef.current),
+        });
+      }}
     >
+      <LuPenLine />
+      {desktop ? "Review or log" : "Log"}
+    </Button>
+  );
+
+  const controls = (
+    <>
       <Flex direction="column" gap="2" justify="center" align="center">
         <Flex gap="2" align="center">
-          {toggles.map(({ name, field, icons }) => {
-            const isLocked = field === "user_watched" && locked;
+          {marks.map(({ name, field, icons }) => {
+            const watched = field === "user_watched";
+            const isLocked = watched && locked;
             const pressed = state[field];
             const Icon = isLocked
               ? LuLockKeyhole
@@ -75,13 +178,13 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
             return (
               <Button
                 key={field}
+                ref={watched ? firstMark : undefined}
                 variant="subtle"
                 css={touchTarget}
-                // the three marks share one row on the narrowest phones too
-                px={{ smDown: "2", lg: "1" }}
-                flexDirection={{ lg: "column" }}
-                gap={{ lg: "0.5" }}
-                lineHeight={{ lg: "shorter" }}
+                px={desktop ? "1" : "2"}
+                flexDirection="column"
+                gap="0.5"
+                lineHeight="shorter"
                 selected={pressed}
                 aria-pressed={pressed}
                 aria-disabled={!authenticated || isLocked || undefined}
@@ -90,7 +193,7 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
                 onClick={() => {
                   if (!allowAction()) return;
                   if (isLocked) {
-                    setShowLock(true);
+                    setNote("lock");
                     return;
                   }
                   press(field, !pressed);
@@ -101,48 +204,19 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
               </Button>
             );
           })}
+          {!desktop && log}
         </Flex>
-        <Flex
-          direction={{ lg: "column" }}
-          gap="2"
-          align="center"
-          justify="center"
-          maxW="full"
-          w={{ lg: "full" }}
-          wrap={{ base: "wrap", lg: "nowrap" }}
-        >
+        <Flex direction="column" gap="2" align="center" maxW="full" w="full">
           <FilmRating
             tmdbId={movie.tmdb_id}
             rating={state.user_rating}
             status={status}
-            starSize={{ base: "48px", lg: "32px" }}
+            starSize={desktop ? "32px" : "48px"}
+            flushRef={flushRating}
             allowAction={allowAction}
             onSave={(rating) => press("user_rating", rating)}
           />
-          <Button
-            ref={reviewRef}
-            variant="outline"
-            css={touchTarget}
-            w={{ lg: "full" }}
-            aria-disabled={!authenticated || undefined}
-            _disabled={{ opacity: 1 }}
-            onClick={() => {
-              if (!allowAction()) return;
-              open({
-                film: {
-                  tmdbId: movie.tmdb_id,
-                  title: movie.title,
-                  year: movie.release_date?.slice(0, 4) || null,
-                  posterPath: movie.poster_path ?? null,
-                },
-                dateOn: false,
-                filmChangeable: false,
-              });
-            }}
-          >
-            <LuPenLine />
-            Review or log
-          </Button>
+          {desktop && log}
         </Flex>
       </Flex>
       {locked && (
@@ -150,12 +224,12 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
           {WATCHED_LOCK_EXPLANATION}
         </Box>
       )}
-      {authenticated && locked && showLock && (
+      {authenticated && locked && note === "lock" && (
         <Text role="status" mt="2">
           {WATCHED_LOCK_EXPLANATION}
         </Text>
       )}
-      {status === "anonymous" && showSignIn && (
+      {status === "anonymous" && note === "sign-in" && (
         <Text role="status" mt="2">
           Sign in to mark films watched, rate and log them, and keep a
           watchlist.{" "}
@@ -166,6 +240,76 @@ export function FilmPanel({ movie, reviewRef }: FilmPanelProps) {
           </ChakraLink>
         </Text>
       )}
-    </Box>
+    </>
+  );
+
+  if (desktop) {
+    return (
+      <Box
+        as="section"
+        ref={panel}
+        aria-label="Your film"
+        bg="layer-01"
+        borderRadius="md"
+        p="2"
+        mb="6"
+      >
+        {controls}
+      </Box>
+    );
+  }
+
+  const marked = authenticated ? marks.filter(({ field }) => state[field]) : [];
+  const rating = authenticated ? state.user_rating : null;
+  const summary = marked.map<string>(({ summary: word }) => word);
+  if (rating !== null) {
+    const whole = Math.floor(rating / 2);
+    const stars = rating % 2 === 0 ? String(whole) : `${whole || ""}½`;
+    summary.push(`rated ${stars} ${rating <= 2 ? "star" : "stars"}`);
+  }
+  const invitation = "Mark, rate or log";
+
+  return (
+    <>
+      <Button
+        id={triggerId}
+        ref={placeRef}
+        variant="outline"
+        css={touchTarget}
+        aria-label={
+          summary.length ? `Your film: ${summary.join(", ")}` : invitation
+        }
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        onClick={() => {
+          if (isOpen) closePopup();
+          else setOpen(true);
+        }}
+      >
+        {summary.length === 0 && invitation}
+        {marked.map(({ field, icons: { on: Icon } }) => (
+          <Icon key={field} aria-hidden="true" />
+        ))}
+        <RatingStars rating={rating} />
+        <LuChevronDown aria-hidden="true" />
+      </Button>
+      <FilmControlsPopup
+        form={form}
+        open={isOpen}
+        triggerId={triggerId}
+        contentRef={content}
+        onClose={() => closePopup()}
+      >
+        <Text
+          fontWeight="semibold"
+          mb="3"
+          pe={form === "sheet" ? "12" : undefined}
+        >
+          <Box as="span">{movie.title}</Box>{" "}
+          {year && <Box as="span">{year}</Box>}
+        </Text>
+        {controls}
+      </FilmControlsPopup>
+    </>
   );
 }

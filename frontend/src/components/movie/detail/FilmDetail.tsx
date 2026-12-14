@@ -53,7 +53,8 @@ interface FilmDetailProps {
 }
 
 export function FilmDetail({ movie }: FilmDetailProps) {
-  const reviewRef = useRef<HTMLButtonElement>(null);
+  const controlsRef = useRef<HTMLButtonElement>(null);
+  const controlsPlace = () => controlsRef.current;
   const [searchParams] = useSearchParams();
   const arrangement =
     useBreakpointValue(
@@ -150,7 +151,11 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             <FilmGlance credits={credits} wide={desktop} />
           </Stack>
           {hasOverview && (
-            <Box gridColumn={phone ? "1 / -1" : 2} gridRow={overviewRow} mb={6}>
+            <Box
+              gridColumn={phone ? "1 / -1" : 2}
+              gridRow={overviewRow}
+              mb={{ base: 3, lg: 6 }}
+            >
               <FilmOverview tagline={movie.tagline} overview={movie.overview} />
             </Box>
           )}
@@ -158,9 +163,15 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             gridColumn={desktop ? 1 : phone ? "1 / -1" : 2}
             gridRow={desktop ? leftColumnRows : controlsRow}
             alignSelf={desktop ? "start" : undefined}
+            justifySelf={desktop ? undefined : "center"}
             mt={desktop ? belowPoster : undefined}
+            mb={desktop ? undefined : 6}
           >
-            <FilmPanel movie={movie} reviewRef={reviewRef} />
+            <FilmPanel
+              movie={movie}
+              controlsRef={controlsRef}
+              returnFocus={controlsPlace}
+            />
           </Box>
           <Box
             gridColumn={desktop ? 3 : phone ? "1 / -1" : 1}
@@ -201,7 +212,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             detail: person.groups.join(", "),
           }))}
         />
-        <FilmLog movie={movie} fallbackFocus={() => reviewRef.current} />
+        <FilmLog movie={movie} fallbackFocus={controlsPlace} />
       </Container>
     </Box>
   );

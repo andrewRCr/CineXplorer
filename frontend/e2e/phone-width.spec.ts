@@ -23,23 +23,13 @@ test("film detail fits a 360px phone and passes its accessibility scan", async (
     await expect(
         page.getByRole("heading", { level: 1, name: film.title, exact: true }),
     ).toBeVisible();
-    const bar = page.getByRole("region", { name: "Your film", exact: true });
-    await expect(bar).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const barBox = await bar.boundingBox();
-    if (!barBox) throw new Error("The visible bar must have a box");
-    for (const control of await bar.getByRole("button").all()) {
-        const box = await control.boundingBox();
-        if (!box) throw new Error("A visible bar control must have a box");
-        const name = await control.textContent();
-        expect(box.x, `${name} starts inside the bar`).toBeGreaterThanOrEqual(
-            barBox.x,
-        );
-        expect(
-            box.x + box.width,
-            `${name} ends inside the bar`,
-        ).toBeLessThanOrEqual(barBox.x + barBox.width);
-    }
+    const button = page.getByRole("button", {
+        name: "Mark, rate or log",
+        exact: true,
+    });
+    await button.scrollIntoViewIfNeeded();
+    await expectInsideViewport(button);
     const { pageWidth, bodyWidth } = await page.evaluate(() => ({
         pageWidth: document.documentElement.scrollWidth,
         bodyWidth: document.body.clientWidth,
@@ -48,12 +38,23 @@ test("film detail fits a 360px phone and passes its accessibility scan", async (
         bodyWidth,
     );
     await scanPage(page, info);
+
+    await button.click();
+    const sheet = page.getByRole("dialog", { name: "Your film", exact: true });
+    await expect(sheet).toBeVisible();
+    await scanPage(page, info);
+    for (const control of await sheet.getByRole("button").all()) {
+        await expectInsideViewport(control);
+    }
+    await expectInsideViewport(
+        sheet.getByRole("radiogroup", { name: "Your rating" }),
+    );
 });
 
 async function expectInsideViewport(control: Locator) {
     await expect(control).toBeVisible();
     const box = await control.boundingBox();
-    if (!box) throw new Error("A visible bar control must have a box");
+    if (!box) throw new Error("A visible control must have a box");
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);

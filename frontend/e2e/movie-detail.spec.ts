@@ -778,53 +778,50 @@ test.describe("film artwork", () => {
                 Math.max(...genreBoxes.map(({ bottom }) => bottom)),
             );
 
-            const bar = page.getByRole("region", { name: "Your film" });
-            const barButtons = filmBarButtons(bar);
-            const stars = bar.getByRole("radiogroup", {
-                name: "Your rating",
+            const button = page.getByRole("button", {
+                name: "Mark, rate or log",
                 exact: true,
             });
-            const marks = await Promise.all(
-                [barButtons.Watched, barButtons.Like, barButtons.Watchlist].map(
-                    bounds,
-                ),
-            );
-            const [rating, review] = await Promise.all([
-                bounds(stars),
-                bounds(barButtons["Review or log"]),
-            ]);
-            const markTops = marks.map(({ top }) => top);
-            expect
-                .soft(
-                    Math.max(...markTops) - Math.min(...markTops),
-                    "The three marks share a row",
-                )
-                .toBeLessThanOrEqual(1);
-            const marksBottom = Math.max(...marks.map(({ bottom }) => bottom));
-            expect
-                .soft(rating.top, "The stars start below the marks")
-                .toBeGreaterThan(marksBottom);
-            expect
-                .soft(review.top, "Review or log starts below the marks")
-                .toBeGreaterThan(marksBottom);
             const overview = page.getByText(film.overview ?? "", {
                 exact: true,
             });
-            expect
-                .soft(
-                    (await bounds(bar)).top,
-                    "The bar starts below the overview",
-                )
-                .toBeGreaterThan((await bounds(overview)).bottom);
             const readMore = page.getByRole("button", { name: "Read more" });
             const showLess = page.getByRole("button", { name: "Show less" });
             await expect(readMore).toBeVisible();
+            const [buttonBox, overviewBox, readMoreBox, scrollY] =
+                await Promise.all([
+                    bounds(button),
+                    bounds(overview),
+                    bounds(readMore),
+                    page.evaluate(() => window.scrollY),
+                ]);
+            expect
+                .soft(
+                    Math.abs(
+                        (buttonBox.left + buttonBox.right) / 2 -
+                            (overviewBox.left + overviewBox.right) / 2,
+                    ),
+                    "The controls button is centered under the overview",
+                )
+                .toBeLessThanOrEqual(1);
+            expect
+                .soft(
+                    buttonBox.top - readMoreBox.bottom,
+                    "Gap below the overview",
+                )
+                .toBe(12);
+            expect
+                .soft(
+                    buttonBox.bottom + scrollY,
+                    "The controls button fits on the first screen",
+                )
+                .toBeLessThanOrEqual(844);
             await expectTouchTargets({
                 "Back to Results": back,
                 "Read more": readMore,
                 "More on TMDB": moreOnTmdbLink(page),
                 "Full cast and crew": fullCastLink(page),
-                ...barButtons,
+                "Mark, rate or log": button,
             });
 
             await readMore.click();
@@ -856,7 +853,50 @@ test.describe("film artwork", () => {
                 .toBeLessThanOrEqual(1);
             await scanPage(page, info);
 
+            await button.click();
+            const sheet = page.getByRole("dialog", { name: "Your film" });
+            await expect(sheet).toBeVisible();
+            await scanPage(page, info);
+            const tiles = filmBarButtons(sheet);
+            const tileBoxes = await Promise.all(
+                Object.values(tiles).map(bounds),
+            );
+            const tileTops = tileBoxes.map(({ top }) => top);
+            expect
+                .soft(
+                    Math.max(...tileTops) - Math.min(...tileTops),
+                    "The four tiles share a row",
+                )
+                .toBeLessThanOrEqual(1);
+            const rating = await bounds(
+                sheet.getByRole("radiogroup", {
+                    name: "Your rating",
+                    exact: true,
+                }),
+            );
+            expect
+                .soft(rating.top, "The stars start below the tiles")
+                .toBeGreaterThan(
+                    Math.max(...tileBoxes.map(({ bottom }) => bottom)),
+                );
+            await expectTouchTargets(tiles);
+            await expect(tiles.Watched).toBeFocused();
+
             await page.setViewportSize({ width: 800, height: 844 });
+            await expect(sheet).toHaveCount(0);
+            await expect(button).toBeFocused();
+            await expect(button).toHaveAttribute("aria-expanded", "false");
+            // the sheet locks the page's scroll and hides the page beside it while open
+            await expect(
+                page.locator(
+                    "body[data-inert], body[data-scroll-lock], body > [inert], body > [data-aria-hidden]",
+                ),
+            ).toHaveCount(0);
+            const beforeScroll = await page.evaluate(() => window.scrollY);
+            await page.evaluate(() => window.scrollBy(0, 128));
+            await expect
+                .poll(() => page.evaluate(() => window.scrollY))
+                .toBeGreaterThan(beforeScroll);
             await expect
                 .poll(async () => (await bounds(still)).height)
                 .toBe(260);

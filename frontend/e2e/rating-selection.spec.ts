@@ -24,10 +24,17 @@ for (const touch of [false, true]) {
                 info,
             );
             await page.goto(`/movie/${tracking.id}`);
-            const panel = page.getByRole("region", {
+            const openControls = () =>
+                page
+                    .getByRole("button", {
+                        name: /^(Your film:|Mark, rate or log$)/,
+                    })
+                    .tap();
+            const panel = page.getByRole(touch ? "dialog" : "region", {
                 name: "Your film",
                 exact: true,
             });
+            if (touch) await openControls();
             await expect(panel).toBeVisible();
             await scanPage(page, info);
             const group = panel.getByRole("radiogroup", {
@@ -76,6 +83,7 @@ for (const touch of [false, true]) {
                 await expect(clear).toHaveCount(0);
                 expect(saves).toBe(0);
                 await page.reload();
+                await openControls();
                 await expect(group).toBeVisible();
                 await expect(group).not.toHaveAttribute(
                     "aria-disabled",
@@ -121,6 +129,7 @@ for (const touch of [false, true]) {
                 }
                 await scanPage(page, info);
                 await page.reload();
+                if (touch) await openControls();
                 await expect(checkedStar).toHaveAccessibleName(rating);
                 await scanPage(page, info);
             }

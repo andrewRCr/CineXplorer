@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { Box, HStack, IconButton, RatingGroup } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
@@ -11,6 +18,7 @@ interface FilmRatingProps {
   rating: number | null;
   status: AuthStatus | undefined;
   starSize: RatingGroup.ItemProps["boxSize"];
+  flushRef: Ref<() => void>;
   allowAction: () => boolean;
   onSave: (rating: number | null) => void;
 }
@@ -76,6 +84,7 @@ function RatingControl(props: FilmRatingProps) {
       return;
     latest.current.onSave(next.value > 0 ? next.value * 2 : null);
   };
+  useImperativeHandle(props.flushRef, () => flush);
   const value = authenticated ? (preview ?? (rating ?? 0) / 2) : 0;
   return (
     <Box

@@ -84,6 +84,12 @@ async function show(rating: number | null = 7) {
   return view;
 }
 const group = () => screen.getByRole("radiogroup", { name: "Your rating" });
+async function openControls(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole("button", { name: /^(Your film:|Mark, rate or log$)/ }),
+  );
+  return screen.findByRole("dialog", { name: "Your film" });
+}
 function timedUser() {
   // Testing Library detects fake clocks through the Jest timer API
   vi.stubGlobal("jest", vi);
@@ -333,10 +339,12 @@ it("Clear replaces a pending keyboard value with only a null save", async () => 
 });
 
 it.each([null, 7])(
-  "phones show the stars in place with a rating of %s",
+  "phones show the stars in the film controls with a rating of %s",
   async (rating) => {
     mockViewport(390, 900, true);
     await show(rating);
+    const user = userEvent.setup();
+    const dialog = await openControls(user);
     expect
       .soft(screen.queryByRole("button", { name: "Rate" }))
       .not.toBeInTheDocument();
@@ -348,10 +356,9 @@ it.each([null, 7])(
       expect(
         stars.getByRole("radio", { name: "3.5 stars", checked: true }),
       ).toBeVisible();
-    const user = userEvent.setup();
     await user.click(stars.getByRole("radio", { name: "5 stars" }));
     await saved(10);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toEqual([dialog]);
   },
 );
 
@@ -360,6 +367,7 @@ it.each([390, 1280])(
   async (width) => {
     mockViewport(width, 900);
     await show(null);
+    if (width === 390) await openControls(userEvent.setup());
     expect(screen.queryByText("Your rating")).not.toBeInTheDocument();
     expect(screen.queryByText("Not rated")).not.toBeInTheDocument();
   },
@@ -472,9 +480,11 @@ it("a refused rating restores the confirmed stars and shows the save error", asy
 it.each([390, 1280])("clears the rating with an × at %ipx", async (width) => {
   mockViewport(width, 900);
   await show();
+  const user = userEvent.setup();
+  if (width === 390) await openControls(user);
   const clear = screen.getByRole("button", { name: "Clear rating" });
   expect(clear).toContainHTML(renderToStaticMarkup(<LuX />));
-  await userEvent.setup().click(clear);
+  await user.click(clear);
   await saved(null);
   await waitFor(() =>
     expect(

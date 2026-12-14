@@ -622,6 +622,9 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           stars fill the row, so "Review or log" takes the next: the spec's check that they share a row failed, and
           now checks that each starts below the marks; the build's tweak to squeeze the label beside the stars went.
           The film page's eight specs pass (27, then the three the fix touched, 12)
+        - Measured at 1280px: with a mouse the 36px × fits beside the 160px stars, ending at the panel's inner edge, and
+          the stars move 22px left when it appears; on a wide touch screen its 48px target wraps below the stars, at
+          the left. A look question, raised with the Owner
 
 - [x] **5.3 The page takes three arrangements, with the band at every width — R2, R3, R5, R6, R20, R21, R22**
 
@@ -664,7 +667,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
           eight specs pass (28 tests). The new browser checks were written with the layout, not run against the old one
 
-- [ ] **5.4 Below `lg` one button opens the controls — R3, R22**
+- [x] **5.4 Below `lg` one button opens the controls — R3, R22**
 
     **Goal:** On a phone or a tablet the controls take one small row, show what the visitor has marked, and open where
     a thumb or a pointer expects them.
@@ -672,7 +675,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
     **Search terms:** "Your film", "Watched", "Like", "Watchlist", "Review or log", "Your rating", `aria-pressed`,
     `fallbackFocus`, and every `resize` or `mockViewport` crossing.
 
-    - [ ] **5.4.a Write the button's and the pop-up's tests, in a new file beside `MovieDetail.layout.test.tsx`**
+    - [x] **5.4.a Write the button's and the pop-up's tests, in a new file beside `MovieDetail.layout.test.tsx`**
         - The button: its marks and stars, or "Mark, rate or log" (also signed out); its name in words; `aria-expanded`
         - A sheet below `md` and a menu from `md`, each a dialog named "Your film" with the title and year, the four
           tiles (Log named "Review or log"), the stars and the notes; focus on the first mark on opening; a mark keeping
@@ -698,7 +701,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           `MovieDetail.layout.test.tsx`, the controls rendered once and in order as the closed button; in
           `movie-detail.spec.ts`'s phone case, the button's place and size, and, open, the tiles in one row with the
           stars under them
-    - [ ] **5.4.b Build the button and its pop-up**
+    - [x] **5.4.b Build the button and its pop-up**
         - Centred under the overview, 12px below it, with `touchTarget`. Chakra's `Drawer` (bottom) below `md` and
           `Popover` from `md` (`min(360px, 100vw - 16px)`), around `FilmPanel` in its pop-up form: the title and year,
           the four tiles in one row, 48px stars, the notes
@@ -709,6 +712,19 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           360px, and opens the pop-up to check the controls inside the window. The phone case measures the button and,
           open, each tile at least 48 by 48px, and on its 844px screen the button's foot on the first screen. The film
           page's specs pass
+        - `MovieDetail.controls.test.tsx` holds 29 cases. Against a typed, empty button 26 failed and one passed; with
+          the focus returns also broken, all 29 failed. The name gives one star in the singular ("rated ½ star")
+        - `FilmPanel` reads the width itself and owns the form, the pop-up and the notes. A layout effect that sees the
+          width's form change saves a waiting rating through the stars' own `flush` (handed up by a ref), reads whether
+          focus is inside the controls, closes the notes and the pop-up, and only then swaps the form. The stars'
+          unmount still discards. `FilmControlsPopup` draws the sheet or the menu only while open, with the shared
+          button as the menu's trigger by id, so crossing `md` never remounts it. Log closes the pop-up without
+          returning its focus and opens the log dialog in the same update. The dialog's return resolves the controls'
+          place when it closes, through the ref `FilmDetail` also hands `FilmLog`
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The phone case's
+          check that nothing stays hidden after the sheet first matched the people rows' own inert arrows; it now
+          looks for the sheet's marks on `body` and its children. A deliberate break of the button's centring and one
+          of the focus move on crossing each failed it. The film page's eight specs pass (27 plus the corrected case)
 
 - [ ] **5.5 The director is under the title, and the writers and stars between rules — R8, R12, R13**
 

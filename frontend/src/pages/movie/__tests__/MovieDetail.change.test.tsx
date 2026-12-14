@@ -181,11 +181,11 @@ it("keeps the scroll position when the film is read again in place", async () =>
 });
 
 it.each([
-  { source: "bar", opener: "Review or log", dialog: "Review or log" },
+  { source: "pop-up", opener: "Review or log", dialog: "Review or log" },
   { source: "log", opener: "Edit entry 1, undated", dialog: "Edit entry" },
 ])(
-  "leaves Review or log unfocused after Back closes the dialog from the $source",
-  async ({ opener, dialog }) => {
+  "leaves the destination film’s controls unfocused after Back closes the dialog from the $source",
+  async ({ source, opener, dialog }) => {
     setAuthTokens(token());
     const entry = {
       id: 8,
@@ -217,6 +217,13 @@ it.each([
     await filmHeading(secondFilm.title);
     await user.click(screen.getByRole("link", { name: "Open Fight Club" }));
     await filmHeading(firstFilm.title);
+    if (source === "pop-up") {
+      await user.click(
+        screen.getByRole("button", {
+          name: /^(Your film:|Mark, rate or log$)/,
+        }),
+      );
+    }
     await waitFor(() =>
       expect(screen.getByRole("button", { name: opener })).toBeEnabled(),
     );
@@ -243,7 +250,7 @@ it.each([
       );
     });
     expect(
-      screen.getByRole("button", { name: "Review or log" }),
+      screen.getByRole("button", { name: "Mark, rate or log" }),
     ).not.toHaveFocus();
   },
 );

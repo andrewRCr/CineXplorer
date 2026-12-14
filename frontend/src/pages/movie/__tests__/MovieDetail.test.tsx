@@ -16,7 +16,7 @@ import { infiniteMoviesKey, movieDetailQuery } from "@/lib/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { browseMovies } from "@/services/movieService";
 import { siteOrigin } from "@/config/baseUrls";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import MovieDetail from "../MovieDetail";
@@ -28,6 +28,7 @@ import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
+import { mockViewport } from "@tests/helpers/viewport";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { toaster } from "@/components/core/chakra/toaster";
@@ -503,6 +504,8 @@ function RefreshMovieDetail() {
 }
 
 describe("MovieDetail query and shared saves", () => {
+  beforeEach(() => mockViewport(1280, 900));
+
   it("replaces cached details and save controls when a refetch returns 404", async () => {
     setAuthTokens(token());
     let reads = 0;
@@ -727,16 +730,7 @@ function CachedDetailCards() {
 }
 it("shows a card save over a previously cached detail after the next list page lands", async () => {
   setAuthTokens(token());
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-    matches: query === "(hover: hover)",
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
+  mockViewport(1280, 900, false);
   const next = gate();
   let firstReads = 0;
   let nextReads = 0;
@@ -821,6 +815,7 @@ it("shows a card save over a previously cached detail after the next list page l
 });
 
 it("shows the signed-in film log beneath its tracking panel", async () => {
+  mockViewport(1280, 900);
   setAuthTokens(token());
   const record = createMockUserMovieData({
     tmdb_id: 550,
@@ -860,6 +855,7 @@ it("shows the signed-in film log beneath its tracking panel", async () => {
 });
 
 it("deleting the film's only entry updates the panel and returns focus to Review or log", async () => {
+  mockViewport(1280, 900);
   setAuthTokens(token());
   const entry = {
     id: 8,

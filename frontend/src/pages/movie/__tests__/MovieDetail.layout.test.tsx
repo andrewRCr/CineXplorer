@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
+import { act, screen, waitFor } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { mockViewport } from "@tests/helpers/viewport";
@@ -9,7 +9,6 @@ import { server } from "@tests/mocks/server";
 import {
   createMockMovieDetail,
   createMockUserMovieData,
-  mockMovieSave,
 } from "@tests/mocks/movieData";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { toaster } from "@/components/core/chakra/toaster";
@@ -49,8 +48,6 @@ const record = createMockUserMovieData({
 });
 const movieUrl = `${apiBaseUrl}/movies/${movie.tmdb_id}`;
 const trackingUrl = `${apiBaseUrl}/user-movie-data/${movie.tmdb_id}`;
-const watched = () => screen.getByRole("button", { name: "Watched" });
-const panel = () => within(screen.getByRole("region", { name: "Your film" }));
 const moreOnTmdb = () =>
   screen.getByRole("link", { name: "More on TMDB, opens TMDB in a new tab" });
 
@@ -122,8 +119,16 @@ it.each([
     await show(width);
     const log = await screen.findByRole("region", { name: "Your log" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole("region", { name: "Your film" })).toHaveLength(
-      1,
+    const panel = { name: "Your film" };
+    const button = {
+      name: /^(Your film:|Mark, rate or log$)/,
+      expanded: false,
+    };
+    expect(screen.queryAllByRole("region", panel)).toHaveLength(
+      width === 1280 ? 1 : 0,
+    );
+    expect(screen.queryAllByRole("button", button)).toHaveLength(
+      width === 1280 ? 0 : 1,
     );
     const parts = {
       back: screen.getByRole("link", { name: "Back to Results" }),
@@ -138,7 +143,10 @@ it.each([
         width === 1280
           ? screen.getByText("Director", { selector: "dt", exact: true })
           : screen.getByText(/^Directed by/),
-      actions: screen.getByRole("region", { name: "Your film" }),
+      actions:
+        width === 1280
+          ? screen.getByRole("region", panel)
+          : screen.getByRole("button", button),
       tagline: screen.getByText(tagline),
       overview: screen.getByText(overview),
       facts: screen.getByText("Released", { exact: true }),
@@ -228,102 +236,5 @@ describe.each([
     expect(
       screen.getByRole("button", { name: "Show less", expanded: true }),
     ).toBeVisible();
-  });
-});
-
-describe.each(desktopCrossings)("$from to $to px", ({ from, to }) => {
-  it("keeps focus on Watched", async () => {
-    const { resize } = await show(from);
-    const mark = watched();
-    act(() => mark.focus());
-    expect(mark).toHaveFocus();
-
-    resize(to, 900);
-
-    expect(mark).toHaveFocus();
-  });
-
-  it("keeps the locked Watched note visible", async () => {
-    const { resize } = await show(from);
-    await userEvent.setup().click(watched());
-    const note =
-      "Watched stays on while this film has your rating or any entries.";
-    expect(panel().getByRole("status")).toHaveTextContent(note);
-
-    resize(to, 900);
-
-    expect(panel().queryByRole("status")).toHaveTextContent(note);
-  });
-
-  it("keeps the sign-in note visible", async () => {
-    const { resize } = await show(from, false);
-    await userEvent.setup().click(watched());
-    expect(panel().getByRole("link", { name: "Sign in" })).toBeVisible();
-
-    resize(to, 900);
-
-    expect(panel().queryByRole("link", { name: "Sign in" })).toBeVisible();
-  });
-
-  it("saves a pending keyboard rating once", async () => {
-    const requests: unknown[] = [];
-    server.use(
-      http.patch(trackingUrl, async ({ request }) => {
-        requests.push(await request.json());
-        return HttpResponse.json(
-          mockMovieSave({ ...record, user_rating: 9 }, record),
-        );
-      }),
-    );
-    const { resize } = await show(from);
-    // testing library detects fake timers through the Jest API
-    vi.stubGlobal("jest", vi);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const user = userEvent.setup({
-      advanceTimers: vi.advanceTimersByTimeAsync,
-    });
-    const rating = within(
-      screen.getByRole("radiogroup", { name: "Your rating" }),
-    );
-    const selected = rating.getByRole("radio", {
-      name: "3.5 stars",
-      checked: true,
-    });
-    act(() => selected.focus());
-    await act(async () => vi.advanceTimersByTimeAsync(0));
-    await user.keyboard("{ArrowRight}{ArrowRight}");
-    expect(rating.getByRole("radio", { checked: true })).toHaveAccessibleName(
-      "4.5 stars",
-    );
-    await act(async () => vi.advanceTimersByTimeAsync(499));
-    expect(requests).toHaveLength(0);
-
-    resize(to, 900);
-
-    await act(async () => vi.advanceTimersByTimeAsync(501));
-    await waitFor(() =>
-      expect(requests).toEqual([
-        {
-          user_rating: 9,
-          press: true,
-          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      ]),
-    );
-  });
-
-  it("returns dialog focus to the same Review or log button", async () => {
-    const { resize } = await show(from);
-    const user = userEvent.setup();
-    const review = panel().getByRole("button", { name: "Review or log" });
-    await user.click(review);
-    const dialog = await screen.findByRole("dialog", {
-      name: "Review or log",
-    });
-
-    resize(to, 900);
-
-    await user.click(within(dialog).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(review).toHaveFocus());
   });
 });

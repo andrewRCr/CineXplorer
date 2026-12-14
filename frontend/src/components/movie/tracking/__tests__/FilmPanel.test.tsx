@@ -29,6 +29,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import { gate } from "@tests/helpers/web-locks";
+import { mockViewport } from "@tests/helpers/viewport";
 import { FilmPanel } from "../FilmPanel";
 
 const film = createMockMovieDetail({
@@ -51,7 +52,15 @@ function show(children: ReactNode) {
     { initialRoute: "/movie/550?from=watchlist" },
   );
 }
+async function openControls(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole("button", { name: /^(Your film:|Mark, rate or log$)/ }),
+  );
+  return screen.findByRole("dialog", { name: "Your film" });
+}
+
 beforeEach(() => {
+  mockViewport(390, 900);
   clearBrowserAuth();
   authHandlers();
   setAuthTokens(token());
@@ -66,6 +75,7 @@ beforeEach(() => {
 });
 
 it("names the film controls without a heading", () => {
+  mockViewport(1280, 900);
   show(<FilmPanel movie={film} />);
   const panel = screen.getByRole("region", { name: "Your film" });
   expect(within(panel).queryByRole("heading")).not.toBeInTheDocument();
@@ -121,7 +131,7 @@ it.each([
       />,
     );
     const user = userEvent.setup();
-    const panel = screen.getByRole("region", { name: "Your film" });
+    const panel = await openControls(user);
     const control = within(panel).getByRole("button", { name });
     expect(control).toHaveAttribute("aria-pressed", String(initial));
     expect(control).toContainHTML(
@@ -147,6 +157,7 @@ it.each([
 afterEach(() => act(() => toaster.remove()));
 
 it("pressing Watchlist again puts the film back in the watchlist and Next Up", async () => {
+  mockViewport(1280, 900);
   const marked = createMockUserMovieData({
     tmdb_id: 550,
     user_on_watchlist: true,
@@ -211,10 +222,11 @@ it("pressing Watchlist again puts the film back in the watchlist and Next Up", a
 
 it("opens Review or log on the fixed film with Watched on off", async () => {
   show(<FilmPanel movie={film} />);
-  const panel = screen.getByRole("region", { name: "Your film" });
-  await userEvent
-    .setup()
-    .click(within(panel).getByRole("button", { name: "Review or log" }));
+  const user = userEvent.setup();
+  const panel = await openControls(user);
+  await user.click(
+    within(panel).getByRole("button", { name: "Review or log" }),
+  );
   const dialog = await screen.findByRole("dialog", { name: "Review or log" });
   expect(within(dialog).getByText("The film")).toBeVisible();
   expect(
@@ -247,7 +259,8 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
         }}
       />,
     );
-    const panel = screen.getByRole("region", { name: "Your film" });
+    const user = userEvent.setup();
+    const panel = await openControls(user);
     const watched = within(panel).getByRole("button", { name: "Watched" });
     expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
     expect(watched).toHaveAttribute("aria-disabled", "true");
@@ -255,7 +268,7 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
       "Watched stays on while this film has your rating or any entries.",
     );
     expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
-    await userEvent.setup().click(watched);
+    await user.click(watched);
     expect(within(panel).getByRole("status")).toHaveTextContent(
       "Watched stays on while this film has your rating or any entries.",
     );
@@ -287,16 +300,16 @@ it.each(["anonymous", "resolving"])(
       await waitFor(() =>
         expect(screen.getByLabelText("Session")).toHaveTextContent(status),
       );
-      const panel = screen.getByRole("region", { name: "Your film" });
-      expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
       const user = userEvent.setup();
+      const panel = await openControls(user);
+      expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
       for (const name of ["Watched", "Like", "Watchlist", "Review or log"]) {
         const control = within(panel).getByRole("button", { name });
         expect(control).toHaveAttribute("aria-disabled", "true");
         await user.click(control);
       }
       expect(writes).toBe(0);
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("dialog")).toEqual([panel]);
       if (status === "anonymous") {
         expect(within(panel).getByRole("status")).toHaveTextContent(
           "Sign in to mark films watched, rate and log them, and keep a watchlist.",

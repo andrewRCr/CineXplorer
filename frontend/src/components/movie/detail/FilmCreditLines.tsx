@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Stack, Text } from "@chakra-ui/react";
 import type { FilmCredits, Person } from "./filmCredits";
-import { PersonLink } from "./PersonLink";
+import { PersonName } from "./PersonName";
 
 interface CreditLineProps {
   label: string;
@@ -78,7 +78,7 @@ function CreditLine({ label, people, more, fitNames }: CreditLineProps) {
             display={fitNames ? "inline" : "inline-block"}
             maxW="full"
           >
-            <PersonLink person={person} display="inline" fontWeight="medium" />
+            <PersonName person={person} display="inline" fontWeight="medium" />
             {index < shown - 1 && ","}
           </Box>
         </Fragment>

@@ -27,7 +27,6 @@ const writers = [
   { id: 10, name: "Third Writer", job: "Writer" },
 ] as const;
 const fullCredits = filmCredits(cast, [...directors, ...writers]);
-const linkName = (name: string) => `${name}, opens TMDB in a new tab`;
 const bandName = { name: "Film credits" };
 
 function creditsView(credits: FilmCredits, wide = true) {
@@ -59,11 +58,12 @@ function expectLine(
   if (!line) throw new Error(`Missing "${label}" credit line`);
   const content = within(line);
   expect(content.getByText(label, { exact: true })).toBeVisible();
-  expect(content.getAllByRole("link")).toEqual(
-    names.map((name) => content.getByRole("link", { name: linkName(name) })),
-  );
+  for (const name of names) {
+    expect(content.getByText(name, { exact: true })).toBeVisible();
+  }
+  expect(content.queryByRole("link")).not.toBeInTheDocument();
   expect(line).toHaveTextContent(
-    `${label} ${names.map(linkName).join(", ")}${more ? ` +${more}` : ""}`,
+    `${label} ${names.join(", ")}${more ? ` +${more}` : ""}`,
   );
   if (more) {
     expect(content.getByText(`+${more}`, { exact: true })).toBeVisible();

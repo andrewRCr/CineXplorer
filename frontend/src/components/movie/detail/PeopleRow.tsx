@@ -33,8 +33,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
     (width: number) => peopleRowLayout(width - 2 * inlinePadding, desktop),
     [desktop],
   );
-  const { ref, atStart, atEnd, previous, next, reveal } =
-    usePosterScroll(layout);
+  const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
 
   if (!people.length) return null;
 
@@ -72,6 +71,10 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
         <Box
           as="ul"
           role="list"
+          aria-labelledby={headingId}
+          tabIndex={0}
+          focusVisibleRing="inside"
+          focusRingColor="ring"
           ref={ref}
           display="flex"
           gap={`${PEOPLE_GAP}px`}
@@ -85,16 +88,13 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           py="2"
           px={`${inlinePadding}px`}
         >
-          {people.map((person, index) => (
+          {people.map((person) => (
             <Box
               as="li"
               key={person.id}
               w="var(--poster-card-width, 100%)"
               flexShrink={0}
               scrollSnapAlign="start"
-              onFocus={({ target }) =>
-                reveal(index, () => document.activeElement === target)
-              }
             >
               <PersonCard person={person} detail={person.detail} />
             </Box>

@@ -775,19 +775,19 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           now allows it. A deliberate break of the count failed three cases, and one of the wrap failed the label case.
           The film page's eight specs pass (31 tests)
 
-- [ ] **5.6 Names are text, and the people rows take focus — R14, R18, R19**
+- [x] **5.6 Names are text, and the people rows take focus — R14, R18, R19**
 
     **Goal:** No name leads off the site, and a keyboard still scrolls each people row.
 
     **Search terms:** "opens TMDB", "/person/", `PersonLink`, `PersonCard`, the people rows' `link` locators, and
     `expectWholeCrewName`.
 
-    - [ ] **5.6.a Change `PersonLink.test.tsx`, `PersonCard.test.tsx`, `PeopleRow.test.tsx` and
+    - [x] **5.6.a Change `PersonLink.test.tsx`, `PersonCard.test.tsx`, `PeopleRow.test.tsx` and
       `MovieDetail.credits.test.tsx`**
         - A person's name as text with no link, mark or Tab stop, in the card, the credit line and the band; "More on
           TMDB" and "Full cast and crew" unchanged; each row's list focusable and named by its heading (jsdom can't
           scroll, so the browser checks the arrow keys). Seen failing against today's links
-    - [ ] **5.6.b Build it**
+    - [x] **5.6.b Build it**
         - `PersonLink` becomes the one component that shows a person's name (renamed for what it does), with no
           address; `PersonCard` draws photo and name with no link; the list in `PeopleRow` takes `tabIndex={0}` and
           `aria-labelledby` its heading, and the reveal on a person's focus goes. The axe scans pass
@@ -795,6 +795,12 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           `movie-detail.spec.ts`'s check of a crew member's whole name finds the name as text, so its range and
           clipping checks (criterion 8) still run, and so does every check that finds a person by their link: the credit
           line, the band and the rows
+        - 25 of 41 failed first, across the six changed files. `PersonName` (renamed from `PersonLink`, its test too)
+          draws every person as a span; the rows' lists take the theme's inside focus ring. The merged-credit count case
+          takes a slightly longer surname, since the names lost their mark's width
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
+          eight specs pass (31 tests). With the list's tab stop removed, axe's `scrollable-region-focusable` failed
+          three cases; with the arrow keys blocked, the desktop case failed on "ArrowRight scrolls the Cast list"
 
 - [ ] **5.7 A phone's people rows hold three people and part of a fourth — R14**
 

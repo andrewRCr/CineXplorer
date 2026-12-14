@@ -223,20 +223,22 @@ function creditLine(scope: Page | Locator, label: string) {
 }
 
 function creditPerson(line: Locator, name: string) {
-    return line.getByRole("link", {
-        name: `${name}, opens TMDB in a new tab`,
-        exact: true,
-    });
+    return line.getByText(name, { exact: true });
 }
 
 async function expectCreditLine(
     page: Page,
-    line: Locator,
+    scope: Page | Locator,
+    label: string,
     names: string[],
     count?: number,
     wraps = false,
 ) {
-    await expect(line.getByRole("link")).toHaveCount(names.length);
+    const line = creditLine(scope, label);
+    await expect(line).toHaveText(
+        `${label} ${names.join(", ")}${count === undefined ? "" : ` +${count}`}`,
+    );
+    await expect(line.getByRole("link")).toHaveCount(0);
     for (const name of names)
         await expect(creditPerson(line, name)).toBeVisible();
     const counts = line.getByText(/^\s*\+\d+$/);
@@ -258,7 +260,7 @@ async function expectCreditLine(
                     rect.width === 0 ||
                     (rect.left >= box.left - 1 && rect.right <= box.right + 1),
             );
-            const clipped = [...element.querySelectorAll("a, a span")].some(
+            const clipped = [...element.querySelectorAll("span")].some(
                 (part) => {
                     const style = getComputedStyle(part);
                     return (
@@ -282,7 +284,7 @@ async function expectCreditLine(
     expect(metrics.inside, "Every name and count stays within the line").toBe(
         true,
     );
-    expect(metrics.clipped, "No name is cut off inside its link").toBe(false);
+    expect(metrics.clipped, "No name is cut off inside the credit").toBe(false);
     if (wraps) {
         expect(box.height).toBeGreaterThan(metrics.lineHeight + 1);
     } else {
@@ -292,12 +294,12 @@ async function expectCreditLine(
     }
 }
 
-async function measureMergedCredit(line: Locator) {
-    return line.evaluate((element, label) => {
-        const link = element.querySelector("a");
-        if (!link) throw new Error("The credit must have a first link");
+async function measureMergedCredit(person: Locator) {
+    return person.evaluate((nameElement, label) => {
+        const line = nameElement.closest("p");
+        if (!line) throw new Error("The name must be in a credit line");
 
-        const style = getComputedStyle(element);
+        const style = getComputedStyle(line);
         const probe = document.createElement("span");
         Object.assign(probe.style, {
             position: "fixed",
@@ -308,16 +310,16 @@ async function measureMergedCredit(line: Locator) {
             letterSpacing: style.letterSpacing,
             wordSpacing: style.wordSpacing,
         });
-        // clone the link so the name's weight and its external link mark are included
-        probe.append(link.cloneNode(true));
-        element.append(probe);
+        // clone the name to measure it at its rendered weight
+        probe.append(nameElement.cloneNode(true));
+        line.append(probe);
         const name = probe.getBoundingClientRect().width;
         probe.prepend(`${label} `);
         const withLabel = probe.getBoundingClientRect().width;
         probe.append(" +1");
         const withCount = probe.getBoundingClientRect().width;
         probe.remove();
-        return { name, withLabel, withCount, available: element.clientWidth };
+        return { name, withLabel, withCount, available: line.clientWidth };
     }, mergedLabel);
 }
 
@@ -327,28 +329,22 @@ async function expectFilmCredits(page: Page, directors = directorNames) {
     await expect(band).toHaveCSS("border-bottom-width", "1px");
     await expectCreditLine(
         page,
-        creditLine(page, "Directed by"),
+        page,
+        "Directed by",
         directors,
         3 - directors.length,
     );
-    await expectCreditLine(
-        page,
-        creditLine(band, "Written by"),
-        writerNames,
-        1,
-    );
-    await expectCreditLine(page, creditLine(band, "Starring"), starNames);
+    await expectCreditLine(page, band, "Written by", writerNames, 1);
+    await expectCreditLine(page, band, "Starring", starNames);
 }
 
 async function expectWholeCrewName(page: Page) {
     const name = "Maximiliano Fernández de la Fuente Villalobos";
-    const link = page
+    const crewName = page
         .getByRole("region", { name: "Crew", exact: true })
-        .getByRole("link", {
-            name: `${name}, opens TMDB in a new tab`,
-            exact: true,
-        });
-    const metrics = await link.evaluate((element, name) => {
+        .getByRole("listitem")
+        .getByText(name, { exact: true });
+    const metrics = await crewName.evaluate((element, name) => {
         const textNodes = document.createTreeWalker(
             element,
             NodeFilter.SHOW_TEXT,
@@ -384,38 +380,29 @@ async function expectWholeCrewName(page: Page) {
         .soft(metrics.scrollHeight, `${name} is not clipped`)
         .toBe(metrics.clientHeight);
     expect
-        .soft(metrics.fits, `Every line of ${name} fits inside the link`)
+        .soft(
+            metrics.fits,
+            `Every line of ${name} fits inside the name element`,
+        )
         .toBe(true);
 }
 
-async function expectTabRevealsNextPerson(page: Page) {
-    const list = castRow(page).getByRole("list");
-    const people = await list.getByRole("listitem").all();
-    const viewport = await bounds(list);
-    const cards = await Promise.all(people.map(bounds));
-    const firstOutside = cards.findIndex(
-        ({ right }) => right > viewport.right + 1,
-    );
-    expect(firstOutside).toBeGreaterThan(0);
-
-    const lastWhole = people[firstOutside - 1];
-    const next = people[firstOutside];
-    await lastWhole.getByRole("link").focus();
-    expect((await bounds(next)).right).toBeGreaterThan(
-        (await bounds(list)).right + 1,
-    );
-    await page.keyboard.press("Tab");
-    await expect(next.getByRole("link")).toBeFocused();
-    await expect
-        .poll(
-            async () => {
-                const { left, right } = await bounds(next);
-                const port = await bounds(list);
-                return Math.max(port.left - left, right - port.right);
-            },
-            { message: "Tab brings the next cast card wholly into view" },
-        )
-        .toBeLessThanOrEqual(1);
+async function expectKeyboardScrollsPeopleRows(page: Page) {
+    for (const name of ["Cast", "Crew"]) {
+        const list = page
+            .getByRole("region", { name, exact: true })
+            .getByRole("list", { name, exact: true });
+        const scrollLeft = () => list.evaluate((element) => element.scrollLeft);
+        await list.focus();
+        await expect(list).toBeFocused();
+        const before = await scrollLeft();
+        await page.keyboard.press("ArrowRight");
+        await expect
+            .poll(scrollLeft, {
+                message: `ArrowRight scrolls the ${name} list`,
+            })
+            .toBeGreaterThan(before);
+    }
 }
 
 async function expectCastSnaps(page: Page) {
@@ -625,7 +612,7 @@ test.describe("film artwork", () => {
             )
             .toBeGreaterThanOrEqual(24);
         await expectWholeCrewName(page);
-        await expectTabRevealsNextPerson(page);
+        await expectKeyboardScrollsPeopleRows(page);
         await expectWordmarkAlignment(frame, 1280);
         await scanPage(page, info);
         await page
@@ -987,20 +974,17 @@ test.describe("film artwork", () => {
             const band = creditsBand(page);
             await expectCreditLine(
                 page,
-                creditLine(page, "Directed by"),
+                page,
+                "Directed by",
                 [longName],
                 undefined,
                 width === 1024,
             );
-            await expectCreditLine(page, creditLine(band, "Written by"), [
+            await expectCreditLine(page, band, "Written by", [
                 "Ana Ruiz",
                 "Bo Li",
             ]);
-            await expectCreditLine(
-                page,
-                creditLine(band, "Starring"),
-                starNames,
-            );
+            await expectCreditLine(page, band, "Starring", starNames);
         }
     });
 
@@ -1011,15 +995,22 @@ test.describe("film artwork", () => {
         await page.setViewportSize({ width: 1280, height: 800 });
         const { still, poster } = await openFilm(page);
         await waitForArtwork(page, still, poster);
-        const writing = creditLine(creditsBand(page), "Written by");
-        await expectCreditLine(page, writing, writerNames, 1);
+        const band = creditsBand(page);
+        const writing = creditLine(band, "Written by");
+        await expectCreditLine(page, band, "Written by", writerNames, 1);
 
         await page.setViewportSize({ width: 800, height: 800 });
-        await expectCreditLine(page, writing, writerNames.slice(0, 1), 2);
+        await expectCreditLine(
+            page,
+            band,
+            "Written by",
+            writerNames.slice(0, 1),
+            2,
+        );
         await expect(creditPerson(writing, writerNames[1])).toHaveCount(0);
 
         await page.setViewportSize({ width: 1280, height: 800 });
-        await expectCreditLine(page, writing, writerNames, 1);
+        await expectCreditLine(page, band, "Written by", writerNames, 1);
     });
 
     for (const { title, names } of [
@@ -1030,7 +1021,7 @@ test.describe("film artwork", () => {
         {
             title: "wraps when the merged credit fits only without its count",
             names: [
-                "Maximiliano Fernández de la Fuente Río",
+                "Maximiliano Fernández de la Fuente Ribas",
                 "María Fernanda Montenegro de la Cruz y Villalobos Fernández de Santiago",
             ],
         },
@@ -1061,10 +1052,11 @@ test.describe("film artwork", () => {
             await serveFilmImages(page);
             const { still, poster } = await openFilm(page);
             await waitForArtwork(page, still, poster);
-            const line = filmHeading(page, film)
-                .locator("..")
-                .getByRole("paragraph");
-            const width = await measureMergedCredit(line);
+            const titleBlock = filmHeading(page, film).locator("..");
+            const line = creditLine(titleBlock, mergedLabel);
+            const width = await measureMergedCredit(
+                creditPerson(line, names[0]),
+            );
             expect(
                 width.name,
                 "The first name fits by itself",
@@ -1090,7 +1082,8 @@ test.describe("film artwork", () => {
             ).toBeVisible();
             await expectCreditLine(
                 page,
-                line,
+                titleBlock,
+                mergedLabel,
                 names.slice(0, 1),
                 names.length === 2 ? 1 : undefined,
                 true,

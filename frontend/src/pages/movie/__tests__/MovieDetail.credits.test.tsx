@@ -72,24 +72,25 @@ it("shows cast with its film link, then crew, then the visitor's log", async () 
   });
   const actor = within(cast).getByRole("listitem");
   const filmmaker = within(crew).getByRole("listitem");
+  expect(within(actor).getByText("Actor", { exact: true })).toBeVisible();
+  expect(
+    within(filmmaker).getByText("Filmmaker", { exact: true }),
+  ).toBeVisible();
   expect(actor).toHaveTextContent("Detective");
   expect(filmmaker).toHaveTextContent("Director, Writer");
+
+  const links = screen.getAllByRole("link");
+  for (const link of links)
+    expect(link).not.toHaveAttribute("href", /\/person\//);
+  expect(
+    links.filter((link) =>
+      link.getAttribute("href")?.startsWith("https://www.themoviedb.org/"),
+    ),
+  ).toEqual([movieLink, castLink]);
 
   for (const [link, href] of [
     [movieLink, "https://www.themoviedb.org/movie/550"],
     [castLink, "https://www.themoviedb.org/movie/550/cast"],
-    [
-      within(actor).getByRole("link", {
-        name: "Actor, opens TMDB in a new tab",
-      }),
-      "https://www.themoviedb.org/person/1",
-    ],
-    [
-      within(filmmaker).getByRole("link", {
-        name: "Filmmaker, opens TMDB in a new tab",
-      }),
-      "https://www.themoviedb.org/person/2",
-    ],
   ] as const) {
     expect(link).toHaveAttribute("href", href);
     expect(link).toHaveAttribute("target", "_blank");

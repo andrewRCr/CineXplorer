@@ -1,6 +1,6 @@
 import { fireEvent } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { render, screen, within } from "@tests/helpers/test-renderer";
+import { render, screen } from "@tests/helpers/test-renderer";
 import { PersonCard } from "@/components/movie/detail/PersonCard";
 
 const castMember = {
@@ -10,43 +10,36 @@ const castMember = {
   character: "John McClane",
 };
 
-function getPersonLink(name: string) {
-  return screen.getByRole("link", { name: `${name}, opens TMDB in a new tab` });
+function getPersonName(name: string) {
+  return screen.getByText(name, { exact: true });
 }
 
-function getProfilePhoto(link: HTMLElement) {
-  // eslint-disable-next-line testing-library/no-node-access
-  const image = link.querySelector("img");
-  if (!image) throw new Error("Expected a profile photo inside the link");
-  return image;
-}
-
-it("puts the decorative profile photo and the full name inside one link", () => {
+it("shows the decorative profile photo and the full name without a link", () => {
   render(<PersonCard person={castMember} detail={castMember.character} />);
 
-  const link = getPersonLink(castMember.name);
-  expect(screen.getAllByRole("link")).toEqual([link]);
-  expect(within(link).getByText(castMember.name)).toBeVisible();
+  const name = getPersonName(castMember.name);
+  expect(name).toBeVisible();
 
-  const image = getProfilePhoto(link);
-  expect(image).toHaveAttribute("alt", "");
+  const image = screen.getByAltText("");
+  expect(image).toBeVisible();
+  expect(image).toAppearBefore(name);
   expect(image).toHaveAttribute(
     "src",
     "https://image.tmdb.org/t/p/w185/bruce.jpg",
   );
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });
 
-it("shows the character below and outside the link", () => {
+it("shows the character below the name", () => {
   render(<PersonCard person={castMember} detail={castMember.character} />);
 
-  const link = getPersonLink(castMember.name);
+  const name = getPersonName(castMember.name);
   const detail = screen.getByRole("paragraph");
   expect(detail).toHaveTextContent(castMember.character);
-  expect(link).toAppearBefore(detail);
-  expect(link).not.toContainElement(detail);
+  expect(name).toAppearBefore(detail);
 });
 
-it("shows all crew groups below and outside the link", () => {
+it("shows all crew groups below the name", () => {
   const crewMember = {
     id: 138,
     name: "Quentin Tarantino",
@@ -57,11 +50,10 @@ it("shows all crew groups below and outside the link", () => {
     <PersonCard person={crewMember} detail={crewMember.groups.join(", ")} />,
   );
 
-  const link = getPersonLink(crewMember.name);
+  const name = getPersonName(crewMember.name);
   const detail = screen.getByRole("paragraph");
   expect(detail).toHaveTextContent("Director, Writer, Editing");
-  expect(link).toAppearBefore(detail);
-  expect(link).not.toContainElement(detail);
+  expect(name).toAppearBefore(detail);
 });
 
 it.each([" \t", null, undefined])("omits the detail line for %j", (detail) => {
@@ -69,7 +61,7 @@ it.each([" \t", null, undefined])("omits the detail line for %j", (detail) => {
     <PersonCard person={{ ...castMember, character: null }} detail={detail} />,
   );
 
-  expect(getPersonLink(castMember.name)).toBeVisible();
+  expect(getPersonName(castMember.name)).toBeVisible();
   expect(screen.queryByRole("paragraph")).not.toBeInTheDocument();
 });
 
@@ -81,7 +73,7 @@ it.each([
   ["Łukasz", "Ł"],
   ["𐐨𐐯𐑌", "𐐀"],
 ])(
-  "shows hidden initials for %s when the photo is missing",
+  "shows hidden initials and a plain-text name for %s when the photo is missing",
   (name, initials) => {
     render(
       <PersonCard
@@ -90,23 +82,24 @@ it.each([
       />,
     );
 
-    const link = getPersonLink(name);
-    const fallback = within(link).getByText(initials);
+    const fallback = screen.getByText(initials, { exact: true });
     expect(fallback).toBeVisible();
     expect(fallback).toHaveAttribute("aria-hidden", "true");
+    expect(fallback).toAppearBefore(getPersonName(name));
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   },
 );
 
-it("replaces a failed photo with hidden initials inside the same link", () => {
+it("replaces a failed photo with hidden initials and keeps the name visible", () => {
   render(<PersonCard person={castMember} detail={castMember.character} />);
 
-  const link = getPersonLink(castMember.name);
-  const image = getProfilePhoto(link);
+  const image = screen.getByAltText("");
   fireEvent.error(image);
 
-  expect(getPersonLink(castMember.name)).toBe(link);
+  expect(getPersonName(castMember.name)).toBeVisible();
   expect(image).not.toBeInTheDocument();
-  const fallback = within(link).getByText("BW");
+  const fallback = screen.getByText("BW", { exact: true });
   expect(fallback).toBeVisible();
   expect(fallback).toHaveAttribute("aria-hidden", "true");
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
 });

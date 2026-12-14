@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Image, Stack, Text } from "@chakra-ui/react";
 import type { FilmCredits, Person } from "./filmCredits";
-import { PersonLink } from "./PersonLink";
+import { PersonName } from "./PersonName";
 
 interface PersonCardProps {
   person: Person | FilmCredits["cast"][number] | FilmCredits["crew"][number];
@@ -33,13 +33,7 @@ export function PersonCard({ person, detail }: PersonCardProps) {
 
   return (
     <Stack gap="1" textAlign="center">
-      <PersonLink
-        person={person}
-        display="block"
-        overflowWrap="anywhere"
-        fontSize="sm"
-        fontWeight="semibold"
-      >
+      <Box overflowWrap="anywhere" fontSize="sm" fontWeight="semibold">
         {profilePath && profilePath !== failedProfilePath ? (
           <Image
             {...portraitStyle}
@@ -64,8 +58,8 @@ export function PersonCard({ person, detail }: PersonCardProps) {
             {getInitials(name)}
           </Box>
         )}
-        {name}
-      </PersonLink>
+        <PersonName person={person} display="block" />
+      </Box>
       {detailText && (
         <Text
           color="on-muted"

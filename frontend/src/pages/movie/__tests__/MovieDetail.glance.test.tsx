@@ -38,7 +38,6 @@ async function show(width: number, overrides: Partial<Movie>) {
   await screen.findByRole("heading", { name: movie.title, level: 1 });
 }
 
-const linkName = (name: string) => `${name}, opens TMDB in a new tab`;
 const bandName = { name: "Film credits" };
 
 afterEach(() => vi.restoreAllMocks());
@@ -48,7 +47,7 @@ it.each([
   { width: 800, band: true },
   { width: 1280, band: true },
 ])(
-  "shows the directing credit and the available band and people links at $width px",
+  "shows plain-text names in the directing credit, available band and rows at $width px",
   async ({ width, band }) => {
     await show(width, { cast, crew });
 
@@ -68,21 +67,30 @@ it.each([
     ] as const) {
       const row = within(screen.getByRole("region", { name: rowName }));
       for (const { id, name } of people) {
-        const rowLink = row.getByRole("link", { name: linkName(name) });
-        const creditLinks = screen
-          .queryAllByRole("link", { name: linkName(name) })
-          .filter((link) => link !== rowLink);
-        expect(creditLinks).toHaveLength(creditIds.includes(id) ? 1 : 0);
-        for (const link of [rowLink, ...creditLinks]) {
-          expect(link).toHaveAttribute(
-            "href",
-            `https://www.themoviedb.org/person/${id}`,
-          );
-          expect(link).toHaveAttribute("target", "_blank");
-          expect(link).toHaveAttribute("rel", "noopener noreferrer");
-        }
+        const rowName = row.getByText(name, { exact: true });
+        expect(rowName).toBeVisible();
+        const creditNames = screen
+          .getAllByText(name, { exact: true })
+          .filter((element) => element !== rowName);
+        expect(creditNames).toHaveLength(creditIds.includes(id) ? 1 : 0);
       }
     }
+
+    const links = screen.getAllByRole("link");
+    for (const link of links)
+      expect(link).not.toHaveAttribute("href", /\/person\//);
+    expect(
+      links.filter((link) =>
+        link.getAttribute("href")?.startsWith("https://www.themoviedb.org/"),
+      ),
+    ).toEqual([
+      screen.getByRole("link", {
+        name: "More on TMDB, opens TMDB in a new tab",
+      }),
+      screen.getByRole("link", {
+        name: "Full cast and crew, opens TMDB in a new tab",
+      }),
+    ]);
   },
 );
 

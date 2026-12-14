@@ -47,9 +47,12 @@ it("names the section with its level-two heading and lists its people", () => {
     "aria-labelledby",
     heading.id,
   );
-  expect(within(row.getByRole("list")).getAllByRole("listitem")).toHaveLength(
-    people.length,
-  );
+  const list = within(row.getByRole("list"));
+  expect(list.getAllByRole("listitem")).toHaveLength(people.length);
+  for (const person of people) {
+    expect(list.getByText(person.name, { exact: true })).toBeVisible();
+  }
+  expect(list.queryByRole("link")).not.toBeInTheDocument();
 });
 
 it.each([
@@ -100,27 +103,33 @@ it("has no arrows below md even with people on both sides", () => {
   expect(screen.queryAllByRole("button")).toHaveLength(0);
 });
 
-it("has one Tab stop for each person", async () => {
-  mockViewport(390, 800);
-  render(
-    <>
-      <PeopleRow title="Cast" label="cast" people={people.slice(0, 2)} />
-      <button>After cast</button>
-    </>,
-  );
-  const row = within(screen.getByRole("list"));
-  const user = userEvent.setup();
-  for (const person of people.slice(0, 2)) {
+it.each([
+  { title: "Cast", label: "cast" },
+  { title: "Crew", label: "crew" },
+])(
+  "uses the $title heading to name the list and gives it one Tab stop",
+  async ({ title, label }) => {
+    mockViewport(390, 800);
+    render(
+      <>
+        <PeopleRow title={title} label={label} people={people.slice(0, 2)} />
+        <button>After people</button>
+      </>,
+    );
+    const row = within(screen.getByRole("region", { name: title }));
+    const heading = row.getByRole("heading", { name: title, level: 2 });
+    const list = row.getByRole("list");
+    expect(list).toHaveAccessibleName(title);
+    expect(list).toHaveAttribute("aria-labelledby", heading.id);
+    expect(list).toHaveAttribute("tabindex", "0");
+
+    const user = userEvent.setup();
     await user.tab();
-    expect(
-      row.getByRole("link", {
-        name: `${person.name}, opens TMDB in a new tab`,
-      }),
-    ).toHaveFocus();
-  }
-  await user.tab();
-  expect(screen.getByRole("button", { name: "After cast" })).toHaveFocus();
-});
+    expect(list).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "After people" })).toHaveFocus();
+  },
+);
 
 it("leaves out the section, heading and action when nobody is credited", () => {
   mockViewport(1280, 800);

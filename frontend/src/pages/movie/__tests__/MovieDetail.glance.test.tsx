@@ -39,20 +39,28 @@ async function show(width: number, overrides: Partial<Movie>) {
 }
 
 const linkName = (name: string) => `${name}, opens TMDB in a new tab`;
-// a name in the wide row is a box of its own, so it can be shortened, and its computed name puts a space before the
-// comma
-const glanceLinkName = (name: string, width: number) =>
-  width >= 1024 ? `${name} , opens TMDB in a new tab` : linkName(name);
+const bandName = { name: "Film credits" };
 
 afterEach(() => vi.restoreAllMocks());
 
 it.each([
-  { width: 1280, glanceIds: [1, 2, 3, 5, 6, 8, 9] },
-  { width: 390, glanceIds: [5, 6] },
+  { width: 390, band: false },
+  { width: 800, band: true },
+  { width: 1280, band: true },
 ])(
-  "links every named person to TMDB at $width px",
-  async ({ width, glanceIds }) => {
+  "shows the directing credit and the available band and people links at $width px",
+  async ({ width, band }) => {
     await show(width, { cast, crew });
+
+    expect(screen.getByText("Directed by", { exact: true })).toBeVisible();
+    if (band) {
+      const billing = within(screen.getByRole("region", bandName));
+      expect(billing.getByText("Written by", { exact: true })).toBeVisible();
+      expect(billing.getByText("Starring", { exact: true })).toBeVisible();
+    } else {
+      expect(screen.queryByRole("region", bandName)).not.toBeInTheDocument();
+    }
+    const creditIds = band ? [1, 2, 3, 5, 6, 8, 9] : [5, 6];
 
     for (const [rowName, people] of [
       ["Cast", cast],
@@ -61,11 +69,11 @@ it.each([
       const row = within(screen.getByRole("region", { name: rowName }));
       for (const { id, name } of people) {
         const rowLink = row.getByRole("link", { name: linkName(name) });
-        const glanceLinks = screen
-          .queryAllByRole("link", { name: glanceLinkName(name, width) })
+        const creditLinks = screen
+          .queryAllByRole("link", { name: linkName(name) })
           .filter((link) => link !== rowLink);
-        expect(glanceLinks).toHaveLength(glanceIds.includes(id) ? 1 : 0);
-        for (const link of [rowLink, ...glanceLinks]) {
+        expect(creditLinks).toHaveLength(creditIds.includes(id) ? 1 : 0);
+        for (const link of [rowLink, ...creditLinks]) {
           expect(link).toHaveAttribute(
             "href",
             `https://www.themoviedb.org/person/${id}`,
@@ -111,6 +119,7 @@ it.each([
     expect(poster()).not.toHaveAttribute("src");
     expect(screen.getByText("Not yet rated")).toBeVisible();
     expect(screen.getByRole("link", { name: /^More on TMDB/ })).toBeVisible();
+    expect(screen.queryByRole("region", bandName)).not.toBeInTheDocument();
     for (const role of ["term", "definition"]) {
       expect(screen.queryByRole(role)).not.toBeInTheDocument();
     }
@@ -122,7 +131,7 @@ it.each([
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
-        /Directed by|Written by|Screenplay by|•|^\+?0(?:h 0m)?$/,
+        /Directed by|Written and directed by|Written by|Starring|•|^\+?0(?:h 0m)?$/i,
       ),
     ).not.toBeInTheDocument();
   },

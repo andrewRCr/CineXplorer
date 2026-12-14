@@ -89,3 +89,18 @@ export function filmCredits(
         crew: Array.from(crewPeople.values()),
     };
 }
+
+export function directorsAndWritersMatch({
+    directors,
+    writers,
+}: FilmCredits): boolean {
+    return (
+        directors.people.length > 0 &&
+        directors.more === 0 &&
+        writers.more === 0 &&
+        directors.people.length === writers.people.length &&
+        directors.people.every(({ id }) =>
+            writers.people.some((person) => person.id === id),
+        )
+    );
+}

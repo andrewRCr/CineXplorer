@@ -15,10 +15,10 @@ import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
-import { filmCredits } from "./filmCredits";
+import { directorsAndWritersMatch, filmCredits } from "./filmCredits";
+import { FilmCreditLine, FilmCreditsBand } from "./FilmCreditLines";
 import { FilmDetailStill } from "./FilmDetailStill";
 import { FilmFacts } from "./FilmFacts";
-import { FilmGlance } from "./FilmGlance";
 import { FilmOverview } from "./FilmOverview";
 import { FilmTitleBlock } from "./FilmTitleBlock";
 import { PeopleRow } from "./PeopleRow";
@@ -73,7 +73,8 @@ export function FilmDetail({ movie }: FilmDetailProps) {
   const posterName = `Poster for ${movie.title}`;
   const overlap = stillPath ? posterOverlap : 0;
   const credits = filmCredits(movie.cast, movie.crew);
-  const { cast, crew } = credits;
+  const { cast, crew, directors, writers, stars } = credits;
+  const merged = directorsAndWritersMatch(credits);
 
   const hasOverview = Boolean(movie.tagline || movie.overview);
   const titleRow = stillPath ? 1 : 2;
@@ -147,8 +148,24 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             gap={2}
             mb={6}
           >
-            <FilmTitleBlock film={movie} wide={!phone} />
-            <FilmGlance credits={credits} wide={desktop} />
+            <FilmTitleBlock
+              film={movie}
+              wide={!phone}
+              creditLine={
+                <FilmCreditLine
+                  directors={directors}
+                  merged={merged}
+                  fitNames={!phone}
+                />
+              }
+            />
+            {!phone && (
+              <FilmCreditsBand
+                writers={writers}
+                stars={stars}
+                merged={merged}
+              />
+            )}
           </Stack>
           {hasOverview && (
             <Box

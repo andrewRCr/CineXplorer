@@ -726,7 +726,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           looks for the sheet's marks on `body` and its children. A deliberate break of the button's centring and one
           of the focus move on crossing each failed it. The film page's eight specs pass (27 plus the corrected case)
 
-- [ ] **5.5 The director is under the title, and the writers and stars between rules — R8, R12, R13**
+- [x] **5.5 The director is under the title, and the writers and stars between rules — R8, R12, R13**
 
     **Goal:** Whatever the names' lengths, a visitor reads every name shown whole, and learns at the top of the page
     who directed the film.
@@ -734,7 +734,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
     **Search terms:** "Director", "Directed by", "Writer", "Written by", "Stars", "Starring", `dl`, `dt`,
     `definition`, `FilmGlance`.
 
-    - [ ] **5.5.a Change `FilmGlance.test.tsx` and `MovieDetail.glance.test.tsx`**
+    - [x] **5.5.a Change `FilmGlance.test.tsx` and `MovieDetail.glance.test.tsx`**
         - The credit line under the title, before the title line, at every width: "Directed by", two directors and the
           count, none without a director; "Written and directed by" when the film's directors and writers are the same
           people, at most two, decided from the credits before any fitting, so the label holds at every width
@@ -743,7 +743,8 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - `MovieDetail.layout.test.tsx`'s order check finds the credit line, the title line and the band, at every
           width, where it found the "Director" term and the "Directed by" line
         - Seen failing against today's row and line
-    - [ ] **5.5.b Build the credit line and the band**
+        - 17 of 27 failed first. `FilmCreditLines.test.tsx` replaces `FilmGlance.test.tsx`
+    - [x] **5.5.b Build the credit line and the band**
         - From `md`, each line one line of whole names: whether a name fits is measured with the label, separators and
           count; names that don't fit join the count (writers, directors) or are left out (stars); the first stays, and
           when the label, it and any count don't fit, the line wraps between words. On phones the credit line wraps
@@ -764,6 +765,15 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
         - `movie-detail.spec.ts`'s checks of the at-a-glance row (its groups, links and fit, at 1280px and 1024px)
           become the credit line's and the band's, keeping their width and whole-name checks; the phone case's director
           under the genres becomes the credit line under the title. The film page's specs pass
+        - `FilmCreditLines.tsx` draws the credit line and the band. Each line from `md` fits by measuring its own
+          `scrollWidth`, dropping one name at a time, and starts again from all names when its width changes or the
+          fonts finish loading. The merged rule (`directorsAndWritersMatch` in `filmCredits.ts`) compares ids, before
+          any fitting. The band is a section named "Film credits", which the tests use to find it
+        - The full film's writers already leave one out at 800px and name both at 1280px, so the catalogue is unchanged
+        - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. Four browser
+          cases first missed the count: Playwright's text regex doesn't trim the count's leading space, so the pattern
+          now allows it. A deliberate break of the count failed three cases, and one of the wrap failed the label case.
+          The film page's eight specs pass (31 tests)
 
 - [ ] **5.6 Names are text, and the people rows take focus — R14, R18, R19**
 

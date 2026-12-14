@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Box, Heading, Stack } from "@chakra-ui/react";
 import CertificationBadge from "@/components/movie/CertificationBadge";
 import MovieUserScore from "@/components/movie/MovieUserScore";
@@ -7,6 +7,7 @@ import type { MovieDetail } from "@/types/movie";
 interface FilmTitleBlockProps {
   film: MovieDetail;
   wide: boolean;
+  creditLine?: ReactNode;
 }
 
 const wrappingUnit = {
@@ -16,7 +17,11 @@ const wrappingUnit = {
   overflowWrap: "anywhere",
 } as const;
 
-export function FilmTitleBlock({ film, wide }: FilmTitleBlockProps) {
+export function FilmTitleBlock({
+  film,
+  wide,
+  creditLine,
+}: FilmTitleBlockProps) {
   const genres = film.genres ?? [];
   const genreFact = [
     "genres",
@@ -64,6 +69,7 @@ export function FilmTitleBlock({ film, wide }: FilmTitleBlockProps) {
       >
         {film.title}
       </Heading>
+      {creditLine}
       <Box fontSize="sm" color="on-muted">
         {facts
           .filter(([, content]) => content)

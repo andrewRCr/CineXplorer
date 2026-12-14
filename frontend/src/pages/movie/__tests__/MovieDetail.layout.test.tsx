@@ -103,15 +103,15 @@ afterEach(() => {
 it.each([
   {
     width: 1280,
-    header: ["genre", "score", "credits"],
+    header: ["genre", "score", "band"],
   },
   {
     width: 800,
-    header: ["genre", "score", "credits"],
+    header: ["genre", "score", "band"],
   },
   {
     width: 390,
-    header: ["score", "genre", "credits"],
+    header: ["score", "genre"],
   },
 ])(
   "puts the film parts in document order at $width px",
@@ -134,15 +134,15 @@ it.each([
       back: screen.getByRole("link", { name: "Back to Results" }),
       poster: screen.getByRole("img", { name: `Poster for ${movie.title}` }),
       title: screen.getByRole("heading", { name: movie.title, level: 1 }),
+      credit: screen.getByText("Directed by", { exact: true }),
       year: screen.getByText("2024", { exact: true }),
       runtime: screen.getByText("2h 0m", { exact: true }),
       certificate: screen.getByText("PG-13", { exact: true }),
       genre: screen.getByText("Drama", { exact: true }),
       score: screen.getByText("8.2", { exact: true }),
-      credits:
-        width === 1280
-          ? screen.getByText("Director", { selector: "dt", exact: true })
-          : screen.getByText(/^Directed by/),
+      ...(width >= 768 && {
+        band: screen.getByRole("region", { name: "Film credits" }),
+      }),
       actions:
         width === 1280
           ? screen.getByRole("region", panel)
@@ -167,6 +167,7 @@ it.each([
       "back",
       "poster",
       "title",
+      "credit",
       "year",
       "runtime",
       "certificate",

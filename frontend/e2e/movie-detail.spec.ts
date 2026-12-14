@@ -201,134 +201,143 @@ function fullCastLink(page: Page) {
     });
 }
 
-async function expectGlance(page: Page) {
-    const row = page.locator("dl").filter({
-        has: page.getByRole("term").filter({ hasText: /^Directors$/ }),
-    });
-    await expect(row).toBeVisible();
-    const counts = row.getByText("+1", { exact: true });
-    await expect(counts).toHaveCount(2);
-    await expect(row.getByRole("term")).toHaveText([
-        "Directors",
-        "Writers",
-        "Stars",
-    ]);
+const directorNames = [
+    "Maximiliano Fernández de la Fuente Villalobos",
+    "Apichatpong Weerasethakul",
+];
+const writerNames = [
+    "Gabriela Fernández Villalobos",
+    "Cristóbal Santiago de la Cruz",
+];
+const starNames = ["Imani Cole", "Diego Vega", "Lin Zhou"];
+const mergedLabel = "Written and directed by";
 
-    const definitions = row.getByRole("definition");
-    const lines = await definitions.evaluateAll((elements) =>
-        elements.map((element) => {
-            const { top, height } = element.getBoundingClientRect();
+function creditsBand(page: Page) {
+    return page.getByRole("region", { name: "Film credits", exact: true });
+}
+
+function creditLine(scope: Page | Locator, label: string) {
+    return scope
+        .getByRole("paragraph")
+        .filter({ hasText: new RegExp(`^${label} `) });
+}
+
+function creditPerson(line: Locator, name: string) {
+    return line.getByRole("link", {
+        name: `${name}, opens TMDB in a new tab`,
+        exact: true,
+    });
+}
+
+async function expectCreditLine(
+    page: Page,
+    line: Locator,
+    names: string[],
+    count?: number,
+    wraps = false,
+) {
+    await expect(line.getByRole("link")).toHaveCount(names.length);
+    for (const name of names)
+        await expect(creditPerson(line, name)).toBeVisible();
+    const counts = line.getByText(/^\s*\+\d+$/);
+    if (count === undefined) {
+        await expect(counts).toHaveCount(0);
+    } else {
+        await expect(counts).toHaveText(`+${count}`);
+    }
+    await expect(line).toHaveCSS("white-space", wraps ? "normal" : "nowrap");
+    const [column, box, metrics] = await Promise.all([
+        bounds(filmHeading(page, film)),
+        bounds(line),
+        line.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const inside = [...range.getClientRects()].every(
+                (rect) =>
+                    rect.width === 0 ||
+                    (rect.left >= box.left - 1 && rect.right <= box.right + 1),
+            );
+            const clipped = [...element.querySelectorAll("a, a span")].some(
+                (part) => {
+                    const style = getComputedStyle(part);
+                    return (
+                        style.fontSize !== "0px" &&
+                        ["hidden", "clip"].includes(style.overflowX) &&
+                        part.scrollWidth > part.clientWidth
+                    );
+                },
+            );
             return {
-                top,
-                height,
+                inside,
+                clipped,
+                spill: element.scrollWidth - element.clientWidth,
                 lineHeight: parseFloat(getComputedStyle(element).lineHeight),
             };
         }),
+    ]);
+    expect(box.left).toBeGreaterThanOrEqual(column.left - 1);
+    expect(box.right).toBeLessThanOrEqual(column.right + 1);
+    expect(metrics.spill, "The credit fits its column").toBeLessThanOrEqual(0);
+    expect(metrics.inside, "Every name and count stays within the line").toBe(
+        true,
     );
-    expect(lines).toHaveLength(3);
-    for (const { top, height, lineHeight } of lines) {
-        expect(
-            Math.abs(top - lines[0].top),
-            "Credit groups share one top",
-        ).toBeLessThanOrEqual(1);
-        expect(
-            Math.abs(height - lineHeight),
-            `Credit names fit one line (${height}px at ${lineHeight}px line height)`,
-        ).toBeLessThanOrEqual(1);
-    }
-
-    const port = await bounds(row);
-    const groups = [
-        [
-            "Maximiliano Fernández de la Fuente Villalobos",
-            "Apichatpong Weerasethakul",
-        ],
-        ["Gabriela Fernández Villalobos", "Cristóbal Santiago de la Cruz"],
-        ["Imani Cole", "Diego Vega", "Lin Zhou"],
-    ];
-    for (const [index, names] of groups.entries()) {
-        const group = definitions.nth(index);
-        await expect(group.getByRole("link")).toHaveCount(names.length);
-        await expect(group.getByText("+1", { exact: true })).toHaveCount(
-            index < 2 ? 1 : 0,
+    expect(metrics.clipped, "No name is cut off inside its link").toBe(false);
+    if (wraps) {
+        expect(box.height).toBeGreaterThan(metrics.lineHeight + 1);
+    } else {
+        expect(Math.abs(box.height - metrics.lineHeight)).toBeLessThanOrEqual(
+            1,
         );
-        for (const name of names) {
-            // a name in the row is a box of its own, so its computed name puts a space before the comma
-            const link = group.getByRole("link", {
-                name: `${name} , opens TMDB in a new tab`,
-                exact: true,
-            });
-            const box = await bounds(link);
-            const text = await bounds(link.getByText(name, { exact: true }));
-            const visibleWidth =
-                Math.min(text.right, port.right) -
-                Math.max(text.left, port.left);
-            expect(visibleWidth, `${name} is partly in view`).toBeGreaterThan(
-                0,
-            );
-            expect(
-                box.left,
-                `${name} starts inside the credits row`,
-            ).toBeGreaterThanOrEqual(port.left);
-            expect(
-                box.right,
-                `${name} ends inside the credits row`,
-            ).toBeLessThanOrEqual(port.right);
-        }
-    }
-
-    for (const count of await counts.all()) {
-        const clipped = await count.evaluate((element, port) => {
-            const range = document.createRange();
-            range.selectNodeContents(element);
-            const text = range.getBoundingClientRect();
-            const box = element.getBoundingClientRect();
-            return Math.max(
-                Math.max(box.left, port.left) - text.left,
-                text.right - Math.min(box.right, port.right),
-            );
-        }, port);
-        expect(
-            clipped,
-            "Every credit count is wholly in view",
-        ).toBeLessThanOrEqual(1);
     }
 }
 
-// the row and each group keep inside their width, and the names given show whole
-async function expectGlanceFits(page: Page, wholeNames: string[] = []) {
-    const row = page.locator("dl").filter({
-        has: page.getByRole("term").filter({ hasText: /^Directors?$/ }),
-    });
-    await expect(row).toBeVisible();
-    const spill = await row.evaluate((element) => ({
-        row: element.scrollWidth - element.clientWidth,
-        groups: Array.from(
-            element.querySelectorAll("dd"),
-            (group) => group.scrollWidth - group.clientWidth,
-        ),
-    }));
-    expect
-        .soft(spill.row, "The credits row fits its column")
-        .toBeLessThanOrEqual(0);
-    for (const [index, over] of spill.groups.entries()) {
-        expect
-            .soft(over, `Credit group ${index + 1} fits its share`)
-            .toBeLessThanOrEqual(0);
-    }
-    const port = await bounds(row);
-    for (const link of await row.getByRole("link").all()) {
-        const box = await bounds(link);
-        expect
-            .soft(box.right, "Each name ends inside the credits row")
-            .toBeLessThanOrEqual(port.right);
-    }
-    for (const name of wholeNames) {
-        const cut = await row
-            .getByText(name, { exact: true })
-            .evaluate((element) => element.scrollWidth - element.clientWidth);
-        expect.soft(cut, `${name} shows whole`).toBeLessThanOrEqual(0);
-    }
+async function measureMergedCredit(line: Locator) {
+    return line.evaluate((element, label) => {
+        const link = element.querySelector("a");
+        if (!link) throw new Error("The credit must have a first link");
+
+        const style = getComputedStyle(element);
+        const probe = document.createElement("span");
+        Object.assign(probe.style, {
+            position: "fixed",
+            visibility: "hidden",
+            whiteSpace: "nowrap",
+            width: "max-content",
+            font: style.font,
+            letterSpacing: style.letterSpacing,
+            wordSpacing: style.wordSpacing,
+        });
+        // clone the link so the name's weight and its external link mark are included
+        probe.append(link.cloneNode(true));
+        element.append(probe);
+        const name = probe.getBoundingClientRect().width;
+        probe.prepend(`${label} `);
+        const withLabel = probe.getBoundingClientRect().width;
+        probe.append(" +1");
+        const withCount = probe.getBoundingClientRect().width;
+        probe.remove();
+        return { name, withLabel, withCount, available: element.clientWidth };
+    }, mergedLabel);
+}
+
+async function expectFilmCredits(page: Page, directors = directorNames) {
+    const band = creditsBand(page);
+    await expect(band).toHaveCSS("border-top-width", "1px");
+    await expect(band).toHaveCSS("border-bottom-width", "1px");
+    await expectCreditLine(
+        page,
+        creditLine(page, "Directed by"),
+        directors,
+        3 - directors.length,
+    );
+    await expectCreditLine(
+        page,
+        creditLine(band, "Written by"),
+        writerNames,
+        1,
+    );
+    await expectCreditLine(page, creditLine(band, "Starring"), starNames);
 }
 
 async function expectWholeCrewName(page: Page) {
@@ -557,7 +566,7 @@ test.describe("film artwork", () => {
         await page.emulateMedia({ colorScheme: "dark" });
         const frame = await loadHeldStill(page, () => 300);
         await expectFullWidthStill(page, frame.still);
-        await expectGlance(page);
+        await expectFilmCredits(page);
         await expectTitleSize(page, "36px");
         await expect(
             page.getByRole("button", { name: "Read more" }),
@@ -764,19 +773,24 @@ test.describe("film artwork", () => {
                     "Phone genres fit inside the title block",
                 )
                 .toBeLessThanOrEqual(titleBox.right);
-            const directorLine = page.getByText(/^Directed by/);
-            await expect(directorLine).toBeVisible();
-            const director = directorLine.getByRole("link", {
-                name: "Maximiliano Fernández de la Fuente Villalobos, opens TMDB in a new tab",
-                exact: true,
-            });
-            await expect(director).toBeVisible();
+            const directing = creditLine(page, "Directed by");
+            await expect(
+                creditPerson(directing, directorNames[0]),
+            ).toBeVisible();
+            await expect(creditsBand(page)).toHaveCount(0);
+            const [creditBox, title, year] = await Promise.all([
+                bounds(directing),
+                bounds(filmHeading(page, film)),
+                bounds(titleBlock.getByText("1981", { exact: true })),
+            ]);
             expect(
-                (await bounds(directorLine)).top,
-                "The director line follows the genres",
-            ).toBeGreaterThanOrEqual(
-                Math.max(...genreBoxes.map(({ bottom }) => bottom)),
-            );
+                creditBox.top,
+                "The credit line starts under the title",
+            ).toBeGreaterThan(title.bottom);
+            expect(
+                creditBox.bottom,
+                "The credit line ends above the year",
+            ).toBeLessThan(year.top);
 
             const button = page.getByRole("button", {
                 name: "Mark, rate or log",
@@ -938,17 +952,17 @@ test.describe("film artwork", () => {
         });
     });
 
-    test("desktop keeps the credits row inside its column", async ({
+    test("desktop keeps the credits inside the title column", async ({
         page,
     }) => {
         await serveFilmImages(page);
         await page.setViewportSize({ width: 1024, height: 800 });
-        await openFilm(page);
-        await expectGlanceFits(page);
+        const { still, poster } = await openFilm(page);
+        await waitForArtwork(page, still, poster);
+        await expectFilmCredits(page, directorNames.slice(0, 1));
 
-        // one very long director beside short writers and stars
         const longName =
-            "Maximiliano Fernández de la Fuente Villalobos y Montenegro de la Cruz";
+            "Maximiliano Fernández de la Fuente Villalobos y Montenegro de la Cruz y Delgado";
         const otherCrew = (film.crew ?? []).filter(
             ({ job }) =>
                 !["Director", "Writer", "Screenplay"].includes(job ?? ""),
@@ -966,18 +980,126 @@ test.describe("film artwork", () => {
                 },
             }),
         );
-        // the groups share the row equally: at 1024px the stars outgrow their share and are shortened too
-        const shortNames = ["Ana Ruiz", "Bo Li"];
-        const stars = ["Imani Cole", "Diego Vega", "Lin Zhou"];
-        for (const [width, whole] of [
-            [1024, shortNames],
-            [1280, [...shortNames, ...stars]],
-        ] as const) {
+        for (const width of [1024, 1280]) {
             await page.setViewportSize({ width, height: 800 });
-            await openFilm(page);
-            await expectGlanceFits(page, [...whole]);
+            const frame = await openFilm(page);
+            await waitForArtwork(page, frame.still, frame.poster);
+            const band = creditsBand(page);
+            await expectCreditLine(
+                page,
+                creditLine(page, "Directed by"),
+                [longName],
+                undefined,
+                width === 1024,
+            );
+            await expectCreditLine(page, creditLine(band, "Written by"), [
+                "Ana Ruiz",
+                "Bo Li",
+            ]);
+            await expectCreditLine(
+                page,
+                creditLine(band, "Starring"),
+                starNames,
+            );
         }
     });
+
+    test("counts a writer on tablet and names them again on desktop", async ({
+        page,
+    }) => {
+        await serveFilmImages(page);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        const { still, poster } = await openFilm(page);
+        await waitForArtwork(page, still, poster);
+        const writing = creditLine(creditsBand(page), "Written by");
+        await expectCreditLine(page, writing, writerNames, 1);
+
+        await page.setViewportSize({ width: 800, height: 800 });
+        await expectCreditLine(page, writing, writerNames.slice(0, 1), 2);
+        await expect(creditPerson(writing, writerNames[1])).toHaveCount(0);
+
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await expectCreditLine(page, writing, writerNames, 1);
+    });
+
+    for (const { title, names } of [
+        {
+            title: "wraps when the merged credit fits only without its label",
+            names: [directorNames[0]],
+        },
+        {
+            title: "wraps when the merged credit fits only without its count",
+            names: [
+                "Maximiliano Fernández de la Fuente Río",
+                "María Fernanda Montenegro de la Cruz y Villalobos Fernández de Santiago",
+            ],
+        },
+    ]) {
+        test(title, async ({ page }) => {
+            await page.setViewportSize({ width: 800, height: 800 });
+            const otherCrew = (film.crew ?? []).filter(
+                ({ job }) =>
+                    !["Director", "Writer", "Screenplay"].includes(job ?? ""),
+            );
+            await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+                route.fulfill({
+                    json: {
+                        ...film,
+                        crew: [
+                            ...names.flatMap((name, index) =>
+                                ["Director", "Screenplay"].map((job) => ({
+                                    id: 901 + index,
+                                    name,
+                                    job,
+                                })),
+                            ),
+                            ...otherCrew,
+                        ],
+                    },
+                }),
+            );
+            await serveFilmImages(page);
+            const { still, poster } = await openFilm(page);
+            await waitForArtwork(page, still, poster);
+            const line = filmHeading(page, film)
+                .locator("..")
+                .getByRole("paragraph");
+            const width = await measureMergedCredit(line);
+            expect(
+                width.name,
+                "The first name fits by itself",
+            ).toBeLessThanOrEqual(width.available);
+            if (names.length === 1) {
+                expect(
+                    width.withLabel,
+                    "The label makes the line too wide",
+                ).toBeGreaterThan(width.available);
+            } else {
+                expect(
+                    width.withLabel,
+                    "The label and first name fit",
+                ).toBeLessThanOrEqual(width.available);
+                expect(
+                    width.withCount,
+                    "The count makes the line too wide",
+                ).toBeGreaterThan(width.available);
+            }
+
+            await expect(
+                line.getByText(mergedLabel, { exact: true }),
+            ).toBeVisible();
+            await expectCreditLine(
+                page,
+                line,
+                names.slice(0, 1),
+                names.length === 2 ? 1 : undefined,
+                true,
+            );
+            const band = creditsBand(page);
+            await expect(creditLine(band, "Written by")).toHaveCount(0);
+            await expect(creditLine(band, "Starring")).toBeVisible();
+        });
+    }
 
     test.describe("wide touch input", () => {
         test.use({ hasTouch: true });

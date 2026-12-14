@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 11, 2026"
+      effectiveDate="December 14, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -467,10 +467,10 @@ export default function PrivacyPolicy() {
         </List.Item>
         <List.Item>
           <strong>Backups:</strong> copies of the database, taken nightly and
-          before each update of the site, are kept for 30 days. Anything deleted
-          from the site stays in backups until they expire. A copy can also stay
-          on our server until it's removed by hand: one from a backup that
-          failed, or one made or downloaded to repair or restore the site.
+          before each update of the site, are kept for 30 days. That includes a
+          copy left on our server from a backup that failed, or one made or
+          downloaded to repair or restore the site. Anything deleted from the
+          site stays in backups until they expire.
         </List.Item>
         <List.Item>
           <strong>Abuse-limit counts:</strong> up to a day after the last
@@ -511,13 +511,12 @@ export default function PrivacyPolicy() {
           from your account's email address, and we'll delete your account, its
           email addresses, its linked Google or GitHub sign-ins, and your movie
           lists and their record of changes within 30 days. Copies remain in
-          backups for up to 30 days, except a copy left on our server as
-          described above, and in server logs until they're overwritten. Admin
-          activity records, including records with your email address, can
-          remain after your account is deleted. Deleting your account ends
-          access to it. Existing sessions can retain the sign-in details
-          described above, including your provider account ID. Session and
-          refresh-token records can remain on our server until the nightly
+          backups for up to 30 days, and in server logs until they're
+          overwritten. Admin activity records, including records with your email
+          address, can remain after your account is deleted. Deleting your
+          account ends access to it. Existing sessions can retain the sign-in
+          details described above, including your provider account ID. Session
+          and refresh-token records can remain on our server until the nightly
           cleanup after they expire. Starting another Google or GitHub sign-in
           in the same browser can extend the session record's expiry.
         </List.Item>

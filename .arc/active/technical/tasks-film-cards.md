@@ -593,7 +593,8 @@ still stored and listed.
         - Log: `PosterScroller` passes its list's resolver to `MovieCardActions` through a context. The card's Log
           (button or touch menu) gives the dialog a `returnFocus` with `preferReturnFocus`: the card's own control while
           it remains, otherwise the target a refresh during the dialog chose. Elsewhere Log returns focus as before
-        - The retried log's change (#315) hasn't merged, so Log's save is today's
+        - The retried log's change (#315) was already in this branch, from `main` before the build, so Log's save is
+          its; the record said otherwise until corrected 2026-12-15
 
     - [x] **5.4.c Checks**
         - Related tests 607 passed; the full suite (4,345); type-check, lint and format
@@ -623,13 +624,18 @@ still stored and listed.
       icon pairs into `FilmPanel` itself (Owner, 2026-12-11). This work leaves `FilmPanel` alone, and criterion 8 gives
       way to 18, without it
 
-- [ ] **5.7 The privacy policy lists the still — R31**
+- [x] **5.7 The privacy policy lists the still — R31**
 
     **Goal:** The policy's list of film details saved from TMDB names the still, and its effective date is the merge's.
 
     - `PrivacyPolicy`'s list gains the still, and `PrivacyPolicy.test.tsx` reads it. The effective date is set to the
       merge's date before merging; if another change to the policy merged first (the redesign's, or the retried log's),
       this change reconciles the list and the date
+    - The list names it "backdrop", the word the policy already uses for these images where it describes TMDB's image
+      servers. A new case in `PrivacyPolicy.test.tsx` reads the whole list: red run `ebe64cf1` (1 failed), then related
+      tests 80 passed (run `52a0a08c`), lint and format
+    - The retried log's change to the policy was already in this branch; the redesign's hasn't merged. The effective
+      date stays December 11, 2026 until the merge sets it
 
 - [ ] **5.8 The two ADRs record the decisions, and the documents follow — R38**
 

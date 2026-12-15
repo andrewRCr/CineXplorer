@@ -206,8 +206,8 @@ export default function PrivacyPolicy() {
         previews also show viewing entry IDs and which tracking fields changed
         and when. Your tracking records are deleted with your account. To link
         your entries to the right film, the site also saves each film's details
-        from TMDB (its TMDB ID, title, poster, release date, score, vote count,
-        runtime, overview and genres), which say nothing about you.
+        from TMDB (its TMDB ID, title, poster, backdrop, release date, score,
+        vote count, runtime, overview and genres), which say nothing about you.
       </Text>
       <LegalHeading as="h3">When you use the site</LegalHeading>
       <Text>This applies whether or not you have an account.</Text>

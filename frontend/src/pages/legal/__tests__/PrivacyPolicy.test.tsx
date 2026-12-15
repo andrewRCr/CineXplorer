@@ -195,3 +195,12 @@ it("counts moves within the lists by account among the abuse limits", () => {
     /It counts saves to your lists, and moves within Next Up and Favorites, by account\./,
   );
 });
+
+it("lists the film details the site saves from TMDB, the backdrop among them", () => {
+  renderPolicy();
+  expect(
+    screen.getByText(/the site also saves each film's details from TMDB/),
+  ).toHaveTextContent(
+    "(its TMDB ID, title, poster, backdrop, release date, score, vote count, runtime, overview and genres), which say nothing about you.",
+  );
+});

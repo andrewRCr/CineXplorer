@@ -5,6 +5,7 @@
 **Branch:** `technical/movie-detail-redesign`
 **Base Branch:** `main`
 **Status:** Complete
+**Completed:** 2026-12-15
 
 ## Overview
 

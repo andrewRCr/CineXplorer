@@ -36,6 +36,8 @@
     "**/venv/**",
     "**/frontend/build/**",
     "**/frontend/.next/**",
+    "**/frontend/playwright-report/**",
+    "**/frontend/test-results/**",
     "**/backend/staticfiles/**",
     ".arc/reference/archive/**",
     ".arc/user/*/**",

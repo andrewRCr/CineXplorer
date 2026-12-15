@@ -50,6 +50,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
   });
   const [request, setRequest] = useState<Opening | null>(null);
   const [isOpen, setOpen] = useState(false);
+  const [closedLocallyId, setClosedLocallyId] = useState<number | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const sequence = useRef(0);
@@ -136,20 +137,34 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     },
     [owns, request],
   );
+  const closeLocally = (opening: Opening | null) => {
+    setClosedLocallyId(opening?.id ?? null);
+    setOpen(false);
+  };
   const requestClose = () => {
     if (!owns(request)) return;
     if (reviewDirty) setDiscardOpen(true);
-    else setOpen(false);
+    else closeLocally(request);
   };
+  // The navbar supplies a target that follows the viewport, including after sign-in.
+  const returnToNavbar =
+    request !== null &&
+    closedLocallyId === request.id &&
+    Boolean(request.options.returnFocusAfterSignIn);
   const returnFocus = () => {
-    if (request && signInOpeningId === request.id) {
+    if (request && (returnToNavbar || signInOpeningId === request.id)) {
       const redirectedTarget = request.options.returnFocusAfterSignIn?.();
       if (redirectedTarget) return redirectedTarget;
     }
     return fallback.current?.() ?? null;
   };
-  const restoreRedirectFocus = () => {
-    if (isOpen || discardOpen || !request || signInOpeningId !== request.id)
+  const restoreFocusAfterExit = () => {
+    if (
+      isOpen ||
+      discardOpen ||
+      !request ||
+      (!returnToNavbar && signInOpeningId !== request.id)
+    )
       return;
     // both dialog layers must finish releasing focus after discarding a draft
     requestAnimationFrame(() => {
@@ -164,7 +179,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     if (owns(opening)) {
       setReviewDirty(false);
       setDiscardOpen(false);
-      setOpen(false);
+      closeLocally(opening);
     }
     showEntryFeedback(client, result);
   };
@@ -179,11 +194,11 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         placement="center"
         size={{ mdDown: "full", md: "md" }}
         scrollBehavior="inside"
-        onExitComplete={restoreRedirectFocus}
+        onExitComplete={restoreFocusAfterExit}
         restoreFocus={request !== null && request.owner === getChangeCount()}
         finalFocusEl={() => {
           if (!owns(request)) return null;
-          if (request?.options.preferReturnFocus) {
+          if (returnToNavbar || request?.options.preferReturnFocus) {
             const target = returnFocus();
             return target?.isConnected
               ? target
@@ -235,7 +250,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         onOpenChange={({ open }) => {
           if (owns(request)) setDiscardOpen(open);
         }}
-        onExitComplete={restoreRedirectFocus}
+        onExitComplete={restoreFocusAfterExit}
         restoreFocus={request !== null && request.owner === getChangeCount()}
         placement="center"
         size="sm"
@@ -266,7 +281,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
                     if (!owns(request)) return;
                     setDiscardOpen(false);
                     setReviewDirty(false);
-                    setOpen(false);
+                    closeLocally(request);
                   }}
                 >
                   Discard

@@ -634,8 +634,9 @@ still stored and listed.
     - The list names it "backdrop", the word the policy already uses for these images where it describes TMDB's image
       servers. A new case in `PrivacyPolicy.test.tsx` reads the whole list: red run `ebe64cf1` (1 failed), then related
       tests 80 passed (run `52a0a08c`), lint and format
-    - The retried log's change to the policy was already in this branch; the redesign's hasn't merged. The effective
-      date stays December 11, 2026 until the merge sets it
+    - The retried log's change to the policy was already in this branch; the redesign's hasn't merged. The backup
+      retention change's (#322) came in with `main`, merging cleanly beside the backdrop, and set the effective date to
+      December 15, 2026; this change's own date is set at its merge
 
 - [x] **5.8 The two ADRs record the decisions, and the documents follow — R38**
 

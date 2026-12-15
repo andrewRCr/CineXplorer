@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { fireEvent, screen, within } from "@tests/helpers/test-renderer";
+import userEvent from "@testing-library/user-event";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
@@ -60,6 +61,7 @@ it.each([
       expect(screen.queryByRole("region", bandName)).not.toBeInTheDocument();
     }
     const creditIds = band ? [1, 2, 3, 5, 6, 8, 9] : [5, 6];
+    const credited: HTMLElement[] = [];
 
     for (const [rowName, people] of [
       ["Cast", cast],
@@ -73,8 +75,24 @@ it.each([
           .getAllByText(name, { exact: true })
           .filter((element) => element !== rowName);
         expect(creditNames).toHaveLength(creditIds.includes(id) ? 1 : 0);
+        credited.push(...creditNames);
       }
     }
+
+    // Tab passes every credited name, and anything wrapped around one, through the whole page
+    const user = userEvent.setup();
+    const moreOnTmdb = screen.getByRole("link", { name: /^More on TMDB/ });
+    let reachedMoreOnTmdb = false;
+    for (let press = 0; press < 80; press++) {
+      await user.tab();
+      // the focused element may have no role to query it by
+      // eslint-disable-next-line testing-library/no-node-access
+      const focused = document.activeElement;
+      if (focused === moreOnTmdb) reachedMoreOnTmdb = true;
+      if (focused === document.body) break;
+      for (const name of credited) expect(focused).not.toContainElement(name);
+    }
+    expect(reachedMoreOnTmdb).toBe(true);
 
     const links = screen.getAllByRole("link");
     for (const link of links)

@@ -992,7 +992,48 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
         - Type check exit 0; the unit tests related to the change pass (110 files, 1523 tests); the film page's eight
           specs pass (36 tests); markdownlint passes on the changed documents
 
-- [ ] **6.3 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.3 Close what the independent review found — R1, R5, R10, R12, R22, § 7; criteria 4, 15 to 18 and 22**
+
+    **Goal:** Long words and blank texts keep the page's width and rows, and each clause the review found checked at one
+    width, form or direction only is checked where the criterion names it, by a check seen failing against a break.
+
+    - [x] **6.3.a The texts: tests first**
+        - A browser case at 390px: a tagline of one unbroken 66-character word leaves the page no wider than its body,
+          and a tagline and overview of spaces leave the same space above the controls' button as none: a browser
+          case, since jsdom can't measure the gap. Against the old code both failed; a long word in the overview
+          already wrapped, so only the tagline changed
+        - `FilmOverview`'s tagline wraps anywhere, as the title and names do; `FilmDetail` trims the tagline and the
+          overview before deciding what shows
+    - [x] **6.3.b The checks**
+        - `movie-detail.spec.ts`: the credit line under the title at 1280px; the sheet's five stars, and both rows'
+          arrows each way at 1280px with touch, among the touch targets, the arrows by one helper shared with 800px;
+          at 800px, widened from the phone, the writers' line naming one writer and counting two, and the back link
+          keeping its full name with its label hidden; the sheet on the window's foot and as wide as it, and the menu
+          against its button and narrower than the window
+        - `rating-selection.spec.ts`: a touch clear's save held while no star is checked or filled, at 390px and
+          1280px; at 1280px the pointer leaves the stars before the reload, Tab reaches "Clear rating" before any
+          hover, and hover is checked after
+        - Unit tests: the overview opened at 390px still open on the return from 1280px; Tab through the whole page at
+          390, 800 and 1280px never stopping on a credited name or anything around one; the marks' icons at 1280px
+          as at 390px; the stars dimmed in the open sheet and menu when signed out
+        - Seen failing against breaks, each restored after: in one unit run, the overview remounted on crossing `md`,
+          a Tab stop on each credited name, the panel's icons always outlined, and the pop-up's stars undimmed; in
+          browser runs, the credit line above the title, 32px sheet stars, small arrows, the back link's label from
+          `md`, a clear shown only once its save returns, and on desktop "Clear rating" shown on Tab only after a
+          hover (run `d15bd00a`); the sheet at the window's top and the menu drawn as a sheet (`cf1223bd`); a band
+          that can't fit its names when it first shows, which the 1280px writers' case also caught (`ce095002`); a
+          sheet 300px wide, and the link renamed at tablet widths only, under which the hidden label alone still
+          passed (`5a40a3e5`)
+        - The menu's tile checks from 6.2 failed once on clean code, by 1.9px: they measured the menu while its opening
+          animation scaled it. A probe read the menu 348px wide during it and 360px at rest, and the sheet's foot at
+          995px while it slid in and 844px at rest. Both openings now wait for their finite animations to settle
+          before measuring; the phone and tablet case then passed eight runs of eight (`ac05b56a`), where it had
+          failed three of five
+        - The three accounts of browser coverage name the new checks
+        - ESLint and the type check pass; the unit tests related to the change pass (17 files, 212 tests); the film
+          page's eight specs pass (37 tests, run `53181be5`); markdownlint passes on the changed documents
+
+- [ ] **6.4 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The page is shown to work with real films, real images and the deployed Content Security Policy, with the
     evidence recorded beside the criterion.

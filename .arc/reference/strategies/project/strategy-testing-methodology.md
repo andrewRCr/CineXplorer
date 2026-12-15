@@ -867,8 +867,9 @@ watchlist contents, separate entry reviews/ratings, focus restoration and persis
 opens the film controls sheet to change Watchlist and again to verify the mark on return.
 `rating-selection.spec.ts` covers first-click/tap half-star selection, whole stars, cancelled touch, clearing and
 persistence. Touch runs at 390px (rating in the film controls sheet) and 1280px (the panel) find no clear button,
-clear with a second tap and reload to verify the cleared rating; at 1280px Undo restores a cleared replacement rating.
-Mouse runs at 1280, 360 and 800px reveal "Clear rating" by Tab, check its size and clear it with Enter.
+clear with a second tap, show the stars cleared while the save is held, and reload to verify the cleared rating; at
+1280px Undo restores a cleared replacement rating. Mouse runs at 1280, 360 and 800px reveal "Clear rating" by Tab before
+any hover, check its size and clear it with Enter.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
@@ -886,24 +887,27 @@ to the same filters. The local catalogue serves `fullMovieDetail` for each film 
 fail the still request. The local film cases cover these behaviors:
 
 - At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
-  the wordmark and overlaps the still. The panel sits under the poster, and the facts sit to the right of the
-  overview, level with the tagline. The credit line and the lines between rules show whole names as text. The
-  longest crew name wraps in full, and each people list takes focus and scrolls with Right Arrow. The panel's three
-  marks are tiles of one width with room inside them, and Review or log keeps its mouse height. The spec scans in
-  dark and light modes and checks that the band grows at 1600px and 2560px.
+  the wordmark and overlaps the still. The panel sits under the poster, the credit line under the title, and the
+  facts to the right of the overview, level with the tagline. The credit line and the lines between rules show whole
+  names as text. The longest crew name wraps in full, and each people list takes focus and scrolls with Right Arrow. The
+  panel's three marks are tiles of one width with room inside them, and Review or log keeps its mouse height. The spec
+  scans in dark and light modes and checks that the band grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
 - At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
   overlapping poster. Genres wrap within the title block and the director credit sits under the title.
   Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,
   cast snapping, three whole cast entries and part of a fourth, and the longest crew name in full.
-- The phone's controls button is centered under the overview and fits on the first screen. Its sheet puts four
-  touch-sized tiles in one row with stars below and focus on Watched. Widening the open sheet to 800px closes it,
-  focuses the button and leaves the page exposed and scrollable. The tablet checks cover the 260px band, the facts
-  under the poster, the credits band, the button under the overview, the open menu's four tiles, the available Read
-  more button and the cast and crew arrow sizes. Axe scans the phone page, the open sheet and the tablet page.
-- At 1280px with touch input enabled, film controls meet the 48px minimum width and height. At the same width,
-  opening a film from scrolled Browse or switching to a cached film resets the page to the top. The switch
-  also resets both people rows. Choosing the same film again preserves the page position.
+- The phone's controls button is centered under the overview and fits on the first screen. Its sheet rests on the
+  window's foot at full width, with four touch-sized tiles in one row, touch-sized stars below and focus on Watched.
+  Widening the open sheet to 800px closes it, focuses the button and leaves the page exposed and scrollable. The tablet
+  checks cover the 260px band, the facts under the poster, the credits band with a writer counted, the back link's arrow
+  alone, the button under the overview, the open menu against its button with its four tiles, the available Read more
+  button and the cast and crew arrow sizes. Axe scans the phone page, the open sheet and the tablet page.
+- At 390px a tagline of one long unbroken word leaves the page no wider than its body, and a tagline and overview of
+  spaces leave no row above the controls button.
+- At 1280px with touch input enabled, film controls and the people rows' arrows meet the 48px minimum width and height.
+  At the same width, opening a film from scrolled Browse or switching to a cached film resets the page to the top. The
+  switch also resets both people rows. Choosing the same film again preserves the page position.
 - At 1024px and 1280px, the credit line and band stay within the title column with a very long director name.
   A writer named at 1280px joins the count at 800px and reappears at 1280px. Two merged-credit cases at 800px
   check that "Written and directed by" wraps with the first name whole when the label or count makes the line

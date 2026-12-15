@@ -44,7 +44,7 @@ export function FilmOverview({ tagline, overview }: FilmOverviewProps) {
   return (
     <Stack gap="2" align="start">
       {tagline && (
-        <Text color="on-muted" fontStyle="italic">
+        <Text color="on-muted" fontStyle="italic" overflowWrap="anywhere">
           {tagline}
         </Text>
       )}

@@ -9,7 +9,7 @@ import {
   RiHeart3Fill,
   RiHeart3Line,
 } from "react-icons/ri";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
@@ -87,72 +87,79 @@ const icons = {
   Watchlist: { off: <RiBookmarkLine />, on: <RiBookmarkFill /> },
 };
 
-it.each([
-  ["Watched", "user_watched", false],
-  ["Like", "user_liked", false],
-  ["Watchlist", "user_on_watchlist", false],
-  ["Watched", "user_watched", true],
-  ["Like", "user_liked", true],
-  ["Watchlist", "user_on_watchlist", true],
-] as const)(
-  "saves the opposite %s state from Your film (%s initially %s)",
-  async (name, field, initial) => {
-    const requests: unknown[] = [];
-    server.use(
-      http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
-        requests.push(await request.json());
-        return HttpResponse.json(
-          mockMovieSave(
-            createMockUserMovieData({
+describe.each([390, 1280])("the marks at %i px", (width) => {
+  it.each([
+    ["Watched", "user_watched", false],
+    ["Like", "user_liked", false],
+    ["Watchlist", "user_on_watchlist", false],
+    ["Watched", "user_watched", true],
+    ["Like", "user_liked", true],
+    ["Watchlist", "user_on_watchlist", true],
+  ] as const)(
+    "saves the opposite %s state from Your film (%s initially %s)",
+    async (name, field, initial) => {
+      mockViewport(width, 900);
+      const requests: unknown[] = [];
+      server.use(
+        http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+          requests.push(await request.json());
+          return HttpResponse.json(
+            mockMovieSave(
+              createMockUserMovieData({
+                tmdb_id: 550,
+                [field]: !initial,
+                user_watched:
+                  field === "user_liked" ||
+                  (field === "user_watched" && !initial),
+              }),
+              {
+                [field]: initial,
+                user_watched: field !== "user_on_watchlist" && initial,
+              },
+            ),
+          );
+        }),
+      );
+      show(
+        <FilmPanel
+          movie={{
+            ...film,
+            user_movie_data: createMockUserMovieData({
               tmdb_id: 550,
-              [field]: !initial,
-              user_watched:
-                field === "user_liked" ||
-                (field === "user_watched" && !initial),
-            }),
-            {
               [field]: initial,
               user_watched: field !== "user_on_watchlist" && initial,
-            },
-          ),
-        );
-      }),
-    );
-    show(
-      <FilmPanel
-        movie={{
-          ...film,
-          user_movie_data: createMockUserMovieData({
-            tmdb_id: 550,
-            [field]: initial,
-            user_watched: field !== "user_on_watchlist" && initial,
-          }),
-        }}
-      />,
-    );
-    const user = userEvent.setup();
-    const panel = await openControls(user);
-    const control = within(panel).getByRole("button", { name });
-    expect(control).toHaveAttribute("aria-pressed", String(initial));
-    expect(control).toContainHTML(
-      renderToStaticMarkup(icons[name][initial ? "on" : "off"]),
-    );
-    await user.click(control);
-    await waitFor(() =>
-      expect(requests).toEqual([
-        {
-          [field]: !initial,
-          press: true,
-          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      ]),
-    );
-    expect(control).toHaveAttribute("aria-pressed", String(!initial));
-    expect(control).toContainHTML(
-      renderToStaticMarkup(icons[name][initial ? "off" : "on"]),
-    );
-  },
-);
+            }),
+          }}
+        />,
+      );
+      const user = userEvent.setup();
+      const panel =
+        width < 1024
+          ? await openControls(user)
+          : screen.getByRole("region", { name: "Your film" });
+      const control = within(panel).getByRole("button", { name });
+      await waitFor(() => expect(control).not.toHaveAttribute("aria-disabled"));
+      expect(control).toHaveAttribute("aria-pressed", String(initial));
+      expect(control).toContainHTML(
+        renderToStaticMarkup(icons[name][initial ? "on" : "off"]),
+      );
+      await user.click(control);
+      await waitFor(() =>
+        expect(requests).toEqual([
+          {
+            [field]: !initial,
+            press: true,
+            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+        ]),
+      );
+      expect(control).toHaveAttribute("aria-pressed", String(!initial));
+      expect(control).toContainHTML(
+        renderToStaticMarkup(icons[name][initial ? "off" : "on"]),
+      );
+    },
+  );
+});
 
 afterEach(() => act(() => toaster.remove()));
 

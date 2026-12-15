@@ -209,8 +209,9 @@ The project checks backend behavior, frontend components, and complete browser j
   merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch
   at 390px, opening the film controls sheet to mark and recheck Watchlist on touch.
   `rating-selection.spec.ts` checks half- and whole-star selection, clearing and persistence: touch at 390px in the
-  sheet and at 1280px in the panel clears by a second tap and checks cancelled touch and Undo, and a mouse at 1280,
-  360 and 800px reaches "Clear rating" by Tab. `card-layout.spec.ts` checks metadata and
+  sheet and at 1280px in the panel clears by a second tap, the stars cleared while the save is held, and checks
+  cancelled touch and Undo, and a mouse at 1280, 360 and 800px reaches "Clear rating" by Tab before any hover.
+  `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
@@ -223,22 +224,25 @@ The project checks backend behavior, frontend components, and complete browser j
   Its local cases use the full detail fixture the catalogue serves for each film ID under its own title.
   `serveFilmImages` provides stand-in stills, posters and credit photos and can hold or fail the still.
   At 1280px the desktop case checks the reserved still area and full-width edges, poster alignment and overlap,
-  the panel under the poster, and the facts to the right of the overview. It checks whole credit names as text,
-  the longest crew name in full, focus and Right Arrow scrolling on each people list, the panel's three marks as
-  tiles of one width with room inside them, and Review or log's mouse height.
+  the panel under the poster, the credit line under the title, and the facts to the right of the overview. It checks
+  whole credit names as text, the longest crew name in full, focus and Right Arrow scrolling on each people list, the
+  panel's three marks as tiles of one width with room inside them, and Review or log's mouse height.
   It scans both color modes with axe and checks the band's growth at 1600px and 2560px. With a failed still, the page
   starts with the back link.
   At 390px and 3× scale it checks the cropped `w1280` still, the overlaid back link and poster overlap, wrapping
   genres, and the credit line under the title. It checks Read more and Show less, touch targets, cast snapping,
   three whole cast entries and part of a fourth, and the longest crew name in full. The controls button fits under
-  the overview on the first screen. Its sheet has four tiles in a row, stars below and initial focus on Watched.
+  the overview on the first screen. Its sheet rests on the window's foot at full width, with four tiles in a row,
+  touch-sized stars below and initial focus on Watched.
   Widening to 800px closes the sheet, restores button focus, and leaves the page exposed and scrollable. At 800px
-  the spec checks the 260px band, facts under the poster, the credits band, the button under the overview, the open
-  menu's four tiles and people-row arrow sizes. It scans the phone page, open sheet and tablet page with axe.
+  the spec checks the 260px band, facts under the poster, the credits band with a writer counted, the back link's
+  arrow alone, the button under the overview, the open menu against its button with its four tiles, and people-row
+  arrow sizes. It scans the phone page, open sheet and tablet page with axe.
   Separate credit cases check a long director name at 1024px and 1280px, a writer counted at 800px and named again
   at 1280px, and merged credits that wrap at 800px when the label or count cannot fit. A 1280px touch case checks
-  control sizes. At 1280px a different film opens at the top and resets the people rows, while choosing the same
-  film again preserves the page position.
+  control and arrow sizes, and a 390px case checks that a long unbroken tagline leaves the page no wider than its
+  body and that blank texts leave no row. At 1280px a different film opens at the top and resets the people rows, while
+  choosing the same film again preserves the page position.
   At 360px, `phone-width.spec.ts` checks that the page fits its body and the button and sheet controls fit the
   viewport. It scans the page and open sheet, using the full fixture locally and the first Browse film on staging.
   A separate local phone case checks for three whole cast entries and part of a fourth.

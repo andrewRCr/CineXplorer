@@ -455,6 +455,23 @@ function filmBarButtons(bar: Locator) {
     };
 }
 
+/** wait out the pop-up's opening animation, so its box is measured where it comes to rest */
+async function settle(popUp: Locator) {
+    await expect(popUp).toBeVisible();
+    await popUp.evaluate((element) =>
+        Promise.allSettled(
+            element
+                .getAnimations({ subtree: true })
+                .filter(
+                    (animation) =>
+                        animation.effect?.getComputedTiming().iterations !==
+                        Infinity,
+                )
+                .map((animation) => animation.finished),
+        ),
+    );
+}
+
 /**
  * the open controls' four tiles: one row of one width that fills the pop-up's row, Log drawn as the marks are, and the
  * film's year muted beside its title
@@ -517,6 +534,21 @@ async function expectTouchTargets(controls: Record<string, Locator>) {
         expect.soft(width, `${name} touch width`).toBeGreaterThanOrEqual(48);
         expect.soft(height, `${name} touch height`).toBeGreaterThanOrEqual(48);
     }
+}
+
+/** both people rows' arrows, next and then previous, are touch targets */
+async function expectArrowTargets(page: Page) {
+    const arrow = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+    await expectTouchTargets({
+        "Next cast": arrow("Next cast"),
+        "Next crew": arrow("Next crew"),
+    });
+    for (const label of ["cast", "crew"]) await arrow(`Next ${label}`).click();
+    await expectTouchTargets({
+        "Previous cast": arrow("Previous cast"),
+        "Previous crew": arrow("Previous crew"),
+    });
 }
 
 async function waitForArtwork(page: Page, ...images: Locator[]) {
@@ -657,6 +689,13 @@ test.describe("film artwork", () => {
                 "The facts align with the tagline",
             )
             .toBeLessThanOrEqual(1);
+        const [credit, title] = await Promise.all([
+            bounds(creditLine(page, "Directed by")),
+            bounds(filmHeading(page, film)),
+        ]);
+        expect
+            .soft(credit.top, "The desktop credit line starts under the title")
+            .toBeGreaterThan(title.bottom);
         const { "Review or log": log, ...marks } = filmBarButtons(panel);
         const logBox = await bounds(log);
         expect.soft(logBox.height, "Review or log mouse height").toBe(40);
@@ -970,8 +1009,27 @@ test.describe("film artwork", () => {
 
             await button.click();
             const sheet = page.getByRole("dialog", { name: "Your film" });
-            await expect(sheet).toBeVisible();
+            await settle(sheet);
             await scanPage(page, info);
+            const [sheetBox, view] = await Promise.all([
+                bounds(sheet),
+                page.evaluate(() => ({
+                    width: document.documentElement.clientWidth,
+                    height: window.innerHeight,
+                })),
+            ]);
+            expect
+                .soft(
+                    Math.abs(sheetBox.bottom - view.height),
+                    "The sheet rests on the window's foot",
+                )
+                .toBeLessThanOrEqual(1);
+            expect
+                .soft(
+                    Math.abs(sheetBox.width - view.width),
+                    "The sheet is as wide as the window",
+                )
+                .toBeLessThanOrEqual(1);
             const { tiles, tileBoxes } = await expectPopUpTiles(sheet, "sheet");
             const rating = await bounds(
                 sheet.getByRole("radiogroup", {
@@ -985,6 +1043,16 @@ test.describe("film artwork", () => {
                     Math.max(...tileBoxes.map(({ bottom }) => bottom)),
                 );
             await expectTouchTargets(tiles);
+            const stars = sheet.getByRole("radio");
+            await expect(stars).toHaveCount(5);
+            await expectTouchTargets(
+                Object.fromEntries(
+                    [0, 1, 2, 3, 4].map((index) => [
+                        `Sheet star ${index + 1}`,
+                        stars.nth(index),
+                    ]),
+                ),
+            );
             await expect(tiles.Watched).toBeFocused();
 
             await page.setViewportSize({ width: 800, height: 844 });
@@ -1022,6 +1090,21 @@ test.describe("film artwork", () => {
             await expect
                 .soft(creditsBand(page), "The tablet shows the credits band")
                 .toBeVisible();
+            await expect
+                .soft(
+                    creditLine(creditsBand(page), "Written by"),
+                    "Widened from the phone, the writers' line counts the writers it leaves out",
+                )
+                .toHaveText(`Written by ${writerNames[0]} +2`);
+            await expect
+                .soft(
+                    back.getByText("Results", { exact: true }),
+                    "The tablet back link shows the arrow alone",
+                )
+                .toBeHidden();
+            await expect
+                .soft(back, "The tablet back link keeps its full name")
+                .toBeVisible();
             const [tabletButton, tabletOverview] = await Promise.all([
                 bounds(button),
                 bounds(overview),
@@ -1034,31 +1117,77 @@ test.describe("film artwork", () => {
                 .toBeGreaterThan(tabletOverview.bottom);
             await button.click();
             const menu = page.getByRole("dialog", { name: "Your film" });
-            await expect(menu).toBeVisible();
+            await settle(menu);
+            const menuBox = await bounds(menu);
+            expect
+                .soft(
+                    Math.min(
+                        Math.abs(menuBox.top - tabletButton.bottom),
+                        Math.abs(tabletButton.top - menuBox.bottom),
+                    ),
+                    "The menu opens against its button",
+                )
+                .toBeLessThanOrEqual(16);
+            expect
+                .soft(menuBox.width, "The menu is narrower than the window")
+                .toBeLessThan(800);
             await expectPopUpTiles(menu, "menu");
             await page.keyboard.press("Escape");
             await expect(menu).toHaveCount(0);
             await scanPage(page, info);
-            const arrows = ["cast", "crew"].map((label) =>
-                page.getByRole("button", {
-                    name: `Next ${label}`,
-                    exact: true,
-                }),
+            await expectArrowTargets(page);
+        });
+
+        test("a long word and blank texts keep the phone page's width and rows", async ({
+            page,
+        }) => {
+            let texts: { tagline: string | null; overview: string } = {
+                tagline: "Unbreakable".repeat(6),
+                overview: film.overview ?? "",
+            };
+            await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+                route.fulfill({ json: { ...film, ...texts } }),
             );
-            await expectTouchTargets({
-                "Next cast": arrows[0],
-                "Next crew": arrows[1],
+            await serveFilmImages(page);
+            const { still, poster } = await openFilm(page);
+            await waitForArtwork(page, still, poster);
+            const widths = await page.evaluate(() => ({
+                page: document.documentElement.scrollWidth,
+                body: document.body.getBoundingClientRect().width,
+            }));
+            expect
+                .soft(
+                    widths.page,
+                    "A long word leaves the page no wider than its body",
+                )
+                .toBeLessThanOrEqual(widths.body);
+
+            const titleBlock = filmHeading(page, film).locator("..");
+            const button = page.getByRole("button", {
+                name: "Mark, rate or log",
+                exact: true,
             });
-            const previousArrows: Record<string, Locator> = {};
-            for (const [index, label] of ["cast", "crew"].entries()) {
-                await arrows[index].click();
-                const name = `Previous ${label}`;
-                previousArrows[name] = page.getByRole("button", {
-                    name,
-                    exact: true,
-                });
-            }
-            await expectTouchTargets(previousArrows);
+            const spaceAboveControls = async (next: typeof texts) => {
+                texts = next;
+                await page.reload();
+                await expect(button).toBeVisible();
+                const [title, controls] = await Promise.all([
+                    bounds(titleBlock),
+                    bounds(button),
+                ]);
+                return controls.top - title.bottom;
+            };
+            const blank = await spaceAboveControls({
+                tagline: "  ",
+                overview: "   ",
+            });
+            const none = await spaceAboveControls({
+                tagline: null,
+                overview: "",
+            });
+            expect
+                .soft(blank, "Blank texts leave no row above the controls")
+                .toBe(none);
         });
     });
 
@@ -1254,6 +1383,7 @@ test.describe("film artwork", () => {
                 "Full cast and crew": fullCastLink(page),
                 ...filmBarButtons(bar),
             });
+            await expectArrowTargets(page);
         });
     });
 });

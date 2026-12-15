@@ -245,6 +245,16 @@ describe.each([390, 800])("controls at %i px", (width) => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("dims the stars in the open controls when signed out", async () => {
+    await show(width, record, false);
+    const controls = within(await openControls(userEvent.setup()));
+    expect(
+      getComputedStyle(
+        controls.getByRole("radiogroup", { name: "Your rating" }),
+      ).opacity,
+    ).toBe("0.5");
+  });
+
   it("offers sign-in in the open controls when a signed-out visitor marks the film", async () => {
     await show(width, record, false);
     const user = userEvent.setup();

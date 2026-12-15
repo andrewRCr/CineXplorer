@@ -240,8 +240,9 @@ waits for finite motion inside dialogs and notification regions before its audit
 backgrounds, the CSS fallback without JavaScript, and mode and palette changes. The phone shell runs at 360×800.
 Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
-click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, and by "Clear
-rating" from the keyboard with a mouse at 1280, 360 and 800px. These two specs create
+click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
+cleared while the save is held, and by "Clear rating" from the keyboard, before any hover, with a mouse at 1280, 360
+and 800px. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.
@@ -249,19 +250,21 @@ The local-only card-layout fixture checks metadata and rating alignment at contr
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a
 held or failed still. Desktop checks at 1280px cover reserved still space and edges, poster alignment and overlap,
-the panel under the poster, facts to the right, whole credit names as text, the longest crew name in full, focus
-and Right Arrow scrolling on both people lists, the panel's marks as three tiles of one width, and Review or log's
-mouse height. Axe scans run in both color modes, the band grows at 1600px and 2560px, and a failed still leaves the
-back link first.
+the panel under the poster, the credit line under the title, facts to the right, whole credit names as text, the longest
+crew name in full, focus and Right Arrow scrolling on both people lists, the panel's marks as three tiles of one width,
+and Review or log's mouse height. Axe scans run in both color modes, the band grows at 1600px and 2560px, and a failed
+still leaves the back link first.
 At 390px and 3× scale, the spec checks the cropped `w1280` band, the back link over it and poster overlapping it,
 wrapping genres, the credit line under the title, overview expansion and collapse, touch targets, cast snapping and
-the longest crew name in full. The button under the overview opens a sheet with four tiles above the stars and
-focus on Watched. Widening to 800px closes the sheet, restores button focus and leaves the page exposed and
-scrollable. The tablet checks cover the 260px band, facts under the poster, the credits band, the button under the
-overview, the open menu's four tiles and cast and crew arrow sizes. Axe scans cover the phone page, open sheet and
+the longest crew name in full. The button under the overview opens a sheet resting on the window's foot at full
+width, with four tiles above touch-sized stars and focus on Watched. Widening to 800px closes the sheet, restores button
+focus and leaves the page exposed and scrollable. The tablet checks cover the 260px band, facts under the poster, the
+credits band with a writer counted, the back link's arrow alone, the button under the overview, the open menu against
+its button with its four tiles, and cast and crew arrow sizes. Axe scans cover the phone page, open sheet and
 tablet page. Separate cases check a long director name at 1024px and 1280px,
 a writer counted at 800px and named again at 1280px, and merged credits that wrap at 800px when the label or count
-cannot fit. At 1280px, a touch case checks control sizes and a film change resets scroll and the people rows.
+cannot fit. At 1280px, a touch case checks control and arrow sizes and a film change resets scroll and the people rows.
+At 390px a long unbroken tagline leaves the page no wider than its body, and blank texts leave no row.
 Reselecting the same film preserves the page position. At 360px, `phone-width.spec.ts` checks page, button and
 sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the first
 Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row

@@ -125,29 +125,32 @@ it("cuts the overview again when visiting a different film already read", async 
   );
 });
 
-it("keeps the overview open across layouts when it fits in the wide layout", async () => {
-  const { resize } = mockViewport(800, 900);
-  show(first);
-  const readMore = await screen.findByRole("button", { name: "Read more" });
-  await userEvent.setup().click(readMore);
+it.each([800, 390])(
+  "keeps an overview opened at %i px open across layouts when it fits in the wide layout",
+  async (width) => {
+    const { resize } = mockViewport(width, 900);
+    show(first);
+    const readMore = await screen.findByRole("button", { name: "Read more" });
+    await userEvent.setup().click(readMore);
 
-  scrollHeight = 4 * lineHeight;
-  resize(1280, 900);
-  act(() => notifyResize());
-  await waitFor(() =>
+    scrollHeight = 4 * lineHeight;
+    resize(1280, 900);
+    act(() => notifyResize());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Show less" }),
+      ).not.toBeInTheDocument(),
+    );
     expect(
-      screen.queryByRole("button", { name: "Show less" }),
-    ).not.toBeInTheDocument(),
-  );
-  expect(
-    screen.queryByRole("button", { name: "Read more" }),
-  ).not.toBeInTheDocument();
+      screen.queryByRole("button", { name: "Read more" }),
+    ).not.toBeInTheDocument();
 
-  scrollHeight = 5 * lineHeight;
-  resize(800, 900);
-  act(() => notifyResize());
-  expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-});
+    scrollHeight = 5 * lineHeight;
+    resize(width, 900);
+    act(() => notifyResize());
+    expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  },
+);

@@ -66,6 +66,23 @@ function ratingSaves(page: Page, id: number) {
     };
 }
 
+function savePath(id: number) {
+    return `**/api/user-movie-data/${id}`;
+}
+
+/** hold the film's next save until released, so the page can be read before the server answers */
+async function holdNextSave(page: Page, id: number) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route(savePath(id), async (route) => {
+        if (route.request().method() === "PATCH") await held;
+        await route.fallback();
+    });
+    return release;
+}
+
 async function box(locator: Locator) {
     const bounds = await locator.boundingBox();
     if (!bounds) throw new Error("Expected a layout box");
@@ -165,7 +182,20 @@ for (const width of [390, 1280]) {
                 );
                 await scanPage(page, info);
 
-                await saves.once(null, tap);
+                const release = await holdNextSave(page, tracking.id);
+                await saves.once(null, async () => {
+                    await tap();
+                    await expect(
+                        checked,
+                        "The stars clear before the save returns",
+                    ).toHaveCount(0);
+                    await expect(
+                        group.locator("[role=radio][data-highlighted]"),
+                        "No star stays filled while the save is held",
+                    ).toHaveCount(0);
+                    release();
+                });
+                await page.unroute(savePath(tracking.id));
                 await expect(checked).toHaveCount(0);
                 if (width === 390) {
                     await expect(panel).toBeVisible();
@@ -310,6 +340,8 @@ for (const width of [1280, 360, 800]) {
                 await saves.once(8, () => chooseFourth(group, false, false));
                 await expect(checked).toHaveAccessibleName("4 stars");
                 await scanPage(page, info);
+                // leave the stars, so the reloaded page meets Tab before any hover
+                await page.mouse.move(0, 0);
                 await page.reload();
                 await ready();
                 await expect(checked).toHaveAccessibleName("4 stars");
@@ -326,14 +358,6 @@ for (const width of [1280, 360, 800]) {
             await expect
                 .soft(clear)
                 .toHaveCSS("opacity", "0", { timeout: 2000 });
-            if (width === 1280) {
-                await group.hover();
-                await expect(clear).toHaveCSS("opacity", "1");
-                await page.mouse.move(0, 0);
-                await expect
-                    .soft(clear)
-                    .toHaveCSS("opacity", "0", { timeout: 2000 });
-            }
             await page.keyboard.press("Tab");
             await expect(checked).toBeFocused();
             await expect(clear).toHaveCSS("opacity", "1");
@@ -342,6 +366,19 @@ for (const width of [1280, 360, 800]) {
             await expect(clear).toHaveCSS("opacity", "1");
             await expect(clear).toHaveCSS("outline-style", "solid");
             await expect(clear).toHaveCSS("outline-width", "2px");
+            if (width === 1280) {
+                await beforeStars.focus();
+                await expect
+                    .soft(clear)
+                    .toHaveCSS("opacity", "0", { timeout: 2000 });
+                await group.hover();
+                await expect(clear).toHaveCSS("opacity", "1");
+                await page.mouse.move(0, 0);
+                await expect
+                    .soft(clear)
+                    .toHaveCSS("opacity", "0", { timeout: 2000 });
+                await clear.focus();
+            }
             if (width < 1024) await expectClearSize(clear, panel, width);
             await saves.once(null, () => page.keyboard.press("Enter"));
             await expect(checked).toHaveCount(0);

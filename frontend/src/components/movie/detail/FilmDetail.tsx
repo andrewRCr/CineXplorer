@@ -76,7 +76,10 @@ export function FilmDetail({ movie }: FilmDetailProps) {
   const { cast, crew, directors, writers, stars } = credits;
   const merged = directorsAndWritersMatch(credits);
 
-  const hasOverview = Boolean(movie.tagline || movie.overview);
+  // text of spaces alone shows nothing, so it takes no row
+  const tagline = movie.tagline?.trim() || null;
+  const overview = movie.overview?.trim() || null;
+  const hasOverview = Boolean(tagline || overview);
   const titleRow = stillPath ? 1 : 2;
   const overviewRow = titleRow + 1;
   const controlsRow = overviewRow + Number(hasOverview);
@@ -173,7 +176,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
               gridRow={overviewRow}
               mb={{ base: 3, lg: 6 }}
             >
-              <FilmOverview tagline={movie.tagline} overview={movie.overview} />
+              <FilmOverview tagline={tagline} overview={overview} />
             </Box>
           )}
           <Box

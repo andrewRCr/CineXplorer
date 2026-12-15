@@ -126,6 +126,22 @@ class DeployResult:
 
 
 class DeployScriptTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        version = subprocess.run(
+            ["docker", "--version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        # rootless podman must map the fixture owner to the uid used inside the container
+        cls.userns_args = (
+            ("--userns=keep-id",)
+            if version.stdout.casefold().startswith("podman version ")
+            else ()
+        )
+
     def run_deploy(
         self,
         *,
@@ -175,6 +191,7 @@ class DeployScriptTests(unittest.TestCase):
                 "docker",
                 "run",
                 "--rm",
+                *self.userns_args,
                 "--user",
                 f"{os.getuid()}:{os.getgid()}",
                 "-v",

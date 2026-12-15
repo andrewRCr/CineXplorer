@@ -9,6 +9,7 @@ import {
   Box,
   Button,
   Flex,
+  Grid,
   Link as ChakraLink,
   Text,
   useBreakpointValue,
@@ -127,16 +128,27 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     setOpen(false);
   };
 
+  // in the pop-up each tile is its icon over a small label, Log drawn as the marks are
+  const tile = desktop
+    ? undefined
+    : ({
+        h: "auto",
+        px: "1",
+        py: "2",
+        gap: "1",
+        fontSize: "xs",
+        _icon: { boxSize: "5" },
+      } as const);
+
   const log = (
     <Button
       ref={desktop ? placeRef : undefined}
-      variant="outline"
+      variant={desktop ? "outline" : "subtle"}
       css={touchTarget}
       w={desktop ? "full" : undefined}
-      px={desktop ? undefined : "2"}
       flexDirection={desktop ? undefined : "column"}
-      gap={desktop ? undefined : "0.5"}
       lineHeight={desktop ? undefined : "shorter"}
+      {...tile}
       aria-label={desktop ? undefined : "Review or log"}
       aria-disabled={!authenticated || undefined}
       _disabled={{ opacity: 1 }}
@@ -165,7 +177,14 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const controls = (
     <>
       <Flex direction="column" gap="2" justify="center" align="center">
-        <Flex gap="2" align="center">
+        <Grid
+          // the pop-up's four tiles share its row equally; the panel's marks keep their own widths
+          display={desktop ? "flex" : "grid"}
+          templateColumns={desktop ? undefined : "repeat(4, minmax(0, 1fr))"}
+          gap={desktop ? "2" : { base: "2", md: "1" }}
+          alignItems="center"
+          w={desktop ? undefined : "full"}
+        >
           {marks.map(({ name, field, icons }) => {
             const watched = field === "user_watched";
             const isLocked = watched && locked;
@@ -181,10 +200,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                 ref={watched ? firstMark : undefined}
                 variant="subtle"
                 css={touchTarget}
-                px={desktop ? "1" : "2"}
+                px="1"
                 flexDirection="column"
                 gap="0.5"
                 lineHeight="shorter"
+                {...tile}
                 selected={pressed}
                 aria-pressed={pressed}
                 aria-disabled={!authenticated || isLocked || undefined}
@@ -205,7 +225,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             );
           })}
           {!desktop && log}
-        </Flex>
+        </Grid>
         <Flex direction="column" gap="2" align="center" maxW="full" w="full">
           <FilmRating
             tmdbId={movie.tmdb_id}
@@ -306,7 +326,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
           pe={form === "sheet" ? "12" : undefined}
         >
           <Box as="span">{movie.title}</Box>{" "}
-          {year && <Box as="span">{year}</Box>}
+          {year && (
+            <Box as="span" color="on-muted" fontWeight="normal">
+              {year}
+            </Box>
+          )}
         </Text>
         {controls}
       </FilmControlsPopup>

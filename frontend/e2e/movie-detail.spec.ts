@@ -871,6 +871,48 @@ test.describe("film artwork", () => {
                     "The four tiles share a row",
                 )
                 .toBeLessThanOrEqual(1);
+            const tileWidths = tileBoxes.map(({ width }) => width);
+            expect
+                .soft(
+                    Math.max(...tileWidths) - Math.min(...tileWidths),
+                    "The four tiles share one width",
+                )
+                .toBeLessThanOrEqual(1);
+            const sheetTitle = sheet.getByText(film.title, { exact: true });
+            const heading = await bounds(sheetTitle.locator(".."));
+            expect
+                .soft(
+                    Math.abs(
+                        Math.max(...tileBoxes.map(({ right }) => right)) -
+                            Math.min(...tileBoxes.map(({ left }) => left)) -
+                            heading.width,
+                    ),
+                    "The four tiles fill the sheet's row",
+                )
+                .toBeLessThanOrEqual(1);
+            const computed = (
+                locator: Locator,
+                property: "color" | "backgroundColor",
+            ) =>
+                locator.evaluate(
+                    (element, name) => getComputedStyle(element)[name],
+                    property,
+                );
+            expect
+                .soft(
+                    await computed(tiles["Review or log"], "backgroundColor"),
+                    "Log is drawn as the marks are",
+                )
+                .toBe(await computed(tiles.Like, "backgroundColor"));
+            expect
+                .soft(
+                    await computed(
+                        sheet.getByText("1981", { exact: true }),
+                        "color",
+                    ),
+                    "The sheet's year is muted",
+                )
+                .not.toBe(await computed(sheetTitle, "color"));
             const rating = await bounds(
                 sheet.getByRole("radiogroup", {
                     name: "Your rating",

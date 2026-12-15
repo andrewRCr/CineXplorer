@@ -846,7 +846,7 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           and markdownlint on the five files (exit 0). ADR-060's Status reads "Proposed; Supersedes ADR-048 in part (the
           film page's panel in view when signed out)", and ADR-048's names ADR-060 in turn
 
-- [ ] **5.9 The pop-up's tiles and year follow the study — R22, D31**
+- [x] **5.9 The pop-up's tiles and year follow the study — R22, D31**
 
     **Goal:** The open controls look as the study drew them: four tiles of one width, Log among them as an equal, and
     the year set back from the title.
@@ -854,14 +854,20 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
     **Search terms:** "Log", "Review or log", the pop-up's title and year, the tiles' widths and variants in
     `FilmPanel`, and the phone case's checks of the open sheet.
 
-    - [ ] **5.9.a Change the phone case in `movie-detail.spec.ts`**
-        - With the sheet open at 390px: the four tiles share one width (within 1px) and fill the sheet's row; Log's
-          background matches the marks'; the year's color differs from the title's. Seen failing against today's tiles
-    - [ ] **5.9.b Build them in `FilmPanel` and `FilmControlsPopup`**
+    - [x] **5.9.a Change the phone case in `movie-detail.spec.ts`**
+        - With the sheet open at 390px: the four tiles share one width (within 1px) and fill the sheet's row, measured
+          against the heading's width; Log's background matches Like's; the year's color differs from the title's.
+          Seen failing against the old tiles, with these four checks the case's only failures: widths 35px apart, the
+          row 76px short, Log transparent, the year the title's color
+    - [x] **5.9.b Build them in `FilmPanel` and `FilmControlsPopup`**
         - As the study drew them: below `lg` the tiles sit in a grid of four `minmax(0, 1fr)` columns, gap 8px (4px
           from `md`); each tile, Log included, is `subtle` with `px` 1, `py` 2, a 4px gap, `xs` labels and 20px icons;
           the title is semibold and the year `on-muted` at normal weight. The panel from `lg` is unchanged. Unit tests
           that find Log by its name still pass. The film page's specs pass
+        - All in `FilmPanel` (the pop-up's heading is drawn there; `FilmControlsPopup` needed no change): one `tile`
+          style set for the pop-up form spread on the marks and Log, the row a `Grid` below `lg` and the flex row it
+          was from `lg`. Type check exit 0; the tracking and film page unit tests pass (14 files, 174 tests); the film
+          page's eight specs pass (32 tests)
 
 - [ ] **5.10 A rating clears by a × with a mouse and by a second press on touch — R22, D30**
 

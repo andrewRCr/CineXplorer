@@ -531,9 +531,16 @@ sourcing. Do not put `export` statements or shell commands in it. Keep deploymen
 Compose's parser.
 
 The script writes a private custom-format `pg_dump -Fc` archive in `/opt/cinexplorer/backups/`, validates it with
-`pg_restore --list`, uploads it to R2 and deletes the local archive before its success ping. Failed backups retain
-their local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days. A local recovery
-copy alone cannot protect against loss of the server.
+`pg_restore --list`, uploads it to R2 and deletes the local archive before its success ping. Failed backups retain their
+local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days, usually within a day of expiry.
+Before each dump, the script removes local copies in that folder that are 30 days old or more, so with the nightly run
+each goes within about a day of turning 30 days old: failed dumps, downloaded archives and restore safety copies, whose
+names end in `.dump`, or in `.dump.` and the six characters of a dump's temporary name, and interrupted downloads, which
+keep rclone's temporary name (`.dump.`, eight characters and `.partial`). A copy's age is its file's modification time.
+rclone gives a downloaded archive its backup's time, so a downloaded archive's age counts from when its data was taken.
+An interrupted download usually carries the time of the download, or the backup's time if the cut came just as rclone
+was finishing. A failed removal fails the backup like any other step, and its error is what the failure ping reports. A
+local recovery copy alone cannot protect against loss of the server.
 
 Use [Restore the database from R2](#restore-the-database-from-r2) for the complete restore and recovery procedure,
 and [Capture a recovery copy](#capture-a-recovery-copy) before a destructive schema reversal. The
@@ -675,15 +682,29 @@ docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env u
 curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.dev/api/health-check/
 ```
 
-Verify the intended account and watchlist in the browser. Only after success, remove the safety copy and leave the
-locked shell. Rehearse this procedure against a separate local production stack and an R2 dump before relying on
-it. Keep that stack's project, ports, volumes and env files isolated, preserve the production memory limits, and
-check the host memory policy before starting it.
+Verify the intended account and watchlist in the browser. Only after success, remove the downloaded archive and the
+safety copy, and run the nightly maintenance. It refreshes the oldest film cards first, and fails, naming the films,
+while any card is more than seven days old or was never refreshed:
 
 ```sh
-rm "$safety_copy"
+rm "/opt/cinexplorer/backups/$archive" "$safety_copy"
+bash /opt/cinexplorer/operations/maintenance.sh
+```
+
+Leave the locked shell only after maintenance succeeds: leaving lets the next backup run and upload the restored cards.
+If it fails, settle the films it names as [Nightly jobs and monitoring](#nightly-jobs-and-monitoring) describes, and run
+it again. On the previous published version, which has no card refresh, maintenance always fails with `Unknown command:
+'refresh_movie_cards'` after cleaning tokens and sessions: leave the shell then, and deploy a version with the refresh
+as soon as the restore allows. A copy left behind by steps that stopped early goes with the next backup once it's 30
+days old.
+
+```sh
 exit
 ```
+
+Rehearse this procedure against a separate local production stack and an R2 dump before relying on it. Keep that
+stack's project, ports, volumes and env files isolated, preserve the production memory limits, and check the host
+memory policy before starting it.
 
 ## Nightly jobs and monitoring
 
@@ -701,10 +722,11 @@ sudo systemctl start cinexplorer-maintenance.service
 sudo journalctl -u cinexplorer-backup.service -u cinexplorer-maintenance.service --since '2 days ago'
 ```
 
-Backups are custom archives checked before upload, stored as `<prefix>/cinexplorer-<UTC timestamp>.dump` in the
-private bucket. Successful uploads remove the local dump; failures leave it in `/opt/cinexplorer/backups/` for
-inspection. Retention is the bucket's 30-day lifecycle rule. The env-only rclone remote follows the official
-[R2 configuration](https://rclone.org/s3/#cloudflare-r2); the Object Read & Write token needs `no_check_bucket`.
+Backups are custom archives checked before upload, stored as `<prefix>/cinexplorer-<UTC timestamp>.dump` in the private
+bucket. Successful uploads remove the local dump; failures leave it in `/opt/cinexplorer/backups/` for inspection, until
+the backup removes it at 30 days. Retention is the bucket's 30-day lifecycle rule. The env-only rclone remote follows
+the official [R2 configuration](https://rclone.org/s3/#cloudflare-r2); the Object Read & Write token needs
+`no_check_bucket`.
 
 Each job pings its own Healthchecks.io URL after success, or `/fail` with the failed step's last output lines and a
 non-zero exit on failure. A missed ping or failed run alerts the maintainer; UptimeRobot reports health failures

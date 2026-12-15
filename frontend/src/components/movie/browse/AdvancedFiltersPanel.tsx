@@ -127,6 +127,8 @@ const AdvancedFiltersPanel = ({
               _hover={{
                 borderColor: "border-strong-02",
                 bg: "tertiary/8",
+                // the hover selector outranks focus, so keyboard focus keeps its border here
+                _focusVisible: { borderColor: "tertiary" },
               }}
               // its own resting border outranks the recipe's open border
               _expanded={{ borderColor: "border-strong-02" }}

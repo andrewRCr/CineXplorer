@@ -16,6 +16,8 @@ export function browseSelectTriggerProps(fill: FieldFill = "field-02") {
         _hover: {
             bg: "tertiary/8",
             borderColor: "border-strong-02",
+            // the hover selector outranks focus, so keyboard focus keeps its border here
+            _focusVisible: { borderColor: "tertiary" },
         },
         _expanded: {
             borderColor: "border-strong-02",

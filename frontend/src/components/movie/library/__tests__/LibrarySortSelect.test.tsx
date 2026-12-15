@@ -9,8 +9,8 @@ import { watchlistSorts } from "../librarySort";
  * hover media block): the trigger's own resting border sits there and outranks every recipe state, so the states it
  * needs must sit there too
  */
-function ownBorderColors(element: Element) {
-  const colors: string[] = [];
+function ownBorderRules(element: Element) {
+  const found: { selector: string; color: string }[] = [];
   const read = (rules: CSSRuleList) => {
     for (const rule of Array.from(rules)) {
       if (rule instanceof CSSMediaRule) read(rule.cssRules);
@@ -19,15 +19,19 @@ function ownBorderColors(element: Element) {
         element.matches(rule.selectorText)
       ) {
         const color = rule.style.getPropertyValue("border-color");
-        if (color) colors.push(color);
+        if (color) found.push({ selector: rule.selectorText, color });
       }
     }
   };
   for (const sheet of Array.from(document.styleSheets)) read(sheet.cssRules);
-  return colors;
+  return found;
 }
 
-it("raises the sort trigger's border a level on hover and while open", () => {
+function ownBorderColors(element: Element) {
+  return ownBorderRules(element).map((rule) => rule.color);
+}
+
+function renderSort() {
   const first = watchlistSorts[0];
   if (!first) throw new Error("Watchlist sorts must exist");
   render(
@@ -38,7 +42,11 @@ it("raises the sort trigger's border a level on hover and while open", () => {
     />,
     { system: defaultSystem },
   );
-  const trigger = screen.getByRole("combobox", { name: /sort by/i });
+  return screen.getByRole("combobox", { name: /sort by/i });
+}
+
+it("raises the sort trigger's border a level on hover and while open", () => {
+  const trigger = renderSort();
   const raised = "var(--chakra-colors-border-strong-02)";
   expect(ownBorderColors(trigger)).not.toContain(raised);
   trigger.setAttribute("data-hover", "");
@@ -46,4 +54,19 @@ it("raises the sort trigger's border a level on hover and while open", () => {
   trigger.removeAttribute("data-hover");
   trigger.setAttribute("aria-expanded", "true");
   expect(ownBorderColors(trigger)).toContain(raised);
+});
+
+it("keeps the keyboard focus border under the pointer", () => {
+  const trigger = renderSort();
+  trigger.setAttribute("data-hover", "");
+  trigger.setAttribute("data-focus-visible", "");
+  // the hover rule outranks a focus rule on its own, so focus needs a rule for both states
+  expect(
+    ownBorderRules(trigger).some(
+      ({ selector, color }) =>
+        selector.includes("hover") &&
+        selector.includes("focus-visible") &&
+        color === "var(--chakra-colors-tertiary)",
+    ),
+  ).toBe(true);
 });

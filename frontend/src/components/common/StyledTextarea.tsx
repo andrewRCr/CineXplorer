@@ -11,7 +11,7 @@ import { Textarea, type TextareaProps } from "@chakra-ui/react";
  *
  * **pattern:**
  * - default: filled with `field-02` (in light mode the layer above its surface), with a `border-strong-01` border
- * - hover (not focused): `border-strong-02` + the `tertiary/8` tint over the surface in place of the fill
+ * - hover (not focused or disabled): `border-strong-02` + the `tertiary/8` tint over the surface in place of the fill
  * - focus: `tertiary` border (border change is sufficient focus indicator), keeping the fill
  *
  * **do NOT use for:**
@@ -35,7 +35,7 @@ export const StyledTextarea = (props: TextareaProps) => (
     bg="field-02"
     color="foreground"
     css={{
-      "&:hover:not(:focus)": {
+      "&:hover:not(:focus):not(:disabled)": {
         borderColor: "var(--chakra-colors-border-strong-02)",
         backgroundColor:
           "color-mix(in srgb, var(--chakra-colors-tertiary) 8%, transparent)",

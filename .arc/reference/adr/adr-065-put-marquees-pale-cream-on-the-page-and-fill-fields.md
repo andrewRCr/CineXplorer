@@ -57,11 +57,12 @@ on the page take `field-01`, the genre pop-up's checkboxes `field-03`, and the u
 `field-popover`. The search box fills its outer form, and Explore's certification chips fill whole when unselected.
 
 Borders, hover and focus keep their look. A field's border follows the layer-aware border levels, as before. A field
-that has a hover replaces its fill with the `tertiary` tint over its surface and raises its border a level; the
-browse and sort selects, which set their own resting border, also set their hover and open borders, since their own
-border overrides the recipe's. A checked genre keeps its fill under the pointer. Focus keeps its `tertiary` border,
-and a focused or disabled field keeps its fill. Checked boxes, switches, the ranked list-position fields over posters
-and the star rating don't change.
+that has a hover replaces its fill with the `tertiary` tint over its surface, and raises its border a level where it
+did before; the genre trigger and the empty genre boxes keep theirs. The browse and sort selects, which set their own
+resting border, also set their hover and open borders, since their own border overrides the recipe's, and keyboard
+focus keeps its `tertiary` border under the pointer. A checked genre keeps its fill under the pointer. A focused or
+disabled field keeps its fill. Checked boxes, switches, the ranked list-position fields over posters and the star
+rating don't change.
 
 ## Consequences
 
@@ -69,8 +70,10 @@ and the star rating don't change.
 
 - Marquee's light mode matches the other palettes: panels read as raised from the page.
 - In light mode a field stands apart from its surface in every palette; dark mode looks as it did.
-- Field text, placeholders, Explore's active-filter text and borders are checked against each fill in all five
-  palettes and both modes: text and placeholders at 4.5:1, borders at 3:1.
+- The contrast checks hold field text to 4.5:1 on every fill, and placeholders on the fills that carry them and
+  Explore's active-filter text on `field-02`, in all five palettes and both modes. They hold the field border to 3:1
+  on every fill in light mode, and in dark mode on every fill but `field-03`, where the empty genre boxes keep the
+  border they had: 2.30:1 in Carbon, 2.44:1 in Pajamas and 2.69:1 in Primer. Hovered states aren't checked.
 - Components name what a field sits on, and each palette and mode supplies the color.
 
 ### Negative

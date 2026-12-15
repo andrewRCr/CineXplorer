@@ -4,12 +4,6 @@
 
 Accepted (2026-12-07)
 
-**Amendment (2026-12-14):** [ADR-065](adr-065-put-marquees-pale-cream-on-the-page-and-fill-fields.md) changes the
-first-paint background in `index.html`'s first inline script, so that script's hash in the policy below is now
-`'sha256-1xGku9OzBDb3ioDmbeJtTdbSYBJ5paWL8wOuf4bLOKQ='` in place of
-`'sha256-fLMBxYEcaNuS7Wy5EQPcWLrkYrgukyHS0akjkZaZ5C0='`. The hashes follow the inline scripts' text, as the
-configuration test checks.
-
 ## Context
 
 The app keeps its access token in Web storage, where any script running on the site's origin can read it. React
@@ -102,3 +96,9 @@ form-action 'self' https://accounts.google.com https://github.com
 
 **Amendment (2026-12-10):** The risk from the API documentation is closed on deployed sites: its page is served only in
 development, so staging and production no longer load scripts from a CDN.
+
+**Amendment (2026-12-14):** [ADR-065](adr-065-put-marquees-pale-cream-on-the-page-and-fill-fields.md) changes the
+first-paint background in `index.html`'s first inline script, so that script's hash in the Decision's policy is now
+`'sha256-1xGku9OzBDb3ioDmbeJtTdbSYBJ5paWL8wOuf4bLOKQ='` in place of
+`'sha256-fLMBxYEcaNuS7Wy5EQPcWLrkYrgukyHS0akjkZaZ5C0='`. The hashes follow the inline scripts' text, as the
+configuration test checks.

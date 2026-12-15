@@ -942,7 +942,7 @@ In light mode a field takes the layer one step above its surface (for a pop-up, 
 page color, otherwise `layer-03`). In dark mode it takes its surface's color, so it reads as see-through, and a
 pop-up's field takes the page color. The fill doesn't change a field's border, which follows Layer-Aware Border
 Tokens below: on `layer-01`, `border-strong-01` at rest and `border-strong-02` on hover. A field that has
-a hover replaces its fill with the `tertiary/8` tint over the surface.
+a hover replaces its fill with the `tertiary/8` tint over the surface; a disabled field keeps its fill.
 
 The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
 sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from the `FieldFill` type in
@@ -1463,7 +1463,13 @@ so every reference resolves to the active theme.
   w="200px"
   fontSize="14px"
   borderColor="border-strong-01"
-  _hover={{ borderColor: "border-strong-02", bg: "tertiary/8" }}
+  _hover={{
+    borderColor: "border-strong-02",
+    bg: "tertiary/8",
+    // _hover outranks _focusVisible, so keyboard focus repeats its border here
+    _focusVisible: { borderColor: "tertiary" },
+  }}
+  _expanded={{ borderColor: "border-strong-02" }}
   _focusVisible={{ borderColor: "tertiary", outline: "none" }}
 >
   <Select.ValueText />
@@ -1514,10 +1520,10 @@ need. Check the recipe file for the states you need to replicate.
   <Checkbox borderColor="border-strong-01" />
 </Box>
 
-{/* Forms on layer-02 background */}
+{/* Forms on layer-02 background: fields fill with field-03 */}
 <Box bg="layer-02">
-  <Input borderColor="border-strong-02" />
-  <Select.Trigger borderColor="border-strong-02" />
+  <Input bg="field-03" borderColor="border-strong-02" />
+  <Select.Trigger bg="field-03" borderColor="border-strong-02" />
 </Box>
 
 {/* Interactive controls (buttons) */}

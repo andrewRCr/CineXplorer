@@ -4,9 +4,6 @@
 
 Accepted; Superseded in part by ADR-041 (Marquee light-layer tone order)
 
-**Amendment (2026-12-14):** [ADR-065](adr-065-put-marquees-pale-cream-on-the-page-and-fill-fields.md) returns
-Marquee's light layers to this order, so it holds for every palette again.
-
 Partially supersedes ADR-006 (specific to light mode layer derivation strategy).
 
 ## Context
@@ -100,6 +97,9 @@ white-on-white boundaries
 creates problems
 - **Mitigation:** Decision explicitly flagged for re-evaluation once more components exist
 - **Monitoring:** Track any white-on-white issues that arise during component development
+
+**Amendment (2026-12-14):** [ADR-065](adr-065-put-marquees-pale-cream-on-the-page-and-fill-fields.md) returns
+Marquee's light layers to this order, so it holds for every palette again.
 
 ---
 

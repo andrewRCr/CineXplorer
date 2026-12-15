@@ -25,6 +25,7 @@ import { toaster } from "@/components/core/chakra/toaster";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   mockEntryCreate,
+  mockEntryEdit,
   mockMovieSave,
   createMockMovieDetail,
   createMockUserMovieData,
@@ -109,7 +110,9 @@ it.each(["dated", "review", "save", "edit"] as const)(
         `${apiBaseUrl}/user-movie-data/1/entries/7`,
         async ({ request }) => {
           events.push({ method: "edit", body: await request.json() });
-          return HttpResponse.json({ entry, record: returned });
+          return HttpResponse.json(
+            mockEntryEdit({ entry, record: returned }, shown),
+          );
         },
       ),
       http.delete(`${apiBaseUrl}/user-movie-data/1/entries/8`, () => {
@@ -355,10 +358,12 @@ it("reports only an edit's own changes, not marks changed in another tab", async
       `${apiBaseUrl}/user-movie-data/1/entries/7`,
       async ({ request }) => {
         edits.push(await request.json());
-        return HttpResponse.json({
-          entry: { ...entry, review: "Edited" },
-          record: returned,
-        });
+        return HttpResponse.json(
+          mockEntryEdit(
+            { entry: { ...entry, review: "Edited" }, record: returned },
+            returned,
+          ),
+        );
       },
     ),
   );
@@ -383,6 +388,47 @@ it("reports only an edit's own changes, not marks changed in another tab", async
     screen.queryByText(/removed from your watchlist/),
   ).not.toBeInTheDocument();
 });
+
+it.each([false, true])(
+  "reports a Favorites removal only when the film was still a favorite before the edit (%s)",
+  async (favoriteBeforeEdit) => {
+    const shown = createMockUserMovieData({
+      user_watched: true,
+      user_liked: true,
+      user_favorite: true,
+      has_entries: true,
+    });
+    const before = { ...shown, user_favorite: favoriteBeforeEdit };
+    const record = { ...before, user_liked: false, user_favorite: false };
+    const edits: unknown[] = [];
+    server.use(
+      http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
+        HttpResponse.json({ record: shown, entries: [entry] }),
+      ),
+      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, async ({ request }) => {
+        edits.push(await request.json());
+        return HttpResponse.json(mockEntryEdit({ entry, record }, before));
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <EntryDialogHost>
+        <Opener edit />
+      </EntryDialogHost>,
+    );
+    await user.click(screen.getByRole("button", { name: "Open entry" }));
+    const liked = screen.getByRole("checkbox", { name: "Liked" });
+    await waitFor(() => expect(liked).toBeChecked());
+    await user.click(liked);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const toast = await screen.findByRole("status", { name: "Entry updated" });
+    expect(edits).toEqual([expect.objectContaining({ liked: false })]);
+    const note = within(toast).queryByText("Also removed from Favorites.");
+    if (favoriteBeforeEdit) expect(note).toBeVisible();
+    else expect(note).not.toBeInTheDocument();
+  },
+);
 
 it("retries a log's failed restore without deleting the entry again", async () => {
   const { events, deleteLog, restoreLog } = answerLogWrites();

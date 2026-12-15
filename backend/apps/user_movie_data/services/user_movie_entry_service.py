@@ -19,6 +19,7 @@ from apps.user_movie_data.schemas import (
     MovieEntriesSchema,
     UserMovieDataSchema,
     UserMovieEntryCreateResponseSchema,
+    UserMovieEntryEditResponseSchema,
     UserMovieEntrySchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
@@ -148,12 +149,16 @@ class UserMovieEntryService:
         tmdb_id: int,
         entry_id: int,
         payload: UserMovieEntryWriteSchema,
-    ) -> UserMovieEntryWriteResponseSchema:
+    ) -> UserMovieEntryEditResponseSchema:
         zone, _ = self._validate(payload)
         with transaction.atomic():
             record, entry = self._locked_entry(user, tmdb_id, entry_id)
+            before = UserMovieStateSchema.from_record(record)
             self._apply_edit(record, entry, payload, zone)
-            return self._response(user, tmdb_id, entry)
+            written = self._response(user, tmdb_id, entry)
+            return UserMovieEntryEditResponseSchema(
+                entry=written.entry, record=written.record, before=before
+            )
 
     @staticmethod
     def _apply_edit(

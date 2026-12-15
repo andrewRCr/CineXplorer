@@ -66,3 +66,7 @@ unchanged-draft rule that also compared the film's current Like.
   changed.
 - An edit that unlikes the film can report "Also removed from Favorites." when another tab already took it out of
   Favorites, since the edit's answer carries no state from before it.
+
+**Amendment (2026-12-15):** The edit response now carries `before`, the film's state captured under the same record
+lock as the edit. The confirmation compares it with the returned record. It reports a Favorites removal only when
+the edit itself removed the film.

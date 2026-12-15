@@ -25,6 +25,7 @@ import { clearBrowserAuth, token } from "@tests/helpers/auth";
 import {
   mockMovieSave,
   mockEntryCreate,
+  mockEntryEdit,
   createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -127,7 +128,7 @@ it("cannot submit a private draft under a new owner before the form unmounts", a
       `${apiBaseUrl}/user-movie-data/1/entries/7`,
       async ({ request }) => {
         requests.push(await request.json());
-        return HttpResponse.json({ entry, record });
+        return HttpResponse.json(mockEntryEdit({ entry, record }, record));
       },
     ),
   );
@@ -168,10 +169,11 @@ it.each(["dated", "review", "save", "edit"] as const)(
     } satisfies EntryWriteResponse;
     const savedRecord = mockMovieSave(returned, record);
     const created = mockEntryCreate(response, { ...record, user_rating: 9 });
+    const edited = mockEntryEdit(response, { ...record, user_rating: 8 });
     const handler = async ({ request }: { request: Request }) => {
       received.push(await request.json());
       if (kind === "save") return HttpResponse.json(savedRecord);
-      if (kind === "edit") return HttpResponse.json(response);
+      if (kind === "edit") return HttpResponse.json(edited);
       return HttpResponse.json(created, {
         status: 201,
       });
@@ -226,9 +228,12 @@ it.each(["dated", "review", "save", "edit"] as const)(
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
       dateOn: kind === "dated" || kind === "edit",
-      ...(kind === "edit"
-        ? { shown: record }
-        : { before: kind === "save" ? savedRecord.before : created.before }),
+      before:
+        kind === "edit"
+          ? edited.before
+          : kind === "save"
+            ? savedRecord.before
+            : created.before,
       record: kind === "save" ? savedRecord : returned,
       ...(kind === "dated" || kind === "review" ? { entryId: 8 } : {}),
       sent: {
@@ -292,7 +297,9 @@ it.each(["dated", "edit"] as const)(
         `${apiBaseUrl}/user-movie-data/1/entries/7`,
         async ({ request }) => {
           received.push(await request.json());
-          return HttpResponse.json({ entry, record: returned });
+          return HttpResponse.json(
+            mockEntryEdit({ entry, record: returned }, record),
+          );
         },
       ),
     );
@@ -365,7 +372,9 @@ it.each(["edit", "save"] as const)(
     };
     server.use(
       http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
-        answer(request, () => HttpResponse.json({ entry, record })),
+        answer(request, () =>
+          HttpResponse.json(mockEntryEdit({ entry, record }, record)),
+        ),
       ),
       http.patch(`${apiBaseUrl}/user-movie-data/1`, ({ request }) =>
         answer(request, () => HttpResponse.json(mockMovieSave(record, record))),
@@ -412,7 +421,9 @@ it.each([
   };
   server.use(
     http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
-      answer(request, () => HttpResponse.json({ entry, record })),
+      answer(request, () =>
+        HttpResponse.json(mockEntryEdit({ entry, record }, record)),
+      ),
     ),
     http.patch(`${apiBaseUrl}/user-movie-data/1`, ({ request }) =>
       answer(request, () => HttpResponse.json(mockMovieSave(record, record))),
@@ -462,7 +473,7 @@ it.each(["before the save is sent", "after the save's 401"] as const)(
         async ({ request }) => {
           received.push(await request.json());
           return request.headers.get("authorization") === `Bearer ${renewed}`
-            ? HttpResponse.json({ entry, record })
+            ? HttpResponse.json(mockEntryEdit({ entry, record }, record))
             : HttpResponse.json({ detail: "Unauthorized" }, { status: 401 });
         },
       ),

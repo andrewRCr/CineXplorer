@@ -32,10 +32,10 @@ export type EntrySavedResult = {
   dateOn: boolean;
   record: UserMovieDataSchema;
   sent: UserMovieDataPatchSchema;
+  before: UserMovieState;
 } & (
-  | { kind: "create"; entryId: number; before: UserMovieState }
-  | { kind: "save"; before: UserMovieState }
-  | { kind: "edit"; shown: UserMovieState }
+  | { kind: "create"; entryId: number }
+  | { kind: "save" | "edit" }
 );
 type CreateAttempt = {
   entries: MovieEntries["entries"];
@@ -195,7 +195,6 @@ export function EntryForm({
     !needsEntryContent;
   const submit = async (values: FormValues) => {
     if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
-    const shown = state;
     const sending = marksChanged(values);
     const sent: UserMovieDataPatchSchema = {
       ...(sending.liked ? { user_liked: values.liked } : {}),
@@ -230,9 +229,9 @@ export function EntryForm({
       };
       const saved = { dateOn: values.dateOn, sent };
       if (entry) {
-        const { record } = await writes.editEntry(entry.id, data);
+        const { before, record } = await writes.editEntry(entry.id, data);
         if (owner === getChangeCount())
-          onSaved({ kind: "edit", shown, record, ...saved });
+          onSaved({ kind: "edit", before, record, ...saved });
         return;
       }
       const draft = attempts.current.get(film.tmdbId) ?? {

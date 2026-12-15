@@ -166,6 +166,13 @@ export function mockEntryCreate(
     return { ...response, before: beforeMovieWrite(previous) };
 }
 
+export function mockEntryEdit(
+    response: components["schemas"]["UserMovieEntryWriteResponseSchema"],
+    previous: MovieState,
+): components["schemas"]["UserMovieEntryEditResponseSchema"] {
+    return { ...response, before: beforeMovieWrite(previous) };
+}
+
 /** one complete list page, as the movie and Library endpoints return it */
 export function createMockMoviePage(
     results: MovieListItem[],

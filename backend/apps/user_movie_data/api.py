@@ -26,6 +26,7 @@ from apps.user_movie_data.schemas import (
     UserMovieDataSchema,
     UserMovieEntryCreateResponseSchema,
     UserMovieEntryCreateSchema,
+    UserMovieEntryEditResponseSchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
     UserMovieListMoveSchema,
@@ -217,7 +218,7 @@ def create_movie_entry(
         SaveThrottle(limit=1000, window_seconds=86400),
     ],
     response={
-        200: UserMovieEntryWriteResponseSchema,
+        200: UserMovieEntryEditResponseSchema,
         400: ErrorResponseSchema,
         401: ErrorResponseSchema,
         403: ErrorResponseSchema,
@@ -231,7 +232,7 @@ def edit_movie_entry(
     tmdb_id: PositiveTMDBId,
     entry_id: PositiveTMDBId,
     payload: UserMovieEntryWriteSchema,
-) -> UserMovieEntryWriteResponseSchema:
+) -> UserMovieEntryEditResponseSchema:
     return _entry_service.edit(get_current_user(request), tmdb_id, entry_id, payload)
 
 

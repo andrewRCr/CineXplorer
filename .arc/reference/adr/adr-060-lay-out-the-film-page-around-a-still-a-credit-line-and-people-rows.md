@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed; Supersedes ADR-048 in part (the film page's panel in view when signed out)
+Accepted (2026-12-15); Supersedes ADR-048 in part (the film page's panel in view when signed out)
 
 ## Context
 

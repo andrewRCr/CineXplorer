@@ -727,13 +727,16 @@ still stored and listed.
         - The five films shot: the wide panel fits each title, with two genres for The Godfather, one for Pulp Fiction
           and Spirited Away, none for Dune, and The Fellowship of the Ring on two balanced lines; on a phone each shows
           two. Approved (Owner, 2026-12-15)
-- [ ] **5.10 Check Home and the journey in a browser — R15, R25 to R29, R33, R35**
+- [x] **5.10 Check Home and the journey in a browser — R15, R25 to R29, R33, R35**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.
 
     - Run `home-watchlist.spec.ts`, `list-order.spec.ts` and `legal-pages.spec.ts` through `stack-check`, one run at a
       time, and the server's tests 5.1 names
     - A failure stops the work under the Quality Gate Failure Protocol; its fix is a revision task, never made here
+    - `stack-check` run `6ab6df2c`: `home-watchlist.spec.ts`, `list-order.spec.ts` and `legal-pages.spec.ts`, 51 passed
+      in Chromium; backend run `ace490a8`: `core`, `movie` and `user_movie_data`, 1,758 passed. Both on `47040160` with
+      the documents of `5d1b5467`
 
 ### **Phase 6:** Verification
 

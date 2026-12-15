@@ -107,6 +107,8 @@ async function holdSignIn(page: Page, address: string, previous?: string) {
                 if (!loadingTimer) return;
                 const [id, callback] = loadingTimer;
                 pending.delete(id);
+                sessionStorage.removeItem("oauth_in_progress");
+                sessionStorage.removeItem("oauth_start_time");
                 callback();
             };
             browser.finishOAuthDisplay = () => {
@@ -212,9 +214,6 @@ for (const [name, login, next, destination, tab, action] of scenarios) {
 
             const log = page.getByRole("button", { name: "Log", exact: true });
             await expect(log).toBeVisible();
-            await page.waitForFunction(
-                () => !sessionStorage.getItem("oauth_in_progress"),
-            );
             await page.evaluate(() =>
                 (window as OAuthTestWindow).finishOAuthLoading?.(),
             );

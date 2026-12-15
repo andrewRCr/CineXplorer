@@ -5,6 +5,17 @@ import { scanPage } from "./axe";
 import { submitLogin } from "./login";
 import { target } from "./target";
 
+// on touch, Firefox draws its own handles under a focused field's selected text, and they take the taps meant for the
+// field; these checks measure the page's own targets, so the handles stay off
+test.use({
+    launchOptions: {
+        firefoxUserPrefs: {
+            "layout.accessiblecaret.enabled": false,
+            "layout.accessiblecaret.enabled_on_touch": false,
+        },
+    },
+});
+
 async function signInForWatchlist(page: Page, info: TestInfo) {
     await page.goto("/login?next=%2Fwatchlist");
     await page
@@ -384,10 +395,16 @@ test.describe("touch targets", () => {
 
     test("answers edge taps on the card menu button and each menu item", async ({
         page,
+        browserName,
     }, info) => {
         test.skip(
             target.name !== "local",
             "Controlled card geometry uses local catalogue fixtures",
+        );
+        // the menu cancels each pointerdown and opens on the click that follows, which iOS Safari fires
+        test.skip(
+            browserName === "webkit",
+            "Playwright's WebKit fires no click after a tap whose pointerdown was cancelled",
         );
         await serveWatchlistCards(page);
         await signInForWatchlist(page, info);

@@ -744,6 +744,21 @@ still stored and listed.
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1, for criteria 1 to 16, 18 and 19; 8 and 12 were
   replaced. Criterion 1's runs of `card-layout.spec.ts` in WebKit and in Firefox go one at a time)
 
+    - [x] **6.1.a Make the touch-target checks answer in WebKit and Firefox**
+        - The verification run found `card-layout.spec.ts`' touch-target tests failing every time outside Chromium
+          (10 of 10 each): in WebKit, no tap on the touch menu button clicked; in Firefox, taps on the focused place
+          field's lower edge reached the page with no event. Both came from the browsers, not the card
+        - Firefox: its own touch selection handles under the field's selected text take the taps (three of seven taps
+          delivered nothing with them on, all six clicked with them off). The spec turns them off at its top
+        - WebKit: Playwright's WebKit fires no click after a tap whose `pointerdown` was cancelled, shown on a bare
+          page. The menu trigger cancels every `pointerdown` and opens on click, so no menu opens by tap there; iOS
+          dispatches that click (WebKit bug 195839), and the Owner's iPhone opens the card's menu on staging, whose
+          `main` uses the same trigger. The menu test skips in WebKit (Owner, 2026-12-15); the place test runs there
+        - The testing strategy's `card-layout.spec.ts` paragraph names the Firefox setting and the WebKit skip
+        - `stack-check` runs `4e3aa182` (WebKit: 4 passed, the menu test skipped), `13f0007e` (Firefox: 5 passed),
+          `0dde4cac` (Chromium: 5 passed); the Firefox fix first held for 20 of 20 repeats (`81e425a0`). Lint, format,
+          type-check and markdown lint
+
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The cards, Home's still and the privacy policy are shown working on staging with real films and images,

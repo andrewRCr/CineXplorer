@@ -875,7 +875,9 @@ staging.
 five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom,
 separate pointer targets on hover and keyboard focus at 138px, 48px touch targets for the menu and place controls,
 and focus and selection within the tap that opens the place field. Run it once each in WebKit and Firefox before
-merge.
+merge. It turns off Firefox's touch selection handles, which take taps meant for a focused field, and skips the menu's
+touch targets in WebKit, where Playwright fires no click after a tap whose `pointerdown` was cancelled, as the menu's
+is.
 `card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
 titles through scrolling, staying open across the pointer gap and blur, Escape, fades and wrapping at 320px.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column

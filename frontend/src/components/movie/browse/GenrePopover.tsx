@@ -11,6 +11,8 @@ import {
 } from "@chakra-ui/react";
 import { FiChevronDown } from "react-icons/fi";
 import { genreOptions } from "@/constants/browseOptions";
+import { darkGenreCheckboxBorder } from "@/theme/color/browse-filter-contrast";
+import { useBrowseFilterContrast } from "./useBrowseFilterContrast";
 
 interface GenrePopoverProps {
   selectedGenres: number[];
@@ -35,6 +37,7 @@ const GenrePopover = ({
   onChange,
   isOpen: isDrawerOpen = true,
 }: GenrePopoverProps) => {
+  const adjustsContrast = useBrowseFilterContrast();
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(isDrawerOpen);
@@ -123,6 +126,11 @@ const GenrePopover = ({
                           }}
                           borderColor={
                             isSelected ? "tertiary" : "border-strong-01"
+                          }
+                          _dark={
+                            adjustsContrast && !isSelected
+                              ? { borderColor: darkGenreCheckboxBorder }
+                              : undefined
                           }
                           _checked={{
                             bg: "tertiary",

@@ -96,7 +96,7 @@ async function expectStill(image: Locator, size: "w1280" | "original") {
 }
 
 // the still fills the card under its panel: the panel shows at its own middle, and the still at the card's top right,
-// away from the panel at the card's foot and left
+// away from the panel at the card's foot and left, where the gray stand-in is painted
 async function expectStillBehindPanel(
     card: Locator,
     image: Locator,
@@ -108,7 +108,7 @@ async function expectStillBehindPanel(
             const frame = card.getBoundingClientRect();
             const bounds = still.getBoundingClientRect();
             const over = panel.getBoundingClientRect();
-            const corner = { x: frame.right - 4, y: frame.top + 4 };
+            const corner = { x: frame.right - 12, y: frame.top + 8 };
             const middle = document.elementFromPoint(
                 over.left + over.width / 2,
                 over.top + over.height / 2,
@@ -145,6 +145,19 @@ async function expectStillBehindPanel(
         stillAtCorner: true,
         panelAtMiddle: true,
     });
+    const screenshot = (await card.screenshot({ scale: "css" })).toString(
+        "base64",
+    );
+    const painted = await card.page().evaluate(async (data) => {
+        const shot = new Image();
+        shot.src = `data:image/png;base64,${data}`;
+        await shot.decode();
+        const context = document.createElement("canvas").getContext("2d");
+        if (!context) throw new Error("Expected a canvas to read the card");
+        context.drawImage(shot, shot.width - 12, 8, 1, 1, 0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+    }, screenshot);
+    expect(painted).toEqual([128, 128, 128, 255]);
 }
 
 async function textLines(text: Locator) {

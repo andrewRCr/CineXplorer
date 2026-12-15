@@ -213,37 +213,52 @@ describe("MovieCard Component", () => {
     });
   });
 
-  it("shows the title, year and score a refresh gives the same film", () => {
-    const movie = createMockMovieListItem({
-      title: "Second",
-      release_date: "1981-01-01",
-      vote_average: 6,
-      vote_count: 5,
-    });
-    const { rerender } = render(<MovieCard movie={movie} />, {
-      system: styleSystem,
-    });
-    expect(screen.getByText("1981", { exact: true })).toBeVisible();
+  // a refresh can correct any one detail of a film whose card stays mounted
+  it.each([
+    {
+      field: "title",
+      before: {},
+      change: { title: "Corrected Title" },
+      shown: () => screen.getByRole("article", { name: "Corrected Title" }),
+    },
+    {
+      field: "release date",
+      before: {},
+      change: { release_date: "2026-03-01" },
+      shown: () => screen.getByText("2026", { exact: true }),
+    },
+    {
+      field: "score",
+      before: {},
+      change: { vote_average: 9.9 },
+      shown: () => screen.getByText("9.9"),
+    },
+    {
+      field: "vote count",
+      before: { vote_count: 9 },
+      change: { vote_count: 10 },
+      shown: () => screen.getByText("6.0"),
+    },
+  ])(
+    "shows the $field a refresh gives the same film",
+    ({ before, change, shown }) => {
+      const movie = createMockMovieListItem({
+        title: "Second",
+        release_date: "1981-01-01",
+        vote_average: 6,
+        vote_count: 50,
+        ...before,
+      });
+      const { rerender } = render(<MovieCard movie={movie} />, {
+        system: styleSystem,
+      });
+      expect(() => shown()).toThrow();
 
-    rerender(
-      <MovieCard
-        movie={{
-          ...movie,
-          title: "Corrected Title",
-          release_date: "2026-03-01",
-          vote_average: 9.9,
-          vote_count: 50,
-        }}
-      />,
-    );
+      rerender(<MovieCard movie={{ ...movie, ...change }} />);
 
-    expect(
-      screen.getByRole("article", { name: "Corrected Title" }),
-    ).toBeInTheDocument();
-    expect(posterLink("Corrected Title")).toBeInTheDocument();
-    expect(screen.getByText("2026", { exact: true })).toBeVisible();
-    expect(screen.getByText("9.9")).toHaveTextContent("TMDB Rating: 9.9");
-  });
+      expect(shown()).toBeVisible();
+    },
+  );
 
   describe("Navigation Links", () => {
     it("creates correct movie detail link", () => {

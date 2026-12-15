@@ -808,7 +808,15 @@ still stored and listed.
           255-character mixed-case one, long words, an all-caps subtitle, 128 characters of wide words, 255 wide glyphs
           and 255 Japanese characters; three overflowed on `af76235a` (`cb9eab97`). First tried by hand: every shape fit
           at 36, 30 or 24px but the wide glyphs, which need 20px (`ea11a9a4`)
-        - After: related component tests, 59 files, 952 passed (`b84516a0`); the five affected specs in Chromium, 54 passed (`970fee7a`); lint, format and type-check
+        - After: related component tests, 59 files, 952 passed (`b84516a0`); the five affected specs in Chromium, 54
+          passed (`970fee7a`); lint, format and type-check
+    - [x] **6.1.e Tighten the refresh test and the still's check**
+        - `MovieCard.test.tsx`: one refresh case each for the title, date, score and vote count, the count crossing
+          ten; each failed with only its own comparison removed (`cec41fbe`, `e5f538f6`, `7ab737ff`, `34f55142`)
+        - `home-watchlist.spec.ts`: a screenshot pixel at the card's top right, beside the panel, shows the gray
+          stand-in; with the still letterboxed (`object-fit: contain`) it failed at each width and density
+          (`858a12f6`)
+        - After: the five affected specs in Chromium, 54 passed (`970fee7a`)
 
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 

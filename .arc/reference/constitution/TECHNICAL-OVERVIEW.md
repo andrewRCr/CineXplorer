@@ -208,8 +208,9 @@ The project checks backend behavior, frontend components, and complete browser j
   order after reload and Next Up's order on Home (ADR-056). The spec also runs once each in WebKit and Firefox before
   merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch
   at 390px, opening the film controls sheet to mark and recheck Watchlist on touch.
-  `rating-selection.spec.ts` checks half- and whole-star selection and persistence, with the touch case rating
-  inside the sheet and checking cancelled touch. `card-layout.spec.ts` checks metadata and
+  `rating-selection.spec.ts` checks half- and whole-star selection, clearing and persistence: touch at 390px in the
+  sheet and at 1280px in the panel clears by a second tap and checks cancelled touch and Undo, and a mouse at 1280,
+  360 and 800px reaches "Clear rating" by Tab. `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.

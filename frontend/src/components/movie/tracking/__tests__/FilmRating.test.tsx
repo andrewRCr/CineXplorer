@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw/http";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   act,
+  fireEvent,
   render,
   screen,
   within,
@@ -84,6 +85,34 @@ async function show(rating: number | null = 7) {
   return view;
 }
 const group = () => screen.getByRole("radiogroup", { name: "Your rating" });
+const checkedStar = () => within(group()).getByRole("radio", { checked: true });
+
+function starWithBounds(name: string) {
+  const star = within(group()).getByRole("radio", { name });
+  vi.spyOn(star, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(80, 80, 32, 32),
+  );
+  return star;
+}
+
+function pressStar(name: string, half = false) {
+  const star = starWithBounds(name);
+  fireEvent.click(star, { detail: 1, clientX: half ? 88 : 104 });
+  return star;
+}
+
+async function moveTouchOverAnotherHalf() {
+  const star = starWithBounds("2 stars");
+  await act(async () => {
+    star.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerType: "touch",
+        clientX: 88,
+      }),
+    );
+  });
+}
 async function openControls(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
     screen.getByRole("button", { name: /^(Your film:|Mark, rate or log$)/ }),
@@ -121,7 +150,7 @@ beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
   setAuthTokens(token());
-  mockViewport(1280, 900);
+  mockViewport(1280, 900, false);
   record = createMockUserMovieData({
     tmdb_id: 550,
     user_rating: 7,
@@ -177,7 +206,7 @@ it("saves a pointer selection once at once, with two points per star", async () 
   expect(screen.getByRole("button", { name: "Clear rating" })).toBeVisible();
 });
 
-it.each([
+const reversals = [
   {
     name: "clearing a first rating reverses its mark",
     initial: null,
@@ -196,7 +225,13 @@ it.each([
     clear: false,
     reversed: true,
   },
-])("$name", async ({ initial, clear, reversed }) => {
+];
+it.each(
+  [false, true].flatMap((touch) =>
+    reversals.map((test) => ({ ...test, touch })),
+  ),
+)("$name (touch: $touch)", async ({ initial, clear, reversed, touch }) => {
+  mockViewport(1280, 900, touch);
   await show(initial);
   const previous = record;
   const marked = { ...previous, user_rating: 8, user_watched: true };
@@ -206,6 +241,11 @@ it.each([
       const body: unknown = await request.json();
       const first = requests[0];
       requests.push(body);
+      if (!isRecord(body) || body.user_rating !== (first ? nextRating : 8))
+        return HttpResponse.json(
+          { detail: "Unexpected rating" },
+          { status: 422 },
+        );
       if (requests.length === 1)
         return HttpResponse.json(mockMovieSave(marked, previous));
       const restores =
@@ -224,8 +264,7 @@ it.each([
       });
     }),
   );
-  const user = userEvent.setup();
-  await user.click(within(group()).getByRole("radio", { name: "4 stars" }));
+  pressStar("4 stars");
   // the confirmed state includes the server-derived Watched flag for a first rating
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Watched" })).toHaveAttribute(
@@ -233,10 +272,11 @@ it.each([
       "true",
     ),
   );
-  if (clear)
-    await user.click(screen.getByRole("button", { name: "Clear rating" }));
-  else
-    await user.click(within(group()).getByRole("radio", { name: "3 stars" }));
+  if (clear && !touch)
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Clear rating" }));
+  else pressStar(clear ? "4 stars" : "3 stars");
   const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   await waitFor(() =>
     expect(requests).toEqual([
@@ -478,7 +518,7 @@ it("a refused rating restores the confirmed stars and shows the save error", asy
 });
 
 it.each([390, 1280])("clears the rating with an × at %ipx", async (width) => {
-  mockViewport(width, 900);
+  mockViewport(width, 900, false);
   await show();
   const user = userEvent.setup();
   if (width === 390) await openControls(user);
@@ -492,4 +532,83 @@ it.each([390, 1280])("clears the rating with an × at %ipx", async (width) => {
     ).not.toBeInTheDocument(),
   );
   expect(within(group()).queryByRole("radio", { checked: true })).toBeNull();
+});
+
+it.each([
+  [390, 7, "3.5 stars"],
+  [390, 8, "4 stars"],
+  [1280, 7, "3.5 stars"],
+  [1280, 8, "4 stars"],
+] as const)(
+  "at %ipx a touch press on a rated %i clears it without a button",
+  async (width, rating, name) => {
+    mockViewport(width, 900, true);
+    await show(rating);
+    if (width === 390) await openControls(userEvent.setup());
+    expect
+      .soft(screen.queryByRole("button", { name: "Clear rating" }))
+      .not.toBeInTheDocument();
+    pressStar(name, rating === 7);
+    await saved(null);
+    expect(within(group()).queryByRole("radio", { checked: true })).toBeNull();
+  },
+);
+
+it.each([
+  [8, null, false],
+  [8, null, true],
+  [7, 8, false],
+  [7, 8, true],
+] as const)(
+  "a positionless touch activation changes %i to %s (after touch move: %s)",
+  async (rating, next, moved) => {
+    mockViewport(1280, 900, true);
+    await show(rating);
+    const star = checkedStar();
+    if (moved) {
+      act(() => star.focus());
+      await moveTouchOverAnotherHalf();
+    }
+    fireEvent.click(star, { detail: 0 });
+    await saved(next);
+    if (next === null)
+      expect(
+        within(group()).queryByRole("radio", { checked: true }),
+      ).toBeNull();
+    else {
+      expect(checkedStar()).toHaveAccessibleName("4 stars");
+      fireEvent.click(checkedStar(), { detail: 0 });
+      await waitFor(() => expect(record.user_rating).toBeNull());
+      expect(requests).toHaveLength(2);
+    }
+  },
+);
+
+it("shows the saved half, whole and cleared rating through a touch move", async () => {
+  mockViewport(1280, 900, true);
+  await show(null);
+  const star = pressStar("4 stars", true);
+  expect(star).toHaveFocus();
+  const stars = within(group()).getAllByRole("radio");
+  const expectFill = (count: number, half: boolean) => {
+    stars.forEach((item, index) => {
+      if (index < count) expect(item).toHaveAttribute("data-highlighted");
+      else expect(item).not.toHaveAttribute("data-highlighted");
+      if (half && index === count - 1)
+        expect(item).toHaveAttribute("data-half");
+      else expect(item).not.toHaveAttribute("data-half");
+    });
+  };
+  await saved(7);
+  expectFill(4, true);
+  await moveTouchOverAnotherHalf();
+  expectFill(4, true);
+  fireEvent.click(star, { detail: 0 });
+  await waitFor(() => expect(record.user_rating).toBe(8));
+  expect(checkedStar()).toHaveAccessibleName("4 stars");
+  expectFill(4, false);
+  fireEvent.click(star, { detail: 0 });
+  await waitFor(() => expect(record.user_rating).toBeNull());
+  expectFill(0, false);
+  expect(requests).toHaveLength(3);
 });

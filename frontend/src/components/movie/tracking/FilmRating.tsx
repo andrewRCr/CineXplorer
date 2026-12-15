@@ -6,7 +6,7 @@ import {
   useState,
   type Ref,
 } from "react";
-import { Box, HStack, IconButton, RatingGroup } from "@chakra-ui/react";
+import { Box, IconButton, RatingGroup, useMediaQuery } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { touchTarget } from "@/theme/touch-target";
@@ -49,6 +49,7 @@ export function FilmRating(props: FilmRatingProps) {
 
 function RatingControl(props: FilmRatingProps) {
   const { tmdbId, rating, status, starSize, allowAction } = props;
+  const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const authenticated = status === "authenticated";
   const [preview, setPreview] = useState<number | null>(null);
   const pending = useRef<PendingRating | null>(null);
@@ -89,6 +90,8 @@ function RatingControl(props: FilmRatingProps) {
   return (
     <Box
       maxW="full"
+      position="relative"
+      css={{ "&:is(:hover, :focus-within) > button": { opacity: 1 } }}
       onBlur={(event) => {
         if (
           !(event.relatedTarget instanceof Node) ||
@@ -97,82 +100,106 @@ function RatingControl(props: FilmRatingProps) {
           flush();
       }}
     >
-      <HStack align="end" wrap="wrap">
-        <RatingGroup.Root
-          allowHalf
-          count={5}
-          value={value}
-          readOnly={!authenticated}
+      <RatingGroup.Root
+        allowHalf
+        count={5}
+        value={value}
+        readOnly={!authenticated}
+        aria-disabled={!authenticated || undefined}
+        onValueChange={({ value: next }) => {
+          if (!allowAction()) return;
+          clearTimeout(timer.current);
+          pending.current = { value: next, tmdbId, change: getChangeCount() };
+          setPreview(next);
+          if (mode.current === "keyboard")
+            timer.current = setTimeout(flush, 500);
+        }}
+      >
+        {/* the value change settles after the click handlers; consume it once afterward */}
+        <RatingGroup.Control
+          // clear the generated reference to the omitted label
+          aria-labelledby=""
+          aria-label="Your rating"
           aria-disabled={!authenticated || undefined}
-          onValueChange={({ value: next }) => {
+          opacity={authenticated ? undefined : 0.5}
+          onClick={() => queueMicrotask(flush)}
+        >
+          {[1, 2, 3, 4, 5].map((index) => (
+            <HalfStarRatingItem
+              key={index}
+              index={index}
+              disabled={!authenticated}
+              aria-disabled={!authenticated || undefined}
+              boxSize={starSize}
+              fontSize={starSize}
+              onPointerMoveCapture={(event) => {
+                // the rating group ignores touch leave, so a touch hover would stick
+                if (event.pointerType === "touch") event.stopPropagation();
+              }}
+              onKeyDownCapture={(event) => {
+                if (!RATING_KEYS.has(event.key)) return;
+                if (!allowAction()) {
+                  event.preventDefault();
+                  return;
+                }
+                mode.current = "keyboard";
+              }}
+              onClickCapture={(event) => {
+                if (!allowAction()) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  return;
+                }
+                mode.current = "pointer";
+                if (hover) return;
+
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const positioned = event.detail !== 0 && bounds.width !== 0;
+                const next =
+                  index -
+                  (positioned && event.clientX < bounds.left + bounds.width / 2
+                    ? 0.5
+                    : 0);
+                if (positioned && next !== value) return;
+
+                // handle a repeated value or a positionless press before the group can save it
+                discard();
+                props.onSave(next === value ? null : next * 2);
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+              onPointerValue={(value) => {
+                discard();
+                props.onSave(value * 2);
+              }}
+            >
+              <RatingGroup.ItemIndicator />
+            </HalfStarRatingItem>
+          ))}
+        </RatingGroup.Control>
+        <RatingGroup.HiddenInput />
+      </RatingGroup.Root>
+      {hover && value > 0 && (
+        <IconButton
+          aria-label="Clear rating"
+          size="2xs"
+          variant="ghost"
+          css={touchTarget}
+          position="absolute"
+          insetInlineStart="full"
+          ms="1"
+          top="50%"
+          transform="translateY(-50%)"
+          opacity={0}
+          onClick={() => {
             if (!allowAction()) return;
-            clearTimeout(timer.current);
-            pending.current = { value: next, tmdbId, change: getChangeCount() };
-            setPreview(next);
-            if (mode.current === "keyboard")
-              timer.current = setTimeout(flush, 500);
+            discard();
+            props.onSave(null);
           }}
         >
-          {/* the value change settles after the click handlers; consume it once afterward */}
-          <RatingGroup.Control
-            // clear the generated reference to the omitted label
-            aria-labelledby=""
-            aria-label="Your rating"
-            aria-disabled={!authenticated || undefined}
-            opacity={authenticated ? undefined : 0.5}
-            onClick={() => queueMicrotask(flush)}
-          >
-            {[1, 2, 3, 4, 5].map((index) => (
-              <HalfStarRatingItem
-                key={index}
-                index={index}
-                disabled={!authenticated}
-                aria-disabled={!authenticated || undefined}
-                boxSize={starSize}
-                fontSize={starSize}
-                onKeyDownCapture={(event) => {
-                  if (!RATING_KEYS.has(event.key)) return;
-                  if (!allowAction()) {
-                    event.preventDefault();
-                    return;
-                  }
-                  mode.current = "keyboard";
-                }}
-                onClickCapture={(event) => {
-                  if (!allowAction()) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    return;
-                  }
-                  mode.current = "pointer";
-                }}
-                onPointerValue={(value) => {
-                  discard();
-                  props.onSave(value * 2);
-                }}
-              >
-                <RatingGroup.ItemIndicator />
-              </HalfStarRatingItem>
-            ))}
-          </RatingGroup.Control>
-          <RatingGroup.HiddenInput />
-        </RatingGroup.Root>
-        {value > 0 && (
-          <IconButton
-            aria-label="Clear rating"
-            size="sm"
-            variant="ghost"
-            css={touchTarget}
-            onClick={() => {
-              if (!allowAction()) return;
-              discard();
-              props.onSave(null);
-            }}
-          >
-            <LuX />
-          </IconButton>
-        )}
-      </HStack>
+          <LuX />
+        </IconButton>
+      )}
     </Box>
   );
 }

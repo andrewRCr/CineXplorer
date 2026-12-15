@@ -4,7 +4,13 @@ import { LuChevronDown } from "react-icons/lu";
 import { markIcons } from "@/components/movie/markIcons";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { mockViewport } from "@tests/helpers/viewport";
@@ -21,6 +27,7 @@ import { apiBaseUrl } from "@/config/baseUrls";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { setAuthTokens } from "@/utilities/tokenUtils";
+import { isRecord } from "@/utilities/typeGuards";
 
 const movie = createMockMovieDetail({
   tmdb_id: 550,
@@ -55,8 +62,13 @@ function Session() {
   return <output aria-label="Session">{useAuthContext()?.status}</output>;
 }
 
-async function show(width: number, data = record, signedIn = true) {
-  const viewport = mockViewport(width, 900);
+async function show(
+  width: number,
+  data = record,
+  signedIn = true,
+  touch = false,
+) {
+  const viewport = mockViewport(width, 900, touch);
   if (signedIn) setAuthTokens(token());
   server.use(
     http.get(movieUrl, () =>
@@ -282,9 +294,15 @@ function captureRating() {
   const requests: unknown[] = [];
   server.use(
     http.patch(trackingUrl, async ({ request }) => {
-      requests.push(await request.json());
+      const body: unknown = await request.json();
+      requests.push(body);
+      if (
+        !isRecord(body) ||
+        !(body.user_rating === null || typeof body.user_rating === "number")
+      )
+        return HttpResponse.json({ detail: "Invalid rating" }, { status: 422 });
       return HttpResponse.json(
-        mockMovieSave({ ...record, user_rating: 9 }, record),
+        mockMovieSave({ ...record, user_rating: body.user_rating }, record),
       );
     }),
   );
@@ -316,18 +334,66 @@ async function previewRating(requests: unknown[]) {
   return user;
 }
 
-async function expectSavedOnce(requests: unknown[]) {
+async function expectSavedOnce(requests: unknown[], rating: number | null = 9) {
   await act(async () => vi.advanceTimersByTimeAsync(501));
   await waitFor(() =>
     expect(requests).toEqual([
       {
-        user_rating: 9,
+        user_rating: rating,
         press: true,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]),
   );
 }
+
+it.each([
+  ["clear", "timer"],
+  ["clear", "close"],
+  ["clear", "crossing"],
+  ["whole star", "timer"],
+  ["whole star", "close"],
+  ["whole star", "crossing"],
+] as const)(
+  "a touch press for %s replaces the waiting keyboard save before %s",
+  async (press, after) => {
+    const requests = captureRating();
+    const { resize } = await show(390, record, true, true);
+    const dialog = await openControls(userEvent.setup());
+    const user = await previewRating(requests);
+    const selected = within(dialog).getByRole("radio", {
+      name: "4.5 stars",
+      checked: true,
+    });
+    vi.spyOn(selected, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(80, 80, 48, 48),
+    );
+    const other = within(dialog).getByRole("radio", { name: "2 stars" });
+    vi.spyOn(other, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(80, 80, 48, 48),
+    );
+    await act(async () => {
+      other.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          pointerType: "touch",
+          clientX: 92,
+        }),
+      );
+    });
+
+    fireEvent.click(selected, {
+      detail: press === "clear" ? 1 : 0,
+      clientX: 92,
+    });
+    if (after === "close")
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    if (after === "crossing") resize(1280, 900);
+
+    await expectSavedOnce(requests, press === "clear" ? null : 10);
+    if (after !== "timer") expect(popUp()).not.toBeInTheDocument();
+  },
+);
 
 it.each([
   [390, 800],

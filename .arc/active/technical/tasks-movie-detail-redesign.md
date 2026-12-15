@@ -869,7 +869,7 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           was from `lg`. Type check exit 0; the tracking and film page unit tests pass (14 files, 174 tests); the film
           page's eight specs pass (32 tests)
 
-- [ ] **5.10 A rating clears by a × with a mouse and by a second press on touch — R22, D30**
+- [x] **5.10 A rating clears by a × with a mouse and by a second press on touch — R22, D30**
 
     **Goal:** Clearing a rating never moves the stars, and a touch screen shows no × at all.
 
@@ -878,7 +878,7 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
     the × after the half-star save); `FilmRating.test.tsx`'s clear cases ("zero" and "Clear" clear the rating, and the
     three reversal cases). `MovieDetail.controls.test.tsx` has no clear case yet: 5.10.a adds them.
 
-    - [ ] **5.10.a Change `FilmRating.test.tsx` and `MovieDetail.controls.test.tsx`**
+    - [x] **5.10.a Change `FilmRating.test.tsx` and `MovieDetail.controls.test.tsx`**
         - With a mouse (`mockViewport` with touch false): "Clear rating" only while there is a rating, and pressing it
           saves no rating once
         - With touch (touch true), the stars given real bounds by a stubbed `getBoundingClientRect` so presses land
@@ -893,7 +893,11 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           that moves it to another whole star: advancing past the timer, closing and crossing a breakpoint send only
           the press's own save. The keyboard taking the stars to zero still clears
         - Seen failing against today's ×
-    - [ ] **5.10.b Build it in `FilmRating`**
+        - Built through the Codex build route. Every new case failed first: 17 unit failures before the build (the ×
+          found on touch, a second press saving 7 or 8 instead of no rating, the waiting keyboard rating landing
+          after the press); the fill case failed again with the touch-move guard taken out, and the third reversal
+          case, which passed already, failed with the differing press blocked
+    - [x] **5.10.b Build it in `FilmRating`**
         - The × positioned just past the stars' right end, out of their flow, so the stars stay centred on their own;
           `2xs` from `lg` and 48px below it through `touchTarget`; on the page while rated, hidden until the rating's
           area is hovered or holds focus by a style that keeps it in the Tab order and the accessibility tree; not
@@ -920,10 +924,18 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           focus outline, and clears once with Enter; at 360px and 800px it also finds the × 48px inside the pop-up's
           box. If the open sheet hides the notice from the
           accessibility tree, stop and raise it. The film page's specs pass
-    - [ ] **5.10.c Bring ADR-060 and the coverage accounts along**
+        - `FilmRating` reads hover capability as `MovieCardActions` does, and grew by 27 lines: one `onClickCapture`
+          resolves a repeated or positionless press after `discard()`, an `onPointerMoveCapture` stops touch moves
+          before the rating group sees them, and the × is absolutely placed past the stars and revealed by
+          `:hover`/`:focus-within`. The spec's six new cases all failed first (the × present on touch; opacity 1 at
+          rest; the stars moving from 62px to 40px and the × 36px with a mouse). With the sheet open, the notice is
+          found by role in its live region, so the sheet doesn't hide it. Full frontend unit suite 193 files, 4389
+          tests; the film page's eight specs 36 tests
+    - [x] **5.10.c Bring ADR-060 and the coverage accounts along**
         - ADR-060's rating paragraph says how a rating is cleared and why (D30). Where `TECHNICAL-OVERVIEW.md`,
           `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` describe `rating-selection.spec.ts`, they name the
           new runs and the clearing. markdownlint passes
+        - ADR-060 gains a paragraph on clearing; markdownlint exit 0 on the four documents
 
 ### **Phase 6:** Verification
 

@@ -865,9 +865,10 @@ and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, si
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
 opens the film controls sheet to change Watchlist and again to verify the mark on return.
-`rating-selection.spec.ts` covers first-click/tap half-star selection, whole stars, cancelled touch and persistence.
-The touch case opens the film controls sheet to rate, checks the clear button's touch target and reopens the sheet
-after reload to verify the saved rating.
+`rating-selection.spec.ts` covers first-click/tap half-star selection, whole stars, cancelled touch, clearing and
+persistence. Touch runs at 390px (rating in the film controls sheet) and 1280px (the panel) find no clear button,
+clear with a second tap and reload to verify the cleared rating; at 1280px Undo restores a cleared replacement rating.
+Mouse runs at 1280, 360 and 800px reveal "Clear rating" by Tab, check its size and clear it with Enter.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.

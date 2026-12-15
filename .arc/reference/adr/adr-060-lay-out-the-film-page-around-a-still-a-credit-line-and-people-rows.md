@@ -97,9 +97,18 @@ controls moves to the button below `lg` or the panel's first mark on desktop.
 and log dialog, where "Review" alone would name only part of the action. The panel uses the accessible name
 "Your film". In the pop-up, "Log" fits alongside the three marks and retains the accessible name "Review or log".
 
-**Show the rating as stars at every width.** `FilmRating` uses 32px stars in the panel and 48px stars in the
-pop-up. A separate "Rate" sheet and visible rating labels crowded the controls. Empty stars show an unrated
-film. The stars keep the accessible name "Your rating", and a × named "Clear rating" clears a selection.
+**Show the rating as stars at every width.** `FilmRating` uses 32px stars in the panel and 48px stars in the pop-up.
+A separate "Rate" sheet and visible rating labels crowded the controls. Empty stars show an unrated film. The stars
+keep the accessible name "Your rating".
+
+**Clear a rating by a × on hover or focus, and by pressing the rating again on touch.** Where the main pointer
+hovers, a × named "Clear rating" sits just past the stars, outside their box, and shows while the rating is hovered
+or holds keyboard focus: 24px from `lg` and 48px below it. A × always beside the stars moved them when a rating added
+it, and in the phone's sheet sat alongside the sheet's own close. On touch there is no ×: a press on the value
+already chosen clears it, and a press without a position, as a screen reader's activation may be, takes the whole
+star, so a half-star rating clears in two activations. A slide past the first star would leave screen-reader users no
+route. The rating group doesn't clear on a second press, so `FilmRating` resolves it, and stops a touch moving over
+the stars from leaving a stale hover fill. The keyboard still clears a rating by taking the stars to zero.
 
 **Show people as text through `PersonName`.** TMDB links on every name crowded the credits with external-link
 marks. A single component serves the credit line, credits band and people rows so the app can link them all when

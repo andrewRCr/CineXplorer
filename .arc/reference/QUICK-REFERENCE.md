@@ -240,7 +240,8 @@ waits for finite motion inside dialogs and notification regions before its audit
 backgrounds, the CSS fallback without JavaScript, and mode and palette changes. The phone shell runs at 360×800.
 Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
-click/tap and cancelled touch, with touch ratings selected in the sheet. These two specs create
+click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, and by "Clear
+rating" from the keyboard with a mouse at 1280, 360 and 800px. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.

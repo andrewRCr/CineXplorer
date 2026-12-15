@@ -827,6 +827,20 @@ still stored and listed.
         - After: related component tests, 59 files, 952 passed (`7e2fe5a6`); `card-layout.spec.ts` in Chromium, 7
           passed (`d46a2d3a`); lint, format and type-check
 
+    - [x] **6.1.g Fix what pass 2 found in the title and the placeholder**
+        - A title too tall for the room above and below its poster, such as a 255-character title in capitals in a
+          460px-high window, opened partly past the window's top. It may now slide over its poster (`overlap`).
+          `card-title.spec.ts` checks it shows whole there; it failed on `8e309424`, 69% in view (`ae53a0ed`)
+        - A placeholder title long enough to fill the poster ran under the badge and the touch menu button in its top
+          corners. Bands above and below the title (`paddingBlock`) keep the corners clear at the narrowest card and
+          the title centered. `card-layout.spec.ts` checks no letter lies under a painted control on a signed-in touch
+          Next Up card and a Watchlist card; it failed on `8e309424` (`ae53a0ed`). The 32px placeholder test's comment
+          no longer states a text-size rule
+        - Pass 2's findings that need a changed browser default text size are deferred as app-wide, to an inbox entry
+          that starts from prior practice; the privacy policy's date waits for the merge, as before
+        - After: related component tests, 59 files, 952 passed (`3cff5ef0`); `card-title.spec.ts` and
+          `card-layout.spec.ts` in Chromium, 23 passed (`83c21b9c`); lint, format and type-check
+
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The cards, Home's still and the privacy policy are shown working on staging with real films and images,

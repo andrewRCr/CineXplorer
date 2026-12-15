@@ -35,6 +35,9 @@ function PlaceholderTitle({ title }: { title: string }) {
       display="grid"
       placeItems="center"
       paddingInline="8"
+      // the band above the title clears the controls in a card's top corners, 34px deep, on the narrowest card; the
+      // same band below keeps the title centered
+      paddingBlock="32"
       textAlign="center"
       whiteSpace="normal"
       overflowWrap="anywhere"

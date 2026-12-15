@@ -173,7 +173,7 @@ const placeholderTitles = [
         .slice(0, 255),
 ];
 
-// the browser's default text at its usual size, and at twice that, as far as text must grow without losing any of it
+// the title fits by measuring, so it stays whole at the browser's usual default text and at twice that
 for (const defaultText of [16, 32]) {
     test(`prints each title whole on a 138px card's placeholder with ${defaultText}px default text`, async ({
         page,
@@ -448,12 +448,15 @@ async function tapTargetEdges(page: Page, control: Locator) {
     }
 }
 
-async function serveWatchlistCards(page: Page) {
+async function serveWatchlistCards(
+    page: Page,
+    [poolTitle, nextUpTitle] = ["Pool film", "Next Up film"],
+) {
     const catalogue = moviePage(1, 2, null);
     if (!catalogue.results) throw new Error("Watchlist fixtures are missing");
     const films = catalogue.results.map((film, index) => ({
         ...film,
-        title: index === 0 ? "Pool film" : "Next Up film",
+        title: index === 0 ? poolTitle : nextUpTitle,
         user_movie_data: {
             tmdb_id: film.tmdb_id,
             user_on_watchlist: true,
@@ -578,6 +581,83 @@ test.describe("touch targets", () => {
         expect(fieldBox.y).toBeCloseTo(badgeBox.y);
         await tapTargetEdges(page, field);
         await expect(page).toHaveURL(/\/watchlist$/);
+    });
+
+    test("keeps a long placeholder title clear of the card's corner controls", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        // as long as a stored title can be, so each fills its placeholder up to the corners
+        const titles: [string, string] = [
+            placeholderTitles[1],
+            `Next Up ${placeholderTitles[1].slice(0, 247)}`,
+        ];
+        await serveWatchlistCards(page, titles);
+        await signInForWatchlist(page, info);
+        for (const title of titles) {
+            const card = page.getByRole("article", {
+                name: title,
+                exact: true,
+            });
+            await card.scrollIntoViewIfNeeded();
+            await expect(
+                card.getByRole("img", { name: title, exact: true }),
+            ).toHaveText(title);
+            const reading = await card.evaluate((article) => {
+                const label = article.querySelector(
+                    'svg[role="img"] foreignObject > *',
+                );
+                if (!label) throw new Error("Expected the placeholder's title");
+                // the painted parts of the badge and the menu button, not their wider clear targets
+                const painted = Array.from(article.querySelectorAll("button"))
+                    .flatMap((button) => [
+                        button,
+                        ...Array.from(button.querySelectorAll("*")),
+                    ])
+                    .filter(
+                        (element) =>
+                            !/^(transparent|rgba\(.*, 0\))$/.test(
+                                getComputedStyle(element).backgroundColor,
+                            ),
+                    )
+                    .map((element) => element.getBoundingClientRect());
+                const covered = [];
+                const walker = document.createTreeWalker(
+                    label,
+                    NodeFilter.SHOW_TEXT,
+                );
+                const range = document.createRange();
+                for (
+                    let node = walker.nextNode();
+                    node;
+                    node = walker.nextNode()
+                ) {
+                    const text = node.textContent ?? "";
+                    for (let index = 0; index < text.length; index++) {
+                        if (!text[index].trim()) continue;
+                        range.setStart(node, index);
+                        range.setEnd(node, index + 1);
+                        const letter = range.getBoundingClientRect();
+                        if (
+                            painted.some(
+                                (control) =>
+                                    letter.right > control.left &&
+                                    letter.left < control.right &&
+                                    letter.bottom > control.top &&
+                                    letter.top < control.bottom,
+                            )
+                        )
+                            covered.push(text[index]);
+                    }
+                }
+                return { controls: painted.length, covered };
+            });
+            expect(reading.controls).toBeGreaterThan(0);
+            expect(reading.covered).toEqual([]);
+        }
     });
 });
 

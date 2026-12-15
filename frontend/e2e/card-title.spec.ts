@@ -11,6 +11,9 @@ const firstTitle = "Movie 1";
 const secondTitle = "Movie 2";
 const longTitle =
     "The Lighthouse at the Edge of the Northern Sea and the Letters Its Keeper Wrote to the People Who Had Left the Island Before the First Winter Storm";
+// as long as a stored title can be, in capitals: taller than the room above or below a poster in a short window
+const tallTitle =
+    "Whispering Winds, Winding Waterways, Wandering Wraiths and the Wilderness Beyond the Mountains Where the Watchmen Waited Through Winter for the Wayward Wanderers Returning With Their Wounded and Weary Warriors Before the Wicked Winter Storm Swallowed Them".toUpperCase();
 const immediate = { timeout: 250 };
 const fade = { timeout: 300 };
 
@@ -429,4 +432,27 @@ test("a long title wraps inside a 320px window", async ({ page }, info) => {
     for (const line of layout)
         expect(line).toMatchObject({ fontSize: "12px", contained: true });
     await scanPage(page, info);
+});
+
+test("a long title shows whole in a window too short for it above or below its poster", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1040, height: 460 });
+    await openList(page, info, "/browse", {
+        signedIn: false,
+        title: tallTitle,
+    });
+    const link = poster(page, tallTitle);
+    await link.evaluate((element) =>
+        element.scrollIntoView({ block: "center" }),
+    );
+    const frame = await box(link);
+    const tip = tooltip(page, tallTitle);
+    await link.hover();
+    await expectOpen(tip, { timeout: 2000 });
+    const title = await box(tip);
+    // neither side of the poster has room for the title
+    expect(title.height).toBeGreaterThan(frame.y);
+    expect(title.height).toBeGreaterThan(460 - frame.y - frame.height);
+    await expect(tip).toBeInViewport({ ratio: 1 });
 });

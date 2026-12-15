@@ -186,7 +186,13 @@ export function MovieCardTitle({
       openDelay={openDelay}
       interactive
       closeOnScroll={false}
-      positioning={{ placement: "top", flip: true, gutter: TITLE_GAP_PX }}
+      // a title too tall for the room on either side slides over its poster rather than past the window's edge
+      positioning={{
+        placement: "top",
+        flip: true,
+        overlap: true,
+        gutter: TITLE_GAP_PX,
+      }}
       contentProps={{
         fontSize: "xs",
         maxW: "min(18rem, calc(100vw - 1rem))",

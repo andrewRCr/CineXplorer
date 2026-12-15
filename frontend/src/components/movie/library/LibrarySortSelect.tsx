@@ -1,7 +1,7 @@
 import { Select, createListCollection } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import {
-  BROWSE_SELECT_TRIGGER_BASE_PROPS,
+  browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "@/components/movie/browse/selectStyles";
 import type { LibrarySortOption } from "./librarySort";
@@ -50,7 +50,8 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
         Sort by
       </Select.Label>
       <Select.Trigger
-        {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+        // the sort select sits on the page
+        {...browseSelectTriggerProps("field-01")}
         css={BROWSE_SELECT_TRIGGER_CSS}
         w="52"
         minW="12"

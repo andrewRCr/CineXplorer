@@ -63,7 +63,7 @@ export function FormControlsSection() {
             Text Input States
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -99,7 +99,7 @@ export function FormControlsSection() {
                   <Input
                     placeholder="Error state"
                     borderColor="destructive"
-                    bg="background"
+                    bg="field-02"
                     color="foreground"
                     _focus={{ borderColor: "destructive" }}
                   />
@@ -125,7 +125,7 @@ export function FormControlsSection() {
             Textarea States
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -170,7 +170,7 @@ export function FormControlsSection() {
             Select/Dropdown
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -223,7 +223,7 @@ export function FormControlsSection() {
                   >
                     <Select.Trigger
                       borderColor="border-strong-01"
-                      bg="background"
+                      bg="field-02"
                       color="foreground"
                     >
                       <Select.ValueText placeholder="Select option" />
@@ -264,7 +264,7 @@ export function FormControlsSection() {
             Checkbox States
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -317,7 +317,7 @@ export function FormControlsSection() {
             Radio Button States
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -367,7 +367,7 @@ export function FormControlsSection() {
             Switch/Toggle States
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -422,7 +422,7 @@ export function FormControlsSection() {
             Number Input
           </Text>
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"
@@ -438,7 +438,7 @@ export function FormControlsSection() {
                   value={numberValue}
                   onChange={(e) => setNumberValue(Number(e.target.value))}
                   borderColor="border-strong-01"
-                  bg="background"
+                  bg="field-02"
                   color="foreground"
                   maxW="200px"
                   css={{

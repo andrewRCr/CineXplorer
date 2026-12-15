@@ -131,7 +131,7 @@ across themes while maintaining its semantic meaning as "highest emphasis action
 
 **Source of truth:** `frontend/src/theme/color/types.ts`
 
-The `UnifiedTheme` interface defines ~67 canonical tokens that all theme adapters must implement. This interface serves
+The `UnifiedTheme` interface defines ~71 canonical tokens that all theme adapters must implement. This interface serves
 as the contract between themes and components.
 
 **Interface location:** `frontend/src/theme/color/types.ts`
@@ -192,10 +192,13 @@ as the contract between themes and components.
 11. **UI Elements** (~1 token)
     - `ring`
 
-12. **Removed Aliases** (no runtime tokens)
+12. **Fields** (4 tokens)
+    - `field-01`, `field-02`, `field-03`, `field-popover`
+
+13. **Removed Aliases** (no runtime tokens)
     - Use `tertiary` and the canonical `on-*` roles instead
 
-**Total:** ~67 tokens (including optional brand tokens)
+**Total:** ~71 tokens (including optional brand tokens)
 
 **Adapter implementation:**
 
@@ -517,16 +520,21 @@ Fast lookup cheat sheet for common token choices.
 | Border                   | `border-strong-01`                                       | `<Card borderColor="border-strong-01">`                                  |
 | Input field (layer-01)   | `border-strong-01`                                       | `<Input borderColor="border-strong-01">`                                 |
 | Input field (layer-02)   | `border-strong-02`                                       | `<Input borderColor="border-strong-02">`                                 |
+| Field fill on the page   | `field-01`                                               | `bg="field-01"` (Library's sort select)                                  |
+| Field fill on layer-01   | `field-02`                                               | `<Input>`, `<Select.Trigger>` (the recipes' default)                     |
+| Field fill on layer-02   | `field-03`                                               | `<Checkbox.Control bg="field-03">` (checkboxes only)                     |
+| Field fill in a pop-up   | `field-popover`                                          | `bg="field-popover"`                                                     |
 | Focus ring               | `ring`                                                   | `outlineColor="ring"`                                                    |
 
 ### Token Count by Category
 
-**Total canonical tokens:** ~67 (across UnifiedTheme interface)
+**Total canonical tokens:** ~71 (across UnifiedTheme interface)
 
 **Breakdown:**
 
 - **Core structure:** 7 (background, foreground, layer-01/02/03, popover pair)
 - **Border hierarchy:** 5 (border-subtle-00/02, border-strong-01/02/03)
+- **Fields:** 4 (field-01/02/03, field-popover: in light mode the layer one step above a field's surface; ADR-065)
 - **Shadows:** 3 (shadow-sm/md/lg)
 - **Layer interactions:** 6 (layer-hover/selected/active × 2 layers)
 - **Semantic colors:** 8 (primary, secondary, tertiary, muted with `on-*` pairs)

@@ -78,7 +78,8 @@ const GenrePopover = ({
             justifyContent="space-between"
             fontWeight="normal"
             borderColor="button-outline"
-            bg="transparent"
+            // a field like the select triggers beside it
+            bg="field-02"
             color={selectedGenres.length > 0 ? "primary" : "foreground"}
             _hover={{ bg: "tertiary/8" }}
             _expanded={{ borderColor: "tertiary" }}
@@ -113,7 +114,13 @@ const GenrePopover = ({
                         cursor="pointer"
                       >
                         <Checkbox.HiddenInput />
+                        {/* the pop-up is layer-02: an empty box fills with field-03, and only an empty one takes the hover tint */}
                         <Checkbox.Control
+                          bg="field-03"
+                          _hover={{
+                            bg: "tertiary/8",
+                            _checked: { bg: "tertiary" },
+                          }}
                           borderColor={
                             isSelected ? "tertiary" : "border-strong-01"
                           }

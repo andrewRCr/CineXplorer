@@ -15,7 +15,7 @@ import {
 import type { BrowseParams } from "@/types/browseTypes";
 import { analyzeYearFilter } from "@/utilities/yearFilterAnalysis";
 import {
-  BROWSE_SELECT_TRIGGER_BASE_PROPS,
+  browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "./selectStyles";
 
@@ -248,7 +248,7 @@ const ConnectedDropdowns = ({
           <Select.Label srOnly>Genre</Select.Label>
           <Select.Trigger
             w={GENRE_WIDTH}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="4px 0 0 4px"
             // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
@@ -316,7 +316,7 @@ const ConnectedDropdowns = ({
           <Select.Label srOnly>Year</Select.Label>
           <Select.Trigger
             w={yearWidth}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="0"
             // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{

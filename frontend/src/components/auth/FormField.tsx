@@ -131,7 +131,6 @@ export const FormField = ({
           autoComplete={autoComplete}
           maxLength={maxLength}
           disabled={disabled}
-          layer="01"
         />
         <Field.ErrorText
           fontSize="14px"

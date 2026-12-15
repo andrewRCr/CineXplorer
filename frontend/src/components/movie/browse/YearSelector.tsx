@@ -220,7 +220,6 @@ const YearSelector = ({
       </Text>
       <HStack gap={2} align="center">
         <StyledInput
-          layer="01"
           placeholder={dateRangeInfo.startPlaceholder}
           value={isRouteConstrained ? "" : localMinYear}
           onChange={(e) => handleMinYearChange(e.target.value)}
@@ -250,7 +249,6 @@ const YearSelector = ({
           to
         </Text>
         <StyledInput
-          layer="01"
           placeholder={dateRangeInfo.endPlaceholder}
           value={isRouteConstrained ? "" : localMaxYear}
           onChange={(e) => handleMaxYearChange(e.target.value)}

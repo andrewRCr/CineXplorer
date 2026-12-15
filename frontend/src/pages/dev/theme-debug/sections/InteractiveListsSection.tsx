@@ -78,7 +78,7 @@ export function InteractiveListsSection() {
               <HStack justify="space-between">
                 <VStack align="start" gap={0}>
                   <Text fontWeight="medium">List Item (Selected)</Text>
-                  <Text fontSize="xs" color="on-muted">
+                  <Text fontSize="xs" color="foreground">
                     Selected state with 16% overlay
                   </Text>
                 </VStack>
@@ -102,7 +102,7 @@ export function InteractiveListsSection() {
               <HStack justify="space-between">
                 <VStack align="start" gap={0}>
                   <Text fontWeight="medium">List Item (Active)</Text>
-                  <Text fontSize="xs" color="on-muted">
+                  <Text fontSize="xs" color="foreground">
                     Click to see layer-active-01 (16% overlay)
                   </Text>
                 </VStack>
@@ -375,7 +375,10 @@ export function InteractiveListsSection() {
                       <Text fontWeight={isSelected ? "bold" : "medium"}>
                         {movie.title}
                       </Text>
-                      <Text fontSize="xs" color="on-muted">
+                      <Text
+                        fontSize="xs"
+                        color={isSelected ? "foreground" : "on-muted"}
+                      >
                         {movie.year}
                       </Text>
                     </VStack>

@@ -42,10 +42,10 @@ it("updates the page background variable when the color mode changes", async () 
     await screen.findByRole("button", { name: "Toggle color mode" }),
   );
   await waitFor(() => {
-    expect(localStorage.getItem("cinexplorer-bg")).toBe("#F2E8CE");
+    expect(localStorage.getItem("cinexplorer-bg")).toBe("#FBF6E9");
     expect(
       getComputedStyle(document.documentElement).getPropertyValue("--app-bg"),
-    ).toBe("#F2E8CE");
+    ).toBe("#FBF6E9");
   });
 });
 

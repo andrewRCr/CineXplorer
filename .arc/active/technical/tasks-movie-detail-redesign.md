@@ -19,7 +19,8 @@ mark it from, and photos of its cast and crew, each named in full.
 - Show the still through `HeroArtwork`, with image sources chosen by layout and density
 - Replace the header, boxes and dividers with a title block, a facts list, and a tagline and overview
 - Give `FilmPanel`'s controls two forms: a panel under the poster on desktop, and a button with a pop-up below `lg`;
-  the rating as stars at every width, with the film cards' outlined and filled icons for the marks
+  the rating as stars at every width, cleared by a × on hover or focus with a mouse and by a second press on touch,
+  with the film cards' outlined and filled icons for the marks
 - Add the credit rules, the credit line, the credits band, the person's name as text, and the cast and crew rows
 - Start each film's page afresh, at its top
 - Add a full film to the browser tests' catalogue, four cases to `movie-detail.spec.ts`, and the film page to
@@ -557,8 +558,9 @@ still, facts, bar and people, at 1280px and 390px.
 
 ### **Phase 5:** The page takes the form settled on 2026-12-11
 
-_Exit criterion:_ criteria 15 to 20: the desktop, phone and tablet cases in `movie-detail.spec.ts` show the three
-arrangements, the credits and both forms of the controls, and the scans pass at 390px and 800px.
+_Exit criterion:_ criteria 15 to 18, 22 and 23: the desktop, phone and tablet cases in `movie-detail.spec.ts` show the
+three arrangements, the credits and both forms of the controls, `rating-selection.spec.ts` clears a rating by a × with
+a mouse and by a second press on touch, and the scans pass at 390px and 800px.
 
 - [x] **5.1 The back link shows its arrow alone below `lg` — R5**
 
@@ -844,10 +846,86 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
           and markdownlint on the five files (exit 0). ADR-060's Status reads "Proposed; Supersedes ADR-048 in part (the
           film page's panel in view when signed out)", and ADR-048's names ADR-060 in turn
 
+- [ ] **5.9 The pop-up's tiles and year follow the study — R22, D31**
+
+    **Goal:** The open controls look as the study drew them: four tiles of one width, Log among them as an equal, and
+    the year set back from the title.
+
+    **Search terms:** "Log", "Review or log", the pop-up's title and year, the tiles' widths and variants in
+    `FilmPanel`, and the phone case's checks of the open sheet.
+
+    - [ ] **5.9.a Change the phone case in `movie-detail.spec.ts`**
+        - With the sheet open at 390px: the four tiles share one width (within 1px) and fill the sheet's row; Log's
+          background matches the marks'; the year's color differs from the title's. Seen failing against today's tiles
+    - [ ] **5.9.b Build them in `FilmPanel` and `FilmControlsPopup`**
+        - As the study drew them: below `lg` the tiles sit in a grid of four `minmax(0, 1fr)` columns, gap 8px (4px
+          from `md`); each tile, Log included, is `subtle` with `px` 1, `py` 2, a 4px gap, `xs` labels and 20px icons;
+          the title is semibold and the year `on-muted` at normal weight. The panel from `lg` is unchanged. Unit tests
+          that find Log by its name still pass. The film page's specs pass
+
+- [ ] **5.10 A rating clears by a × with a mouse and by a second press on touch — R22, D30**
+
+    **Goal:** Clearing a rating never moves the stars, and a touch screen shows no × at all.
+
+    **Search terms:** "Clear rating", `LuX`, "Rating cleared", `onPointerValue`, `HalfStarRatingItem`, `discard`,
+    `reversed`, `mockMovieSave`, the ×'s `touchTarget`; `rating-selection.spec.ts` (its "touch rating" run measures
+    the × after the half-star save); `FilmRating.test.tsx`'s clear cases ("zero" and "Clear" clear the rating, and the
+    three reversal cases). `MovieDetail.controls.test.tsx` has no clear case yet: 5.10.a adds them.
+
+    - [ ] **5.10.a Change `FilmRating.test.tsx` and `MovieDetail.controls.test.tsx`**
+        - With a mouse (`mockViewport` with touch false): "Clear rating" only while there is a rating, and pressing it
+          saves no rating once
+        - With touch (touch true), the stars given real bounds by a stubbed `getBoundingClientRect` so presses land
+          on a half: no "Clear rating" in the sheet at 390px or the panel at 1280px; a second press on the rated half
+          or whole star sends one save, of no rating; the three reversal cases run for the second press too, with
+          `reversed` true and false; a press on another value still saves it
+        - A click with `detail` 0 on the checked star clears a whole-star rating and moves 3½ to 4, fresh and after a
+          touch move over another half; with a star focused by the first positional press before the touch move, the
+          stars' fill (`data-highlighted`, `data-half`) shows the saved value at each step of 3½ → 4 → cleared, seen
+          failing with the touch-move guard taken out
+        - A keyboard rating waiting to save (at 499ms), then a press that clears, and again a press with no position
+          that moves it to another whole star: advancing past the timer, closing and crossing a breakpoint send only
+          the press's own save. The keyboard taking the stars to zero still clears
+        - Seen failing against today's ×
+    - [ ] **5.10.b Build it in `FilmRating`**
+        - The × positioned just past the stars' right end, out of their flow, so the stars stay centred on their own;
+          `2xs` from `lg` and 48px below it through `touchTarget`; on the page while rated, hidden until the rating's
+          area is hovered or holds focus by a style that keeps it in the Tab order and the accessibility tree; not
+          rendered where `hover: none`
+        - On touch, `FilmRating`'s `onClickCapture` on each star, which `HalfStarRatingItem` runs first, resolves the
+          press: the half by `clientX` when it has a position, the whole star when it has none (`detail` 0 or no
+          width). Either way it first discards a waiting keyboard rating; when the press equals the value the stars
+          show, it saves no rating, and when it has no position and differs, it saves the whole star. It prevents the
+          default
+          and stops the event, so neither `HalfStarRatingItem` nor the rating group saves after it. A press with a
+          position that differs goes on to `HalfStarRatingItem` as today. On touch, a touch moving over the stars
+          doesn't set the rating group's hover value, so the fill never shows a value held over from it; a hovering
+          mouse and a waiting keyboard rating still preview. `HalfStarRatingItem` and the log dialog are unchanged
+        - `rating-selection.spec.ts`: a touch run at 1280px joins the one at 390px, finding the stars in the pop-up or
+          the panel by width. Each touch run finds no × where it measured one; after the half-star save it taps the
+          same half again and counts one save, of no rating, then reloads, waits for a visible and enabled group, and
+          finds no star checked; it does the same for a whole star; at 390px, with the sheet open, it finds the
+          "Rating cleared" status inside the notice region's live region. The 1280px touch run also rates 3½, then 4,
+          then clears with a second press, finds Undo on the notice, presses it, waits for its save to succeed, and
+          finds 4 checked and shown, and again after a reload. The
+          mouse run at 1280px finds the × 24px inside the panel's box, the stars' box unchanged by its arrival, and the
+          × hidden until the rating is hovered. Every mouse run, at 1280px (the panel), 360px (the sheet) and 800px
+          (the menu), starts with focus outside the rating and no hover over it, tabs to the ×, finds it shown with a
+          focus outline, and clears once with Enter; at 360px and 800px it also finds the × 48px inside the pop-up's
+          box. If the open sheet hides the notice from the
+          accessibility tree, stop and raise it. The film page's specs pass
+    - [ ] **5.10.c Bring ADR-060 and the coverage accounts along**
+        - ADR-060's rating paragraph says how a rating is cleared and why (D30). Where `TECHNICAL-OVERVIEW.md`,
+          `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` describe `rating-selection.spec.ts`, they name the
+          new runs and the clearing. markdownlint passes
+
 ### **Phase 6:** Verification
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for
-  criteria 4 to 6, 8, 9, 11, 13 and 15 to 20)
+  criteria 4 to 6, 8, 9, 11, 13, 15 to 18, 22 and 23)
+    - Also by hand: with the sheet open at 390px, after adding the film to the watchlist and after clearing a rating
+      that replaced an earlier one, both of which offer Undo, whether the notice's Undo can be reached by touch and
+      by keyboard. If not, raise it before the review
 
 - [ ] **6.2 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
@@ -981,7 +1059,7 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
   so; one Tab stop for the back link, named by its full label at every width while it shows the arrow alone below `lg`;
   and each people row's list taking focus by its heading's name. In `movie-detail.spec.ts` at 1280px, each people row's
   list, focused, scrolls further on a press of the right arrow key. (R5, R14, R18, R19)
-- [ ] 19. **The controls.** Tests show:
+- [~] 19. **The controls.** Tests show:
     - From `lg`, the panel: the region "Your film" with no visible heading, the three marks with their outlined and
       filled icons, the stars, and "Review or log" opening the dialog for this film.
     - Below `lg`, the button: its marks and stars or "Mark, rate or log", its name in words and `aria-expanded`; a sheet
@@ -998,12 +1076,47 @@ arrangements, the credits and both forms of the controls, and the scans pass at 
       Going Back to a film already read, with a dialog open from the controls or from the log's Edit button, doesn't
       focus that film's controls.
     - `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass, their touch cases opening the pop-up. (R3, R22)
-- [ ] 20. **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the
+      _Replaced by 22 (amendment of 2026-12-14, clearing a rating)._
+- [~] 20. **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the
   desktop case's at 1280px in both color modes, and the phone case's at 390px and again at 800px in the color mode the
   page opens in; and `phone-width.spec.ts`'s at 360px, in that mode too. Checked by hand, signed in on a rated film with
   a long overview: at 800px the controls' button, "Read more", and "Clear rating" in the open pop-up; at 1280px with
   touch input the panel's marks, "Review or log", "Clear rating" and "Read more"; each at least 48px wide and 48px tall.
-  (R14, R19, R22, § 7)
+  (R14, R19, R22, § 7) _Replaced by 23 (amendment of 2026-12-14, clearing a rating)._
+- [ ] 22. **The controls.** Tests show:
+    - From `lg`, the panel: the region "Your film" with no visible heading, the three marks with their outlined and
+      filled icons, the stars, and "Review or log" opening the dialog for this film.
+    - Below `lg`, the button: its marks and stars or "Mark, rate or log", its name in words and `aria-expanded`; a sheet
+      below `md` and a menu from `md`, each a dialog named "Your film" holding the title and its muted year, the four
+      tiles one width each with Log drawn as the marks are, and the stars; focus on the first mark when it opens; a mark
+      keeping it open; Log closing it and opening the dialog; and Escape closing it and returning focus to the button.
+    - Clearing a rating. With a mouse, "Clear rating" is there only while there is a rating; the stars' box doesn't move
+      when it appears; it shows on hover, and in each form on Tab before any hover, with a visible focus outline, and
+      Enter on it clears; it is 24px inside the panel's box at 1280px, and 48px inside the pop-up's box in the sheet at
+      360px and the menu at 800px. With touch input, in the sheet at 390px and in the panel at 1280px, there is no
+      "Clear rating", and a second press on the rated half or whole star sends one save, of no rating; the stars show it
+      at once, and after a reload no star is checked. A first rating cleared at once is taken back; a replacement rating
+      cleared shows "Rating cleared" with Undo, which restores it; with the sheet open the notice stays exposed in its
+      live region. A press with no position on the checked star clears a whole-star rating and moves 3½ up to 4, after
+      an earlier touch on the stars too. A keyboard rating waiting to save when a press clears is never saved. A press
+      on another value still saves it, and the keyboard taking the stars to zero clears.
+    - At both, the stars dimmed when signed out, and the sign-in note on a press; the locked note; and focus returning
+      to the controls' place after the only entry is deleted.
+    - With the pop-up open, crossing `md` in each direction and `lg` upward closes it, saves once a keyboard rating that
+      was still waiting to save, and moves focus as R3 gives it; crossing `lg` downward from desktop does the same for a
+      rating waiting in the panel, a note open in it and focus inside it; and crossing `lg` upward from a tablet moves
+      focus on the closed button to the panel's first mark. With the log dialog open from the controls or the log's Edit
+      button, from either side of `lg`, crossing it leaves the dialog open, and closing it returns focus as R3 gives it.
+      Going Back to a film already read, with a dialog open from the controls or from the log's Edit button, doesn't
+      focus that film's controls.
+    - `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass, their touch cases opening the pop-up below `lg`.
+      (R3, R22)
+- [ ] 23. **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the
+  desktop case's at 1280px in both color modes, and the phone case's at 390px and again at 800px in the color mode
+  the page opens in; and `phone-width.spec.ts`'s at 360px, in that mode too. Checked by hand, signed in on a rated
+  film with a long overview: at 800px with touch input the controls' button, "Read more", and the open pop-up's
+  tiles; at 1280px with touch input the panel's marks, "Review or log" and "Read more"; each at least 48px wide and
+  48px tall. (R14, R19, R22, § 7)
 
 ### Proven live
 

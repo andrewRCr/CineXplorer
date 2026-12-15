@@ -287,8 +287,9 @@ the film's title, at every width. Photos take `w185`.
       in words ("Your film: watched, liked, rated 3½ stars" or "Mark, rate or log"), and it carries `aria-expanded`.
     - On phones the pop-up is a sheet from the foot of the screen; on tablets, a menu under the button, 360px wide or
       the window less 16px, inside the window. Either is a dialog named "Your film", holding, from the top: the film's
-      title and year; **Watched**, **Like**, **Watchlist** and **Log** in one row, each its icon over its name and at
-      least 48px wide and tall; the rating; and the notes.
+      title, and its year in a muted tone; **Watched**, **Like**, **Watchlist** and **Log** in one row, sharing its
+      width equally, each its icon over its name, Log drawn as the marks are, and each at least 48px wide and tall; the
+      rating; and the notes.
     - Opening it puts focus on the first mark. A mark keeps it open. **Log**, named "Review or log", closes it and opens
       the log dialog. Escape, a press outside, or the sheet's close closes it and returns focus to the button, saving a
       rating still waiting to save.
@@ -296,8 +297,25 @@ the film's title, at every width. Photos take `w185`.
   `RiEyeLine` and `RiEyeFill` for Watched, `RiHeart3Line` and `RiHeart3Fill` for Like, and `RiBookmarkLine` and
   `RiBookmarkFill` for Watchlist. A locked Watched shows the lock, as today.
 - **The rating** is its stars at every width, 32px in the panel and 48px in the pop-up, with no visible label ("Your
-  rating" stays its accessible name) and no "Not rated" text. A × button named "Clear rating" follows a rating and
-  clears it. Signed out, the stars show at half opacity. The rating sheet below `md`, and its "Rate" button, go.
+  rating" stays its accessible name) and no "Not rated" text. Signed out, the stars show at half opacity. The rating
+  sheet below `md`, and its "Rate" button, go. The lowest rating is half a star; no rating is not a score.
+- **Clearing a rating** depends on the main input, as the touch targets do (§ 7). Either way the clear saves as any
+  clear does today (`useUserMovieState`'s press, with `saveFeedback`), so whether it is taken back or offers Undo
+  follows ADR-055 and that feedback, unchanged. The keyboard can also clear a rating by taking the stars to zero.
+  This is the film page's rating (`FilmRating`) only; the log dialog keeps its own "Clear".
+    - Where the main input hovers, a × button named "Clear rating" sits just past the stars' right end, outside their
+      box, so the stars stay centred on their own and never move; it may reach into its container's padding. It is
+      24px (the button recipe's `2xs`) from `lg`, and 48px below `lg` as § 7 gives, which fits beside the pop-up's
+      48px stars at every width from 360px, the narrowest the page is laid out for. It is on the page while there is a
+      rating, and shows while the rating is hovered or holds keyboard focus, its own included; Tab and screen readers
+      reach it whenever it is there.
+    - Where touch is the main input (`hover: none`), there is no ×. A press that would choose the value the stars
+      show clears it. A press with a position picks a half by where it lands, as `HalfStarRatingItem` does; a press
+      without one, as a screen reader's activation may be, picks the whole star. `FilmRating` resolves that press
+      itself, since the rating group would reuse the last touched position. So a screen-reader user clears a
+      whole-star rating in one activation and a half-star one in two, the first moving it up to the whole star.
+    - A press that clears saves only the clear: it discards a keyboard rating still waiting to save, and nothing else
+      saves after it. On touch the stars never show a value held over from an earlier touch.
 - **The last button** reads **Review or log**, as the cards' action (`MovieCardActions`) and the dialog's title
   (`EntryDialogHost`) do.
 - Everything the controls do is unchanged, signed in, signed out and while sign-in resolves (ADR-048). Below `lg` a
@@ -345,14 +363,16 @@ Security Policy needs no change: every image comes from `image.tmdb.org`, which 
   cases.
 - Every other test or spec that finds something the work removes, renames or moves checks the same thing on the new
   page, updated in the same change.
-- In the browser: `rating-selection.spec.ts`'s touch case, which presses "Rate", rates with the stars in the pop-up,
-  measures the × after rating, and reads the stars' state where it read "Not rated", the sheet's "Done" and the old
-  rating display; `tracking-journey.spec.ts`'s touch case, which presses the page's Watchlist and reads it again on its
-  return, opens the pop-up each time and closes it before using the navigation menu (its rating is in the log dialog,
-  unchanged); `phone-width.spec.ts`, which waits for the bar at 360px, checks the button and the open pop-up; and
-  `movie-detail.spec.ts` drops its measure of "Rate" and its expectation of a visible "Your rating", measures the bar's
-  rows by the stars, moves the phone's order check to R3's order, turns its checks of the at-a-glance row and the linked
-  director into the credit line's and the band's, and finds people by their names as text.
+- In the browser: `rating-selection.spec.ts`'s touch case, which opens the controls' button where it pressed "Rate",
+  rates with the stars in the pop-up, finds no × after rating and clears the rating with a second press, and reads the
+  stars' state where it read "Not rated", the sheet's "Done" and the old rating display; a touch run at 1280px and
+  mouse runs at 360px and 800px join it (criterion 22); `tracking-journey.spec.ts`'s touch case, which presses the
+  page's Watchlist and reads it again on its return, opens the pop-up each time and closes it before using the
+  navigation menu (its rating is in the log dialog, unchanged); `phone-width.spec.ts`, which waits for the bar at 360px,
+  checks the button and the open pop-up; and `movie-detail.spec.ts` drops its measure of "Rate" and its expectation of a
+  visible "Your rating", measures the bar's rows by the stars, moves the phone's order check to R3's order, turns its
+  checks of the at-a-glance row and the linked director into the credit line's and the band's, and finds people by their
+  names as text.
 
 **R26.** Browser tests run against a film that has everything:
 
@@ -441,8 +461,8 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
 - **Touch targets.** The color token strategy asks for 48 by 48px. These are at least that on phones and tablets, and at
   any width where touch is the main input (`hover: none`), which is how ADR-048 chooses the cards' controls: the back
   link, "Read more", "More on TMDB", "Full cast and crew", the controls' button, and the controls themselves (the three
-  marks, "Clear rating", and "Review or log" or "Log"). The people rows' arrows are 48px wherever they show, as
-  `rowArrowProps` makes them.
+  marks, "Clear rating" where it shows, and "Review or log" or "Log"). The people rows' arrows are 48px wherever they
+  show, as `rowArrowProps` makes them.
     - On desktop with a main input that hovers, a laptop with a touch screen included, buttons keep their recipes'
       sizes, and links that stand alone are at least 24px tall.
     - Links inside a line of text are exempt: the sign-in note's.
@@ -534,7 +554,8 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   a thumb's reach. `ArrangeMovieListDialog` already switches from a sheet to a dialog at `md`. _ADR:_ the new ADR.
 - **D25: the rating as its stars at every width, unlabelled** (R22), over the rating sheet behind "Rate" on phones and
   the visible "Your rating" and "Not rated", which crowded the controls: stars left empty say the film isn't rated. A ×
-  clears a rating where "Clear rating" was a text button. _ADR:_ the new ADR.
+  clears a rating where "Clear rating" was a text button; where the × shows, and how touch clears a rating, is D30.
+  _ADR:_ the new ADR.
 - **D26: the film cards' outlined and filled icons** (R22), over today's icons, whose watchlist icon ("add to playlist")
   reads as an action when it is shown as a mark, and whose icon, in `FilmPanel`, keeps its shape when an unlocked mark
   is on, so its state shows only in the button's colors. _ADR:_ `none`, tactical: icons within the controls ADR-048
@@ -548,9 +569,21 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
 - **D29: crossing a breakpoint closes the pop-up** (R3), over carrying an open pop-up across a change of form, from a
   sheet to a menu or into the panel. Its rating is saved, as any close saves it, and the panel's is saved the same way
   when narrowing past `lg` replaces it with the button. _ADR:_ `none`, tactical.
+- **D30: clearing a rating by a × on hover or focus, and by pressing the rating again on touch** (R22), over a × always
+  beside the stars, which moved them 22px when a rating added it and in the phone's sheet stood beside the sheet's own
+  close button; and over a slide past the first star, which only one user report attributes to Letterboxd's apps and
+  which leaves screen-reader users no route. Letterboxd's site shows its × only on hover, beside stars that don't
+  move, and none of the sites checked (Letterboxd, IMDb, Goodreads) takes 0 as a score. A second press on touch is
+  undiscoverable until tried, and a mistaken one clears a rating that one more press puts back. Zag's rating group,
+  behind Chakra's `RatingGroup`, doesn't clear on a second press, so `FilmRating` adds it. A screen reader on touch
+  needs two activations for a half-star rating. How VoiceOver and TalkBack press a star is not tested on a device; the
+  tests stand in for them with a press that has no position. _ADR:_ the new ADR, with D25.
+- **D31: the pop-up's tiles as the study drew them** (R22): one width each, Log drawn as the marks are, and the year
+  muted, over tiles as wide as their labels with Log outlined, as `FilmPanel` first drew them. _ADR:_ `none`,
+  tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, a credit line and people rows", which
-records D1 to D7, D9, D11 to D15, D18, D24 and D25 with their alternatives, and supersedes ADR-048 in part: its film
+records D1 to D7, D9, D11 to D15, D18, D24, D25 and D30 with their alternatives, and supersedes ADR-048 in part: its film
 page's panel in view when signed out (D9).
 
 ## 9. Success Criteria
@@ -644,7 +677,7 @@ Added by the amendment named "three arrangements", in place of criteria 1, 2, 3,
     one Tab stop for the back link, named by its full label at every width while it shows the arrow alone below `lg`;
     and each people row's list taking focus by its heading's name. In `movie-detail.spec.ts` at 1280px, each people
     row's list, focused, scrolls further on a press of the right arrow key. (R5, R14, R18, R19)
-19. **The controls.** Tests show:
+19. [~] **The controls.** Tests show:
     - From `lg`, the panel: the region "Your film" with no visible heading, the three marks with their outlined and
       filled icons, the stars, and "Review or log" opening the dialog for this film.
     - Below `lg`, the button: its marks and stars or "Mark, rate or log", its name in words and `aria-expanded`; a sheet
@@ -661,12 +694,50 @@ Added by the amendment named "three arrangements", in place of criteria 1, 2, 3,
       Going Back to a film already read, with a dialog open from the controls or from the log's Edit button, doesn't
       focus that film's controls.
     - `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass, their touch cases opening the pop-up. (R3, R22)
-20. **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the desktop
+      _Replaced by 22 (amendment of 2026-12-14, clearing a rating)._
+20. [~] **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the desktop
     case's at 1280px in both color modes, and the phone case's at 390px and again at 800px in the color mode the page
     opens in; and `phone-width.spec.ts`'s at 360px, in that mode too. Checked by hand, signed in on a rated film with a
     long overview: at 800px the controls' button, "Read more", and "Clear rating" in the open pop-up; at 1280px with
     touch input the panel's marks, "Review or log", "Clear rating" and "Read more"; each at least 48px wide and 48px
-    tall. (R14, R19, R22, § 7)
+    tall. (R14, R19, R22, § 7) _Replaced by 23 (amendment of 2026-12-14, clearing a rating)._
+
+Added by the amendment named "clearing a rating", in place of criteria 19 and 20:
+
+22. **The controls.** Tests show:
+    - From `lg`, the panel: the region "Your film" with no visible heading, the three marks with their outlined and
+      filled icons, the stars, and "Review or log" opening the dialog for this film.
+    - Below `lg`, the button: its marks and stars or "Mark, rate or log", its name in words and `aria-expanded`; a sheet
+      below `md` and a menu from `md`, each a dialog named "Your film" holding the title and its muted year, the four
+      tiles one width each with Log drawn as the marks are, and the stars; focus on the first mark when it opens; a mark
+      keeping it open; Log closing it and opening the dialog; and Escape closing it and returning focus to the button.
+    - Clearing a rating. With a mouse, "Clear rating" is there only while there is a rating; the stars' box doesn't move
+      when it appears; it shows on hover, and in each form on Tab before any hover, with a visible focus outline, and
+      Enter on it clears; it is 24px inside the panel's box at 1280px, and 48px inside the pop-up's box in the sheet at
+      360px and the menu at 800px. With touch input, in the sheet at 390px and in the panel at 1280px, there is no
+      "Clear rating", and a second press on the rated half or whole star sends one save, of no rating; the stars show it
+      at once, and after a reload no star is checked. A first rating cleared at once is taken back; a replacement rating
+      cleared shows "Rating cleared" with Undo, which restores it; with the sheet open the notice stays exposed in its
+      live region. A press with no position on the checked star clears a whole-star rating and moves 3½ up to 4, after
+      an earlier touch on the stars too. A keyboard rating waiting to save when a press clears is never saved. A press
+      on another value still saves it, and the keyboard taking the stars to zero clears.
+    - At both, the stars dimmed when signed out, and the sign-in note on a press; the locked note; and focus returning
+      to the controls' place after the only entry is deleted.
+    - With the pop-up open, crossing `md` in each direction and `lg` upward closes it, saves once a keyboard rating that
+      was still waiting to save, and moves focus as R3 gives it; crossing `lg` downward from desktop does the same for a
+      rating waiting in the panel, a note open in it and focus inside it; and crossing `lg` upward from a tablet moves
+      focus on the closed button to the panel's first mark. With the log dialog open from the controls or the log's Edit
+      button, from either side of `lg`, crossing it leaves the dialog open, and closing it returns focus as R3 gives it.
+      Going Back to a film already read, with a dialog open from the controls or from the log's Edit button, doesn't
+      focus that film's controls.
+    - `tracking-journey.spec.ts` and `rating-selection.spec.ts` pass, their touch cases opening the pop-up below `lg`.
+      (R3, R22)
+23. **Keyboard and accessibility.** The scans pass with no new baseline entry: in `movie-detail.spec.ts`, the desktop
+    case's at 1280px in both color modes, and the phone case's at 390px and again at 800px in the color mode the page
+    opens in; and `phone-width.spec.ts`'s at 360px, in that mode too. Checked by hand, signed in on a rated film with a
+    long overview: at 800px with touch input the controls' button, "Read more", and the open pop-up's tiles; at 1280px
+    with touch input the panel's marks, "Review or log" and "Read more"; each at least 48px wide and 48px tall. (R14,
+    R19, R22, § 7)
 
 ### Proven live
 
@@ -705,3 +776,8 @@ None.
   mode's surfaces, face detection and person pages are planned as their own work. Criteria 1, 2, 3, 7, 10, 12 and 14 are
   replaced by 15 to 21. ADR dispositions: the new ADR records D1, D2, D4 to D6, D9, D11, D14, D24 and D25 as amended,
   and supersedes ADR-048 in part (its film page's panel in view when signed out, D9); D8, D10 and D26 to D29 `none`.
+- **2026-12-14, clearing a rating:** settled after comparing the built page with the study's renders, and on a
+  research pass on how rating sites clear a rating. With a mouse the × shows on hover or focus, just past stars that
+  don't move; on touch there is no ×, and a second press on the rating clears it (R22, § 7, D30). The pop-up's tiles
+  take one width each, Log is drawn as the marks are, and the year is muted, as the study drew them (R22, D31).
+  Criteria 19 and 20 are replaced by 22 and 23. ADR dispositions: the new ADR records D30 with D25; D31 `none`.

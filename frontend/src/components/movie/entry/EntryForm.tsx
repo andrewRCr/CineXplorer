@@ -144,12 +144,16 @@ export function EntryForm({
   useEffect(() => {
     if (!film || !log.data || initialized.current === film.tmdbId) return;
     const current = getValues();
-    reset({
-      ...current,
-      rating: entry ? entry.rating : state.user_rating,
-      liked: state.user_liked,
-      ...(entry ? { rewatch: entry.rewatch } : {}),
-    });
+    // keep the fields registered, so typing that lands before the next render isn't dropped
+    reset(
+      {
+        ...current,
+        rating: entry ? entry.rating : state.user_rating,
+        liked: state.user_liked,
+        ...(entry ? { rewatch: entry.rewatch } : {}),
+      },
+      { keepFieldsRef: true },
+    );
     initialized.current = film.tmdbId;
   }, [film, log.data, state, entry, getValues, reset]);
   useEffect(() => {

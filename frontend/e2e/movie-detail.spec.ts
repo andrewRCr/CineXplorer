@@ -185,10 +185,26 @@ function moreOnTmdbLink(page: Page) {
     });
 }
 
-function filmFacts(page: Page) {
-    return page.locator("dl").filter({
-        has: page.getByRole("term").filter({ hasText: /^Released$/ }),
-    });
+/** the facts list's box, from its first term to its last definition */
+async function factsBounds(page: Page) {
+    const parts = await Promise.all(
+        [
+            ...(await page.getByRole("term").all()),
+            ...(await page.getByRole("definition").all()),
+        ].map(bounds),
+    );
+    const top = Math.min(...parts.map((part) => part.top));
+    const bottom = Math.max(...parts.map((part) => part.bottom));
+    const left = Math.min(...parts.map((part) => part.left));
+    const right = Math.max(...parts.map((part) => part.right));
+    return {
+        top,
+        bottom,
+        left,
+        right,
+        width: right - left,
+        height: bottom - top,
+    };
 }
 
 function castRow(page: Page) {
@@ -261,31 +277,39 @@ async function expectCreditLine(
                     rect.width === 0 ||
                     (rect.left >= box.left - 1 && rect.right <= box.right + 1),
             );
-            const clipped = [...element.querySelectorAll("span")].some(
-                (part) => {
-                    const style = getComputedStyle(part);
-                    return (
-                        style.fontSize !== "0px" &&
-                        ["hidden", "clip"].includes(style.overflowX) &&
-                        part.scrollWidth > part.clientWidth
-                    );
-                },
-            );
             return {
                 inside,
-                clipped,
                 spill: element.scrollWidth - element.clientWidth,
                 lineHeight: parseFloat(getComputedStyle(element).lineHeight),
             };
         }),
     ]);
+    // a part clipped inside a wrapper would also cross the line's edges
+    const parts = [
+        line.getByText(label, { exact: true }),
+        ...names.map((name) => creditPerson(line, name)),
+        ...(count === undefined ? [] : [counts]),
+    ];
+    const clipped = await Promise.all(
+        parts.map((part) =>
+            part.evaluate((element) => {
+                const style = getComputedStyle(element);
+                return (
+                    ["hidden", "clip"].includes(style.overflowX) &&
+                    element.scrollWidth > element.clientWidth
+                );
+            }),
+        ),
+    );
     expect(box.left).toBeGreaterThanOrEqual(column.left - 1);
     expect(box.right).toBeLessThanOrEqual(column.right + 1);
     expect(metrics.spill, "The credit fits its column").toBeLessThanOrEqual(0);
     expect(metrics.inside, "Every name and count stays within the line").toBe(
         true,
     );
-    expect(metrics.clipped, "No name is cut off inside the credit").toBe(false);
+    expect(clipped.some(Boolean), "No name is cut off inside the credit").toBe(
+        false,
+    );
     if (wraps) {
         expect(box.height).toBeGreaterThan(metrics.lineHeight + 1);
     } else {
@@ -295,33 +319,39 @@ async function expectCreditLine(
     }
 }
 
-async function measureMergedCredit(person: Locator) {
-    return person.evaluate((nameElement, label) => {
-        const line = nameElement.closest("p");
-        if (!line) throw new Error("The name must be in a credit line");
-
-        const style = getComputedStyle(line);
-        const probe = document.createElement("span");
-        Object.assign(probe.style, {
-            position: "fixed",
-            visibility: "hidden",
-            whiteSpace: "nowrap",
-            width: "max-content",
-            font: style.font,
-            letterSpacing: style.letterSpacing,
-            wordSpacing: style.wordSpacing,
-        });
-        // clone the name to measure it at its rendered weight
-        probe.append(nameElement.cloneNode(true));
-        line.append(probe);
-        const name = probe.getBoundingClientRect().width;
-        probe.prepend(`${label} `);
-        const withLabel = probe.getBoundingClientRect().width;
-        probe.append(" +1");
-        const withCount = probe.getBoundingClientRect().width;
-        probe.remove();
-        return { name, withLabel, withCount, available: line.clientWidth };
-    }, mergedLabel);
+async function measureMergedCredit(line: Locator, name: string) {
+    const person = await creditPerson(line, name).elementHandle();
+    return line.evaluate(
+        (element, { label, person }) => {
+            const style = getComputedStyle(element);
+            const probe = document.createElement("span");
+            Object.assign(probe.style, {
+                position: "fixed",
+                visibility: "hidden",
+                whiteSpace: "nowrap",
+                width: "max-content",
+                font: style.font,
+                letterSpacing: style.letterSpacing,
+                wordSpacing: style.wordSpacing,
+            });
+            // clone the name to measure it at its rendered weight
+            probe.append(person.cloneNode(true));
+            element.append(probe);
+            const name = probe.getBoundingClientRect().width;
+            probe.prepend(`${label} `);
+            const withLabel = probe.getBoundingClientRect().width;
+            probe.append(" +1");
+            const withCount = probe.getBoundingClientRect().width;
+            probe.remove();
+            return {
+                name,
+                withLabel,
+                withCount,
+                available: element.clientWidth,
+            };
+        },
+        { label: mergedLabel, person },
+    );
 }
 
 async function expectFilmCredits(page: Page, directors = directorNames) {
@@ -494,7 +524,9 @@ async function expectPopUpTiles(popUp: Locator, form: "sheet" | "menu") {
         )
         .toBeLessThanOrEqual(1);
     const title = popUp.getByText(film.title, { exact: true });
-    const heading = await bounds(title.locator(".."));
+    const heading = await bounds(
+        popUp.getByText(`${film.title} 1981`, { exact: true }),
+    );
     expect
         .soft(
             Math.abs(
@@ -668,7 +700,7 @@ test.describe("film artwork", () => {
         const [controls, overview, facts, tagline] = await Promise.all([
             bounds(panel),
             bounds(page.getByText(film.overview ?? "", { exact: true })),
-            bounds(filmFacts(page)),
+            factsBounds(page),
             bounds(page.getByText(film.tagline ?? "", { exact: true })),
         ]);
         expect
@@ -696,6 +728,11 @@ test.describe("film artwork", () => {
         expect
             .soft(credit.top, "The desktop credit line starts under the title")
             .toBeGreaterThan(title.bottom);
+        expect
+            .soft(credit.bottom, "The desktop credit line ends above the year")
+            .toBeLessThan(
+                (await bounds(page.getByText("1981", { exact: true }))).top,
+            );
         const { "Review or log": log, ...marks } = filmBarButtons(panel);
         const logBox = await bounds(log);
         expect.soft(logBox.height, "Review or log mouse height").toBe(40);
@@ -868,8 +905,8 @@ test.describe("film artwork", () => {
                 .soft(backShape.round, "The phone back link is round")
                 .toBe(true);
 
-            const titleBlock = filmHeading(page, film).locator("..");
-            const titleBox = await bounds(titleBlock);
+            // the heading spans its title block
+            const titleBox = await bounds(filmHeading(page, film));
             expect
                 .soft(
                     titleBox.left - posterBox.right,
@@ -883,7 +920,7 @@ test.describe("film artwork", () => {
             const genreBoxes = await Promise.all(
                 genres.map(({ name }, index) =>
                     bounds(
-                        titleBlock.getByText(
+                        page.getByText(
                             index < genres.length - 1 ? `${name},` : name,
                             { exact: true },
                         ),
@@ -911,7 +948,7 @@ test.describe("film artwork", () => {
             const [creditBox, title, year] = await Promise.all([
                 bounds(directing),
                 bounds(filmHeading(page, film)),
-                bounds(titleBlock.getByText("1981", { exact: true })),
+                bounds(page.getByText("1981", { exact: true })),
             ]);
             expect(
                 creditBox.top,
@@ -962,7 +999,7 @@ test.describe("film artwork", () => {
                 .toBeLessThanOrEqual(844);
             const [taglineBox, factsBox] = await Promise.all([
                 bounds(page.getByText(film.tagline ?? "", { exact: true })),
-                bounds(filmFacts(page)),
+                factsBounds(page),
             ]);
             expect
                 .soft(taglineBox.bottom, "The tagline sits above the overview")
@@ -1030,6 +1067,12 @@ test.describe("film artwork", () => {
                     "The sheet is as wide as the window",
                 )
                 .toBeLessThanOrEqual(1);
+            expect
+                .soft(
+                    Math.abs(sheetBox.left),
+                    "The sheet starts at the window's left edge",
+                )
+                .toBeLessThanOrEqual(1);
             const { tiles, tileBoxes } = await expectPopUpTiles(sheet, "sheet");
             const rating = await bounds(
                 sheet.getByRole("radiogroup", {
@@ -1059,14 +1102,11 @@ test.describe("film artwork", () => {
             await expect(sheet).toHaveCount(0);
             await expect(button).toBeFocused();
             await expect(button).toHaveAttribute("aria-expanded", "false");
-            // the sheet locks the page's scroll and hides the page beside it while open
-            await expect(
-                page.locator(
-                    "body[data-inert], body[data-scroll-lock], body > [inert], body > [data-aria-hidden]",
-                ),
-            ).toHaveCount(0);
+            // the sheet locks the page's scroll and hides the page beside it while open; closed, the page is
+            // exposed and takes focus, as the button found by its role just did, and the wheel scrolls it
             const beforeScroll = await page.evaluate(() => window.scrollY);
-            await page.evaluate(() => window.scrollBy(0, 128));
+            await page.mouse.move(400, 600);
+            await page.mouse.wheel(0, 128);
             await expect
                 .poll(() => page.evaluate(() => window.scrollY))
                 .toBeGreaterThan(beforeScroll);
@@ -1078,7 +1118,7 @@ test.describe("film artwork", () => {
             await expect(readMore).toBeVisible();
             const [tabletPoster, facts] = await Promise.all([
                 bounds(poster),
-                bounds(filmFacts(page)),
+                factsBounds(page),
             ]);
             expect.soft(tabletPoster.width, "Tablet poster width").toBe(180);
             expect
@@ -1118,24 +1158,55 @@ test.describe("film artwork", () => {
             await button.click();
             const menu = page.getByRole("dialog", { name: "Your film" });
             await settle(menu);
-            const menuBox = await bounds(menu);
+            const [menuBox, tabletWindow] = await Promise.all([
+                bounds(menu),
+                page.evaluate(() => ({
+                    width: window.innerWidth,
+                    visible: document.documentElement.clientWidth,
+                })),
+            ]);
+            const below = menuBox.top - tabletButton.bottom;
+            expect
+                .soft(below, "The menu opens under its button")
+                .toBeGreaterThanOrEqual(0);
+            expect
+                .soft(below, "The menu opens against its button")
+                .toBeLessThanOrEqual(16);
+            const buttonMiddle = (tabletButton.left + tabletButton.right) / 2;
             expect
                 .soft(
-                    Math.min(
-                        Math.abs(menuBox.top - tabletButton.bottom),
-                        Math.abs(tabletButton.top - menuBox.bottom),
-                    ),
-                    "The menu opens against its button",
+                    menuBox.left <= buttonMiddle &&
+                        buttonMiddle <= menuBox.right,
+                    "The menu spans its button's middle",
                 )
-                .toBeLessThanOrEqual(16);
+                .toBe(true);
             expect
-                .soft(menuBox.width, "The menu is narrower than the window")
-                .toBeLessThan(800);
+                .soft(
+                    Math.abs(
+                        menuBox.width - Math.min(360, tabletWindow.width - 16),
+                    ),
+                    "The menu is 360px wide or the window less 16px",
+                )
+                .toBeLessThanOrEqual(1);
+            expect
+                .soft(
+                    menuBox.left >= 0 && menuBox.right <= tabletWindow.visible,
+                    "The menu stays inside the window",
+                )
+                .toBe(true);
             await expectPopUpTiles(menu, "menu");
             await page.keyboard.press("Escape");
             await expect(menu).toHaveCount(0);
             await scanPage(page, info);
             await expectArrowTargets(page);
+
+            await page.setViewportSize({ width: 1280, height: 844 });
+            await expect
+                .soft(
+                    creditLine(creditsBand(page), "Written by"),
+                    "Widened on to desktop, the writers' line names both writers again",
+                )
+                .toHaveText(`Written by ${writerNames.join(", ")} +1`);
         });
 
         test("a long word and blank texts keep the phone page's width and rows", async ({
@@ -1162,7 +1233,7 @@ test.describe("film artwork", () => {
                 )
                 .toBeLessThanOrEqual(widths.body);
 
-            const titleBlock = filmHeading(page, film).locator("..");
+            const heading = filmHeading(page, film);
             const button = page.getByRole("button", {
                 name: "Mark, rate or log",
                 exact: true,
@@ -1172,7 +1243,7 @@ test.describe("film artwork", () => {
                 await page.reload();
                 await expect(button).toBeVisible();
                 const [title, controls] = await Promise.all([
-                    bounds(titleBlock),
+                    bounds(heading),
                     bounds(button),
                 ]);
                 return controls.top - title.bottom;
@@ -1304,11 +1375,8 @@ test.describe("film artwork", () => {
             await serveFilmImages(page);
             const { still, poster } = await openFilm(page);
             await waitForArtwork(page, still, poster);
-            const titleBlock = filmHeading(page, film).locator("..");
-            const line = creditLine(titleBlock, mergedLabel);
-            const width = await measureMergedCredit(
-                creditPerson(line, names[0]),
-            );
+            const line = creditLine(page, mergedLabel);
+            const width = await measureMergedCredit(line, names[0]);
             expect(
                 width.name,
                 "The first name fits by itself",
@@ -1334,7 +1402,7 @@ test.describe("film artwork", () => {
             ).toBeVisible();
             await expectCreditLine(
                 page,
-                titleBlock,
+                page,
                 mergedLabel,
                 names.slice(0, 1),
                 names.length === 2 ? 1 : undefined,
@@ -1342,6 +1410,7 @@ test.describe("film artwork", () => {
             );
             const band = creditsBand(page);
             await expect(creditLine(band, "Written by")).toHaveCount(0);
+            await expect(creditLine(band, mergedLabel)).toHaveCount(0);
             await expect(creditLine(band, "Starring")).toBeVisible();
         });
     }

@@ -887,11 +887,11 @@ to the same filters. The local catalogue serves `fullMovieDetail` for each film 
 fail the still request. The local film cases cover these behaviors:
 
 - At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
-  the wordmark and overlaps the still. The panel sits under the poster, the credit line under the title, and the
-  facts to the right of the overview, level with the tagline. The credit line and the lines between rules show whole
-  names as text. The longest crew name wraps in full, and each people list takes focus and scrolls with Right Arrow. The
-  panel's three marks are tiles of one width with room inside them, and Review or log keeps its mouse height. The spec
-  scans in dark and light modes and checks that the band grows at 1600px and 2560px.
+  the wordmark and overlaps the still. The panel sits under the poster, the credit line between the title and the year,
+  and the facts to the right of the overview, level with the tagline. The credit line and the lines between rules show
+  whole names as text. The longest crew name wraps in full, and each people list takes focus and scrolls with Right
+  Arrow. The panel's three marks are tiles of one width with room inside them, and Review or log keeps its mouse height.
+  The spec scans in dark and light modes and checks that the band grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
 - At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
   overlapping poster. Genres wrap within the title block and the director credit sits under the title.
@@ -900,9 +900,10 @@ fail the still request. The local film cases cover these behaviors:
 - The phone's controls button is centered under the overview and fits on the first screen. Its sheet rests on the
   window's foot at full width, with four touch-sized tiles in one row, touch-sized stars below and focus on Watched.
   Widening the open sheet to 800px closes it, focuses the button and leaves the page exposed and scrollable. The tablet
-  checks cover the 260px band, the facts under the poster, the credits band with a writer counted, the back link's arrow
-  alone, the button under the overview, the open menu against its button with its four tiles, the available Read more
-  button and the cast and crew arrow sizes. Axe scans the phone page, the open sheet and the tablet page.
+  checks cover the 260px band, the facts under the poster, the credits band with a writer counted and named again at
+  1280px, the back link's arrow alone, the button under the overview, the open menu under its button, 360px wide and
+  inside the window, with its four tiles, the available Read more button and the cast and crew arrow sizes. Axe scans
+  the phone page, the open sheet and the tablet page.
 - At 390px a tagline of one long unbroken word leaves the page no wider than its body, and a tagline and overview of
   spaces leave no row above the controls button.
 - At 1280px with touch input enabled, film controls and the people rows' arrows meet the 48px minimum width and height.

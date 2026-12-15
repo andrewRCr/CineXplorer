@@ -189,21 +189,35 @@ for (const width of [390, 1280]) {
                         checked,
                         "The stars clear before the save returns",
                     ).toHaveCount(0);
-                    await expect(
-                        group.locator("[role=radio][data-highlighted]"),
-                        "No star stays filled while the save is held",
-                    ).toHaveCount(0);
+                    await expect
+                        .poll(
+                            () =>
+                                group
+                                    .getByRole("radio")
+                                    .evaluateAll(
+                                        (stars) =>
+                                            stars.filter((star) =>
+                                                star.hasAttribute(
+                                                    "data-highlighted",
+                                                ),
+                                            ).length,
+                                    ),
+                            {
+                                message:
+                                    "No star stays filled while the save is held",
+                            },
+                        )
+                        .toBe(0);
                     release();
                 });
                 await page.unroute(savePath(tracking.id));
                 await expect(checked).toHaveCount(0);
                 if (width === 390) {
                     await expect(panel).toBeVisible();
-                    const live = page
-                        .getByRole("region", {
-                            name: /^Notifications, bottom-end/,
-                        })
-                        .and(page.locator("[aria-live=polite]"));
+                    const live = page.getByRole("region", {
+                        name: /^Notifications, bottom-end/,
+                    });
+                    await expect(live).toHaveAttribute("aria-live", "polite");
                     const notice = live.getByRole("status", {
                         name: "Rating cleared",
                     });

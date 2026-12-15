@@ -1033,7 +1033,42 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
         - ESLint and the type check pass; the unit tests related to the change pass (17 files, 212 tests); the film
           page's eight specs pass (37 tests, run `53181be5`); markdownlint passes on the changed documents
 
-- [ ] **6.4 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.4 Close what the fix check found — R8, R13, R22; criteria 15, 16 and 22**
+
+    **Goal:** The desktop credit line, the writers' return to desktop and the pop-ups' place across the window are
+    checked as the requirements place them, and the film page's specs find by role, label or text what they found by
+    CSS or XPath.
+
+    - [x] `movie-detail.spec.ts`: at 1280px the credit line ends above the year; the phone case widens on to 1280px and
+      finds both writers named again; the sheet starts at the window's left edge, and the menu sits under its button,
+      across its middle, 360px wide (or the window less 16px) and inside the window. Seen failing against breaks, each
+      restored after: the credit line below the year, the sheet 75px off the left edge and the menu to the button's
+      right (run `b64e111f`); the menu 300px wide and moved 250px right (`8446701a`); one writer at desktop widths
+      (`56eeeff8`)
+    - [x] The CSS and XPath lookups replaced: the title block by its heading, which shares its left, right and top
+      edges, so the blank-row gap is measured from the heading in both loads; the pop-up's title by its text; the
+      facts list by the bounds of its terms and definitions; the notice region's live setting read from it; the held
+      stars' fill read from each star; the merged credit found on the page and checked absent from the band. A probe at
+      390, 800 and 1280px measured the new lookups' edges against the old ones'. Seen failing in their new form: the
+      blank-row gap against untrimmed texts and the held stars' fill against stars left filled (`c1c02623`,
+      `7214633a`). The closed sheet's scroll-lock check, a CSS read of the page's body, is gone: the button found by
+      its role and focused, and the page scrolling, check it. A page left hidden after the sheet closed failed at that
+      focus (`b484ca54`); a scroll lock left on passed a programmatic scroll (`ac7450a6`), so the page is now scrolled
+      by the wheel, which failed against it (`6f352056`). The decorative still is still found by its source in the
+      image fixture module, which the rule exempts
+    - [x] Two DOM queries inside `evaluate()` from earlier tasks, found in the same sweep, replaced: the credit
+      line's clipping is read from its label, names and count found by text, a clip inside a wrapper also crossing
+      the line's edges, which the line already checks; the merged credit's measure clones the name found by text
+      instead of climbing from it to its line. The clipping check failed against a name clipped to 40px (`8a4642a5`);
+      the measure matched the old one exactly in both merged cases (`44234bea`). The panel mark's icon is still found
+      inside the mark: it is decorative and hidden from assistive technology, so it has no role, label or text to be
+      found by
+    - [x] The three accounts of browser coverage name the new checks
+    - [x] ESLint and markdownlint pass; the film page's eight specs pass (37 tests, run `6b42d5db`); on the final
+      files, the type check (`46b3c7a6`), the two changed specs (17 tests, `2b4b02af`; the film page spec again after
+      the two DOM queries, 11 tests, `fed2f85f`) and the case that scrolls by wheel four times over (`abcc89ce`)
+
+- [ ] **6.5 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The page is shown to work with real films, real images and the deployed Content Security Policy, with the
     evidence recorded beside the criterion.

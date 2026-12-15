@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-11)
+Accepted (2026-12-11); Superseded in part by ADR-066 (entry edit confirmation)
 
 Supersedes ADR-059 in part (an unchanged draft's comparison of the film's current Like).
 
@@ -66,3 +66,6 @@ unchanged-draft rule that also compared the film's current Like.
   changed.
 - An edit that unlikes the film can report "Also removed from Favorites." when another tab already took it out of
   Favorites, since the edit's answer carries no state from before it.
+
+**Amendment (2026-12-15):** [ADR-066](adr-066-confirm-entry-edits-from-server-state.md) records the edit response's
+`before` snapshot and the confirmation rule that uses it.

@@ -1,6 +1,7 @@
 import type {
     EntryCreateInput,
     EntryCreateResponse,
+    EntryEditResponse,
     EntryWriteInput,
     EntryWriteResponse,
     UserMovieDataPatchSchema,
@@ -28,7 +29,8 @@ export type MoveVariables = {
 };
 export type MovieWriteVariables =
     SaveVariables | EntryVariables | MoveVariables;
-export type EntryMutationResponse = EntryCreateResponse | EntryWriteResponse;
+export type EntryMutationResponse =
+    EntryCreateResponse | EntryEditResponse | EntryWriteResponse;
 export type MovieWriteResponse = UserMovieDataSchema | EntryMutationResponse;
 
 export const movieWritesKey = ["movie-save"] as const;

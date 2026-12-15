@@ -23,6 +23,7 @@ import { clearBrowserAuth } from "@tests/helpers/auth";
 import {
   mockMovieSave,
   mockEntryCreate,
+  mockEntryEdit,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
@@ -208,11 +209,13 @@ it.each(["create", "edit", "delete"] as const)(
               { detail: "Invalid entry" },
               { status: 422 },
             );
-          return operation === "create"
-            ? HttpResponse.json(mockEntryCreate({ entry, record }), {
-                status: 201,
-              })
-            : HttpResponse.json({ entry, record });
+          if (operation === "create")
+            return HttpResponse.json(mockEntryCreate({ entry, record }), {
+              status: 201,
+            });
+          if (operation === "edit")
+            return HttpResponse.json(mockEntryEdit({ entry, record }, record));
+          return HttpResponse.json({ entry, record });
         },
       ),
     );

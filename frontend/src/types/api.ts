@@ -2314,10 +2314,11 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["UserMovieEntrySchema"][];
         };
-        /** UserMovieEntryWriteResponseSchema */
-        UserMovieEntryWriteResponseSchema: {
+        /** UserMovieEntryEditResponseSchema */
+        UserMovieEntryEditResponseSchema: {
             entry: components["schemas"]["UserMovieEntrySchema"];
             record: components["schemas"]["UserMovieDataSchema"];
+            before: components["schemas"]["UserMovieStateSchema"];
         };
         /**
          * UserMovieEntryWriteSchema
@@ -2339,6 +2340,11 @@ export interface components {
             liked?: boolean;
             /** Time Zone */
             time_zone: string;
+        };
+        /** UserMovieEntryWriteResponseSchema */
+        UserMovieEntryWriteResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
         };
     };
     responses: never;
@@ -3905,7 +3911,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieEntryWriteResponseSchema"];
+                    "application/json": components["schemas"]["UserMovieEntryEditResponseSchema"];
                 };
             };
             /** @description Bad Request */

@@ -74,6 +74,8 @@ export type EntryWriteResponse =
     components["schemas"]["UserMovieEntryWriteResponseSchema"];
 export type EntryCreateResponse =
     components["schemas"]["UserMovieEntryCreateResponseSchema"];
+export type EntryEditResponse =
+    components["schemas"]["UserMovieEntryEditResponseSchema"];
 export type EntryWriteInput = Pick<
     components["schemas"]["UserMovieEntryWriteSchema"],
     "time_zone"
@@ -101,7 +103,7 @@ export const editMovieEntry = (
     data: EntryWriteInput,
     config?: AxiosRequestConfig,
 ) =>
-    apiClient.put<EntryWriteResponse>(
+    apiClient.put<EntryEditResponse>(
         `/user-movie-data/${tmdbId}/entries/${entryId}`,
         data,
         config,

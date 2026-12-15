@@ -12,6 +12,7 @@ import {
     deleteMovieEntry,
     type EntryCreateInput,
     type EntryCreateResponse,
+    type EntryEditResponse,
     type EntryInput,
     type EntryWriteResponse,
 } from "@/services/userMovieDataService";
@@ -31,6 +32,8 @@ import {
 } from "./movieWriteOptions";
 
 type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
+type EntryEditVariables = Extract<EntryVariables, { operation: "edit" }>;
+type EntryDeleteVariables = Extract<EntryVariables, { operation: "delete" }>;
 
 function refreshEntryReads(client: QueryClient) {
     void invalidateWatchlistAfterWrite(client, "library");
@@ -142,7 +145,10 @@ export function useMovieEntries(tmdbId: number) {
         variables: EntryCreateVariables,
     ): Promise<EntryCreateResponse>;
     function writeEntry(
-        variables: Exclude<EntryVariables, { operation: "create" }>,
+        variables: EntryEditVariables,
+    ): Promise<EntryEditResponse>;
+    function writeEntry(
+        variables: EntryDeleteVariables,
     ): Promise<EntryWriteResponse>;
     function writeEntry(
         variables: EntryVariables,

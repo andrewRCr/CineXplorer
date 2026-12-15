@@ -108,3 +108,7 @@ accessible name. Missing ratings render nothing. TMDB score chips retain their e
 
 **Amendment (2026-12-11):** Entry creates and edits carry Like only when the visitor changed it, and a write without
 it leaves the film's Like as stored ([ADR-063](adr-063-send-like-with-an-entry-only-when-it-changed.md)).
+
+**Amendment (2026-12-15):** Entry edits also return the film's state before the write in `before`, captured under
+the record lock. The confirmation uses that snapshot to explain changes made by the edit
+([ADR-066](adr-066-confirm-entry-edits-from-server-state.md)).

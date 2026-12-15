@@ -510,15 +510,45 @@ def test_edit_and_delete_return_entry_and_updated_record(signed_in: tuple[Client
     assert edited["record"]["has_entries"]
     deleted = client.delete(f"{URL}/{entry_id}")
     assert deleted.status_code == 200
-    assert (edited, deleted.json()) == (
-        {"entry": edited["entry"], "record": edited["record"]},
-        {
-            "entry": edited["entry"],
-            "record": {**edited["record"], "has_entries": False},
-        },
-    )
+    assert set(edited) == {"entry", "record", "before"}
+    assert deleted.json() == {
+        "entry": edited["entry"],
+        "record": {**edited["record"], "has_entries": False},
+    }
     assert client.delete(f"{URL}/{entry_id}").status_code == 404
     assert not UserMovieEntry.objects.exists()
+
+
+def test_edit_returns_film_state_from_immediately_before_the_write(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, _ = signed_in
+    created = client.post(URL, BODY, content_type="application/json")
+    assert created.status_code == 201
+    entry_id = created.json()["entry"]["id"]
+    marked = client.patch(
+        URL.removesuffix("/entries"),
+        {"user_favorite": True},
+        content_type="application/json",
+    )
+    assert marked.status_code == 200
+
+    response = client.put(
+        f"{URL}/{entry_id}", {**BODY, "liked": False}, content_type="application/json"
+    )
+
+    assert response.status_code == 200
+    edited = response.json()
+    assert edited["before"] == {
+        "user_watched": True,
+        "user_on_watchlist": False,
+        "user_liked": True,
+        "user_rating": 7,
+        "user_next_up": False,
+        "user_favorite": True,
+    }
+    assert edited["record"]["user_liked"] is False
+    assert edited["record"]["user_favorite"] is False
 
 
 @pytest.mark.parametrize("method", ["put", "delete"])

@@ -4168,7 +4168,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserMovieEntryWriteResponseSchema"
+                  "$ref": "#/components/schemas/UserMovieEntryEditResponseSchema"
                 }
               }
             }
@@ -7554,20 +7554,24 @@
         "title": "MovieEntriesSchema",
         "type": "object"
       },
-      "UserMovieEntryWriteResponseSchema": {
+      "UserMovieEntryEditResponseSchema": {
         "properties": {
           "entry": {
             "$ref": "#/components/schemas/UserMovieEntrySchema"
           },
           "record": {
             "$ref": "#/components/schemas/UserMovieDataSchema"
+          },
+          "before": {
+            "$ref": "#/components/schemas/UserMovieStateSchema"
           }
         },
         "required": [
           "entry",
-          "record"
+          "record",
+          "before"
         ],
-        "title": "UserMovieEntryWriteResponseSchema",
+        "title": "UserMovieEntryEditResponseSchema",
         "type": "object"
       },
       "UserMovieEntryWriteSchema": {
@@ -7628,6 +7632,22 @@
           "time_zone"
         ],
         "title": "UserMovieEntryWriteSchema",
+        "type": "object"
+      },
+      "UserMovieEntryWriteResponseSchema": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/UserMovieEntrySchema"
+          },
+          "record": {
+            "$ref": "#/components/schemas/UserMovieDataSchema"
+          }
+        },
+        "required": [
+          "entry",
+          "record"
+        ],
+        "title": "UserMovieEntryWriteResponseSchema",
         "type": "object"
       }
     },

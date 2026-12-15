@@ -601,10 +601,56 @@ test.describe("film artwork", () => {
                 "The facts align with the tagline",
             )
             .toBeLessThanOrEqual(1);
-        for (const [name, button] of Object.entries(filmBarButtons(panel))) {
+        const { "Review or log": log, ...marks } = filmBarButtons(panel);
+        const logBox = await bounds(log);
+        expect.soft(logBox.height, "Review or log mouse height").toBe(40);
+        const markBoxes = await Promise.all(Object.values(marks).map(bounds));
+        const markTops = markBoxes.map(({ top }) => top);
+        expect
+            .soft(
+                Math.max(...markTops) - Math.min(...markTops),
+                "The three marks share a row",
+            )
+            .toBeLessThanOrEqual(1);
+        const markWidths = markBoxes.map(({ width }) => width);
+        expect
+            .soft(
+                Math.max(...markWidths) - Math.min(...markWidths),
+                "The three marks share one width",
+            )
+            .toBeLessThanOrEqual(1);
+        expect
+            .soft(
+                Math.abs(
+                    Math.max(...markBoxes.map(({ right }) => right)) -
+                        Math.min(...markBoxes.map(({ left }) => left)) -
+                        logBox.width,
+                ),
+                "The three marks fill the panel's row",
+            )
+            .toBeLessThanOrEqual(1);
+        for (const [name, mark] of Object.entries(marks)) {
+            // how far the icon sits inside the mark's top, and its name inside the mark's foot
+            const room = await mark.evaluate((element) => {
+                const box = element.getBoundingClientRect();
+                const icon = element.querySelector("svg");
+                const label = [...element.childNodes].find(
+                    (node) => node.nodeType === Node.TEXT_NODE,
+                );
+                if (!icon || !label) return { above: -1, below: -1 };
+                const range = document.createRange();
+                range.selectNode(label);
+                return {
+                    above: icon.getBoundingClientRect().top - box.top,
+                    below: box.bottom - range.getBoundingClientRect().bottom,
+                };
+            });
             expect
-                .soft((await bounds(button)).height, `${name} mouse height`)
-                .toBe(40);
+                .soft(room.above, `${name}'s icon sits inside its top`)
+                .toBeGreaterThanOrEqual(4);
+            expect
+                .soft(room.below, `${name}'s name sits inside its foot`)
+                .toBeGreaterThanOrEqual(4);
         }
         expect
             .soft(

@@ -128,17 +128,17 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     setOpen(false);
   };
 
-  // in the pop-up each tile is its icon over a small label, Log drawn as the marks are
-  const tile = desktop
-    ? undefined
-    : ({
-        h: "auto",
-        px: "1",
-        py: "2",
-        gap: "1",
-        fontSize: "xs",
-        _icon: { boxSize: "5" },
-      } as const);
+  // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are
+  const tile = {
+    h: "auto",
+    px: "1",
+    py: "2",
+    gap: "1",
+    flexDirection: "column",
+    lineHeight: "shorter",
+    fontSize: "xs",
+    _icon: { boxSize: "5" },
+  } as const;
 
   const log = (
     <Button
@@ -146,9 +146,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
       variant={desktop ? "outline" : "subtle"}
       css={touchTarget}
       w={desktop ? "full" : undefined}
-      flexDirection={desktop ? undefined : "column"}
-      lineHeight={desktop ? undefined : "shorter"}
-      {...tile}
+      {...(desktop ? undefined : tile)}
       aria-label={desktop ? undefined : "Review or log"}
       aria-disabled={!authenticated || undefined}
       _disabled={{ opacity: 1 }}
@@ -178,12 +176,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     <>
       <Flex direction="column" gap="2" justify="center" align="center">
         <Grid
-          // the pop-up's four tiles share its row equally; the panel's marks keep their own widths
-          display={desktop ? "flex" : "grid"}
-          templateColumns={desktop ? undefined : "repeat(4, minmax(0, 1fr))"}
-          gap={desktop ? "2" : { base: "2", md: "1" }}
+          // the tiles share the row equally: the panel's three marks, and the pop-up's four with Log
+          templateColumns={`repeat(${desktop ? 3 : 4}, minmax(0, 1fr))`}
+          gap={{ base: "2", md: "1" }}
           alignItems="center"
-          w={desktop ? undefined : "full"}
+          w="full"
         >
           {marks.map(({ name, field, icons }) => {
             const watched = field === "user_watched";
@@ -200,10 +197,6 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                 ref={watched ? firstMark : undefined}
                 variant="subtle"
                 css={touchTarget}
-                px="1"
-                flexDirection="column"
-                gap="0.5"
-                lineHeight="shorter"
                 {...tile}
                 selected={pressed}
                 aria-pressed={pressed}

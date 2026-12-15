@@ -937,6 +937,25 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           new runs and the clearing. markdownlint passes
         - ADR-060 gains a paragraph on clearing; markdownlint exit 0 on the four documents
 
+- [x] **5.11 The panel's marks are tiles, as the study drew them — R22, D31**
+
+    **Goal:** On desktop the three marks share the panel's row equally, each its icon over a small label with room on
+    every side, as the pop-up's tiles are.
+
+    - [x] **5.11.a Change the desktop case in `movie-detail.spec.ts`**
+        - At 1280px with a mouse: the three marks share a row and one width (within 1px), and fill the panel's row,
+          measured against "Review or log"; each mark's icon sits at least 4px inside its top and its name at least
+          4px inside its foot. "Review or log" stays 40px tall, the check it shared with the marks before
+        - Seen failing against the old marks, with these the case's only failures: widths 35px apart, the row 2px
+          short, each icon 0.25px inside its top and each name 1.75px inside its foot
+    - [x] **5.11.b Give the panel's marks the pop-up's tile style in `FilmPanel`**
+        - The row is a grid of three `minmax(0, 1fr)` columns from `lg` and four below, gap 4px from `md`; one `tile`
+          style (now holding the column direction and line height too) goes on the marks at every width and on Log
+          only in the pop-up, so the pop-up is unchanged. The panel's marks are about 65px wide and 55px tall, with
+          `xs` labels and 20px icons; the study's are about 62px tall
+        - Type check exit 0; the unit tests related to `FilmPanel` pass (18 files, 236 tests); the film page's eight
+          specs pass (36 tests)
+
 ### **Phase 6:** Verification
 
 - [ ] **6.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for

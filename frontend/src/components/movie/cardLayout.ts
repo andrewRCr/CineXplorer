@@ -26,7 +26,7 @@ function layout(count: number, cardWidth: number): CardLayout {
 
 /**
  * the one rule for a card's width: the count across nearest the arrangement's target, never a card under 138px,
- * the cards filling the space. a narrow row shows part of the next card, so it reads as something to scroll
+ * the cards filling the space. a narrow row shows part of the next card, so it reads as something to scroll.
  */
 export function cardLayout(
     space: number,

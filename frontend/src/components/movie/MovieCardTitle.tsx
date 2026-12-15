@@ -41,7 +41,7 @@ interface MovieCardTitleProps {
 /**
  * opens a film's full title over its poster: after a shared wait under the pointer, at once on keyboard focus,
  * never on a touch. the card keeps the title's open state itself, since the library says only that a tooltip opens
- * or closes, never why: a title the pointer opened closes on a scroll, and one opened by focus stays with its poster
+ * or closes, never why: a title the pointer opened closes on a scroll, and one opened by focus stays with its poster.
  */
 export function MovieCardTitle({
   title,
@@ -62,7 +62,7 @@ export function MovieCardTitle({
     onTitle: false,
     // a scroll cancelled the title's wait under the pointer. the library would wait again from the pointer's next
     // move, but once its request is refused it waits for the pointer to leave, so the card refuses its requests and
-    // runs the new wait itself
+    // runs the new wait itself.
     cancelled: false,
   });
   const ownWait: Wait = useRef(undefined);
@@ -135,7 +135,7 @@ export function MovieCardTitle({
       event.preventDefault();
     } else if (open && toTooltip) {
       // the tooltip opening there closes this one. closing it here first would leave the library with no open
-      // tooltip for a moment, which the newer one, opening just after, would take as a reason to close
+      // tooltip for a moment, which the newer one, opening just after, would take as a reason to close.
       event.preventDefault();
       setTimeout(() => {
         if (state.openedBy && !state.focused && !state.onTitle) {
@@ -158,7 +158,7 @@ export function MovieCardTitle({
     setWanted(true);
   };
   // the library would open a title over another tooltip at once, even under control. after a cancelled wait, the
-  // pointer's next move starts the card's own
+  // pointer's next move starts the card's own.
   const onPointerSeen = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
     const state = record.current;

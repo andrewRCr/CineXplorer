@@ -429,7 +429,7 @@ test.describe("the wide watchlist panel", () => {
     }, info) => {
         const title = "The Lord of the Rings: The Fellowship of the Ring";
         // the gain hangs on a system font's metrics, so a test style stands in for it: the title's letters widen once
-        // its box is narrower than the full panel's, and the narrowed title takes another line. The reference titles
+        // its box is narrower than the full panel's, and the narrowed title takes another line. the reference titles
         // set their own spacing, so the style can't reach them.
         const [unspaced, narrowed] = [
             { letterSpacing: "normal" },

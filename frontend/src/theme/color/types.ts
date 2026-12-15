@@ -1061,7 +1061,7 @@ export interface UnifiedTheme {
      * gold for rating stars and the visitor's mark on film cards.
      *
      * **standard:** each theme sets its own accessible gold in both modes.
-     * **usage:** `RatingStars` shows earned half stars for a user rating, and card marks use the same gold
+     * **usage:** `RatingStars` shows earned half stars for a user rating, and card marks use the same gold.
      *
      * ```tsx
      * <RatingStars rating={7} />

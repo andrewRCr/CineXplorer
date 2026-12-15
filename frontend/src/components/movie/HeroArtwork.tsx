@@ -4,7 +4,7 @@ import type { FeaturedMovie } from "@/services/movieService";
 /**
  * where TMDB's original replaces w1280. Home's hero, left without a rule, takes the original for a large window when
  * it crops, and on any 2x screen through the image's `srcSet`. the large card takes it only in its wide layout, from
- * lg, on a screen of 2x or more
+ * lg, on a screen of 2x or more.
  */
 const ORIGINAL_MEDIA = {
   card: "(min-width: 64em) and (min-resolution: 2dppx)",

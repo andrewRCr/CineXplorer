@@ -16,7 +16,7 @@ import { defineRecipe } from "@chakra-ui/react";
  * - status badges use semantic colors (success, warning, destructive, info)
  * - neutral badges use badge token for genre tags, content ratings, etc.
  *
- * film cards show a plain dot and number or a dash. The film page uses an outlined dot chip or,
+ * film cards show a plain dot and number or a dash. the film page uses an outlined dot chip or,
  * below ten votes, a filled neutral badge with a vote-counted average or a no-votes label.
  */
 export const badgeRecipe = defineRecipe({

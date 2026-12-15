@@ -79,11 +79,24 @@ const MovieCard = ({
 
   const [searchParams] = useSearchParams();
   const [failedPosterPath, setFailedPosterPath] = useState<string | null>(null);
-  // the pointer on any card keeps the titles' shared timing warm
-  const cardZone = useRef({});
+  // the pointer on any card keeps the titles' shared timing warm. the card listens on the page itself: React counts
+  // the card's portaled title as inside it, and a title taken from under the pointer never tells it the pointer left.
+  const cardRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    const zone = cardZone.current;
-    return () => leaveCardZone(zone);
+    const card = cardRef.current;
+    if (!card) return;
+    const zone = {};
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") enterCardZone(zone);
+    };
+    const leave = () => leaveCardZone(zone);
+    card.addEventListener("pointerenter", enter);
+    card.addEventListener("pointerleave", leave);
+    return () => {
+      card.removeEventListener("pointerenter", enter);
+      card.removeEventListener("pointerleave", leave);
+      leaveCardZone(zone);
+    };
   }, []);
 
   // build query string preserving filter parameters (not pagination)
@@ -132,10 +145,7 @@ const MovieCard = ({
       width="100%"
       minW={`${MIN_CARD_WIDTH}px`}
       position="relative"
-      onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") enterCardZone(cardZone.current);
-      }}
-      onPointerLeave={() => leaveCardZone(cardZone.current)}
+      ref={cardRef}
     >
       <Box
         position="relative"
@@ -156,7 +166,6 @@ const MovieCard = ({
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}
-          cardZone={cardZone}
         >
           <Box
             position="relative"

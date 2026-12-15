@@ -795,6 +795,20 @@ still stored and listed.
           still at half height and transparent (`1d34c6bf`), a card remembering a failure for every path (`26dda797`;
           the card has no load handler, so no narrower break fails only the load step). After: the five affected
           specs in Chromium, 52 passed (`943a35a4`)
+    - [x] **6.1.d Fix what the fix check found in the hover wait and the placeholder**
+        - The card took its hold on the shared timing from React's pointer events, which count its portaled title as
+          inside it, so a title gone from under the pointer never released the card. Moving onto a title as Escape
+          closed it left the wait off, a path 6.1.b's fix missed; and that fix, releasing the card's hold as a title
+          closed, let the timing cool while the pointer went straight from the title to the card's year. The card now
+          takes its hold from the page's own pointer events, which count the title as outside it, and 6.1.b's
+          card-hold plumbing is gone. `card-title.spec.ts` covers both paths, each failed on `af76235a` (`cb9eab97`).
+          A scroll closing the title under the pointer kept the wait in every version tried, so that probe isn't kept
+        - The placeholder's title takes the largest of `5xl` to `xl` at which it fits, measured as it draws and again
+          as fonts load, in place of the step at 130 characters. `card-layout.spec.ts` checks six titles at 138px: the
+          255-character mixed-case one, long words, an all-caps subtitle, 128 characters of wide words, 255 wide glyphs
+          and 255 Japanese characters; three overflowed on `af76235a` (`cb9eab97`). First tried by hand: every shape fit
+          at 36, 30 or 24px but the wide glyphs, which need 20px (`ea11a9a4`)
+        - After: related component tests, 59 files, 952 passed (`b84516a0`); the five affected specs in Chromium, 54 passed (`970fee7a`); lint, format and type-check
 
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 

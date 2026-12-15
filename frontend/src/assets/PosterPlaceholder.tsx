@@ -1,10 +1,42 @@
+import { useLayoutEffect, useRef } from "react";
 import { chakra, type HTMLChakraProps } from "@chakra-ui/react";
 
 type PosterPlaceholderProps = HTMLChakraProps<"svg"> & { title?: string };
 
-// a title past this many characters takes the smaller size, at which a mixed-case title as long as one can be stored,
-// 255 characters, still fits
-const LONG_TITLE = 130;
+// the title takes the largest of these sizes at which it fits the poster. at the smallest, 255 of the widest letters
+// fit, as many as a stored title can have.
+const TITLE_SIZES = ["5xl", "4xl", "3xl", "2xl", "xl"];
+
+function PlaceholderTitle({ title }: { title: string }) {
+  const label = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = label.current;
+    if (!element) return;
+    const fit = () => {
+      for (const size of TITLE_SIZES) {
+        element.style.fontSize = `var(--chakra-font-sizes-${size})`;
+        if (element.scrollHeight <= element.clientHeight) return;
+      }
+    };
+    fit();
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => document.fonts?.removeEventListener("loadingdone", fit);
+  }, [title]);
+  return (
+    <chakra.div
+      ref={label}
+      height="100%"
+      display="grid"
+      placeItems="center"
+      paddingInline="8"
+      textAlign="center"
+      whiteSpace="normal"
+      overflowWrap="anywhere"
+    >
+      {title}
+    </chakra.div>
+  );
+}
 
 const PosterPlaceholder = ({ title, ...props }: PosterPlaceholderProps) => (
   <chakra.svg
@@ -17,22 +49,12 @@ const PosterPlaceholder = ({ title, ...props }: PosterPlaceholderProps) => (
     bg="badge"
     color="on-badge"
     fontFamily="body"
-    fontSize={title && title.length > LONG_TITLE ? "4xl" : "5xl"}
+    fontSize="5xl"
     {...props}
   >
     {title ? (
       <foreignObject width="100%" height="100%">
-        <chakra.div
-          height="100%"
-          display="grid"
-          placeItems="center"
-          paddingInline="8"
-          textAlign="center"
-          whiteSpace="normal"
-          overflowWrap="anywhere"
-        >
-          {title}
-        </chakra.div>
+        <PlaceholderTitle title={title} />
       </foreignObject>
     ) : (
       <text fill="currentColor" textAnchor="middle">

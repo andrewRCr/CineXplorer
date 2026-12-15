@@ -159,59 +159,77 @@ test("signed-in cards fit the year, five stars and 10.0 on one line at supported
     await scanPage(page, info);
 });
 
-// a mixed-case title as long as one can be stored, 255 characters
+// titles as long as a stored one can be, 255 characters, or wide enough to fill the placeholder sooner
 const longestTitle =
     "The Lighthouse at the Edge of the Northern Sea and the Letters Its Keeper Wrote to the People Who Had Left the Island Before the First Winter Storm, and the Ships That Never Came Back for Them Through the Long Dark Months of Ice and Wind After the Beacons";
+const placeholderTitles = [
+    longestTitle,
+    "Whispering Winds, Winding Waterways, Wandering Wraiths and the Wilderness Beyond the Mountains Where the Watchmen Waited Through Winter for the Wayward Wanderers Returning With Their Wounded and Weary Warriors Before the Wicked Winter Storm Swallowed Them",
+    `When the Wind Blows: ${"WATER, WILDFIRE AND THE WARRIORS OF THE WINDWARD WILDERNESS WHERE THE WILD WINTER WINDS WANDER".repeat(3).slice(0, 234)}`,
+    "Whispering Whirlwinds Wuthering Wilderness: Wandering Watchmen, Whispering Waterfalls, Weathering Winter, Remembering Whirlpools",
+    "WmWmWmWmWm ".repeat(24).slice(0, 255),
+    "東京の謎を追いかけ、忘れ去られた伝説の秘密を解き明かす旅に出た若者たちの物語。"
+        .repeat(7)
+        .slice(0, 255),
+];
 
-test("prints the longest mixed-case title whole on a 138px card's placeholder", async ({
+test("prints each title whole on a 138px card's placeholder", async ({
     page,
 }, info) => {
     test.skip(
         target.name !== "local",
         "Controlled titles use local catalogue fixtures",
     );
-    const catalogue = moviePage(1, 1, null);
+    const catalogue = moviePage(1, placeholderTitles.length, null);
     if (!catalogue.results)
         throw new Error("Card catalogue must contain its fixtures");
-    catalogue.results = catalogue.results.map((film) => ({
+    catalogue.results = catalogue.results.map((film, index) => ({
         ...film,
-        title: longestTitle,
+        title: placeholderTitles[index] ?? film.title,
     }));
     await page.route("**/api/movies/browse**", (route) =>
         route.fulfill({ json: catalogue }),
     );
     await page.goto("/browse");
-    const card = page.getByRole("article", { name: longestTitle, exact: true });
-    await expect(card).toBeVisible();
-    await card.evaluate((element) => {
-        element.style.transition = "none";
-        element.style.width = "138px";
-    });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    const placeholder = card.getByRole("img", {
-        name: longestTitle,
-        exact: true,
-    });
-    await expect(placeholder).toHaveText(longestTitle);
-    const margins = await placeholder.evaluate((element) => {
-        const label = element.querySelector("foreignObject > *");
-        if (!label) throw new Error("Expected the placeholder's title");
-        const range = document.createRange();
-        range.selectNodeContents(label);
-        const text = range.getBoundingClientRect();
-        const frame = element.getBoundingClientRect();
-        return {
-            width: frame.width,
-            top: text.top - frame.top,
-            bottom: frame.bottom - text.bottom,
-            left: text.left - frame.left,
-            right: frame.right - text.right,
-        };
-    });
-    expect(margins.width).toBe(138);
-    for (const side of ["top", "bottom", "left", "right"] as const)
-        expect(margins[side], side).toBeGreaterThan(0);
+    const overflowing = [];
+    for (const title of placeholderTitles) {
+        const card = page.getByRole("article", { name: title, exact: true });
+        await expect(card).toBeVisible();
+        await card.evaluate((element) => {
+            element.style.transition = "none";
+            element.style.width = "138px";
+        });
+        const placeholder = card.getByRole("img", { name: title, exact: true });
+        await expect(placeholder).toHaveText(title);
+        const margins = await placeholder.evaluate((element) => {
+            const label = element.querySelector("foreignObject > *");
+            if (!label) throw new Error("Expected the placeholder's title");
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const text = range.getBoundingClientRect();
+            const frame = element.getBoundingClientRect();
+            return {
+                width: frame.width,
+                top: text.top - frame.top,
+                bottom: frame.bottom - text.bottom,
+                left: text.left - frame.left,
+                right: frame.right - text.right,
+            };
+        });
+        expect(margins.width).toBe(138);
+        if (
+            Math.min(
+                margins.top,
+                margins.bottom,
+                margins.left,
+                margins.right,
+            ) <= 0
+        )
+            overflowing.push({ title: title.slice(0, 24), ...margins });
+    }
+    expect(overflowing).toEqual([]);
     await scanPage(page, info);
 });
 

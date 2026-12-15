@@ -95,6 +95,58 @@ async function expectStill(image: Locator, size: "w1280" | "original") {
     await expect(image).toHaveCSS("object-position", "50% 28%");
 }
 
+// the still fills the card under its panel: the panel shows at its own middle, and the still at the card's top right,
+// away from the panel at the card's foot and left
+async function expectStillBehindPanel(
+    card: Locator,
+    image: Locator,
+    panel: Locator,
+) {
+    await card.scrollIntoViewIfNeeded();
+    const shown = await image.evaluate(
+        (still, { card, panel }) => {
+            const frame = card.getBoundingClientRect();
+            const bounds = still.getBoundingClientRect();
+            const over = panel.getBoundingClientRect();
+            const corner = { x: frame.right - 4, y: frame.top + 4 };
+            const middle = document.elementFromPoint(
+                over.left + over.width / 2,
+                over.top + over.height / 2,
+            );
+            let opacity = 1;
+            for (
+                let element: Element | null = still;
+                element && element !== card.parentElement;
+                element = element.parentElement
+            )
+                opacity *= Number(getComputedStyle(element).opacity);
+            return {
+                covers:
+                    bounds.left <= frame.left + 0.5 &&
+                    bounds.top <= frame.top + 0.5 &&
+                    bounds.right >= frame.right - 0.5 &&
+                    bounds.bottom >= frame.bottom - 0.5,
+                opacity,
+                cornerBesidePanel: corner.y < over.top || corner.x > over.right,
+                stillAtCorner:
+                    document.elementFromPoint(corner.x, corner.y) === still,
+                panelAtMiddle: middle !== null && panel.contains(middle),
+            };
+        },
+        {
+            card: await card.elementHandle(),
+            panel: await panel.elementHandle(),
+        },
+    );
+    expect(shown).toEqual({
+        covers: true,
+        opacity: 1,
+        cornerBesidePanel: true,
+        stillAtCorner: true,
+        panelAtMiddle: true,
+    });
+}
+
 async function textLines(text: Locator) {
     return text.evaluate((element) => {
         const box = element.parentElement;
@@ -376,6 +428,7 @@ for (const { width, density, size, nextUp } of [
                     panelBefore.y - before.y,
                 );
                 expect(panelAfter.height).toBe(panelBefore.height);
+                await expectStillBehindPanel(card, image, panel);
                 await scanPage(page, info);
             } finally {
                 held.release();

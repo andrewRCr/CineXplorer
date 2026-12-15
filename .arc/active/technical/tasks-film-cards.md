@@ -782,6 +782,19 @@ still stored and listed.
           After: related component tests (59 files, 949 passed, `fea78ea4`; the title's 613 after the handover,
           `d5d97aa8`), the handover and Escape tests 24 of 24 over eight repeats (`8df97b7e`), the five affected specs
           in Chromium, 52 passed (`943a35a4`); lint, format and type-check
+    - [x] **6.1.c Tighten the checks the verification review found thin**
+        - `card-sizes.spec.ts` at 1280px: both grids span the page's content width, the page beside the room kept for
+          a scrollbar less 32px a side, and the cards take the width `cardLayout` gives it; the check had compared
+          only the two grids. Headless Chromium's root `clientWidth` counts the kept room, so the check reads the
+          root's box
+        - `MovieCard.test.tsx`: after a failed poster, the new path's image loads and stays in place of the
+          placeholder
+        - `home-watchlist.spec.ts`: once the still decodes, it covers the card at full opacity, with the panel at its
+          own middle and the still at the card's top right, at each width and density
+        - Each failed against a reconstruction, since removed: the page's padding at 48px a side (`d2425824`), the
+          still at half height and transparent (`1d34c6bf`), a card remembering a failure for every path (`26dda797`;
+          the card has no load handler, so no narrower break fails only the load step). After: the five affected
+          specs in Chromium, 52 passed (`943a35a4`)
 
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 

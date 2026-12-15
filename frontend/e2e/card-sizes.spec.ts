@@ -71,6 +71,8 @@ async function readGrid(grid: Locator) {
         const firstRow = cards.filter((card) => card.top === first.top);
         return {
             width: element.offsetWidth,
+            // the page's width beside the room kept for a scrollbar, read with the grid
+            viewport: document.documentElement.getBoundingClientRect().width,
             height: element.getBoundingClientRect().height,
             firstRow,
             rowStarts: cards.filter(
@@ -148,9 +150,11 @@ test.describe("card sizes", () => {
         await scanPage(page, info);
         const watched = await readGrid(library);
 
-        expect(catalog.width).toBe(watched.width);
-        for (const { width, firstRow } of [catalog, watched]) {
-            const layout = cardLayout(width, "grid");
+        for (const { width, viewport, firstRow } of [catalog, watched]) {
+            // the page's content: the window less 32px of padding a side
+            const content = viewport - 2 * 32;
+            expect(width).toBe(content);
+            const layout = cardLayout(content, "grid");
             expect(layout.count).toBe(7);
             expect(firstRow).toHaveLength(layout.count);
             for (const card of firstRow)

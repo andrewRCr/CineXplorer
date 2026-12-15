@@ -189,7 +189,7 @@ describe("MovieCard Component", () => {
       expect(screen.queryByAltText(movie.title)).not.toBeInTheDocument();
     });
 
-    it("tries a new poster path on the same card after a poster error", () => {
+    it("loads a new poster path on the same card after a poster error", () => {
       const movie = createMockMovieListItem({ poster_path: "/broken.jpg" });
       const { rerender } = render(<MovieCard movie={movie} />);
       const link = posterLink(movie.title);
@@ -200,12 +200,16 @@ describe("MovieCard Component", () => {
       );
 
       expect(posterLink(movie.title)).toBe(link);
-      expect(
-        within(link).getByRole("img", { name: movie.title }),
-      ).toHaveAttribute(
+      const replacement = within(link).getByAltText(movie.title);
+      expect(replacement).toHaveAttribute(
         "src",
         "https://image.tmdb.org/t/p/w342/replacement.jpg",
       );
+      fireEvent.load(replacement);
+      expect(within(link).getByRole("img", { name: movie.title })).toBe(
+        replacement,
+      );
+      expect(within(link).queryByText(movie.title)).not.toBeInTheDocument();
     });
   });
 

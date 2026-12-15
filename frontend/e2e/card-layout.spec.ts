@@ -173,65 +173,83 @@ const placeholderTitles = [
         .slice(0, 255),
 ];
 
-test("prints each title whole on a 138px card's placeholder", async ({
-    page,
-}, info) => {
-    test.skip(
-        target.name !== "local",
-        "Controlled titles use local catalogue fixtures",
-    );
-    const catalogue = moviePage(1, placeholderTitles.length, null);
-    if (!catalogue.results)
-        throw new Error("Card catalogue must contain its fixtures");
-    catalogue.results = catalogue.results.map((film, index) => ({
-        ...film,
-        title: placeholderTitles[index] ?? film.title,
-    }));
-    await page.route("**/api/movies/browse**", (route) =>
-        route.fulfill({ json: catalogue }),
-    );
-    await page.goto("/browse");
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+// the browser's default text at its usual size, and at twice that, as far as text must grow without losing any of it
+for (const defaultText of [16, 32]) {
+    test(`prints each title whole on a 138px card's placeholder with ${defaultText}px default text`, async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled titles use local catalogue fixtures",
+        );
+        await page.addInitScript((size) => {
+            document.addEventListener(
+                "DOMContentLoaded",
+                () => {
+                    document.documentElement.style.fontSize = `${size}px`;
+                },
+                { once: true },
+            );
+        }, defaultText);
+        const catalogue = moviePage(1, placeholderTitles.length, null);
+        if (!catalogue.results)
+            throw new Error("Card catalogue must contain its fixtures");
+        catalogue.results = catalogue.results.map((film, index) => ({
+            ...film,
+            title: placeholderTitles[index] ?? film.title,
+        }));
+        await page.route("**/api/movies/browse**", (route) =>
+            route.fulfill({ json: catalogue }),
+        );
+        await page.goto("/browse");
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    const overflowing = [];
-    for (const title of placeholderTitles) {
-        const card = page.getByRole("article", { name: title, exact: true });
-        await expect(card).toBeVisible();
-        await card.evaluate((element) => {
-            element.style.transition = "none";
-            element.style.width = "138px";
-        });
-        const placeholder = card.getByRole("img", { name: title, exact: true });
-        await expect(placeholder).toHaveText(title);
-        const margins = await placeholder.evaluate((element) => {
-            const label = element.querySelector("foreignObject > *");
-            if (!label) throw new Error("Expected the placeholder's title");
-            const range = document.createRange();
-            range.selectNodeContents(label);
-            const text = range.getBoundingClientRect();
-            const frame = element.getBoundingClientRect();
-            return {
-                width: frame.width,
-                top: text.top - frame.top,
-                bottom: frame.bottom - text.bottom,
-                left: text.left - frame.left,
-                right: frame.right - text.right,
-            };
-        });
-        expect(margins.width).toBe(138);
-        if (
-            Math.min(
-                margins.top,
-                margins.bottom,
-                margins.left,
-                margins.right,
-            ) <= 0
-        )
-            overflowing.push({ title: title.slice(0, 24), ...margins });
-    }
-    expect(overflowing).toEqual([]);
-    await scanPage(page, info);
-});
+        const overflowing = [];
+        for (const title of placeholderTitles) {
+            const card = page.getByRole("article", {
+                name: title,
+                exact: true,
+            });
+            await expect(card).toBeVisible();
+            await card.evaluate((element) => {
+                element.style.transition = "none";
+                element.style.width = "138px";
+            });
+            const placeholder = card.getByRole("img", {
+                name: title,
+                exact: true,
+            });
+            await expect(placeholder).toHaveText(title);
+            const margins = await placeholder.evaluate((element) => {
+                const label = element.querySelector("foreignObject > *");
+                if (!label) throw new Error("Expected the placeholder's title");
+                const range = document.createRange();
+                range.selectNodeContents(label);
+                const text = range.getBoundingClientRect();
+                const frame = element.getBoundingClientRect();
+                return {
+                    width: frame.width,
+                    top: text.top - frame.top,
+                    bottom: frame.bottom - text.bottom,
+                    left: text.left - frame.left,
+                    right: frame.right - text.right,
+                };
+            });
+            expect(margins.width).toBe(138);
+            if (
+                Math.min(
+                    margins.top,
+                    margins.bottom,
+                    margins.left,
+                    margins.right,
+                ) <= 0
+            )
+                overflowing.push({ title: title.slice(0, 24), ...margins });
+        }
+        expect(overflowing).toEqual([]);
+        await scanPage(page, info);
+    });
+}
 
 test("shows an inset poster outline on hover and zooms only when motion is allowed", async ({
     page,

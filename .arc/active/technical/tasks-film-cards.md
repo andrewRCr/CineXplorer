@@ -818,6 +818,15 @@ still stored and listed.
           (`858a12f6`)
         - After: the five affected specs in Chromium, 54 passed (`970fee7a`)
 
+    - [x] **6.1.f Fit the placeholder's title at larger default text**
+        - The placeholder's sizes follow the browser's default text, so at a larger setting a long title could overflow
+          even `xl`, and the poster's frame cut it off. Past the last size the title now shrinks a tenth at a time until
+          it fits; at the usual default every title keeps the size it had
+        - `card-layout.spec.ts` checks the six titles at 16px and at 32px default text, twice the usual; at 32px five
+          overflowed on `eea0b2a8` (`4f106b4b`), and the 24px default the review tried overflowed the widest letters
+        - After: related component tests, 59 files, 952 passed (`7e2fe5a6`); `card-layout.spec.ts` in Chromium, 7
+          passed (`d46a2d3a`); lint, format and type-check
+
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The cards, Home's still and the privacy policy are shown working on staging with real films and images,

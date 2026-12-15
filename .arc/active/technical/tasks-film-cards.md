@@ -637,7 +637,7 @@ still stored and listed.
     - The retried log's change to the policy was already in this branch; the redesign's hasn't merged. The effective
       date stays December 11, 2026 until the merge sets it
 
-- [ ] **5.8 The two ADRs record the decisions, and the documents follow — R38**
+- [x] **5.8 The two ADRs record the decisions, and the documents follow — R38**
 
     **Goal:** Two ADRs record D1 to D24, D28 and D29 reading `Proposed`, and no strategy, reference document, theme
     comment or development page still describes the old card.
@@ -652,6 +652,19 @@ still stored and listed.
     - R38's search of the strategies, reference documents, theme comments and development page, for "movie card" and the
       score's chip wording; R38 names what it finds today. The film page's score stays as it is
     - The superseded ADRs' Status lines change when these two are accepted, at verification. Markdown lint passes
+    - A headless Codex build (gpt-6.2-sol) wrote ADR-061, "Show Films as Posters with One Line Under Them", and ADR-062,
+      "Lead Home's Watchlist with the Film's Still", both `Proposed`, and the documents. Every passage R38 names was
+      there and changed: the color token strategy's score rows, decision flow and example, with `on-backdrop` and its
+      pair (about 8.5:1 over white); the component styling strategy's decision tree, badge table, `Badge` notes, Movie
+      Ratings section and its layer and drag examples, now a content card and an Arrange row; the data quality note;
+      the testing strategy's note on the card's links; the comments in `badge.ts`, `types.ts` and `extensions.ts`; and
+      the development page's two score captions and its layer example, now "Content card"
+    - Left as they are: the testing strategy's fixtures covering "all score badge variants", which describes the
+      fixtures; a design research note's hover ideas, a record of its time; and the score component's internal "chip",
+      which names both of its forms
+    - On review, a lost phrase in the testing strategy and in a gold comment came back, a removed ADR mention in
+      `badge.ts` was restored, and one two-sentence comment took its capital and periods
+    - Type-check (run `c01f9200`); related tests 3,689 passed (run `611c8924`); lint, format and Markdown lint
 
 - [x] **5.9 The large card's panel fits its title — R25 to R27, R35**
 

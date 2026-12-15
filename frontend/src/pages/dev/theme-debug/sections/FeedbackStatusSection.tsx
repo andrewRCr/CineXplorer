@@ -298,10 +298,10 @@ export function FeedbackStatusSection() {
                 lineHeight="1.5"
                 mt={2}
               >
-                TMDB ratings use outlined chips with a colored dot and neutral
-                text. Scores below 10 votes keep the filled neutral badge.
-                Personal ratings use earned half stars in{" "}
-                <Code fontSize="xs">imdb-gold</Code>.
+                Film cards show TMDB scores as a dot and number, or a plain dash
+                below ten votes. The film page uses outlined chips with dots and
+                filled neutral chips for few or no votes. Rating stars and card
+                marks use <Code fontSize="xs">imdb-gold</Code>.
               </Text>
             </VStack>
           </Box>

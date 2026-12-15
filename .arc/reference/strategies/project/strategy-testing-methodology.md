@@ -175,6 +175,9 @@ frontend/
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
+    ├── card-title.spec.ts
+    ├── card-sizes.spec.ts
+    ├── home-watchlist.spec.ts
     ├── page-width.spec.ts
     ├── search-suggestions.spec.ts
     ├── fixtures.ts
@@ -868,8 +871,18 @@ watchlist contents, separate entry reviews/ratings, focus restoration and persis
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
-`card-layout.spec.ts` checks metadata and rating alignment at controlled 194px and 138px component widths using local
-catalogue fixtures; the browse columns retain their fixed width. This geometry case skips staging.
+`card-layout.spec.ts` uses local fixtures to measure the poster and the 28px metadata line at 194px and 138px, with
+five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom,
+separate pointer targets on hover and keyboard focus at 138px, 48px touch targets for the menu and place controls,
+and focus and selection within the tap that opens the place field. Run it once each in WebKit and Firefox before
+merge.
+`card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
+titles through scrolling, staying open across the pointer gap and blur, Escape, fades and wrapping at 320px.
+`card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
+Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
+`home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x), checks the panel before and after
+decode, and covers balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link
+name when long titles clip. These four specs use the local target.
 `axe-motion.spec.ts` checks that finite motion after the readiness check triggers a settled accessibility re-audit.
 `legal-pages.spec.ts` follows both legal links from the signed-out Home footer and scans both documents with axe.
 It also checks the privacy page for horizontal overflow at 360×800 and the sticky-bar offset of its section links.
@@ -897,10 +910,8 @@ Sign-up stops at the check-your-email notice; email-link verification, OAuth and
 A PATCH of an unstored movie at `/api/user-movie-data/{tmdb_id}` reaches TMDB; the tracking fixtures seed their stored
 movie first so real writes stay deterministic. The Library journey uses the two cards stored by `seed_dev_data`,
 resets their records before each run, and serves its own catalogue fixtures. Assertions read titles from the browse
-responses the page received
-rather than assuming synthetic data;
-each movie card's link must be named by its title. Since two card links share that name, use an exact name and
-`first()`.
+responses the page received rather than assuming synthetic data. Each movie card has one poster link named for the
+film. Find it by its exact accessible name within the card or list under test.
 
 The pull-request job runs the development stack and is required by `ci-ok`. The staging job runs after deployment
 and its health check; a failure makes the workflow red without rollback. Local failures retain a trace and screenshot

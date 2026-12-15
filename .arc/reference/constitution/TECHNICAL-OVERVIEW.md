@@ -207,8 +207,13 @@ The project checks backend behavior, frontend components, and complete browser j
   `list-order.spec.ts` covers adding and ordering films in Next Up and Favorites, reversing a mark, and the saved
   order after reload and Next Up's order on Home (ADR-056). The spec also runs once each in WebKit and Firefox before
   merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch at 390px;
-  `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks metadata and
-  rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
+  `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks the poster and
+  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer and touch targets, and focus
+  and selection when a tap opens the Next Up place field. `card-title.spec.ts` checks tooltip timing, wrapping and
+  dismissal, including keyboard focus through scrolling and pointer travel into the tooltip. `card-sizes.spec.ts`
+  checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
+  the selected still by viewport and pixel density, responsive panel sizing, whole genres and long titles.
+  Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
@@ -217,7 +222,7 @@ The project checks backend behavior, frontend components, and complete browser j
   an audit interrupted by finite motion is run again
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
-  disables traces/screenshots; list ordering, tracking, rating and card-layout fixtures also skip staging,
+  disables traces/screenshots; list ordering, tracking, rating and the four card and watchlist specs above skip staging,
   and uploads no artifacts. The reload scenario supplies its own catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and

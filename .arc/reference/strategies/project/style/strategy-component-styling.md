@@ -79,8 +79,8 @@ What am I styling?
 │  └─ Switch: Chakra Switch with recipe
 │
 └─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
-   ├─ TMDB scores: Outlined dot chips; filled neutral below 10 votes
-   ├─ User ratings: RatingStars in imdb-gold
+   ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
+   ├─ User ratings and card marks: imdb-gold, with RatingStars for earned stars
    └─ Genre tags: Badge variant="neutral"
 ```
 
@@ -483,7 +483,7 @@ Badges use recipes with 5 variants for status and categorization.
 | `warning` | Caution states, pending status                                               | Amber |
 | `error`   | Danger, deleted, error states                                                | Red   |
 | `info`    | Informational, new items, neutral status                                     | Blue  |
-| `neutral` | Genre tags, content ratings, TMDB scores below 10 votes, non-semantic labels | Grey  |
+| `neutral` | Genre tags, content ratings, neutral labels, few-vote film page scores       | Grey  |
 
 **What the recipe provides:**
 
@@ -1138,10 +1138,11 @@ CineXplorer extends the base semantic token system with movie app-specific token
 
 **TMDB Community Scores:**
 
-`MovieUserScore` renders an outlined chip with a neutral number and an 8px decorative dot. From 10 votes,
-the displayed value (rounded to one decimal) determines the tier: 7.5 and up `success`, 5.0–7.4 `foreground`,
-below 5.0 `destructive`. Fewer votes keep the filled `badge` / `on-badge` chip without a dot or outline.
-Cards show "—"; the detailed presentation shows the average and vote count, or "Not yet rated" without votes.
+`MovieUserScore` displays a `foreground` number and an 8px decorative dot at ten or more votes. The displayed value,
+rounded to one decimal, determines the dot's color: `success` from 7.5, `foreground` from 5.0 through 7.4, and
+`destructive` below 5.0. On cards the score sits directly on the page, with a plain dash below ten votes. The detailed
+presentation on the film page uses a `border-subtle-01` outline for a score with a dot and a filled `badge` / `on-badge`
+chip below ten votes. It shows the average and vote count, or “Not yet rated” without votes.
 
 ```tsx
 <MovieUserScore score={8.2} voteCount={1500} />
@@ -1150,13 +1151,13 @@ Cards show "—"; the detailed presentation shows the average and vote count, or
 <MovieUserScore score={6.2} voteCount={4} presentation="detailed" />
 ```
 
-The outline uses `border-subtle-01`; the number uses `foreground`. The dot is hidden from assistive technology;
-the chip retains its title and visually hidden explanation.
+The dot is hidden from assistive technology. Both presentations have a title and a visually hidden explanation.
 
 **User Personal Ratings:**
 
 `RatingStars` shows a user's 1–10 rating as earned gold half stars on a five-star scale. A rating of 7 shows
-3.5 stars, with no empty outlines. It uses `imdb-gold`, with small (`sm`, default) and large (`lg`) sizes.
+3.5 stars, with no empty outlines. It uses `imdb-gold`, with extra small (`xs`) for the metadata line, small (`sm`,
+default) and large (`lg`) sizes. The same gold colors the card's filled heart, eye or bookmark when that mark is shown.
 It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus, and renders nothing without a rating.
 `RewatchIcon` is a circular-arrow image named "Rewatch", inheriting the surrounding text color.
 
@@ -1182,55 +1183,32 @@ It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus
 
 **Tokens:** Uses Badge recipe with `neutral` variant (recipe handles `badge` / `on-badge` tokens automatically)
 
-**Use cases:** Genre tags, content ratings, TMDB scores below 10 votes, non-semantic labels
+**Use cases:** Genre tags, content ratings, film page scores below ten TMDB votes, non-semantic labels
 
 **Distinction:**
 
-- `neutral` variant - Neutral categorization (genre, content rating) and TMDB scores below 10 votes
+- `neutral` variant - Neutral categorization (genre, content rating) and the film page's few-vote score chip
 - Status variants - Semantic feedback (success, warning, error)
 
 ### Drag and Drop Interactions
 
-**For Next Up and Favorites, reordered by number or by dragging**
+Next Up and Favorites use surface-free poster cards in their rows. A dragged poster card is raised above its neighbors.
+Arrange uses list items with a `layer-01` resting surface and `drag-active` during the drag.
 
 ```tsx
-// Item being actively dragged
-<Card
-  bg={isDragging ? "drag-active" : "layer-01"}
-  color={isDragging ? "on-secondary" : "foreground"}
-  borderWidth="2px"
-  borderStyle="dashed"
-  borderColor={isDragging ? "info" : "border-strong-01"}
-  opacity={isDragging ? 0.9 : 1}
-  cursor="move"
->
-  Draggable movie card
-</Card>
-
-// Valid drop target
 <Box
-  bg={isValidDropTarget ? "drop-zone" : "layer-01"}
-  color="foreground"
-  borderWidth="2px"
-  borderStyle="dashed"
-  borderColor={isValidDropTarget ? "success" : "border-strong-01"}
+  as="ol"
+  css={{
+    "& > li": { bg: "layer-01" },
+    "& > li[data-dragging]": { zIndex: "docked", bg: "drag-active" },
+  }}
 >
-  Drop movies here
+  <li>A film in Arrange</li>
 </Box>
 ```
 
-**Tokens:**
-
-- **drag-active** (background: secondaryHover) + **on-secondary** (text)
-    - Item being actively dragged - uses secondaryHover background with on-secondary text
-    - Paired with info dashed border for visual distinction
-- **drop-zone** (background: muted) + **foreground** (text)
-    - Valid drop target - uses muted background with foreground text
-    - Paired with success dashed border to indicate valid drop zone
-
-**Use cases:** Reordering Next Up and Favorites by number or by dragging
-
-**Pattern verified:** ThemeDebug CineXplorerExtensionsSection
+The theme debug page also demonstrates `drag-active` with `on-secondary` and `drop-zone` with `foreground` as token
+swatches.
 
 ---
 
@@ -1322,7 +1300,7 @@ building actual drag-drop features (currently reuses secondaryHover mapping).
 
 ### Card Elevation Pattern
 
-**Card with hover elevation change:**
+**Content card with hover elevation change:**
 
 ```tsx
 <Card
@@ -1335,11 +1313,14 @@ building actual drag-drop features (currently reuses secondaryHover mapping).
   }}
   transition="all 0.2s"
 >
-  Movie Card
+  Content card
 </Card>
 ```
 
 **Combines:** Background change + shadow increase + subtle lift
+
+Film poster cards sit directly on the page. On hover, the poster frame gains an inset `tertiary` outline and the
+artwork zooms inside it when motion is allowed.
 
 ---
 

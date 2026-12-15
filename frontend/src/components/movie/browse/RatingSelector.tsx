@@ -153,7 +153,6 @@ const RatingSelector = ({
       </Text>
       <HStack gap={2} align="center">
         <StyledInput
-          layer="01"
           placeholder="0.0"
           value={localMinRating}
           onChange={(e) => handleMinRatingChange(e.target.value)}
@@ -183,7 +182,6 @@ const RatingSelector = ({
           to
         </Text>
         <StyledInput
-          layer="01"
           placeholder="10"
           value={localMaxRating}
           onChange={(e) => handleMaxRatingChange(e.target.value)}

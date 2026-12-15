@@ -16,7 +16,7 @@ const legalDocumentRoutes = [ROUTES.PRIVACY, ROUTES.TERMS].map((path) => ({
     path,
 }));
 
-function signInRoute(pathname: string): string | undefined {
+export function signInRoute(pathname: string): string | undefined {
     return matchRoutes(signInRoutes, { pathname })?.[0]?.route.path;
 }
 

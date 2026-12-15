@@ -24,7 +24,7 @@ export const selectRecipe = defineSlotRecipe({
         /**
          * trigger: select control that opens dropdown
          * - border hierarchy: border-strong-01 (default) → border-strong-02 (hover, open) → tertiary (focus)
-         * - hover adds tertiary/8 background tint
+         * - fills with field-02; hover shows the tertiary/8 tint over the surface in place of the fill
          * - border-only focus (matches StyledInput pattern, not outline rings like buttons)
          *
          * note: Select.Trigger uses border-only focus (like text inputs) because it's
@@ -80,14 +80,19 @@ export const selectRecipe = defineSlotRecipe({
              */
             outline: {
                 trigger: {
-                    bg: "transparent",
+                    bg: "field-02",
                     borderColor: "border-strong-01",
                     _hover: {
                         borderColor: "border-strong-02",
                         bg: "tertiary/8",
                         _disabled: {
                             borderColor: "border-strong-01",
-                            bg: "transparent",
+                            bg: "field-02",
+                        },
+                        // the hover selector outranks focus, so keyboard focus keeps its border and fill here
+                        _focusVisible: {
+                            borderColor: "tertiary",
+                            bg: "field-02",
                         },
                     },
                     _expanded: { borderColor: "border-strong-02" },

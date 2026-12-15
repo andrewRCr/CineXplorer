@@ -61,6 +61,16 @@ schema, restores in one transaction and migrates forward.
 - The 30-day retention is a rule in Cloudflare's console, not in the repository.
 - A restore is a manual runbook procedure, rehearsed once, on a local production stack.
 
+**Amendment (2026-12-14):** Local copies on the server also go at 30 days. Before each dump, the backup removes the
+failed dumps, downloaded archives, interrupted downloads and restore safety copies in its local folder that are 30 days
+old or more, as its own step, so a failed removal fails the backup. With the nightly run, a local copy goes within about
+a day of turning 30 days old, as R2's lifecycle rule removes uploads within about a day of expiry. The copies hold the
+stored TMDB data, which TMDB's terms don't allow keeping past six months, and the privacy policy can state one limit for
+every copy. A restore removes its downloaded archive and safety copy once verified, then runs the nightly maintenance
+and, on a version with the film-card refresh, leaves the operations lock only once it succeeds: maintenance's check then
+found no restored film card more than seven days old. On the previous published version, which has no card refresh,
+maintenance always fails at that step, and the restore leaves the lock after it.
+
 ## References
 
 - `.arc/reference/archive/2026-q4/technical/08_launch-readiness/prd-launch-readiness.md`: design decisions 5–9

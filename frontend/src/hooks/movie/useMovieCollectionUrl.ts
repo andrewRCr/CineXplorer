@@ -1,5 +1,6 @@
 import { useMemo, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { urlNormalization } from "@/utilities/urlNormalization";
 import { type BrowseParams, BROWSE_PARAM_KEYS } from "@/types/browseTypes";
 import {
     parseBrowseParamsFromUrl,
@@ -29,6 +30,7 @@ export const useMovieCollectionUrl = () => {
         (
             newParamsOrUpdater:
                 Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
+            reason?: "normalize",
         ) => {
             const newParams =
                 typeof newParamsOrUpdater === "function"
@@ -57,11 +59,20 @@ export const useMovieCollectionUrl = () => {
                 finalParams.set(key, value);
             });
 
-            void navigate(`${location.pathname}?${finalParams.toString()}`, {
-                replace: true,
-            });
+            void navigate(
+                `${location.pathname}?${finalParams.toString()}`,
+                reason === "normalize"
+                    ? urlNormalization(location.key)
+                    : { replace: true },
+            );
         },
-        [browseParams, location.pathname, location.search, navigate],
+        [
+            browseParams,
+            location.key,
+            location.pathname,
+            location.search,
+            navigate,
+        ],
     );
 
     return {

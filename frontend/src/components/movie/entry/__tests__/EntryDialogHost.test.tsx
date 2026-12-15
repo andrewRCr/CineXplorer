@@ -5,15 +5,18 @@ import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { render as rawRender } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { toaster } from "@/components/core/chakra/toaster";
+import { setAuthTokens } from "@/utilities/tokenUtils";
+import { urlNormalization } from "@/utilities/urlNormalization";
 import { beginUserChange } from "@/lib/session";
 import {
   saveUserMovieData,
   type UserMovieDataPatchSchema,
 } from "@/services/userMovieDataService";
 import { TestProviders } from "@tests/helpers/test-providers";
-import { clearBrowserAuth } from "@tests/helpers/auth";
+import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import {
   mockEntryCreate,
   mockMovieSave,
@@ -319,9 +322,13 @@ it.each(["Cancel", "Close", "Escape"])(
   },
 );
 
-it.each([-1, 1])(
-  "history navigation %s closes a dirty dialog without saving or asking",
-  async (direction) => {
+it.each([
+  { move: -1, destination: "/first" },
+  { move: 1, destination: "/third" },
+  { move: "/elsewhere", destination: "/elsewhere" },
+] as const)(
+  "navigation to $destination closes a dirty dialog without saving or asking",
+  async ({ move, destination }) => {
     const router = createMemoryRouter(
       [
         {
@@ -347,12 +354,69 @@ it.each([-1, 1])(
       expect(screen.getByRole("textbox", { name: "Review" })).toBeEnabled(),
     );
     await user.type(screen.getByRole("textbox", { name: "Review" }), "Unsaved");
-    await act(async () => router.navigate(direction));
-    expect(location).toHaveTextContent(direction < 0 ? "/first" : "/third");
+    await act(async () => {
+      if (typeof move === "number") await router.navigate(move);
+      else await router.navigate(move);
+    });
+    expect(location).toHaveTextContent(destination);
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  },
+);
+
+it.each(["ordinary replacement", "stale normalization", "new draft"])(
+  "closes the Log dialog for %s after the sign-in redirect",
+  async (navigation) => {
+    authHandlers();
+    setAuthTokens(token());
+    const router = createMemoryRouter(
+      [
+        {
+          path: "*",
+          element: (
+            <AuthContextProvider>
+              <EntryDialogHost>
+                <Opener />
+              </EntryDialogHost>
+            </AuthContextProvider>
+          ),
+        },
+      ],
+      { initialEntries: ["/login?next=/browse"] },
+    );
+    const user = userEvent.setup();
+    rawRender(
+      <TestProviders>
+        <RouterProvider router={router} />
+      </TestProviders>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Open entry" }));
+    await act(() => router.navigate("/browse"));
+    expect(screen.getByRole("dialog", { name: "Review or log" })).toBeVisible();
+    const marker = urlNormalization(router.state.location.key);
+    await act(() => router.navigate("/browse?genre=27", marker));
+    expect(screen.getByRole("dialog", { name: "Review or log" })).toBeVisible();
+
+    if (navigation === "new draft") {
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      await user.click(screen.getByRole("button", { name: "Open entry" }));
+    }
+    const options =
+      navigation === "ordinary replacement"
+        ? { replace: true }
+        : navigation === "stale normalization"
+          ? marker
+          : urlNormalization(router.state.location.key);
+    await act(() => router.navigate("/browse?genre=28", options));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   },
 );
 

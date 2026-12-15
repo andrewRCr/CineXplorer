@@ -175,6 +175,28 @@ const bordersOnSurfaces: TokenPair[] = [
 ];
 
 /**
+ * category 4b: field fills
+ *
+ * pattern: a field's text, placeholder, active-filter text and border on its own fill. field-03 holds checkboxes
+ * only, so it carries no placeholder. its border is checked in light mode only, in the field token tests: a dark
+ * field-03 is the layer-02 pop-up it sits on, where the genre checkboxes keep their border
+ * source: Component Styling Strategy - Form Inputs (field fills); ADR-065
+ */
+const fieldsOnSurfaces: TokenPair[] = [
+    { fg: "foreground", bg: "field-01" },
+    { fg: "foreground", bg: "field-02" },
+    { fg: "foreground", bg: "field-03" },
+    { fg: "foreground", bg: "field-popover" },
+    { fg: "on-muted", bg: "field-01" },
+    { fg: "on-muted", bg: "field-02" },
+    { fg: "on-muted", bg: "field-popover" },
+    { fg: "primary", bg: "field-02" },
+    { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
+];
+
+/**
  * category 5: interaction states on surfaces
  *
  * pattern: hover, selected, active states on interactive surfaces
@@ -332,6 +354,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...statusInteractions,
     ...interactiveOnSurfaces,
     ...bordersOnSurfaces,
+    ...fieldsOnSurfaces,
     ...interactionStates,
     ...focusIndicators,
     ...alertDescriptions,

@@ -76,13 +76,10 @@ export type EntryCreateResponse =
     components["schemas"]["UserMovieEntryCreateResponseSchema"];
 export type EntryWriteInput = Pick<
     components["schemas"]["UserMovieEntryWriteSchema"],
-    "liked" | "time_zone"
+    "time_zone"
 > &
     Partial<
-        Omit<
-            components["schemas"]["UserMovieEntryWriteSchema"],
-            "liked" | "time_zone"
-        >
+        Omit<components["schemas"]["UserMovieEntryWriteSchema"], "time_zone">
     >;
 export type EntryInput = Omit<EntryWriteInput, "time_zone">;
 export type EntryCreateInput = EntryWriteInput &

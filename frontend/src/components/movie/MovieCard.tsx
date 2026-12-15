@@ -156,6 +156,7 @@ const MovieCard = ({
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}
+          cardZone={cardZone}
         >
           <Box
             position="relative"
@@ -330,6 +331,10 @@ function MovieCardDetails({
 const MemoizedMovieCard = memo(MovieCard, (prevProps, nextProps) => {
   return (
     prevProps.movie.tmdb_id === nextProps.movie.tmdb_id &&
+    prevProps.movie.title === nextProps.movie.title &&
+    prevProps.movie.release_date === nextProps.movie.release_date &&
+    prevProps.movie.vote_average === nextProps.movie.vote_average &&
+    prevProps.movie.vote_count === nextProps.movie.vote_count &&
     prevProps.movie.poster_path === nextProps.movie.poster_path &&
     prevProps.movie.user_movie_data?.user_on_watchlist ===
       nextProps.movie.user_movie_data?.user_on_watchlist &&

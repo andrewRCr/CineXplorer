@@ -758,6 +758,30 @@ still stored and listed.
         - `stack-check` runs `4e3aa182` (WebKit: 4 passed, the menu test skipped), `13f0007e` (Firefox: 5 passed),
           `0dde4cac` (Chromium: 5 passed); the Firefox fix first held for 20 of 20 repeats (`81e425a0`). Lint, format,
           type-check and markdown lint
+    - [x] **6.1.b Fix what the verification review found in the cards and Next Up's focus**
+        - A title closing under the pointer (on Escape, a scroll or a poster-only card) left the shared timing warm
+          for good: the card counts its open title as part of itself, and a title taken away fires no pointer leave,
+          so the 1.5-second wait never came back. A title closing with the pointer on it now gives up its own hold
+          and its card's, the card takes its hold back when the pointer reaches the poster, and a fading title holds
+          no pointer. `MovieCardTitle.test.tsx` and `card-title.spec.ts` show the wait back after Escape
+        - Clearing that stale state exposed a race in the keyboard handover between titles: the first title closing
+          in the render that opens the next let the library close the next one too (Explore signed in, focus moved
+          forward by script: 5 of 5 on the committed code, `d2425824`). The first title's own close now waits for that
+          render, and the library's handover closes it first; `card-title.spec.ts`' blur test covers it (Owner,
+          2026-12-15)
+        - Removing a Next Up film with its place field open sent focus to the next film's poster: the focus record
+          counts the field and the badge as one control (`movieListFocus.ts`). `FilmPagePicker.test.tsx` covers the
+          open field beside the focused badge
+        - A title over 130 characters steps the placeholder's text from `5xl` to `4xl`. Measured in Chromium, a
+          255-character mixed-case title fills 152% of the poster's height at `5xl` and 85% at `4xl`, and one of 130
+          fills 84% at `5xl`; an all-caps title that long would still overflow (106%). At 138px the smaller size
+          renders at about 10px. `card-layout.spec.ts` checks the 255-character title inside a 138px placeholder
+        - The card re-renders when a film's title, date, score or vote count changes, so a refresh's corrections reach
+          a card kept by its film; `MovieCard.test.tsx` covers it
+        - Each new test failed first: components `5db6a779`, browser `1d34c6bf`, the handover 8 of 8 (`594baf5f`).
+          After: related component tests (59 files, 949 passed, `fea78ea4`; the title's 613 after the handover,
+          `d5d97aa8`), the handover and Escape tests 24 of 24 over eight repeats (`8df97b7e`), the five affected specs
+          in Chromium, 52 passed (`943a35a4`); lint, format and type-check
 
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 

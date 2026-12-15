@@ -2,6 +2,10 @@ import { chakra, type HTMLChakraProps } from "@chakra-ui/react";
 
 type PosterPlaceholderProps = HTMLChakraProps<"svg"> & { title?: string };
 
+// a title past this many characters takes the smaller size, at which a mixed-case title as long as one can be stored,
+// 255 characters, still fits
+const LONG_TITLE = 130;
+
 const PosterPlaceholder = ({ title, ...props }: PosterPlaceholderProps) => (
   <chakra.svg
     xmlns="http://www.w3.org/2000/svg"
@@ -13,7 +17,7 @@ const PosterPlaceholder = ({ title, ...props }: PosterPlaceholderProps) => (
     bg="badge"
     color="on-badge"
     fontFamily="body"
-    fontSize="5xl"
+    fontSize={title && title.length > LONG_TITLE ? "4xl" : "5xl"}
     {...props}
   >
     {title ? (

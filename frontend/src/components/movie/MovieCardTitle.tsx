@@ -1,10 +1,12 @@
 import {
+  startTransition,
   useEffect,
   useRef,
   useState,
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Link } from "react-router";
 import { Tooltip } from "@/components/core/chakra/tooltip";
@@ -36,6 +38,8 @@ interface MovieCardTitleProps {
   posterOnly: boolean;
   /** the poster */
   children: ReactNode;
+  /** the card's hold on the titles' shared timing, which counts the open title as part of the card */
+  cardZone: RefObject<object>;
 }
 
 /**
@@ -49,6 +53,7 @@ export function MovieCardTitle({
   draggable,
   posterOnly,
   children,
+  cardZone,
 }: MovieCardTitleProps) {
   const openDelay = useCardTitleOpenDelay();
   const [wanted, setWanted] = useState(false);
@@ -105,6 +110,15 @@ export function MovieCardTitle({
     };
   }, []);
 
+  // a title that closes under the pointer, as on Escape, is taken from under it with no pointer leaving the title or
+  // its card
+  useEffect(() => {
+    if (open || !record.current.onTitle) return;
+    record.current.onTitle = false;
+    leaveCardZone(titleZone.current);
+    leaveCardZone(cardZone.current);
+  }, [open, cardZone]);
+
   const onOpenChange = ({ open: next }: { open: boolean }) => {
     const state = record.current;
     if (!next) {
@@ -140,7 +154,9 @@ export function MovieCardTitle({
       setTimeout(() => {
         if (state.openedBy && !state.focused && !state.onTitle) {
           state.openedBy = null;
-          setWanted(false);
+          // by now the newer tooltip has asked to open, if it will. a close in the same render as its opening
+          // would close it too, so this one waits for that render.
+          startTransition(() => setWanted(false));
         }
       }, 0);
     } else if (!open && state.openedBy === "focus") {
@@ -196,7 +212,8 @@ export function MovieCardTitle({
           '&[data-side="bottom"]::after': { bottom: "100%" },
         },
         onPointerEnter(event: PointerEvent<HTMLDivElement>) {
-          if (event.pointerType === "touch") return;
+          // a title fading out holds no pointer
+          if (event.pointerType === "touch" || !open) return;
           record.current.onTitle = true;
           enterCardZone(titleZone.current);
         },
@@ -223,6 +240,8 @@ export function MovieCardTitle({
         onPointerEnter={(event) => {
           if (event.pointerType === "touch") return;
           record.current.onPoster = true;
+          // the card's hold, given up as its title closed, returns with the pointer
+          enterCardZone(cardZone.current);
           setEngaged(true);
         }}
         onPointerLeave={() => {

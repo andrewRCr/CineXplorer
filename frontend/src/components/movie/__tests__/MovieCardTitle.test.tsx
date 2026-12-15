@@ -221,6 +221,22 @@ describe("the title's timing", () => {
     expect(titleOf(second.title)).toBeVisible();
   });
 
+  it("waits again once the pointer has rested a second on a title that Escape closed", async () => {
+    await renderCards(<Cards movies={[first, second]} />);
+    await openByPointer(first.title);
+    const title = titleOf(first.title);
+    if (!title) throw new Error("The title must be open");
+    await user.hover(title);
+    await user.keyboard("{Escape}");
+    // a browser takes the closed title from under the pointer without telling it, so the pointer stays put here
+    await wait(1000);
+    await user.hover(poster(second.title));
+    await wait(1499);
+    expect(titleOf(second.title)).not.toBeInTheDocument();
+    await wait(1);
+    expect(titleOf(second.title)).toBeVisible();
+  });
+
   it("counts a hovered card that is removed as the pointer leaving it", async () => {
     const view = await renderCards(<Cards movies={[first, second]} />);
     await openByPointer(first.title);

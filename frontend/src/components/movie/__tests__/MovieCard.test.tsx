@@ -209,6 +209,38 @@ describe("MovieCard Component", () => {
     });
   });
 
+  it("shows the title, year and score a refresh gives the same film", () => {
+    const movie = createMockMovieListItem({
+      title: "Second",
+      release_date: "1981-01-01",
+      vote_average: 6,
+      vote_count: 5,
+    });
+    const { rerender } = render(<MovieCard movie={movie} />, {
+      system: styleSystem,
+    });
+    expect(screen.getByText("1981", { exact: true })).toBeVisible();
+
+    rerender(
+      <MovieCard
+        movie={{
+          ...movie,
+          title: "Corrected Title",
+          release_date: "2026-03-01",
+          vote_average: 9.9,
+          vote_count: 50,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("article", { name: "Corrected Title" }),
+    ).toBeInTheDocument();
+    expect(posterLink("Corrected Title")).toBeInTheDocument();
+    expect(screen.getByText("2026", { exact: true })).toBeVisible();
+    expect(screen.getByText("9.9")).toHaveTextContent("TMDB Rating: 9.9");
+  });
+
   describe("Navigation Links", () => {
     it("creates correct movie detail link", () => {
       const testMovie = createMockMovieListItem({

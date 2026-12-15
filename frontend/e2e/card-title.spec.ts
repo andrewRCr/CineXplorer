@@ -183,6 +183,26 @@ for (const [name, path] of [
     });
 }
 
+test("Explore waits again after Escape closes a title under the pointer", async ({
+    page,
+}, info) => {
+    const scope = await openList(page, info, "/browse", { signedIn: false });
+    const first = tooltip(page, firstTitle);
+    const second = tooltip(page, secondTitle);
+    await poster(scope, firstTitle).hover();
+    await expectOpen(first, { timeout: 2000 });
+    await first.hover();
+    await page.keyboard.press("Escape");
+    await expect(first).toBeHidden(fade);
+
+    await leaveCards(page, 1100);
+    await poster(scope, secondTitle).hover();
+    await page.waitForTimeout(1000);
+    await expect(second).toBeHidden();
+    await expectOpen(second, { timeout: 1000 });
+    await scanPage(page, info);
+});
+
 test("Explore keeps its title on Tab scroll", async ({ page }, info) => {
     await page.setViewportSize({ width: 1040, height: 460 });
     await openList(page, info, "/browse", { signedIn: false });

@@ -13,8 +13,8 @@ export function hasNoPlaceFocus(
 
 const menuTrigger = 'button[aria-haspopup="menu"]';
 const controlSelectors = [
-    "input",
-    "[data-place-badge]",
+    // a film's place is its field while being edited and its badge otherwise
+    "input, [data-place-badge]",
     "[data-list-membership]",
     menuTrigger,
 ];

@@ -197,13 +197,14 @@ class NightlyTests(unittest.TestCase):
             f"{backups}/cinexplorer-20261116T100000Z.dump",
             f"{backups}/before-restore-20261116T120000Z.dump",
             f"{backups}/notes.txt",
+            f"{backups}/notes.dump.txt",
         ]
         setup = "; ".join(
             [
                 *(f"touch -d '30 days ago' {path}" for path in old),
                 *(f"touch -d '29 days ago' {path}" for path in kept[1:3]),
                 f"touch -d '2 days ago' {kept[0]}",
-                f"touch -d '90 days ago' {kept[3]}",
+                f"touch -d '90 days ago' {kept[3]} {kept[4]}",
                 f"chown deploy:deploy {backups}/*",
             ]
         )
@@ -219,14 +220,25 @@ class NightlyTests(unittest.TestCase):
 
     def test_backup_reports_a_failed_removal_and_stops_before_dumping(self) -> None:
         backups = "/opt/cinexplorer/backups"
-        setup = (
-            f"touch -d '40 days ago' {backups}/cinexplorer-20261101T100000Z.dump; "
-            f"chown deploy:deploy {backups}/*; chmod 500 {backups}"
+        # the job can still create its dump in a sticky folder, but not remove another owner's copy there
+        stuck = f"{backups}/cinexplorer-20261101T100000Z.dump"
+        removable = [
+            f"{backups}/cinexplorer-201611{day:02d}T100000Z.dump" for day in range(1, 26)
+        ]
+        setup = "; ".join(
+            [
+                f"chown root:root {backups}",
+                f"chmod 1777 {backups}",
+                f"touch -d '40 days ago' {stuck}",
+                *(f"touch -d '40 days ago' {path}" for path in removable),
+                *(f"chown deploy:deploy {path}" for path in removable),
+            ]
         )
         result = self.run_job("backup", setup=setup)
         self.assertNotEqual(result.status, 0)
         self.assertEqual(result.urls, "https://heartbeat.fixture/backup/fail\n")
-        self.assertIn("Permission denied", result.body)
+        self.assertIn(stuck, result.body)
+        self.assertIn("Operation not permitted", result.body)
         self.assertNotIn("dump", result.events)
         self.assertEqual(result.uploaded, "")
 

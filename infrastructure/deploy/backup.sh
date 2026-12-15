@@ -31,9 +31,10 @@ compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplore
 
 printf 'Removing local copies 30 days old or more.\n'
 printf 'Removal of old local copies:\n' > "$output"
-# a failed dump, a downloaded archive or a restore's safety copy goes at 30 days, like the uploaded backups
-find /opt/cinexplorer/backups -maxdepth 1 -type f \( -name '*.dump' -o -name '*.dump.*' \) -mtime +29 \
-    -print -delete >> "$output" 2>&1
+# a failed dump (its temporary six-character suffix), a downloaded archive or a restore's safety copy goes at 30
+# days, like the uploaded backups; only errors are recorded, so a failure's cause stays in the reported lines
+find /opt/cinexplorer/backups -maxdepth 1 -type f \( -name '*.dump' -o -name '*.dump.??????' \) -mtime +29 \
+    -delete >> "$output" 2>&1
 
 archive=cinexplorer-$(date -u +%Y%m%dT%H%M%SZ).dump
 dump=$(mktemp "/opt/cinexplorer/backups/$archive.XXXXXX")

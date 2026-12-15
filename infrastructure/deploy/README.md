@@ -532,11 +532,13 @@ Compose's parser.
 
 The script writes a private custom-format `pg_dump -Fc` archive in `/opt/cinexplorer/backups/`, validates it with
 `pg_restore --list`, uploads it to R2 and deletes the local archive before its success ping. Failed backups retain
-their local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days. Before each dump, the
-script removes local copies in that folder that are 30 days old or more: failed dumps, downloaded archives and
-restore safety copies, whose names end in `.dump`, or in `.dump.` and a suffix. rclone keeps a backup's time when
-it downloads an archive, so a copy's age counts from when its data was taken. A failed removal fails the backup like
-any other step. A local recovery copy alone cannot protect against loss of the server.
+their local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days, usually within a day
+of expiry. Before each dump, the script removes local copies in that folder that are 30 days old or more, so with
+the nightly run each goes within about a day of turning 30 days old: failed dumps, downloaded archives and restore
+safety copies, whose names end in `.dump`, or in `.dump.` and the six characters of a dump's temporary name. rclone
+keeps a backup's time when it downloads an archive, so a copy's age counts from when its data was taken. A failed
+removal fails the backup like any other step, and its error is what the failure ping reports. A local recovery copy
+alone cannot protect against loss of the server.
 
 Use [Restore the database from R2](#restore-the-database-from-r2) for the complete restore and recovery procedure,
 and [Capture a recovery copy](#capture-a-recovery-copy) before a destructive schema reversal. The
@@ -679,17 +681,26 @@ curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.de
 ```
 
 Verify the intended account and watchlist in the browser. Only after success, remove the downloaded archive and the
-safety copy, run the nightly maintenance so the restored film cards are refreshed before the next backup uploads
-them, and leave the locked shell. A copy left behind by steps that stopped early goes with the next backup once it's
-30 days old. Rehearse this procedure against a separate local production stack and an R2 dump before relying on it.
-Keep that stack's project, ports, volumes and env files isolated, preserve the production memory limits, and check
-the host memory policy before starting it.
+safety copy, and run the nightly maintenance. It refreshes the oldest film cards first, and fails, naming the films,
+while any card is more than seven days old or was never refreshed:
 
 ```sh
 rm "/opt/cinexplorer/backups/$archive" "$safety_copy"
 bash /opt/cinexplorer/operations/maintenance.sh
+```
+
+Leave the locked shell only after maintenance succeeds: leaving lets the next backup run and upload the restored
+cards. If it fails, settle the films it names as [Nightly jobs and monitoring](#nightly-jobs-and-monitoring)
+describes, and run it again. A copy left behind by steps that stopped early goes with the next backup once it's 30
+days old.
+
+```sh
 exit
 ```
+
+Rehearse this procedure against a separate local production stack and an R2 dump before relying on it. Keep that
+stack's project, ports, volumes and env files isolated, preserve the production memory limits, and check the host
+memory policy before starting it.
 
 ## Nightly jobs and monitoring
 

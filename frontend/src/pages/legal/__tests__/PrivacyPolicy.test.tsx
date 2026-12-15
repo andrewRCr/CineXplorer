@@ -58,13 +58,15 @@ it("retains when the abuse-limit counts expire", () => {
 it("keeps every database copy for 30 days, including one left on the server", () => {
   renderPolicy();
   const backups = policyItem("Backups:");
-  expect(backups).toHaveTextContent("are kept for 30 days");
+  expect(backups).toHaveTextContent(
+    "are kept for 30 days and deleted within about a day after that.",
+  );
   expect(backups).toHaveTextContent(
     "That includes a copy left on our server from a backup that failed, or one made or downloaded to repair or restore the site.",
   );
   expect(backups).not.toHaveTextContent("removed by hand");
   expect(document.body).toHaveTextContent(
-    "Copies remain in backups for up to 30 days, and in server logs until they're overwritten.",
+    "Copies remain in backups for 30 days, then are deleted within about a day, and remain in server logs until they're overwritten.",
   );
 });
 

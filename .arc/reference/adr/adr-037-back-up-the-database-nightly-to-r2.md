@@ -8,13 +8,6 @@ Recorded 2026-11-06 from sources of the time.
 
 Implemented by: PR #78 (`c08b977c`, 2026-11-05).
 
-**Amendment (2026-12-14):** local copies on the server also go at 30 days. Before each dump, the backup removes the
-failed dumps, downloaded archives and restore safety copies in its local folder that are 30 days old or more, as its
-own step, so a failed removal fails the backup. The copies hold the stored TMDB data, which TMDB's terms don't allow
-keeping past six months, and the privacy policy can state one 30-day limit for every copy. A restore removes its
-downloaded archive and safety copy once verified, then runs the nightly maintenance, so restored film cards are
-refreshed before the next backup uploads them.
-
 ## Context
 
 [ADR-033](adr-033-host-on-one-droplet-behind-caddy.md)'s first deployment had no backups, scheduled jobs or
@@ -67,6 +60,15 @@ schema, restores in one transaction and migrates forward.
 - Anyone with the bucket's token can read the data; the token sits on the server, beside the database.
 - The 30-day retention is a rule in Cloudflare's console, not in the repository.
 - A restore is a manual runbook procedure, rehearsed once, on a local production stack.
+
+**Amendment (2026-12-14):** Local copies on the server also go at 30 days. Before each dump, the backup removes the
+failed dumps, downloaded archives and restore safety copies in its local folder that are 30 days old or more, as its
+own step, so a failed removal fails the backup. With the nightly run, a local copy goes within about a day of turning
+30 days old, as R2's lifecycle rule removes uploads within about a day of expiry. The copies hold the stored TMDB
+data, which TMDB's terms don't allow keeping past six months, and the privacy policy can state one limit for every
+copy. A restore removes its downloaded archive and safety copy once verified, then runs the nightly maintenance and
+leaves the operations lock only once it succeeds, so the next backup runs only when no restored film card is more
+than seven days old.
 
 ## References
 

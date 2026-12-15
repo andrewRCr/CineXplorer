@@ -952,6 +952,7 @@ it("keeps a review typed the moment the film's log arrives", async () => {
       const review = screen.queryByRole("textbox", { name: "Review" });
       if (!data || !review || review.hasAttribute("disabled")) return;
       review.focus();
+      // eslint-disable-next-line testing-library/await-async-events -- an effect can't await; the test awaits the paste below
       pasted = user.paste("Typed at once");
     }, [data]);
     return null;

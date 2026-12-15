@@ -294,7 +294,7 @@ it("keeps the greeting and chosen set through Retry under StrictMode, then hides
   );
   const lead = await watchlist.findByRole("link", { name: leadName });
   expect(lead).toHaveAccessibleName(leadName);
-  expect(lead).toHaveTextContent("On your watchlist");
+  expect(within(lead).getByText("Latest addition")).toBeVisible();
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
   await user.click(screen.getByRole("link", { name: "Return Home" }));
   expect(

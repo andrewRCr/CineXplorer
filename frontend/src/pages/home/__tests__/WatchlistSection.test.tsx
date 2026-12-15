@@ -190,7 +190,7 @@ it("keeps the large card while its still loads and retries a new path and the ne
   const expectFieldAndPanel = () => {
     expect(getComputedStyle(link).backgroundColor).toBe(field);
     expect(getComputedStyle(link).height).toBe(height);
-    expect(panel.getByText("On your watchlist")).toBeVisible();
+    expect(panel.getByText("Latest addition")).toBeVisible();
   };
   const expectStill = async (path: string) => {
     const image = await panel.findByAltText("");
@@ -320,7 +320,7 @@ it("leads with Next Up and keeps the remaining films in queue order", async () =
   const region = await screen.findByRole("region", { name: "Your watchlist" });
   const lead = await within(region).findByRole("link", { name: filmOneName });
   expect(lead).toHaveAccessibleName(filmOneName);
-  expect(lead).toHaveTextContent("Next up on your watchlist");
+  expect(within(lead).getByText("Next up")).toBeVisible();
   const row = within(within(region).getByRole("list"));
   expect(row.getAllByRole("article")).toEqual([
     row.getByRole("article", { name: "Film 2" }),

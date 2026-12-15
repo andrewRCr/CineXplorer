@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { escapeRegExp } from "lodash";
-import { it, expect } from "vitest";
+import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { render, screen, within } from "@tests/helpers/test-renderer";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
 import {
@@ -8,12 +8,28 @@ import {
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 
+let panelWidth: number;
+
+beforeEach(() => {
+  panelWidth = 390;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      const width =
+        this.tagName === "SPAN"
+          ? (this.textContent?.length ?? 0) * 7
+          : panelWidth;
+      return DOMRect.fromRect({ width });
+    },
+  );
+});
+
+afterEach(() => vi.restoreAllMocks());
+
 it.each([
-  { nextUp: true, label: "Next up on your watchlist" },
-  { nextUp: false, label: "On your watchlist" },
+  { nextUp: true, label: "Next up" },
+  { nextUp: false, label: "Latest addition" },
 ])("shows one link and the $label panel", ({ nextUp, label }) => {
   const title = "Lawrence of Arabia";
-  const overview = "An officer crosses the desert.";
   render(
     <>
       <Box data-testid="foreground" color="foreground" />
@@ -28,7 +44,6 @@ it.each([
           backdrop_path: "/still.jpg",
           runtime: 222,
           genre_ids: [18, 12],
-          overview,
           user_movie_data: createMockUserMovieData({
             tmdb_id: 947,
             user_on_watchlist: true,
@@ -48,20 +63,18 @@ it.each([
   expect(within(link).queryByRole("button")).not.toBeInTheDocument();
 
   const heading = within(link).getByRole("heading", { level: 3, name: title });
-  const description = within(link).getByText(overview);
   const tag = within(link).getByText(label);
   const facts = within(link).getByText("1962 · 222 min · Drama · Adventure");
   for (const [before, after] of [
     [tag, heading],
     [heading, facts],
-    [facts, description],
   ] as const) {
     expect(before.compareDocumentPosition(after)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   }
   for (const [token, elements] of [
-    ["foreground", [heading, description]],
+    ["foreground", [heading]],
     ["on-muted", [tag, facts]],
   ] as const) {
     const color = getComputedStyle(screen.getByTestId(token)).color;
@@ -72,6 +85,33 @@ it.each([
   }
 });
 
+it("leaves the overview out of the panel and the link name", () => {
+  const overview = "An officer crosses the desert.";
+  render(
+    <LargeFilmCard
+      artworkPath="/still.jpg"
+      onArtworkError={() => {}}
+      film={createMockMovieListItem({ overview })}
+    />,
+  );
+  expect(screen.queryByText(overview)).not.toBeInTheDocument();
+  expect(screen.getByRole("link")).not.toHaveAccessibleName(
+    new RegExp(escapeRegExp(overview)),
+  );
+});
+
+it("shows the year, runtime and first two genres in film order", () => {
+  render(
+    <LargeFilmCard
+      artworkPath="/still.jpg"
+      onArtworkError={() => {}}
+      film={createMockMovieListItem({ genre_ids: [18, 12, 28] })}
+    />,
+  );
+  expect(screen.getByText("2024 · 120 min · Drama · Adventure")).toBeVisible();
+  expect(screen.getByRole("link")).not.toHaveAccessibleName(/Action/);
+});
+
 it("joins the available facts without gaps for missing facts", () => {
   render(
     <LargeFilmCard
@@ -79,16 +119,33 @@ it("joins the available facts without gaps for missing facts", () => {
       onArtworkError={() => {}}
       film={createMockMovieListItem({
         backdrop_path: "/still.jpg",
-        release_date: null,
         runtime: null,
-        genre_ids: [9999, 18, 12],
+        genre_ids: [9999, 18, 12, 28],
         overview: null,
       })}
     />,
   );
-  const link = screen.getByRole("link", { name: /(?:^|\s)Test Movie(?:\s|$)/ });
-  expect(link).toHaveTextContent(
-    /^On your watchlistTest MovieDrama · Adventure$/,
+  expect(screen.getByText("2024 · Drama · Adventure")).toBeVisible();
+});
+
+it("leaves out the facts line when the first genre is too wide and there are no other facts", () => {
+  panelWidth = 90;
+  render(
+    <LargeFilmCard
+      artworkPath="/still.jpg"
+      onArtworkError={() => {}}
+      film={createMockMovieListItem({
+        title: "Up",
+        release_date: null,
+        runtime: null,
+        genre_ids: [878, 10752],
+        overview: null,
+      })}
+    />,
+  );
+  expect(screen.queryByText(/Science Fiction|War/)).not.toBeInTheDocument();
+  expect(screen.getByRole("link")).not.toHaveAccessibleName(
+    /Science Fiction|War/,
   );
 });
 
@@ -108,3 +165,66 @@ it("names the link with the whole of a title too long for the panel", () => {
   );
   expect(screen.getByRole("heading", { name: title })).toHaveTextContent(title);
 });
+
+it.each([
+  { gained: false, width: "348px" },
+  { gained: true, width: "" },
+])(
+  "narrows the wide panel to its title unless that adds a line (gained: $gained)",
+  ({ gained, width }) => {
+    const style = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element, pseudo) => {
+        const computed = style(element, pseudo);
+        // eslint-disable-next-line testing-library/no-node-access -- only the panel takes the wide layout's values
+        if (!(element instanceof HTMLElement && element.querySelector("h3"))) {
+          return computed;
+        }
+        // the wide layout's limit and padding, which jsdom's media queries don't apply
+        const wide: Record<string, string> = {
+          maxWidth: "500px",
+          paddingLeft: "24px",
+          paddingRight: "24px",
+        };
+        return new Proxy(computed, {
+          get: (target, key) =>
+            typeof key === "string" && key in wide
+              ? wide[key]
+              : Reflect.get(target, key, target),
+        });
+      },
+    );
+    const rects = Range.prototype.getClientRects;
+    Range.prototype.getClientRects = function (this: Range) {
+      // eslint-disable-next-line testing-library/no-node-access -- the title's lines depend on the panel's width
+      const panel = this.startContainer.parentElement?.closest("a > div");
+      const narrowed =
+        panel instanceof HTMLElement &&
+        panel.style.getPropertyValue("--film-panel-width") !== "";
+      const widths = narrowed && gained ? [200, 200, 100] : [300, 220];
+      return widths.map((lineWidth, index) =>
+        DOMRect.fromRect({ y: index * 38, width: lineWidth, height: 38 }),
+      ) as unknown as DOMRectList;
+    };
+    try {
+      render(
+        <LargeFilmCard
+          artworkPath="/still.jpg"
+          onArtworkError={() => {}}
+          film={createMockMovieListItem({
+            title: "A title on two lines",
+            backdrop_path: "/still.jpg",
+          })}
+        />,
+      );
+      // eslint-disable-next-line testing-library/no-node-access -- the panel has no role of its own
+      const panel = screen.getByRole("heading").closest("a > div");
+      expect(panel).toBeInstanceOf(HTMLElement);
+      expect(
+        (panel as HTMLElement).style.getPropertyValue("--film-panel-width"),
+      ).toBe(width);
+    } finally {
+      Range.prototype.getClientRects = rects;
+    }
+  },
+);

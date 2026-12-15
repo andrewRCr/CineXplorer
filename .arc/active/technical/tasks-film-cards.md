@@ -653,12 +653,12 @@ still stored and listed.
       score's chip wording; R38 names what it finds today. The film page's score stays as it is
     - The superseded ADRs' Status lines change when these two are accepted, at verification. Markdown lint passes
 
-- [ ] **5.9 The large card's panel fits its title — R25 to R27, R35**
+- [x] **5.9 The large card's panel fits its title — R25 to R27, R35**
 
     **Goal:** The panel holds the label, the title and one line of facts with at most two whole genres, no overview, and
     is no wider than its title needs in the wide layout, as a browser shows.
 
-    - [ ] **5.9.a Change the tests**
+    - [x] **5.9.a Change the tests**
         - `LargeFilmCard.test.tsx`: the labels "Next up" and "Latest addition"; no overview; the facts line with the
           year, the runtime and at most two genres in TMDB's order, a missing fact left out, and no line when none shows
         - `WatchlistSection.test.tsx` and `Home.test.tsx`: the new labels
@@ -666,19 +666,28 @@ still stored and listed.
           change once the panel narrows (such as "The Two Towers — A Night at the Opera"), the panel is as wide as the
           widest of the title's lines as they wrap in the full 500px (measured in the spec as a reference), the label,
           and the year with the runtime, plus its 48px of side padding, within a pixel; a title whose balanced lines
-          would gain a line in the narrowed panel (such as six copies of "ルパン三世 七人の侍" joined by an ideographic space)
-          keeps the panel at 500px and shows whole; on one card, a short title followed by a long one, and the reverse,
-          ends with the panel a fresh card gives it; 16px above and below the text; the title's `text-wrap` is
-          `balance`; no overview. A genre that fits shows, one that doesn't is absent and none is cut, a first genre too
-          wide for a film with no year or runtime leaves no facts line, and the link's name holds only the genres shown.
-          At 390px the panel runs the card's width with 12px above and below. At 1280px and at 390px, for the longest
-          title that fits and the first that doesn't, one of them short with long words, the label and the facts line
-          show whole inside the panel's padding, and the title that doesn't fit loses only its top lines, its link's
-          name whole; at 1280px a film with no facts line holds one line more. A title's lines count as shown only
-          inside the title's own box (the spec's `textLines` checks the card's edge today)
+          would gain a line in the narrowed panel keeps the panel at 500px and shows whole; on one card, a short title
+          followed by a long one, and the reverse, ends with the panel a fresh card gives it; 16px above and below the
+          text; the title's `text-wrap` is `balance`; no overview. A genre that fits shows, one that doesn't is absent
+          and none is cut, a first genre too wide for a film with no year or runtime leaves no facts line, and the
+          link's name holds only the genres shown. At 390px the panel runs the card's width with 12px above and below.
+          At 1280px and at 390px, for the longest title that fits and the first that doesn't, one of them short with
+          long words, the label and the facts line show whole inside the panel's padding, and the title that doesn't fit
+          loses only its top lines, its link's name whole; at 1280px a film with no facts line holds one line more. A
+          title's lines count as shown only inside the title's own box (the spec's `textLines` checks the card's edge
+          today)
         - Expect tests to FAIL initially
-
-    - [ ] **5.9.b Implement in `LargeFilmCard` - tests should now PASS**
+        - A headless Codex build (gpt-6.2-sol) wrote the tests and the card. Red: the unit cases 9 failed on today's card
+          (run `3539b10c`); the browser's 12 new cases failed on it (run `7a86672b`)
+        - The title that gains a line: six copies of "ルパン三世 七人の侍", the case the review raised, gains one only in
+          some systems' Japanese fonts: on this work's own machine, not on the runners or in CI, and no title of 2,500
+          in the app's own font gains one on either. A test style stands in (Owner, 2026-12-15): in that case, the
+          title's letters widen by 2px once its box is narrower than the full panel's. Without the card's recount the
+          panel stays at 425px (run `fde691fb`). A component test covers the same branch: it fails without the recount
+          (run `9bd73319`)
+        - The spec's line helpers join the boxes Chromium splits a line into, such as where the font changes, so they
+          count lines, not boxes
+- [x] **5.9.b Implement in `LargeFilmCard` - tests should now PASS**
         - The overview goes; the labels follow R27 and the padding R25; the title takes `text-wrap: balance`, in its own
           box between the label and the facts line, which clips a title too long for the card at its top (its text
           aligned to the box's foot) while the label, the facts line and the padding stay. The facts line holds the year
@@ -691,13 +700,20 @@ still stored and listed.
           it fits the genres to the width set. It does this after layout, and again whenever the title, the label or the
           facts change, the card's width changes, or the fonts load, never because the title balanced again. The narrow
           layout keeps the card's width; the genres are fitted in both
-
-    - [ ] **5.9.c Checks, and a look**
+        - The title's lines are measured by their client rects, joined by line. The width is the widest line, the label
+          or the year with the runtime, plus the padding, rounded up; the recount removes it. The facts are measured in
+          a hidden span in the label's type
+- [x] **5.9.c Checks, and a look**
         - Related tests, lint, format and type-check; `home-watchlist.spec.ts` and `list-order.spec.ts` through
           `stack-check`
         - On the browsable stack, shoot the five films of the panel's variants (The Godfather, Pulp Fiction, Spirited
           Away, Dune, The Fellowship of the Ring) at 1280px and 390px, for review before 5.10
-
+        - Related tests 137 passed (run `1e94a710`); type-check (run `d81bfc44`), lint and format. `stack-check` run
+          `754a5af9`: `home-watchlist.spec.ts` and `list-order.spec.ts`, 31 passed; the fallback case again after its
+          last change, passed (run `fdc25ed2`)
+        - The five films shot: the wide panel fits each title, with two genres for The Godfather, one for Pulp Fiction
+          and Spirited Away, none for Dune, and The Fellowship of the Ring on two balanced lines; on a phone each shows
+          two. Approved (Owner, 2026-12-15)
 - [ ] **5.10 Check Home and the journey in a browser — R15, R25 to R29, R33, R35**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.

@@ -30,9 +30,7 @@ export type MoveVariables = {
 export type MovieWriteVariables =
     SaveVariables | EntryVariables | MoveVariables;
 export type EntryMutationResponse =
-    | EntryCreateResponse
-    | EntryEditResponse
-    | EntryWriteResponse;
+    EntryCreateResponse | EntryEditResponse | EntryWriteResponse;
 export type MovieWriteResponse = UserMovieDataSchema | EntryMutationResponse;
 
 export const movieWritesKey = ["movie-save"] as const;

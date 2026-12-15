@@ -33,10 +33,7 @@ export type EntrySavedResult = {
   record: UserMovieDataSchema;
   sent: UserMovieDataPatchSchema;
   before: UserMovieState;
-} & (
-  | { kind: "create"; entryId: number }
-  | { kind: "save" | "edit" }
-);
+} & ({ kind: "create"; entryId: number } | { kind: "save" | "edit" });
 type CreateAttempt = {
   entries: MovieEntries["entries"];
   pending: boolean;

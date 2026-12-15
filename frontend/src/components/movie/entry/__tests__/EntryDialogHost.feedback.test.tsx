@@ -405,10 +405,13 @@ it.each([false, true])(
       http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
         HttpResponse.json({ record: shown, entries: [entry] }),
       ),
-      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, async ({ request }) => {
-        edits.push(await request.json());
-        return HttpResponse.json(mockEntryEdit({ entry, record }, before));
-      }),
+      http.put(
+        `${apiBaseUrl}/user-movie-data/1/entries/7`,
+        async ({ request }) => {
+          edits.push(await request.json());
+          return HttpResponse.json(mockEntryEdit({ entry, record }, before));
+        },
+      ),
     );
     const user = userEvent.setup();
     render(

@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   act,
-  fireEvent,
   render,
   screen,
   waitFor,
@@ -944,13 +943,16 @@ it("prefills rating and Liked from saves newer than the log response", async () 
 
 it("keeps a review typed the moment the film's log arrives", async () => {
   log();
+  const user = userEvent.setup();
+  let pasted: Promise<void> | undefined;
   // effects run in tree order, so this types after the form takes the film's marks and before it renders again
   function TypeOnArrival() {
     const { data } = useQuery(movieEntriesQuery(film.tmdbId));
     useEffect(() => {
       const review = screen.queryByRole("textbox", { name: "Review" });
-      if (data && review && !review.hasAttribute("disabled"))
-        fireEvent.change(review, { target: { value: "Typed at once" } });
+      if (!data || !review || review.hasAttribute("disabled")) return;
+      review.focus();
+      pasted = user.paste("Typed at once");
     }, [data]);
     return null;
   }
@@ -960,9 +962,9 @@ it("keeps a review typed the moment the film's log arrives", async () => {
       <TypeOnArrival />
     </>,
   );
-  await waitFor(() =>
-    expect(screen.getByRole("checkbox", { name: "Liked" })).toBeChecked(),
-  );
+  await waitFor(() => expect(pasted).toBeDefined());
+  await pasted;
+  expect(screen.getByRole("checkbox", { name: "Liked" })).toBeChecked();
   expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
     "Typed at once",
   );

@@ -1466,8 +1466,8 @@ so every reference resolves to the active theme.
   _hover={{
     borderColor: "border-strong-02",
     bg: "tertiary/8",
-    // _hover outranks _focusVisible, so keyboard focus repeats its border here
-    _focusVisible: { borderColor: "tertiary" },
+    // _hover outranks _focusVisible, so keyboard focus repeats its border and fill here
+    _focusVisible: { borderColor: "tertiary", bg: "field-02" },
   }}
   _expanded={{ borderColor: "border-strong-02" }}
   _focusVisible={{ borderColor: "tertiary", outline: "none" }}
@@ -1523,7 +1523,18 @@ need. Check the recipe file for the states you need to replicate.
 {/* Forms on layer-02 background: fields fill with field-03 */}
 <Box bg="layer-02">
   <Input bg="field-03" borderColor="border-strong-02" />
-  <Select.Trigger bg="field-03" borderColor="border-strong-02" />
+  {/* its own resting border outranks the recipe's states, so it sets them too */}
+  <Select.Trigger
+    bg="field-03"
+    borderColor="border-strong-02"
+    _hover={{
+      borderColor: "border-strong-03",
+      bg: "tertiary/8",
+      _focusVisible: { borderColor: "tertiary", bg: "field-03" },
+    }}
+    _expanded={{ borderColor: "border-strong-03" }}
+    _focusVisible={{ borderColor: "tertiary", outline: "none" }}
+  />
 </Box>
 
 {/* Interactive controls (buttons) */}

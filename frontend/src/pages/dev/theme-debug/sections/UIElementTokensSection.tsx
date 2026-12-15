@@ -183,7 +183,7 @@ export function UIElementTokensSection() {
           </Text>
 
           <Box
-            bg="background"
+            bg="layer-01"
             p={4}
             borderRadius="md"
             borderWidth="1px"

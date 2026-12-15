@@ -9,7 +9,7 @@ import { watchlistSorts } from "../librarySort";
  * hover media block): the trigger's own resting border sits there and outranks every recipe state, so the states it
  * needs must sit there too
  */
-function ownBorderRules(element: Element) {
+function ownRules(element: Element, property = "border-color") {
   const found: { selector: string; color: string }[] = [];
   const read = (rules: CSSRuleList) => {
     for (const rule of Array.from(rules)) {
@@ -18,7 +18,7 @@ function ownBorderRules(element: Element) {
         rule instanceof CSSStyleRule &&
         element.matches(rule.selectorText)
       ) {
-        const color = rule.style.getPropertyValue("border-color");
+        const color = rule.style.getPropertyValue(property);
         if (color) found.push({ selector: rule.selectorText, color });
       }
     }
@@ -28,7 +28,7 @@ function ownBorderRules(element: Element) {
 }
 
 function ownBorderColors(element: Element) {
-  return ownBorderRules(element).map((rule) => rule.color);
+  return ownRules(element).map((rule) => rule.color);
 }
 
 function renderSort() {
@@ -56,17 +56,18 @@ it("raises the sort trigger's border a level on hover and while open", () => {
   expect(ownBorderColors(trigger)).toContain(raised);
 });
 
-it("keeps the keyboard focus border under the pointer", () => {
+it("keeps the keyboard focus border and fill under the pointer", () => {
   const trigger = renderSort();
   trigger.setAttribute("data-hover", "");
   trigger.setAttribute("data-focus-visible", "");
   // the hover rule outranks a focus rule on its own, so focus needs a rule for both states
-  expect(
-    ownBorderRules(trigger).some(
-      ({ selector, color }) =>
-        selector.includes("hover") &&
-        selector.includes("focus-visible") &&
-        color === "var(--chakra-colors-tertiary)",
-    ),
-  ).toBe(true);
+  const both = (property: string, color: string) =>
+    ownRules(trigger, property).some(
+      (rule) =>
+        rule.selector.includes("hover") &&
+        rule.selector.includes("focus-visible") &&
+        rule.color === color,
+    );
+  expect(both("border-color", "var(--chakra-colors-tertiary)")).toBe(true);
+  expect(both("background-color", "var(--chakra-colors-field-01)")).toBe(true);
 });

@@ -89,6 +89,11 @@ export const selectRecipe = defineSlotRecipe({
                             borderColor: "border-strong-01",
                             bg: "field-02",
                         },
+                        // the hover selector outranks focus, so keyboard focus keeps its border and fill here
+                        _focusVisible: {
+                            borderColor: "tertiary",
+                            bg: "field-02",
+                        },
                     },
                     _expanded: { borderColor: "border-strong-02" },
                     _focusVisible: {

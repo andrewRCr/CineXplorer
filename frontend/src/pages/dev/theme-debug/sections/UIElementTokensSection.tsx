@@ -198,7 +198,7 @@ export function UIElementTokensSection() {
                 borderWidth="1px"
                 borderColor="tertiary"
               >
-                <Text fontSize="sm" fontWeight="bold" color="tertiary" mb={1}>
+                <Text fontSize="sm" fontWeight="bold" color="foreground" mb={1}>
                   ⌨️ Press Tab to Test
                 </Text>
                 <Text fontSize="xs" color="foreground">

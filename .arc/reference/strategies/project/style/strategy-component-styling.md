@@ -1529,8 +1529,7 @@ need. Check the recipe file for the states you need to replicate.
     borderColor="border-strong-02"
     _hover={{
       borderColor: "border-strong-03",
-      bg: "tertiary/8",
-      _focusVisible: { borderColor: "tertiary", bg: "field-03" },
+      _focusVisible: { borderColor: "tertiary" },
     }}
     _expanded={{ borderColor: "border-strong-03" }}
     _focusVisible={{ borderColor: "tertiary", outline: "none" }}

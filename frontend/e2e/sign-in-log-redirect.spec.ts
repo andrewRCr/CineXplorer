@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
+import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { target } from "./target";
@@ -34,6 +35,7 @@ const draft = "A note worth keeping";
 
 type OAuthTestWindow = Window & {
     oauthDisplayTimers?: () => number;
+    finishOAuthLoading?: () => void;
     finishOAuthDisplay?: () => void;
 };
 
@@ -82,7 +84,7 @@ async function holdSignIn(page: Page, address: string, previous?: string) {
             sessionStorage.setItem("oauth_in_progress", "google");
             sessionStorage.setItem("oauth_start_time", String(Date.now()));
 
-            // Keep the fast OAuth return's display window open until Log has a draft.
+            // keep the fast OAuth return's display window open until Log has a draft
             const browser: OAuthTestWindow = window;
             const schedule = browser.setTimeout.bind(browser);
             const cancel = browser.clearTimeout.bind(browser);
@@ -100,6 +102,13 @@ async function holdSignIn(page: Page, address: string, previous?: string) {
                 cancel(id);
             };
             browser.oauthDisplayTimers = () => pending.size;
+            browser.finishOAuthLoading = () => {
+                const loadingTimer = pending.entries().next().value;
+                if (!loadingTimer) return;
+                const [id, callback] = loadingTimer;
+                pending.delete(id);
+                callback();
+            };
             browser.finishOAuthDisplay = () => {
                 browser.setTimeout = schedule;
                 browser.clearTimeout = cancel;
@@ -122,8 +131,24 @@ const scenarios = [
         "cancel",
     ],
     ["Browse", "/login", "/browse", "/browse", "All films", "discard"],
+    [
+        "Browse collapses repeated slashes",
+        "/login",
+        "/browse//?genres=27",
+        "/browse/?genres=27",
+        "All films",
+        "discard",
+    ],
     ["Back to Browse", "/login", "/browse", "/browse", "All films", "back"],
     ["Featured redirects to Home", "/login", "/featured", "/", "", "discard"],
+    [
+        "Watchlist collapses repeated slashes",
+        "/login",
+        "/watchlist//",
+        "/watchlist/",
+        "",
+        "discard",
+    ],
     [
         "blank Search redirects to Home",
         "/login",
@@ -159,7 +184,7 @@ const scenarios = [
 ] as const;
 
 for (const [name, login, next, destination, tab, action] of scenarios) {
-    test(`Log after sign-in · ${name}`, async ({ page }) => {
+    test(`Log after sign-in · ${name}`, async ({ page }, info) => {
         const address = `${login}?next=${encodeURIComponent(next)}`;
         const releaseProfile = await holdSignIn(
             page,
@@ -186,6 +211,17 @@ for (const [name, login, next, destination, tab, action] of scenarios) {
             releaseProfile();
 
             const log = page.getByRole("button", { name: "Log", exact: true });
+            await expect(log).toBeVisible();
+            await page.waitForFunction(
+                () => !sessionStorage.getItem("oauth_in_progress"),
+            );
+            await page.evaluate(() =>
+                (window as OAuthTestWindow).finishOAuthLoading?.(),
+            );
+            await expect(
+                page.getByLabel("Username or Email Address", { exact: true }),
+            ).toBeVisible();
+            await scanPage(page, info);
             await log.click();
             const dialog = page.getByRole("dialog", { name: "Review or log" });
             const review = dialog.getByRole("textbox", { name: "Review" });
@@ -211,12 +247,17 @@ for (const [name, login, next, destination, tab, action] of scenarios) {
             await expect(page).toHaveURL(destination);
             if (tab) {
                 // the modal hides the rest of the page from the accessibility tree
-                await expect(
-                    page
-                        .locator("a[aria-current=page]")
-                        .filter({ hasText: tab }),
-                ).toBeVisible();
-            } else if (destination === "/watchlist") {
+                const currentTab = page.getByRole("link", {
+                    name: tab,
+                    exact: true,
+                    includeHidden: true,
+                });
+                await expect(currentTab).toBeVisible();
+                await expect(currentTab).toHaveAttribute(
+                    "aria-current",
+                    "page",
+                );
+            } else if (destination.startsWith("/watchlist")) {
                 await expect(
                     page.getByRole("heading", {
                         name: "Watchlist",
@@ -233,6 +274,14 @@ for (const [name, login, next, destination, tab, action] of scenarios) {
             }
             if (action === "back") {
                 await expect(dialog).toBeHidden();
+                await page.keyboard.press("Tab");
+                await expect(
+                    page.getByRole("link", {
+                        name: "CineXplorer",
+                        exact: true,
+                    }),
+                ).toBeFocused();
+                await scanPage(page, info);
                 return;
             }
 
@@ -256,6 +305,7 @@ for (const [name, login, next, destination, tab, action] of scenarios) {
             }
             await expect(dialog).toBeHidden();
             await expect(log).toBeFocused();
+            await scanPage(page, info);
         } finally {
             releaseProfile();
             browseResults.release();

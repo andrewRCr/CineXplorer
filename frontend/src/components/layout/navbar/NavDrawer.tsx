@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 import {
@@ -12,7 +13,8 @@ import MainNavLinks from "./MainNavLinks";
 
 export default function NavDrawer() {
   const auth = useAuthContext();
-  const openLog = useLogDialog("phone");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const openLog = useLogDialog("phone", () => trigger.current);
   // reset portalled interaction state when its CSS-controlled row changes layout
   const layout = useBreakpointValue(
     { base: "phone", lg: "wide" },
@@ -23,6 +25,7 @@ export default function NavDrawer() {
       <Drawer.Trigger asChild>
         <IconButton
           id={logFocusIds.phone}
+          ref={trigger}
           aria-label="Open menu"
           size="sm"
           variant="ghost"

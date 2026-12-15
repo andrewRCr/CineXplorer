@@ -9,8 +9,10 @@ import {
 import {
   createPath,
   NavigationType,
+  resolvePath,
   useLocation,
   useNavigationType,
+  type Location,
 } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, IconButton, Portal } from "@chakra-ui/react";
@@ -39,9 +41,12 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const auth = useAuthContext();
-  const [navigation, setNavigation] = useState({
+  const [navigation, setNavigation] = useState<{
+    location: Location;
+    signInOpeningId: number | null;
+  }>({
     location,
-    signInOpeningId: null as number | null,
+    signInOpeningId: null,
   });
   const [request, setRequest] = useState<Opening | null>(null);
   const [isOpen, setOpen] = useState(false);
@@ -75,7 +80,8 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     const leavesSignIn =
       navigationType !== NavigationType.Pop &&
       signInRoute(previousLocation.pathname) === ROUTES.LOGIN &&
-      createPath(location) === returnPathFrom(previousLocation.search);
+      createPath(location) ===
+        createPath(resolvePath(returnPathFrom(previousLocation.search)));
     const normalizesSignInDestination =
       navigationType === NavigationType.Replace &&
       signInOpeningId === request?.id &&
@@ -135,13 +141,20 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     if (reviewDirty) setDiscardOpen(true);
     else setOpen(false);
   };
+  const returnFocus = () => {
+    if (request && signInOpeningId === request.id) {
+      const redirectedTarget = request.options.returnFocusAfterSignIn?.();
+      if (redirectedTarget) return redirectedTarget;
+    }
+    return fallback.current?.() ?? null;
+  };
   const restoreRedirectFocus = () => {
     if (isOpen || discardOpen || !request || signInOpeningId !== request.id)
       return;
     // both dialog layers must finish releasing focus after discarding a draft
     requestAnimationFrame(() => {
       if (owns(request) && document.activeElement === document.body) {
-        const target = fallback.current?.();
+        const target = returnFocus();
         if (target?.isConnected) target.focus();
       }
     });
@@ -171,16 +184,14 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         finalFocusEl={() => {
           if (!owns(request)) return null;
           if (request?.options.preferReturnFocus) {
-            const target = fallback.current?.();
+            const target = returnFocus();
             return target?.isConnected
               ? target
               : opener.current?.isConnected
                 ? opener.current
                 : null;
           }
-          return opener.current?.isConnected
-            ? opener.current
-            : (fallback.current?.() ?? null);
+          return opener.current?.isConnected ? opener.current : returnFocus();
         }}
       >
         <Portal>

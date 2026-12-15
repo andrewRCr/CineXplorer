@@ -67,8 +67,9 @@ old or more, as its own step, so a failed removal fails the backup. With the nig
 a day of turning 30 days old, as R2's lifecycle rule removes uploads within about a day of expiry. The copies hold the
 stored TMDB data, which TMDB's terms don't allow keeping past six months, and the privacy policy can state one limit for
 every copy. A restore removes its downloaded archive and safety copy once verified, then runs the nightly maintenance
-and leaves the operations lock only once it succeeds: maintenance's check then found no restored film card more than
-seven days old.
+and, on a version with the film-card refresh, leaves the operations lock only once it succeeds: maintenance's check then
+found no restored film card more than seven days old. On the previous published version, which has no card refresh,
+maintenance always fails at that step, and the restore leaves the lock after it.
 
 ## References
 

@@ -531,16 +531,16 @@ sourcing. Do not put `export` statements or shell commands in it. Keep deploymen
 Compose's parser.
 
 The script writes a private custom-format `pg_dump -Fc` archive in `/opt/cinexplorer/backups/`, validates it with
-`pg_restore --list`, uploads it to R2 and deletes the local archive before its success ping. Failed backups retain
-their local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days, usually within a day
-of expiry. Before each dump, the script removes local copies in that folder that are 30 days old or more, so with
-the nightly run each goes within about a day of turning 30 days old: failed dumps, downloaded archives and restore
-safety copies, whose names end in `.dump`, or in `.dump.` and the six characters of a dump's temporary name, and
-interrupted downloads, which keep rclone's temporary name (`.dump.`, eight characters and `.partial`). rclone keeps a
-backup's time when it downloads an archive, so a copy's age counts from when its data was taken; an interrupted
-download's counts from the download. A failed
-removal fails the backup like any other step, and its error is what the failure ping reports. A local recovery copy
-alone cannot protect against loss of the server.
+`pg_restore --list`, uploads it to R2 and deletes the local archive before its success ping. Failed backups retain their
+local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days, usually within a day of expiry.
+Before each dump, the script removes local copies in that folder that are 30 days old or more, so with the nightly run
+each goes within about a day of turning 30 days old: failed dumps, downloaded archives and restore safety copies, whose
+names end in `.dump`, or in `.dump.` and the six characters of a dump's temporary name, and interrupted downloads, which
+keep rclone's temporary name (`.dump.`, eight characters and `.partial`). A copy's age is its file's modification time.
+rclone gives a downloaded archive its backup's time, so a downloaded archive's age counts from when its data was taken.
+An interrupted download usually carries the time of the download, or the backup's time if the cut came just as rclone
+was finishing. A failed removal fails the backup like any other step, and its error is what the failure ping reports. A
+local recovery copy alone cannot protect against loss of the server.
 
 Use [Restore the database from R2](#restore-the-database-from-r2) for the complete restore and recovery procedure,
 and [Capture a recovery copy](#capture-a-recovery-copy) before a destructive schema reversal. The

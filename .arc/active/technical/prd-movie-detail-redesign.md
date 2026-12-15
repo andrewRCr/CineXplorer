@@ -279,7 +279,8 @@ the film's title, at every width. Photos take `w185`.
 **R22.** `FilmPanel`'s controls take one of two forms, by width.
 
 - **On desktop, a panel** under the poster, as wide as it, on the `layer-01` surface with no border. The three marks
-  (Watched, Like, Watchlist) share one row, each its icon over its name; under them the rating; under that **Review or
+  (Watched, Like, Watchlist) share one row equally, each a tile of its icon over its name as in the pop-up; under them
+  the rating; under that **Review or
   log**, as wide as the panel. The panel is a region named "Your film", through a label, with no visible heading.
 - **On phones and tablets, a button** centred under the overview, 12px below it, opens the controls in a pop-up.
     - The button shows the visitor's marks that are on, as icons, and their rating, as stars, then a chevron. With
@@ -293,6 +294,8 @@ the film's title, at every width. Photos take `w185`.
     - Opening it puts focus on the first mark. A mark keeps it open. **Log**, named "Review or log", closes it and opens
       the log dialog. Escape, a press outside, or the sheet's close closes it and returns focus to the button, saving a
       rating still waiting to save.
+    - While the sheet is open, the notices its controls raise sit above it, clear of its controls. Their Undo takes a
+      press there; from the keyboard, Escape closes the sheet and Alt+T and Tab reach it, as for any notice (D32).
 - **The marks** show an outlined icon when off and a filled one when on, from the Remix set the app already uses:
   `RiEyeLine` and `RiEyeFill` for Watched, `RiHeart3Line` and `RiHeart3Fill` for Like, and `RiBookmarkLine` and
   `RiBookmarkFill` for Watchlist. A locked Watched shows the lock, as today.
@@ -464,7 +467,7 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   marks, "Clear rating" where it shows, and "Review or log" or "Log"). The people rows' arrows are 48px wherever they
   show, as `rowArrowProps` makes them.
     - On desktop with a main input that hovers, a laptop with a touch screen included, buttons keep their recipes'
-      sizes, and links that stand alone are at least 24px tall.
+      sizes, except the panel's marks, which are tiles (R22), and links that stand alone are at least 24px tall.
     - Links inside a line of text are exempt: the sign-in note's.
     - Two things stay as they are at every width: the panel's 32px stars, and the visitor's log. The pop-up's stars are
       48px.
@@ -579,8 +582,12 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   needs two activations for a half-star rating. How VoiceOver and TalkBack press a star is not tested on a device; the
   tests stand in for them with a press that has no position. _ADR:_ the new ADR, with D25.
 - **D31: the pop-up's tiles as the study drew them** (R22): one width each, Log drawn as the marks are, and the year
-  muted, over tiles as wide as their labels with Log outlined, as `FilmPanel` first drew them. _ADR:_ `none`,
-  tactical.
+  muted, over tiles as wide as their labels with Log outlined, as `FilmPanel` first drew them. The panel's marks are the
+  same tiles, three to its row, over buttons of the recipe's 40px with full-size labels and no room around them.
+  _ADR:_ `none`, tactical.
+- **D32: notices above the open sheet** (R22), over leaving them over its tiles and close button, where they sat while
+  shown, and over showing them inside the sheet, which would change how every notice is raised. The sheet holds focus,
+  so the keyboard reaches Undo after closing it, by the route every notice has. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, a credit line and people rows", which
 records D1 to D7, D9, D11 to D15, D18, D24, D25 and D30 with their alternatives, and supersedes ADR-048 in part: its film
@@ -781,3 +788,7 @@ None.
   don't move; on touch there is no ×, and a second press on the rating clears it (R22, § 7, D30). The pop-up's tiles
   take one width each, Log is drawn as the marks are, and the year is muted, as the study drew them (R22, D31).
   Criteria 19 and 20 are replaced by 22 and 23. ADR dispositions: the new ADR records D30 with D25; D31 `none`.
+- **2026-12-15, the panel's tiles and the notices over the sheet:** settled in verification. The panel's marks become
+  tiles as the study drew them, an exception to § 7's recipe sizes (R22, § 7, D31). A hand check found the notices
+  covering the open sheet's tiles and close button, with Undo out of the keyboard's reach while it is open; they now
+  sit above it (R22, D32). No success criterion changes. ADR dispositions: D31 and D32 `none`.

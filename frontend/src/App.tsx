@@ -35,11 +35,9 @@ const TestLogin = import.meta.env.DEV
   : null;
 const Register = lazy(() => import("./pages/user/Register"));
 const ForgotPassword = lazy(() => import("./pages/user/ForgotPassword"));
-const Profile = lazy(() => import("./pages/user/Profile"));
 const LibraryHistory = lazy(() => import("./pages/user/LibraryHistory"));
 const Library = lazy(() => import("./pages/user/Library"));
 const Watchlist = lazy(() => import("./pages/user/Watchlist"));
-const Settings = lazy(() => import("./pages/user/Settings"));
 const MovieDetail = lazy(() => import("./pages/movie/MovieDetail"));
 const SearchResults = lazy(() => import("./pages/movie/SearchResults"));
 const TypographyDebug = import.meta.env.DEV
@@ -89,11 +87,9 @@ const App: React.FC = () => {
                   />
                   {/* pages that need a signed-in user */}
                   <Route element={<ProtectedRoute />}>
-                    <Route path={ROUTES.PROFILE} element={<Profile />} />
                     <Route path={ROUTES.WATCHLIST} element={<Watchlist />} />
                     <Route path={ROUTES.LIBRARY} element={<Library />} />
                     <Route path={ROUTES.HISTORY} element={<LibraryHistory />} />
-                    <Route path={ROUTES.SETTINGS} element={<Settings />} />
                   </Route>
 
                   {/* Browse routes - main layout (title in GridHeader) */}

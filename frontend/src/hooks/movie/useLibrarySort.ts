@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
+import { urlNormalization } from "@/utilities/urlNormalization";
 import type { LibrarySortOption } from "@/components/movie/library/librarySort";
 
 export function useLibrarySort(options: LibrarySortOption[]) {
+    const { key } = useLocation();
     const [params, setParams] = useSearchParams();
     const fallback = options[0];
     if (!fallback) throw new Error("A collection must offer a default sort");
@@ -27,8 +29,8 @@ export function useLibrarySort(options: LibrarySortOption[]) {
     const canonical = address(selected).toString();
     useEffect(() => {
         if (params.toString() !== canonical)
-            void setParams(canonical, { replace: true });
-    }, [params, canonical, setParams]);
+            void setParams(canonical, urlNormalization(key));
+    }, [params, canonical, key, setParams]);
     const onChange = useCallback(
         (value: string) => {
             const option = options.find(

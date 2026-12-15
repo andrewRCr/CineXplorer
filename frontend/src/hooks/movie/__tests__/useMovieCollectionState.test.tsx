@@ -910,6 +910,7 @@ describe("useMovieCollectionState", () => {
       // should have auto-reset sort to default
       expect(mockHandleBrowseParamsChange).toHaveBeenCalledWith(
         expect.objectContaining({ sortBy: "popularity.desc" }),
+        "normalize",
       );
     });
 
@@ -944,6 +945,7 @@ describe("useMovieCollectionState", () => {
       // should NOT have reset sort - both are Latin languages
       expect(mockHandleBrowseParamsChange).not.toHaveBeenCalledWith(
         expect.objectContaining({ sortBy: "popularity.desc" }),
+        "normalize",
       );
     });
 
@@ -972,6 +974,7 @@ describe("useMovieCollectionState", () => {
       // should have auto-reset sort to default
       expect(mockHandleBrowseParamsChange).toHaveBeenCalledWith(
         expect.objectContaining({ sortBy: "popularity.desc" }),
+        "normalize",
       );
     });
 

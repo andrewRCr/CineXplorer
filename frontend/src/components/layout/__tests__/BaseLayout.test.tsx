@@ -44,13 +44,7 @@ function renderLayout(children: ReactNode, entry = "/broken") {
             <Suspense fallback={<p>Outside loading...</p>}>
               <Link to="/broken?fixed=1">Change query</Link>
               <Routes>
-                <Route
-                  element={
-                    <BaseLayout>
-                      <Outlet />
-                    </BaseLayout>
-                  }
-                >
+                <Route element={<BaseLayout />}>
                   <Route path="/broken" element={children} />
                   <Route path="/browse" element={<h1>Film catalog</h1>} />
                 </Route>
@@ -139,13 +133,7 @@ it("keeps state inside the content area across path and query navigation", async
         <MemoryRouter initialEntries={["/first"]}>
           <AuthContextProvider>
             <Routes>
-              <Route
-                element={
-                  <BaseLayout>
-                    <Outlet />
-                  </BaseLayout>
-                }
-              >
+              <Route element={<BaseLayout />}>
                 <Route element={<StatefulLayout />}>
                   <Route path="/first" element={<h1>First</h1>} />
                   <Route path="/second" element={<h1>Second</h1>} />

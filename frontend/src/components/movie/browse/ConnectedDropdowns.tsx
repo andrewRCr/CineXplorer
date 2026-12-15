@@ -14,9 +14,11 @@ import {
 } from "@/constants/browseOptions";
 import type { BrowseParams } from "@/types/browseTypes";
 import { analyzeYearFilter } from "@/utilities/yearFilterAnalysis";
+import { useBrowseFilterContrast } from "./useBrowseFilterContrast";
 import {
   browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
+  ACTIVE_FILTER_TRIGGER_CSS,
 } from "./selectStyles";
 
 const GENRE_WIDTH = "140px";
@@ -49,6 +51,7 @@ const ConnectedDropdowns = ({
   hasActiveAdvancedFilters = false,
   pageSource,
 }: ConnectedDropdownsProps) => {
+  const adjustsContrast = useBrowseFilterContrast();
   // memoize the filter update function to prevent recreation
   const updateFilter = useCallback(
     <K extends keyof BrowseParams>(key: K, value: BrowseParams[K]) => {
@@ -255,7 +258,11 @@ const ConnectedDropdowns = ({
               opacity: 1,
               cursor: "not-allowed",
             }}
-            css={BROWSE_SELECT_TRIGGER_CSS}
+            css={
+              adjustsContrast && hasActiveGenre
+                ? ACTIVE_FILTER_TRIGGER_CSS
+                : BROWSE_SELECT_TRIGGER_CSS
+            }
           >
             <Select.ValueText
               placeholder="Any Genre"
@@ -323,7 +330,11 @@ const ConnectedDropdowns = ({
               opacity: 1,
               cursor: "not-allowed",
             }}
-            css={BROWSE_SELECT_TRIGGER_CSS}
+            css={
+              adjustsContrast && hasActiveYear
+                ? ACTIVE_FILTER_TRIGGER_CSS
+                : BROWSE_SELECT_TRIGGER_CSS
+            }
           >
             <Select.ValueText
               placeholder="Year"

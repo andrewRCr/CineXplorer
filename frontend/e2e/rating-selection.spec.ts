@@ -174,9 +174,20 @@ for (const width of [390, 1280]) {
                             name: /^Notifications, bottom-end/,
                         })
                         .and(page.locator("[aria-live=polite]"));
-                    await expect(
-                        live.getByRole("status", { name: "Rating cleared" }),
-                    ).toBeVisible();
+                    const notice = live.getByRole("status", {
+                        name: "Rating cleared",
+                    });
+                    await expect(notice).toBeVisible();
+                    const sheetTop = (await box(panel)).y;
+                    await expect
+                        .poll(
+                            async () => {
+                                const { y, height } = await box(notice);
+                                return y + height;
+                            },
+                            { message: "The notice sits above the open sheet" },
+                        )
+                        .toBeLessThanOrEqual(sheetTop);
                 }
                 await page.reload();
                 await ready();

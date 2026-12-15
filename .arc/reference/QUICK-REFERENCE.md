@@ -250,14 +250,16 @@ targets. Its artwork and scroll navigation cases skip staging. The local catalog
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a
 held or failed still. Desktop checks at 1280px cover reserved still space and edges, poster alignment and overlap,
 the panel under the poster, facts to the right, whole credit names as text, the longest crew name in full, focus
-and Right Arrow scrolling on both people lists, and mouse control heights. Axe scans run in both color modes, the
-band grows at 1600px and 2560px, and a failed still leaves the back link first.
+and Right Arrow scrolling on both people lists, the panel's marks as three tiles of one width, and Review or log's
+mouse height. Axe scans run in both color modes, the band grows at 1600px and 2560px, and a failed still leaves the
+back link first.
 At 390px and 3× scale, the spec checks the cropped `w1280` band, the back link over it and poster overlapping it,
 wrapping genres, the credit line under the title, overview expansion and collapse, touch targets, cast snapping and
 the longest crew name in full. The button under the overview opens a sheet with four tiles above the stars and
 focus on Watched. Widening to 800px closes the sheet, restores button focus and leaves the page exposed and
-scrollable. The tablet checks cover the 260px band, facts under the poster and cast and crew arrow sizes. Axe scans
-cover the phone page, open sheet and tablet page. Separate cases check a long director name at 1024px and 1280px,
+scrollable. The tablet checks cover the 260px band, facts under the poster, the credits band, the button under the
+overview, the open menu's four tiles and cast and crew arrow sizes. Axe scans cover the phone page, open sheet and
+tablet page. Separate cases check a long director name at 1024px and 1280px,
 a writer counted at 800px and named again at 1280px, and merged credits that wrap at 800px when the label or count
 cannot fit. At 1280px, a touch case checks control sizes and a film change resets scroll and the people rows.
 Reselecting the same film preserves the page position. At 360px, `phone-width.spec.ts` checks page, button and

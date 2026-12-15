@@ -224,7 +224,8 @@ The project checks backend behavior, frontend components, and complete browser j
   `serveFilmImages` provides stand-in stills, posters and credit photos and can hold or fail the still.
   At 1280px the desktop case checks the reserved still area and full-width edges, poster alignment and overlap,
   the panel under the poster, and the facts to the right of the overview. It checks whole credit names as text,
-  the longest crew name in full, focus and Right Arrow scrolling on each people list, and mouse control heights.
+  the longest crew name in full, focus and Right Arrow scrolling on each people list, the panel's three marks as
+  tiles of one width with room inside them, and Review or log's mouse height.
   It scans both color modes with axe and checks the band's growth at 1600px and 2560px. With a failed still, the page
   starts with the back link.
   At 390px and 3× scale it checks the cropped `w1280` still, the overlaid back link and poster overlap, wrapping
@@ -232,8 +233,8 @@ The project checks backend behavior, frontend components, and complete browser j
   three whole cast entries and part of a fourth, and the longest crew name in full. The controls button fits under
   the overview on the first screen. Its sheet has four tiles in a row, stars below and initial focus on Watched.
   Widening to 800px closes the sheet, restores button focus, and leaves the page exposed and scrollable. At 800px
-  the spec checks the 260px band, facts under the poster and people-row arrow sizes. It scans the phone page, open
-  sheet and tablet page with axe.
+  the spec checks the 260px band, facts under the poster, the credits band, the button under the overview, the open
+  menu's four tiles and people-row arrow sizes. It scans the phone page, open sheet and tablet page with axe.
   Separate credit cases check a long director name at 1024px and 1280px, a writer counted at 800px and named again
   at 1280px, and merged credits that wrap at 800px when the label or count cannot fit. A 1280px touch case checks
   control sizes. At 1280px a different film opens at the top and resets the people rows, while choosing the same

@@ -455,6 +455,62 @@ function filmBarButtons(bar: Locator) {
     };
 }
 
+/**
+ * the open controls' four tiles: one row of one width that fills the pop-up's row, Log drawn as the marks are, and the
+ * film's year muted beside its title
+ */
+async function expectPopUpTiles(popUp: Locator, form: "sheet" | "menu") {
+    const tiles = filmBarButtons(popUp);
+    const tileBoxes = await Promise.all(Object.values(tiles).map(bounds));
+    const tileTops = tileBoxes.map(({ top }) => top);
+    expect
+        .soft(
+            Math.max(...tileTops) - Math.min(...tileTops),
+            `The ${form}'s four tiles share a row`,
+        )
+        .toBeLessThanOrEqual(1);
+    const tileWidths = tileBoxes.map(({ width }) => width);
+    expect
+        .soft(
+            Math.max(...tileWidths) - Math.min(...tileWidths),
+            `The ${form}'s four tiles share one width`,
+        )
+        .toBeLessThanOrEqual(1);
+    const title = popUp.getByText(film.title, { exact: true });
+    const heading = await bounds(title.locator(".."));
+    expect
+        .soft(
+            Math.abs(
+                Math.max(...tileBoxes.map(({ right }) => right)) -
+                    Math.min(...tileBoxes.map(({ left }) => left)) -
+                    heading.width,
+            ),
+            `The four tiles fill the ${form}'s row`,
+        )
+        .toBeLessThanOrEqual(1);
+    const computed = (
+        locator: Locator,
+        property: "color" | "backgroundColor",
+    ) =>
+        locator.evaluate(
+            (element, name) => getComputedStyle(element)[name],
+            property,
+        );
+    expect
+        .soft(
+            await computed(tiles["Review or log"], "backgroundColor"),
+            `Log is drawn as the ${form}'s marks are`,
+        )
+        .toBe(await computed(tiles.Like, "backgroundColor"));
+    expect
+        .soft(
+            await computed(popUp.getByText("1981", { exact: true }), "color"),
+            `The ${form}'s year is muted`,
+        )
+        .not.toBe(await computed(title, "color"));
+    return { tiles, tileBoxes };
+}
+
 async function expectTouchTargets(controls: Record<string, Locator>) {
     for (const [name, control] of Object.entries(controls)) {
         const { width, height } = await bounds(control);
@@ -865,6 +921,16 @@ test.describe("film artwork", () => {
                     "The controls button fits on the first screen",
                 )
                 .toBeLessThanOrEqual(844);
+            const [taglineBox, factsBox] = await Promise.all([
+                bounds(page.getByText(film.tagline ?? "", { exact: true })),
+                bounds(filmFacts(page)),
+            ]);
+            expect
+                .soft(taglineBox.bottom, "The tagline sits above the overview")
+                .toBeLessThanOrEqual(overviewBox.top);
+            expect
+                .soft(factsBox.top, "The facts sit below the controls button")
+                .toBeGreaterThanOrEqual(buttonBox.bottom);
             await expectTouchTargets({
                 "Back to Results": back,
                 "Read more": readMore,
@@ -906,59 +972,7 @@ test.describe("film artwork", () => {
             const sheet = page.getByRole("dialog", { name: "Your film" });
             await expect(sheet).toBeVisible();
             await scanPage(page, info);
-            const tiles = filmBarButtons(sheet);
-            const tileBoxes = await Promise.all(
-                Object.values(tiles).map(bounds),
-            );
-            const tileTops = tileBoxes.map(({ top }) => top);
-            expect
-                .soft(
-                    Math.max(...tileTops) - Math.min(...tileTops),
-                    "The four tiles share a row",
-                )
-                .toBeLessThanOrEqual(1);
-            const tileWidths = tileBoxes.map(({ width }) => width);
-            expect
-                .soft(
-                    Math.max(...tileWidths) - Math.min(...tileWidths),
-                    "The four tiles share one width",
-                )
-                .toBeLessThanOrEqual(1);
-            const sheetTitle = sheet.getByText(film.title, { exact: true });
-            const heading = await bounds(sheetTitle.locator(".."));
-            expect
-                .soft(
-                    Math.abs(
-                        Math.max(...tileBoxes.map(({ right }) => right)) -
-                            Math.min(...tileBoxes.map(({ left }) => left)) -
-                            heading.width,
-                    ),
-                    "The four tiles fill the sheet's row",
-                )
-                .toBeLessThanOrEqual(1);
-            const computed = (
-                locator: Locator,
-                property: "color" | "backgroundColor",
-            ) =>
-                locator.evaluate(
-                    (element, name) => getComputedStyle(element)[name],
-                    property,
-                );
-            expect
-                .soft(
-                    await computed(tiles["Review or log"], "backgroundColor"),
-                    "Log is drawn as the marks are",
-                )
-                .toBe(await computed(tiles.Like, "backgroundColor"));
-            expect
-                .soft(
-                    await computed(
-                        sheet.getByText("1981", { exact: true }),
-                        "color",
-                    ),
-                    "The sheet's year is muted",
-                )
-                .not.toBe(await computed(sheetTitle, "color"));
+            const { tiles, tileBoxes } = await expectPopUpTiles(sheet, "sheet");
             const rating = await bounds(
                 sheet.getByRole("radiogroup", {
                     name: "Your rating",
@@ -1005,6 +1019,25 @@ test.describe("film artwork", () => {
             expect
                 .soft(facts.left, "The tablet facts align with the poster")
                 .toBe(tabletPoster.left);
+            await expect
+                .soft(creditsBand(page), "The tablet shows the credits band")
+                .toBeVisible();
+            const [tabletButton, tabletOverview] = await Promise.all([
+                bounds(button),
+                bounds(overview),
+            ]);
+            expect
+                .soft(
+                    tabletButton.top,
+                    "The tablet controls button sits under the overview",
+                )
+                .toBeGreaterThan(tabletOverview.bottom);
+            await button.click();
+            const menu = page.getByRole("dialog", { name: "Your film" });
+            await expect(menu).toBeVisible();
+            await expectPopUpTiles(menu, "menu");
+            await page.keyboard.press("Escape");
+            await expect(menu).toHaveCount(0);
             await scanPage(page, info);
             const arrows = ["cast", "crew"].map((label) =>
                 page.getByRole("button", {

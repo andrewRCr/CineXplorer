@@ -963,8 +963,36 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
     - Also by hand: with the sheet open at 390px, after adding the film to the watchlist and after clearing a rating
       that replaced an earlier one, both of which offer Undo, whether the notice's Undo can be reached by touch and
       by keyboard. If not, raise it before the review
+    - Also by hand: in a browser at 1280px, signed in, the back link on the first film page opened after signing in:
+      two of three full screenshot runs drew it as a pill with no side padding while its layout read 112×40 with 6px
+      corners. If a visitor can see it, raise it before the review
 
-- [ ] **6.2 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.2 Close what verification found — R22, D32; criteria 16 and 22**
+
+    **Goal:** The notices clear the open sheet's controls, and the page's specs check what criteria 16 and 22 name.
+
+    - [x] **6.2.a Add the checks**
+        - `rating-selection.spec.ts`, the touch run at 390px: with the sheet open, the "Rating cleared" notice's foot
+          comes to rest at or above the sheet's top, polled while it slides in. Seen failing against the old placement,
+          its foot at 820px over the sheet, and again with the old offset put back
+        - `movie-detail.spec.ts`, the phone case: at 390px the tagline above the overview and the facts list below the
+          controls' button; widened to 800px the credits band shown (a soft check) and the button under the overview;
+          the menu opened at 800px and checked as the sheet is, by one `expectPopUpTiles` helper for both: four tiles
+          in a row of one width filling it, Log drawn as the marks are, the year muted. These held already; three runs
+          against narrow breaks, restored after, saw each fail: the tagline after the overview, the facts in the
+          overview's row, the button in the title's row on tablets, the band left out below `lg`, the pop-up's columns
+          as wide as their labels or two to a row, Log's fill and the year's tone
+    - [x] **6.2.b Lift the notices above the open sheet**
+        - `FilmControlsPopup`'s sheet sets `--open-sheet-height` on the document from a `ResizeObserver` while open
+          and removes it when it closes; `toaster.tsx` exports the property's name, and the default toaster's foot
+          offset is the larger of the footer's height and the sheet's, plus its gap. By hand at 390px the notice comes
+          to rest 16px above the sheet, its Undo takes a tap without closing the sheet, and from the keyboard Escape,
+          Alt+T and Tab reach it; the property reads the sheet's 182px while it is open and is gone after Escape
+        - The three accounts of browser coverage name the new tablet checks and the panel's mark tiles
+        - Type check exit 0; the unit tests related to the change pass (110 files, 1523 tests); the film page's eight
+          specs pass (36 tests); markdownlint passes on the changed documents
+
+- [ ] **6.3 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The page is shown to work with real films, real images and the deployed Content Security Policy, with the
     evidence recorded beside the criterion.

@@ -6,7 +6,8 @@ Accepted (2026-12-15)
 
 ## Context
 
-The account menu opens a Profile page that shows only a placeholder. The Settings page also shows a
+The Profile item opens a placeholder page. It was added by
+[ADR-044](adr-044-navigate-through-one-top-bar-into-one-film-catalog.md). The Settings page also shows a
 placeholder and has no menu entry. Keeping those destinations would expose unfinished pages without
 giving visitors a way to manage their accounts.
 

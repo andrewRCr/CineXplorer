@@ -535,8 +535,10 @@ The script writes a private custom-format `pg_dump -Fc` archive in `/opt/cinexpl
 their local archive for diagnosis. R2's lifecycle rule removes uploaded backups after 30 days, usually within a day
 of expiry. Before each dump, the script removes local copies in that folder that are 30 days old or more, so with
 the nightly run each goes within about a day of turning 30 days old: failed dumps, downloaded archives and restore
-safety copies, whose names end in `.dump`, or in `.dump.` and the six characters of a dump's temporary name. rclone
-keeps a backup's time when it downloads an archive, so a copy's age counts from when its data was taken. A failed
+safety copies, whose names end in `.dump`, or in `.dump.` and the six characters of a dump's temporary name, and
+interrupted downloads, which keep rclone's temporary name (`.dump.`, eight characters and `.partial`). rclone keeps a
+backup's time when it downloads an archive, so a copy's age counts from when its data was taken; an interrupted
+download's counts from the download. A failed
 removal fails the backup like any other step, and its error is what the failure ping reports. A local recovery copy
 alone cannot protect against loss of the server.
 
@@ -689,9 +691,11 @@ rm "/opt/cinexplorer/backups/$archive" "$safety_copy"
 bash /opt/cinexplorer/operations/maintenance.sh
 ```
 
-Leave the locked shell only after maintenance succeeds: leaving lets the next backup run and upload the restored
-cards. If it fails, settle the films it names as [Nightly jobs and monitoring](#nightly-jobs-and-monitoring)
-describes, and run it again. A copy left behind by steps that stopped early goes with the next backup once it's 30
+Leave the locked shell only after maintenance succeeds: leaving lets the next backup run and upload the restored cards.
+If it fails, settle the films it names as [Nightly jobs and monitoring](#nightly-jobs-and-monitoring) describes, and run
+it again. On the previous published version, which has no card refresh, maintenance always fails with `Unknown command:
+'refresh_movie_cards'` after cleaning tokens and sessions: leave the shell then, and deploy a version with the refresh
+as soon as the restore allows. A copy left behind by steps that stopped early goes with the next backup once it's 30
 days old.
 
 ```sh

@@ -191,6 +191,8 @@ class NightlyTests(unittest.TestCase):
             f"{backups}/cinexplorer-20261101T100000Z.dump.Ab12Cd",
             f"{backups}/cinexplorer-20261101T100000Z.dump",
             f"{backups}/before-restore-20261101T120000Z.dump",
+            # an interrupted download, under rclone's temporary name
+            f"{backups}/cinexplorer-20261101T100000Z.dump.123abc45.partial",
         ]
         kept = [
             f"{backups}/cinexplorer-20261212T100000Z.dump.Ef34Gh",

@@ -143,7 +143,6 @@ it.each([
   ["/", null],
   ["/search?query=x", null],
   ["/movie/550", null],
-  ["/profile", null],
   ["/login", null],
   ["/watchlist", "Watchlist"],
   ["/browse/sequential", null],

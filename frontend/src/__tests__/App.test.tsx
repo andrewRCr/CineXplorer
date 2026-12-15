@@ -217,7 +217,7 @@ it("renders History on its own address with one page heading", async () => {
   expect(new URL(document.URL).pathname).toBe("/history");
 });
 
-it.each(["/library/anything", "/library/history"])(
+it.each(["/library/anything", "/library/history", "/profile", "/settings"])(
   "shows Not Found at %s",
   async (path) => {
     setAuthTokens(token());

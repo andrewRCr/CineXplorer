@@ -183,12 +183,7 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
         .getByRole("button", { name: target.username, exact: true })
         .click();
     const accountMenu = page.getByRole("menu");
-    await expect(
-        accountMenu.getByRole("menuitem", { name: "Profile", exact: true }),
-    ).toBeVisible();
-    await expect(
-        accountMenu.getByRole("menuitem", { name: "Sign out", exact: true }),
-    ).toBeVisible();
+    await expect(accountMenu.getByRole("menuitem")).toHaveText(["Sign out"]);
     for (const width of [1024, 1023]) {
         await page.setViewportSize({ width, height: 800 });
         await expect(accountMenu).toBeHidden();
@@ -197,8 +192,13 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
         await banner
             .getByRole("button", { name: target.username, exact: true })
             .click();
-        await expect(accountMenu).toBeVisible();
+        await expect(accountMenu.getByRole("menuitem")).toHaveText([
+            "Sign out",
+        ]);
     }
+    await accountMenu.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(banner.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(accountMenu).toBeHidden();
 });
 
 test("phone bar keeps the sign-in link's text clear of its right edge", async ({

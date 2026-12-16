@@ -9,7 +9,7 @@
  * - smooth slide animation for collapse/expand
  * - full viewport width
  * - proper z-index layering (below navbar, above content)
- * - accessibility support (aria-hidden when collapsed)
+ * - accessibility support (aria-hidden and inert when collapsed)
  *
  * @example
  * ```tsx
@@ -106,6 +106,7 @@ export function CollapsibleSubNav({
       data-testid={SUB_NAV_TEST_ID}
       aria-label="Film filters"
       aria-hidden={isCollapsed}
+      inert={isCollapsed}
       // positioning: fixed below navbar, full width
       position="fixed"
       top="var(--chakra-sizes-layout-navbar)"

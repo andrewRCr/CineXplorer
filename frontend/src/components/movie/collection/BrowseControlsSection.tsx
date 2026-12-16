@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
 import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
@@ -11,6 +12,14 @@ const COLLAPSE_THRESHOLD = 200;
 
 /** minimum scroll delta to trigger direction change (prevents flicker) */
 const SCROLL_HYSTERESIS = 15;
+
+/**
+ * whether focus on this element keeps the filter row showing: keyboard focus, or focus inside an open list.
+ * a mouse or touch choice leaves focus on its control without the row needing to stay.
+ */
+const holdsRow = (element: Element) =>
+  element.matches(":focus-visible") ||
+  element.closest('[role="listbox"]') !== null;
 
 interface BrowseControlsSectionProps {
   showControls: boolean;
@@ -50,10 +59,13 @@ const BrowseControlsSection = ({
     null,
   );
 
-  // collapse when: scrolled past threshold AND scrolling down AND not force-expanded
-  // expand when: scrolling up OR at top of page (direction === 'idle') OR force-expanded
+  // the row stays in view while it holds keyboard focus or an open list, so focus never sits in a slid-away row
+  const [isRowHeld, setRowHeld] = useState(false);
+
+  // collapse when: scrolled past threshold AND scrolling down AND not force-expanded AND not held
+  // expand when: scrolling up OR at top of page (direction === 'idle') OR force-expanded OR held
   const isSubNavCollapsed =
-    isPastThreshold && direction === "down" && !forceExpand;
+    isPastThreshold && direction === "down" && !forceExpand && !isRowHeld;
 
   // auto-close advanced panel when scrolling down (user is browsing, not filtering)
   // this treats the advanced panel as a transient "configuration mode" rather than
@@ -107,14 +119,24 @@ const BrowseControlsSection = ({
         }
         isDrawerOpen={isAdvancedPanelOpen}
       >
-        <QuickBrowseBar
-          browseParams={browseParams}
-          onBrowseParamsChange={onBrowseParamsChange}
-          isAdvancedOpen={isAdvancedPanelOpen}
-          hasActiveAdvancedFilters={hasActiveAdvancedFilters}
-          onToggleAdvanced={onToggleAdvancedPanel}
-          pageSource={source}
-        />
+        <Box
+          display="contents"
+          onFocus={(event) => setRowHeld(holdsRow(event.target))}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setRowHeld(false);
+            }
+          }}
+        >
+          <QuickBrowseBar
+            browseParams={browseParams}
+            onBrowseParamsChange={onBrowseParamsChange}
+            isAdvancedOpen={isAdvancedPanelOpen}
+            hasActiveAdvancedFilters={hasActiveAdvancedFilters}
+            onToggleAdvanced={onToggleAdvancedPanel}
+            pageSource={source}
+          />
+        </Box>
       </CollapsibleSubNav>
 
       {/* back to top button - visible on scroll, expands sub-nav on click */}

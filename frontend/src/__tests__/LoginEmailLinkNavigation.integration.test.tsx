@@ -35,7 +35,8 @@ const passwordToken = () =>
     user_id: profile.id,
     access_token: token(),
     username: profile.username,
-  });
+    email_verified: profile.email_verified,
+  } satisfies components["schemas"]["TokenResponseSchema"]);
 
 async function signIn(user: ReturnType<typeof userEvent.setup>) {
   const username = await screen.findByRole("textbox", signInField, {

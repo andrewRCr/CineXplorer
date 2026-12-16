@@ -28,7 +28,9 @@ for (const [link, path, prompt, back] of [
         await expect(page).toHaveURL(
             new URL(`${path}${next}`, target.baseURL).href,
         );
-        await expect(page.getByLabel("Email Address")).toBeVisible();
+        await expect(
+            page.getByLabel("Email Address", { exact: true }),
+        ).toBeVisible();
         await scanPage(page, info);
         await page
             .getByText(prompt)

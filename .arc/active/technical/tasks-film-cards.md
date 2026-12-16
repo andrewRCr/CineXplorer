@@ -862,6 +862,54 @@ still stored and listed.
     **Goal:** The cards, Home's still and the privacy policy are shown working on staging with real films and images,
     with the evidence recorded beside the criterion.
 
+- [x] **6.3 Fix what the code review's first pass found**
+
+    - The review ran in three parts and a seam on the Owner's choice; with the author check it found 28, of which the
+      Owner approved 18 fixes, 9 deferrals and 1 rejection (2026-12-16), then moved the catalog grid's deferral to a
+      fix once it showed at the usual text size. The deferrals are the text-size inbox entry's and the privacy
+      policy's date, set at the merge. Built in three batches on separate files, the grid after them
+    - **The title.** Its bridge toward the poster read an arrow size defined only on the arrow, so it covered 8px of a
+      12px gap, and a pointer resting 2px from the poster lost the title. The title now defines the size its bridge
+      and arrow share. Keyboard focus arriving while a hovered title waits to close keeps it open, and Escape still
+      closes it, as does focus moving on. `card-title.spec.ts` rests the pointer 2px outside both poster edges past
+      the close delay, and `MovieCardTitle.test.tsx` covers the handoff; each failed first (`533e8e86`, `c07c0e95`)
+    - **The touch menu.** Its always-present status region was a child a menu may not own (axe
+      `aria-required-children`); the lock's reason now goes to the app's announcer, and the menu keeps the visible
+      reason as Watched's description. With a long title the menu now fits a 320px window, where it ran 8px past.
+      `card-layout.spec.ts` scans the open menu before and after a press on a locked Watched and opens the long-title
+      menu at 320px; both failed first (`f157e665`). WebKit skips the new menu test for the menu's existing reason
+    - **Rows and Home.** Next Up's, Favorites' and Home's rows keep 4px around their cards for the poster's focus ring,
+      with card widths and snap positions unchanged (`list-order.spec.ts`, `home-watchlist.spec.ts`; failed first,
+      `ec2c7a9a`). In a row narrower than a card, Next disables at the arrow's last stop (`PosterScroller.test.tsx`;
+      failed first, `8bdf4430`). Home's large card re-measures on any change of its size: after a resize across 1024px
+      that kept its width, it kept the other layout's panel and genres in WebKit and Firefox (`0d8c080f`, `2d7b0cc9`),
+      while Chromium happened to re-measure and passed; `LargeFilmCard.test.tsx` narrows the panel under a card of one
+      width and fails on the old card (`246930cb`)
+    - **The catalog grid.** Explore's, its release windows' and Search's grid now knows how far down the page it
+      starts, as the Library's does, so a row stays drawn while any of it shows. At 320px a long query wraps Search's
+      heading over several lines, and the first row's cards were gone while up to 43px of it still showed.
+      `browse.spec.ts` leaves 8px of that row below the bar; it failed first (`333073a6`), and skips staging,
+      since it serves its own results
+    - **Tests.** The new specs' page queries moved into one helper, `e2e/page-geometry.ts`, with checked boxes, and the
+      testing strategy names it beside the fixture helpers; the
+      corner-control check finds each control by name; the signed-out mark test waits for the signed-out state; the
+      dated Library check scans the page and skips staging; the controls' fixtures are records the server can hold;
+      the Home watchlist's focus and dialog tests moved to `WatchlistSection.focus.test.tsx`; new cross-directory
+      imports use `@/`. The card lost a leftover shadow setting and its comment says where the title opens. The three
+      accounts of browser coverage describe the new checks
+    - After: the full frontend suite (`141ea4c7`, 4,575 passed) and type-check (`d7b7d6dc`); in Chromium
+      `card-title`, `card-layout`, `card-sizes`, `library`, `back-to-results`, `home-watchlist`, `list-order` and
+      `tracking-journey` specs, 69 passed (`13ceeddf`); `card-layout.spec.ts` in WebKit, 7 passed and 2 skipped
+      (`cd956c07`), and in Firefox, 9 passed (`d3d79bcf`); the large card's resize tests in WebKit and Firefox
+      (`52306122`, `7c235c09`); the large card's and the title's component tests (`b584cab4`); the rows' focus ring
+      and arrow tests in WebKit and Firefox, 3 passed each (`2d76c50f`, `8d527f40`); `phone-width.spec.ts` and
+      `page-width.spec.ts`, with Home's row adding no sideways scroll at 320px and 390px (`73237b1a`); lint, format and
+      markdown lint. Then, for the grid: its related component tests (`42ea65be`, 114 passed), type-check
+      (`64ad5030`), and the `browse`, `back-to-results`, `card-sizes` and `phone-width` specs in Chromium
+      (`747652e0`, 9 passed). Last, on the whole change: the full frontend suite (`85197cc1`, 4,577 passed),
+      the full Chromium run (`b9dddb89`, 143 passed; the content security policy's direct-open check skips locally,
+      as before), and `browse.spec.ts` with the Search check's staging skip (`5164a620`)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

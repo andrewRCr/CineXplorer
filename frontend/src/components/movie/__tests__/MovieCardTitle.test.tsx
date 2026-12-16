@@ -16,7 +16,7 @@ import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import type { MovieListItem } from "@/types/movie";
-import MovieCard from "../MovieCard";
+import MovieCard from "@/components/movie/MovieCard";
 
 const first = createMockMovieListItem({
   tmdb_id: 11,
@@ -256,6 +256,40 @@ describe("keyboard and touch", () => {
     await tabTo(poster(first.title));
     await wait(0);
     expect(titleOf(first.title)).toBeVisible();
+  });
+
+  it("keeps a pointer-opened title through a keyboard handoff until Escape", async () => {
+    await renderCards(<Cards movies={[first]} />);
+    const link = poster(first.title);
+    await openByPointer(first.title);
+    await user.unhover(link);
+    await wait(50);
+    await user.tab();
+    expect(link).toHaveFocus();
+    expect(titleOf(first.title)).toBeVisible();
+    await wait(400);
+    expect(titleOf(first.title)).toBeVisible();
+    fireEvent.scroll(document);
+    await wait(0);
+    expect(titleOf(first.title)).toBeVisible();
+    await user.keyboard("{Escape}");
+    await wait(0);
+    expect(titleOf(first.title)).not.toBeInTheDocument();
+    expect(link).toHaveFocus();
+  });
+
+  it("closes a title taken over by keyboard focus once focus moves on", async () => {
+    await renderCards(<Cards movies={[first]} />);
+    const link = poster(first.title);
+    await openByPointer(first.title);
+    await user.unhover(link);
+    await wait(50);
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.tab();
+    expect(link).not.toHaveFocus();
+    await wait(400);
+    expect(titleOf(first.title)).not.toBeInTheDocument();
   });
 
   it("opens the title of a card made whole by the focus that reached its poster", async () => {

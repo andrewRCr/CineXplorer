@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardLayout } from "../cardLayout";
+import { cardLayout } from "@/components/movie/cardLayout";
 
 // the space a page gives its cards: the window less the page's side padding (8px a side, 24px from md, 32px from lg),
 // and no wider than the page's 1440px

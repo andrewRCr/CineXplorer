@@ -96,6 +96,47 @@ it("disables both controls when the list fits", async () => {
   expect(screen.getByRole("button", { name: "Next films" })).toBeDisabled();
 });
 
+it.each([1, 3])(
+  "disables Next at the last arrow stop with %s films in 120px",
+  async (filmCount) => {
+    mockViewport(136, 800);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
+      filmCount * 138 + (filmCount - 1) * 16,
+    );
+    vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
+      this: HTMLElement,
+      options: ScrollToOptions | number = {},
+    ) {
+      if (typeof options === "object") this.scrollLeft = options.left ?? 0;
+      fireEvent.scroll(this);
+    });
+    server.use(
+      http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+        HttpResponse.json({
+          results: Array.from({ length: filmCount }, (_, i) =>
+            createMockMovieListItem({ tmdb_id: i, title: `Film ${i}` }),
+          ),
+        }),
+      ),
+    );
+    render(
+      <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
+    );
+    const list = await screen.findByRole("list");
+    const next = screen.getByRole("button", { name: "Next films" });
+    const user = userEvent.setup();
+    for (let index = 1; index < filmCount; index++) {
+      expect(next).toBeEnabled();
+      await user.click(next);
+      expect(list.scrollLeft).toBe(index * 154);
+    }
+    expect(list.scrollLeft).toBe((filmCount - 1) * 154);
+    expect(list.scrollWidth - list.clientWidth - list.scrollLeft).toBe(18);
+    expect(next).toBeDisabled();
+  },
+);
+
 const narrowStride = 240 + 16;
 const wideStride = (600 - 3 * 16) / 3.25 + 16;
 const wideEnd = Math.round(8 * wideStride - 16) - 600;

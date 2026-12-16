@@ -1,10 +1,10 @@
 import { virtualizedMoviesKey } from "@/lib/queries";
-import { useEffect, useLayoutEffect, useRef, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useMemo, useState } from "react";
 import { Text, Box, Spinner } from "@chakra-ui/react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import MovieCard from "@/components/movie/MovieCard";
 import { cardLayout } from "@/components/movie/cardLayout";
-import { useMeasuredWidth } from "./shared/useMeasuredWidth";
+import { useMeasuredWidth } from "@/components/movie/collection/shared/useMeasuredWidth";
 import CatalogWindowTabs from "./CatalogWindowTabs";
 import { GridHeader } from "./GridHeader";
 import {
@@ -90,6 +90,22 @@ const VirtualizedMovieGrid = () => {
   const { ref: containerRef, width: containerWidth } =
     useMeasuredWidth<HTMLDivElement>();
 
+  // the grid's distance from the top of the page, so each row mounts while any of it shows
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const grid = containerRef.current;
+    if (!root || !grid) return;
+    const measure = () =>
+      setScrollMargin(grid.getBoundingClientRect().top + window.scrollY);
+    measure();
+    // the heading above the grid can change height while the grid keeps its size
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [containerRef]);
+
   // --------------------------------------------------------------------------
   // row calculation
   // --------------------------------------------------------------------------
@@ -125,6 +141,7 @@ const VirtualizedMovieGrid = () => {
     estimateSize: () => cardWidth * 1.5 + CARD_TEXT_HEIGHT,
     gap: ROW_GAP,
     initialOffset,
+    scrollMargin,
   });
 
   // width can change the row height even when the row count stays the same
@@ -196,7 +213,7 @@ const VirtualizedMovieGrid = () => {
   // --------------------------------------------------------------------------
 
   return (
-    <Box>
+    <Box ref={rootRef}>
       {/* grid header - includes title when PageHeader is not rendered */}
       <GridHeader
         title={!renderPageHeader ? normalizedTitle : undefined}
@@ -244,7 +261,7 @@ const VirtualizedMovieGrid = () => {
                     top={0}
                     left={0}
                     width="100%"
-                    transform={`translateY(${virtualRow.start}px)`}
+                    transform={`translateY(${virtualRow.start - scrollMargin}px)`}
                     display="grid"
                     gridTemplateColumns={`repeat(${columnCount}, ${cardWidth}px)`}
                     columnGap={`${GAP}px`}

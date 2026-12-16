@@ -4,6 +4,7 @@ import { movieDetail, moviePage } from "./catalogue";
 import type { components } from "@/types/api";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import { dateSlots } from "./page-geometry";
 import { target } from "./target";
 
 const FIRST_FILM = 2000000001;
@@ -26,6 +27,11 @@ async function signIn(page: Page, info: TestInfo, next: string) {
 test("Last watched fits its date inside a phone-width Library card and row", async ({
     page,
 }, info) => {
+    test.skip(
+        target.name !== "local",
+        "Dated Library cards use local film fixtures",
+    );
+
     const catalogue = moviePage(FIRST_FILM, 3, null);
     const films = catalogue.results?.map((film, index) => ({
         ...film,
@@ -71,7 +77,8 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
     await expect(date).toHaveCSS("font-size", "12px");
     await expect(date).toHaveCSS("white-space", "nowrap");
     await expect(cards).toHaveCount(3);
-    await expect(grid.getByTestId("film-date-slot")).toHaveCount(3);
+    await expect(dateSlots(grid)).toHaveCount(3);
+    await scanPage(page, info);
 
     const cardBox = await card.boundingBox();
     const dateBox = await date.boundingBox();
@@ -93,7 +100,7 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
         const rowBox = await row.boundingBox();
         if (!rowBox) throw new Error("Missing film row bounds");
         const rowBottom = rowBox.y + rowBox.height;
-        for (const slot of await row.getByTestId("film-date-slot").all()) {
+        for (const slot of await dateSlots(row).all()) {
             const slotBox = await slot.boundingBox();
             if (!slotBox) throw new Error("Missing date slot bounds");
             expect(slotBox.height).toBeGreaterThanOrEqual(dateBox.height);
@@ -118,7 +125,7 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
     await expect(page).toHaveURL(/\/library\?sort=title&direction=asc$/);
     await expect(cards).toHaveCount(3);
     await expect(grid.getByText(/Nov 14, 2026/)).toHaveCount(0);
-    await expect(grid.getByTestId("film-date-slot")).toHaveCount(0);
+    await expect(dateSlots(grid)).toHaveCount(0);
 });
 
 test("save from Explore and log from Watchlist across the Library", async ({

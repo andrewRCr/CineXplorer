@@ -29,6 +29,7 @@ import { server } from "@tests/mocks/server";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import MovieCard from "../MovieCard";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -82,7 +83,10 @@ it("puts four named controls in one solid row outside the poster link", async ()
       <MovieCard
         movie={createMockMovieListItem({
           tmdb_id: 550,
-          user_movie_data: createMockUserMovieData({ user_on_watchlist: true }),
+          user_movie_data: createMockUserMovieData({
+            tmdb_id: 550,
+            user_on_watchlist: true,
+          }),
         })}
         listControl={{ kind: "join-next-up" }}
       />
@@ -194,7 +198,9 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
         writes++;
-        return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
+        return HttpResponse.json(
+          mockMovieSave(createMockUserMovieData({ tmdb_id: 550 })),
+        );
       }),
     );
     render(
@@ -240,7 +246,7 @@ it.each([
   },
   {
     control: { kind: "leave", list: "favorites" },
-    marks: { user_favorite: true },
+    marks: { user_favorite: true, user_liked: true, user_watched: true },
     name: "Remove Test Movie from Favorites",
     Icon: LuX,
   },
@@ -298,8 +304,10 @@ it.each([
   "refreshes the available list action when %s changes",
   async (flag, list, name) => {
     const record = createMockUserMovieData({
+      tmdb_id: 550,
       user_on_watchlist: true,
       user_next_up: true,
+      user_watched: true,
       user_liked: true,
       user_favorite: true,
     });
@@ -561,15 +569,19 @@ it("reveals the Watched lock reason only after pressing it", async () => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/550`, () => {
       writes++;
-      return HttpResponse.json(mockMovieSave(createMockUserMovieData()));
+      return HttpResponse.json(
+        mockMovieSave(createMockUserMovieData({ tmdb_id: 550 })),
+      );
     }),
   );
   render(
     <Harness>
+      <LiveAnnouncer />
       <MovieCard
         movie={createMockMovieListItem({
           tmdb_id: 550,
           user_movie_data: createMockUserMovieData({
+            tmdb_id: 550,
             user_watched: true,
             has_entries: true,
           }),
@@ -592,11 +604,14 @@ it("reveals the Watched lock reason only after pressing it", async () => {
   expect(watched).toHaveAttribute("aria-disabled", "true");
   expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
   await waitFor(() => expect(watched).toHaveAttribute("data-highlighted"));
+  const announcement = screen.getByRole("status", { name: "" });
+  expect(announcement).toBeEmptyDOMElement();
   expect.soft(within(menu).queryByText(reason)).not.toBeInTheDocument();
   await user.keyboard("{Enter}");
   expect(menu).toBeVisible();
   expect(within(menu).getByText(reason)).toBeVisible();
   expect(watched).toHaveAccessibleDescription(reason);
+  await waitFor(() => expect(announcement).toHaveTextContent(reason));
   expect(writes).toBe(0);
   await user.keyboard("{Escape}");
   await waitFor(() => expect(menu).not.toBeInTheDocument());
@@ -637,6 +652,7 @@ it.each([
   "updates the shown controls when %s changes in a refreshed card",
   async (field) => {
     const record = createMockUserMovieData({
+      tmdb_id: 550,
       user_watched: false,
       user_liked: false,
       user_on_watchlist: false,
@@ -657,7 +673,14 @@ it.each([
     view.rerender(
       <Harness>
         <MovieCard
-          movie={{ ...movie, user_movie_data: { ...record, [field]: changed } }}
+          movie={{
+            ...movie,
+            user_movie_data: {
+              ...record,
+              user_watched: field !== "user_on_watchlist",
+              [field]: changed,
+            },
+          }}
         />
       </Harness>,
     );

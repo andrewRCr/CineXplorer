@@ -113,7 +113,13 @@ test("Back to Results restores the position after reloading detail", async ({
     let loadingLimit: number;
     try {
         await page.goto("/browse");
-        await expect(page.getByTestId(/^skeleton-loader-/)).toHaveCount(20);
+        await expect(
+            page.getByRole("article", {
+                name: "Loading Movie Title",
+                exact: true,
+                includeHidden: true,
+            }),
+        ).toHaveCount(20);
         loadingLimit = await page.evaluate(() =>
             Math.max(
                 0,

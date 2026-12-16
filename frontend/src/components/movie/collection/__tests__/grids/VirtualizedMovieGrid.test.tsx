@@ -14,7 +14,11 @@ import {
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { server } from "@tests/mocks/server";
 import { cardLayout } from "@/components/movie/cardLayout";
-import { CARD_TEXT_HEIGHT, GAP, ROW_GAP } from "../../shared/gridConstants";
+import {
+  CARD_TEXT_HEIGHT,
+  GAP,
+  ROW_GAP,
+} from "@/components/movie/collection/shared/gridConstants";
 import VirtualizedMovieGrid from "../../VirtualizedMovieGrid";
 import {
   browsePage,

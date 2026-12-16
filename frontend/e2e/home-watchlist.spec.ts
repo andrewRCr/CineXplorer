@@ -1,5 +1,5 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
-import type { MovieListItem } from "../src/types/movie";
+import type { MovieListItem } from "@/types/movie";
 import {
     createMockMovieListItem,
     createMockMoviePage,
@@ -10,6 +10,14 @@ import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
 import { submitLogin } from "./login";
+import {
+    ancestor,
+    boxOf,
+    compositeOpacity,
+    decorativeImages,
+    paintsAt,
+    textLines as textFragments,
+} from "./page-geometry";
 import { target } from "./target";
 
 const id = 2000000020;
@@ -103,48 +111,29 @@ async function expectStillBehindPanel(
     panel: Locator,
 ) {
     await card.scrollIntoViewIfNeeded();
-    const shown = await image.evaluate(
-        (still, { card, panel }) => {
-            const frame = card.getBoundingClientRect();
-            const bounds = still.getBoundingClientRect();
-            const over = panel.getBoundingClientRect();
-            const corner = { x: frame.right - 12, y: frame.top + 8 };
-            const middle = document.elementFromPoint(
-                over.left + over.width / 2,
-                over.top + over.height / 2,
-            );
-            let opacity = 1;
-            for (
-                let element: Element | null = still;
-                element && element !== card.parentElement;
-                element = element.parentElement
-            )
-                opacity *= Number(getComputedStyle(element).opacity);
-            return {
-                covers:
-                    bounds.left <= frame.left + 0.5 &&
-                    bounds.top <= frame.top + 0.5 &&
-                    bounds.right >= frame.right - 0.5 &&
-                    bounds.bottom >= frame.bottom - 0.5,
-                opacity,
-                cornerBesidePanel: corner.y < over.top || corner.x > over.right,
-                stillAtCorner:
-                    document.elementFromPoint(corner.x, corner.y) === still,
-                panelAtMiddle: middle !== null && panel.contains(middle),
-            };
-        },
-        {
-            card: await card.elementHandle(),
-            panel: await panel.elementHandle(),
-        },
+    const [frame, bounds, over] = await Promise.all([
+        boxOf(card),
+        boxOf(image),
+        boxOf(panel),
+    ]);
+    const corner = { x: frame.x + frame.width - 12, y: frame.y + 8 };
+    expect(bounds.x).toBeLessThanOrEqual(frame.x + 0.5);
+    expect(bounds.y).toBeLessThanOrEqual(frame.y + 0.5);
+    expect(bounds.x + bounds.width).toBeGreaterThanOrEqual(
+        frame.x + frame.width - 0.5,
     );
-    expect(shown).toEqual({
-        covers: true,
-        opacity: 1,
-        cornerBesidePanel: true,
-        stillAtCorner: true,
-        panelAtMiddle: true,
-    });
+    expect(bounds.y + bounds.height).toBeGreaterThanOrEqual(
+        frame.y + frame.height - 0.5,
+    );
+    expect(await compositeOpacity(image, ancestor(card))).toBe(1);
+    expect(corner.y < over.y || corner.x > over.x + over.width).toBe(true);
+    expect(await paintsAt(image, corner)).toBe(true);
+    expect(
+        await paintsAt(panel, {
+            x: over.x + over.width / 2,
+            y: over.y + over.height / 2,
+        }),
+    ).toBe(true);
     const screenshot = (await card.screenshot({ scale: "css" })).toString(
         "base64",
     );
@@ -160,53 +149,52 @@ async function expectStillBehindPanel(
     expect(painted).toEqual([128, 128, 128, 255]);
 }
 
-async function textLines(text: Locator) {
-    return text.evaluate((element) => {
-        const box = element.parentElement;
-        if (!box) throw new Error("Expected the title's box");
-        const bounds = box.getBoundingClientRect();
-        const headingTop = element.getBoundingClientRect().top;
-        const height = parseFloat(getComputedStyle(element).lineHeight);
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        // Chromium can split one line into several boxes, such as where the font changes, so boxes are joined by line
-        const byLine = new Map<
-            number,
-            { top: number; bottom: number; left: number; right: number }
-        >();
-        for (const rect of range.getClientRects()) {
-            const center = (rect.top + rect.bottom) / 2;
-            const slot = Math.floor((center - headingTop) / height);
-            const line = byLine.get(slot);
-            if (line) {
-                line.left = Math.min(line.left, rect.left);
-                line.right = Math.max(line.right, rect.right);
-            } else {
-                const top = headingTop + slot * height;
-                byLine.set(slot, {
-                    top,
-                    bottom: top + height,
-                    left: rect.left,
-                    right: rect.right,
-                });
-            }
-        }
-        const lines = [...byLine.entries()]
-            .sort(([a], [b]) => a - b)
-            .map(([, line]) => ({ ...line, width: line.right - line.left }));
-        return {
-            widths: lines.map(({ width }) => width),
-            shown: lines.map(
-                (line) =>
-                    line.top >= bounds.top - 1 &&
-                    line.bottom <= bounds.bottom + 1 &&
-                    line.left >= bounds.left - 1 &&
-                    line.right <= bounds.right + 1,
+async function textLines(heading: Locator) {
+    const box = ancestor(heading);
+    const [bounds, headingBox, height, fragments, overflow] = await Promise.all(
+        [
+            boxOf(box),
+            boxOf(heading),
+            heading.evaluate((element) =>
+                parseFloat(getComputedStyle(element).lineHeight),
             ),
-            aboveBox: lines.map((line) => line.bottom <= bounds.top + 1),
-            overflow: getComputedStyle(box).overflowY,
-        };
-    });
+            textFragments(heading),
+            box.evaluate((element) => getComputedStyle(element).overflowY),
+        ],
+    );
+    // Chromium can split one line into several boxes, such as where the font changes, so boxes are joined by line
+    const byLine = new Map<number, { left: number; right: number }>();
+    for (const rect of fragments) {
+        const center = (rect.top + rect.bottom) / 2;
+        const slot = Math.floor((center - headingBox.y) / height);
+        const line = byLine.get(slot);
+        if (line) {
+            line.left = Math.min(line.left, rect.left);
+            line.right = Math.max(line.right, rect.right);
+        } else {
+            byLine.set(slot, { left: rect.left, right: rect.right });
+        }
+    }
+    const lines = [...byLine.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([slot, { left, right }]) => ({
+            top: headingBox.y + slot * height,
+            bottom: headingBox.y + (slot + 1) * height,
+            left,
+            right,
+        }));
+    return {
+        widths: lines.map(({ left, right }) => right - left),
+        shown: lines.map(
+            (line) =>
+                line.top >= bounds.y - 1 &&
+                line.bottom <= bounds.y + bounds.height + 1 &&
+                line.left >= bounds.x - 1 &&
+                line.right <= bounds.x + bounds.width + 1,
+        ),
+        aboveBox: lines.map((line) => line.bottom <= bounds.y + 1),
+        overflow,
+    };
 }
 
 async function expectWholeTitle(heading: Locator) {
@@ -308,20 +296,7 @@ async function expectTextInsidePadding(text: Locator, panel: Locator) {
             right: rect.right - parseFloat(style.paddingRight),
         };
     });
-    const lines = await text.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        return Array.from(
-            range.getClientRects(),
-            (rect) =>
-                rect.toJSON() as {
-                    top: number;
-                    bottom: number;
-                    left: number;
-                    right: number;
-                },
-        );
-    });
+    const lines = await textFragments(text);
     expect(lines).toHaveLength(1);
     const [line] = lines;
     expect(line.top).toBeGreaterThanOrEqual(bounds.top - 1);
@@ -333,12 +308,74 @@ async function expectTextInsidePadding(text: Locator, panel: Locator) {
 
 async function expectLeadStill(page: Page, title: string) {
     const card = lead(page, title);
-    await expectStill(card.locator('img[alt=""]'), "w1280");
+    await expectStill(decorativeImages(card), "w1280");
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     return card;
 }
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
+
+test("keeps the first Home poster's full focus ring inside its row", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    const film = { ...watchlistFilm("Up", false), backdrop_path: null };
+    await supplyWatchlist(page, () => [film]);
+    await signIn(page, info);
+    const row = page
+        .getByRole("region", { name: "Your watchlist", exact: true })
+        .getByRole("list");
+    const poster = row.getByRole("link", { name: film.title, exact: true });
+    await page.keyboard.press("Tab");
+    await poster.focus();
+    await expect(poster).toBeFocused();
+    await expect(poster).toHaveCSS("outline-width", "2px");
+    await expect(poster).toHaveCSS("outline-offset", "2px");
+    const listBox = await boxOf(row);
+    const linkBox = await boxOf(poster);
+    expect(linkBox.x - 4).toBeGreaterThanOrEqual(listBox.x);
+    expect(linkBox.y - 4).toBeGreaterThanOrEqual(listBox.y);
+    expect(linkBox.x + linkBox.width + 4).toBeLessThanOrEqual(
+        listBox.x + listBox.width,
+    );
+    expect(linkBox.y + linkBox.height + 4).toBeLessThanOrEqual(
+        listBox.y + listBox.height,
+    );
+    await scanPage(page, info);
+});
+
+for (const [from, to] of [
+    [1008, 1024],
+    [1024, 1008],
+]) {
+    test(`matches a fresh panel after resizing from ${from}px to ${to}px at the same card width`, async ({
+        page,
+    }, info) => {
+        const film = watchlistFilm("Up", false);
+        await page.setViewportSize({ width: from, height: 844 });
+        await supplyWatchlist(page, () => [film]);
+        await serveStill(page);
+        await signIn(page, info);
+        const card = await expectLeadStill(page, film.title);
+        const width = (await boxOf(card)).width;
+
+        await page.setViewportSize({ width: to, height: 844 });
+        await expect(card).toHaveCSS("height", to === 1024 ? "320px" : "260px");
+        expect((await boxOf(card)).width).toBe(width);
+        const resized = {
+            ...(await panelLayout(card, film.title)),
+            text: await card.innerText(),
+        };
+
+        await page.reload();
+        const fresh = await expectLeadStill(page, film.title);
+        expect(resized).toEqual({
+            ...(await panelLayout(fresh, film.title)),
+            text: await fresh.innerText(),
+        });
+        await scanPage(page, info);
+    });
+}
 
 for (const { width, density, size, nextUp } of [
     { width: 1280, density: 1, size: "w1280", nextUp: true },
@@ -377,7 +414,7 @@ for (const { width, density, size, nextUp } of [
                 });
                 const tag = card.getByText(label, { exact: true });
                 const description = card.getByText(overview, { exact: true });
-                const image = card.locator('img[alt=""]');
+                const image = decorativeImages(card);
                 await expect(card).toHaveAttribute(
                     "href",
                     `/movie/${id}?from=home`,
@@ -404,14 +441,14 @@ for (const { width, density, size, nextUp } of [
                 await expect(description).toHaveCount(0);
                 await expect(heading).toHaveCSS("text-wrap-style", "balance");
 
-                const panel = tag.locator("..");
+                const panel = ancestor(tag);
                 await expectPanelPadding(
                     panel,
                     width === 390 ? 12 : 16,
                     width === 390 ? 16 : 24,
                 );
-                const before = (await card.boundingBox())!;
-                const panelBefore = (await panel.boundingBox())!;
+                const before = await boxOf(card);
+                const panelBefore = await boxOf(panel);
                 expect(panelBefore.x).toBe(before.x);
                 expect(panelBefore.width).toBeLessThanOrEqual(500);
                 if (width === 390) {
@@ -434,8 +471,8 @@ for (const { width, density, size, nextUp } of [
                 await expectStill(image, size);
                 await expectWholeTitle(heading);
                 await expect(tag).toBeVisible();
-                const after = (await card.boundingBox())!;
-                const panelAfter = (await panel.boundingBox())!;
+                const after = await boxOf(card);
+                const panelAfter = await boxOf(panel);
                 expect(after.height).toBe(before.height);
                 expect(panelAfter.y - after.y).toBeCloseTo(
                     panelBefore.y - before.y,
@@ -473,10 +510,10 @@ test.describe("the wide watchlist panel", () => {
             const card = await expectLeadStill(page, title);
             const heading = card.getByRole("heading", { name: title });
             const label = card.getByText("Next up", { exact: true });
-            const panel = label.locator("..");
+            const panel = ancestor(label);
             const [full] = await referenceLines(heading, wideContent, [title]);
             const [, expectedWidth] = await expectedPanelWidth(full, label);
-            const actual = (await panel.boundingBox())!.width;
+            const actual = (await boxOf(panel)).width;
             expect(Math.abs(actual - expectedWidth)).toBeLessThanOrEqual(1);
             if (wrapping === "one line") expect(full).toHaveLength(1);
             else expect(full.length).toBeGreaterThan(1);
@@ -530,7 +567,7 @@ test.describe("the wide watchlist panel", () => {
             narrowed,
         );
         expect(gained.length).toBeGreaterThan(full.length);
-        await expect(label.locator("..")).toHaveCSS("width", "500px");
+        await expect(ancestor(label)).toHaveCSS("width", "500px");
         await expect(heading).toHaveCSS("letter-spacing", "normal");
         expect((await textLines(heading)).widths).toEqual(full);
         await expectWholeTitle(heading);
@@ -614,7 +651,7 @@ test.describe("the wide watchlist panel", () => {
         await signIn(page, info);
         let card = await expectLeadStill(page, film.title);
         const facts = card.getByText(`${baseFacts} · War`, { exact: true });
-        const panel = card.getByText("Next up", { exact: true }).locator("..");
+        const panel = ancestor(card.getByText("Next up", { exact: true }));
         await expect(facts).toBeVisible();
         await expectTextInsidePadding(facts, panel);
         await expect(card).not.toContainText(/Science Fiction|Drama/);
@@ -633,17 +670,17 @@ test.describe("the wide watchlist panel", () => {
         card = await expectLeadStill(page, film.title);
         await expect(card).toHaveText("Next upUp");
         await expect(card).toHaveAccessibleName("Next up Up");
-        const [titleBottom, contentBottom] = await card
-            .getByRole("heading", { name: "Up" })
-            .evaluate((heading) => {
-                const panel = heading.parentElement?.parentElement;
-                if (!panel) throw new Error("Expected the title panel");
-                return [
-                    heading.getBoundingClientRect().bottom,
-                    panel.getBoundingClientRect().bottom -
-                        parseFloat(getComputedStyle(panel).paddingBottom),
-                ];
-            });
+        const heading = card.getByRole("heading", { name: "Up" });
+        const emptyFactsPanel = ancestor(heading, 2);
+        const [titleBox, panelBox, padding] = await Promise.all([
+            boxOf(heading),
+            boxOf(emptyFactsPanel),
+            emptyFactsPanel.evaluate((element) =>
+                parseFloat(getComputedStyle(element).paddingBottom),
+            ),
+        ]);
+        const titleBottom = titleBox.y + titleBox.height;
+        const contentBottom = panelBox.y + panelBox.height - padding;
         expect(Math.abs(titleBottom - contentBottom)).toBeLessThanOrEqual(1);
         await scanPage(page, info);
     });
@@ -662,12 +699,10 @@ async function expectedPanelWidth(full: number[], label: Locator) {
 }
 
 async function panelLayout(card: Locator, title: string) {
-    const panel = card
-        .getByText("Latest addition", { exact: true })
-        .locator("..");
+    const panel = ancestor(card.getByText("Latest addition", { exact: true }));
     const heading = card.getByRole("heading", { name: title });
     return {
-        width: (await panel.boundingBox())!.width,
+        width: (await boxOf(panel)).width,
         lines: await textLines(heading),
     };
 }
@@ -686,9 +721,9 @@ for (const { width, density, limit } of [
             page,
         }, info) => {
             const word = "Commonwealth";
-            let film = {
+            let film: MovieListItem = {
                 ...watchlistFilm(word, true),
-                genre_ids: [] as number[],
+                genre_ids: [],
             };
             await supplyWatchlist(page, () => [film]);
             await serveStill(page);
@@ -697,7 +732,7 @@ for (const { width, density, limit } of [
             const referenceWidth =
                 width === 1280
                     ? wideContent
-                    : (await initialCard.boundingBox())!.width - 32;
+                    : (await boxOf(initialCard)).width - 32;
             const titles = Array.from({ length: 24 }, (_, index) =>
                 Array(index + 1)
                     .fill(word)
@@ -723,7 +758,7 @@ for (const { width, density, limit } of [
                 await page.reload();
                 const card = await expectLeadStill(page, film.title);
                 const label = card.getByText("Next up", { exact: true });
-                const panel = label.locator("..");
+                const panel = ancestor(label);
                 const heading = card.getByRole("heading", { name: film.title });
                 const facts = card.getByText(baseFacts, { exact: true });
                 await expectPanelPadding(

@@ -5,6 +5,14 @@ import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import {
+    boxOf,
+    focused,
+    hovered,
+    paintsAt,
+    textLines,
+    tooltipArrow,
+} from "./page-geometry";
 import { target } from "./target";
 
 const firstTitle = "Movie 1";
@@ -39,12 +47,6 @@ function tooltip(page: Page, title: string) {
 
 function expectOpen(tip: Locator, options = immediate) {
     return expect(tip).toHaveAttribute("data-state", "open", options);
-}
-
-async function box(locator: Locator) {
-    const bounds = await locator.boundingBox();
-    if (!bounds) throw new Error("Expected a layout box");
-    return bounds;
 }
 
 async function focusByKeyboard(page: Page, trigger: Locator) {
@@ -130,7 +132,7 @@ for (const [name, path] of [
         await expect(first).toBeHidden();
         await expectOpen(first, { timeout: 1000 });
         await expect(first).toHaveAttribute("data-side", "top");
-        await expect(first.locator('[data-part="arrow"]')).toBeVisible();
+        await expect(tooltipArrow(first)).toBeVisible();
 
         // stay off the cards past the tooltip's close and fade, within the shared one-second window
         await leaveCards(page, 400);
@@ -214,7 +216,7 @@ test("Explore waits again after the pointer moves onto a title Escape is closing
     const second = tooltip(page, secondTitle);
     await poster(scope, firstTitle).hover();
     await expectOpen(first, { timeout: 2000 });
-    const title = await box(first);
+    const title = await boxOf(first);
     const middle = {
         x: title.x + title.width / 2,
         y: title.y + title.height / 2,
@@ -222,16 +224,8 @@ test("Explore waits again after the pointer moves onto a title Escape is closing
     await page.keyboard.press("Escape");
     await page.mouse.move(middle.x, middle.y);
     // the pointer reached the title while it fades
-    expect(
-        await page.evaluate(
-            ({ x, y }) =>
-                document
-                    .elementFromPoint(x, y)
-                    ?.closest('[role="tooltip"]')
-                    ?.getAttribute("data-state"),
-            middle,
-        ),
-    ).toBe("closed");
+    expect(await paintsAt(first, middle)).toBe(true);
+    expect(await first.getAttribute("data-state")).toBe("closed");
     await expect(first).toBeHidden(fade);
 
     await leaveCards(page, 1200);
@@ -261,11 +255,8 @@ test("Explore keeps its title on Tab scroll", async ({ page }, info) => {
     await openList(page, info, "/browse", { signedIn: false });
     const focusedCard = page
         .getByRole("article")
-        .filter({ has: page.locator(":focus") });
-    const link = focusedCard
-        .getByRole("link")
-        .first()
-        .and(page.locator(":focus"));
+        .filter({ has: focused(page) });
+    const link = focusedCard.getByRole("link").first().and(focused(page));
     const position = () => page.evaluate(() => window.scrollY);
     for (let tab = 0; tab < 60; tab++) {
         const before = await position();
@@ -288,7 +279,7 @@ test("Next Up keeps its title on Tab scroll", async ({ page }, info) => {
     const next = scope.getByRole("button", { name: "Next films", exact: true });
     const row = scope.getByRole("list");
     const trigger = poster(scope, firstTitle);
-    const focusedArrow = next.and(page.locator(":focus"));
+    const focusedArrow = next.and(focused(page));
     for (let tab = 0; tab < 40 && !(await focusedArrow.count()); tab++)
         await page.keyboard.press("Tab");
     await expect(next).toBeFocused();
@@ -325,7 +316,7 @@ for (const side of ["top", "bottom"] as const) {
                         window.scrollBy(0, top);
                     }),
             );
-        const from = await box(trigger);
+        const from = await boxOf(trigger);
         if (side === "bottom") expect(Math.abs(from.y)).toBeLessThanOrEqual(1);
         await page.mouse.move(
             from.x + from.width / 2,
@@ -334,7 +325,7 @@ for (const side of ["top", "bottom"] as const) {
         const tip = tooltip(page, firstTitle);
         await expectOpen(tip, { timeout: 2000 });
         await expect(tip).toHaveAttribute("data-side", side);
-        const to = await box(tip);
+        const to = await boxOf(tip);
         const left = Math.max(from.x, to.x);
         const right = Math.min(from.x + from.width, to.x + to.width);
         expect(right).toBeGreaterThan(left);
@@ -345,13 +336,16 @@ for (const side of ["top", "bottom"] as const) {
         const direction = side === "top" ? -1 : 1;
         expect(direction * (end - start)).toBeGreaterThan(0);
         await page.mouse.move(x, start - direction * 3);
+        await page.mouse.move(x, start + direction * 2);
+        await page.waitForTimeout(400);
+        await expectOpen(tip);
         for (const fraction of [0.2, 0.4, 0.6, 0.8]) {
             await page.mouse.move(x, start + (end - start) * fraction);
             await page.waitForTimeout(55);
             await expectOpen(tip);
         }
         await page.mouse.move(x, end + direction * 3);
-        await expect(tip.and(page.locator(":hover"))).toBeVisible();
+        await expect(tip.and(hovered(page))).toBeVisible();
         await scanPage(page, info);
         await expectOpen(tip);
     });
@@ -366,7 +360,8 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
             document.addEventListener("animationstart", ({ target }) => {
                 if (
                     !(target instanceof HTMLElement) ||
-                    !target.matches('[role="tooltip"][data-state]') ||
+                    target.getAttribute("role") !== "tooltip" ||
+                    !target.hasAttribute("data-state") ||
                     target.textContent?.trim() !== title
                 )
                     return;
@@ -406,31 +401,23 @@ test("a long title wraps inside a 320px window", async ({ page }, info) => {
     await expectOpen(tip);
     await expect(tip).toHaveText(longTitle);
     await expect(tip).toBeInViewport();
-    const layout = await tip.evaluate((element) => {
-        const bounds = element.getBoundingClientRect();
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const lines = [];
-        const range = document.createRange();
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (!node.textContent?.trim() || !node.parentElement) continue;
-            range.selectNodeContents(node);
-            for (const rect of Array.from(range.getClientRects())) {
-                lines.push({
-                    top: rect.top,
-                    fontSize: getComputedStyle(node.parentElement).fontSize,
-                    contained:
-                        rect.left >= Math.max(0, bounds.left) - 1 &&
-                        rect.right <= Math.min(innerWidth, bounds.right) + 1 &&
-                        rect.top >= Math.max(0, bounds.top) - 1 &&
-                        rect.bottom <= Math.min(innerHeight, bounds.bottom) + 1,
-                });
-            }
-        }
-        return lines;
-    });
+    const [layout, bounds, viewport] = await Promise.all([
+        textLines(tip),
+        boxOf(tip),
+        page.evaluate(() => ({ width: innerWidth, height: innerHeight })),
+    ]);
     expect(new Set(layout.map(({ top }) => top)).size).toBeGreaterThan(1);
-    for (const line of layout)
-        expect(line).toMatchObject({ fontSize: "12px", contained: true });
+    for (const line of layout) {
+        expect(line.fontSize).toBe("12px");
+        expect(line.left).toBeGreaterThanOrEqual(Math.max(0, bounds.x) - 1);
+        expect(line.right).toBeLessThanOrEqual(
+            Math.min(viewport.width, bounds.x + bounds.width) + 1,
+        );
+        expect(line.top).toBeGreaterThanOrEqual(Math.max(0, bounds.y) - 1);
+        expect(line.bottom).toBeLessThanOrEqual(
+            Math.min(viewport.height, bounds.y + bounds.height) + 1,
+        );
+    }
     await scanPage(page, info);
 });
 
@@ -446,11 +433,11 @@ test("a long title shows whole in a window too short for it above or below its p
     await link.evaluate((element) =>
         element.scrollIntoView({ block: "center" }),
     );
-    const frame = await box(link);
+    const frame = await boxOf(link);
     const tip = tooltip(page, tallTitle);
     await link.hover();
     await expectOpen(tip, { timeout: 2000 });
-    const title = await box(tip);
+    const title = await boxOf(tip);
     // neither side of the poster has room for the title
     expect(title.height).toBeGreaterThan(frame.y);
     expect(title.height).toBeGreaterThan(460 - frame.y - frame.height);

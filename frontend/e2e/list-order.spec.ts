@@ -12,6 +12,7 @@ import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { listOrderAccount } from "./list-order-account";
 import { submitLogin } from "./login";
+import { boxOf } from "./page-geometry";
 import { target } from "./target";
 
 const first = { id: 2000000001, title: "Library fixture one" };
@@ -829,6 +830,38 @@ for (const { name, axis } of [
         }
     });
 }
+
+test("keeps the first Next Up poster's full focus ring inside its row", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "This check uses a controlled list");
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await mockNextUp(page);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+    const row = nextUpRegion(page).getByRole("list");
+    const [first] = longOrder;
+    const poster = filmCard(row, first).getByRole("link", {
+        name: first.title,
+        exact: true,
+    });
+    await page.keyboard.press("Tab");
+    await poster.focus();
+    await expect(poster).toBeFocused();
+    await expect(poster).toHaveCSS("outline-width", "2px");
+    await expect(poster).toHaveCSS("outline-offset", "2px");
+    const listBox = await boxOf(row);
+    const linkBox = await boxOf(poster);
+    expect(linkBox.x - 4).toBeGreaterThanOrEqual(listBox.x);
+    expect(linkBox.y - 4).toBeGreaterThanOrEqual(listBox.y);
+    expect(linkBox.x + linkBox.width + 4).toBeLessThanOrEqual(
+        listBox.x + listBox.width,
+    );
+    expect(linkBox.y + linkBox.height + 4).toBeLessThanOrEqual(
+        listBox.y + listBox.height,
+    );
+    await scanPage(page, info);
+});
 
 test.describe("desktop list focus and scrolling", () => {
     test.use({

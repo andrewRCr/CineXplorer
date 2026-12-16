@@ -9,7 +9,7 @@ import {
 } from "@/components/movie/MovieCardActions";
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { LeftOutMark } from "@/components/movie/cardMark";
-import type { usePosterScroll } from "./usePosterScroll";
+import { posterFocusSpace, type usePosterScroll } from "./usePosterScroll";
 import {
   CARD_TEXT_HEIGHT,
   GAP,
@@ -44,11 +44,13 @@ export function PosterScroller({
       gap={`${GAP}px`}
       overflowX="auto"
       scrollSnapType="x mandatory"
+      scrollPaddingInline={posterFocusSpace}
       scrollbarWidth="none"
       css={{ "&::-webkit-scrollbar": { display: "none" } }}
       listStyleType="none"
-      p={0}
-      m={0}
+      boxSizing="content-box"
+      p={posterFocusSpace}
+      m={`-${posterFocusSpace}`}
       minW="0"
     >
       {loading

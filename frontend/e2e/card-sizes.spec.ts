@@ -4,6 +4,7 @@ import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { submitLogin } from "./login";
+import { ancestor } from "./page-geometry";
 import { target } from "./target";
 
 const exploreCount = 18;
@@ -55,37 +56,42 @@ async function signIn(page: Page, info: TestInfo) {
 }
 
 async function readGrid(grid: Locator) {
-    return grid.evaluate((element) => {
-        if (!(element instanceof HTMLElement))
-            throw new Error("Expected an HTML grid element");
-        const cards = Array.from(
-            element.querySelectorAll("article"),
-            (card) => {
+    const [bounds, cards] = await Promise.all([
+        grid.evaluate((element) => {
+            if (!(element instanceof HTMLElement))
+                throw new Error("Expected an HTML grid element");
+            return {
+                width: element.offsetWidth,
+                // the page's width beside the room kept for a scrollbar, read with the grid
+                viewport:
+                    document.documentElement.getBoundingClientRect().width,
+                height: element.getBoundingClientRect().height,
+            };
+        }),
+        grid.getByRole("article").evaluateAll((articles) =>
+            articles.map((card) => {
                 const { top, bottom, left, right, width, height } =
                     card.getBoundingClientRect();
                 return { top, bottom, left, right, width, height };
-            },
-        );
-        const first = cards[0];
-        if (!first) throw new Error("Missing first grid card");
-        const firstRow = cards.filter((card) => card.top === first.top);
-        return {
-            width: element.offsetWidth,
-            // the page's width beside the room kept for a scrollbar, read with the grid
-            viewport: document.documentElement.getBoundingClientRect().width,
-            height: element.getBoundingClientRect().height,
-            firstRow,
-            rowStarts: cards.filter(
-                (card, index) => card.top !== cards[index - 1]?.top,
-            ),
-        };
-    });
+            }),
+        ),
+    ]);
+    const first = cards[0];
+    if (!first) throw new Error("Missing first grid card");
+    return {
+        ...bounds,
+        firstRow: cards.filter((card) => card.top === first.top),
+        rowStarts: cards.filter(
+            (card, index) => card.top !== cards[index - 1]?.top,
+        ),
+    };
 }
 
 function exploreGrid(page: Page) {
-    return page
-        .getByRole("article", { name: "Movie 1", exact: true })
-        .locator("../..");
+    return ancestor(
+        page.getByRole("article", { name: "Movie 1", exact: true }),
+        2,
+    );
 }
 
 function personalGrid(page: Page) {

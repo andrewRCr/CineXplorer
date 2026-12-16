@@ -1,6 +1,12 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
-import type { MoviePage } from "./catalogue";
+import { moviePage, type MoviePage } from "./catalogue";
+import { boxOf } from "./page-geometry";
+import { target } from "./target";
+
+// long enough to wrap Search's heading over several lines at 320px, which puts the grid's first row far down the page
+const longQuery =
+    "The Lord of the Rings The Fellowship of the Ring Extended Edition Collector Box Set Special Anniversary Cut";
 
 test("browse loads another page as the user scrolls", async ({
     page,
@@ -87,4 +93,49 @@ test("browse loads another page as the user scrolls", async ({
         )
         .toBe(true);
     await expect(card).toBeInViewport();
+});
+
+test.describe("a phone", () => {
+    test.skip(target.name !== "local", "Serves its own search results");
+    test.use({
+        viewport: { width: 320, height: 800 },
+        isMobile: true,
+        hasTouch: true,
+    });
+
+    test("Search keeps its first row drawn while any of it shows below a tall heading", async ({
+        page,
+    }, info) => {
+        await page.route("**/api/movies/search?*", (route) =>
+            route.fulfill({ json: moviePage(1, 18, null) }),
+        );
+        await page.goto(`/search?query=${encodeURIComponent(longQuery)}`);
+        await expect(
+            page.getByText("18 results", { exact: true }),
+        ).toBeVisible();
+        const first = page.getByRole("article", {
+            name: "Movie 1",
+            exact: true,
+        });
+        await expect(first).toBeVisible();
+        await scanPage(page, info);
+        const bar = await boxOf(page.getByRole("banner"));
+        const card = await boxOf(first);
+        // 8px of the first row left showing below the sticky bar
+        const position = Math.round(
+            card.y + card.height - (bar.y + bar.height) - 8,
+        );
+        await page.evaluate((y) => window.scrollTo(0, y), position);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBe(position);
+        // two frames, so the grid has drawn its rows for the new position
+        await page.evaluate(
+            () =>
+                new Promise((resolve) =>
+                    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+                ),
+        );
+        await expect(first).toBeInViewport();
+    });
 });

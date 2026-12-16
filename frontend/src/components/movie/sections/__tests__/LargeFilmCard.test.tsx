@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react";
 import { escapeRegExp } from "lodash";
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
-import { render, screen, within } from "@tests/helpers/test-renderer";
+import { act, render, screen, within } from "@tests/helpers/test-renderer";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
 import {
   createMockMovieListItem,
@@ -23,7 +23,10 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it.each([
   { nextUp: true, label: "Next up" },
@@ -202,9 +205,14 @@ it.each([
         panel instanceof HTMLElement &&
         panel.style.getPropertyValue("--film-panel-width") !== "";
       const widths = narrowed && gained ? [200, 200, 100] : [300, 220];
-      return widths.map((lineWidth, index) =>
+      const lines = widths.map((lineWidth, index) =>
         DOMRect.fromRect({ y: index * 38, width: lineWidth, height: 38 }),
-      ) as unknown as DOMRectList;
+      );
+      return Object.assign(lines, {
+        item(index: number) {
+          return lines[index] ?? null;
+        },
+      });
     };
     try {
       render(
@@ -219,12 +227,57 @@ it.each([
       );
       // eslint-disable-next-line testing-library/no-node-access -- the panel has no role of its own
       const panel = screen.getByRole("heading").closest("a > div");
-      expect(panel).toBeInstanceOf(HTMLElement);
-      expect(
-        (panel as HTMLElement).style.getPropertyValue("--film-panel-width"),
-      ).toBe(width);
+      if (!(panel instanceof HTMLElement))
+        throw new Error("Expected the panel");
+      expect(panel.style.getPropertyValue("--film-panel-width")).toBe(width);
     } finally {
       Range.prototype.getClientRects = rects;
     }
   },
 );
+
+it("refits its facts when the panel narrows while the card keeps its width", () => {
+  const observers: {
+    callback: ResizeObserverCallback;
+    observer: ResizeObserver;
+  }[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class implements ResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        observers.push({ callback, observer: this });
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  // the card keeps one width while its panel changes, as when the wide layout begins
+  vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+    function (this: HTMLElement) {
+      if (this.tagName === "SPAN")
+        return DOMRect.fromRect({ width: (this.textContent?.length ?? 0) * 7 });
+      return DOMRect.fromRect({
+        width: this.tagName === "A" ? 960 : panelWidth,
+      });
+    },
+  );
+  render(
+    <LargeFilmCard
+      artworkPath="/still.jpg"
+      onArtworkError={() => {}}
+      film={createMockMovieListItem({
+        release_date: "1962-12-11",
+        runtime: 222,
+        genre_ids: [18, 12],
+      })}
+    />,
+  );
+  expect(screen.getByText("1962 · 222 min · Drama · Adventure")).toBeVisible();
+
+  panelWidth = 120;
+  act(() => {
+    for (const { callback, observer } of observers) callback([], observer);
+  });
+  expect(screen.getByText("1962 · 222 min")).toBeVisible();
+});

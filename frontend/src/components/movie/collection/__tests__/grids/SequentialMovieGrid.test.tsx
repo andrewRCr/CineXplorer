@@ -4,7 +4,10 @@ import { HttpResponse, http } from "msw/http";
 import { assert, describe, expect, it, vi } from "vitest";
 import { server } from "@tests/mocks/server";
 import { cardLayout } from "@/components/movie/cardLayout";
-import { GAP, ROW_GAP } from "../../shared/gridConstants";
+import {
+  GAP,
+  ROW_GAP,
+} from "@/components/movie/collection/shared/gridConstants";
 import SequentialMovieGrid from "../../SequentialMovieGrid";
 import {
   browsePage,

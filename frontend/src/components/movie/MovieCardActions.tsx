@@ -26,6 +26,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import type { MoviePress } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { announce } from "@/lib/announcer";
 import { noteCardTooltipShown } from "./cardTitleTiming";
 import type { MovieListItem } from "@/types/movie";
 import type {
@@ -218,7 +219,7 @@ export function MovieCardActions({
         </Menu.Trigger>
         <Portal>
           <Menu.Positioner>
-            <Menu.Content maxW="xs">
+            <Menu.Content maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))">
               <Box px="2" py="1" overflowWrap="anywhere">
                 <Text fontWeight="semibold">{movie.title}</Text>
                 {year && (
@@ -248,8 +249,12 @@ export function MovieCardActions({
                       css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
                       onCheckedChange={(checked) => {
-                        if (isLocked) setShowWatchedLock(true);
-                        else press(field, checked);
+                        if (isLocked) {
+                          setShowWatchedLock(true);
+                          announce(WATCHED_LOCK_EXPLANATION);
+                        } else {
+                          press(field, checked);
+                        }
                       }}
                     >
                       <Icon />
@@ -268,7 +273,7 @@ export function MovieCardActions({
                   <Text>Log</Text>
                 </Menu.Item>
               </HStack>
-              <Box role="status" id={descriptionId}>
+              <Box id={descriptionId}>
                 {locked && showWatchedLock && (
                   <Text px="2" py="1" color="on-muted" textStyle="xs">
                     {WATCHED_LOCK_EXPLANATION}

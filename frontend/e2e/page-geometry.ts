@@ -1,0 +1,166 @@
+import type { Locator, Page } from "@playwright/test";
+
+/** a box in viewport coordinates */
+export type Rect = {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+};
+
+/** one line of a found element's text, with the font size it is drawn at */
+export type TextLine = Rect & { fontSize: string };
+
+/** one visible letter of a found element's text */
+export type Letter = Rect & { letter: string };
+
+/** a found element's box, failing when it has none */
+export async function boxOf(element: Locator) {
+    const box = await element.boundingBox();
+    if (!box) throw new Error("Expected the element to have a layout box");
+    return box;
+}
+
+/** whether two boxes share any area */
+export function overlaps(a: Rect, b: Rect) {
+    return (
+        a.right > b.left &&
+        a.left < b.right &&
+        a.bottom > b.top &&
+        a.top < b.bottom
+    );
+}
+
+/** the element that has focus, to narrow a lookup with `filter({ has })` or `and` */
+export function focused(page: Page) {
+    return page.locator(":focus");
+}
+
+/** the elements under the pointer, to narrow a lookup with `and` */
+export function hovered(page: Page) {
+    return page.locator(":hover");
+}
+
+/** images with empty alt text, which are decorative and so have no role to find them by */
+export function decorativeImages(scope: Locator) {
+    return scope.locator('img[alt=""]');
+}
+
+/** the element a number of levels above a found element, for boxes that have no role or name of their own */
+export function ancestor(element: Locator, levels = 1) {
+    return element.locator(
+        `xpath=${Array.from({ length: levels }, () => "..").join("/")}`,
+    );
+}
+
+/** a tooltip's arrow */
+export function tooltipArrow(tip: Locator) {
+    return tip.locator('[data-part="arrow"]');
+}
+
+/** the title drawn inside a poster placeholder */
+export function placeholderText(placeholder: Locator) {
+    return placeholder.locator("foreignObject > *");
+}
+
+/** whether the topmost element at a viewport point is the found element or one inside it */
+export async function paintsAt(
+    element: Locator,
+    point: { x: number; y: number },
+) {
+    return element.evaluate((target, { x, y }) => {
+        const top = document.elementFromPoint(x, y);
+        return top !== null && target.contains(top);
+    }, point);
+}
+
+/** the found element's opacity times that of each element above it, stopping below `stop` when given */
+export async function compositeOpacity(element: Locator, stop?: Locator) {
+    const boundary = stop ? await stop.elementHandle() : null;
+    return element.evaluate((target, end) => {
+        let opacity = 1;
+        for (
+            let node: Element | null = target;
+            node && node !== end;
+            node = node.parentElement
+        )
+            opacity *= Number(getComputedStyle(node).opacity);
+        return opacity;
+    }, boundary);
+}
+
+/** the box of each line of a found element's text */
+export async function textLines(element: Locator): Promise<TextLine[]> {
+    return element.evaluate((target) => {
+        const lines = [];
+        const range = document.createRange();
+        const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim() || !node.parentElement) continue;
+            const { fontSize } = getComputedStyle(node.parentElement);
+            range.selectNodeContents(node);
+            for (const rect of Array.from(range.getClientRects()))
+                lines.push({
+                    left: rect.left,
+                    top: rect.top,
+                    right: rect.right,
+                    bottom: rect.bottom,
+                    fontSize,
+                });
+        }
+        return lines;
+    });
+}
+
+/** the box of each visible letter of a found element's text */
+export async function letters(element: Locator): Promise<Letter[]> {
+    return element.evaluate((target) => {
+        const found = [];
+        const range = document.createRange();
+        const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? "";
+            for (let index = 0; index < text.length; index++) {
+                if (!text[index].trim()) continue;
+                range.setStart(node, index);
+                range.setEnd(node, index + 1);
+                const rect = range.getBoundingClientRect();
+                found.push({
+                    letter: text[index],
+                    left: rect.left,
+                    top: rect.top,
+                    right: rect.right,
+                    bottom: rect.bottom,
+                });
+            }
+        }
+        return found;
+    });
+}
+
+/** the boxes a found control and the elements inside it fill with a background, leaving out transparent hit areas */
+export async function paintedBoxes(control: Locator): Promise<Rect[]> {
+    return control.evaluate((target) =>
+        [target, ...Array.from(target.querySelectorAll("*"))]
+            .filter(
+                (element) =>
+                    !/^(transparent|rgba\(.*, 0\))$/.test(
+                        getComputedStyle(element).backgroundColor,
+                    ),
+            )
+            .map((element) => {
+                const rect = element.getBoundingClientRect();
+                return {
+                    left: rect.left,
+                    top: rect.top,
+                    right: rect.right,
+                    bottom: rect.bottom,
+                };
+            }),
+    );
+}
+
+/** the slot under each Library card that keeps its last viewing date, empty on a card with none */
+export function dateSlots(scope: Locator) {
+    return scope.getByTestId("film-date-slot");
+}

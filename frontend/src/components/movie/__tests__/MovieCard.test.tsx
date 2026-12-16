@@ -32,6 +32,7 @@ import {
 } from "@tests/helpers/theme-styles";
 
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";
@@ -502,7 +503,10 @@ describe("MovieCard Component", () => {
         expect
           .soft(style.backgroundColor)
           .toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
-        expect.soft(style.boxShadow).toMatch(/^(none)?$/);
+        // jsdom can serialize the initial shadow value as "currentcolor none"
+        expect
+          .soft(["", "none", "currentcolor none"])
+          .toContain(style.boxShadow);
       }
     });
 
@@ -1212,7 +1216,7 @@ it.each(["anonymous", "resolving"])(
   },
 );
 
-it("shows no visitor mark while signed out, even with a rating in the card data", () => {
+it("shows no visitor mark while signed out, even with a rating in the card data", async () => {
   clearBrowserAuth();
   const movie = createMockMovieListItem({
     user_movie_data: createMockUserMovieData({
@@ -1223,7 +1227,19 @@ it("shows no visitor mark while signed out, even with a rating in the card data"
     }),
   });
 
-  render(<MovieCard movie={movie} />);
+  function Session() {
+    return <output aria-label="Session">{useAuthContext()?.status}</output>;
+  }
+
+  render(
+    <>
+      <Session />
+      <MovieCard movie={movie} />
+    </>,
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Session")).toHaveTextContent("anonymous"),
+  );
 
   const card = screen.getByRole("article", { name: movie.title });
   expect(within(card).getAllByRole("img")).toEqual([

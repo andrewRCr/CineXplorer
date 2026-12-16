@@ -4,7 +4,7 @@ import { Link as RouterLink } from "react-router";
 import type { MovieListItem } from "@/types/movie";
 import { homeFilmPath } from "@/utilities/filmLinks";
 import { genreOptions } from "@/constants/browseOptions";
-import { HeroArtwork } from "../HeroArtwork";
+import { HeroArtwork } from "@/components/movie/HeroArtwork";
 
 const widePanelWidth = "500px";
 
@@ -74,9 +74,7 @@ export function LargeFilmCard({
       return probe.getBoundingClientRect().width;
     };
 
-    let cardWidth: number;
     const measure = () => {
-      cardWidth = card.getBoundingClientRect().width;
       const style = getComputedStyle(panel);
       const maxWidth = Number.parseFloat(style.maxWidth);
       const padding =
@@ -116,9 +114,8 @@ export function LargeFilmCard({
     };
 
     measure();
-    const observer = new ResizeObserver(() => {
-      if (card.getBoundingClientRect().width !== cardWidth) measure();
-    });
+    // the wide layout changes the card's height and the panel's rules even where the card keeps its width
+    const observer = new ResizeObserver(measure);
     observer.observe(card);
     document.fonts?.addEventListener("loadingdone", measure);
     return () => {

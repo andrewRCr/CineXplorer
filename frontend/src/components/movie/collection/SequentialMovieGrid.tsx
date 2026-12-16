@@ -3,7 +3,7 @@ import { useState, useCallback, useMemo } from "react";
 import { Box } from "@chakra-ui/react";
 import MovieCard from "@/components/movie/MovieCard";
 import { cardLayout } from "@/components/movie/cardLayout";
-import { useMeasuredWidth } from "./shared/useMeasuredWidth";
+import { useMeasuredWidth } from "@/components/movie/collection/shared/useMeasuredWidth";
 import { GridHeader } from "./GridHeader";
 import { ResultsFooterBar } from "./ResultsFooterBar";
 import {

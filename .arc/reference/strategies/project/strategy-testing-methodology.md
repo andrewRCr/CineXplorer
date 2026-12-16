@@ -182,6 +182,7 @@ frontend/
     ├── search-suggestions.spec.ts
     ├── fixtures.ts
     ├── catalogue.ts
+    ├── page-geometry.ts
     ├── target.ts
     ├── axe.ts
     ├── axe-baseline.ts
@@ -855,12 +856,14 @@ import { createMockUser } from '@/test/helpers/mocks';
 
 ### E2E Test Coordination
 
-The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, filtered movie detail,
+The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, Search's first row kept
+drawn while any of it shows under a long query at 320px (local only), filtered movie detail,
 Back to Results after reloading detail, the phone shell's drawer, search and account menu, the signed-in Watchlist,
 Library and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
 `search-suggestions.spec.ts`.
 `list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
-reversal, saved order after reload and Next Up's order on Home. It scans the pages it reaches, including open
+reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
+row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
@@ -874,20 +877,25 @@ staging.
 `card-layout.spec.ts` uses local fixtures to measure the poster and the 28px metadata line at 194px and 138px, with
 five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom,
 separate pointer targets on hover and keyboard focus at 138px, 48px touch targets for the menu and place controls,
-and focus and selection within the tap that opens the place field. Run it once each in WebKit and Firefox before
-merge. It turns off Firefox's touch selection handles, which take taps meant for a focused field, and skips the menu's
-touch targets in WebKit, where Playwright fires no click after a tap whose `pointerdown` was cancelled, as the menu's
-is. Six titles of up to 255 characters, with long words, wide letters, capitals or Japanese, print whole on a 138px
-card's placeholder at 16px and at 32px default text. On signed-in touch Next Up and Watchlist cards at 390px, no letter
-of a long placeholder title lies under the painted badge or menu button.
+and focus and selection within the tap that opens the place field. It scans the open touch menu with axe before and
+after a press on a locked Watched, and at 320px the menu for a 255-character title stays inside the window. Run it
+once each in WebKit and Firefox before merge. It turns off Firefox's touch selection handles, which take taps meant
+for a focused field, and skips the menu's touch targets in WebKit, where Playwright fires no click after a tap whose
+`pointerdown` was cancelled, as the menu's is, the long-title menu's included. Six titles of up to 255 characters, with
+long words, wide letters, capitals or Japanese, print whole on a 138px card's placeholder at 16px and at 32px default
+text. On signed-in touch Next Up and Watchlist cards at 390px, no letter of a long placeholder title lies under the
+painted badge or menu button.
 `card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
-titles through scrolling, staying open across the pointer gap and blur, Escape, fades and wrapping at 320px. At
+titles through scrolling, staying open across the pointer gap and blur, including a pointer resting 2px beside either
+poster edge past the close delay, Escape, fades and wrapping at 320px. At
 1040×460, a 255-character title in capitals, with no room above or below its poster, shows whole in the window.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
 `home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x), checks the panel before and after
 decode, and covers balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link
-name when long titles clip. These four specs use the local target.
+name when long titles clip. After a resize across 1024px that keeps the card's width, the panel matches a fresh load;
+a focused first poster's whole focus ring lies inside Home's row. These four specs use the local target.
+`library.spec.ts`' dated Library check serves its own reads, scans the dated view and skips staging.
 `axe-motion.spec.ts` checks that finite motion after the readiness check triggers a settled accessibility re-audit.
 `legal-pages.spec.ts` follows both legal links from the signed-out Home footer and scans both documents with axe.
 It also checks the privacy page for horizontal overflow at 360×800 and the sticky-bar offset of its section links.
@@ -931,7 +939,10 @@ merge or substitute for these deterministic specs.
 Specs use the shared `test` and `expect` from `./fixtures`; the target selects catalogue interception and credentials.
 Outside fixture and axe helpers, every element lookup starts with `getByRole`, `getByLabel`, or `getByText`, narrowed
 only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `getByTestId`, and DOM queries inside
-`evaluate()` are prohibited. Reading a found element's state or `boundingBox()` is allowed.
+`evaluate()` are prohibited. Reading a found element's state or `boundingBox()` is allowed. `page-geometry.ts` counts
+as a fixture helper: it holds the lookups for what has no role or accessible name, such as the focused element,
+decorative images, a tooltip's arrow and the Library's date slots, and the reads of text lines, letters and paint
+inside a found element.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
 first labelled field on the auth forms. Tracking also scans the entry dialog and phone rating sheet. `scanPage`

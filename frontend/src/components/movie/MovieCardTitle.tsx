@@ -3,10 +3,12 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { useTooltipContext } from "@chakra-ui/react";
 import { Link } from "react-router";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import {
@@ -17,8 +19,8 @@ import {
   useCardTitleOpenDelay,
 } from "./cardTitleTiming";
 
-// the space between the poster and its title, the gutter and half the arrow the library adds to it
-const TITLE_GAP_PX = 8;
+// the library adds half the arrow's height to this gutter
+const TITLE_GUTTER_PX = 8;
 const TOOLTIP_TRIGGER = '[data-scope="tooltip"][data-part="trigger"]';
 
 type Wait = { current: ReturnType<typeof setTimeout> | undefined };
@@ -37,6 +39,29 @@ interface MovieCardTitleProps {
   posterOnly: boolean;
   /** the poster */
   children: ReactNode;
+}
+
+function TitleTrigger({
+  onFocus,
+  takeOverFromPointer,
+  ...props
+}: ComponentProps<typeof Link> & { takeOverFromPointer: () => boolean }) {
+  const { getContentProps } = useTooltipContext();
+  return (
+    <Link
+      {...props}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (!event.currentTarget.matches(":focus-visible")) return;
+        if (!takeOverFromPointer()) return;
+        // the library's content entry handler cancels the pointer close and accepts no event, even though
+        // its React props type expects one
+        const resume = getContentProps().onPointerEnter as
+          (() => void) | undefined;
+        resume?.();
+      }}
+    />
+  );
 }
 
 /**
@@ -130,8 +155,17 @@ export function MovieCardTitle({
     setWanted(true);
   };
 
-  const onFocus = () => {
-    record.current.cause = "focus";
+  const takeOverFromPointer = () => {
+    const state = record.current;
+    if (
+      !open ||
+      state.openedBy !== "pointer" ||
+      state.onPoster ||
+      state.onTitle
+    )
+      return false;
+    state.openedBy = "focus";
+    return true;
   };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
     const state = record.current;
@@ -191,7 +225,7 @@ export function MovieCardTitle({
         placement: "top",
         flip: true,
         overlap: true,
-        gutter: TITLE_GAP_PX,
+        gutter: TITLE_GUTTER_PX,
       }}
       contentProps={{
         fontSize: "xs",
@@ -200,14 +234,16 @@ export function MovieCardTitle({
         // the shared tooltip style also scales; the title fades by opacity alone
         _open: { animationName: "fade-in", animationDuration: "200ms" },
         _closed: { animationName: "fade-out", animationDuration: "200ms" },
-        // the gap toward the poster counts as the title, so a pointer crossing it slowly keeps it open
+        // the bridge covers the gutter and half the shared arrow size, with a pixel for placement rounding
         _after: {
           content: '""',
           position: "absolute",
           insetInline: "0",
-          height: `calc(${TITLE_GAP_PX}px + var(--arrow-size, 0px) / 2)`,
+          height: `calc(${TITLE_GUTTER_PX}px + var(--arrow-size) / 2 + 1px)`,
         },
         css: {
+          "--arrow-size": "sizes.2",
+          '& > [data-part="arrow"]': { "--arrow-size": "inherit" },
           '&[data-side="top"]::after': { top: "100%" },
           '&[data-side="bottom"]::after': { bottom: "100%" },
         },
@@ -223,13 +259,14 @@ export function MovieCardTitle({
         },
       }}
     >
-      <Link
+      <TitleTrigger
         to={to}
         draggable={draggable}
+        takeOverFromPointer={takeOverFromPointer}
         style={{ display: "block", textDecoration: "none" }}
         onFocus={() => {
           record.current.focused = true;
-          onFocus();
+          record.current.cause = "focus";
         }}
         onBlur={(event) => {
           record.current.focused = false;
@@ -251,7 +288,7 @@ export function MovieCardTitle({
         }}
       >
         {children}
-      </Link>
+      </TitleTrigger>
     </Tooltip>
   );
 }

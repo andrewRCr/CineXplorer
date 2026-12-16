@@ -3,6 +3,16 @@ import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
 import { submitLogin } from "./login";
+import {
+    ancestor,
+    boxOf,
+    compositeOpacity,
+    letters,
+    overlaps,
+    paintedBoxes,
+    placeholderText,
+    textLines,
+} from "./page-geometry";
 import { target } from "./target";
 
 // on touch, Firefox draws its own handles under a focused field's selected text, and they take the taps meant for the
@@ -220,31 +230,22 @@ for (const defaultText of [16, 32]) {
                 exact: true,
             });
             await expect(placeholder).toHaveText(title);
-            const margins = await placeholder.evaluate((element) => {
-                const label = element.querySelector("foreignObject > *");
-                if (!label) throw new Error("Expected the placeholder's title");
-                const range = document.createRange();
-                range.selectNodeContents(label);
-                const text = range.getBoundingClientRect();
-                const frame = element.getBoundingClientRect();
-                return {
-                    width: frame.width,
-                    top: text.top - frame.top,
-                    bottom: frame.bottom - text.bottom,
-                    left: text.left - frame.left,
-                    right: frame.right - text.right,
+            const [frame, lines] = await Promise.all([
+                boxOf(placeholder),
+                textLines(placeholderText(placeholder)),
+            ]);
+            expect(frame.width).toBe(138);
+            expect(lines.length).toBeGreaterThan(0);
+            for (const line of lines) {
+                const margins = {
+                    top: line.top - frame.y,
+                    bottom: frame.y + frame.height - line.bottom,
+                    left: line.left - frame.x,
+                    right: frame.x + frame.width - line.right,
                 };
-            });
-            expect(margins.width).toBe(138);
-            if (
-                Math.min(
-                    margins.top,
-                    margins.bottom,
-                    margins.left,
-                    margins.right,
-                ) <= 0
-            )
-                overflowing.push({ title: title.slice(0, 24), ...margins });
+                if (Math.min(...Object.values(margins)) <= 0)
+                    overflowing.push({ title: title.slice(0, 24), ...margins });
+            }
         }
         expect(overflowing).toEqual([]);
         await scanPage(page, info);
@@ -291,12 +292,10 @@ test("shows an inset poster outline on hover and zooms only when motion is allow
             await expect(poster).toBeVisible();
             await poster.evaluate((img: HTMLImageElement) => img.decode());
 
-            const measure = () =>
-                poster.evaluate((image) => {
-                    const wrapper = image.parentElement;
-                    const frame = wrapper?.parentElement;
-                    if (!wrapper || !frame)
-                        throw new Error("Missing poster wrapper or frame");
+            const artwork = ancestor(poster);
+            const frame = ancestor(poster, 2);
+            const measure = async () => {
+                const details = await frame.evaluate((frame) => {
                     const { x, y, width, height } =
                         frame.getBoundingClientRect();
                     const frameStyle = getComputedStyle(frame);
@@ -340,16 +339,20 @@ test("shows an inset poster outline on hover and zooms only when motion is allow
                         );
                     });
 
-                    const artwork = wrapper.getBoundingClientRect();
                     return {
                         frame: { x, y, width, height },
                         radius: frameStyle.borderRadius,
                         overflow: frameStyle.overflow,
-                        scaleX: artwork.width / width,
-                        scaleY: artwork.height / height,
                         outlined,
                     };
                 });
+                const artworkBox = await boxOf(artwork);
+                return {
+                    ...details,
+                    scaleX: artworkBox.width / details.frame.width,
+                    scaleY: artworkBox.height / details.frame.height,
+                };
+            };
 
             const before = await measure();
             expect(before.frame.height).toBeCloseTo(
@@ -367,12 +370,12 @@ test("shows an inset poster outline on hover and zooms only when motion is allow
             await expect
                 .poll(async () => (await measure()).outlined)
                 .toBe(true);
-            await poster.evaluate(async (image) => {
+            await artwork.evaluate(async (element) => {
                 // an outline can appear before a transform transition has finished
                 await Promise.allSettled(
-                    (image.parentElement?.getAnimations() ?? []).map(
-                        (animation) => animation.finished,
-                    ),
+                    element
+                        .getAnimations()
+                        .map((animation) => animation.finished),
                 );
             });
             const after = await measure();
@@ -391,23 +394,8 @@ test("shows an inset poster outline on hover and zooms only when motion is allow
 
 async function visibleBox(control: Locator) {
     await expect(control).toBeVisible();
-    await expect
-        .poll(() =>
-            control.evaluate((element) => {
-                for (
-                    let node: Element | null = element;
-                    node;
-                    node = node.parentElement
-                ) {
-                    if (getComputedStyle(node).opacity === "0") return false;
-                }
-                return true;
-            }),
-        )
-        .toBe(true);
-    const box = await control.boundingBox();
-    if (!box) throw new Error("Missing target bounds");
-    return box;
+    await expect.poll(() => compositeOpacity(control)).toBeGreaterThan(0);
+    return boxOf(control);
 }
 
 async function tapTargetEdges(page: Page, control: Locator) {
@@ -451,6 +439,7 @@ async function tapTargetEdges(page: Page, control: Locator) {
 async function serveWatchlistCards(
     page: Page,
     [poolTitle, nextUpTitle] = ["Pool film", "Next Up film"],
+    poolHasEntries = false,
 ) {
     const catalogue = moviePage(1, 2, null);
     if (!catalogue.results) throw new Error("Watchlist fixtures are missing");
@@ -461,11 +450,11 @@ async function serveWatchlistCards(
             tmdb_id: film.tmdb_id,
             user_on_watchlist: true,
             user_next_up: index === 1,
-            user_watched: false,
+            user_watched: index === 0 && poolHasEntries,
             user_liked: false,
             user_favorite: false,
             user_rating: null,
-            has_entries: false,
+            has_entries: index === 0 && poolHasEntries,
             last_logged_on: null,
         },
     }));
@@ -501,7 +490,7 @@ test.describe("touch targets", () => {
             browserName === "webkit",
             "Playwright's WebKit fires no click after a tap whose pointerdown was cancelled",
         );
-        await serveWatchlistCards(page);
+        await serveWatchlistCards(page, undefined, true);
         await signInForWatchlist(page, info);
         const trigger = page.getByRole("button", {
             name: "Actions for Pool film",
@@ -510,6 +499,8 @@ test.describe("touch targets", () => {
         await tapTargetEdges(page, trigger);
         await trigger.tap();
         const menu = page.getByRole("menu");
+        await expect(menu).toBeVisible();
+        await scanPage(page, info);
         for (const [role, name] of [
             ["menuitemcheckbox", "Watched"],
             ["menuitemcheckbox", "Like"],
@@ -523,6 +514,69 @@ test.describe("touch targets", () => {
                     menu.getByRole(role, { name, exact: true }),
                 ),
             );
+        }
+        const watched = menu.getByRole("menuitemcheckbox", {
+            name: "Watched",
+            exact: true,
+            checked: true,
+        });
+        await expect(watched).toHaveAttribute("aria-disabled", "true");
+        const explanation =
+            "Watched stays on while this film has your rating or any entries.";
+        await expect(menu.getByText(explanation, { exact: true })).toBeHidden();
+        await watched.tap({ force: true });
+        await expect(
+            menu.getByText(explanation, { exact: true }),
+        ).toBeVisible();
+        await expect(watched).toHaveAccessibleDescription(explanation);
+        await scanPage(page, info);
+    });
+
+    test("fits the long-title touch menu and its action row on a 320px phone", async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        test.skip(
+            browserName === "webkit",
+            "Playwright's WebKit fires no click after a tap whose pointerdown was cancelled",
+        );
+        await page.setViewportSize({ width: 320, height: 900 });
+        await serveWatchlistCards(page, [longestTitle, "Next Up film"]);
+        await signInForWatchlist(page, info);
+        await page
+            .getByRole("button", {
+                name: `Actions for ${longestTitle}`,
+                exact: true,
+            })
+            .tap();
+        const menu = page.getByRole("menu");
+        await expect(
+            menu.getByText(longestTitle, { exact: true }),
+        ).toBeVisible();
+        await expect(menu).toBeInViewport({ ratio: 1 });
+        await scanPage(page, info);
+
+        const row = menu.getByRole("group");
+        const rowBox = await boxOf(row);
+        const marks = ["Watched", "Like", "Watchlist"].map((name) =>
+            row.getByRole("menuitemcheckbox", { name, exact: true }),
+        );
+        const log = row.getByRole("menuitem", {
+            name: "Review or log",
+            exact: true,
+        });
+        for (const item of [...marks, log]) {
+            const box = await boxOf(item);
+            expect(box.width).toBeGreaterThanOrEqual(48);
+            expect(box.height).toBeGreaterThanOrEqual(48);
+            expect(box.y + box.height / 2).toBeCloseTo(
+                rowBox.y + rowBox.height / 2,
+            );
+            await expect(item).toBeInViewport({ ratio: 1 });
         }
     });
 
@@ -591,72 +645,43 @@ test.describe("touch targets", () => {
             "Controlled card geometry uses local catalogue fixtures",
         );
         // as long as a stored title can be, so each fills its placeholder up to the corners
-        const titles: [string, string] = [
-            placeholderTitles[1],
-            `Next Up ${placeholderTitles[1].slice(0, 247)}`,
-        ];
-        await serveWatchlistCards(page, titles);
+        const poolTitle = placeholderTitles[1];
+        const nextUpTitle = `Next Up ${poolTitle.slice(0, 247)}`;
+        await serveWatchlistCards(page, [poolTitle, nextUpTitle]);
         await signInForWatchlist(page, info);
-        for (const title of titles) {
+        for (const title of [poolTitle, nextUpTitle]) {
             const card = page.getByRole("article", {
                 name: title,
                 exact: true,
             });
             await card.scrollIntoViewIfNeeded();
-            await expect(
-                card.getByRole("img", { name: title, exact: true }),
-            ).toHaveText(title);
-            const reading = await card.evaluate((article) => {
-                const label = article.querySelector(
-                    'svg[role="img"] foreignObject > *',
-                );
-                if (!label) throw new Error("Expected the placeholder's title");
-                // the painted parts of the badge and the menu button, not their wider clear targets
-                const painted = Array.from(article.querySelectorAll("button"))
-                    .flatMap((button) => [
-                        button,
-                        ...Array.from(button.querySelectorAll("*")),
-                    ])
-                    .filter(
-                        (element) =>
-                            !/^(transparent|rgba\(.*, 0\))$/.test(
-                                getComputedStyle(element).backgroundColor,
-                            ),
-                    )
-                    .map((element) => element.getBoundingClientRect());
-                const covered = [];
-                const walker = document.createTreeWalker(
-                    label,
-                    NodeFilter.SHOW_TEXT,
-                );
-                const range = document.createRange();
-                for (
-                    let node = walker.nextNode();
-                    node;
-                    node = walker.nextNode()
-                ) {
-                    const text = node.textContent ?? "";
-                    for (let index = 0; index < text.length; index++) {
-                        if (!text[index].trim()) continue;
-                        range.setStart(node, index);
-                        range.setEnd(node, index + 1);
-                        const letter = range.getBoundingClientRect();
-                        if (
-                            painted.some(
-                                (control) =>
-                                    letter.right > control.left &&
-                                    letter.left < control.right &&
-                                    letter.bottom > control.top &&
-                                    letter.top < control.bottom,
-                            )
-                        )
-                            covered.push(text[index]);
-                    }
-                }
-                return { controls: painted.length, covered };
+            const placeholder = card.getByRole("img", {
+                name: title,
+                exact: true,
             });
-            expect(reading.controls).toBeGreaterThan(0);
-            expect(reading.covered).toEqual([]);
+            await expect(placeholder).toHaveText(title);
+            const drawnLetters = await letters(placeholderText(placeholder));
+            const menuButton = card.getByRole("button", {
+                name: `Actions for ${title}`,
+                exact: true,
+            });
+            const controls = [menuButton];
+            if (title === nextUpTitle)
+                controls.push(
+                    card.getByRole("button", {
+                        name: `Place of ${title} in Next Up: 1`,
+                        exact: true,
+                    }),
+                );
+            for (const control of controls) {
+                const painted = await paintedBoxes(control);
+                expect(painted.length).toBeGreaterThan(0);
+                expect(
+                    drawnLetters.filter((letter) =>
+                        painted.some((box) => overlaps(box, letter)),
+                    ),
+                ).toEqual([]);
+            }
         }
     });
 });

@@ -23,7 +23,10 @@ import {
   GAP,
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
-import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import {
+  posterFocusSpace,
+  usePosterScroll,
+} from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
@@ -357,13 +360,15 @@ export function OrderedMovieRow({
         gap={`${GAP}px`}
         overflowX="auto"
         scrollSnapType="x mandatory"
+        scrollPaddingInline={posterFocusSpace}
         scrollbarWidth="none"
         css={rowStyles}
         data-editable={editNextUpPlaces ? "" : undefined}
         data-measuring={measured ? undefined : ""}
         listStyleType="none"
-        p={0}
-        m={0}
+        boxSizing="content-box"
+        p={posterFocusSpace}
+        m={`-${posterFocusSpace}`}
         minW="0"
       >
         {films.map((movie, index) => (

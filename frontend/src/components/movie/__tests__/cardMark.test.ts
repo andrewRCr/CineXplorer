@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
-import { cardMark, LIST_LEAVES_OUT } from "../cardMark";
+import { cardMark, LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 
 // every state the database allows: a rated or liked film is watched, and a favorite is liked
 const unseen = createMockUserMovieData({

@@ -33,7 +33,7 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 // ============================================================================
 //
 // displays a movie poster card with:
-// - poster image with hover zoom effect, opening the film's full title above it
+// - poster image with hover zoom effect, opening the film's full title above, below or overlapping it as space allows
 // - release year, one visitor mark and score
 // - signed-in pointer controls or touch actions
 //
@@ -141,7 +141,6 @@ const MovieCard = ({
       aria-label={movie.title}
       className="group"
       color="foreground"
-      boxShadow="none"
       width="100%"
       minW={`${MIN_CARD_WIDTH}px`}
       position="relative"

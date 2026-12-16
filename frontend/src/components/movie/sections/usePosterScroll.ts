@@ -1,6 +1,19 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { CardLayout } from "@/components/movie/cardLayout";
 
+/** room a scrolling row keeps around its cards for the poster link's focus ring, which reaches 4px outside it */
+export const posterFocusSpace = "4px";
+
+function rowContentWidth(element: HTMLUListElement) {
+    // the list uses content-box sizing so the resolved width excludes the focus ring padding
+    const width = getComputedStyle(element).width;
+    return (
+        (width.endsWith("px") ? Number.parseFloat(width) : 0) ||
+        element.getBoundingClientRect().width ||
+        element.clientWidth
+    );
+}
+
 function scrollRow(element: HTMLUListElement, left: number) {
     element.scrollTo({
         left,
@@ -8,6 +21,10 @@ function scrollRow(element: HTMLUListElement, left: number) {
             ? "auto"
             : "smooth",
     });
+}
+
+function lastStart(element: HTMLUListElement, layout: CardLayout) {
+    return Math.max(0, element.childElementCount - layout.count);
 }
 
 /** keep native scrolling aligned to whole cards as the viewport and films change */
@@ -21,8 +38,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
     const measure = useCallback(() => {
         const element = list.current;
         if (!element) return;
-        const width =
-            element.getBoundingClientRect().width || element.clientWidth;
+        const width = rowContentWidth(element);
         if (width > 0) {
             const next = calculateLayout.current(width);
             const previous = layout.current;
@@ -35,15 +51,16 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             if (previous && previous.stride !== next.stride) {
                 const first = Math.round(element.scrollLeft / previous.stride);
                 element.scrollLeft =
-                    Math.min(
-                        first,
-                        Math.max(0, element.childElementCount - next.count),
-                    ) * next.stride;
+                    Math.min(first, lastStart(element, next)) * next.stride;
             }
         }
         const atStart = element.scrollLeft <= 1;
-        const atEnd =
-            element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
+        const maxScroll = element.scrollWidth - element.clientWidth;
+        const current = layout.current;
+        const lastStop = current
+            ? Math.min(maxScroll, lastStart(element, current) * current.stride)
+            : maxScroll;
+        const atEnd = element.scrollLeft >= lastStop - 1;
         setEdges((previous) =>
             previous.atStart === atStart && previous.atEnd === atEnd
                 ? previous
@@ -81,7 +98,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
         const current = layout.current;
         if (!element || !current) return;
         const first = Math.round(element.scrollLeft / current.stride);
-        const last = Math.max(0, element.childElementCount - current.count);
+        const last = lastStart(element, current);
         const target = Math.min(
             last,
             Math.max(0, first + direction * current.count),
@@ -101,7 +118,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
                 if (
                     left >= element.scrollLeft &&
                     left + current.cardWidth <=
-                        element.scrollLeft + element.clientWidth
+                        element.scrollLeft + rowContentWidth(element)
                 )
                     return;
                 scrollRow(element, left);

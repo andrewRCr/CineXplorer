@@ -4,29 +4,40 @@ import { submitLogin } from "./login";
 import { target } from "./target";
 import type { Locator, Page } from "@playwright/test";
 
-for (const [link, path, back] of [
-    ["Register", "/register", "Sign In"],
-    ["Forgot password?", "/forgot-password", "Sign in"],
+for (const [link, path, prompt, back] of [
+    ["Register", "/register", "Already have an account?", "Sign In"],
+    [
+        "Forgot password?",
+        "/forgot-password",
+        "Remember your password?",
+        "Sign in",
+    ],
 ] as const) {
     test(`preserves Watchlist when opening ${link} and returning to sign-in`, async ({
         page,
-    }) => {
+    }, info) => {
         const next = "?next=%2Fwatchlist";
         await page.goto("/watchlist");
         await expect(page).toHaveURL(
             new URL(`/login${next}`, target.baseURL).href,
         );
+        const username = page.getByLabel("Username or Email Address");
+        await expect(username).toBeVisible();
+        await scanPage(page, info);
         await page.getByRole("link", { name: link, exact: true }).click();
         await expect(page).toHaveURL(
             new URL(`${path}${next}`, target.baseURL).href,
         );
+        await expect(page.getByLabel("Email Address")).toBeVisible();
+        await scanPage(page, info);
         await page
-            .locator("form")
+            .getByText(prompt)
             .getByRole("link", { name: back, exact: true })
             .click();
         await expect(page).toHaveURL(
             new URL(`/login${next}`, target.baseURL).href,
         );
+        await expect(username).toBeVisible();
     });
 }
 

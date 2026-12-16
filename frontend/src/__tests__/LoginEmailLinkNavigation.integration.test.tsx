@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import type { components } from "@/types/api";
 import {
   openLink,
   setupAppTest,
@@ -155,6 +156,57 @@ describe("Login email link navigation", () => {
     ).toBeVisible();
     expect(currentAddress()).toBe("/register?next=%2Fwatchlist");
     expect(screen.getByRole("heading", registerHeading)).toBeVisible();
+  });
+
+  it("keeps a newer sign-in destination when registration finishes late", async () => {
+    const received = gate();
+    const response = gate();
+    const registration = {
+      message:
+        "Registration successful. Please check your email to verify your account.",
+      user_id: 23,
+      email: "new-viewer@example.com",
+      email_sent: true,
+    } satisfies components["schemas"]["RegisterResponseSchema"];
+    server.use(
+      http.post(`${apiBaseUrl}/register/`, async () => {
+        received.release();
+        await response.wait;
+        return HttpResponse.json(registration, { status: 201 });
+      }),
+      http.post(`${apiBaseUrl}/token/`, passwordToken),
+    );
+    const user = userEvent.setup();
+    startAt("/register?next=%2Fwatchlist");
+    const newerLogin = "/login?next=%2Flibrary";
+
+    try {
+      await user.type(
+        await screen.findByLabelText("Email Address"),
+        registration.email,
+      );
+      await user.type(
+        screen.getByLabelText("CineXplorer Username"),
+        "new-viewer",
+      );
+      await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
+      await user.click(screen.getByRole("button", { name: "Register" }));
+      await received.wait;
+      openLink(newerLogin);
+      await screen.findByRole("textbox", signInField);
+    } finally {
+      response.release();
+    }
+
+    await waitFor(() =>
+      expect(screen.getByText(/Account created!/)).toBeVisible(),
+    );
+    expect(currentAddress()).toBe(newerLogin);
+    await signIn(user);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Library" }),
+    ).toBeVisible();
+    expect(currentAddress()).toBe("/library");
   });
 
   it("leaves a verification error open when the session read from a Google referrer settles", async () => {

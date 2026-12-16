@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import type { components } from "@/types/api";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { setupAppTest, startAt } from "@tests/helpers/app-test";
 import { profile, token } from "@tests/helpers/auth";
@@ -229,23 +230,23 @@ it.each([
 ])(
   "keeps a safe return page after registration from %s",
   async (next, query) => {
+    const registration = {
+      message:
+        "Registration successful. Please check your email to verify your account.",
+      user_id: profile.id,
+      email: "new-viewer@example.com",
+      email_sent: true,
+    } satisfies components["schemas"]["RegisterResponseSchema"];
     server.use(
       http.post(`${apiBaseUrl}/register/`, () =>
-        HttpResponse.json(
-          {
-            user_id: profile.id,
-            email: "new-viewer@example.com",
-            email_sent: true,
-          },
-          { status: 201 },
-        ),
+        HttpResponse.json(registration, { status: 201 }),
       ),
     );
     const user = userEvent.setup();
     startAt(`/register?next=${encodeURIComponent(next)}`);
     await user.type(
       await screen.findByLabelText("Email Address"),
-      "new-viewer@example.com",
+      registration.email,
     );
     await user.type(
       screen.getByLabelText("CineXplorer Username"),

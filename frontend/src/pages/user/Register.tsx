@@ -8,8 +8,8 @@ import {
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 
@@ -17,9 +17,18 @@ const Register = () => {
   const authContext = useAuthContext();
   const register = authContext?.register;
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const loginPath = loginPathFor(searchParams.get("next"));
   const [registrationError, setRegistrationError] = useState("");
+  const currentVisit = useRef<typeof location | null>(null);
+
+  useLayoutEffect(() => {
+    currentVisit.current = location;
+    return () => {
+      currentVisit.current = null;
+    };
+  }, [location]);
 
   const formik = useFormik({
     initialValues: {
@@ -43,19 +52,24 @@ const Register = () => {
     onSubmit: async (values) => {
       const { username, email, password } = values;
       if (register) {
+        const submittedAddress = window.location.href;
         // the submit button shows registration's progress (formik.isSubmitting)
         const response = await register(username, email, password);
 
         if (response.success) {
-          // clear any error state on success
-          setRegistrationError("");
           const message =
             "Account created! Check your email to verify your account before logging in.";
-          if (isLegalDocumentPath(window.location.pathname)) {
+          // the browser address can change before the router commits the new visit
+          if (
+            currentVisit.current !== location ||
+            window.location.href !== submittedAddress ||
+            isLegalDocumentPath(window.location.pathname)
+          ) {
             priorityToaster.success({ title: message });
             return;
           }
 
+          setRegistrationError("");
           // the sign-in page shows the next step in its card
           void navigate(loginPath, {
             state: {

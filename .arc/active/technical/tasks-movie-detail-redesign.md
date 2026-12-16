@@ -994,6 +994,10 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           offset is the larger of the footer's height and the sheet's, plus its gap. By hand at 390px the notice comes
           to rest 16px above the sheet, its Undo takes a tap without closing the sheet, and from the keyboard Escape,
           Alt+T and Tab reach it; the property reads the sheet's 182px while it is open and is gone after Escape
+        - Code review found a notice from the tablet's menu over its stars, and R22 and D32 were amended: the property,
+          now `--notice-clearance`, holds the distance from the window's foot to the open pop-up's top, for the menu
+          as for the sheet, kept as the menu is placed again; the menu is measured with its button, and when the two
+          have more room below them notices keep the window's foot
         - The three accounts of browser coverage name the new tablet checks and the panel's mark tiles
         - Type check exit 0; the unit tests related to the change pass (110 files, 1523 tests); the film page's eight
           specs pass (36 tests); markdownlint passes on the changed documents
@@ -1066,9 +1070,9 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
       line's clipping is read from its label, names and count found by text, a clip inside a wrapper also crossing
       the line's edges, which the line already checks; the merged credit's measure clones the name found by text
       instead of climbing from it to its line. The clipping check failed against a name clipped to 40px (`8a4642a5`);
-      the measure matched the old one exactly in both merged cases (`44234bea`). The panel mark's icon is still found
-      inside the mark: it is decorative and hidden from assistive technology, so it has no role, label or text to be
-      found by
+      the measure matched the old one exactly in both merged cases (`44234bea`). The panel mark's icon was still found
+      inside the mark, being decorative and hidden from assistive technology; code review later replaced that with a
+      range over the mark's contents, which reads the same room
     - [x] The three accounts of browser coverage name the new checks
     - [x] ESLint and markdownlint pass; the film page's eight specs pass (37 tests, run `6b42d5db`); on the final
       files, the type check (`46b3c7a6`), the two changed specs (17 tests, `2b4b02af`; the film page spec again after

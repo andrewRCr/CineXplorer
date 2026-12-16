@@ -410,6 +410,17 @@ describe("BackToCollectionLink", () => {
       expect(getLinkHref()).toBe("/browse/custom-preset");
     });
 
+    it("names an unknown from value that matches an inherited property Back to Results", () => {
+      const searchParams = createSearchParams({ from: "constructor" });
+
+      render(<BackToCollectionLink searchParams={searchParams} />);
+
+      expect(
+        screen.getByRole("link", { name: "Back to Results" }),
+      ).toBeInTheDocument();
+      expect(getLinkHref()).toBe("/browse/constructor");
+    });
+
     it("preserves param order in query string (alphabetical by implementation)", () => {
       // note: URLSearchParams.forEach iterates in insertion order,
       // which is preserved in the query string. this test documents that behavior.

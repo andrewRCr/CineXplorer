@@ -242,7 +242,8 @@ Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
 click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
 cleared while the save is held, and by "Clear rating" from the keyboard, before any hover, with a mouse at 1280, 360
-and 800px. These two specs create
+and 800px, and at 800px a notice from a menu open low rests just above it and its button, following them as the page
+scrolls, and from a menu open high at the window's foot below it. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.
@@ -265,7 +266,9 @@ sizes. Axe scans cover the phone page, open sheet and tablet page. Separate case
 and 1280px, a writer counted at 800px and named again at 1280px, and merged credits that wrap at 800px when the label or
 count cannot fit. At 1280px, a touch case checks control and arrow sizes and a film change resets scroll and the people
 rows. At 390px a long unbroken tagline leaves the page no wider than its body, and blank texts leave no row.
-Reselecting the same film preserves the page position. At 360px, `phone-width.spec.ts` checks page, button and
+Reselecting the same film preserves the page position. The focused back link's ring rests on an opaque halo at
+1280px and 390px, the poster loads `w342` at 1.5× scale and `w500` at 2×, and narrowing from 1280px to 390px leaves the
+focused controls button in view. At 360px, `phone-width.spec.ts` checks page, button and
 sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the first
 Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row
 in `page-width.spec.ts` overflows horizontally without a scrollbar at 1280px. That case alone skips staging in the spec.

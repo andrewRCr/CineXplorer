@@ -120,8 +120,12 @@ export function BackToCollectionLink({
     library: "Back to Library",
     history: "Back to History",
   };
+  const from = searchParams.get("from") ?? "";
+  // only the map's own names: an address can carry any word, an inherited property's name among them
   const text =
-    label ?? labels[searchParams.get("from") ?? ""] ?? "Back to Results";
+    label ??
+    (Object.hasOwn(labels, from) ? labels[from] : undefined) ??
+    "Back to Results";
   // the place alone ("Results"), shown beside the arrow from `lg`
   const place = text.startsWith(LABEL_PREFIX)
     ? text.slice(LABEL_PREFIX.length)

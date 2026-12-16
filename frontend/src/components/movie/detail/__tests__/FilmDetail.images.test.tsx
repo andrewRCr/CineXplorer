@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import {
   fireEvent,
@@ -53,12 +54,21 @@ async function show(width: number, movie = film) {
   await filmHeading(movie);
 }
 
-function pictureSources() {
-  const image = screen.getByAltText("");
+function pictureSources(image = screen.getByAltText("")) {
   // a picture's sources are not exposed in the accessibility tree
   // eslint-disable-next-line testing-library/no-node-access
   const sources = image.parentElement?.querySelectorAll("source");
   return Array.from(sources ?? []);
+}
+
+/** reads the film again in place, as a refresh after its data goes stale does */
+function Refresh() {
+  const queryClient = useQueryClient();
+  return (
+    <button type="button" onClick={() => void queryClient.invalidateQueries()}>
+      Refresh
+    </button>
+  );
 }
 
 function expectBackBeforeFilmContent() {
@@ -165,6 +175,44 @@ it("tries the next film's still when returning directly to a previously read fil
   );
 });
 
+it("tries new image paths when the same film is read again after its images failed", async () => {
+  mockViewport(1280, 900);
+  serve(film);
+  const user = userEvent.setup();
+  renderWithRoute(
+    "/movie/:id",
+    <>
+      <Refresh />
+      <MovieDetail />
+    </>,
+    { initialRoute: filmPath(film) },
+  );
+  await filmHeading(film);
+  fireEvent.error(screen.getByAltText(""));
+  fireEvent.error(poster());
+  await waitFor(() =>
+    expect(screen.queryByAltText("")).not.toBeInTheDocument(),
+  );
+  await waitFor(() => expect(poster()).not.toHaveAttribute("src"));
+
+  serve({
+    ...film,
+    backdrop_path: "/fight-club-still-new.jpg",
+    poster_path: "/fight-club-poster-new.jpg",
+  });
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() =>
+    expect(screen.queryByAltText("")).toHaveAttribute(
+      "src",
+      tmdb("w1280", "/fight-club-still-new.jpg"),
+    ),
+  );
+  expect(poster()).toHaveAttribute(
+    "src",
+    tmdb("w342", "/fight-club-poster-new.jpg"),
+  );
+});
+
 it.each([1280, 800])(
   "names the poster for the film at %i px",
   async (width) => {
@@ -180,9 +228,13 @@ it.each([1280, 800, 390])(
     await show(width);
 
     expect(poster()).toHaveAttribute("src", posterUrl);
-    expect(poster()).toHaveAttribute(
+    expect(poster()).not.toHaveAttribute("srcset");
+    const sources = pictureSources(poster());
+    expect(sources).toHaveLength(1);
+    expect(sources[0]).toHaveAttribute("media", "(min-resolution: 2dppx)");
+    expect(sources[0]).toHaveAttribute(
       "srcset",
-      `${posterUrl} 1x, ${tmdb("w500", "/fight-club-poster.jpg")} 2x`,
+      tmdb("w500", "/fight-club-poster.jpg"),
     );
   },
 );

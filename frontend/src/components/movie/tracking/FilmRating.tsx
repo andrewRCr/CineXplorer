@@ -18,6 +18,8 @@ interface FilmRatingProps {
   rating: number | null;
   status: AuthStatus | undefined;
   starSize: RatingGroup.ItemProps["boxSize"];
+  /** on a raised surface, where the unfilled stars take the stronger border to keep their contrast */
+  raised?: boolean;
   flushRef: Ref<() => void>;
   allowAction: () => boolean;
   onSave: (rating: number | null) => void;
@@ -48,7 +50,7 @@ export function FilmRating(props: FilmRatingProps) {
 }
 
 function RatingControl(props: FilmRatingProps) {
-  const { tmdbId, rating, status, starSize, allowAction } = props;
+  const { tmdbId, rating, status, starSize, raised, allowAction } = props;
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const authenticated = status === "authenticated";
   const [preview, setPreview] = useState<number | null>(null);
@@ -173,7 +175,13 @@ function RatingControl(props: FilmRatingProps) {
                 props.onSave(value * 2);
               }}
             >
-              <RatingGroup.ItemIndicator />
+              <RatingGroup.ItemIndicator
+                css={
+                  raised
+                    ? { "& [data-bg]": { color: "border-strong-02" } }
+                    : undefined
+                }
+              />
             </HalfStarRatingItem>
           ))}
         </RatingGroup.Control>

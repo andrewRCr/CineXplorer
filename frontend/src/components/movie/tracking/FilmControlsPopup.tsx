@@ -7,8 +7,50 @@ import {
 } from "react";
 import { Drawer, IconButton, Popover, Portal } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
-import { OPEN_SHEET_HEIGHT } from "@/components/core/chakra/toaster";
+import { NOTICE_CLEARANCE } from "@/components/core/chakra/toaster";
 import { touchTarget } from "@/theme/touch-target";
+
+const sheetClearance = (sheet: HTMLElement) => sheet.offsetHeight;
+
+// notices take the roomier side of the menu and its button: just above both when they sit low, at the window's foot
+// below them when they sit high
+function menuClearance(menu: HTMLElement, button: HTMLElement | null) {
+  const boxes = [menu, button].flatMap((part) =>
+    part ? [part.getBoundingClientRect()] : [],
+  );
+  const top = Math.min(...boxes.map((box) => box.top));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+  return top >= window.innerHeight - bottom ? window.innerHeight - top : null;
+}
+
+/** while the pop-up is open, the room it takes from the window's foot lifts the toasts above it, clear of its controls */
+function useNoticeClearance(
+  popup: HTMLElement | null,
+  clearance: (popup: HTMLElement) => number | null,
+) {
+  useEffect(() => {
+    if (!popup) return;
+    const root = document.documentElement;
+    const measure = () => {
+      const room = clearance(popup);
+      if (room === null) root.style.removeProperty(NOTICE_CLEARANCE);
+      else root.style.setProperty(NOTICE_CLEARANCE, `${room}px`);
+    };
+    measure();
+    const resized = new ResizeObserver(measure);
+    resized.observe(popup);
+    // the menu is placed again as the page scrolls and its button moves, and the button with it
+    const placed = new MutationObserver(measure);
+    placed.observe(popup, { attributeFilter: ["style"] });
+    window.addEventListener("resize", measure);
+    return () => {
+      resized.disconnect();
+      placed.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty(NOTICE_CLEARANCE);
+    };
+  }, [popup, clearance]);
+}
 
 interface FilmControlsPopupProps {
   form: "sheet" | "menu";
@@ -28,6 +70,7 @@ export function FilmControlsPopup({
   children,
 }: FilmControlsPopupProps) {
   const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
+  const [menu, setMenu] = useState<HTMLDivElement | null>(null);
   const sheetRef = useCallback(
     (node: HTMLDivElement | null) => {
       contentRef.current = node;
@@ -36,20 +79,13 @@ export function FilmControlsPopup({
     [contentRef],
   );
 
-  // while the sheet is open, its height lifts the toasts above it, so a notice never covers its controls
-  useEffect(() => {
-    if (!sheet) return;
-    const root = document.documentElement;
-    const measure = () =>
-      root.style.setProperty(OPEN_SHEET_HEIGHT, `${sheet.offsetHeight}px`);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(sheet);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty(OPEN_SHEET_HEIGHT);
-    };
-  }, [sheet]);
+  const menuAndButtonClearance = useCallback(
+    (placed: HTMLElement) =>
+      menuClearance(placed, document.getElementById(triggerId)),
+    [triggerId],
+  );
+  useNoticeClearance(sheet, sheetClearance);
+  useNoticeClearance(menu, menuAndButtonClearance);
 
   // remove the focus trap, scroll lock and outside dismissal together when the controls close
   if (!open) return null;
@@ -103,7 +139,7 @@ export function FilmControlsPopup({
       positioning={{ placement: "bottom", overflowPadding: 8 }}
     >
       <Portal>
-        <Popover.Positioner>
+        <Popover.Positioner ref={setMenu}>
           <Popover.Content
             {...content}
             w="min(360px, calc(100vw - 16px))"

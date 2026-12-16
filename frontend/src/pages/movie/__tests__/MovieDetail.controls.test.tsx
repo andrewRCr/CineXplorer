@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import type { SystemContext } from "@chakra-ui/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LuChevronDown } from "react-icons/lu";
 import { markIcons } from "@/components/movie/markIcons";
@@ -14,6 +23,7 @@ import {
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { mockViewport } from "@tests/helpers/viewport";
+import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import { server } from "@tests/mocks/server";
 import {
   createMockMovieDetail,
@@ -67,6 +77,7 @@ async function show(
   data = record,
   signedIn = true,
   touch = false,
+  system?: SystemContext,
 ) {
   const viewport = mockViewport(width, 900, touch);
   if (signedIn) setAuthTokens(token());
@@ -93,7 +104,7 @@ async function show(
         <Toaster />
       </EntryDialogHost>
     </AuthContextProvider>,
-    { initialRoute: `/movie/${movie.tmdb_id}` },
+    { initialRoute: `/movie/${movie.tmdb_id}`, system },
   );
   await screen.findByRole("heading", { name: movie.title, level: 1 });
   await waitFor(() =>
@@ -253,6 +264,24 @@ describe.each([390, 800])("controls at %i px", (width) => {
         controls.getByRole("radiogroup", { name: "Your rating" }),
       ).opacity,
     ).toBe("0.5");
+  });
+
+  it("draws the open controls' empty stars in the overlay's strong border", async () => {
+    // the two border roles differ in dark mode, and the pop-up renders outside the page's tree
+    document.documentElement.classList.add("dark");
+    onTestFinished(() => document.documentElement.classList.remove("dark"));
+    await show(width, record, true, false, styleSystem);
+    const controls = within(await openControls(userEvent.setup()));
+    const [star] = controls.getAllByRole("radio");
+    // the star's unfilled shape has no role of its own
+    // eslint-disable-next-line testing-library/no-node-access
+    const empty = star?.querySelector<HTMLElement>("[data-bg]");
+    if (!empty) throw new Error("Expected the star's unfilled shape");
+    expectResolvedColor(
+      empty,
+      "color",
+      "var(--chakra-colors-border-strong-02)",
+    );
   });
 
   it("offers sign-in in the open controls when a signed-out visitor marks the film", async () => {

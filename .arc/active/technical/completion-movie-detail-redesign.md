@@ -24,14 +24,16 @@ own, with photos and whole names, and no person on the page is a link.
   languages and studios, with "More on TMDB". The tagline, and the overview cut at four lines with "Read more".
 - `filmCredits`, which chooses the page's people once: names trimmed and blanks dropped, crew grouped by job, a person
   in two groups joined, and repeated people shown once. The credit line and the tablet and desktop credits band
-  ("Written by", "Starring") fit whole names to the width and count the rest.
+  ("Written by", "Starring") fit whole names to the width: directors and writers who don't fit are counted, and stars
+  who don't fit are left out.
 - The cast and crew rows: photos or initials, whole names however long, arrows from `md`, and each row's list taking
   focus by its heading's name, so the arrow keys scroll it. `PersonName` draws every person as text.
 - `FilmPanel`'s two forms: from `lg`, a panel of three marks, the stars and "Review or log"; below `lg`, a button
   showing the film's marks and rating, or "Mark, rate or log", that opens a dialog named "Your film" with four equal
   tiles and the stars. Crossing a breakpoint closes it, saves a waiting keyboard rating once and moves focus.
 - The rating as stars at every width, cleared by a × on hover or focus with a mouse and by pressing the rating again
-  on touch, without moving the stars. Notices rest above the open sheet, where they don't cover its controls.
+  on touch, without moving the stars. Notices raised from the open pop-up, the sheet or the menu, stay clear of its
+  controls.
 - The back link as one link: the arrow alone below `lg`, the arrow and the place it returns to from `lg`. Each film's
   page opens at its top.
 - Browser coverage: a full film in the tests' catalogue; `movie-detail.spec.ts` at 390px, 800px and 1280px, with
@@ -42,10 +44,10 @@ own, with photos and whole names, and no person on the page is a link.
 
 ## Implementation Highlights
 
-- The plan was amended three times as the page took shape. Two arrangements became three after the first build left
+- The plan was amended four times as the page took shape. Two arrangements became three after the first build left
   tablets with the phone's stacked layout. Clearing a rating moved to a × on hover or focus and a second press on
   touch, after a × always beside the stars moved them. The pop-up's tiles followed the study, and notices moved above
-  the open sheet.
+  the open sheet; code review then found one over the tablet's menu, and they moved clear of the menu too.
 - The credit line measures names in the browser and fits again on a resize and when fonts finish loading, so a name is
   never cut; the count changes instead.
 - Saves still on their way are merged into the state the page shows, so a cleared rating shows at once.

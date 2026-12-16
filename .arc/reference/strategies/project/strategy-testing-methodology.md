@@ -870,6 +870,8 @@ persistence. Touch runs at 390px (rating in the film controls sheet) and 1280px 
 clear with a second tap, show the stars cleared while the save is held, and reload to verify the cleared rating; at
 1280px Undo restores a cleared replacement rating. Mouse runs at 1280, 360 and 800px reveal "Clear rating" by Tab before
 any hover, check its size and clear it with Enter.
+At 800px a notice raised from a menu open low rests just above it and its button and follows them as the page scrolls;
+from a menu open high it rests at the window's foot, below the menu, its button and the bar.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
@@ -893,6 +895,9 @@ fail the still request. The local film cases cover these behaviors:
   Arrow. The panel's three marks are tiles of one width with room inside them, and Review or log keeps its mouse height.
   The spec scans in dark and light modes and checks that the band grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
+- At 1280px and 390px the focused back link's ring rests on an opaque halo. At 1.5× device scale the poster loads
+  `w342`, and at 2× `w500`. Narrowing the window from 1280px to 390px with focus on the panel's Watched moves focus to
+  the controls button, which settles in view.
 - At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
   overlapping poster. Genres wrap within the title block and the director credit sits under the title.
   Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,

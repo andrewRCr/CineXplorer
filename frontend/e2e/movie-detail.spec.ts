@@ -72,6 +72,40 @@ async function openFilm(page: Page) {
     };
 }
 
+/** the focused back link draws an opaque halo under its ring, so the ring never rests on the still */
+async function expectBackLinkFocusHalo(back: Locator) {
+    await back.focus();
+    await expect(back).toHaveCSS("outline-style", "solid");
+    // the ring and its halo transition in, so read them once they settle
+    await expect
+        .poll(
+            () =>
+                back.evaluate((element) => {
+                    const style = getComputedStyle(element);
+                    const reach =
+                        parseFloat(style.outlineWidth) +
+                        parseFloat(style.outlineOffset);
+                    const halo = /rgba?\(([^)]+)\) 0px 0px 0px ([\d.]+)px/.exec(
+                        style.boxShadow,
+                    );
+                    const alpha = halo?.[1]?.split(",")[3];
+                    return {
+                        opaque:
+                            alpha === undefined
+                                ? !!halo
+                                : parseFloat(alpha) === 1,
+                        clearsTheRing:
+                            !!halo &&
+                            reach > 0 &&
+                            parseFloat(halo[2] ?? "0") >= reach,
+                    };
+                }),
+            { message: "An opaque halo reaches past the focused ring" },
+        )
+        .toEqual({ opaque: true, clearsTheRing: true });
+    await back.blur();
+}
+
 async function chooseSuggestedFilm(
     page: Page,
     movie: Pick<typeof film, "tmdb_id" | "title">,
@@ -375,17 +409,10 @@ async function expectWholeCrewName(page: Page) {
         .getByRole("region", { name: "Crew", exact: true })
         .getByRole("listitem")
         .getByText(name, { exact: true });
-    const metrics = await crewName.evaluate((element, name) => {
-        const textNodes = document.createTreeWalker(
-            element,
-            NodeFilter.SHOW_TEXT,
-        );
-        let text = textNodes.nextNode();
-        while (text && text.textContent !== name) text = textNodes.nextNode();
-        if (!text) throw new Error(`Missing crew name: ${name}`);
-
+    const metrics = await crewName.evaluate((element) => {
+        // the name found by its text, measured as the lines it sets
         const range = document.createRange();
-        range.selectNodeContents(text);
+        range.selectNodeContents(element);
         const { height } = range.getBoundingClientRect();
         const { left, right, top, bottom, width } =
             element.getBoundingClientRect();
@@ -403,7 +430,7 @@ async function expectWholeCrewName(page: Page) {
                     rect.bottom <= bottom,
             ),
         };
-    }, name);
+    });
     expect
         .soft(metrics.height, `${name} wraps at ${metrics.width}px`)
         .toBeGreaterThan(2 * metrics.lineHeight);
@@ -668,6 +695,59 @@ async function expectWordmarkAlignment(
 test.describe("film artwork", () => {
     test.skip(target.name !== "local", "Uses the local film catalogue");
 
+    for (const { scale, size } of [
+        { scale: 1.5, size: "w342" },
+        { scale: 2, size: "w500" },
+    ]) {
+        test.describe(`at ${scale}x`, () => {
+            test.use({ deviceScaleFactor: scale });
+
+            test(`the poster loads ${size}`, async ({ page }) => {
+                await serveFilmImages(page);
+                const { poster } = await openFilm(page);
+                await waitForArtwork(page, poster);
+                expect(
+                    await poster.evaluate(
+                        (element: HTMLImageElement) => element.currentSrc,
+                    ),
+                ).toBe(`https://image.tmdb.org/t/p/${size}${film.poster_path}`);
+            });
+        });
+    }
+
+    test("focus moved by narrowing the window stays in view", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 680 });
+        await openFilm(page);
+        const watched = page
+            .getByRole("region", { name: "Your film" })
+            .getByRole("button", { name: "Watched", exact: true });
+        await watched.focus();
+        await expect(watched).toBeFocused();
+
+        await page.setViewportSize({ width: 390, height: 680 });
+        const button = page.getByRole("button", {
+            name: "Mark, rate or log",
+            exact: true,
+        });
+        await expect(button).toBeFocused();
+        // the page settles over a few frames after narrowing, so the button must hold still in view
+        let previous = "";
+        await expect
+            .poll(
+                async () => {
+                    const box = await bounds(button);
+                    const reading = JSON.stringify(box);
+                    const still = reading === previous;
+                    previous = reading;
+                    return still && box.top >= 0 && box.bottom <= 680;
+                },
+                { message: "The focused controls button settles in view" },
+            )
+            .toBe(true);
+    });
+
     test("desktop reserves and grows the still behind the poster", async ({
         page,
     }, info) => {
@@ -683,6 +763,7 @@ test.describe("film artwork", () => {
             frame.back.getByText("Results", { exact: true }),
             "The desktop back link shows the place it returns to",
         ).toBeVisible();
+        await expectBackLinkFocusHalo(frame.back);
         const still = await bounds(frame.still);
         const poster = await bounds(frame.poster);
         expect.soft(still.height, "Still height at 1280px").toBe(300);
@@ -765,17 +846,20 @@ test.describe("film artwork", () => {
             // how far the icon sits inside the mark's top, and its name inside the mark's foot
             const room = await mark.evaluate((element) => {
                 const box = element.getBoundingClientRect();
-                const icon = element.querySelector("svg");
-                const label = [...element.childNodes].find(
-                    (node) => node.nodeType === Node.TEXT_NODE,
-                );
-                if (!icon || !label) return { above: -1, below: -1 };
+                // the mark's contents, its icon over its name, as the boxes they draw
                 const range = document.createRange();
-                range.selectNode(label);
-                return {
-                    above: icon.getBoundingClientRect().top - box.top,
-                    below: box.bottom - range.getBoundingClientRect().bottom,
+                range.selectNodeContents(element);
+                const drawn = [...range.getClientRects()].filter(
+                    ({ width, height }) => width > 0 && height > 0,
+                );
+                if (!drawn.length) return { above: -1, below: -1 };
+                const result = {
+                    above: Math.min(...drawn.map(({ top }) => top)) - box.top,
+                    below:
+                        box.bottom -
+                        Math.max(...drawn.map(({ bottom }) => bottom)),
                 };
+                return result;
             });
             expect
                 .soft(room.above, `${name}'s icon sits inside its top`)
@@ -856,6 +940,7 @@ test.describe("film artwork", () => {
                 () => 180,
             );
             await expectFullWidthStill(page, still);
+            await expectBackLinkFocusHalo(back);
             await expectTitleSize(page, "24px");
             await expectThreePeopleAndPart(page);
             await expectWholeCrewName(page);

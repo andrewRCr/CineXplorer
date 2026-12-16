@@ -7,16 +7,16 @@ export async function expectThreePeopleAndPart(page: Page) {
         .getByRole("region", { name: "Cast", exact: true })
         .getByRole("list");
     await list.scrollIntoViewIfNeeded();
-    const { port, cards } = await list.evaluate((element) => {
-        const box = (target: Element) => {
-            const { left, right, width } = target.getBoundingClientRect();
-            return { left, right, width };
-        };
-        return {
-            port: box(element),
-            cards: Array.from(element.children, box),
-        };
+    const port = await list.evaluate((element) => {
+        const { left, right, width } = element.getBoundingClientRect();
+        return { left, right, width };
     });
+    const cards = await list.getByRole("listitem").evaluateAll((items) =>
+        items.map((item) => {
+            const { left, right, width } = item.getBoundingClientRect();
+            return { left, right, width };
+        }),
+    );
     const whole = cards.filter(
         ({ left, right }) =>
             left >= port.left - 0.5 && right <= port.right + 0.5,

@@ -94,6 +94,53 @@ it.each([
   },
 );
 
+it("moves focus to the list when the focused arrow pages to the row's end", async () => {
+  supplyRowGeometry(768, 768, 1792);
+  render(<PeopleRow title="Crew" label="crew" people={people} />);
+  const list = screen.getByRole("list");
+  const user = userEvent.setup();
+  screen.getByRole("button", { name: "Next crew" }).focus();
+
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "Next crew" })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Next crew" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(list).toHaveFocus();
+});
+
+it("leaves focus where the visitor put it when the row reaches its end after they left the arrow", async () => {
+  supplyRowGeometry(768, 768, 1792);
+  render(<PeopleRow title="Crew" label="crew" people={people} />);
+  const list = screen.getByRole("list");
+  const user = userEvent.setup();
+  screen.getByRole("button", { name: "Next crew" }).focus();
+  await user.click(document.body);
+
+  list.scrollTo({ left: 1024 });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Next crew" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(list).not.toHaveFocus();
+  expect(document.body).toHaveFocus();
+});
+
+it("moves focus to the list when the arrows leave below md with one focused", async () => {
+  supplyRowGeometry(768, 768, 1792);
+  const viewport = mockViewport(768, 800);
+  render(<PeopleRow title="Crew" label="crew" people={people} />);
+  screen.getByRole("button", { name: "Next crew" }).focus();
+
+  viewport.resize(767, 800);
+  await waitFor(() => expect(screen.queryAllByRole("button")).toHaveLength(0));
+  expect(screen.getByRole("list")).toHaveFocus();
+});
+
 it("has no arrows below md even with people on both sides", () => {
   supplyRowGeometry(767, 751, 1700);
   render(<PeopleRow title="Crew" label="crew" people={people} />);

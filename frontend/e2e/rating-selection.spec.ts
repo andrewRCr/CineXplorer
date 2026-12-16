@@ -1,8 +1,9 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { setTimeout as delay } from "node:timers/promises";
 import { test, expect } from "./tracking-fixture";
 import { signIn } from "./tracking-input";
 import { scanPage } from "./axe";
+import { fullMovieDetail } from "./catalogue";
 
 function filmRating(page: Page, width: number, touch: boolean) {
     const panel = page.getByRole(width < 1024 ? "dialog" : "region", {
@@ -400,3 +401,137 @@ for (const width of [1280, 360, 800]) {
         });
     });
 }
+
+/** at 800px, opens the menu after scrolling the page by the given amount and raises a notice from its Watchlist */
+async function menuNotice(
+    page: Page,
+    tracking: { id: number; title: string; username: string; password: string },
+    info: TestInfo,
+    scroll: number,
+) {
+    await signIn(page, "mouse", tracking.username, tracking.password, info);
+    // serve the full film, with its credits and texts, under the tracking film's ID and title
+    await page.route(`**/api/movies/${tracking.id}`, (route) =>
+        route.fulfill({
+            json: { ...fullMovieDetail(tracking.id), title: tracking.title },
+        }),
+    );
+    await page.goto(`/movie/${tracking.id}`);
+    const { panel, ready } = filmRating(page, 800, false);
+    const trigger = page.getByRole("button", {
+        name: /^(Your film:|Mark, rate or log$)/,
+    });
+    await expect(trigger).toBeVisible();
+    await page.mouse.move(400, 400);
+    await page.mouse.wheel(0, scroll);
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(Math.min(scroll, 400) / 2);
+    await ready();
+    // the menu opens with an animation and is placed under its button; press its tiles once it is, as a visitor does
+    await panel.evaluate((menu) =>
+        Promise.all(menu.getAnimations().map(({ finished }) => finished)),
+    );
+    await expect
+        .poll(
+            async () => {
+                const [menu, button] = await Promise.all([
+                    box(panel),
+                    box(trigger),
+                ]);
+                const below = menu.y - (button.y + button.height);
+                return below >= 0 && below <= 16;
+            },
+            { message: "The menu sits under its button" },
+        )
+        .toBe(true);
+    await panel.getByRole("button", { name: "Watchlist", exact: true }).click();
+    const notice = page.getByRole("status", {
+        name: /^(Added to|Removed from) watchlist/,
+    });
+    await expect(notice).toBeVisible();
+    return { panel, notice, trigger };
+}
+
+test.describe("a notice from the tablet's menu", () => {
+    test.use({ viewport: { width: 800, height: 884 } });
+
+    test("rests just above a menu and its button low in the window as the page scrolls", async ({
+        page,
+        tracking,
+    }, info) => {
+        test.setTimeout(150000);
+        const { panel, notice, trigger } = await menuNotice(
+            page,
+            tracking,
+            info,
+            180,
+        );
+        // the notice slides in, so read it once it comes to rest, its foot one gap above the menu and its button
+        const gap = async () => {
+            const [shown, menu, button] = await Promise.all([
+                box(notice),
+                box(panel),
+                box(trigger),
+            ]);
+            return Math.round(
+                Math.min(menu.y, button.y) - (shown.y + shown.height),
+            );
+        };
+        await expect
+            .poll(gap, {
+                message: "The notice rests just above the menu and its button",
+            })
+            .toBe(16);
+        const top = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(400, 120);
+        await page.mouse.wheel(0, -120);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY), {
+                message: "The page scrolls under the open menu",
+            })
+            .toBeLessThan(top - 40);
+        await expect
+            .poll(gap, {
+                message: "The notice follows the menu as the page scrolls",
+            })
+            .toBe(16);
+    });
+
+    test("rests at the window's foot below a menu open high in the window", async ({
+        page,
+        tracking,
+    }, info) => {
+        test.setTimeout(150000);
+        const { panel, notice, trigger } = await menuNotice(
+            page,
+            tracking,
+            info,
+            4000,
+        );
+        const clear = async () => {
+            const [shown, menu, button, bar] = await Promise.all([
+                box(notice),
+                box(panel),
+                box(trigger),
+                box(page.getByRole("banner")),
+            ]);
+            return {
+                belowTheMenu: shown.y >= menu.y + menu.height,
+                belowTheButton: shown.y >= button.y + button.height,
+                belowTheBar: shown.y >= bar.y + bar.height,
+                inTheWindow: shown.y + shown.height <= 884,
+            };
+        };
+        await expect
+            .poll(clear, {
+                message: "The notice rests at the foot, clear of the menu",
+            })
+            .toEqual({
+                belowTheMenu: true,
+                belowTheButton: true,
+                belowTheBar: true,
+                inTheWindow: true,
+            });
+    });
+});

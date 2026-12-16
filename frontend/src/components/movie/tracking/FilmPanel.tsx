@@ -30,6 +30,7 @@ import {
 } from "@/components/movie/watchedLock";
 
 import { FilmControlsPopup } from "./FilmControlsPopup";
+import { keepFocusInView } from "./keepFocusInView";
 import { FilmRating } from "./FilmRating";
 
 const marks = [
@@ -100,16 +101,20 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   }, [placeRef, form, nextForm]);
 
   useLayoutEffect(() => {
-    if (form !== nextForm) return;
+    if (form !== nextForm) return undefined;
     if (restoreFocus.current) {
       restoreFocus.current = false;
-      (desktop ? firstMark.current : placeRef.current)?.focus({
-        preventScroll: true,
-      });
+      const place = desktop ? firstMark.current : placeRef.current;
+      if (place) {
+        place.focus({ preventScroll: true });
+        // the page settles around the new form over the next frames, which can carry it out of the window
+        return keepFocusInView(place);
+      }
     } else if (isOpen) {
       // move focus to Watched even when the mark is locked or signed out
       firstMark.current?.focus({ preventScroll: true });
     }
+    return undefined;
   }, [placeRef, desktop, form, isOpen, nextForm]);
 
   const locked = isWatchedLocked(state);
@@ -225,6 +230,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             rating={state.user_rating}
             status={status}
             starSize={desktop ? "32px" : "48px"}
+            raised={!desktop}
             flushRef={flushRating}
             allowAction={allowAction}
             onSave={(rating) => press("user_rating", rating)}

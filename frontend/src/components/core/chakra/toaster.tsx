@@ -183,10 +183,10 @@ const renderToast = (toast: {
 };
 
 /**
- * a sheet open over the foot of the screen sets its height in this property, so routine toasts sit above it, clear of
- * its controls
+ * a pop-up open over the page sets the distance from the window's foot to its top in this property, so routine toasts
+ * sit above it, clear of its controls
  */
-export const OPEN_SHEET_HEIGHT = "--open-sheet-height";
+export const NOTICE_CLEARANCE = "--notice-clearance";
 
 /**
  * layout-aware offsets for toaster positioning.
@@ -194,7 +194,7 @@ export const OPEN_SHEET_HEIGHT = "--open-sheet-height";
  */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
-const bottomOffset = `calc(max(var(--chakra-sizes-layout-footer), var(${OPEN_SHEET_HEIGHT}, 0px)) + var(--chakra-spacing-4))`;
+const bottomOffset = `calc(max(var(--chakra-sizes-layout-footer), var(${NOTICE_CLEARANCE}, 0px)) + var(--chakra-spacing-4))`;
 
 /**
  * default Toaster - renders bottom-right toasts.

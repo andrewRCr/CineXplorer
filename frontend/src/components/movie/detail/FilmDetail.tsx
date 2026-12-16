@@ -65,10 +65,13 @@ export function FilmDetail({ movie }: FilmDetailProps) {
     arrangements[arrangement];
   const phone = arrangement === "phone";
   const desktop = arrangement === "desktop";
-  const [stillFailed, setStillFailed] = useState(false);
-  const [posterFailed, setPosterFailed] = useState(false);
-  const stillPath = stillFailed ? null : movie.backdrop_path;
-  const posterPath = posterFailed ? null : movie.poster_path;
+  // a failure belongs to the path that failed, so a refresh that brings another path tries it
+  const [failedStill, setFailedStill] = useState<string | null>(null);
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
+  const stillPath =
+    movie.backdrop_path === failedStill ? null : movie.backdrop_path;
+  const posterPath =
+    movie.poster_path === failedPoster ? null : movie.poster_path;
   const posterSrc = `https://image.tmdb.org/t/p/w342${posterPath}`;
   const posterName = `Poster for ${movie.title}`;
   const overlap = stillPath ? posterOverlap : 0;
@@ -96,7 +99,7 @@ export function FilmDetail({ movie }: FilmDetailProps) {
           path={stillPath}
           height={stillHeight}
           sources={stillSources}
-          onError={() => setStillFailed(true)}
+          onError={() => setFailedStill(movie.backdrop_path ?? null)}
         />
       )}
       <Container {...pageContainerProps}>
@@ -117,6 +120,12 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             bg="background"
             w="fit-content"
             borderRadius={{ base: "full", lg: "md" }}
+            // the focus ring sits outside the link, so a halo of the page's color carries it clear of the still
+            css={{
+              "& a:focus-visible": {
+                boxShadow: "0 0 0 4px {colors.background}",
+              },
+            }}
           >
             <BackToCollectionLink searchParams={searchParams} mb={0} />
           </Box>
@@ -132,15 +141,21 @@ export function FilmDetail({ movie }: FilmDetailProps) {
             zIndex={overlap ? 1 : undefined}
           >
             {posterPath ? (
-              <Image
-                src={posterSrc}
-                srcSet={`${posterSrc} 1x, https://image.tmdb.org/t/p/w500${posterPath} 2x`}
-                alt={posterName}
-                w="full"
-                h="full"
-                objectFit="cover"
-                onError={() => setPosterFailed(true)}
-              />
+              // the larger poster from 2x exactly, where a density list would let the browser take it sooner
+              <Box as="picture" display="contents">
+                <source
+                  media="(min-resolution: 2dppx)"
+                  srcSet={`https://image.tmdb.org/t/p/w500${posterPath}`}
+                />
+                <Image
+                  src={posterSrc}
+                  alt={posterName}
+                  w="full"
+                  h="full"
+                  objectFit="cover"
+                  onError={() => setFailedPoster(movie.poster_path ?? null)}
+                />
+              </Box>
             ) : (
               <PosterPlaceholder w="full" h="full" aria-label={posterName} />
             )}

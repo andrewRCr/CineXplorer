@@ -1,4 +1,11 @@
-import { useCallback, useId, type ReactNode } from "react";
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type FocusEvent,
+  type ReactNode,
+} from "react";
 import {
   Box,
   Heading,
@@ -35,6 +42,37 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
     [desktop, gap],
   );
   const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
+  const list = useRef<HTMLUListElement | null>(null);
+  const listRef = useCallback(
+    (element: HTMLUListElement | null) => {
+      list.current = element;
+      ref(element);
+    },
+    [ref],
+  );
+  const previousArrow = useRef<HTMLButtonElement>(null);
+  const nextArrow = useRef<HTMLButtonElement>(null);
+  const focusedArrow = useRef<"previous" | "next" | null>(null);
+
+  // an arrow holding focus that goes out of reach, at its edge or below `md`, hands focus to the list
+  useLayoutEffect(() => {
+    const arrow = focusedArrow.current;
+    if (!arrow) return;
+    const gone = !desktop || (arrow === "previous" ? atStart : atEnd);
+    if (!gone) return;
+    const focused = document.activeElement;
+    const element = arrow === "previous" ? previousArrow : nextArrow;
+    if (focused === element.current || !focused || focused === document.body) {
+      focusedArrow.current = null;
+      list.current?.focus({ preventScroll: true });
+    }
+  }, [desktop, atStart, atEnd]);
+  // an arrow that leaves focus while still in reach was left by the visitor; one going out of reach stays to hand on
+  const keepLostFocus = (event: FocusEvent<HTMLButtonElement>) => {
+    const arrow = event.currentTarget;
+    if (event.relatedTarget || (arrow.isConnected && !arrow.inert))
+      focusedArrow.current = null;
+  };
 
   if (!people.length) return null;
 
@@ -52,6 +90,11 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
             <IconButton
               aria-label={`Previous ${label}`}
               {...rowArrowProps(atStart)}
+              onFocus={() => {
+                focusedArrow.current = "previous";
+              }}
+              onBlur={keepLostFocus}
+              ref={previousArrow}
               top={arrowTop}
               insetInlineStart="2"
               onClick={previous}
@@ -61,6 +104,11 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
             <IconButton
               aria-label={`Next ${label}`}
               {...rowArrowProps(atEnd)}
+              onFocus={() => {
+                focusedArrow.current = "next";
+              }}
+              onBlur={keepLostFocus}
+              ref={nextArrow}
               top={arrowTop}
               insetInlineEnd="2"
               onClick={next}
@@ -76,7 +124,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           tabIndex={0}
           focusVisibleRing="inside"
           focusRingColor="ring"
-          ref={ref}
+          ref={listRef}
           display="flex"
           gap={`${gap}px`}
           overflowX="auto"

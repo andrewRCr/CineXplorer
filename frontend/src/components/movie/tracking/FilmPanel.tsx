@@ -134,7 +134,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   };
 
   // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are
+  // focus moved to a control scrolls it clear of the sticky bar, with room for its ring
+  const clearOfTheBar =
+    "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-2))";
   const tile = {
+    scrollMarginTop: clearOfTheBar,
     h: "auto",
     px: "1",
     py: "2",
@@ -294,6 +298,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         id={triggerId}
         ref={placeRef}
         variant="outline"
+        scrollMarginTop={clearOfTheBar}
         css={touchTarget}
         aria-label={
           summary.length ? `Your film: ${summary.join(", ")}` : invitation

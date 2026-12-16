@@ -18,7 +18,10 @@ export function keepFocusInView(control: HTMLElement) {
     };
     const check = () => {
         const { top, bottom } = control.getBoundingClientRect();
-        if (top < 0 || bottom > window.innerHeight)
+        // a sticky bar covers the window's top; the control's scroll margin says how much
+        const covered =
+            parseFloat(getComputedStyle(control).scrollMarginTop) || 0;
+        if (top < covered || bottom > window.innerHeight)
             control.scrollIntoView({ block: "nearest" });
         frames += 1;
         if (frames < settleFrames) frame = requestAnimationFrame(check);

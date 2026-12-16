@@ -6,8 +6,14 @@ import {
   Spinner,
   Stack,
   Toast,
+  type ToasterProps,
   createToaster,
 } from "@chakra-ui/react";
+import { useEffect, useState } from "react";
+import {
+  noticeBottom,
+  useNoticeObstacle,
+} from "@/components/core/noticePlacement";
 
 /**
  * toast status types for styling and duration configuration
@@ -183,18 +189,57 @@ const renderToast = (toast: {
 };
 
 /**
- * a pop-up open over the page sets the distance from the window's foot to its top in this property, so routine toasts
- * sit above it, clear of its controls
- */
-export const NOTICE_CLEARANCE = "--notice-clearance";
-
-/**
  * layout-aware offsets for toaster positioning.
  * uses CSS calc with layout tokens so toasts don't overlap navbar/footer.
  */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
-const bottomOffset = `calc(max(var(--chakra-sizes-layout-footer), var(${NOTICE_CLEARANCE}, 0px)) + var(--chakra-spacing-4))`;
+const bottomOffset =
+  "calc(var(--chakra-sizes-layout-footer) + var(--chakra-spacing-4))";
+
+/** a length token's value in pixels, given in px or rem */
+function tokenPixels(name: string) {
+  const style = getComputedStyle(document.documentElement);
+  const value = style.getPropertyValue(name).trim();
+  const size = parseFloat(value) || 0;
+  return value.endsWith("rem") ? size * parseFloat(style.fontSize) : size;
+}
+
+/**
+ * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which the
+ * default toaster measures
+ */
+const GroupToaster = ChakraToaster as React.ForwardRefExoticComponent<
+  ToasterProps & React.RefAttributes<HTMLDivElement>
+>;
+
+/** the stacked height of the toasts showing in a toaster's group, which lays them out by position, not by flow */
+function useToastsHeight(group: HTMLElement | null) {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!group) return;
+    const measure = () => {
+      const toasts = Array.from(group.children, (toast) =>
+        toast instanceof HTMLElement ? toast.offsetHeight : 0,
+      ).filter((toastHeight) => toastHeight > 0);
+      const gap = parseFloat(getComputedStyle(group).getPropertyValue("--gap"));
+      setHeight(
+        toasts.reduce((sum, toastHeight) => sum + toastHeight, 0) +
+          (gap || 0) * Math.max(toasts.length - 1, 0),
+      );
+    };
+    measure();
+    // a toast's arrival, departure and measured height all rewrite the group's children or style
+    const changed = new MutationObserver(measure);
+    changed.observe(group, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    return () => changed.disconnect();
+  }, [group]);
+  return height;
+}
 
 /**
  * default Toaster - renders bottom-right toasts.
@@ -202,16 +247,31 @@ const bottomOffset = `calc(max(var(--chakra-sizes-layout-footer), var(${NOTICE_C
  * include this in your app layout.
  */
 export const Toaster = () => {
+  const obstacle = useNoticeObstacle();
+  const [group, setGroup] = useState<HTMLDivElement | null>(null);
+  const toasts = useToastsHeight(group);
+  // beside an open pop-up, toasts take a side where they fit clear of it and of the navigation bar
+  const bottom = obstacle
+    ? `${noticeBottom(obstacle, {
+        bar: tokenPixels("--chakra-sizes-layout-navbar"),
+        foot:
+          tokenPixels("--chakra-sizes-layout-footer") +
+          tokenPixels("--chakra-spacing-4"),
+        gap: tokenPixels("--chakra-spacing-4"),
+        notices: toasts,
+      })}px`
+    : bottomOffset;
   return (
     <Portal>
-      <ChakraToaster
+      <GroupToaster
+        ref={setGroup}
         toaster={rawToaster}
         insetInline={{ mdDown: "4" }}
         // override default bottom: 0 to account for footer height
-        style={{ bottom: bottomOffset, top: "auto" }}
+        style={{ bottom, top: "auto" }}
       >
         {renderToast}
-      </ChakraToaster>
+      </GroupToaster>
     </Portal>
   );
 };

@@ -72,7 +72,10 @@ async function openFilm(page: Page) {
     };
 }
 
-/** the focused back link draws an opaque halo under its ring, so the ring never rests on the still */
+/**
+ * the focused back link draws a halo in the page's colour under its ring, so the ring never rests on the still and
+ * stands out as it does on the page
+ */
 async function expectBackLinkFocusHalo(back: Locator) {
     await back.focus();
     await expect(back).toHaveCSS("outline-style", "solid");
@@ -82,27 +85,86 @@ async function expectBackLinkFocusHalo(back: Locator) {
             () =>
                 back.evaluate((element) => {
                     const style = getComputedStyle(element);
+                    // a colour as one opaque-or-not pixel painted with it, so any two spellings of it compare equal
+                    const paint = new OffscreenCanvas(1, 1).getContext("2d");
+                    if (!paint) throw new Error("The browser must paint");
+                    const pixel = (colour: string) => {
+                        paint.clearRect(0, 0, 1, 1);
+                        paint.fillStyle = colour;
+                        paint.fillRect(0, 0, 1, 1);
+                        const [r = 0, g = 0, b = 0, a = 0] = Array.from(
+                            paint.getImageData(0, 0, 1, 1).data,
+                        );
+                        return { r, g, b, a };
+                    };
+                    const luminance = ({
+                        r,
+                        g,
+                        b,
+                    }: {
+                        r: number;
+                        g: number;
+                        b: number;
+                    }) => {
+                        const linear = (value: number) => {
+                            const channel = value / 255;
+                            return channel <= 0.04045
+                                ? channel / 12.92
+                                : ((channel + 0.055) / 1.055) ** 2.4;
+                        };
+                        return (
+                            0.2126 * linear(r) +
+                            0.7152 * linear(g) +
+                            0.0722 * linear(b)
+                        );
+                    };
+                    const page = style
+                        .getPropertyValue("--chakra-colors-background")
+                        .trim();
+                    if (!page) throw new Error("The page must have a colour");
                     const reach =
                         parseFloat(style.outlineWidth) +
                         parseFloat(style.outlineOffset);
-                    const halo = /rgba?\(([^)]+)\) 0px 0px 0px ([\d.]+)px/.exec(
-                        style.boxShadow,
-                    );
-                    const alpha = halo?.[1]?.split(",")[3];
+                    const shadow =
+                        /(rgba?\([^)]+\)) 0px 0px 0px ([\d.]+)px/.exec(
+                            style.boxShadow,
+                        );
+                    if (!shadow?.[1])
+                        return {
+                            opaque: false,
+                            clearsTheRing: false,
+                            thePageColour: false,
+                            ringStandsOut: false,
+                        };
+                    const halo = pixel(shadow[1]);
+                    const ring = pixel(style.outlineColor);
+                    const [lighter, darker] = [
+                        luminance(halo),
+                        luminance(ring),
+                    ].sort((one, other) => other - one);
                     return {
-                        opaque:
-                            alpha === undefined
-                                ? !!halo
-                                : parseFloat(alpha) === 1,
+                        opaque: halo.a === 255,
                         clearsTheRing:
-                            !!halo &&
-                            reach > 0 &&
-                            parseFloat(halo[2] ?? "0") >= reach,
+                            reach > 0 && parseFloat(shadow[2] ?? "0") >= reach,
+                        thePageColour:
+                            JSON.stringify(halo) ===
+                            JSON.stringify(pixel(page)),
+                        ringStandsOut:
+                            ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05) >=
+                            3,
                     };
                 }),
-            { message: "An opaque halo reaches past the focused ring" },
+            {
+                message:
+                    "A halo of the page's colour reaches past the focused ring, which stands out on it",
+            },
         )
-        .toEqual({ opaque: true, clearsTheRing: true });
+        .toEqual({
+            opaque: true,
+            clearsTheRing: true,
+            thePageColour: true,
+            ringStandsOut: true,
+        });
     await back.blur();
 }
 
@@ -715,6 +777,31 @@ test.describe("film artwork", () => {
         });
     }
 
+    /** waits for a focused control to hold still, wholly in the window and below the sticky bar */
+    async function expectSettledBelowTheBar(
+        page: Page,
+        control: Locator,
+        height: number,
+        message: string,
+    ) {
+        let previous = "";
+        await expect
+            .poll(
+                async () => {
+                    const box = await bounds(control);
+                    const bar = await bounds(page.getByRole("banner"));
+                    const reading = JSON.stringify(box);
+                    const still = reading === previous;
+                    previous = reading;
+                    return (
+                        still && box.top >= bar.bottom && box.bottom <= height
+                    );
+                },
+                { message },
+            )
+            .toBe(true);
+    }
+
     test("focus moved by narrowing the window stays in view", async ({
         page,
     }) => {
@@ -733,19 +820,89 @@ test.describe("film artwork", () => {
         });
         await expect(button).toBeFocused();
         // the page settles over a few frames after narrowing, so the button must hold still in view
-        let previous = "";
+        await expectSettledBelowTheBar(
+            page,
+            button,
+            680,
+            "The focused controls button settles in view",
+        );
+    });
+
+    test("focus moved by widening a scrolled page rests below the bar", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 680 });
+        await openFilm(page);
+        const button = page.getByRole("button", {
+            name: "Mark, rate or log",
+            exact: true,
+        });
+        // scroll the page until the button sits just under the bar
+        const start = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(200, 400);
+        await page.mouse.wheel(0, (await bounds(button)).top - 115);
         await expect
-            .poll(
-                async () => {
-                    const box = await bounds(button);
-                    const reading = JSON.stringify(box);
-                    const still = reading === previous;
-                    previous = reading;
-                    return still && box.top >= 0 && box.bottom <= 680;
-                },
-                { message: "The focused controls button settles in view" },
-            )
+            .poll(() => page.evaluate(() => window.scrollY))
+            .not.toBe(start);
+        await button.focus();
+
+        await page.setViewportSize({ width: 1280, height: 680 });
+        const watched = page
+            .getByRole("region", { name: "Your film" })
+            .getByRole("button", { name: "Watched", exact: true });
+        await expect(watched).toBeFocused();
+        await expectSettledBelowTheBar(
+            page,
+            watched,
+            680,
+            "The focused Watched settles below the bar",
+        );
+    });
+
+    test("focus returned by Escape from a menu scrolled under the bar rests below it", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 800, height: 680 });
+        await openFilm(page);
+        const button = page.getByRole("button", {
+            name: "Mark, rate or log",
+            exact: true,
+        });
+        const start = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(20, 400);
+        await page.mouse.wheel(0, (await bounds(button)).top - 150);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .not.toBe(start);
+        await button.click();
+        const menu = page.getByRole("dialog", { name: "Your film" });
+        await expect(menu).toBeVisible();
+        await menu.evaluate((element) =>
+            Promise.all(
+                element.getAnimations().map(({ finished }) => finished),
+            ),
+        );
+        // scroll the open menu's button up behind the bar
+        await page.mouse.move(20, 400);
+        await page.mouse.wheel(0, 140);
+        await expect
+            .poll(async () => {
+                const [box, bar] = await Promise.all([
+                    bounds(button),
+                    bounds(page.getByRole("banner")),
+                ]);
+                return box.bottom <= bar.bottom;
+            })
             .toBe(true);
+
+        await page.keyboard.press("Escape");
+        await expect(button).toBeFocused();
+        await expectSettledBelowTheBar(
+            page,
+            button,
+            680,
+            "The focused controls button settles below the bar",
+        );
     });
 
     test("desktop reserves and grows the still behind the poster", async ({
@@ -852,15 +1009,32 @@ test.describe("film artwork", () => {
                 const drawn = [...range.getClientRects()].filter(
                     ({ width, height }) => width > 0 && height > 0,
                 );
-                if (!drawn.length) return { above: -1, below: -1 };
-                const result = {
-                    above: Math.min(...drawn.map(({ top }) => top)) - box.top,
-                    below:
-                        box.bottom -
-                        Math.max(...drawn.map(({ bottom }) => bottom)),
+                const highest = drawn.reduce<DOMRect | undefined>(
+                    (found, rect) =>
+                        !found || rect.top < found.top ? rect : found,
+                    undefined,
+                );
+                const lowest = drawn.reduce<DOMRect | undefined>(
+                    (found, rect) =>
+                        !found || rect.bottom > found.bottom ? rect : found,
+                    undefined,
+                );
+                if (!highest || !lowest)
+                    return { iconOverName: false, above: -1, below: -1 };
+                return {
+                    // the icon is the square box drawn wholly above the name's
+                    iconOverName:
+                        highest !== lowest &&
+                        highest.height >= 16 &&
+                        Math.abs(highest.width - highest.height) <= 1 &&
+                        highest.bottom <= lowest.top,
+                    above: highest.top - box.top,
+                    below: box.bottom - lowest.bottom,
                 };
-                return result;
             });
+            expect
+                .soft(room.iconOverName, `${name}'s icon sits over its name`)
+                .toBe(true);
             expect
                 .soft(room.above, `${name}'s icon sits inside its top`)
                 .toBeGreaterThanOrEqual(4);
@@ -884,6 +1058,9 @@ test.describe("film artwork", () => {
         await expect
             .poll(() => page.evaluate(() => localStorage.getItem("theme")))
             .toBe("light");
+        // the toggle took a mouse press; a key press shows focus rings again, as it does for a keyboard visitor
+        await page.keyboard.press("Tab");
+        await expectBackLinkFocusHalo(frame.back);
         await scanPage(page, info);
 
         for (const [width, height] of [

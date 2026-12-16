@@ -211,8 +211,10 @@ The project checks backend behavior, frontend components, and complete browser j
   `rating-selection.spec.ts` checks half- and whole-star selection, clearing and persistence: touch at 390px in the
   sheet and at 1280px in the panel clears by a second tap, the stars cleared while the save is held, and checks
   cancelled touch and Undo, and a mouse at 1280, 360 and 800px reaches "Clear rating" by Tab before any hover.
-  At 800px a notice raised from a menu open low rests just above it and its button and follows them as the page
-  scrolls; from a menu open high it rests at the window's foot, below the menu, its button and the bar.
+  At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
+  and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
+  button and the bar, and its Undo takes a press. In an 800×460 window and at 844×390 it never covers the menu as the
+  page scrolls, and covers the bar, or the button, only where nothing clear of them fits.
   `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
@@ -245,8 +247,10 @@ The project checks backend behavior, frontend components, and complete browser j
   checks control and arrow sizes, and a 390px case checks that a long unbroken tagline leaves the page no wider than its
   body and that blank texts leave no row. At 1280px a different film opens at the top and resets the people rows, while
   choosing the same film again preserves the page position.
-  The focused back link's ring rests on an opaque halo at 1280px and 390px. The poster loads `w342` at 1.5× scale and
-  `w500` at 2×, and narrowing the window from 1280px to 390px leaves the focused controls button in view.
+  The focused back link's ring rests on a halo of the page's colour at 1280px and 390px, in both colour modes at
+  1280px, standing out from it at 3:1. The poster loads `w342` at 1.5× scale and `w500` at 2×. Narrowing the window
+  from 1280px to 390px leaves the focused controls button in view, and focus moved by widening a scrolled page, or by
+  Escape from a menu scrolled under the bar, rests below the bar.
   At 360px, `phone-width.spec.ts` checks that the page fits its body and the button and sheet controls fit the
   viewport. It scans the page and open sheet, using the full fixture locally and the first Browse film on staging.
   A separate local phone case checks for three whole cast entries and part of a fourth.

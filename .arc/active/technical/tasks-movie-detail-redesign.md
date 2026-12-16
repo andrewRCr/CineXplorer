@@ -994,10 +994,12 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           offset is the larger of the footer's height and the sheet's, plus its gap. By hand at 390px the notice comes
           to rest 16px above the sheet, its Undo takes a tap without closing the sheet, and from the keyboard Escape,
           Alt+T and Tab reach it; the property reads the sheet's 182px while it is open and is gone after Escape
-        - Code review found a notice from the tablet's menu over its stars, and R22 and D32 were amended: the property,
-          now `--notice-clearance`, holds the distance from the window's foot to the open pop-up's top, for the menu
-          as for the sheet, kept as the menu is placed again; the menu is measured with its button, and when the two
-          have more room below them notices keep the window's foot
+        - Code review found a notice from the tablet's menu over its stars, then in short windows over its button,
+          and R22 and D32 were amended twice: the open pop-up now reports its place, the menu measured with its button
+          and again as it is placed, and the default toaster sets its foot from it with its notices' stacked height,
+          on a side where they fit clear of the pop-up and the bar, the roomier when both do; where neither does,
+          whole and clear of the pop-up below the usual foot, then over the bar, and failing that over the button,
+          never the menu
         - The three accounts of browser coverage name the new tablet checks and the panel's mark tiles
         - Type check exit 0; the unit tests related to the change pass (110 files, 1523 tests); the film page's eight
           specs pass (36 tests); markdownlint passes on the changed documents

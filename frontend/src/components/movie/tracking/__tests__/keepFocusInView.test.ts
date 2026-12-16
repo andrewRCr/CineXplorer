@@ -47,6 +47,18 @@ it("brings the control just into view when the page carries part of it out", () 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
 });
 
+it("counts the control's top scroll margin as covered, as a sticky bar covers it", () => {
+    control.style.scrollMarginTop = "73px";
+    keepFocusInView(control);
+
+    place(80, 128);
+    frames(2);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    place(40, 88);
+    frames(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+});
+
 it.each([
     ["a key", () => fireEvent.keyDown(window, { key: "PageDown" })],
     ["a press", () => fireEvent.pointerDown(window)],

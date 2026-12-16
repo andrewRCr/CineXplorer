@@ -44,10 +44,12 @@ own, with photos and whole names, and no person on the page is a link.
 
 ## Implementation Highlights
 
-- The plan was amended four times as the page took shape. Two arrangements became three after the first build left
+- The plan was amended as the page took shape. Two arrangements became three after the first build left
   tablets with the phone's stacked layout. Clearing a rating moved to a × on hover or focus and a second press on
   touch, after a × always beside the stars moved them. The pop-up's tiles followed the study, and notices moved above
-  the open sheet; code review then found one over the tablet's menu, and they moved clear of the menu too.
+  the open sheet; code review then found one over the tablet's menu and, in short windows, over its button, so
+  notices now take a side of the menu where they fit clear of it, its button and the bar. Where a short window leaves
+  no such side, they keep off the menu, lower than usual or over the bar, and failing that over the button.
 - The credit line measures names in the browser and fits again on a resize and when fonts finish loading, so a name is
   never cut; the count changes instead.
 - Saves still on their way are merged into the state the page shows, so a cleared rating shows at once.

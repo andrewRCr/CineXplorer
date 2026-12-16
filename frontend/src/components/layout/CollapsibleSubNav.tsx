@@ -134,6 +134,7 @@ export function CollapsibleSubNav({
         <Box
           data-testid={DRAWER_TEST_ID}
           aria-hidden={!isDrawerOpen}
+          inert={!isDrawerOpen}
           pointerEvents={isDrawerOpen ? "auto" : "none"}
           maxHeight={isDrawerOpen ? "800px" : "0px"}
           opacity={isDrawerOpen ? 1 : 0}

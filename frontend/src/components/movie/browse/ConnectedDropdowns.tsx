@@ -15,6 +15,7 @@ import {
 import type { BrowseParams } from "@/types/browseTypes";
 import { analyzeYearFilter } from "@/utilities/yearFilterAnalysis";
 import { useBrowseFilterContrast } from "./useBrowseFilterContrast";
+import { ADVANCED_FILTERS_TOGGLE_ID } from "./advancedFiltersIds";
 import {
   browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
@@ -368,6 +369,7 @@ const ConnectedDropdowns = ({
       */}
       {onToggleAdvanced && (
         <Button
+          id={ADVANCED_FILTERS_TOGGLE_ID}
           onClick={onToggleAdvanced}
           aria-label="Advanced filters"
           aria-expanded={isAdvancedOpen}

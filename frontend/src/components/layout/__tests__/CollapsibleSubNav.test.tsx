@@ -306,6 +306,7 @@ describe("CollapsibleSubNav", () => {
         "aria-hidden",
         "false",
       );
+      expect(screen.getByTestId(DRAWER_TEST_ID)).not.toHaveAttribute("inert");
     });
 
     it("hides drawer content when closed", () => {
@@ -316,6 +317,7 @@ describe("CollapsibleSubNav", () => {
 
       const drawer = screen.getByTestId(DRAWER_TEST_ID);
       expect(drawer).toHaveAttribute("aria-hidden", "true");
+      expect(drawer).toHaveAttribute("inert");
       expect(drawer).toHaveStyle({ maxHeight: "0px" });
     });
   });

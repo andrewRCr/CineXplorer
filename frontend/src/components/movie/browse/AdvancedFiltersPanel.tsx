@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo } from "react";
+import { useCallback, useId, useMemo, useRef } from "react";
 import {
   Box,
   VStack,
@@ -14,6 +14,7 @@ import GenrePopover from "./GenrePopover";
 import YearSelector from "./YearSelector";
 import RatingSelector from "./RatingSelector";
 import CertificationFilter from "./CertificationFilter";
+import { ADVANCED_FILTERS_TOGGLE_ID } from "./advancedFiltersIds";
 import { languageOptions } from "@/constants/browseOptions";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -40,6 +41,7 @@ const AdvancedFiltersPanel = ({
   pageSource,
   isDrawerOpen = true,
 }: AdvancedFiltersPanelProps) => {
+  const panelRef = useRef<HTMLDivElement>(null);
   const languageLabelId = useId();
   const languageCollection = useMemo(
     () =>
@@ -73,12 +75,23 @@ const AdvancedFiltersPanel = ({
   // use hasActiveFilters (excludes sort) for button visibility
   const hasActiveParams = hasActiveFilters(browseParams);
 
+  const collapseFromPanel = () => {
+    const panel = panelRef.current;
+    const doc = panel?.ownerDocument;
+    if (panel && doc && panel.contains(doc.activeElement)) {
+      doc.getElementById(ADVANCED_FILTERS_TOGGLE_ID)?.focus({
+        preventScroll: true,
+      });
+    }
+    onToggleCollapse?.();
+  };
+
   // drawer layout: compact 3-row design
   // row 1: Genres (full) | Certifications
   // row 2: Language | Year range | Rating range
   // row 3: Clear/Collapse buttons (right-aligned)
   return (
-    <VStack gap={2} align="center" w="100%">
+    <VStack ref={panelRef} gap={2} align="center" w="100%">
       {/* row 1: Genres + Certifications side by side */}
       <Flex gap={6} wrap="wrap" align="flex-start" justify="center">
         <GenrePopover
@@ -195,7 +208,7 @@ const AdvancedFiltersPanel = ({
         )}
         {onToggleCollapse && (
           <Button
-            onClick={onToggleCollapse}
+            onClick={collapseFromPanel}
             size="xs"
             variant="ghost"
             color="tertiary"

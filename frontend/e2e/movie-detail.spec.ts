@@ -85,13 +85,16 @@ async function expectBackLinkFocusHalo(back: Locator) {
             () =>
                 back.evaluate((element) => {
                     const style = getComputedStyle(element);
-                    // a colour as one opaque-or-not pixel painted with it, so any two spellings of it compare equal
+                    // colours painted one over another on one pixel, so any two spellings of a colour compare equal
+                    // and a see-through colour shows what it lets through
                     const paint = new OffscreenCanvas(1, 1).getContext("2d");
                     if (!paint) throw new Error("The browser must paint");
-                    const pixel = (colour: string) => {
+                    const pixel = (...colours: string[]) => {
                         paint.clearRect(0, 0, 1, 1);
-                        paint.fillStyle = colour;
-                        paint.fillRect(0, 0, 1, 1);
+                        for (const colour of colours) {
+                            paint.fillStyle = colour;
+                            paint.fillRect(0, 0, 1, 1);
+                        }
                         const [r = 0, g = 0, b = 0, a = 0] = Array.from(
                             paint.getImageData(0, 0, 1, 1).data,
                         );
@@ -137,7 +140,8 @@ async function expectBackLinkFocusHalo(back: Locator) {
                             ringStandsOut: false,
                         };
                     const halo = pixel(shadow[1]);
-                    const ring = pixel(style.outlineColor);
+                    // the ring as it shows over its halo
+                    const ring = pixel(shadow[1], style.outlineColor);
                     const [lighter, darker] = [
                         luminance(halo),
                         luminance(ring),

@@ -250,7 +250,7 @@ export const Toaster = () => {
   const obstacle = useNoticeObstacle();
   const [group, setGroup] = useState<HTMLDivElement | null>(null);
   const toasts = useToastsHeight(group);
-  // beside an open pop-up, toasts take a side where they fit clear of it and of the navigation bar
+  // beside an open pop-up, toasts take the place that covers least of it and of the navigation bar
   const bottom = obstacle
     ? `${noticeBottom(obstacle, {
         bar: tokenPixels("--chakra-sizes-layout-navbar"),

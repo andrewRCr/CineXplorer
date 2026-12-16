@@ -872,8 +872,8 @@ clear with a second tap, show the stars cleared while the save is held, and relo
 any hover, check its size and clear it with Enter.
 At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
 and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
-button and the bar, and its Undo takes a press. In an 800×460 window and at 844×390 it never covers the menu as the
-page scrolls, and covers the bar, or the button, only where nothing clear of them fits.
+button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, as the page
+scrolls, it covers only what no place in the window would keep it clear of.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.

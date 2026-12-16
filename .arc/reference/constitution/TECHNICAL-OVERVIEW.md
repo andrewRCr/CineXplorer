@@ -213,8 +213,8 @@ The project checks backend behavior, frontend components, and complete browser j
   cancelled touch and Undo, and a mouse at 1280, 360 and 800px reaches "Clear rating" by Tab before any hover.
   At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
   and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
-  button and the bar, and its Undo takes a press. In an 800×460 window and at 844×390 it never covers the menu as the
-  page scrolls, and covers the bar, or the button, only where nothing clear of them fits.
+  button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, as the page
+  scrolls, it covers only what no place in the window would keep it clear of.
   `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages

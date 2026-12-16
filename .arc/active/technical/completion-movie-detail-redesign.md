@@ -33,7 +33,7 @@ own, with photos and whole names, and no person on the page is a link.
   tiles and the stars. Crossing a breakpoint closes it, saves a waiting keyboard rating once and moves focus.
 - The rating as stars at every width, cleared by a × on hover or focus with a mouse and by pressing the rating again
   on touch, without moving the stars. Notices raised from the open pop-up, the sheet or the menu, stay clear of its
-  controls.
+  controls wherever the window holds them beside it.
 - The back link as one link: the arrow alone below `lg`, the arrow and the place it returns to from `lg`. Each film's
   page opens at its top.
 - Browser coverage: a full film in the tests' catalogue; `movie-detail.spec.ts` at 390px, 800px and 1280px, with
@@ -49,7 +49,8 @@ own, with photos and whole names, and no person on the page is a link.
   touch, after a × always beside the stars moved them. The pop-up's tiles followed the study, and notices moved above
   the open sheet; code review then found one over the tablet's menu and, in short windows, over its button, so
   notices now take a side of the menu where they fit clear of it, its button and the bar. Where a short window leaves
-  no such side, they keep off the menu, lower than usual or over the bar, and failing that over the button.
+  no such side, they give up their usual foot, their gap, the bar and the button in turn, and cover the menu only where
+  no place beside it holds them, as little as they can.
 - The credit line measures names in the browser and fits again on a resize and when fonts finish loading, so a name is
   never cut; the count changes instead.
 - Saves still on their way are merged into the state the page shows, so a cleared rating shows at once.

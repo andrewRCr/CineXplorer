@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { noticeBottom } from "@/components/core/noticePlacement";
+import {
+    noticeBottom,
+    type WindowSpan as Span,
+} from "@/components/core/noticePlacement";
 
 // a 65px bar, the usual foot 80px up, 16px gaps and one 66px notice
 const room = { bar: 65, foot: 80, gap: 16, notices: 66 };
@@ -42,37 +45,158 @@ it("takes the one side the notices fit clear of the bar and the foot in a short 
     expect(noticeBottom(menu([166, 252], [110, 158], 460), room)).toBe(80);
 });
 
-it("sets notices lower than their usual foot, clear of the menu, before it covers the bar", () => {
+it("sets notices lower than their usual foot, clear of the menu, before giving up their gap", () => {
     // whole above holds 114px over the bar, whole below 77px
     expect(noticeBottom(menu([130, 312], [319, 367], 460), room)).toBe(
         460 - 367 - 16 - 66,
     );
 });
 
-it("lets notices cover the bar, whole and clear of the menu, where nothing lower fits them", () => {
-    // whole above holds 114px over the bar, whole below 57px
-    expect(noticeBottom(menu([130, 312], [319, 367], 440), room)).toBe(
-        440 - 130 + 16,
+it("gives up the notices' gap before the bar, at the window's foot", () => {
+    // below the button the window holds 73px: the notice, with 7px to spare
+    expect(noticeBottom(menu([130, 312], [319, 367], 440), room)).toBe(0);
+    // a menu above its button: 77px below the button
+    expect(noticeBottom(menu([75, 257], [265, 313], 390), room)).toBe(0);
+});
+
+it("gives up the gap just under the bar when that is where the notices fit", () => {
+    // 79px between the bar and the button, 48px below the menu
+    expect(noticeBottom(menu([200, 382], [144, 192], 430), room)).toBe(
+        430 - 65 - 66,
     );
 });
 
-it("covers the button, never the menu, when nothing else fits", () => {
-    // a menu above its button: the notices sit just below the menu
-    expect(noticeBottom(menu([75, 257], [265, 313], 390), room)).toBe(
-        390 - 257 - 16 - 66,
-    );
-    // a menu below its button: the notices sit just above the menu
-    expect(noticeBottom(menu([131, 313], [75, 123], 390), room)).toBe(
-        390 - 131 + 16,
+it("keeps as much of the gap as the window allows", () => {
+    // 1px below the button at the window's foot, 10px above the menu just under the bar
+    expect(noticeBottom(menu([141, 323], [330, 378], 445), room)).toBe(
+        445 - 65 - 66,
     );
 });
 
-it("keeps stacked notices whole in the window on the button's side when even that fails", () => {
+it("keeps notices clear of the bar below a menu scrolled under it", () => {
+    // the usual foot would cross the bar's foot; lower, the notice clears it
+    expect(noticeBottom(menu([-150, 32], [-206, -158], 205), room)).toBe(
+        205 - 65 - 66,
+    );
+});
+
+it("covers the bar, keeping the gap, before the button", () => {
+    // 100px above the menu, 53px below its button
+    expect(noticeBottom(menu([100, 282], [289, 337], 390), room)).toBe(
+        390 - 100 + 16,
+    );
+});
+
+it("covers the button, never the menu, from the window's edge when no place clear of both holds the notices", () => {
+    // a menu above its button: the notices sit at the window's foot, over the button's lower half
+    expect(noticeBottom(menu([60, 290], [297, 345], 390), room)).toBe(0);
+    // a menu below its button: the notices sit at the window's top, over the button's upper half
+    expect(noticeBottom(menu([100, 330], [44, 92], 390), room)).toBe(390 - 66);
+});
+
+it("takes the window's other edge when it holds the notices clear of the menu", () => {
+    // the button's edge would cover the menu's top; the window's foot clears it by 6px
+    expect(noticeBottom(menu([36, 318], [-20.5, 27.5], 390), room)).toBe(0);
+    // the button's edge would cover the menu's foot; the window's top clears it by 12px
+    expect(noticeBottom(menu([78, 260], [267.5, 315.5], 300), room)).toBe(
+        300 - 66,
+    );
+});
+
+it("covers as little of the menu as it can where the window holds the notices beside it nowhere", () => {
+    // a menu lengthened by its title leaves 54px on each side: either edge covers 12px, the foot nothing else
+    expect(noticeBottom(menu([54, 336], [-2, 46], 390), room)).toBe(0);
     const stacked = { ...room, notices: 140 };
+    // 7px of the menu at the window's foot, 65px at its top
     expect(noticeBottom(menu([75, 257], [265, 313], 390), stacked)).toBe(0);
+    // 9px at the window's top, 63px at its foot
     expect(noticeBottom(menu([131, 313], [75, 123], 390), stacked)).toBe(
         390 - 140,
     );
+});
+
+it("keeps clear whatever any place in the window would, giving up the gap, the bar, the button, then the least of the menu", () => {
+    const overlap = (one: Span, other: Span) =>
+        Math.max(
+            0,
+            Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top),
+        );
+    // what a place gives up, worst first: the menu it covers, the button, the bar, how much of its gap from the two
+    const cost = (shown: Span, controls: Span, button: Span) => {
+        const clear = [controls, button].filter(
+            (part) => overlap(shown, part) === 0,
+        );
+        const nearest = Math.min(
+            ...clear.map((part) =>
+                Math.max(part.top - shown.bottom, shown.top - part.bottom),
+            ),
+        );
+        return [
+            overlap(shown, controls),
+            overlap(shown, button) > 0 ? 1 : 0,
+            shown.top < room.bar ? 1 : 0,
+            Math.max(0, room.gap - nearest),
+        ];
+    };
+    const worse = (one: number[], other: number[]) => {
+        const at = one.findIndex((value, index) => value !== other[index]);
+        return at >= 0 && (one[at] ?? 0) > (other[at] ?? 0);
+    };
+    const missed = [];
+    for (const window of [240, 300, 390, 460, 600, 884])
+        for (const tall of [182, 282])
+            for (const notices of [66, 140])
+                for (const flipped of [false, true])
+                    for (let at = -tall - 55; at <= window; at += 7) {
+                        const button = flipped
+                            ? { top: at + tall + 7, bottom: at + tall + 55 }
+                            : { top: at, bottom: at + 48 };
+                        const controls = flipped
+                            ? { top: at, bottom: at + tall }
+                            : { top: at + 55, bottom: at + tall + 55 };
+                        const sizes = { ...room, notices };
+                        const inset = noticeBottom(
+                            {
+                                top: Math.min(controls.top, button.top),
+                                bottom: Math.max(
+                                    controls.bottom,
+                                    button.bottom,
+                                ),
+                                controls,
+                                window,
+                            },
+                            sizes,
+                        );
+                        const shown = {
+                            top: window - inset - notices,
+                            bottom: window - inset,
+                        };
+                        const given = cost(shown, controls, button);
+                        let least = given;
+                        for (let top = 0; top + notices <= window; top += 1) {
+                            const place = cost(
+                                { top, bottom: top + notices },
+                                controls,
+                                button,
+                            );
+                            if (worse(least, place)) least = place;
+                        }
+                        if (
+                            shown.top < 0 ||
+                            shown.bottom > window ||
+                            worse(given, least)
+                        )
+                            missed.push({
+                                window,
+                                controls,
+                                button,
+                                notices,
+                                shown,
+                                given,
+                                least,
+                            });
+                    }
+    expect(missed.slice(0, 3)).toEqual([]);
 });
 
 it("sets notices just above an open sheet at the window's foot", () => {

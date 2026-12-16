@@ -433,18 +433,62 @@ function noticeFootInset(page: Page) {
     });
 }
 
+type Span = { top: number; bottom: number };
+
+/**
+ * what a notice gives up at a place, worst first: the menu it covers, the button, the bar, how much of its gap from the two; a
+ * measured place takes the given slack, in pixels
+ */
+function givenUp(
+    shown: Span,
+    {
+        menu,
+        button,
+        bar,
+        gap,
+    }: { menu: Span; button: Span; bar: number; gap: number },
+    slack = 0,
+) {
+    const overlap = (part: Span) =>
+        Math.max(
+            0,
+            Math.min(shown.bottom, part.bottom) -
+                Math.max(shown.top, part.top) -
+                slack,
+        );
+    const clear = [menu, button].filter((part) => overlap(part) === 0);
+    const nearest = Math.min(
+        ...clear.map((part) =>
+            Math.max(part.top - shown.bottom, shown.top - part.bottom),
+        ),
+    );
+    return [
+        overlap(menu),
+        overlap(button) > 0 ? 1 : 0,
+        shown.top < bar - slack ? 1 : 0,
+        Math.max(0, gap - slack - nearest),
+    ];
+}
+
+/** whether one place gives up more than another */
+function givesUpMore(one: number[], other: number[]) {
+    const at = one.findIndex((value, index) => value !== other[index]);
+    return at >= 0 && (one[at] ?? 0) > (other[at] ?? 0);
+}
+
 /** opens the menu with its button moved to the given height in the window, and raises a notice from its Watchlist */
 async function menuNotice(
     page: Page,
     tracking: { id: number; title: string; username: string; password: string },
     info: TestInfo,
     buttonAt: number | null,
+    title = tracking.title,
 ) {
     await signIn(page, "mouse", tracking.username, tracking.password, info);
-    // serve the full film, with its credits and texts, under the tracking film's ID and title
+    // serve the full film, with its credits and texts, under the tracking film's ID and the given title
     await page.route(`**/api/movies/${tracking.id}`, (route) =>
         route.fulfill({
-            json: { ...fullMovieDetail(tracking.id), title: tracking.title },
+            json: { ...fullMovieDetail(tracking.id), title },
         }),
     );
     await page.goto(`/movie/${tracking.id}`);
@@ -464,6 +508,7 @@ async function menuNotice(
             .not.toBe(start);
     }
     await ready();
+    await expect(panel.getByText(title, { exact: true })).toBeVisible();
     // the menu opens with an animation and is placed beside its button; press its tiles once it is, as a visitor does
     await panel.evaluate((menu) =>
         Promise.all(menu.getAnimations().map(({ finished }) => finished)),
@@ -605,14 +650,22 @@ test.describe("a notice from the tablet's menu", () => {
     });
 });
 
-for (const [width, height] of [
-    [800, 460],
-    [844, 390],
+for (const { width, height, title } of [
+    { width: 800, height: 460, title: undefined },
+    { width: 844, height: 390, title: undefined },
+    {
+        width: 844,
+        height: 390,
+        title: "Another Chapter in the Extraordinary Adventures of the Filmmaker ".repeat(
+            3,
+        ),
+    },
+    { width: 800, height: 300, title: undefined },
 ]) {
-    test.describe(`a notice from the menu in a ${width}×${height} window`, () => {
+    test.describe(`a notice from the menu in a ${width}×${height} window${title ? ", under a long title" : ""}`, () => {
         test.use({ viewport: { width, height } });
 
-        test("never covers the menu as the page scrolls, and covers the bar or the button only where nothing clear of them fits", async ({
+        test("covers only what no place in the window keeps it clear of, as the page scrolls", async ({
             page,
             tracking,
         }, info) => {
@@ -622,13 +675,21 @@ for (const [width, height] of [
                 tracking,
                 info,
                 height - 140,
+                title,
             );
-            const { gap } = await noticeFootInset(page);
+            const { gap, foot } = await noticeFootInset(page);
+            // steps from the button low in the window to the button under the bar
+            const by = Math.round((height - 120) / 9);
             const readings = [];
-            for (let step = 0; step < 8; step += 1) {
+            let before = { scrolled: -1, menu: "" };
+            let last = {
+                button: span({ y: 0, height: 0 }),
+                bar: span({ y: 0, height: 0 }),
+            };
+            for (let step = 0; step < 10; step += 1) {
                 if (step > 0) {
                     await holdNotice(page, notice);
-                    await page.mouse.wheel(0, 24);
+                    await page.mouse.wheel(0, by);
                 }
                 // read once the notice has followed the menu and holds still
                 let previous = "";
@@ -658,37 +719,53 @@ for (const [width, height] of [
                         return still;
                     })
                     .toBe(true);
+                const scrolled = await page.evaluate(() => window.scrollY);
                 const { shown, menu, button, bar } = reading;
-                const covers = (part: { top: number; bottom: number }) =>
-                    shown.top < part.bottom && shown.bottom > part.top;
                 const tall = shown.bottom - shown.top;
+                const around = { menu, button, bar: bar.bottom, gap };
+                // the notice as measured, against every whole place in the window
+                const given = givenUp(shown, around, 1);
+                let least = givenUp({ top: 0, bottom: tall }, around);
+                for (let top = 1; top + tall <= height; top += 1) {
+                    const place = givenUp({ top, bottom: top + tall }, around);
+                    if (givesUpMore(least, place)) least = place;
+                }
                 const top = Math.min(menu.top, button.top);
                 const bottom = Math.max(menu.bottom, button.bottom);
                 readings.push({
                     step,
-                    clearOfTheMenu: !covers(menu),
+                    moved:
+                        step === 0 ||
+                        (scrolled > before.scrolled &&
+                            JSON.stringify(menu) !== before.menu),
                     inTheWindow: shown.top >= 0 && shown.bottom <= height,
-                    // the bar only where the notice fits neither above clear of it nor whole below
-                    barOnlyWithoutRoom:
-                        !covers(bar) ||
-                        (top - gap - tall < bar.bottom &&
-                            height - (bottom + gap) - tall < 0),
-                    // the button only where the window holds the notice whole on neither side of the two
-                    buttonOnlyWithoutRoom:
-                        !covers(button) ||
-                        (top - gap - tall < 0 &&
-                            height - (bottom + gap) - tall < 0),
+                    coversOnlyWhatItMust: !givesUpMore(given, least),
+                    // neither usual side holds the notice clear of the two and the bar
+                    pastTheUsualSides:
+                        top - gap - bar.bottom < tall &&
+                        height - foot - Math.max(bottom + gap, bar.bottom) <
+                            tall,
                 });
+                before = { scrolled, menu: JSON.stringify(menu) };
+                last = { button, bar };
             }
             expect(readings).toEqual(
-                readings.map(({ step }) => ({
+                readings.map(({ step, pastTheUsualSides }) => ({
                     step,
-                    clearOfTheMenu: true,
+                    moved: true,
                     inTheWindow: true,
-                    barOnlyWithoutRoom: true,
-                    buttonOnlyWithoutRoom: true,
+                    coversOnlyWhatItMust: true,
+                    pastTheUsualSides,
                 })),
             );
+            expect(
+                readings.some(({ pastTheUsualSides }) => pastTheUsualSides),
+                "The sweep reaches places past the notices' usual sides",
+            ).toBe(true);
+            expect(
+                last.button.top,
+                "The sweep ends with the button under the bar",
+            ).toBeLessThan(last.bar.bottom);
         });
     });
 }

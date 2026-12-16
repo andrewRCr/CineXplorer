@@ -8,7 +8,7 @@ export interface WindowSpan {
 
 /** the part of the window an open pop-up takes, which routine notices keep clear of */
 export interface NoticeObstacle extends WindowSpan {
-    /** the pop-up's own controls, which notices never cover; the rest is what opened it */
+    /** the pop-up's own controls, which notices cover last and least; the rest is what opened it */
     controls: WindowSpan;
     /** the window's height when the pop-up was measured */
     window: number;
@@ -56,33 +56,79 @@ export function useNoticeObstacle() {
 }
 
 /**
- * the notices' distance from the window's foot beside an open pop-up, by the first of these that fits them:
- * - a side clear of the pop-up, the bar and their usual foot, the roomier when both do: just above the pop-up, or at
- *   their usual foot below it
- * - whole in the window and clear of the pop-up: lower than their usual foot, or failing that over the bar
- * - over what opened the pop-up, just past its controls on that side, never over the controls
- * - whole in the window at its edge on that side, as close as the window allows
+ * the notices' distance from the window's foot beside an open pop-up. They keep clear of, first to last: the pop-up's
+ * controls, what opened it, the navigation bar, and a gap from the pop-up. Where the window can't keep all of these,
+ * they give up the last first, and cover as little of the controls, and keep as much of the gap, as they can. Among places that keep the same, they
+ * take the roomier of their usual sides (just above the pop-up, or their usual foot below it), then lower than their
+ * usual foot, then the window's foot, then just under the bar.
  */
 export function noticeBottom(
     { top, bottom, controls, window }: NoticeObstacle,
     { bar, foot, gap, notices }: NoticeRoom,
 ) {
-    const justAbove = (edge: number) => window - edge + gap;
-    const justBelow = (edge: number) =>
-        Math.min(foot, window - edge - gap - notices);
+    const opener: WindowSpan | null =
+        bottom > controls.bottom
+            ? { top: controls.bottom, bottom }
+            : top < controls.top
+              ? { top, bottom: controls.top }
+              : null;
+    const overlap = (shown: WindowSpan, part: WindowSpan) =>
+        Math.max(
+            0,
+            Math.min(shown.bottom, part.bottom) - Math.max(shown.top, part.top),
+        );
+    // what a place gives up, worst first; of the gap, how much
+    const cost = (shown: WindowSpan) => {
+        const clear = [controls, opener].filter(
+            (part): part is WindowSpan => !!part && !overlap(shown, part),
+        );
+        const nearest = Math.min(
+            ...clear.map((part) =>
+                Math.max(part.top - shown.bottom, shown.top - part.bottom),
+            ),
+        );
+        return [
+            overlap(shown, controls),
+            opener && overlap(shown, opener) ? 1 : 0,
+            shown.top < bar ? 1 : 0,
+            Math.max(0, gap - nearest),
+        ];
+    };
 
-    const above = top - gap - bar;
-    const below = window - foot - (bottom + gap);
-    if (above >= notices || below >= notices)
-        return above >= below ? justAbove(top) : foot;
-
-    if (window - (bottom + gap) >= notices) return justBelow(bottom);
-    if (top - gap >= notices) return justAbove(top);
-
-    const openerBelow = bottom > controls.bottom;
-    if (openerBelow && window - controls.bottom - gap >= notices)
-        return justBelow(controls.bottom);
-    if (!openerBelow && controls.top - gap >= notices)
-        return justAbove(controls.top);
-    return openerBelow ? 0 : window - notices;
+    const usualFoot = window - foot - notices;
+    const justAbove = top - gap - notices;
+    const roomAbove = top - gap - bar;
+    const roomBelow = window - foot - Math.max(bottom + gap, bar);
+    // the notices' top at each place worth trying, in order of preference
+    const places = [
+        ...(roomAbove >= roomBelow
+            ? [justAbove, usualFoot]
+            : [usualFoot, justAbove]),
+        Math.max(usualFoot, bottom + gap, bar),
+        window - notices,
+        bar,
+        // beside the controls or what opened them, with the gap or without it
+        ...[controls, opener].flatMap((part) =>
+            part
+                ? [
+                      part.bottom + gap,
+                      part.top - gap - notices,
+                      part.bottom,
+                      part.top - notices,
+                  ]
+                : [],
+        ),
+        0,
+    ];
+    let best = { top: 0, cost: [Infinity] };
+    for (const place of places) {
+        const shownTop = Math.min(Math.max(place, 0), window - notices);
+        const given = cost({ top: shownTop, bottom: shownTop + notices });
+        const at = given.findIndex(
+            (value, index) => value !== best.cost[index],
+        );
+        if (at >= 0 && (given[at] ?? 0) < (best.cost[at] ?? Infinity))
+            best = { top: shownTop, cost: given };
+    }
+    return window - best.top - notices;
 }

@@ -244,8 +244,8 @@ click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in t
 cleared while the save is held, and by "Clear rating" from the keyboard, before any hover, with a mouse at 1280, 360
 and 800px. At 800px a notice from a menu open low rests just above it and its button, following them as the page
 scrolls, with the stars free to press, and from a menu open high at the window's usual foot below it, its Undo taking
-a press; at 800×460 and 844×390 it never covers the menu, and covers the bar or the button only where nothing clear of them
-fits. These two specs create
+a press; at 800×460, 844×390 (also under a long title) and 800×300, as the page scrolls, it covers only what no place
+in the window would keep it clear of. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.
@@ -269,11 +269,11 @@ and 1280px, a writer counted at 800px and named again at 1280px, and merged cred
 count cannot fit. At 1280px, a touch case checks control and arrow sizes and a film change resets scroll and the people
 rows. At 390px a long unbroken tagline leaves the page no wider than its body, and blank texts leave no row.
 Reselecting the same film preserves the page position. The focused back link's ring rests on a halo of the page's
-colour at 1280px and 390px, standing out from it at 3:1 in both modes, the poster loads `w342` at 1.5× scale and `w500`
-at 2×, and narrowing from 1280px to 390px leaves the focused controls button in view; focus moved by widening, or by
-Escape from a menu under the bar, rests below the bar. At 360px, `phone-width.spec.ts` checks page, button and
-sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the first
-Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row
+colour at 1280px and 390px, standing out from it at 3:1, in both modes at 1280px; the poster loads `w342` at 1.5× scale
+and `w500` at 2×, and narrowing from 1280px to 390px leaves the focused controls button in view; focus moved by
+widening, or by Escape from a menu under the bar, rests below the bar. At 360px, `phone-width.spec.ts` checks page,
+button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
+first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row
 in `page-width.spec.ts` overflows horizontally without a scrollbar at 1280px. That case alone skips staging in the spec.
 CI requires the suite through
 `ci-ok`; staging skips registration and the saved-film journey and runs after deployment. See the

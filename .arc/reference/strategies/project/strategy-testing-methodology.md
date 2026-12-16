@@ -877,9 +877,12 @@ separate pointer targets on hover and keyboard focus at 138px, 48px touch target
 and focus and selection within the tap that opens the place field. Run it once each in WebKit and Firefox before
 merge. It turns off Firefox's touch selection handles, which take taps meant for a focused field, and skips the menu's
 touch targets in WebKit, where Playwright fires no click after a tap whose `pointerdown` was cancelled, as the menu's
-is.
+is. Six titles of up to 255 characters, with long words, wide letters, capitals or Japanese, print whole on a 138px
+card's placeholder at 16px and at 32px default text. On signed-in touch Next Up and Watchlist cards at 390px, no letter
+of a long placeholder title lies under the painted badge or menu button.
 `card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
-titles through scrolling, staying open across the pointer gap and blur, Escape, fades and wrapping at 320px.
+titles through scrolling, staying open across the pointer gap and blur, Escape, fades and wrapping at 320px. At
+1040×460, a 255-character title in capitals, with no room above or below its poster, shows whole in the window.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
 `home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x), checks the panel before and after

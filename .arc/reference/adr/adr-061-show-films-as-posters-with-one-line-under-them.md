@@ -29,7 +29,8 @@ cards and its always-open number on Next Up cards.
   score there only after a mark is set makes it jump. Several marks compete for room with five stars. Repeating each
   list's shared marks adds noise, and suppressing marks by active filter makes them change when a filter is pressed.
 - **Title and placeholder.** A title below the poster needs a taller block. Immediate hover titles flash over every
-  poster a pointer crosses, and waiting for every title slows deliberate scanning. A signed-out menu offers no usable
+  poster a pointer crosses, and waiting for every title slows deliberate scanning. Cutting a title at the window's
+  edge, when neither side of its poster has room for it, hides part of the name. A signed-out menu offers no usable
   tracking actions. A generic “No Image” placeholder leaves the film visually unnamed.
 - **Hover and touch controls.** Zoom alone disappears under reduced motion, and an outline alone gives up motion.
   Checkmarks beside icons duplicate the state that fill can show. Adding the list action to the bar makes it wrap on
@@ -63,11 +64,12 @@ cards and its always-open number on Next Up cards.
   omits the heart and eye. Omission follows the list across all its filters. Explore, Search and other Home rows
   consider all four marks. The controls expose the underlying states.
 - Use one film link per poster, named for the full title. Show the title in a wrapping tooltip above the poster,
-  flipping below when needed. Give the first pointer hover 1.5 seconds. After a title or control name opens, show
-  subsequent titles immediately until the pointer has spent a second off the cards. The newest tooltip takes over.
-  Keep the tooltip open across its gap and while the pointer is on it, including when focus moves to something
-  without a tooltip. Keyboard focus opens the title immediately, including on a card that was only drawing its poster.
-  The keyboard title follows the poster through scrolling, while a pointer title or pending hover closes on scroll.
+  flipping below when needed, and sliding over the poster when neither side has room for it. Give the first pointer
+  hover 1.5 seconds. After a title or control name opens, show subsequent titles immediately until the pointer has
+  spent a second off the cards. The newest tooltip takes over. Keep the tooltip open across its gap and while the
+  pointer is on it, including when focus moves to something without a tooltip. Keyboard focus opens the title
+  immediately, including on a card that was only drawing its poster. The keyboard title follows the poster through
+  scrolling, while a pointer title or pending hover closes on scroll.
 - For touch, put the title and year in the signed-in menu. A signed-out visitor taps the poster to open the film,
   with the artwork carrying the title when it has one. The primary input's hover capability determines the controls.
   Show the centered, wrapped title on a missing or failed poster's placeholder and try a different image path afresh.
@@ -122,3 +124,5 @@ cards and its always-open number on Next Up cards.
 - A narrow row may use smaller cards than a grid, or a single larger card with a glimpse of the next. Some tablet
   widths give the two arrangements the same size.
 - Poster edges can match the inset outline. The keyboard ring stays visible outside the frame.
+- A long title in a short window covers part of its poster, and any controls there, until Escape or the pointer
+  closes it. Keyboard focus still reaches each control.

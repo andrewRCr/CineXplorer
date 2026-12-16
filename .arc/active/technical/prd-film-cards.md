@@ -151,7 +151,10 @@ sort the Library's cards match every other card.
 
 **R8.** With a pointer resting on a poster, or keyboard focus on its link, the film's full title opens in the app's
 tooltip (`Tooltip`), above the poster with its arrow pointing at it, so it covers the space between rows rather than the
-film. Where there is no room above, it opens below.
+film. Where there is no room above, it opens below. A title too tall for the room on either side, as a long title can be
+in a short window, slides over its poster instead (the library's `overlap`) and shows whole inside the window. That
+title covers part of the film while it is open, and takes the presses meant for what lies under it, the poster's
+controls included; Escape closes it, and the keyboard reaches every control.
 
 - It wraps and is never cut. Its text is 12px, and it fades in and out over 200 ms. The app's other tooltips keep their
   size and timing.
@@ -718,10 +721,12 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
 - **D32: a title too long for the large card gives way at its top, inside its own box** (R26), over the panel's
   overflow, which gives up the padding above the label first and then the label, and with it whether the film is next
   up. _ADR:_ `none`, tactical: a layout rule inside D21's panel.
+- **D33: a title with no room above or below its poster slides over it** (R8), over a title cut at the window's edge,
+  which breaks R8's "never cut". It covers part of the poster and its controls while open. _ADR:_ new ADR A.
 
 **ADRs this work delivers:**
 
-- **A:** "Show films as posters with one line under them", recording D1 to D20 with their alternatives. It
+- **A:** "Show films as posters with one line under them", recording D1 to D20 and D33 with their alternatives. It
   supersedes in part ADR-042 (on cards, the score's outline and its filled chip for few votes; and gold for star icons
   only), ADR-050 and ADR-056 as D9, D12 and D14 say. ADR-048's one fixed height for every card stands, at a new value, and
   so do its controls, their one solid bar and the touch menu's visible trigger.
@@ -841,3 +846,9 @@ None.
   label, the facts line and the padding stay (D32). The film page's bar takes the new icons in the film page's redesign,
   which is reworking it, so R11, the non-goals and § 6 leave `FilmPanel` out (D31). Criteria 8 and 12 are replaced by 18
   and 19 (Owner, 2026-12-11 and 2026-12-14).
+- **2026-12-16, a title with no room above or below its poster:** A 255-character title in capitals, in a window 460px
+  high, opened partly past the window's top, against R8's "never cut". Such a title now slides over its poster and shows
+  whole. While open it covers part of the poster: in a window 340px high, the hover bar, so a press on Review or log
+  reaches the title. Escape closes it, and the keyboard reaches every control. Accepted over a title cut at the
+  window's edge: a title with no room on either side has to cover part of its poster to show whole (R8, D33; Owner,
+  2026-12-15 and 2026-12-16).

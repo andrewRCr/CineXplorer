@@ -841,6 +841,21 @@ still stored and listed.
         - After: related component tests, 59 files, 952 passed (`3cff5ef0`); `card-title.spec.ts` and
           `card-layout.spec.ts` in Chromium, 23 passed (`83c21b9c`); lint, format and type-check
 
+    - [x] **6.1.h Record the title's slide over its poster, and the checks the accounts left out**
+        - The fix check of 6.1.g found R8 and ADR-061 silent on the title sliding over its poster, and the three
+          accounts of browser coverage silent on the placeholder's fit and clearance checks and the short-window title
+          check. R8 now says a title with no room above or below its poster slides over it and shows whole, covering
+          part of the film and the controls under it while open; the amendment of 2026-12-16 and D33 record it, and
+          ADR-061's decision, alternatives and consequences carry it. The quick reference, the technical overview and
+          the testing strategy describe the three checks
+        - Two findings stand as accepted (Owner, 2026-12-16). In a window 340px high the slid title covers the hover
+          bar, so a press on Review or log reaches the title until Escape closes it (`6439a864`), while Tab from the
+          poster reaches the badge, the list action and each of the bar's controls, none under the title, and Enter
+          opens Review or log (`1495dd3e`); R8 now says so. The placeholder's bands clear the corner controls at rest,
+          but the open place field and the hover zoom cover a few letters while in use, when the title is in the
+          field's name and the hover title
+        - Markdown lint
+
 - [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The cards, Home's still and the privacy policy are shown working on staging with real films and images,

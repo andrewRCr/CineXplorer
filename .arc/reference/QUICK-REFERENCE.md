@@ -243,10 +243,12 @@ and clean up isolated development records, keeping authentication and writes rea
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only `card-layout.spec.ts` checks the poster and single metadata line at 194px and 138px, the hover outline
 and reduced-motion zoom behavior, and pointer and touch targets, including the Next Up badge opening its field in one
-tap. `card-title.spec.ts` checks hover timing, keyboard focus and scrolling, tooltip handoff and dismissal, and title
-wrapping. `card-sizes.spec.ts` checks phone and desktop columns and Explore's row spacing and total grid height after
-a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image selection by width and density, panel
-sizing, whole genres and long titles.
+tap. It also checks long titles printed whole on a 138px card's placeholder at the usual and twice the usual default
+text size, and clear of the corner controls on touch cards. `card-title.spec.ts` checks hover timing, keyboard focus
+and scrolling, tooltip handoff and dismissal, title wrapping, and a long title shown whole in a window too short for it
+above or below its poster. `card-sizes.spec.ts` checks phone and desktop columns and Explore's row spacing and total
+grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image selection by width and
+density, panel sizing, whole genres and long titles.
 CI requires the suite through
 `ci-ok`; staging skips registration and the saved-film journey and runs after deployment. See the
 [testing strategy](strategies/project/strategy-testing-methodology.md#e2e-best-practices) for staging credentials,

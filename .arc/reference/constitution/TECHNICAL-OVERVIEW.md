@@ -208,9 +208,11 @@ The project checks backend behavior, frontend components, and complete browser j
   order after reload and Next Up's order on Home (ADR-056). The spec also runs once each in WebKit and Firefox before
   merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch at 390px;
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks the poster and
-  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer and touch targets, and focus
-  and selection when a tap opens the Next Up place field. `card-title.spec.ts` checks tooltip timing, wrapping and
-  dismissal, including keyboard focus through scrolling and pointer travel into the tooltip. `card-sizes.spec.ts`
+  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer and touch targets, focus
+  and selection when a tap opens the Next Up place field, and long titles whole on a 138px placeholder at the usual
+  and twice the usual default text size and clear of the touch cards' corner controls. `card-title.spec.ts` checks
+  tooltip timing, wrapping and dismissal, including keyboard focus through scrolling, pointer travel into the tooltip
+  and a long title kept whole in a window too short for it above or below its poster. `card-sizes.spec.ts`
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
   the selected still by viewport and pixel density, responsive panel sizing, whole genres and long titles.
   Navigation/catalogue scenarios use 1280×800;

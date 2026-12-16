@@ -294,8 +294,10 @@ the film's title, at every width. Photos take `w185`.
     - Opening it puts focus on the first mark. A mark keeps it open. **Log**, named "Review or log", closes it and opens
       the log dialog. Escape, a press outside, or the sheet's close closes it and returns focus to the button, saving a
       rating still waiting to save.
-    - While the sheet is open, the notices its controls raise sit above it, clear of its controls. Their Undo takes a
-      press there; from the keyboard, Escape closes the sheet and Alt+T and Tab reach it, as for any notice (D32).
+    - While the pop-up is open, as the sheet or the menu, the notices its controls raise sit clear of its controls and
+      stay clear as the page scrolls: above the sheet, and on the roomier side of the menu and its button, just above
+      both or at the window's foot below them. Their Undo takes a press there; from the keyboard, Escape closes the
+      sheet and Alt+T and Tab reach it, as for any notice (D32).
 - **The marks** show an outlined icon when off and a filled one when on, from the Remix set the app already uses:
   `RiEyeLine` and `RiEyeFill` for Watched, `RiHeart3Line` and `RiHeart3Fill` for Like, and `RiBookmarkLine` and
   `RiBookmarkFill` for Watchlist. A locked Watched shows the lock, as today.
@@ -585,9 +587,12 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   muted, over tiles as wide as their labels with Log outlined, as `FilmPanel` first drew them. The panel's marks are the
   same tiles, three to its row, over buttons of the recipe's 40px with full-size labels and no room around them.
   _ADR:_ `none`, tactical.
-- **D32: notices above the open sheet** (R22), over leaving them over its tiles and close button, where they sat while
-  shown, and over showing them inside the sheet, which would change how every notice is raised. The sheet holds focus,
-  so the keyboard reaches Undo after closing it, by the route every notice has. _ADR:_ `none`, tactical.
+- **D32: notices clear of the open pop-up** (R22), over leaving them over the sheet's tiles and close button and the
+  menu's stars, where they sat while shown, and over showing them inside the pop-up, which would change how every
+  notice is raised. The sheet holds focus, so the keyboard reaches Undo after closing it, by the route every notice
+  has. Just above the menu, a notice would cover the button the menu opens under, so notices clear the two together;
+  when they sit high on the screen, a notice above them would also cover the navigation bar, so there notices keep the
+  window's foot, below them. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, a credit line and people rows", which
 records D1 to D7, D9, D11 to D15, D18, D24, D25 and D30 with their alternatives, and supersedes ADR-048 in part: its film
@@ -792,3 +797,7 @@ None.
   tiles as the study drew them, an exception to § 7's recipe sizes (R22, § 7, D31). A hand check found the notices
   covering the open sheet's tiles and close button, with Undo out of the keyboard's reach while it is open; they now
   sit above it (R22, D32). No success criterion changes. ADR dispositions: D31 and D32 `none`.
+- **2026-12-15, the notices over the menu:** settled in code review, which found a notice raised from the tablet's
+  menu resting over its stars, so the next press rated nothing until the notice went. The notices now clear the open
+  pop-up in either form: above the sheet, and on the roomier side of the menu and its button (R22, D32). No success
+  criterion changes. ADR disposition: D32 `none`.

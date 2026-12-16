@@ -297,10 +297,10 @@ the film's title, at every width. Photos take `w185`.
     - While the pop-up is open, as the sheet or the menu, the notices its controls raise sit clear of its controls and
       stay clear as the page scrolls: above the sheet, and beside the menu and its button, on a side where they fit
       clear of the two and of the navigation bar, the roomier side when both do; just above them, or at the window's
-      foot below them. Where neither side fits them so, as in a short window, they stay whole in the window and clear
-      of the two, lower than their usual foot or, failing that, over the bar; where even that fails, they cover the
-      button, never the menu. Their Undo takes a press there; from the keyboard, Escape closes the sheet and Alt+T
-      and Tab reach it, as for any notice (D32).
+      foot below them. Where neither side fits them so, as in a short window, they give up, in this order, their usual
+      foot, their gap from the two, the bar and the button; they cover the menu only where the window holds them
+      beside it nowhere, and then as little of it as they can. Their Undo takes a press there; from the keyboard,
+      Escape closes the sheet and Alt+T and Tab reach it, as for any notice (D32).
 - **The marks** show an outlined icon when off and a filled one when on, from the Remix set the app already uses:
   `RiEyeLine` and `RiEyeFill` for Watched, `RiHeart3Line` and `RiHeart3Fill` for Like, and `RiBookmarkLine` and
   `RiBookmarkFill` for Watchlist. A locked Watched shows the lock, as today.
@@ -596,11 +596,12 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   has. Just above the menu, a notice would cover the button the menu opens under, so notices clear the two together;
   when they sit high on the screen, a notice above them would also cover the navigation bar, so there notices keep the
   window's foot, below them. Whether notices fit on a side is measured with their own height. In a window too short
-  for them on either side, such as a phone turned sideways, they sit lower than their usual foot, since the footer
-  scrolls with the page, and only where that fails cover the bar, hiding navigation for a moment. There the menu can
-  also open above its button, so where nothing else fits they cover the button, which Escape or a press outside the
-  menu stands in for, and never the menu's controls; several notices stacked in the shortest windows can still reach
-  the menu. _ADR:_ `none`, tactical.
+  for them on either side, such as a phone turned sideways, they give things up by what each costs a visitor: their
+  usual foot first, since the footer scrolls with the page; then their gap from the menu and button, which only
+  crowds them; then the bar, hiding navigation for a moment; then the button, which Escape or a press outside the menu
+  stands in for. The menu's controls come last: notices cover them only where the window holds them beside the menu
+  nowhere, as with several stacked, or one beside a menu lengthened by a very long title, in the shortest windows,
+  and then cover as little of them as they can. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, a credit line and people rows", which
 records D1 to D7, D9, D11 to D15, D18, D24, D25 and D30 with their alternatives, and supersedes ADR-048 in part: its film
@@ -815,3 +816,8 @@ None.
   too short for either, where the menu can open above its button, they stay whole and clear of the two, lower than
   their usual foot or over the bar, and failing that cover the button, never the menu (R22, D32). No success criterion
   changes. ADR disposition: D32 `none`.
+- **2026-12-16, what notices give up in short windows:** settled in code review's second fix check, which found a
+  notice over the menu where the window's other edge held it clear, and over the bar or the button where a place a
+  little closer to the menu covered nothing: the notices kept their gap before all but the menu. They now give up
+  their usual foot, their gap, the bar and the button in that order, and cover the menu only where no place beside it
+  holds them, as little as they can (R22, D32). No success criterion changes. ADR disposition: D32 `none`.

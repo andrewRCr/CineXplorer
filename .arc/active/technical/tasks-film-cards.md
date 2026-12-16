@@ -595,7 +595,7 @@ still stored and listed.
           (button or touch menu) gives the dialog a `returnFocus` with `preferReturnFocus`: the card's own control while
           it remains, otherwise the target a refresh during the dialog chose. Elsewhere Log returns focus as before
         - The retried log's change (#315) was already in this branch, from `main` before the build, so Log's save is
-          its; the record said otherwise until corrected 2026-12-15
+          its
 
     - [x] **5.4.c Checks**
         - Related tests 607 passed; the full suite (4,345); type-check, lint and format
@@ -646,14 +646,13 @@ still stored and listed.
 
     - ADR A, "Show films as posters with one line under them", records D1 to D20 and supersedes in part ADR-042, ADR-050
       and ADR-056 as the PRD's § 8 says; ADR-048 stands at a new height. ADR B, "Lead Home's watchlist with the film's
-      still", records D21 to D24, D28 and D29, supersedes in part ADR-046 and extends ADR-026. Each takes the next
-      free number on `main` and the open branches when written (061 and 062 as of 2026-12-11); the close report names
-      them
+      still", records D21 to D24, D28 and D29, supersedes in part ADR-046 and extends ADR-026. Each took the next free
+      number on `main` and the open branches when written: 061 and 062
     - `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and `strategy-testing-methodology.md` describe
       `card-layout.spec.ts`'s new measures and the three new specs; `strategy-color-tokens.md` lists `on-backdrop`
     - R38's search of the strategies, reference documents, theme comments and development page, for "movie card" and the
       score's chip wording; R38 names what it finds today. The film page's score stays as it is
-    - The superseded ADRs' Status lines change when these two are accepted, at verification. Markdown lint passes
+    - The superseded ADRs' Status lines changed when these two were accepted, at verification (6.1)
     - A headless Codex build (gpt-6.2-sol) wrote ADR-061, "Show Films as Posters with One Line Under Them", and ADR-062,
       "Lead Home's Watchlist with the Film's Still", both `Proposed`, and the documents. Every passage R38 names was
       there and changed: the color token strategy's score rows, decision flow and example, with `on-backdrop` and its
@@ -691,7 +690,6 @@ still stored and listed.
           loses only its top lines, its link's name whole; at 1280px a film with no facts line holds one line more. A
           title's lines count as shown only inside the title's own box (the spec's `textLines` checks the card's edge
           today)
-        - Expect tests to FAIL initially
         - A headless Codex build (gpt-6.2-sol) wrote the tests and the card. Red: the unit cases 9 failed on today's card
           (run `3539b10c`); the browser's 12 new cases failed on it (run `7a86672b`)
         - The title that gains a line: six copies of "ルパン三世 七人の侍", the case the review raised, gains one only in
@@ -702,7 +700,8 @@ still stored and listed.
           (run `9bd73319`)
         - The spec's line helpers join the boxes Chromium splits a line into, such as where the font changes, so they
           count lines, not boxes
-- [x] **5.9.b Implement in `LargeFilmCard` - tests should now PASS**
+
+    - [x] **5.9.b Implement in `LargeFilmCard` - tests should now PASS**
         - The overview goes; the labels follow R27 and the padding R25; the title takes `text-wrap: balance`, in its own
           box between the label and the facts line, which clips a title too long for the card at its top (its text
           aligned to the box's foot) while the label, the facts line and the padding stay. The facts line holds the year
@@ -718,24 +717,19 @@ still stored and listed.
         - The title's lines are measured by their client rects, joined by line. The width is the widest line, the label
           or the year with the runtime, plus the padding, rounded up; the recount removes it. The facts are measured in
           a hidden span in the label's type
-- [x] **5.9.c Checks, and a look**
-        - Related tests, lint, format and type-check; `home-watchlist.spec.ts` and `list-order.spec.ts` through
-          `stack-check`
-        - On the browsable stack, shoot the five films of the panel's variants (The Godfather, Pulp Fiction, Spirited
-          Away, Dune, The Fellowship of the Ring) at 1280px and 390px, for review before 5.10
+
+    - [x] **5.9.c Checks, and a look**
         - Related tests 137 passed (run `1e94a710`); type-check (run `d81bfc44`), lint and format. `stack-check` run
           `754a5af9`: `home-watchlist.spec.ts` and `list-order.spec.ts`, 31 passed; the fallback case again after its
           last change, passed (run `fdc25ed2`)
-        - The five films shot: the wide panel fits each title, with two genres for The Godfather, one for Pulp Fiction
-          and Spirited Away, none for Dune, and The Fellowship of the Ring on two balanced lines; on a phone each shows
-          two. Approved (Owner, 2026-12-15)
+        - The five films of the panel's variants, shot on the browsable stack at 1280px and 390px: the wide panel fits
+          each title, with two genres for The Godfather, one for Pulp Fiction and Spirited Away, none for Dune, and The
+          Fellowship of the Ring on two balanced lines; on a phone each shows two. Approved (Owner, 2026-12-15)
+
 - [x] **5.10 Check Home and the journey in a browser — R15, R25 to R29, R33, R35**
 
     **Goal:** The segment's exit criterion is shown to hold in Chromium, with what ran recorded.
 
-    - Run `home-watchlist.spec.ts`, `list-order.spec.ts` and `legal-pages.spec.ts` through `stack-check`, one run at a
-      time, and the server's tests 5.1 names
-    - A failure stops the work under the Quality Gate Failure Protocol; its fix is a revision task, never made here
     - `stack-check` run `6ab6df2c`: `home-watchlist.spec.ts`, `list-order.spec.ts` and `legal-pages.spec.ts`, 51 passed
       in Chromium; backend run `ace490a8`: `core`, `movie` and `user_movie_data`, 1,758 passed. Both on `47040160` with
       the documents of `5d1b5467`
@@ -870,24 +864,24 @@ still stored and listed.
 
 ## Implementation Notes
 
-- **Merge `main` before Phase 1, once approved.** This branch forks from `0d954555`. `main` adds lowercase code comments
-  (keep the style), `pageContainerProps`' `8xl` width (R20 holds at 1440px), and the phone's field text size in the
-  input recipe, no longer in `MoviePlaceInput`
-- **The film page's redesign** (`technical/movie-detail-redesign`) builds beside this work, and neither waits. Shared:
-  `HeroArtwork` (5.2), `OrderedMovieRow`, whose arrows it moves to `rowArrowProps` (3.2), `usePosterScroll`, whose
-  people rows pass their own layout (3.1), `PrivacyPolicy` (5.7) and the three accounts of browser coverage (5.8). Its
-  `film-images.ts` stands in for stills (5.3). It takes the new icon pairs into `FilmPanel` itself. Check what `main`
-  holds when each of those tasks starts, and run `node scripts/worktree.mjs overlap` on those files before the build
-  and before the merge
-- **The retried log** (#315) also changes `PrivacyPolicy` (5.7), Log's save (5.4) and
-  `tests/integration/tracking-journey.test.tsx` (2.2), and takes ADR-059
+- **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from
+  `0d954555`; the first merge brought lowercase code comments, whose style this work kept, `pageContainerProps`' `8xl`
+  width (R20 holds at 1440px), and the phone's field text size in the input recipe, no longer in `MoviePlaceInput`
+- **The film page's redesign** (`technical/movie-detail-redesign`) was built beside this work, neither waiting, and
+  merges first (Owner, 2026-12-16); this work reconciles the files they share when it brings in `main` after that
+  merge. Shared: `HeroArtwork` (5.2), `OrderedMovieRow`, whose arrows it moves to `rowArrowProps` (3.2),
+  `usePosterScroll`, whose people rows pass their own layout (3.1), `PrivacyPolicy` (5.7) and the three accounts of
+  browser coverage (5.8). Its `film-images.ts` stands in for stills (5.3). It takes the new icon pairs into `FilmPanel`
+  itself. `node scripts/worktree.mjs overlap` runs on those files before that merge
+- **The retried log** (#315), in this branch from `main` before the build, also changed `PrivacyPolicy` (5.7), Log's
+  save (5.4) and `tests/integration/tracking-journey.test.tsx` (2.2), and took ADR-059
 - **Library behavior is read from source.** Every round of the PRD's review found the tooltip's behavior assumed from
   its settings. Read the machine before relying on a close, and test the close in a browser
 - **Spec changes ride the task that breaks them.** Where a spec changes twice (`tracking-journey.spec.ts`' size in 2.2
   and 3.3; `card-layout.spec.ts`'s controls in 4.1 to 4.3), the task names the state in between
-- **Browser runs** go through `arc-offload node scripts/stack-check.mjs e2e <specs>`, one Playwright run at a time per
-  checkout (a WebKit run in Playwright's container and a routed `stack-check` from one checkout both fail). WebKit and
-  Firefox: `--browser=webkit` or `--browser=firefox` straight after `e2e`
+- **Browser runs** went through `arc-offload node scripts/stack-check.mjs e2e <specs>`, one Playwright run at a time
+  per checkout (a WebKit run in Playwright's container and a routed `stack-check` from one checkout both fail). WebKit
+  and Firefox took `--browser=webkit` or `--browser=firefox` straight after `e2e`
 - **Synthetic geometry** in `tests/helpers/` (`measuredCollectionGeometry.ts`, `list-geometry.ts`, `drag-geometry.ts`)
   supplies sizes to jsdom; change it only where a test's arithmetic depends on a real card size
 - **New specs** scan what they reach with `scanPage`, as the others do (criterion 15)

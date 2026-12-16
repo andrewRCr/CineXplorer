@@ -4,6 +4,32 @@ import { submitLogin } from "./login";
 import { target } from "./target";
 import type { Locator, Page } from "@playwright/test";
 
+for (const [link, path, back] of [
+    ["Register", "/register", "Sign In"],
+    ["Forgot password?", "/forgot-password", "Sign in"],
+] as const) {
+    test(`preserves Watchlist when opening ${link} and returning to sign-in`, async ({
+        page,
+    }) => {
+        const next = "?next=%2Fwatchlist";
+        await page.goto("/watchlist");
+        await expect(page).toHaveURL(
+            new URL(`/login${next}`, target.baseURL).href,
+        );
+        await page.getByRole("link", { name: link, exact: true }).click();
+        await expect(page).toHaveURL(
+            new URL(`${path}${next}`, target.baseURL).href,
+        );
+        await page
+            .locator("form")
+            .getByRole("link", { name: back, exact: true })
+            .click();
+        await expect(page).toHaveURL(
+            new URL(`/login${next}`, target.baseURL).href,
+        );
+    });
+}
+
 async function alertLayout(page: Page, alert: Locator) {
     const [box, usernameLabel, passwordLabel, username, password, banner] =
         await Promise.all([

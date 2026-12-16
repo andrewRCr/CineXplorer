@@ -1,5 +1,4 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
-import { ROUTES } from "@/constants/routes";
 import { Box, Button, VStack, Text, VisuallyHidden } from "@chakra-ui/react";
 import {
   TextLink,
@@ -10,14 +9,16 @@ import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
-import { isLegalDocumentPath } from "@/utilities/returnPath";
+import { isLegalDocumentPath, loginPathFor } from "@/utilities/returnPath";
 
 const Register = () => {
   const authContext = useAuthContext();
   const register = authContext?.register;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const loginPath = loginPathFor(searchParams.get("next"));
   const [registrationError, setRegistrationError] = useState("");
 
   const formik = useFormik({
@@ -56,7 +57,7 @@ const Register = () => {
           }
 
           // the sign-in page shows the next step in its card
-          void navigate(ROUTES.LOGIN, {
+          void navigate(loginPath, {
             state: {
               registrationSuccess: true,
               message,
@@ -136,7 +137,7 @@ const Register = () => {
             <SignUpNotice />
             <Text mt="16px" textAlign="center" w="100%" fontSize="16px">
               Already have an account?{" "}
-              <TextLink to={ROUTES.LOGIN}>Sign In</TextLink>
+              <TextLink to={loginPath}>Sign In</TextLink>
             </Text>
           </VStack>
         </form>

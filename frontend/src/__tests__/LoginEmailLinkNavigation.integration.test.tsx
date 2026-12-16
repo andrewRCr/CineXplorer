@@ -153,7 +153,7 @@ describe("Login email link navigation", () => {
     expect(
       await screen.findByRole("button", { name: profile.username }),
     ).toBeVisible();
-    expect(currentAddress()).toBe("/register");
+    expect(currentAddress()).toBe("/register?next=%2Fwatchlist");
     expect(screen.getByRole("heading", registerHeading)).toBeVisible();
   });
 

@@ -52,7 +52,7 @@ it("offers password recovery when Google sign-in returns signed out", async () =
   ).toBeVisible();
   expect(
     screen.getByRole("link", { name: "Forgot password?" }),
-  ).toHaveAttribute("href", "/forgot-password");
+  ).toHaveAttribute("href", "/forgot-password?next=%2Fwatchlist");
   expect(window.location.pathname + window.location.search).toBe(
     "/login?next=%2Fwatchlist",
   );
@@ -197,6 +197,102 @@ it.each([
     path,
   );
 });
+
+it.each([
+  ["/watchlist?sort=added#films", "?next=%2Fwatchlist%3Fsort%3Dadded%23films"],
+  ["//elsewhere.example", ""],
+  ["/register", ""],
+])(
+  "carries only a safe return page through account links from %s",
+  async (next, query) => {
+    const user = userEvent.setup();
+    startAt(`/login?next=${encodeURIComponent(next)}`);
+    const register = await screen.findByRole("link", { name: "Register" });
+    expect(register).toHaveAttribute("href", `/register${query}`);
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" }),
+    ).toHaveAttribute("href", `/forgot-password${query}`);
+    await user.click(register);
+    expect(
+      within(await screen.findByText(/Already have an account/)).getByRole(
+        "link",
+        { name: "Sign In" },
+      ),
+    ).toHaveAttribute("href", `/login${query}`);
+  },
+);
+
+it.each([
+  ["/watchlist", "?next=%2Fwatchlist"],
+  ["//elsewhere.example", ""],
+  ["/forgot-password", ""],
+])(
+  "keeps a safe return page after registration from %s",
+  async (next, query) => {
+    server.use(
+      http.post(`${apiBaseUrl}/register/`, () =>
+        HttpResponse.json(
+          {
+            user_id: profile.id,
+            email: "new-viewer@example.com",
+            email_sent: true,
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    startAt(`/register?next=${encodeURIComponent(next)}`);
+    await user.type(
+      await screen.findByLabelText("Email Address"),
+      "new-viewer@example.com",
+    );
+    await user.type(
+      screen.getByLabelText("CineXplorer Username"),
+      "new-viewer",
+    );
+    await user.type(screen.getByLabelText("Password"), "Fresh-pass-42");
+    await user.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(await screen.findByText(/Account created!/)).toBeVisible();
+    expect(window.location.pathname + window.location.search).toBe(
+      `/login${query}`,
+    );
+  },
+);
+
+it.each([
+  ["/watchlist", "?next=%2Fwatchlist"],
+  ["//elsewhere.example", ""],
+  ["/login", ""],
+])(
+  "carries only a safe return page through password recovery from %s",
+  async (next, query) => {
+    server.use(
+      http.post(`${siteOrigin}/_allauth/browser/v1/auth/password/request`, () =>
+        HttpResponse.json({ status: 200 }),
+      ),
+    );
+    const user = userEvent.setup();
+    startAt(`/forgot-password?next=${encodeURIComponent(next)}`);
+    const reset = await screen.findByRole("button", {
+      name: "Send reset link",
+    });
+    expect(
+      within(screen.getByText(/Remember your password/)).getByRole("link", {
+        name: "Sign in",
+      }),
+    ).toHaveAttribute("href", `/login${query}`);
+    await user.type(
+      screen.getByRole("textbox", { name: "Email Address" }),
+      "viewer@example.com",
+    );
+    await user.click(reset);
+    expect(
+      await screen.findByRole("link", { name: "Back to login" }),
+    ).toHaveAttribute("href", `/login${query}`);
+  },
+);
 
 it("renders the watchlist on its own address", async () => {
   setAuthTokens(token());

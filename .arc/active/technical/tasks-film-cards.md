@@ -4,7 +4,8 @@
 **Created:** 2026-12-11
 **Branch:** `technical/film-cards`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
+**Completed:** 2026-12-16
 
 ## Overview
 
@@ -741,8 +742,14 @@ still stored and listed.
 
 ### **Phase 6:** Verification
 
-- [ ] **6.1 Verify the work** (load `archive-completed.md` § 1, for criteria 1 to 16, 18 and 19; 8 and 12 were
-  replaced. Criterion 1's runs of `card-layout.spec.ts` in WebKit and in Firefox go one at a time)
+- [x] **6.1 Verify the work** (criteria 1 to 16, 18 and 19; 8 and 12 were replaced)
+
+    - Each criterion's evidence sits under it in Success Criteria: all met, 8 and 12 replaced by 18 and 19, and 17
+      left for staging after the merge (6.2). The verification review ran its two passes and three fix checks, which
+      6.1.b to 6.1.h answered; pass 2's findings under a changed browser text size wait in the inbox as app-wide. The
+      full runs `17d01f4a` and `752e4b43` predate 6.1.b to 6.1.g: after them the full frontend suite passed
+      (`6b33d6fa`, 4,572 tests) and `card-layout.spec.ts` passed in WebKit and in Firefox (`f5120181`, `23c55757`); the
+      full Chromium run goes again at the merge with `main`
 
     - [x] **6.1.a Make the touch-target checks answer in WebKit and Firefox**
         - The verification run found `card-layout.spec.ts`' touch-target tests failing every time outside Chromium
@@ -890,33 +897,74 @@ still stored and listed.
 
 ### Implemented
 
-- [ ] 1. **The line.** In `card-layout.spec.ts` at 138px, a card with a four-digit year, five stars and a 10.0 score,
+- [x] 1. **The line.** In `card-layout.spec.ts` at 138px, a card with a four-digit year, five stars and a 10.0 score,
   and one with no year, keep the year, the mark and the score inside the line and apart, and each card is its width ×
   1.5 + 28px tall: signed in, in Chromium, and once each in WebKit and Firefox. (R1, R3, R32)
-- [ ] 2. **Two across on a phone, one space for every page.** At 390px, Explore shows two cards across, both wholly
+
+  Met: `card-layout.spec.ts`'s line test passed signed in at 194px and 138px in Chromium (full run `17d01f4a` on
+  `aca53c23`; after Task 6.1.g, `83c21b9c`) and once each in WebKit (`f5120181`) and Firefox (`23c55757`) after Task
+  6.1.h.
+
+- [x] 2. **Two across on a phone, one space for every page.** At 390px, Explore shows two cards across, both wholly
   inside the window, and every grid on the personal pages shows two. At 1280px, Explore's cards are as wide as the
   Library's grid cards, seven across, at the width the shared function gives for the page's content width. (R18 to
   R21, R34)
-- [ ] 3. **One rule.** Tests of the shared function give every size in R20's table, for 768px of space four 180px grid
+
+  Met: `card-sizes.spec.ts` shows two cards across at 390px in Explore, both wholly in view, and in the Library's and
+  the Watchlist's grids; at 1280px Explore's and the Library's grids both span the page's content width, with seven
+  cards of the width `cardLayout` gives it (`17d01f4a`; with Task 6.1.c's content-width check, `970fee7a`).
+
+- [x] 3. **One rule.** Tests of the shared function give every size in R20's table, for 768px of space four 180px grid
   cards, for 138px of row space one card alone, and for 120px one 138px card. Explore, Search, the Library, the
   Watchlist, Next Up, Favorites and Home's rows all take their widths from it; no other function sets a card's width.
   (R18 to R20, R24)
-- [ ] 4. **Resizing.** After a resize that keeps the number across, Explore's rows are one card and one gap apart and
+
+  Met: `cardLayout.test.ts` gives every size in R20's table, four 180px grid cards in 768px, one card alone in 138px
+  of row space and one 138px card in 120px. The catalog grids and their placeholders, `LibraryGrid` and the rows
+  (through `useRowCardLayout`) all size by `cardLayout`, and the old width rules are gone (full suite, `6b33d6fa`).
+
+- [x] 4. **Resizing.** After a resize that keeps the number across, Explore's rows are one card and one gap apart and
   the grid's height matches; `back-to-results.spec.ts` restores a position within the first response and past it.
   (R23, R33)
-- [ ] 5. **Marks.** Tests show R4's order, each list leaving out its marks with a filter on, the bookmark on an unrated
+
+  Met: `card-sizes.spec.ts`'s resize test checks the rows' pitch and the grid's total height at an unchanged count,
+  and `back-to-results.spec.ts` restores a position in the first response and past it (`17d01f4a`; `card-sizes.spec.ts`
+  again, `970fee7a`).
+
+- [x] 5. **Marks.** Tests show R4's order, each list leaving out its marks with a filter on, the bookmark on an unrated
   film wanted again in the Library and in Favorites, and a signed-out card with none. `list-order.spec.ts` shows a heart
   on the Library's liked film; `tracking-journey.spec.ts` shows a rated film's stars alone. (R4, R5, R33)
-- [ ] 6. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
+
+  Met: `cardMark.test.ts` shows R4's order and each list's left-out marks; page tests show the Library's heart under
+  the Liked filter, the bookmark in the Library and in Favorites with that filter on, the Watchlist grid's and Home
+  row's leave-out, and no mark signed out. `list-order.spec.ts` shows the Library's heart and
+  `tracking-journey.spec.ts` the stars alone (`6b33d6fa`, `970fee7a`, `17d01f4a`). Next Up's row has no rendering
+  test of its leave-out, whose set the mark test checks; the Owner counted the criterion met (2026-12-15).
+
+- [x] 6. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
   next poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus moves
   to something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by the end
   of its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and reaching its
   title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card out of view,
   leave the title open once the scrolling stops. Component tests show the wait back after a second off the cards, and a
   title opened by the pointer closing on scroll, after a keyboard visit too. (R8, R9)
-- [ ] 7. **No poster.** Tests show the title on the placeholder for a film with no poster and for one whose poster
+
+  Met: `card-title.spec.ts` covers the 1.5-second cold wait, the immediate next title and title after a control's
+  name, keyboard focus, staying open on blur with the pointer on it, giving way within the fade, Escape, a 220 ms
+  crossing to the title, and both Tab scrolls, after Task 6.1.g (`83c21b9c`); `MovieCardTitle.test.tsx` shows the
+  wait back after a second off the cards and a pointer-opened title closing on scroll, after a keyboard visit too
+  (`6b33d6fa`).
+
+- [x] 7. **No poster.** Tests show the title on the placeholder for a film with no poster and for one whose poster
   fails, a new path for the same film, and nothing else changed, loading on the same card after a failure, and "No
   Image" kept elsewhere. (R6)
+
+  Met: `MovieCard.test.tsx` shows the title on the placeholder with no poster and after a failed one, a new path
+  loading on the same card and staying in place of the placeholder, and "No Image" kept on the generic placeholder
+  (`6b33d6fa`). `card-layout.spec.ts` prints six long titles whole on a 138px placeholder at 16px and 32px default
+  text, clear of the touch cards' corner controls, in Chromium (`83c21b9c`), WebKit (`f5120181`) and Firefox
+  (`23c55757`).
+
 - [~] 8. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
   place when it is locked, and Log's icon, in the hover controls, the touch menu and `FilmPanel`; the list action in the
   corner; no number field on a Watchlist grid card; a film added there joining the end of Next Up; the touch menu's row,
@@ -925,17 +973,35 @@ still stored and listed.
   passes with the new icons in `FilmPanel`. (R11 to R14)
   _Replaced by 18, without `FilmPanel`, whose icons the film page's redesign changes (amendment of
   2026-12-14)._
-- [ ] 9. **Touch targets.** In `card-layout.spec.ts`, the touch button, the badge, the open field and each item of the
+- [x] 9. **Touch targets.** In `card-layout.spec.ts`, the touch button, the badge, the open field and each item of the
   open menu answer in at least 48px by 48px, and the hover controls stay at least 24px, inside the poster and apart.
   (R12 to R14, R16, R32)
-- [ ] 10. **Next Up's number.** By pointer, keyboard and touch, pressing a badge opens the field within the press's own
+
+  Met: `card-layout.spec.ts` taps each edge of the menu button, every item of the open menu, the badge and the open
+  field, each 48px or more, and keeps the hover controls at 24px or more, inside the poster and apart, at 138px:
+  Chromium (`17d01f4a`; after Task 6.1.g, `83c21b9c`) and Firefox (`23c55757`). WebKit runs the place test and skips
+  the menu's (`f5120181`; Task 6.1.a; the Owner's iPhone opens the menu on staging).
+
+- [x] 10. **Next Up's number.** By pointer, keyboard and touch, pressing a badge opens the field within the press's own
   event with its number selected; typing a place and Enter moves the film and returns focus to its badge; Escape
   changes nothing; a visitor who tabs on keeps their place. (R16, R33)
-- [ ] 11. **Focus when a film leaves.** Tests show Home moving focus to the next card, to the large card's link, to the
+
+  Met: `OrderedMovieRow.test.tsx` focuses the field with its number selected within a pointer, touch, Enter or Space
+  press; `WatchlistPlace.test.tsx` moves on Enter and returns focus to the badge, changes nothing on Escape and keeps
+  a visitor's place on Tab (`6b33d6fa`); `card-layout.spec.ts` checks the one-tap focus in the browser
+  (`83c21b9c`).
+
+- [x] 11. **Focus when a film leaves.** Tests show Home moving focus to the next card, to the large card's link, to the
   first film's link when none of those shown remain, and to its heading, after a mark and after Log in both orders of
   close and refresh, following a film that moves between the row and the large card, with focus or while its Log
   dialog is open, and leaving it where a visitor moved it. The personal pages' focus tests pass, with the menu now
   staying open. (R15)
+
+  Met: `WatchlistSection.test.tsx` moves focus to the next or previous film, the new large card's link, the first
+  replacement film's link and the heading, after a mark and after Log with the refresh before and after the close;
+  follows a film between the row and the large card, focused or with Log open; and leaves focus a visitor moved. The
+  personal pages' focus tests pass, with an open place field counted as its badge (full suite, `6b33d6fa`).
+
 - [~] 12. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel with
   the right label and the panel's title uncut. By its `currentSrc`, the still is the `w1280` image at 1280px on a 1x
   screen and at 390px on a 3x screen, and the original at 1280px on a 2x screen. At 390px a title that fits only by
@@ -943,17 +1009,37 @@ still stored and listed.
   card for a film with no still, the plain field for a still that fails, and after a failure a new path for the same
   film, with nothing else changed, and the next film's still, each loading on that same card. (R25 to R29, R35)
   _Replaced by 19, with the panel's new contents and width (amendment of 2026-12-14)._
-- [ ] 13. **The stored still.** Server tests show the migration, the 255-character bound, each writer storing
+- [x] 13. **The stored still.** Server tests show the migration, the 255-character bound, each writer storing
   `backdrop_path`, and both list builders returning it; the generated types carry it. (R30, R37)
-- [ ] 14. **The Library's date.** In `library.spec.ts`, under the Last watched sort, a narrow card shows the date alone
+
+  Met: server tests cover the migration both ways, 255 characters stored and 256 refused, the first save, the stored
+  detail read and the refresh storing `backdrop_path`, and both list builders returning it (`313196a5`, 2,117 passed).
+  `api.ts` carries it, and the schema exported from this branch's backend matches the committed types.
+
+- [x] 14. **The Library's date.** In `library.spec.ts`, under the Last watched sort, a narrow card shows the date alone
   inside the card with "Last watched" in its accessible name; under another sort no card has the line. (R7, R33)
-- [ ] 15. **Accessibility.** The browser specs' scans pass with no new baseline entry, in both color modes where they
+
+  Met: `library.spec.ts` shows "Nov 14, 2026" inside a 144px card, named "Last watched Nov 14, 2026", and no date line
+  under Title A–Z (`17d01f4a`).
+
+- [x] 15. **Accessibility.** The browser specs' scans pass with no new baseline entry, in both color modes where they
   run both. A component test holds the large card's panel text at 4.5:1 or more over black and over white in every
   palette. (R26, § 6, § 7)
-- [ ] 16. **Documents.** The two ADRs are among the numbered ADRs; the privacy policy lists the still with a new
+
+  Met: the browser specs' scans passed in the full Chromium run (`17d01f4a`), and the card specs' again after the
+  fixes (`970fee7a`, `83c21b9c`), with `axe-baseline.ts` unchanged from `main`; `contrast-checks.test.ts` holds the
+  panel's text at 4.5:1 or more over black and over white in every palette and mode (`6b33d6fa`).
+
+- [x] 16. **Documents.** The two ADRs are among the numbered ADRs; the privacy policy lists the still with a new
   effective date; the three accounts of browser coverage describe the new checks; the color token strategy lists
   `on-backdrop`; and R38's search of the strategies, the reference documents, the theme's comments and its development
   page finds no passage still describing the old card's score, links or surface. (R31, R38)
+
+  Met: ADR-061 and ADR-062 are numbered without collision; the privacy policy lists the backdrop under an effective
+  date of December 15, 2026, which this pull request moves to the merge's date; the quick reference, the technical
+  overview and the testing strategy describe the new checks, the placeholder's and the short-window title's among
+  them (Task 6.1.h); the color token strategy lists `on-backdrop`; R38's search finds no passage on the old card's
+  score, links or surface.
 
 ### Proven live
 
@@ -964,12 +1050,19 @@ still stored and listed.
 
 ### Implemented, replacing criteria 8 and 12
 
-- [ ] 18. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
+- [x] 18. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
   place when it is locked, and Log's icon, in the hover controls and the touch menu; the list action in the corner; no
   number field on a Watchlist grid card; a film added there joining the end of Next Up; the touch menu's row, staying
   open after a mark and closing after Log and the list action; and the lock's reason shown only once Watched is pressed.
   (R11 to R14)
-- [ ] 19. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel with
+
+  Met: `MovieCardControls.test.tsx` shows the three icon pairs on and off in the hover bar and the touch menu, the
+  lock in Watched's place in both, Log's icon, the corner list action, the menu staying open after a mark and closing
+  after Log, and the lock's reason only after pressing Watched. `WatchlistCardScope` shows no number field on a grid
+  card, `WatchlistCardActions` a film joining the end of Next Up, and `LibraryFavorites` the menu closing after the
+  list action (`6b33d6fa`).
+
+- [x] 19. **Home's large card.** In a browser spec with a stand-in still, the card shows the still behind its panel with
   the right label, the title uncut and no overview. By its `currentSrc`, the still is the `w1280` image at 1280px on a
   1x screen and at 390px on a 3x screen, and the original at 1280px on a 2x screen. At 1280px, for a title on one line,
   one that wraps, and one whose lines wrap differently once the panel narrows, the panel is as wide as the widest of the
@@ -983,3 +1076,10 @@ still stored and listed.
   more. Component tests show both labels, at most two genres, Home's hero with the sources it has today, the ordinary
   card for a film with no still, the plain field for a still that fails, and after a failure a new path for the same
   film, with nothing else changed, and the next film's still, each loading on that same card. (R25 to R29, R35)
+
+  Met: `home-watchlist.spec.ts` serves a stand-in still: the panel, label and uncut title with no overview; `w1280` at
+  1280px 1x and 390px 3x and the original at 1280px 2x; the panel's width for one-line, wrapping and rewrapping
+  titles, its 500px fallback and a fresh card's width both ways; whole genres and the link's name; long titles at
+  1280px and 390px, with the no-facts film's extra line (`17d01f4a`); and, after Tasks 6.1.c and 6.1.e, the decoded
+  still painted over the card at each width and density (`970fee7a`). Component tests cover both labels, two genres,
+  the hero's sources, the no-still card, the failed still and the loads on one card (`6b33d6fa`).

@@ -31,6 +31,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -155,6 +159,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -346,6 +354,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -586,6 +598,10 @@ jobs:
         if: ${{ matrix.shard == 1 }}
         working-directory: frontend
         run: npm run test:auth-browser
+
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

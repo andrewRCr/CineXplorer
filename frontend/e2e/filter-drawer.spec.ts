@@ -57,3 +57,31 @@ test("a scroll-driven close releases drawer focus without refocusing the opener"
     ).toHaveAttribute("aria-hidden", "true");
     await expect(page.locator("body")).toBeFocused();
 });
+
+for (const [filter, placeholder, draft] of [
+    ["year", "1900", "20"],
+    ["rating", "0.0", "11"],
+]) {
+    test(`scrolling discards an unapplied ${filter} without reopening the drawer`, async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        const initialUrl = page.url();
+        const opener = page.getByRole("button", {
+            name: "Advanced filters",
+            exact: true,
+        });
+        const drawer = page.getByTestId("collapsible-sub-nav-drawer");
+        await opener.press("Enter");
+        const field = drawer.getByPlaceholder(placeholder, { exact: true });
+        await field.fill(draft);
+        await expect(field).toBeFocused();
+
+        await page.mouse.wheel(0, 450);
+        await expect(drawer).toHaveAttribute("aria-hidden", "true");
+        await expect(page.locator("body")).toBeFocused();
+        await expect(field).toHaveValue("");
+        await expect(page).toHaveURL(initialUrl);
+        await expect(drawer).toHaveAttribute("aria-hidden", "true");
+    });
+}

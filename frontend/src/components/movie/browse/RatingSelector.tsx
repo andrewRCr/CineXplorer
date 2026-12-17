@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import type { FocusEvent } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { debounce } from "lodash";
@@ -105,7 +106,12 @@ const RatingSelector = ({
   };
 
   // handle blur events to clamp invalid values for better UX
-  const handleMinRatingBlur = () => {
+  const handleMinRatingBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
+      debouncedMinRatingUpdate.cancel();
+      setLocalMinRating(minRating);
+      return;
+    }
     if (localMinRating && !isValidRating(localMinRating)) {
       const clampedValue = clampRating(localMinRating);
       setLocalMinRating(clampedValue);
@@ -122,7 +128,12 @@ const RatingSelector = ({
     }
   };
 
-  const handleMaxRatingBlur = () => {
+  const handleMaxRatingBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
+      debouncedMaxRatingUpdate.cancel();
+      setLocalMaxRating(maxRating);
+      return;
+    }
     if (localMaxRating && !isValidRating(localMaxRating)) {
       const clampedValue = clampRating(localMaxRating);
       setLocalMaxRating(clampedValue);

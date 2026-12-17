@@ -1,4 +1,5 @@
 import { useMemo, useEffect, useCallback } from "react";
+import type { FocusEvent } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { debounce } from "lodash";
@@ -93,12 +94,14 @@ const YearSelector = ({
     [currentYear],
   );
 
+  const appliedMinYear = clampYear(minYear);
+  const appliedMaxYear = clampYear(maxYear);
   const [localMinYear, setLocalMinYear] = useInputDraft(
-    clampYear(minYear),
+    appliedMinYear,
     JSON.stringify([minYear, currentYear]),
   );
   const [localMaxYear, setLocalMaxYear] = useInputDraft(
-    clampYear(maxYear),
+    appliedMaxYear,
     JSON.stringify([maxYear, currentYear]),
   );
 
@@ -169,7 +172,12 @@ const YearSelector = ({
   };
 
   // handle blur events to clamp invalid values for better UX
-  const handleMinYearBlur = () => {
+  const handleMinYearBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
+      debouncedMinYearUpdate.cancel();
+      setLocalMinYear(appliedMinYear);
+      return;
+    }
     if (localMinYear && !isValidYear(localMinYear)) {
       const clampedValue = clampYear(localMinYear);
       setLocalMinYear(clampedValue);
@@ -181,7 +189,12 @@ const YearSelector = ({
     }
   };
 
-  const handleMaxYearBlur = () => {
+  const handleMaxYearBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
+      debouncedMaxYearUpdate.cancel();
+      setLocalMaxYear(appliedMaxYear);
+      return;
+    }
     if (localMaxYear && !isValidYear(localMaxYear)) {
       const clampedValue = clampYear(localMaxYear);
       setLocalMaxYear(clampedValue);

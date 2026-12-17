@@ -295,12 +295,15 @@ the film's title, at every width. Photos take `w185`.
       the log dialog. Escape, a press outside, or the sheet's close closes it and returns focus to the button, saving a
       rating still waiting to save.
     - While the pop-up is open, as the sheet or the menu, the notices its controls raise sit clear of its controls and
-      stay clear as the page scrolls: above the sheet, and beside the menu and its button, on a side where they fit
-      clear of the two and of the navigation bar, the roomier side when both do; just above them, or at the window's
-      foot below them. Where neither side fits them so, as in a short window, they give up, in this order, their usual
-      foot, their gap from the two, the bar and the button; they cover the menu only where the window holds them
-      beside it nowhere, and then as little of it as they can. Their Undo takes a press there; from the keyboard,
-      Escape closes the sheet and Alt+T and Tab reach it, as for any notice (D32).
+      stay clear as the page scrolls. Above the sheet, whose backdrop already covers the navigation bar, they keep as
+      much of their gap from it as the window allows; where the sheet leaves them too little room above it, as when it
+      fills the window, they sit at the window's top, over the sheet's top, where its close sits, rather than at its
+      foot, where its stars sit. Beside the menu and its button, they take a side where they fit clear of the two and of
+      the navigation bar, the roomier side when both do; just above them, or at the window's foot below them. Where
+      neither side fits them so, as in a short window, they give up, in this order, their usual foot, as little of their
+      gap from the two as they can, the bar and the button; they cover the menu only where the window holds them beside
+      it nowhere, and then as little of it as they can. Their Undo takes a press there; from the keyboard, Escape closes
+      the sheet and Alt+T and Tab reach it, as for any notice (D32).
 - **The marks** show an outlined icon when off and a filled one when on, from the Remix set the app already uses:
   `RiEyeLine` and `RiEyeFill` for Watched, `RiHeart3Line` and `RiHeart3Fill` for Like, and `RiBookmarkLine` and
   `RiBookmarkFill` for Watchlist. A locked Watched shows the lock, as today.
@@ -591,17 +594,20 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   same tiles, three to its row, over buttons of the recipe's 40px with full-size labels and no room around them.
   _ADR:_ `none`, tactical.
 - **D32: notices clear of the open pop-up** (R22), over leaving them over the sheet's tiles and close button and the
-  menu's stars, where they sat while shown, and over showing them inside the pop-up, which would change how every
-  notice is raised. The sheet holds focus, so the keyboard reaches Undo after closing it, by the route every notice
-  has. Just above the menu, a notice would cover the button the menu opens under, so notices clear the two together;
-  when they sit high on the screen, a notice above them would also cover the navigation bar, so there notices keep the
-  window's foot, below them. Whether notices fit on a side is measured with their own height. In a window too short
-  for them on either side, such as a phone turned sideways, they give things up by what each costs a visitor: their
-  usual foot first, since the footer scrolls with the page; then their gap from the menu and button, which only
-  crowds them; then the bar, hiding navigation for a moment; then the button, which Escape or a press outside the menu
-  stands in for. The menu's controls come last: notices cover them only where the window holds them beside the menu
-  nowhere, as with several stacked, or one beside a menu lengthened by a very long title, in the shortest windows,
-  and then cover as little of them as they can. _ADR:_ `none`, tactical.
+  menu's stars, where they sat while shown, and over showing them inside the pop-up, which would change how every notice
+  is raised. The sheet holds focus, so the keyboard reaches Undo after closing it, by the route every notice has. Just
+  above the menu, a notice would cover the button the menu opens under, so notices clear the two together; when they sit
+  high on the screen, a notice above them would also cover the navigation bar, so there notices keep the window's foot,
+  below them. Whether notices fit on a side is measured with their own height. In a window too short for them on either
+  side, such as a phone turned sideways, they give things up by what each costs a visitor: their usual foot first, since
+  the footer scrolls with the page; then their gap from the menu and button, which only crowds them, keeping as much of
+  it as the window allows; then the bar, hiding navigation for a moment; then the button, which Escape or a press
+  outside the menu stands in for. The menu's controls come last: notices cover them only where the window holds them
+  beside the menu nowhere, as with several stacked, or one beside a menu lengthened by a very long title, in the
+  shortest windows, and then cover as little of them as they can. The sheet's backdrop already covers the bar, so above
+  the sheet the bar costs nothing. Where the sheet leaves notices too little room above it, as when it fills the window
+  at heavy zoom, they sit at the window's top, over the sheet's top, where its close sits, which Escape stands in for,
+  rather than at its foot, over its stars, which can't be scrolled out from under them. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, a credit line and people rows", which
 records D1 to D7, D9, D11 to D15, D18, D24, D25 and D30 with their alternatives, and supersedes ADR-048 in part: its film
@@ -821,3 +827,9 @@ None.
   little closer to the menu covered nothing: the notices kept their gap before all but the menu. They now give up
   their usual foot, their gap, the bar and the button in that order, and cover the menu only where no place beside it
   holds them, as little as they can (R22, D32). No success criterion changes. ADR disposition: D32 `none`.
+- **2026-12-17, notices over a sheet that fills the window:** settled in code review's third fix check, which found a
+  notice over the stars of a sheet filling a short window, as at heavy zoom: the order set for the menu kept notices off
+  the bar beside the sheet, whose backdrop already covers it, and so sent them to the sheet's foot. Above the sheet the
+  bar no longer counts; where the sheet leaves too little room above it, notices sit at the window's top, over the
+  sheet's top, where its close sits, rather than at its foot, where its stars sit. R22 and D32 also state that notices
+  keep as much of their gap as the window allows (R22, D32). No success criterion changes. ADR disposition: D32 `none`.

@@ -20,15 +20,17 @@ const COLLAPSE_THRESHOLD = 200;
 const SCROLL_HYSTERESIS = 15;
 
 /**
- * whether the row's focus keeps it showing: keyboard focus on one of its controls, or focus in one of its open lists.
- * a mouse or touch choice leaves focus on its control without keyboard focus, so the row can still slide away.
+ * whether the row stays showing: one of its lists is open, wherever focus is, or one of its controls has keyboard
+ * focus. a choice made with the mouse or touch alone leaves focus on its control without keyboard focus, so the row
+ * can still slide away; once the keyboard has been used on a control or its list, the browser keeps keyboard focus
+ * on the control through a later mouse or touch choice.
  */
-const rowHoldsFocus = (row: HTMLElement | null) => {
+const isRowHeld = (row: HTMLElement | null) => {
+  if (!row) return false;
+  if (row.querySelector('[role="combobox"][aria-expanded="true"]')) return true;
   const focused = document.activeElement;
-  if (!row || !focused || !row.contains(focused)) return false;
   return (
-    focused.matches(":focus-visible") ||
-    focused.closest('[role="listbox"]') !== null
+    !!focused && row.contains(focused) && focused.matches(":focus-visible")
   );
 };
 
@@ -70,32 +72,42 @@ const BrowseControlsSection = ({
     null,
   );
 
-  // whether the row held focus at the last scroll. only a scroll updates it, so focus moving out of the row, or
-  // a click within it, never slides the row away by itself, and focus never sits in a slid-away row.
+  // whether the row was held at the last scroll down. only a scroll down updates it, so focus moving out of the
+  // row, a click within it, or a small scroll back up never slides the row away by itself, and focus never sits in
+  // a slid-away row.
   const rowRef = useRef<HTMLDivElement | null>(null);
-  const [isRowHeld, setRowHeld] = useState(false);
+  const [isHeld, setHeld] = useState(false);
   useEffect(() => {
-    const checkHold = () => setRowHeld(rowHoldsFocus(rowRef.current));
+    let lastY = window.scrollY;
+    const checkHold = () => {
+      const y = window.scrollY;
+      if (y > lastY) setHeld(isRowHeld(rowRef.current));
+      lastY = y;
+    };
     window.addEventListener("scroll", checkHold, { passive: true });
     return () => window.removeEventListener("scroll", checkHold);
   }, []);
 
   // scrolling away: past threshold AND scrolling down AND not force-expanded
-  // collapse when scrolling away AND the row wasn't held at the last scroll
+  // collapse when scrolling away AND the row wasn't held at the last scroll down
   const isScrollingAway =
     isPastThreshold && direction === "down" && !forceExpand;
-  const isSubNavCollapsed = isScrollingAway && !isRowHeld;
+  const isSubNavCollapsed = isScrollingAway && !isHeld;
 
   // auto-close advanced panel on each scroll down, whether or not the row stays (user is browsing, not
   // filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
-  // state; a panel opened after the scroll stays open until the next one.
+  // state; a panel opened after the scroll stays open until the next one. the direction lags a small move back
+  // up, so the position itself has to have grown.
   const closeAdvancedPanel = useEffectEvent(() => {
     if (isAdvancedPanelOpen) {
       onSetAdvancedPanelOpen?.(false);
     }
   });
+  const lastScrollYRef = useRef(scrollY);
   useEffect(() => {
-    if (isScrollingAway) {
+    const movedDown = scrollY > lastScrollYRef.current;
+    lastScrollYRef.current = scrollY;
+    if (isScrollingAway && movedDown) {
       closeAdvancedPanel();
     }
   }, [isScrollingAway, scrollY]);

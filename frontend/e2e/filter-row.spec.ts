@@ -32,6 +32,16 @@ async function wheelDown(page: Page) {
     await scrollSettled(page);
 }
 
+// the page's own scroll handling runs in animation frames, so let two pass before reading what it did
+async function framesPassed(page: Page) {
+    await page.evaluate(
+        () =>
+            new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+    );
+}
+
 async function tabToAdvancedFilters(page: Page) {
     const advanced = control(page, "button", "Advanced filters");
     await control(page, "combobox", "Year").focus();
@@ -91,6 +101,29 @@ test("an open list keeps the filter row in view while the page scrolls", async (
     await expect(list).toBeInViewport();
 });
 
+test("a list left open by a cancelled press keeps the filter row in view, and its choices work", async ({
+    page,
+}) => {
+    const year = control(page, "combobox", "Year");
+    await year.click();
+    const list = page.getByRole("listbox");
+    await expect(list).toBeFocused();
+    // pressing the trigger again and releasing away from it leaves the list open with focus on the trigger
+    await year.hover();
+    await page.mouse.down();
+    await page.mouse.move(640, 700, { steps: 6 });
+    await page.mouse.up();
+    await expect(year).toBeFocused();
+    await expect(year).toHaveAttribute("aria-expanded", "true");
+
+    await wheelDown(page);
+    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
+    const option = list.getByRole("option").nth(1);
+    const label = await option.innerText();
+    await option.click();
+    await expect(year).toContainText(label);
+});
+
 test("a keyboard change after a mouse choice keeps the filter row in view", async ({
     page,
 }) => {
@@ -136,6 +169,43 @@ test("advanced filters opened after a scroll stay open while focus moves into th
     await expect(collapse).toBeFocused();
     await expect(advanced).toHaveAttribute("aria-expanded", "true");
 });
+
+const nudgesUp = {
+    "a 5 px wheel up": async (page: Page) => {
+        await page.mouse.move(640, 700);
+        await page.mouse.wheel(0, -5);
+    },
+    "Arrow Up": (page: Page) => page.keyboard.press("ArrowUp"),
+};
+
+for (const [nudge, scrollUp] of Object.entries(nudgesUp)) {
+    test(`${nudge} inside advanced filters opened after a scroll keeps them open, with focus`, async ({
+        page,
+    }) => {
+        const advanced = await tabToAdvancedFilters(page);
+        await page.keyboard.press("PageDown");
+        await scrolledPastThreshold(page);
+        await scrollSettled(page);
+        await page.keyboard.press("Enter");
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+        const collapse = control(page, "button", "Collapse advanced filters");
+        await collapse.focus();
+
+        const before = await page.evaluate(() => window.scrollY);
+        await scrollUp(page);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .toBeLessThan(before);
+        await scrollSettled(page);
+        await framesPassed(page);
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+        await expect(filterRow(page)).not.toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        await expect(collapse).toBeFocused();
+    });
+}
 
 test("a click in the filter row after a scroll opens its list without the row sliding away", async ({
     page,

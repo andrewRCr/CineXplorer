@@ -437,7 +437,7 @@ type Span = { top: number; bottom: number };
 
 /**
  * what a notice gives up at a place, worst first: the menu it covers, the button, the bar, how much of its gap from the two; a
- * measured place takes the given slack, in pixels
+ * measured place takes the given slack, in pixels, on the button, the bar and the gap, and `givesUpMore` on the menu
  */
 function givenUp(
     shown: Span,
@@ -452,9 +452,7 @@ function givenUp(
     const overlap = (part: Span) =>
         Math.max(
             0,
-            Math.min(shown.bottom, part.bottom) -
-                Math.max(shown.top, part.top) -
-                slack,
+            Math.min(shown.bottom, part.bottom) - Math.max(shown.top, part.top),
         );
     const clear = [menu, button].filter((part) => overlap(part) === 0);
     const nearest = Math.min(
@@ -464,25 +462,41 @@ function givenUp(
     );
     return [
         overlap(menu),
-        overlap(button) > 0 ? 1 : 0,
+        overlap(button) > slack ? 1 : 0,
         shown.top < bar - slack ? 1 : 0,
         Math.max(0, gap - slack - nearest),
     ];
 }
 
-/** whether one place gives up more than another */
-function givesUpMore(one: number[], other: number[]) {
-    const at = one.findIndex((value, index) => value !== other[index]);
+/** whether one place gives up more than another; menus covered within the slack, in pixels, count as covered alike */
+function givesUpMore(one: number[], other: number[], slack = 0) {
+    const at = one.findIndex((value, index) =>
+        index === 0
+            ? Math.abs(value - (other[0] ?? 0)) > slack
+            : value !== other[index],
+    );
     return at >= 0 && (one[at] ?? 0) > (other[at] ?? 0);
 }
 
-/** opens the menu with its button moved to the given height in the window, and raises a notice from its Watchlist */
-async function menuNotice(
+type Tracking = {
+    id: number;
+    title: string;
+    username: string;
+    password: string;
+};
+
+/** a title long enough to lengthen the pop-up by several lines */
+const longTitle =
+    "Another Chapter in the Extraordinary Adventures of the Filmmaker ".repeat(
+        3,
+    );
+
+/** signs in with a mouse and opens the film's page, served in full under the given title */
+async function openFilm(
     page: Page,
-    tracking: { id: number; title: string; username: string; password: string },
+    tracking: Tracking,
     info: TestInfo,
-    buttonAt: number | null,
-    title = tracking.title,
+    title: string,
 ) {
     await signIn(page, "mouse", tracking.username, tracking.password, info);
     // serve the full film, with its credits and texts, under the tracking film's ID and the given title
@@ -492,6 +506,40 @@ async function menuNotice(
         }),
     );
     await page.goto(`/movie/${tracking.id}`);
+}
+
+/** raises a notice from the open pop-up's Watchlist and reads it once it holds still */
+async function raiseNotice(page: Page, panel: Locator) {
+    await panel.getByRole("button", { name: "Watchlist", exact: true }).click();
+    const notice = page.getByRole("status", {
+        name: /^(Added to|Removed from) watchlist/,
+    });
+    await expect(notice).toBeVisible();
+    // the notice slides in, so read it once it holds still
+    let previous = "";
+    await expect
+        .poll(
+            async () => {
+                const reading = JSON.stringify(await box(notice));
+                const still = reading === previous;
+                previous = reading;
+                return still;
+            },
+            { message: "The notice comes to rest" },
+        )
+        .toBe(true);
+    return notice;
+}
+
+/** opens the menu with its button moved to the given height in the window, and raises a notice from its Watchlist */
+async function menuNotice(
+    page: Page,
+    tracking: Tracking,
+    info: TestInfo,
+    buttonAt: number | null,
+    title = tracking.title,
+) {
+    await openFilm(page, tracking, info, title);
     const width = page.viewportSize()?.width ?? 800;
     const { panel, group, ready } = filmRating(page, width, false);
     const trigger = page.getByRole("button", {
@@ -527,24 +575,7 @@ async function menuNotice(
             { message: "The menu sits beside its button" },
         )
         .toBe(true);
-    await panel.getByRole("button", { name: "Watchlist", exact: true }).click();
-    const notice = page.getByRole("status", {
-        name: /^(Added to|Removed from) watchlist/,
-    });
-    await expect(notice).toBeVisible();
-    // the notice slides in, so read it once it holds still
-    let previous = "";
-    await expect
-        .poll(
-            async () => {
-                const reading = JSON.stringify(await box(notice));
-                const still = reading === previous;
-                previous = reading;
-                return still;
-            },
-            { message: "The notice comes to rest" },
-        )
-        .toBe(true);
+    const notice = await raiseNotice(page, panel);
     return { panel, group, notice, trigger };
 }
 
@@ -653,19 +684,13 @@ test.describe("a notice from the tablet's menu", () => {
 for (const { width, height, title } of [
     { width: 800, height: 460, title: undefined },
     { width: 844, height: 390, title: undefined },
-    {
-        width: 844,
-        height: 390,
-        title: "Another Chapter in the Extraordinary Adventures of the Filmmaker ".repeat(
-            3,
-        ),
-    },
+    { width: 844, height: 390, title: longTitle },
     { width: 800, height: 300, title: undefined },
 ]) {
     test.describe(`a notice from the menu in a ${width}×${height} window${title ? ", under a long title" : ""}`, () => {
         test.use({ viewport: { width, height } });
 
-        test("covers only what no place in the window keeps it clear of, as the page scrolls", async ({
+        test("gives up no more than any place in the window would, as the page scrolls", async ({
             page,
             tracking,
         }, info) => {
@@ -739,7 +764,7 @@ for (const { width, height, title } of [
                         (scrolled > before.scrolled &&
                             JSON.stringify(menu) !== before.menu),
                     inTheWindow: shown.top >= 0 && shown.bottom <= height,
-                    coversOnlyWhatItMust: !givesUpMore(given, least),
+                    coversOnlyWhatItMust: !givesUpMore(given, least, 1),
                     // neither usual side holds the notice clear of the two and the bar
                     pastTheUsualSides:
                         top - gap - bar.bottom < tall &&
@@ -769,3 +794,42 @@ for (const { width, height, title } of [
         });
     });
 }
+
+test.describe("a notice from the phone's sheet where it fills a 390×205 window, under a long title", () => {
+    test.use({ viewport: { width: 390, height: 205 } });
+
+    test("leaves the stars free to take a press while it shows", async ({
+        page,
+        tracking,
+    }, info) => {
+        test.setTimeout(150000);
+        await openFilm(page, tracking, info, longTitle);
+        const { panel, group, checked, ready } = filmRating(page, 390, false);
+        await ready();
+        await expect(panel.getByText(longTitle, { exact: true })).toBeVisible();
+        // the sheet rises with an animation; read it once it has
+        await panel.evaluate((sheet) =>
+            Promise.all(sheet.getAnimations().map(({ finished }) => finished)),
+        );
+        const sheet = span(await box(panel));
+        expect(sheet.top, "The sheet fills the window").toBeLessThanOrEqual(
+            0.5,
+        );
+        expect(
+            sheet.bottom,
+            "The sheet fills the window",
+        ).toBeGreaterThanOrEqual(204.5);
+        const notice = await raiseNotice(page, panel);
+        const star = group.getByRole("radio").nth(3);
+        await star.scrollIntoViewIfNeeded();
+        await holdNotice(page, notice);
+        // a press well within the notice's life, which it takes only if the notice leaves the star free
+        const bounds = await box(star);
+        await star.click({
+            position: { x: bounds.width * 0.75, y: bounds.height / 2 },
+            timeout: 1800,
+        });
+        await expect(notice).toBeVisible();
+        await expectFourthFilled(checked);
+    });
+});

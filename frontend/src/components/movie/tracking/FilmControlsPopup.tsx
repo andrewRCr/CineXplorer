@@ -13,13 +13,13 @@ import {
 } from "@/components/core/noticePlacement";
 import { touchTarget } from "@/theme/touch-target";
 
-/** the open sheet's place, at the window's foot, all of it controls */
+/** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
 function sheetPlace(sheet: HTMLElement) {
   const place = {
     top: window.innerHeight - sheet.offsetHeight,
     bottom: window.innerHeight,
   };
-  return { ...place, controls: place };
+  return { ...place, controls: place, modal: true };
 }
 
 /** the open menu's place, taken together with the button that opened it, which notices clear as one where they can */
@@ -30,6 +30,7 @@ function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
     top: Math.min(top, opener.top),
     bottom: Math.max(bottom, opener.bottom),
     controls: { top, bottom },
+    modal: false,
   };
 }
 

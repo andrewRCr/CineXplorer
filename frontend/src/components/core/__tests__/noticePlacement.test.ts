@@ -18,7 +18,14 @@ function menu(
         bottom: Math.max(controls[1], button[1]),
         controls: { top: controls[0], bottom: controls[1] },
         window,
+        modal: false,
     };
+}
+
+/** an open sheet of the given height at the window's foot, all of it controls */
+function sheet(tall: number, window: number) {
+    const place = { top: window - tall, bottom: window };
+    return { ...place, controls: place, window, modal: true };
 }
 
 it("sets notices just above a menu and its button low in the window", () => {
@@ -164,6 +171,7 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
                                 ),
                                 controls,
                                 window,
+                                modal: false,
                             },
                             sizes,
                         );
@@ -200,8 +208,33 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
 });
 
 it("sets notices just above an open sheet at the window's foot", () => {
-    const sheet = { top: 662, bottom: 844 };
-    expect(noticeBottom({ ...sheet, controls: sheet, window: 844 }, room)).toBe(
-        844 - 662 + 16,
-    );
+    expect(noticeBottom(sheet(182, 844), room)).toBe(844 - 662 + 16);
+});
+
+it("keeps the notices' gap above a sheet over the bar, which the sheet's backdrop covers", () => {
+    // 138px above the sheet: the notice with its gap reaches 56px down, over the 65px bar
+    expect(noticeBottom(sheet(182, 320), room)).toBe(320 - 138 + 16);
+});
+
+it("sets notices over the top of a sheet that fills the window, clear of its tiles and stars", () => {
+    expect(noticeBottom(sheet(205, 205), room)).toBe(205 - 66);
+});
+
+it("sets notices just above a sheet, with as much of their gap as the window allows, and over its top where it leaves too little room", () => {
+    const missed = [];
+    for (const window of [240, 300, 390, 460, 600, 884])
+        for (const tall of [182, 282, window])
+            for (const notices of [66, 140]) {
+                const top = Math.max(0, window - tall - room.gap - notices);
+                const inset = noticeBottom(
+                    sheet(Math.min(tall, window), window),
+                    {
+                        ...room,
+                        notices,
+                    },
+                );
+                if (inset !== window - top - notices)
+                    missed.push({ window, tall, notices, top, inset });
+            }
+    expect(missed).toEqual([]);
 });

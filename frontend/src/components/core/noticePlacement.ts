@@ -12,11 +12,13 @@ export interface NoticeObstacle extends WindowSpan {
     controls: WindowSpan;
     /** the window's height when the pop-up was measured */
     window: number;
+    /** whether the pop-up holds the page behind it out of reach, navigation bar and all, as a sheet's backdrop does */
+    modal: boolean;
 }
 
 /** the window's fixed parts and the notices' own height, in pixels */
 export interface NoticeRoom {
-    /** the foot of the sticky navigation bar */
+    /** the foot of the sticky navigation bar, which notices keep clear of unless the pop-up already holds it */
     bar: number;
     /** the notices' usual distance from the window's foot */
     foot: number;
@@ -37,7 +39,8 @@ export function setNoticeObstacle(next: NoticeObstacle | null) {
     if (
         sameSpan(obstacle ?? undefined, next ?? undefined) &&
         sameSpan(obstacle?.controls, next?.controls) &&
-        obstacle?.window === next?.window
+        obstacle?.window === next?.window &&
+        obstacle?.modal === next?.modal
     )
         return;
     obstacle = next;
@@ -58,14 +61,16 @@ export function useNoticeObstacle() {
 /**
  * the notices' distance from the window's foot beside an open pop-up. They keep clear of, first to last: the pop-up's
  * controls, what opened it, the navigation bar, and a gap from the pop-up. Where the window can't keep all of these,
- * they give up the last first, and cover as little of the controls, and keep as much of the gap, as they can. Among places that keep the same, they
- * take the roomier of their usual sides (just above the pop-up, or their usual foot below it), then lower than their
- * usual foot, then the window's foot, then just under the bar.
+ * they give up the last first, and cover as little of the controls, and keep as much of the gap, as they can. Beside
+ * a pop-up that holds the page, the bar is out of reach already and costs nothing. Among places that keep the same,
+ * they take the roomier of their usual sides (just above the pop-up, or their usual foot below it), then lower than
+ * their usual foot, then the window's foot, then just under the bar.
  */
 export function noticeBottom(
-    { top, bottom, controls, window }: NoticeObstacle,
-    { bar, foot, gap, notices }: NoticeRoom,
+    { top, bottom, controls, window, modal }: NoticeObstacle,
+    { bar: barFoot, foot, gap, notices }: NoticeRoom,
 ) {
+    const bar = modal ? 0 : barFoot;
     const opener: WindowSpan | null =
         bottom > controls.bottom
             ? { top: controls.bottom, bottom }

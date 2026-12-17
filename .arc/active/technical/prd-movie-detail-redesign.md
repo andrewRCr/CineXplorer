@@ -298,12 +298,13 @@ the film's title, at every width. Photos take `w185`.
       stay clear as the page scrolls. Above the sheet, whose backdrop already covers the navigation bar, they keep as
       much of their gap from it as the window allows; where the sheet leaves them too little room above it, as when it
       fills the window, they sit at the window's top, over the sheet's top, where its close sits, rather than at its
-      foot, where its stars sit. Beside the menu and its button, they take a side where they fit clear of the two and of
-      the navigation bar, the roomier side when both do; just above them, or at the window's foot below them. Where
-      neither side fits them so, as in a short window, they give up, in this order, their usual foot, as little of their
-      gap from the two as they can, the bar and the button; they cover the menu only where the window holds them beside
-      it nowhere, and then as little of it as they can. Their Undo takes a press there; from the keyboard, Escape closes
-      the sheet and Alt+T and Tab reach it, as for any notice (D32).
+      foot, where its stars sit. Several stacked can still reach its stars in the shortest windows, until they close.
+      Beside the menu and its button, they take a side where they fit clear of the two and of the navigation bar, the
+      roomier side when both do; just above them, or at the window's foot below them. Where neither side fits them so,
+      as in a short window, they give up, in this order, their usual foot, as little of their gap from the two as they
+      can, the bar and the button; they cover the menu only where the window holds them beside it nowhere, and then as
+      little of it as they can. Their Undo takes a press there; from the keyboard, Escape closes the sheet and Alt+T and
+      Tab reach it, as for any notice (D32).
 - **The marks** show an outlined icon when off and a filled one when on, from the Remix set the app already uses:
   `RiEyeLine` and `RiEyeFill` for Watched, `RiHeart3Line` and `RiHeart3Fill` for Like, and `RiBookmarkLine` and
   `RiBookmarkFill` for Watchlist. A locked Watched shows the lock, as today.
@@ -607,7 +608,10 @@ component tests 1,000, browser tests 350, documents 200, and the amendment named
   shortest windows, and then cover as little of them as they can. The sheet's backdrop already covers the bar, so above
   the sheet the bar costs nothing. Where the sheet leaves notices too little room above it, as when it fills the window
   at heavy zoom, they sit at the window's top, over the sheet's top, where its close sits, which Escape stands in for,
-  rather than at its foot, over its stars, which can't be scrolled out from under them. _ADR:_ `none`, tactical.
+  rather than at its foot, over its stars, which can't be scrolled out from under them. Several stacked can still reach
+  the stars, which sit about 21 to 69px above the window's foot, where no place keeps the stack clear of them: two in a
+  window under about 217px tall, three under about 328px, until they close; a stack taller than the window keeps its
+  newest notice in view at the window's foot. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** one new ADR, "Lay out the film page around a still, a credit line and people rows", which
 records D1 to D7, D9, D11 to D15, D18, D24, D25 and D30 with their alternatives, and supersedes ADR-048 in part: its film
@@ -833,3 +837,8 @@ None.
   bar no longer counts; where the sheet leaves too little room above it, notices sit at the window's top, over the
   sheet's top, where its close sits, rather than at its foot, where its stars sit. R22 and D32 also state that notices
   keep as much of their gap as the window allows (R22, D32). No success criterion changes. ADR disposition: D32 `none`.
+- **2026-12-17, stacked notices over the sheet:** settled in code review's fourth fix check, which found three notices
+  pressed in quick succession covering the stars of a sheet that fills a 390×205 window. No place keeps a stack that
+  tall clear of them, so R22 and D32 state the limit, as D32 does for the menu: two stacked notices reach the stars in a
+  window under about 217px tall, three under about 328px, until they close (R22, D32). No success criterion changes. ADR
+  disposition: D32 `none`.

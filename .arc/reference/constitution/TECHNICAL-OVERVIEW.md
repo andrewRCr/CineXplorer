@@ -214,9 +214,9 @@ The project checks backend behavior, frontend components, and complete browser j
   At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
   and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
   button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
-  readings as the page scrolls, no place in the window would give up less, judged to within a pixel in the order
-  notices give things up: the menu, then the button, the bar and their gap. At 390×205 under a long title, where the
-  phone's sheet fills the window, its stars take a press while a notice shows.
+  readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what
+  notices keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title,
+  where the phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
   `card-layout.spec.ts` checks metadata and
   rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages

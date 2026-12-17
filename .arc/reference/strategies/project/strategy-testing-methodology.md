@@ -873,9 +873,9 @@ any hover, check its size and clear it with Enter.
 At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
 and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
 button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
-readings as the page scrolls, no place in the window would give up less, judged to within a pixel in the order notices
-give things up: the menu, then the button, the bar and their gap. At 390×205 under a long title, where the phone's
-sheet fills the window, its stars take a press while a notice shows.
+readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what notices
+keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title, where the
+phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.

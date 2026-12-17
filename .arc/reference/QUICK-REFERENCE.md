@@ -245,9 +245,9 @@ cleared while the save is held, and by "Clear rating" from the keyboard, before 
 and 800px. At 800px a notice from a menu open low rests just above it and its button, following them as the page
 scrolls, with the stars free to press, and from a menu open high at the window's usual foot below it, its Undo taking
 a press; at 800×460, 844×390 (also under a long title) and 800×300, at ten readings as the page scrolls, no place in
-the window would give up less, judged to within a pixel in the order notices give things up: the menu, then the
+the window would give up less, judged to within a pixel by what notices keep clear of, in order: the menu, then the
 button, the bar and their gap. At 390×205 under a long title, where the phone's sheet fills the window, its stars take
-a press while a notice shows. These two specs create
+a press while a notice shows at the window's top. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.

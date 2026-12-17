@@ -468,6 +468,33 @@ function givenUp(
     ];
 }
 
+/**
+ * the least any place in the window gives up: at every whole pixel, and at the window's foot and each top where what
+ * a notice gives up changes, which a fractional height or edge puts between whole pixels
+ */
+function leastGivenUp(
+    tall: number,
+    around: { menu: Span; button: Span; bar: number; gap: number },
+    height: number,
+) {
+    const { menu, button, bar, gap } = around;
+    const tops = [
+        height - tall,
+        bar,
+        ...[menu, button].flatMap((part) => [
+            part.top - tall,
+            part.bottom,
+            part.top - gap - tall,
+            part.bottom + gap,
+        ]),
+    ];
+    for (let top = 0; top + tall <= height; top += 1) tops.push(top);
+    return tops
+        .filter((top) => top >= 0 && top + tall <= height)
+        .map((top) => givenUp({ top, bottom: top + tall }, around))
+        .reduce((least, place) => (givesUpMore(least, place) ? place : least));
+}
+
 /** whether one place gives up more than another; menus covered within the slack, in pixels, count as covered alike */
 function givesUpMore(one: number[], other: number[], slack = 0) {
     const at = one.findIndex((value, index) =>
@@ -706,7 +733,11 @@ for (const { width, height, title } of [
             // steps from the button low in the window to the button under the bar
             const by = Math.round((height - 120) / 9);
             const readings = [];
-            let before = { scrolled: -1, menu: "" };
+            let before = {
+                scrolled: -1,
+                menu: "",
+                shown: span({ y: 0, height: 0 }),
+            };
             let last = {
                 button: span({ y: 0, height: 0 }),
                 bar: span({ y: 0, height: 0 }),
@@ -788,13 +819,9 @@ for (const { width, height, title } of [
                 const { shown, menu, button, bar } = reading;
                 const tall = shown.bottom - shown.top;
                 const around = { menu, button, bar: bar.bottom, gap };
-                // the notice as measured, against every whole place in the window
+                // the notice as measured, against every place in the window
                 const given = givenUp(shown, around, 1);
-                let least = givenUp({ top: 0, bottom: tall }, around);
-                for (let top = 1; top + tall <= height; top += 1) {
-                    const place = givenUp({ top, bottom: top + tall }, around);
-                    if (givesUpMore(least, place)) least = place;
-                }
+                const least = leastGivenUp(tall, around, height);
                 const top = Math.min(menu.top, button.top);
                 const bottom = Math.max(menu.bottom, button.bottom);
                 readings.push({
@@ -805,30 +832,34 @@ for (const { width, height, title } of [
                             JSON.stringify(menu) !== before.menu),
                     inTheWindow: shown.top >= 0 && shown.bottom <= height,
                     coversOnlyWhatItMust: !givesUpMore(given, least, 1),
-                    // the notice read showed before this step's scroll, rather than one raised to replace it
-                    followed: !raised,
+                    // the notice that showed before this step's scroll, not one raised to replace it, left a place that
+                    // no longer does for one that does
+                    relocated:
+                        step > 0 &&
+                        !raised &&
+                        givesUpMore(givenUp(before.shown, around, 1), least, 1),
                     // neither usual side holds the notice clear of the two and the bar
                     pastTheUsualSides:
                         top - gap - bar.bottom < tall &&
                         height - foot - Math.max(bottom + gap, bar.bottom) <
                             tall,
                 });
-                before = { scrolled, menu: JSON.stringify(menu) };
+                before = { scrolled, menu: JSON.stringify(menu), shown };
                 last = { button, bar };
             }
             expect(readings).toEqual(
-                readings.map(({ step, followed, pastTheUsualSides }) => ({
+                readings.map(({ step, relocated, pastTheUsualSides }) => ({
                     step,
                     moved: true,
                     inTheWindow: true,
                     coversOnlyWhatItMust: true,
-                    followed,
+                    relocated,
                     pastTheUsualSides,
                 })),
             );
             expect(
-                readings.some(({ step, followed }) => step > 0 && followed),
-                "A notice follows the menu as the page scrolls",
+                readings.some(({ relocated }) => relocated),
+                "A notice moves with the menu as the page scrolls",
             ).toBe(true);
             expect(
                 readings.some(({ pastTheUsualSides }) => pastTheUsualSides),
@@ -870,13 +901,19 @@ test.describe("a notice from the phone's sheet where it fills a 390×205 window,
         const star = group.getByRole("radio").nth(3);
         await star.scrollIntoViewIfNeeded();
         await holdNotice(page, notice);
+        // the notice shows wholly in the window, at its top, where the sheet that fills the window leaves it no room
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        expect(
+            span(await box(notice)).top,
+            "The notice sits at the window's top",
+        ).toBeLessThanOrEqual(0.5);
         // a press well within the notice's life, which it takes only if the notice leaves the star free
         const bounds = await box(star);
         await star.click({
             position: { x: bounds.width * 0.75, y: bounds.height / 2 },
             timeout: 1800,
         });
-        await expect(notice).toBeVisible();
+        await expect(notice).toBeInViewport({ ratio: 1 });
         await expectFourthFilled(checked);
     });
 });

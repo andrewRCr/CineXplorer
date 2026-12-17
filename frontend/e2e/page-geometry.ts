@@ -77,6 +77,46 @@ export function ancestor(element: Locator, levels = 1) {
     );
 }
 
+/** the page's width, less any room kept beside it for a scrollbar */
+export function pageWidth(page: Page) {
+    return page.evaluate(
+        () => document.documentElement.getBoundingClientRect().width,
+    );
+}
+
+/** how far down the page can scroll */
+export function scrollExtent(page: Page) {
+    return page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+}
+
+/**
+ * from now on, the name and duration of the animation each tooltip showing `title` starts, by the tooltip's state;
+ * read them with the handle's `jsonValue()`
+ */
+export function tooltipFades(page: Page, title: string) {
+    return page.evaluateHandle((title) => {
+        const fades: Record<string, string[]> = {};
+        document.addEventListener("animationstart", ({ target }) => {
+            if (
+                !(target instanceof HTMLElement) ||
+                target.getAttribute("role") !== "tooltip" ||
+                !target.hasAttribute("data-state") ||
+                target.textContent?.trim() !== title
+            )
+                return;
+            const { animationName, animationDuration } =
+                getComputedStyle(target);
+            fades[target.dataset.state ?? ""] = [
+                animationName,
+                animationDuration,
+            ];
+        });
+        return fades;
+    }, title);
+}
+
 /** a tooltip's arrow */
 export function tooltipArrow(tip: Locator) {
     return tip.locator('[data-part="arrow"]');

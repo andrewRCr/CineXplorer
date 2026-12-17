@@ -12,6 +12,7 @@ import {
     paintsAt,
     textLines,
     tooltipArrow,
+    tooltipFades,
     underPointer,
 } from "./page-geometry";
 import { target } from "./target";
@@ -438,25 +439,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     test(`200 ms title fades with ${reducedMotion}`, async ({ page }, info) => {
         await page.emulateMedia({ reducedMotion });
         await openList(page, info, "/browse", { signedIn: false });
-        const samples = await page.evaluateHandle((title) => {
-            const styles: Record<string, string[]> = {};
-            document.addEventListener("animationstart", ({ target }) => {
-                if (
-                    !(target instanceof HTMLElement) ||
-                    target.getAttribute("role") !== "tooltip" ||
-                    !target.hasAttribute("data-state") ||
-                    target.textContent?.trim() !== title
-                )
-                    return;
-                const { animationName, animationDuration } =
-                    getComputedStyle(target);
-                styles[target.dataset.state ?? ""] = [
-                    animationName,
-                    animationDuration,
-                ];
-            });
-            return styles;
-        }, firstTitle);
+        const samples = await tooltipFades(page, firstTitle);
         await focusByKeyboard(page, poster(page, firstTitle));
         const tip = tooltip(page, firstTitle);
         await expectOpen(tip);

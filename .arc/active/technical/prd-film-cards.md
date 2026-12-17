@@ -164,7 +164,9 @@ controls included; Escape closes it, and the keyboard reaches every control.
   its arrow.
 - Six of the library's ways of closing a title matter here, and the card answers each; the others, a pointer-lock change
   and the tooltip being disabled, stay as the library has them:
-    - The pointer leaves the poster and the title: it closes after 150 ms (R9).
+    - The pointer leaves the poster and the title: it closes after 150 ms (R9), unless keyboard focus is on the poster.
+      A title keyboard focus holds stays once the pointer is off both, whether focus came while the pointer was on
+      them or the pointer crossed a title focus had opened, until one of the closes below.
     - Focus leaves the poster: it closes, unless the pointer is on the title and focus went to something that opens no
       tooltip of its own. The library closes a tooltip whenever its trigger loses focus to anything but another of its
       triggers, so the card keeps its title's open state itself and overrides that close.
@@ -723,6 +725,9 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   up. _ADR:_ `none`, tactical: a layout rule inside D21's panel.
 - **D33: a title with no room above or below its poster slides over it** (R8), over a title cut at the window's edge,
   which breaks R8's "never cut". It covers part of the poster and its controls while open. _ADR:_ new ADR A.
+- **D34: keyboard focus keeps a title the pointer leaves** (R8), over closing it 150 ms after the pointer leaves, as a
+  title the pointer opened closes, which takes the title from a keyboard visitor whose focus is still on its poster.
+  _ADR:_ `none`, tactical: a close rule inside D5's tooltip.
 
 **ADRs this work delivers:**
 
@@ -856,3 +861,7 @@ None.
   width changed its height and the panel's rules, and in WebKit and Firefox the panel kept the other layout's width and
   genres. § 6's account of when the panel measures now says the card's size rather than its width; the design is
   unchanged (code review; Owner, 2026-12-16).
+- **2026-12-17, keyboard focus keeps a title the pointer leaves:** R8 said a title closes 150 ms after the pointer leaves
+  its poster and title, while the card keeps one keyboard focus holds, in either order of pointer and focus, as the
+  code review's fixes made it. R8 now states the exception, and D34 records it (code review; Owner, 2026-12-16 and
+  2026-12-17).

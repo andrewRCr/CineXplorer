@@ -943,6 +943,20 @@ still stored and listed.
       whose sign-in got its token but showed no account button within 5 seconds, before the test reached a card; that
       spec alone passed, 20 of 20 (`393236a3`). Load is suspected and the cause unproven; it is captured in the inbox
 
+- [x] **6.5 Fix what the code review's second fix check found**
+
+    - The second fix check of 6.4 found two minor; the Owner approved both fixes (2026-12-17)
+    - **The PRD.** R8 said a title closes 150 ms after the pointer leaves, with no exception for keyboard focus, which
+      the card has kept since 6.3. R8 now states the exception, D34 records it with no ADR (a close rule inside D5's
+      tooltip), and a dated line joins the Amendments; the readiness check over the amendment found it ready
+    - **Tests.** Four reads in the specs reached past the element they were called on: the page's width
+      (`card-sizes.spec.ts`), its scroll extent (`back-to-results.spec.ts`, twice), the grid above a card
+      (`tracking-journey.spec.ts`) and the tooltip a fade test listened for (`card-title.spec.ts`). They go through
+      `page-geometry.ts` (`pageWidth`, `scrollExtent`, `tooltipFades` and `ancestor`), as does a third scroll-extent
+      read in `back-to-results.spec.ts` that predates this work; the testing strategy's account of the helper names them
+    - After: type-check (`28a08a48`); the `card-title`, `card-sizes`, `back-to-results` and `tracking-journey` specs in
+      Chromium, 27 passed (`3611a5db`); lint, format and markdown lint
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

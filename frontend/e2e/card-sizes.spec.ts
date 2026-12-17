@@ -4,7 +4,7 @@ import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { submitLogin } from "./login";
-import { ancestor } from "./page-geometry";
+import { ancestor, pageWidth } from "./page-geometry";
 import { target } from "./target";
 
 const exploreCount = 18;
@@ -56,18 +56,16 @@ async function signIn(page: Page, info: TestInfo) {
 }
 
 async function readGrid(grid: Locator) {
-    const [bounds, cards] = await Promise.all([
+    const [bounds, viewport, cards] = await Promise.all([
         grid.evaluate((element) => {
             if (!(element instanceof HTMLElement))
                 throw new Error("Expected an HTML grid element");
             return {
                 width: element.offsetWidth,
-                // the page's width beside the room kept for a scrollbar, read with the grid
-                viewport:
-                    document.documentElement.getBoundingClientRect().width,
                 height: element.getBoundingClientRect().height,
             };
         }),
+        pageWidth(grid.page()),
         grid.getByRole("article").evaluateAll((articles) =>
             articles.map((card) => {
                 const { top, bottom, left, right, width, height } =
@@ -80,6 +78,7 @@ async function readGrid(grid: Locator) {
     if (!first) throw new Error("Missing first grid card");
     return {
         ...bounds,
+        viewport,
         firstRow: cards.filter((card) => card.top === first.top),
         rowStarts: cards.filter(
             (card, index) => card.top !== cards[index - 1]?.top,

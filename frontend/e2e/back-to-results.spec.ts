@@ -5,6 +5,7 @@ import {
     useDeepRestoreCatalogue,
     useRestoreCatalogue,
 } from "./catalogue";
+import { scrollExtent } from "./page-geometry";
 import { target } from "./target";
 import type { Page } from "@playwright/test";
 
@@ -78,22 +79,24 @@ async function drawnRows(page: Page) {
         exact: true,
     });
     await expect(cards.first()).toBeVisible();
-    return cards.evaluateAll((elements) => {
-        const boxes = elements.map((element) =>
-            element.getBoundingClientRect(),
-        );
-        const first = boxes[0];
-        const nextRow = first && boxes.find((box) => box.top > first.top);
-        if (!first || !nextRow)
-            throw new Error("Expected two drawn rows of films");
-        return {
-            top: first.top + window.scrollY,
-            pitch: nextRow.top - first.top,
-            columns: boxes.filter((box) => box.top === first.top).length,
-            scrollLimit:
-                document.documentElement.scrollHeight - window.innerHeight,
-        };
-    });
+    const [rows, scrollLimit] = await Promise.all([
+        cards.evaluateAll((elements) => {
+            const boxes = elements.map((element) =>
+                element.getBoundingClientRect(),
+            );
+            const first = boxes[0];
+            const nextRow = first && boxes.find((box) => box.top > first.top);
+            if (!first || !nextRow)
+                throw new Error("Expected two drawn rows of films");
+            return {
+                top: first.top + window.scrollY,
+                pitch: nextRow.top - first.top,
+                columns: boxes.filter((box) => box.top === first.top).length,
+            };
+        }),
+        scrollExtent(page),
+    ]);
+    return { ...rows, scrollLimit };
 }
 
 async function scrollAndSave(page: Page, position: number) {
@@ -120,12 +123,7 @@ test("Back to Results restores the position after reloading detail", async ({
                 includeHidden: true,
             }),
         ).toHaveCount(20);
-        loadingLimit = await page.evaluate(() =>
-            Math.max(
-                0,
-                document.documentElement.scrollHeight - window.innerHeight,
-            ),
-        );
+        loadingLimit = Math.max(0, await scrollExtent(page));
     } finally {
         releaseResults();
     }
@@ -157,14 +155,11 @@ test("Back to Results returns past the first page after reloading detail", async
     // load more rows by scrolling to the end, leaving room below the saved position
     await expect
         .poll(
-            () =>
-                page.evaluate(() => {
-                    window.scrollTo(0, document.documentElement.scrollHeight);
-                    return (
-                        document.documentElement.scrollHeight -
-                        window.innerHeight
-                    );
-                }),
+            async () => {
+                const end = await scrollExtent(page);
+                await page.evaluate((y) => window.scrollTo(0, y), end);
+                return scrollExtent(page);
+            },
             { timeout: 15_000 },
         )
         .toBeGreaterThan(position + 2 * pitch);

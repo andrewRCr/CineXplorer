@@ -946,8 +946,9 @@ Outside fixture and axe helpers, every element lookup starts with `getByRole`, `
 only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `getByTestId`, and DOM queries inside
 `evaluate()` are prohibited. Reading a found element's state or `boundingBox()` is allowed. `page-geometry.ts` counts
 as a fixture helper: it holds the lookups for what has no role or accessible name, such as the focused element,
-decorative images, a tooltip's arrow and the Library's date slots, and the reads of text lines, letters and paint
-inside a found element.
+decorative images, a tooltip's arrow and the Library's date slots; the reads of text lines, letters and paint inside a
+found element; and the reads that reach past a found element, such as its ancestors, the page's width and scroll extent,
+and the fades a tooltip starts.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
 first labelled field on the auth forms. Tracking also scans the entry dialog and phone rating sheet. `scanPage`

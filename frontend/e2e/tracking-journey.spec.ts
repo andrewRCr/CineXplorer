@@ -1,6 +1,7 @@
 import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
+import { ancestor } from "./page-geometry";
 import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
@@ -95,9 +96,9 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 exact: true,
             });
             const box = await card.boundingBox();
-            const gridWidth = await card.evaluate((element) => {
-                const grid = element.parentElement?.parentElement;
-                if (!grid) throw new Error("Missing Explore grid");
+            const gridWidth = await ancestor(card, 2).evaluate((grid) => {
+                if (!(grid instanceof HTMLElement))
+                    throw new Error("Expected an HTML grid element");
                 return grid.offsetWidth;
             });
             const { cardWidth } = cardLayout(gridWidth, "grid");

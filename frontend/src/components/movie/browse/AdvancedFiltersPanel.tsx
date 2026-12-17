@@ -91,6 +91,23 @@ const AdvancedFiltersPanel = ({
     [onBrowseParamsChange],
   );
 
+  const updateMinYear = useCallback(
+    (year: string) => updateParam("minYear", year),
+    [updateParam],
+  );
+  const updateMaxYear = useCallback(
+    (year: string) => updateParam("maxYear", year),
+    [updateParam],
+  );
+  const updateMinRating = useCallback(
+    (rating: string) => updateParam("minRating", rating),
+    [updateParam],
+  );
+  const updateMaxRating = useCallback(
+    (rating: string) => updateParam("maxRating", rating),
+    [updateParam],
+  );
+
   // clear filters but preserve sort (sort is user preference, not a filter)
   const clearFilters = useCallback(() => {
     onBrowseParamsChange({
@@ -206,8 +223,8 @@ const AdvancedFiltersPanel = ({
           ref={yearRef}
           minYear={browseParams.minYear}
           maxYear={browseParams.maxYear}
-          onMinYearChange={(year) => updateParam("minYear", year)}
-          onMaxYearChange={(year) => updateParam("maxYear", year)}
+          onMinYearChange={updateMinYear}
+          onMaxYearChange={updateMaxYear}
           pageSource={pageSource}
         />
 
@@ -215,8 +232,8 @@ const AdvancedFiltersPanel = ({
           ref={ratingRef}
           minRating={browseParams.minRating}
           maxRating={browseParams.maxRating}
-          onMinRatingChange={(rating) => updateParam("minRating", rating)}
-          onMaxRatingChange={(rating) => updateParam("maxRating", rating)}
+          onMinRatingChange={updateMinRating}
+          onMaxRatingChange={updateMaxRating}
         />
       </Flex>
 

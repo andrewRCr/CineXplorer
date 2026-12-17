@@ -16,6 +16,39 @@ function withDebounceClock(test: () => void) {
   }
 }
 
+it.each([
+  ["1900", "2001", "minYear"],
+  ["0.0", "6", "minRating"],
+])(
+  "applies %s after a panel re-render during debounce",
+  (placeholder, draft, key) => {
+    withDebounceClock(() => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <AdvancedFiltersPanel
+          browseParams={DEFAULT_BROWSE_PARAMS}
+          onBrowseParamsChange={onChange}
+        />,
+      );
+      fireEvent.change(screen.getByPlaceholderText(placeholder), {
+        target: { value: draft },
+      });
+      act(() => vi.advanceTimersByTime(250));
+      rerender(
+        <AdvancedFiltersPanel
+          browseParams={{ ...DEFAULT_BROWSE_PARAMS, language: "en" }}
+          onBrowseParamsChange={onChange}
+        />,
+      );
+      expect(onChange).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(250));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const [update] = onChange.mock.calls[0] ?? [];
+      expect(update(DEFAULT_BROWSE_PARAMS)).toMatchObject({ [key]: draft });
+    });
+  },
+);
+
 it("discards drafts in focused and previously focused fields", () => {
   withDebounceClock(() => {
     const panel = createRef<{ discardUnappliedEdits: () => void }>();

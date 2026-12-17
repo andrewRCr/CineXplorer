@@ -88,8 +88,11 @@ const BrowseControlsSection = ({
         setSubNavCollapsed(false);
         return;
       }
-      if (Math.abs(y - anchorY) >= SCROLL_HYSTERESIS) {
-        isGoingDown = y > anchorY;
+      // a turn is measured from the furthest point reached in the current direction
+      if (isGoingDown ? y > anchorY : y < anchorY) {
+        anchorY = y;
+      } else if (Math.abs(y - anchorY) >= SCROLL_HYSTERESIS) {
+        isGoingDown = !isGoingDown;
         anchorY = y;
       }
       if (!isGoingDown || y < COLLAPSE_THRESHOLD) {

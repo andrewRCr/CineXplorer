@@ -89,6 +89,25 @@ test("a mouse choice leaves the filter row free to slide away, out of reach", as
     await expect(control(page, "combobox", "Sort by")).not.toBeFocused();
 });
 
+test("a scroll up of 15 px brings the slid-away row back, however far the page went down first", async ({
+    page,
+}) => {
+    // instant steps, so each is one scroll of exactly that distance
+    const scrollBy = (top: number) =>
+        page.evaluate(
+            (top) => window.scrollBy({ top, behavior: "instant" }),
+            top,
+        );
+    await scrollBy(300);
+    await scrolledPastThreshold(page);
+    await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
+    await scrollBy(14);
+    await framesPassed(page);
+    await scrollBy(-15);
+    await framesPassed(page);
+    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
+});
+
 test("an open list keeps the filter row in view while the page scrolls", async ({
     page,
 }) => {

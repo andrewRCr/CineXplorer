@@ -442,6 +442,34 @@ test("Explore keeps a keyboard-focused title when a scroll brings a control unde
     await scanPage(page, info);
 });
 
+test("Explore keeps a keyboard-focused title when a scroll brings its poster under the pointer resting on it", async ({
+    page,
+}, info) => {
+    await openList(page, info, "/browse");
+    const position = () => page.evaluate(() => window.scrollY);
+    const link = poster(page, firstTitle);
+    const first = tooltip(page, firstTitle);
+    await focusByKeyboard(page, link);
+    await expectOpen(first);
+    await expect(first).toHaveAttribute("data-side", "top");
+    const [title, frame] = await Promise.all([boxOf(first), boxOf(link)]);
+    // the pointer rests on the title, above its poster
+    const rest = {
+        x: title.x + title.width / 2,
+        y: title.y + title.height / 2,
+    };
+    await page.mouse.move(rest.x, rest.y);
+    await expect.poll(() => underPointer(first)).toBe(true);
+    await page.mouse.wheel(0, Math.ceil(frame.y - rest.y + 28));
+    await expectScrollSettled(position);
+    expect(await underPointer(link)).toBe(true);
+    // past the close delay and the fade
+    await page.waitForTimeout(450);
+    await expect(link).toBeFocused();
+    await expectOpen(first);
+    await scanPage(page, info);
+});
+
 test("Next Up keeps its title on Tab scroll", async ({ page }, info) => {
     const scope = await openList(page, info, "/watchlist");
     const next = scope.getByRole("button", { name: "Next films", exact: true });

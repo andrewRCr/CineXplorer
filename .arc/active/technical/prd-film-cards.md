@@ -59,8 +59,8 @@ binding decision is stated here.
 
 1. A card is its poster and one 28px line, and the year, the mark and the score fit on it at the narrowest card, 138px.
 2. Any visitor with a pointer or a keyboard, or signed in on a device whose main input is touch, can read any film's
-   full title without opening it; a film with no poster prints its title for everyone. The one exception is a title too
-   long for Home's large card (R26).
+   full title without opening it; a film with no poster prints its title for everyone. The exceptions are a title too
+   long for Home's large card (R26) and a full-length title of the widest letters in a very short window (R8).
 3. A card's controls take less of its poster, and the touch menu shows each mark's state once.
 4. Cards follow one sizing rule on every page: a row near 194px, a grid near 160px, never under 138px.
 5. A 390px phone shows two cards across in every grid, Explore included.
@@ -157,8 +157,8 @@ of the widest letters at the full 255 characters can still run past a very short
 title covers part of the film while it is open, and takes the presses meant for what lies under it, the poster's
 controls included; Escape closes it, and the keyboard reaches every control.
 
-- It wraps and is never cut. Its text is 12px, and it fades in and out over 200 ms. The app's other tooltips keep their
-  size and timing.
+- It wraps and is never cut, short of the limit above. Its text is 12px, and it fades in and out over 200 ms. The
+  app's other tooltips keep their size and timing.
 - It stays open while the pointer is on it, as WCAG 1.4.13 asks of content shown on hover (the library's `interactive`
   setting). The space between the poster and the title counts as the title, so a pointer that crosses it slowly keeps it
   open: the library starts its 150 ms close as the pointer leaves the poster, and the title sits 8px away, more beside
@@ -888,5 +888,5 @@ None.
 - **2026-12-17, Home's Retry takes focus lost with a film:** A save whose refresh failed left Home's focus on the page.
   R15 now sends it to the section's Retry, and D36 records it (code review; Owner, 2026-12-17).
 - **2026-12-17, the longest titles in a very short window:** A title of 255 of the widest capitals is 348px tall; held
-  8px from the top of a 340px window, its last line ends 9px past the edge. R8 states the limit, accepted over widening
-  long titles, and D37 records it (code review; Owner, 2026-12-17).
+  8px from the top of a 340px window, its last line ends 9px past the edge. R8 and Goal 2 state the limit, accepted
+  over widening long titles, and D37 records it (code review; Owner, 2026-12-17).

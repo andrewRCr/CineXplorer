@@ -204,8 +204,9 @@ export function MovieCardTitle({
   // pointer's next move starts the card's own.
   const onPointerSeen = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
-    // a poster that comes under a resting pointer opens nothing until the pointer moves
-    if (pointerAtRest(event)) {
+    // a poster that comes under a resting pointer opens nothing until the pointer moves. one whose title keyboard
+    // focus holds open passes it on, so the library cancels the close it started as the pointer left the title.
+    if (pointerAtRest(event) && !(open && record.current.keyboard)) {
       event.preventDefault();
       return;
     }

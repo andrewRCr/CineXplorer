@@ -131,6 +131,23 @@ it("validates white on the backdrop over fixed white in every palette and mode",
     }
 });
 
+it("names a missing backing rather than the foreground painted over it", () => {
+    const pair = ALL_TOKEN_PAIRS.find(
+        ({ fg, bg }) => fg === "on-backdrop" && bg === "backdrop",
+    );
+    if (!pair) throw new Error("Missing backdrop contrast pair");
+    const [theme] = themes;
+    if (!theme) throw new Error("Missing a palette");
+    const [result] = validateTheme(
+        { ...createUnifiedTheme(theme, "light"), backdrop: "" },
+        theme,
+        "light",
+        [pair],
+    );
+    expect(result?.passed).toBe(false);
+    expect(result?.reason).toBe("Missing token: backdrop");
+});
+
 it("fails dots on the backdrop that are painted fully transparent", () => {
     const pair = ALL_TOKEN_PAIRS.find(
         ({ fg, bg }) => fg === "on-backdrop" && bg === "backdrop",

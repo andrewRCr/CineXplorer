@@ -993,6 +993,24 @@ still stored and listed.
       Firefox, 6 passed each (`58b84f10`, `bd5e3668`); the control step again after its name check became a single
       read (`2be283c2`)
 
+- [x] **6.7 Fix what the fix check of 6.6 found**
+
+    - The fix check found five minor; the Owner approved four fixes and declined one, the scroll position read in the
+      title steps, which the lookup rule's approved narrowing allows (2026-12-17)
+    - **The title.** A resting pointer that a scroll brings onto a poster whose title keyboard focus holds open reaches
+      the tooltip library again, which cancels the close it started as the pointer left the title; 6.6's rule had
+      closed that title. A browser step failed first (`a8bcff4c`)
+    - **Home's step.** While Log is open, its dialog hides the page from the default lookup, so the refresh-first order
+      now checks the card's removal through lookups that include hidden elements, and the close-first order checks
+      focus is back on the opener before the refresh lands. The refresh-first order fails without the scroll into view
+      (`4fcaef05`)
+    - **The contrast check.** A missing backing is named before the foreground painted over it; a test failed first
+      (`e78a6ce8`)
+    - **The PRD.** Goal 2 and R8's first bullet name the longest titles' limit, and its amendment line says so
+    - After: lint (`cc15d968`), format (`4a6671a4`), type-check (`2b1a44ba`), the tests related to the changed files,
+      2,357 passed (`5bff01db`); the `card-title` and `home-watchlist` specs in Chromium, 30 passed (`6b671173`); the
+      new steps in WebKit and Firefox, 3 passed each (`5139ba0e`, `e552e1b6`)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

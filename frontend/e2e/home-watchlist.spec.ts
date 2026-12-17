@@ -74,6 +74,19 @@ for (const refresh of ["before", "after"] as const) {
         const row = region.getByRole("list");
         const card = (title: string) =>
             region.getByRole("article", { name: title, exact: true });
+        // while Log is open its dialog hides the page from the default lookup
+        const behindLog = (title: string) =>
+            page
+                .getByRole("region", {
+                    name: "Your watchlist",
+                    exact: true,
+                    includeHidden: true,
+                })
+                .getByRole("article", {
+                    name: title,
+                    exact: true,
+                    includeHidden: true,
+                });
         await expect(card(second.title)).toBeVisible();
         await page.keyboard.press("Tab");
         await card(fourth.title)
@@ -90,12 +103,19 @@ for (const refresh of ["before", "after"] as const) {
         await expect(cancel).toBeEnabled();
         await cancel.focus();
         if (refresh === "before") {
+            await expect(behindLog(second.title)).toHaveCount(1);
             saving.release();
-            await expect(card(second.title)).toHaveCount(0);
+            await expect(behindLog(second.title)).toHaveCount(0);
             await page.keyboard.press("Escape");
         } else {
             await page.keyboard.press("Escape");
             await expect(page.getByRole("dialog")).toHaveCount(0);
+            await expect(
+                card(second.title).getByRole("button", {
+                    name: "Review or log",
+                    exact: true,
+                }),
+            ).toBeFocused();
             saving.release();
             await expect(card(second.title)).toHaveCount(0);
         }

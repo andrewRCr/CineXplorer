@@ -411,8 +411,13 @@ function validatePair(
         };
     }
 
-    // handle missing required tokens
+    // handle missing required tokens: a foreground over a missing backing can't resolve either, so the backing is
+    // named first
     if (!fg || !bg) {
+        const missing = bg
+            ? pair.fg
+            : (backing.find((layer) => !resolveColorStack([layer], colors)) ??
+              pair.bg);
         return {
             themeName,
             mode,
@@ -421,7 +426,7 @@ function validatePair(
             bgValue,
             ratio: null,
             passed: false,
-            reason: `Missing token: ${!fgValue ? pair.fg : pair.bg}`,
+            reason: `Missing token: ${missing}`,
         };
     }
 

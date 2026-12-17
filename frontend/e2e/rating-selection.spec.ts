@@ -711,13 +711,16 @@ for (const { width, height, title } of [
                 button: span({ y: 0, height: 0 }),
                 bar: span({ y: 0, height: 0 }),
             };
+            let held = { x: 0, y: 0 };
             for (let step = 0; step < 10; step += 1) {
                 if (step > 0) {
-                    await holdNotice(page, notice);
+                    // rest the pointer where the notice last held still; its time to close stands while the pointer is over it
+                    await page.mouse.move(held.x, held.y);
                     await page.mouse.wheel(0, by);
                 }
                 // read once the notice has followed the menu and holds still
                 let previous = "";
+                let raised = false;
                 let reading = {
                     shown: span({ y: 0, height: 0 }),
                     menu: span({ y: 0, height: 0 }),
@@ -725,24 +728,61 @@ for (const { width, height, title } of [
                     bar: span({ y: 0, height: 0 }),
                 };
                 await expect
-                    .poll(async () => {
-                        const [shown, menu, button, bar] = await Promise.all([
-                            box(notice),
-                            box(panel),
-                            box(trigger),
-                            box(page.getByRole("banner")),
-                        ]);
-                        reading = {
-                            shown: span(shown),
-                            menu: span(menu),
-                            button: span(button),
-                            bar: span(bar),
-                        };
-                        const now = JSON.stringify(reading);
-                        const still = now === previous;
-                        previous = now;
-                        return still;
-                    })
+                    .poll(
+                        async () => {
+                            // a notice closes once it has shown long enough with the pointer off it, as it can
+                            // when the page scrolls it out from under the pointer on a slow machine; the sweep
+                            // then raises another to read
+                            if ((await notice.count()) === 0) {
+                                raised = true;
+                                await panel
+                                    .getByRole("button", {
+                                        name: "Watchlist",
+                                        exact: true,
+                                    })
+                                    .click();
+                                await notice.waitFor({
+                                    state: "attached",
+                                    timeout: 5000,
+                                });
+                                previous = "";
+                                return false;
+                            }
+                            // a closing notice, or one gone between reads, gives no reading
+                            const read = await Promise.all([
+                                notice.getAttribute("data-state", {
+                                    timeout: 500,
+                                }),
+                                notice.boundingBox({ timeout: 500 }),
+                                box(panel),
+                                box(trigger),
+                                box(page.getByRole("banner")),
+                            ]).catch(() => null);
+                            if (!read || read[0] !== "open" || !read[1]) {
+                                previous = "";
+                                return false;
+                            }
+                            const [, shown, menu, button, bar] = read;
+                            held = {
+                                x: shown.x + shown.width / 2,
+                                y: shown.y + shown.height / 2,
+                            };
+                            reading = {
+                                shown: span(shown),
+                                menu: span(menu),
+                                button: span(button),
+                                bar: span(bar),
+                            };
+                            const now = JSON.stringify(reading);
+                            const still = now === previous;
+                            previous = now;
+                            return still;
+                        },
+                        {
+                            message: "The notice holds still beside the menu",
+                            timeout: 15000,
+                        },
+                    )
                     .toBe(true);
                 const scrolled = await page.evaluate(() => window.scrollY);
                 const { shown, menu, button, bar } = reading;
@@ -765,6 +805,8 @@ for (const { width, height, title } of [
                             JSON.stringify(menu) !== before.menu),
                     inTheWindow: shown.top >= 0 && shown.bottom <= height,
                     coversOnlyWhatItMust: !givesUpMore(given, least, 1),
+                    // the notice read showed before this step's scroll, rather than one raised to replace it
+                    followed: !raised,
                     // neither usual side holds the notice clear of the two and the bar
                     pastTheUsualSides:
                         top - gap - bar.bottom < tall &&
@@ -775,14 +817,19 @@ for (const { width, height, title } of [
                 last = { button, bar };
             }
             expect(readings).toEqual(
-                readings.map(({ step, pastTheUsualSides }) => ({
+                readings.map(({ step, followed, pastTheUsualSides }) => ({
                     step,
                     moved: true,
                     inTheWindow: true,
                     coversOnlyWhatItMust: true,
+                    followed,
                     pastTheUsualSides,
                 })),
             );
+            expect(
+                readings.some(({ step, followed }) => step > 0 && followed),
+                "A notice follows the menu as the page scrolls",
+            ).toBe(true);
             expect(
                 readings.some(({ pastTheUsualSides }) => pastTheUsualSides),
                 "The sweep reaches places past the notices' usual sides",

@@ -85,3 +85,44 @@ for (const [filter, placeholder, draft] of [
         await expect(drawer).toHaveAttribute("aria-hidden", "true");
     });
 }
+
+test("scroll close discards a valid year after Tab leaves its field", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const opener = page.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+        includeHidden: true,
+    });
+    await opener.press("Enter");
+    const filters = page.getByRole("navigation", {
+        name: "Film filters",
+        includeHidden: true,
+    });
+    const year = filters
+        .getByRole("spinbutton", { includeHidden: true })
+        .first();
+    await expect(year).toBeVisible();
+    const initialUrl = page.url();
+    await page.clock.install();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+
+    await year.fill("2001");
+    await year.press("Tab");
+    await expect(year).not.toBeFocused();
+    await page.mouse.wheel(0, 450);
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(200);
+    // queue the scroll handler before advancing its animation frame on the test clock
+    await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+    await page.clock.runFor(100);
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+    await expect(year).toHaveValue("");
+
+    await page.clock.runFor(500);
+    await expect(page).toHaveURL(initialUrl);
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+});

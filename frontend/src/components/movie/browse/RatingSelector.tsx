@@ -1,11 +1,16 @@
-import { useEffect, useMemo } from "react";
-import type { FocusEvent } from "react";
+import { useLayoutEffect, useImperativeHandle, useMemo, useRef } from "react";
+import type { FocusEvent, Ref } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { debounce } from "lodash";
 import useInputDraft from "@/hooks/useInputDraft";
 
+export interface RatingSelectorHandle {
+  discardUnappliedEdits: () => void;
+}
+
 interface RatingSelectorProps {
+  ref?: Ref<RatingSelectorHandle>;
   minRating: string;
   maxRating: string;
   onMinRatingChange: (rating: string) => void;
@@ -23,6 +28,7 @@ const isValidRating = (rating: string): boolean => {
 };
 
 const RatingSelector = ({
+  ref,
   minRating,
   maxRating,
   onMinRatingChange,
@@ -75,11 +81,27 @@ const RatingSelector = ({
     [onMaxRatingChange],
   );
 
+  // blur can run synchronously after a caller discards, before React renders
+  const discarded = useRef(false);
+  const handleFocus = () => {
+    discarded.current = false;
+  };
+  useImperativeHandle(ref, () => ({
+    discardUnappliedEdits() {
+      discarded.current = true;
+      debouncedMinRatingUpdate.cancel();
+      debouncedMaxRatingUpdate.cancel();
+      setLocalMinRating(minRating);
+      setLocalMaxRating(maxRating);
+    },
+  }));
+
   // handle input changes
   const handleMinRatingChange = (value: string) => {
     // prevent input beyond 3 characters
     if (value.length > 3) return;
 
+    discarded.current = false;
     setLocalMinRating(value);
 
     if (value === "") {
@@ -94,6 +116,7 @@ const RatingSelector = ({
     // prevent input beyond 3 characters
     if (value.length > 3) return;
 
+    discarded.current = false;
     setLocalMaxRating(value);
 
     // if empty, update immediately to clear filter
@@ -107,6 +130,7 @@ const RatingSelector = ({
 
   // handle blur events to clamp invalid values for better UX
   const handleMinRatingBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
     if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
       debouncedMinRatingUpdate.cancel();
       setLocalMinRating(minRating);
@@ -129,6 +153,7 @@ const RatingSelector = ({
   };
 
   const handleMaxRatingBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
     if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
       debouncedMaxRatingUpdate.cancel();
       setLocalMaxRating(maxRating);
@@ -150,13 +175,15 @@ const RatingSelector = ({
     }
   };
 
-  // cleanup debounced functions on unmount
-  useEffect(() => {
-    return () => {
-      debouncedMinRatingUpdate.cancel();
-      debouncedMaxRatingUpdate.cancel();
-    };
-  }, [debouncedMinRatingUpdate, debouncedMaxRatingUpdate]);
+  // an applied value replaces that field's draft and its pending update
+  useLayoutEffect(
+    () => () => debouncedMinRatingUpdate.cancel(),
+    [debouncedMinRatingUpdate, minRating],
+  );
+  useLayoutEffect(
+    () => () => debouncedMaxRatingUpdate.cancel(),
+    [debouncedMaxRatingUpdate, maxRating],
+  );
   return (
     <Box>
       <Text fontSize="sm" fontWeight="medium" mb={2} color="foreground">
@@ -167,6 +194,7 @@ const RatingSelector = ({
           placeholder="0.0"
           value={localMinRating}
           onChange={(e) => handleMinRatingChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMinRatingBlur}
           type="number"
           min="0"
@@ -196,6 +224,7 @@ const RatingSelector = ({
           placeholder="10"
           value={localMaxRating}
           onChange={(e) => handleMaxRatingChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMaxRatingBlur}
           type="number"
           min="0"

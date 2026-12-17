@@ -2,6 +2,7 @@ import {
   useCallback,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
 } from "react";
@@ -59,16 +60,13 @@ const AdvancedFiltersPanel = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const yearRef = useRef<YearSelectorHandle>(null);
   const ratingRef = useRef<RatingSelectorHandle>(null);
-  useImperativeHandle(
-    ref,
-    () => ({
-      discardUnappliedEdits() {
-        yearRef.current?.discardUnappliedEdits();
-        ratingRef.current?.discardUnappliedEdits();
-      },
-    }),
-    [],
-  );
+  const discardUnappliedEdits = useCallback(() => {
+    yearRef.current?.discardUnappliedEdits();
+    ratingRef.current?.discardUnappliedEdits();
+  }, []);
+  useImperativeHandle(ref, () => ({ discardUnappliedEdits }), [
+    discardUnappliedEdits,
+  ]);
   const languageLabelId = useId();
   const languageCollection = useMemo(
     () =>
@@ -91,30 +89,32 @@ const AdvancedFiltersPanel = ({
     [onBrowseParamsChange],
   );
 
-  const updateMinYear = useCallback(
-    (year: string) => updateParam("minYear", year),
-    [updateParam],
-  );
-  const updateMaxYear = useCallback(
-    (year: string) => updateParam("maxYear", year),
-    [updateParam],
-  );
-  const updateMinRating = useCallback(
-    (rating: string) => updateParam("minRating", rating),
-    [updateParam],
-  );
-  const updateMaxRating = useCallback(
-    (rating: string) => updateParam("maxRating", rating),
-    [updateParam],
+  // a filter commit replaces the URL callback; pending edits keep their timers
+  // and apply against the latest committed URL
+  const updateParamRef = useRef(updateParam);
+  useLayoutEffect(() => {
+    updateParamRef.current = updateParam;
+  }, [updateParam]);
+  const yearAndRatingUpdates = useMemo(
+    () => ({
+      minYear: (year: string) => updateParamRef.current("minYear", year),
+      maxYear: (year: string) => updateParamRef.current("maxYear", year),
+      minRating: (rating: string) =>
+        updateParamRef.current("minRating", rating),
+      maxRating: (rating: string) =>
+        updateParamRef.current("maxRating", rating),
+    }),
+    [],
   );
 
   // clear filters but preserve sort (sort is user preference, not a filter)
   const clearFilters = useCallback(() => {
+    discardUnappliedEdits();
     onBrowseParamsChange({
       ...DEFAULT_BROWSE_PARAMS,
       sortBy: browseParams.sortBy, // preserve current sort preference
     });
-  }, [onBrowseParamsChange, browseParams.sortBy]);
+  }, [discardUnappliedEdits, onBrowseParamsChange, browseParams.sortBy]);
 
   // use hasActiveFilters (excludes sort) for button visibility
   const hasActiveParams = hasActiveFilters(browseParams);
@@ -223,8 +223,8 @@ const AdvancedFiltersPanel = ({
           ref={yearRef}
           minYear={browseParams.minYear}
           maxYear={browseParams.maxYear}
-          onMinYearChange={updateMinYear}
-          onMaxYearChange={updateMaxYear}
+          onMinYearChange={yearAndRatingUpdates.minYear}
+          onMaxYearChange={yearAndRatingUpdates.maxYear}
           pageSource={pageSource}
         />
 
@@ -232,8 +232,8 @@ const AdvancedFiltersPanel = ({
           ref={ratingRef}
           minRating={browseParams.minRating}
           maxRating={browseParams.maxRating}
-          onMinRatingChange={updateMinRating}
-          onMaxRatingChange={updateMaxRating}
+          onMinRatingChange={yearAndRatingUpdates.minRating}
+          onMaxRatingChange={yearAndRatingUpdates.maxRating}
         />
       </Flex>
 

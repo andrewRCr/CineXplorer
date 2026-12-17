@@ -83,6 +83,9 @@ const RatingSelector = ({
 
   // blur can run synchronously after a caller discards, before React renders
   const discarded = useRef(false);
+  const handleFocus = () => {
+    discarded.current = false;
+  };
   useImperativeHandle(ref, () => ({
     discardUnappliedEdits() {
       discarded.current = true;
@@ -189,6 +192,7 @@ const RatingSelector = ({
           placeholder="0.0"
           value={localMinRating}
           onChange={(e) => handleMinRatingChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMinRatingBlur}
           type="number"
           min="0"
@@ -218,6 +222,7 @@ const RatingSelector = ({
           placeholder="10"
           value={localMaxRating}
           onChange={(e) => handleMaxRatingChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMaxRatingBlur}
           type="number"
           min="0"

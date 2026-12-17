@@ -152,6 +152,9 @@ const YearSelector = ({
 
   // blur can run synchronously after a caller discards, before React renders
   const discarded = useRef(false);
+  const handleFocus = () => {
+    discarded.current = false;
+  };
   useImperativeHandle(ref, () => ({
     discardUnappliedEdits() {
       discarded.current = true;
@@ -264,6 +267,7 @@ const YearSelector = ({
           placeholder={dateRangeInfo.startPlaceholder}
           value={isRouteConstrained ? "" : localMinYear}
           onChange={(e) => handleMinYearChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMinYearBlur}
           type="number"
           min="1900"
@@ -293,6 +297,7 @@ const YearSelector = ({
           placeholder={dateRangeInfo.endPlaceholder}
           value={isRouteConstrained ? "" : localMaxYear}
           onChange={(e) => handleMaxYearChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMaxYearBlur}
           type="number"
           min="1900"

@@ -1,114 +1,164 @@
 import { expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@tests/helpers/test-renderer";
+import { act, render, screen } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
+import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
+import { parseBrowseParamsFromUrl } from "@/utilities/browseUrlSync";
 import AdvancedFiltersPanel from "../AdvancedFiltersPanel";
+import type { AdvancedFiltersPanelHandle } from "../AdvancedFiltersPanel";
 import QuickBrowseBar from "../QuickBrowseBar";
 
-function withDebounceClock(test: () => void) {
-  vi.useFakeTimers();
+async function withDebounceClock(
+  test: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
+) {
+  // testing library recognizes fake clocks through the Jest timer API
+  vi.stubGlobal("jest", vi);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   try {
-    test();
+    await test(userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync }));
   } finally {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   }
 }
 
-it.each([
-  ["1900", "2001", "minYear"],
-  ["0.0", "6", "minRating"],
-])(
-  "applies %s after a panel re-render during debounce",
-  (placeholder, draft, key) => {
-    withDebounceClock(() => {
-      const onChange = vi.fn();
-      const { rerender } = render(
-        <AdvancedFiltersPanel
-          browseParams={DEFAULT_BROWSE_PARAMS}
-          onBrowseParamsChange={onChange}
-        />,
-      );
-      fireEvent.change(screen.getByPlaceholderText(placeholder), {
-        target: { value: draft },
-      });
-      act(() => vi.advanceTimersByTime(250));
-      rerender(
-        <AdvancedFiltersPanel
-          browseParams={{ ...DEFAULT_BROWSE_PARAMS, language: "en" }}
-          onBrowseParamsChange={onChange}
-        />,
-      );
-      expect(onChange).not.toHaveBeenCalled();
-      act(() => vi.advanceTimersByTime(250));
-      expect(onChange).toHaveBeenCalledTimes(1);
-      const [update] = onChange.mock.calls[0] ?? [];
-      expect(update(DEFAULT_BROWSE_PARAMS)).toMatchObject({ [key]: draft });
-    });
-  },
-);
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-it("discards drafts in focused and previously focused fields", () => {
-  withDebounceClock(() => {
-    const panel = createRef<{ discardUnappliedEdits: () => void }>();
+function URLBackedFilters() {
+  const { browseParams, onBrowseParamsChange } = useMovieCollectionState();
+  return (
+    <>
+      <AdvancedFiltersPanel
+        browseParams={browseParams}
+        onBrowseParamsChange={onBrowseParamsChange}
+      />
+      <output>
+        {browseParams.minYear}/{browseParams.minRating}
+      </output>
+    </>
+  );
+}
+
+it("applies staggered edits on their original deadlines after the first updates the URL", async () => {
+  await withDebounceClock(async (user) => {
+    render(<URLBackedFilters />);
+    const [minYear, , minRating] = screen.getAllByRole("spinbutton");
+    if (!minYear || !minRating) throw new Error("Missing filter fields");
+    const applied = screen.getByRole("status");
+    await user.type(minYear, "2001");
+    await advance(250);
+    await user.type(minRating, "6");
+    await advance(250);
+    expect(applied).toHaveTextContent("2001/");
+    expect(applied).not.toHaveTextContent("2001/6");
+    await advance(250);
+    expect(applied).toHaveTextContent("2001/6");
+  });
+});
+
+it("discards drafts in focused and previously focused fields", async () => {
+  await withDebounceClock(async (user) => {
+    const panel = createRef<AdvancedFiltersPanelHandle>();
     const onChange = vi.fn();
     render(
       <AdvancedFiltersPanel
         ref={panel}
-        browseParams={{
-          ...DEFAULT_BROWSE_PARAMS,
-          minYear: "2000",
-          minRating: "5",
-        }}
+        browseParams={DEFAULT_BROWSE_PARAMS}
         onBrowseParamsChange={onChange}
       />,
     );
-    const year = screen.getByPlaceholderText("1900");
-    const rating = screen.getByPlaceholderText("0.0");
-    act(() => year.focus());
-    fireEvent.change(year, { target: { value: "2001" } });
-    act(() => rating.focus());
-    fireEvent.change(rating, { target: { value: "11" } });
-    expect(rating).toHaveFocus();
+    const [minYear, maxYear, minRating, maxRating] =
+      screen.getAllByRole("spinbutton");
+    if (!minYear || !maxYear || !minRating || !maxRating)
+      throw new Error("Missing filter fields");
+    await user.type(minYear, "2001");
+    await user.type(maxYear, "2002");
+    await user.type(maxRating, "8");
+    await user.type(minRating, "11");
+    expect(minRating).toHaveFocus();
+    expect(maxRating).toHaveValue(8);
 
     act(() => panel.current?.discardUnappliedEdits());
-    act(() => vi.advanceTimersByTime(500));
+    await advance(500);
 
     expect(onChange).not.toHaveBeenCalled();
-    expect(year).toHaveValue(2000);
-    expect(rating).toHaveValue(5);
+    for (const field of [minYear, maxYear, minRating, maxRating]) {
+      expect(field).toHaveValue(null);
+    }
   });
 });
 
-it("leaves the applied year when a discard is followed by blur in the same tick", () => {
-  withDebounceClock(() => {
-    const panel = createRef<{ discardUnappliedEdits: () => void }>();
+it("leaves the applied year when a discard is followed by blur in the same tick", async () => {
+  await withDebounceClock(async (user) => {
+    const panel = createRef<AdvancedFiltersPanelHandle>();
     const onChange = vi.fn();
     render(
       <>
         <AdvancedFiltersPanel
           ref={panel}
-          browseParams={{ ...DEFAULT_BROWSE_PARAMS, minYear: "2000" }}
+          browseParams={DEFAULT_BROWSE_PARAMS}
           onBrowseParamsChange={onChange}
         />
         <button>Outside filters</button>
       </>,
     );
-    const year = screen.getByPlaceholderText("1900");
-    act(() => year.focus());
-    fireEvent.change(year, { target: { value: "20" } });
+    const [year] = screen.getAllByRole("spinbutton");
+    if (!year) throw new Error("Missing year field");
+    await user.type(year, "20");
     const outside = screen.getByRole("button", { name: "Outside filters" });
 
     act(() => {
       panel.current?.discardUnappliedEdits();
       outside.focus();
     });
-    act(() => vi.advanceTimersByTime(500));
+    await advance(500);
 
     expect(outside).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
-    expect(year).toHaveValue(2000);
+    expect(year).toHaveValue(null);
+  });
+});
+
+it("clamps an applied URL rating on ordinary blur after discard and reopen", async () => {
+  const user = userEvent.setup();
+  const panel = createRef<AdvancedFiltersPanelHandle>();
+  const props = {
+    ref: panel,
+    browseParams: parseBrowseParamsFromUrl("?minRating=11"),
+    onBrowseParamsChange: vi.fn(),
+  };
+  const { rerender } = render(<AdvancedFiltersPanel {...props} />);
+  act(() => panel.current?.discardUnappliedEdits());
+  rerender(<AdvancedFiltersPanel {...props} isDrawerOpen={false} />);
+  rerender(<AdvancedFiltersPanel {...props} isDrawerOpen />);
+  const [, , minRating, maxRating] = screen.getAllByRole("spinbutton");
+  if (!minRating || !maxRating) throw new Error("Missing rating fields");
+
+  await user.click(minRating);
+  await user.tab();
+
+  expect(maxRating).toHaveFocus();
+  expect(minRating).toHaveValue(10);
+});
+
+it("does not reapply a pending value after Clear all filters", async () => {
+  await withDebounceClock(async (user) => {
+    render(<URLBackedFilters />);
+    const [year, , rating] = screen.getAllByRole("spinbutton");
+    if (!year || !rating) throw new Error("Missing filter fields");
+    const applied = screen.getByRole("status");
+    await user.type(year, "2001");
+    await advance(500);
+    expect(applied).toHaveTextContent(/^2001\/$/);
+
+    await user.type(rating, "6");
+    await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+    await advance(500);
+
+    expect(applied).toHaveTextContent(/^\/$/);
+    expect(rating).toHaveValue(null);
   });
 });
 

@@ -25,9 +25,9 @@ async function scrollSettled(page: Page) {
         .toBe(true);
 }
 
-async function wheelDown(page: Page) {
+async function wheelDown(page: Page, distance = 600) {
     await page.mouse.move(640, 700);
-    await page.mouse.wheel(0, 600);
+    await page.mouse.wheel(0, distance);
     await scrolledPastThreshold(page);
     await scrollSettled(page);
 }
@@ -124,6 +124,33 @@ test("a list left open by a cancelled press keeps the filter row in view, and it
     await expect(year).toContainText(label);
 });
 
+test("a list opened as a scroll down crosses the threshold stays in reach, and its choices work", async ({
+    page,
+}) => {
+    const year = control(page, "combobox", "Year");
+    await page.evaluate(() =>
+        window.scrollTo({ top: 190, behavior: "instant" }),
+    );
+    await scrollSettled(page);
+    // the list opens just after the scroll is reported, before the page has handled it
+    await year.evaluate((trigger: HTMLElement) =>
+        window.addEventListener("scroll", () => trigger.click(), {
+            once: true,
+        }),
+    );
+    await page.evaluate(() =>
+        window.scrollBy({ top: 40, behavior: "instant" }),
+    );
+    await scrolledPastThreshold(page);
+    await expect(year).toHaveAttribute("aria-expanded", "true");
+    await framesPassed(page);
+    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
+    const option = page.getByRole("listbox").getByRole("option").nth(1);
+    const label = await option.innerText();
+    await option.click();
+    await expect(year).toContainText(label);
+});
+
 test("a keyboard change after a mouse choice keeps the filter row in view", async ({
     page,
 }) => {
@@ -206,6 +233,21 @@ for (const [nudge, scrollUp] of Object.entries(nudgesUp)) {
         await expect(collapse).toBeFocused();
     });
 }
+
+test("a scroll down straight after Back to top closes the advanced filters", async ({
+    page,
+}) => {
+    const advanced = await tabToAdvancedFilters(page);
+    await wheelDown(page, 300);
+    await page.keyboard.press("Enter");
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+
+    await control(page, "button", "Scroll to top").click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await wheelDown(page, 300);
+    await framesPassed(page);
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+});
 
 test("a click in the filter row after a scroll opens its list without the row sliding away", async ({
     page,

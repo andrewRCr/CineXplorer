@@ -10,7 +10,6 @@ import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel
 import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
-import { useScrollState } from "@/hooks/useScrollState";
 import type { BrowseParams } from "@/types/browseTypes";
 
 /** scroll threshold before sub-nav collapses (px) */
@@ -20,10 +19,8 @@ const COLLAPSE_THRESHOLD = 200;
 const SCROLL_HYSTERESIS = 15;
 
 /**
- * whether the row stays showing: one of its lists is open, wherever focus is, or one of its controls has keyboard
- * focus. a choice made with the mouse or touch alone leaves focus on its control without keyboard focus, so the row
- * can still slide away; once the keyboard has been used on a control or its list, the browser keeps keyboard focus
- * on the control through a later mouse or touch choice.
+ * whether the row stays showing: one of its lists is open, wherever focus is, or the control focused in it matches
+ * `:focus-visible`
  */
 const isRowHeld = (row: HTMLElement | null) => {
   if (!row) return false;
@@ -59,83 +56,82 @@ const BrowseControlsSection = ({
   onSetAdvancedPanelOpen,
   source,
 }: BrowseControlsSectionProps) => {
-  // track scroll state for collapsible sub-nav behavior
-  const { scrollY, direction, isPastThreshold } = useScrollState({
-    threshold: COLLAPSE_THRESHOLD,
-    hysteresis: SCROLL_HYSTERESIS,
-  });
-
-  // force expand state - temporarily overrides scroll-based collapse
-  // used by BackToTopButton to expand sub-nav when scrolling to top
-  const [forceExpand, setForceExpand] = useState(false);
-  const forceExpandTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-
-  // whether the row was held at the last scroll down. only a scroll down updates it, so focus moving out of the
-  // row, a click within it, or a small scroll back up never slides the row away by itself, and focus never sits in
-  // a slid-away row.
+  // whether the row has slid away. only a frame that handles a scroll down past the threshold slides it away,
+  // reading in that frame whether it's held; a scroll up past the hysteresis, the page back above the threshold,
+  // Back to top, a list opening or keyboard focus arriving in the row bring it back. no timer or focus change slides
+  // it away by itself.
   const rowRef = useRef<HTMLDivElement | null>(null);
-  const [isHeld, setHeld] = useState(false);
-  useEffect(() => {
-    let lastY = window.scrollY;
-    const checkHold = () => {
-      const y = window.scrollY;
-      if (y > lastY) setHeld(isRowHeld(rowRef.current));
-      lastY = y;
-    };
-    window.addEventListener("scroll", checkHold, { passive: true });
-    return () => window.removeEventListener("scroll", checkHold);
-  }, []);
+  const [isSubNavCollapsed, setSubNavCollapsed] = useState(false);
 
-  // scrolling away: past threshold AND scrolling down AND not force-expanded
-  // collapse when scrolling away AND the row wasn't held at the last scroll down
-  const isScrollingAway =
-    isPastThreshold && direction === "down" && !forceExpand;
-  const isSubNavCollapsed = isScrollingAway && !isHeld;
-
-  // auto-close advanced panel on each scroll down, whether or not the row stays (user is browsing, not
-  // filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
-  // state; a panel opened after the scroll stays open until the next one. the direction lags a small move back
-  // up, so the position itself has to have grown.
+  // a scroll down past the threshold closes the advanced panel, whether or not the row stays (user is browsing,
+  // not filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
+  // state; a panel opened after the scroll stays open until the page next moves down.
   const closeAdvancedPanel = useEffectEvent(() => {
     if (isAdvancedPanelOpen) {
       onSetAdvancedPanelOpen?.(false);
     }
   });
-  const lastScrollYRef = useRef(scrollY);
-  useEffect(() => {
-    const movedDown = scrollY > lastScrollYRef.current;
-    lastScrollYRef.current = scrollY;
-    if (isScrollingAway && movedDown) {
-      closeAdvancedPanel();
-    }
-  }, [isScrollingAway, scrollY]);
 
-  // cleanup timeout on unmount to prevent state updates after unmount
   useEffect(() => {
-    return () => {
-      if (forceExpandTimeoutRef.current) {
-        clearTimeout(forceExpandTimeoutRef.current);
+    let lastY = window.scrollY;
+    let anchorY = lastY;
+    let isGoingDown = false;
+    let frame = 0;
+    const decide = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const movedDown = y > lastY;
+      lastY = y;
+      if (y <= 0) {
+        anchorY = 0;
+        isGoingDown = false;
+        setSubNavCollapsed(false);
+        return;
       }
+      if (Math.abs(y - anchorY) >= SCROLL_HYSTERESIS) {
+        isGoingDown = y > anchorY;
+        anchorY = y;
+      }
+      if (!isGoingDown || y < COLLAPSE_THRESHOLD) {
+        setSubNavCollapsed(false);
+      } else if (movedDown) {
+        closeAdvancedPanel();
+        setSubNavCollapsed(!isRowHeld(rowRef.current));
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(decide);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 
-  // handle scroll-to-top action: expand sub-nav temporarily
-  // the force expand will be naturally cleared when user scrolls again
-  const handleScrollToTop = useCallback(() => {
-    // clear any existing timeout before setting a new one
-    if (forceExpandTimeoutRef.current) {
-      clearTimeout(forceExpandTimeoutRef.current);
-    }
-    setForceExpand(true);
-    // clear force expand after a short delay (scroll animation completes ~300ms)
-    // the sub-nav will stay expanded due to direction='idle' at top of page
-    forceExpandTimeoutRef.current = setTimeout(
-      () => setForceExpand(false),
-      500,
-    );
-  }, []);
+  // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the
+  // row slides away never stays open in a row out of reach
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const bringBack = () => {
+      if (isRowHeld(row)) setSubNavCollapsed(false);
+    };
+    const observer = new MutationObserver(bringBack);
+    observer.observe(row, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+    });
+    row.addEventListener("focusin", bringBack);
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("focusin", bringBack);
+    };
+  }, [showControls]);
+
+  // back to top brings the row back at once; the scroll up keeps it there
+  const handleScrollToTop = useCallback(() => setSubNavCollapsed(false), []);
 
   if (!showControls) return null;
 

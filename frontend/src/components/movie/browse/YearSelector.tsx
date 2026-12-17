@@ -1,6 +1,6 @@
 import {
   useMemo,
-  useEffect,
+  useLayoutEffect,
   useCallback,
   useImperativeHandle,
   useRef,
@@ -237,13 +237,15 @@ const YearSelector = ({
     }
   };
 
-  // cleanup debounced functions on unmount
-  useEffect(() => {
-    return () => {
-      debouncedMinYearUpdate.cancel();
-      debouncedMaxYearUpdate.cancel();
-    };
-  }, [debouncedMinYearUpdate, debouncedMaxYearUpdate]);
+  // an applied value replaces that field's draft and its pending update
+  useLayoutEffect(
+    () => () => debouncedMinYearUpdate.cancel(),
+    [debouncedMinYearUpdate, minYear],
+  );
+  useLayoutEffect(
+    () => () => debouncedMaxYearUpdate.cancel(),
+    [debouncedMaxYearUpdate, maxYear],
+  );
 
   const routeLabel =
     pageSource === "now-playing"

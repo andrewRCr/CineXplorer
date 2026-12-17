@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { useLayoutEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { FocusEvent, Ref } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
@@ -175,13 +175,15 @@ const RatingSelector = ({
     }
   };
 
-  // cleanup debounced functions on unmount
-  useEffect(() => {
-    return () => {
-      debouncedMinRatingUpdate.cancel();
-      debouncedMaxRatingUpdate.cancel();
-    };
-  }, [debouncedMinRatingUpdate, debouncedMaxRatingUpdate]);
+  // an applied value replaces that field's draft and its pending update
+  useLayoutEffect(
+    () => () => debouncedMinRatingUpdate.cancel(),
+    [debouncedMinRatingUpdate, minRating],
+  );
+  useLayoutEffect(
+    () => () => debouncedMaxRatingUpdate.cancel(),
+    [debouncedMaxRatingUpdate, maxRating],
+  );
   return (
     <Box>
       <Text fontSize="sm" fontWeight="medium" mb={2} color="foreground">

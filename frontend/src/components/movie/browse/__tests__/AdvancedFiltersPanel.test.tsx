@@ -2,12 +2,13 @@ import { expect, it, vi } from "vitest";
 import { act, render, screen } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 import { parseBrowseParamsFromUrl } from "@/utilities/browseUrlSync";
-import AdvancedFiltersPanel from "../AdvancedFiltersPanel";
-import type { AdvancedFiltersPanelHandle } from "../AdvancedFiltersPanel";
+import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
+import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import QuickBrowseBar from "../QuickBrowseBar";
 
 async function withDebounceClock(
@@ -28,6 +29,7 @@ const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 function URLBackedFilters() {
   const { browseParams, onBrowseParamsChange } = useMovieCollectionState();
+  const { search } = useLocation();
   return (
     <>
       <AdvancedFiltersPanel
@@ -37,9 +39,55 @@ function URLBackedFilters() {
       <output>
         {browseParams.minYear}/{browseParams.minRating}
       </output>
+      <p aria-label="Filter address">{search || "(no filters)"}</p>
+      <Link to="/?minYear=2000&minRating=5">Earlier filters</Link>
+      <Link to="/">Explore</Link>
     </>
   );
 }
+
+it("keeps navigated year and rating values past the pending edit deadlines", async () => {
+  await withDebounceClock(async (user) => {
+    render(<URLBackedFilters />);
+    const [year, , rating] = screen.getAllByRole("spinbutton");
+    if (!year || !rating) throw new Error("Missing filter fields");
+
+    await user.type(year, "2001");
+    await user.type(rating, "6");
+    await advance(200);
+    await user.click(screen.getByRole("link", { name: "Earlier filters" }));
+    const address = screen.getByLabelText("Filter address");
+    expect(address).toHaveTextContent("?minYear=2000&minRating=5");
+    expect(year).toHaveValue(2000);
+    expect(rating).toHaveValue(5);
+
+    await advance(500);
+    expect(address).toHaveTextContent("?minYear=2000&minRating=5");
+    expect(year).toHaveValue(2000);
+    expect(rating).toHaveValue(5);
+  });
+});
+
+it("leaves a cleared rating empty when Explore replaces its pending edit", async () => {
+  await withDebounceClock(async (user) => {
+    render(<URLBackedFilters />);
+    await user.click(screen.getByRole("link", { name: "Earlier filters" }));
+    const [, , rating] = screen.getAllByRole("spinbutton");
+    if (!rating) throw new Error("Missing rating field");
+    await user.click(rating);
+    await user.keyboard("{Control>}a{/Control}6");
+    expect(rating).toHaveValue(6);
+    await advance(200);
+    await user.click(screen.getByRole("link", { name: "Explore" }));
+    const address = screen.getByLabelText("Filter address");
+    expect(address).toHaveTextContent("(no filters)");
+    expect(rating).toHaveValue(null);
+
+    await advance(500);
+    expect(address).toHaveTextContent("(no filters)");
+    expect(rating).toHaveValue(null);
+  });
+});
 
 it("applies staggered edits on their original deadlines after the first updates the URL", async () => {
   await withDebounceClock(async (user) => {

@@ -1,4 +1,10 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
 import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
@@ -14,12 +20,17 @@ const COLLAPSE_THRESHOLD = 200;
 const SCROLL_HYSTERESIS = 15;
 
 /**
- * whether focus on this element keeps the filter row showing: keyboard focus, or focus inside an open list.
- * a mouse or touch choice leaves focus on its control without the row needing to stay.
+ * whether the row's focus keeps it showing: keyboard focus on one of its controls, or focus in one of its open lists.
+ * a mouse or touch choice leaves focus on its control without keyboard focus, so the row can still slide away.
  */
-const holdsRow = (element: Element) =>
-  element.matches(":focus-visible") ||
-  element.closest('[role="listbox"]') !== null;
+const rowHoldsFocus = (row: HTMLElement | null) => {
+  const focused = document.activeElement;
+  if (!row || !focused || !row.contains(focused)) return false;
+  return (
+    focused.matches(":focus-visible") ||
+    focused.closest('[role="listbox"]') !== null
+  );
+};
 
 interface BrowseControlsSectionProps {
   showControls: boolean;
@@ -47,7 +58,7 @@ const BrowseControlsSection = ({
   source,
 }: BrowseControlsSectionProps) => {
   // track scroll state for collapsible sub-nav behavior
-  const { direction, isPastThreshold } = useScrollState({
+  const { scrollY, direction, isPastThreshold } = useScrollState({
     threshold: COLLAPSE_THRESHOLD,
     hysteresis: SCROLL_HYSTERESIS,
   });
@@ -59,22 +70,35 @@ const BrowseControlsSection = ({
     null,
   );
 
-  // the row stays in view while it holds keyboard focus or an open list, so focus never sits in a slid-away row
+  // whether the row held focus at the last scroll. only a scroll updates it, so focus moving out of the row, or
+  // a click within it, never slides the row away by itself, and focus never sits in a slid-away row.
+  const rowRef = useRef<HTMLDivElement | null>(null);
   const [isRowHeld, setRowHeld] = useState(false);
-
-  // collapse when: scrolled past threshold AND scrolling down AND not force-expanded AND not held
-  // expand when: scrolling up OR at top of page (direction === 'idle') OR force-expanded OR held
-  const isSubNavCollapsed =
-    isPastThreshold && direction === "down" && !forceExpand && !isRowHeld;
-
-  // auto-close advanced panel when scrolling down (user is browsing, not filtering)
-  // this treats the advanced panel as a transient "configuration mode" rather than
-  // a persistent UI state. the QuickBrowseBar remains accessible for quick adjustments.
   useEffect(() => {
-    if (isSubNavCollapsed && isAdvancedPanelOpen && onSetAdvancedPanelOpen) {
-      onSetAdvancedPanelOpen(false);
+    const checkHold = () => setRowHeld(rowHoldsFocus(rowRef.current));
+    window.addEventListener("scroll", checkHold, { passive: true });
+    return () => window.removeEventListener("scroll", checkHold);
+  }, []);
+
+  // scrolling away: past threshold AND scrolling down AND not force-expanded
+  // collapse when scrolling away AND the row wasn't held at the last scroll
+  const isScrollingAway =
+    isPastThreshold && direction === "down" && !forceExpand;
+  const isSubNavCollapsed = isScrollingAway && !isRowHeld;
+
+  // auto-close advanced panel on each scroll down, whether or not the row stays (user is browsing, not
+  // filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
+  // state; a panel opened after the scroll stays open until the next one.
+  const closeAdvancedPanel = useEffectEvent(() => {
+    if (isAdvancedPanelOpen) {
+      onSetAdvancedPanelOpen?.(false);
     }
-  }, [isSubNavCollapsed, isAdvancedPanelOpen, onSetAdvancedPanelOpen]);
+  });
+  useEffect(() => {
+    if (isScrollingAway) {
+      closeAdvancedPanel();
+    }
+  }, [isScrollingAway, scrollY]);
 
   // cleanup timeout on unmount to prevent state updates after unmount
   useEffect(() => {
@@ -119,15 +143,7 @@ const BrowseControlsSection = ({
         }
         isDrawerOpen={isAdvancedPanelOpen}
       >
-        <Box
-          display="contents"
-          onFocus={(event) => setRowHeld(holdsRow(event.target))}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setRowHeld(false);
-            }
-          }}
-        >
+        <Box ref={rowRef} display="contents">
           <QuickBrowseBar
             browseParams={browseParams}
             onBrowseParamsChange={onBrowseParamsChange}

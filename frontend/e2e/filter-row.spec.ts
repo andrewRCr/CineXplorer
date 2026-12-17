@@ -4,25 +4,62 @@ import { expect, test } from "./fixtures";
 const filterRow = (page: Page) =>
     page.getByRole("navigation", { name: "Film filters", includeHidden: true });
 
+const control = (page: Page, role: "button" | "combobox", name: string) =>
+    page.getByRole(role, { name, exact: true, includeHidden: true });
+
 // the back-to-top button follows the same scroll threshold, so its arrival means the scroll has been seen
 async function scrolledPastThreshold(page: Page) {
-    await expect(
-        page.getByRole("button", {
-            name: "Scroll to top",
-            includeHidden: true,
-        }),
-    ).toBeVisible();
+    await expect(control(page, "button", "Scroll to top")).toBeVisible();
 }
+
+// a scroll has settled once two readings of the position agree
+async function scrollSettled(page: Page) {
+    let last = -1;
+    await expect
+        .poll(async () => {
+            const now = await page.evaluate(() => window.scrollY);
+            const settled = now === last;
+            last = now;
+            return settled;
+        })
+        .toBe(true);
+}
+
+async function wheelDown(page: Page) {
+    await page.mouse.move(640, 700);
+    await page.mouse.wheel(0, 600);
+    await scrolledPastThreshold(page);
+    await scrollSettled(page);
+}
+
+async function tabToAdvancedFilters(page: Page) {
+    const advanced = control(page, "button", "Advanced filters");
+    await control(page, "combobox", "Year").focus();
+    await page.keyboard.press("Tab");
+    await expect(advanced).toBeFocused();
+    return advanced;
+}
+
+// a choice lands with the address it writes, which also returns the page to the top
+async function chooseWithMouse(page: Page, name: string) {
+    const select = control(page, "combobox", name);
+    await select.click();
+    const option = page.getByRole("option").nth(1);
+    const label = await option.innerText();
+    await option.click();
+    await expect(page.getByRole("listbox")).toBeHidden();
+    await expect(select).toContainText(label);
+}
+
+test.beforeEach(async ({ page }) => {
+    await page.goto("/browse");
+    await expect(control(page, "button", "Advanced filters")).toBeVisible();
+});
 
 test("keyboard focus keeps the filter row in view while the page scrolls", async ({
     page,
 }) => {
-    await page.goto("/browse");
-    const advanced = page.getByRole("button", { name: "Advanced filters" });
-    await advanced.focus();
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Tab");
-    await expect(advanced).toBeFocused();
+    const advanced = await tabToAdvancedFilters(page);
 
     await page.keyboard.press("PageDown");
     await scrolledPastThreshold(page);
@@ -34,30 +71,96 @@ test("keyboard focus keeps the filter row in view while the page scrolls", async
 test("a mouse choice leaves the filter row free to slide away, out of reach", async ({
     page,
 }) => {
-    await page.goto("/browse");
-    await page.getByRole("combobox", { name: "Sort by" }).click();
-    await page.getByRole("option").nth(1).click();
-    await expect(page.getByRole("listbox")).toBeHidden();
+    await chooseWithMouse(page, "Sort by");
 
-    await page.mouse.move(640, 600);
-    await page.mouse.wheel(0, 600);
-    await scrolledPastThreshold(page);
+    await wheelDown(page);
     await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
     await expect(filterRow(page)).toHaveAttribute("inert");
-    await expect(page.locator("body")).toBeFocused();
+    await expect(control(page, "combobox", "Sort by")).not.toBeFocused();
 });
 
 test("an open list keeps the filter row in view while the page scrolls", async ({
     page,
 }) => {
-    await page.goto("/browse");
-    await page.getByRole("combobox", { name: "Genre" }).click();
+    await control(page, "combobox", "Genre").click();
     const list = page.getByRole("listbox");
     await expect(list).toBeVisible();
 
-    await page.mouse.move(640, 700);
-    await page.mouse.wheel(0, 600);
-    await scrolledPastThreshold(page);
+    await wheelDown(page);
     await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
     await expect(list).toBeInViewport();
+});
+
+test("a keyboard change after a mouse choice keeps the filter row in view", async ({
+    page,
+}) => {
+    await chooseWithMouse(page, "Sort by");
+    const sort = control(page, "combobox", "Sort by");
+    const chosen = await sort.innerText();
+    await page.keyboard.press("ArrowRight");
+    await expect(sort).not.toHaveText(chosen);
+
+    await page.keyboard.press("PageDown");
+    await scrolledPastThreshold(page);
+    await scrollSettled(page);
+    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
+    await expect(sort).toBeFocused();
+});
+
+test("a scroll closes the advanced filters while keyboard focus keeps the filter row in view", async ({
+    page,
+}) => {
+    const advanced = await tabToAdvancedFilters(page);
+    await page.keyboard.press("Enter");
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+
+    await page.keyboard.press("PageDown");
+    await scrolledPastThreshold(page);
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
+    await expect(advanced).toBeFocused();
+});
+
+test("advanced filters opened after a scroll stay open while focus moves into them", async ({
+    page,
+}) => {
+    const advanced = await tabToAdvancedFilters(page);
+    await page.keyboard.press("PageDown");
+    await scrolledPastThreshold(page);
+    await scrollSettled(page);
+    await page.keyboard.press("Enter");
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+
+    const collapse = control(page, "button", "Collapse advanced filters");
+    await collapse.focus();
+    await expect(collapse).toBeFocused();
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+});
+
+test("a click in the filter row after a scroll opens its list without the row sliding away", async ({
+    page,
+}) => {
+    await tabToAdvancedFilters(page);
+    await wheelDown(page);
+
+    const year = control(page, "combobox", "Year");
+    await year.click();
+    await expect(year).toHaveAttribute("aria-expanded", "true");
+    await expect(filterRow(page)).not.toHaveAttribute("aria-hidden", "true");
+    await expect(page.getByRole("listbox")).toBeInViewport();
+});
+
+test("the filter row slides away again once Clear filters is gone", async ({
+    page,
+}) => {
+    await chooseWithMouse(page, "Genre");
+    const clear = control(page, "button", "Clear filters");
+    await control(page, "button", "Advanced filters").focus();
+    await page.keyboard.press("Tab");
+    await expect(clear).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(clear).toHaveCount(0);
+
+    await wheelDown(page);
+    await expect(filterRow(page)).toHaveAttribute("aria-hidden", "true");
 });

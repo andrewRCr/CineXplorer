@@ -8,10 +8,11 @@ import { submitLogin } from "./login";
 import {
     boxOf,
     focused,
-    hovered,
+    hasFocus,
     paintsAt,
     textLines,
     tooltipArrow,
+    underPointer,
 } from "./page-geometry";
 import { target } from "./target";
 
@@ -188,6 +189,83 @@ for (const [name, path] of [
     });
 }
 
+for (const from of ["poster", "title"] as const) {
+    test(`Explore keeps a title that keyboard focus reaches under the pointer once the pointer leaves the ${from}`, async ({
+        page,
+    }, info) => {
+        const scope = await openList(page, info, "/browse", {
+            signedIn: false,
+        });
+        const trigger = poster(scope, firstTitle);
+        const first = tooltip(page, firstTitle);
+        await trigger.hover();
+        await expectOpen(first, { timeout: 2000 });
+        if (from === "title") await first.hover();
+        await focusByKeyboard(page, trigger);
+        await expect(trigger).toBeFocused();
+
+        // past the close delay and the fade
+        await leaveCards(page, 450);
+        await expectOpen(first);
+        await scanPage(page, info);
+
+        if (from === "poster") {
+            await page
+                .getByRole("banner")
+                .getByRole("link", { name: "Explore", exact: true })
+                .focus();
+        } else {
+            await page.keyboard.press("Escape");
+        }
+        await expect(first).toBeHidden(fade);
+    });
+}
+
+test("Explore keeps a keyboard-focused title once the pointer crosses its poster and leaves", async ({
+    page,
+}, info) => {
+    const scope = await openList(page, info, "/browse", { signedIn: false });
+    const trigger = poster(scope, firstTitle);
+    const first = tooltip(page, firstTitle);
+    await focusByKeyboard(page, trigger);
+    await expectOpen(first);
+    await trigger.hover();
+    // past the close delay and the fade
+    await leaveCards(page, 450);
+    await expectOpen(first);
+    await scanPage(page, info);
+});
+
+test("Explore hands a keyboard-focused title to a control's tooltip under the pointer", async ({
+    page,
+}, info) => {
+    const scope = await openList(page, info, "/browse");
+    const trigger = poster(scope, firstTitle);
+    const first = tooltip(page, firstTitle);
+    await focusByKeyboard(page, trigger);
+    await expectOpen(first);
+    await trigger.hover();
+    const control = card(scope, firstTitle).getByRole("button", {
+        name: "Watched",
+        exact: true,
+    });
+    await control.hover();
+    await expectOpen(tooltip(page, "Watched"), { timeout: 800 });
+    await expect(first).toBeHidden(fade);
+    // the title stays shut while the control's tooltip shows, and leaves the control to the pointer
+    await page.waitForTimeout(400);
+    await expect(first).toBeHidden();
+    const box = await boxOf(control);
+    expect(
+        await paintsAt(control, {
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2,
+        }),
+    ).toBe(true);
+    await expect(trigger).toBeFocused();
+    await scanPage(page, info);
+});
+
 test("Explore waits again after Escape closes a title under the pointer", async ({
     page,
 }, info) => {
@@ -256,12 +334,17 @@ test("Explore keeps its title on Tab scroll", async ({ page }, info) => {
     const focusedCard = page
         .getByRole("article")
         .filter({ has: focused(page) });
-    const link = focusedCard.getByRole("link").first().and(focused(page));
+    const link = focusedCard.getByRole("link").first();
     const position = () => page.evaluate(() => window.scrollY);
     for (let tab = 0; tab < 60; tab++) {
         const before = await position();
         await page.keyboard.press("Tab");
-        if (!(await link.count()) || (await position()) <= before) continue;
+        if (
+            !(await link.count()) ||
+            !(await hasFocus(link)) ||
+            (await position()) <= before
+        )
+            continue;
         const title = await focusedCard.getAttribute("aria-label");
         if (!title) throw new Error("Missing focused card title");
         await expect(link).toBeInViewport();
@@ -279,8 +362,7 @@ test("Next Up keeps its title on Tab scroll", async ({ page }, info) => {
     const next = scope.getByRole("button", { name: "Next films", exact: true });
     const row = scope.getByRole("list");
     const trigger = poster(scope, firstTitle);
-    const focusedArrow = next.and(focused(page));
-    for (let tab = 0; tab < 40 && !(await focusedArrow.count()); tab++)
+    for (let tab = 0; tab < 40 && !(await hasFocus(next)); tab++)
         await page.keyboard.press("Tab");
     await expect(next).toBeFocused();
     await expect(trigger).toBeInViewport();
@@ -345,7 +427,8 @@ for (const side of ["top", "bottom"] as const) {
             await expectOpen(tip);
         }
         await page.mouse.move(x, end + direction * 3);
-        await expect(tip.and(hovered(page))).toBeVisible();
+        await expect(tip).toBeVisible();
+        await expect.poll(() => underPointer(tip)).toBe(true);
         await scanPage(page, info);
         await expectOpen(tip);
     });

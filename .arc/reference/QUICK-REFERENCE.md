@@ -245,14 +245,15 @@ and clean up isolated development records, keeping authentication and writes rea
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only `card-layout.spec.ts` checks the poster and single metadata line at 194px and 138px, the hover outline
 and reduced-motion zoom behavior, and pointer and touch targets, including the Next Up badge opening its field in one
-tap. It also checks long titles printed whole on a 138px card's placeholder at the usual and twice the usual default
-text size, and clear of the corner controls on touch cards, and scans the open touch menu, which stays inside a 320px
-window with a long title. `card-title.spec.ts` checks hover timing, a pointer resting in the gap beside the poster,
-keyboard focus and scrolling, tooltip handoff and dismissal, title wrapping, and a long title shown whole in a window
-too short for it above or below its poster. `card-sizes.spec.ts` checks phone and desktop columns and Explore's row
+tap. It also checks long placeholder titles clear of the corner controls on touch cards, and scans the open touch
+menu, which stays inside a 320px window with a long title. `card-placeholder.spec.ts` checks long titles printed whole
+on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
+timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title
+the pointer leaves, tooltip handoff and dismissal, title wrapping, and a long title shown whole in a window too short
+for it above or below its poster. `card-sizes.spec.ts` checks phone and desktop columns and Explore's row
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
-selection by width and density, panel sizing, including after a resize across 1024px, whole genres, long titles and a
-focused poster's whole focus ring in Home's row.
+selection by width and density and a focused poster's whole focus ring in Home's row; `home-watchlist-panel.spec.ts`
+checks panel sizing, including after a resize across 1024px, whole genres and long titles.
 CI requires the suite through
 `ci-ok`; staging skips registration and the saved-film journey and runs after deployment. See the
 [testing strategy](strategies/project/strategy-testing-methodology.md#e2e-best-practices) for staging credentials,

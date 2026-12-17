@@ -31,14 +31,38 @@ export function overlaps(a: Rect, b: Rect) {
     );
 }
 
-/** the element that has focus, to narrow a lookup with `filter({ has })` or `and` */
+/** the element that has focus, to narrow a lookup with `filter({ has })` */
 export function focused(page: Page) {
     return page.locator(":focus");
 }
 
-/** the elements under the pointer, to narrow a lookup with `and` */
-export function hovered(page: Page) {
-    return page.locator(":hover");
+/** whether a found element has focus */
+export function hasFocus(element: Locator) {
+    return element.evaluate((target) => target.matches(":focus"));
+}
+
+/** whether the pointer is over a found element */
+export function underPointer(element: Locator) {
+    return element.evaluate((target) => target.matches(":hover"));
+}
+
+/** has the next click mark the focused field with its selection at that moment, in `data-selection-on-tap` */
+export async function markSelectionOnNextClick(page: Page) {
+    await page.evaluate(() => {
+        window.addEventListener(
+            "click",
+            () => {
+                const input = document.activeElement;
+                if (input instanceof HTMLInputElement) {
+                    input.setAttribute(
+                        "data-selection-on-tap",
+                        `${input.selectionStart},${input.selectionEnd}`,
+                    );
+                }
+            },
+            { once: true },
+        );
+    });
 }
 
 /** images with empty alt text, which are decorative and so have no role to find them by */
@@ -138,16 +162,29 @@ export async function letters(element: Locator): Promise<Letter[]> {
     });
 }
 
-/** the boxes a found control and the elements inside it fill with a background, leaving out transparent hit areas */
+/**
+ * the boxes a found control and the elements inside it fill with a background, leaving out transparent hit areas
+ * and anything drawn at no opacity
+ */
 export async function paintedBoxes(control: Locator): Promise<Rect[]> {
     return control.evaluate((target) =>
         [target, ...Array.from(target.querySelectorAll("*"))]
-            .filter(
-                (element) =>
-                    !/^(transparent|rgba\(.*, 0\))$/.test(
+            .filter((element) => {
+                if (
+                    /^(transparent|rgba\(.*, 0\))$/.test(
                         getComputedStyle(element).backgroundColor,
-                    ),
-            )
+                    )
+                )
+                    return false;
+                let opacity = 1;
+                for (
+                    let node: Element | null = element;
+                    node;
+                    node = node.parentElement
+                )
+                    opacity *= Number(getComputedStyle(node).opacity);
+                return opacity > 0;
+            })
             .map((element) => {
                 const rect = element.getBoundingClientRect();
                 return {

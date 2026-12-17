@@ -589,7 +589,7 @@ across applies.
 wrapped title's panel at the full 500px. The card lays the title out in the full 500px, measures its lines, and sets the
 panel's width from the widest of them, the label and the year with the runtime (R26). It then counts the title's lines
 once in the narrowed panel: balancing again there can add a line in some scripts, and then the panel goes back to the
-full 500px. It does all this after layout, and again whenever the title, the label or the facts change, the card's width
+full 500px. It does all this after layout, and again whenever the title, the label or the facts change, the card's size
 changes, or the fonts load; nothing else measures again. Measuring at the width the panel already has would keep a
 previous film's narrow panel and squeeze a longer title into it, since `WatchlistSection` keeps the same large card
 mounted while successive leading films have stills. The genres are then fitted to the width set, taken in order while
@@ -852,3 +852,7 @@ None.
   reaches the title. Escape closes it, and the keyboard reaches every control. Accepted over a title cut at the
   window's edge: a title with no room on either side has to cover part of its poster to show whole (R8, D33; Owner,
   2026-12-15 and 2026-12-16).
+- **2026-12-16, the large card measures again on any change of its size:** A resize across 1024px that kept the card's
+  width changed its height and the panel's rules, and in WebKit and Firefox the panel kept the other layout's width and
+  genres. § 6's account of when the panel measures now says the card's size rather than its width; the design is
+  unchanged (code review; Owner, 2026-12-16).

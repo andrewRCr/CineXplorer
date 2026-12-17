@@ -211,14 +211,16 @@ The project checks backend behavior, frontend components, and complete browser j
   return with mouse/keyboard at 1280px and touch at 390px;
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks the poster and
   single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer and touch targets, focus
-  and selection when a tap opens the Next Up place field, and long titles whole on a 138px placeholder at the usual
-  and twice the usual default text size and clear of the touch cards' corner controls, and the open touch menu's
-  accessibility and fit in a 320px window. `card-title.spec.ts` checks tooltip timing, wrapping and dismissal,
-  including keyboard focus through scrolling, pointer travel into the tooltip, a pointer resting beside the poster
-  and a long title kept whole in a window too short for it above or below its poster. `card-sizes.spec.ts`
+  and selection when a tap opens the Next Up place field, long placeholder titles clear of the touch cards' corner
+  controls, and the open touch menu's accessibility and fit in a 320px window; `card-placeholder.spec.ts` checks long
+  titles whole on a 138px placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks
+  tooltip timing, wrapping and dismissal, including keyboard focus through scrolling, keyboard focus keeping a title
+  the pointer leaves, pointer travel into the tooltip, a pointer resting beside the poster and a long title kept whole
+  in a window too short for it above or below its poster. `card-sizes.spec.ts`
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
-  the selected still by viewport and pixel density, responsive panel sizing, including after a resize across 1024px,
-  whole genres, long titles and a focused poster's whole focus ring in Home's row.
+  the selected still by viewport and pixel density and a focused poster's whole focus ring in Home's row;
+  `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
+  and long titles.
   Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
@@ -228,7 +230,7 @@ The project checks backend behavior, frontend components, and complete browser j
   an audit interrupted by finite motion is run again
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
-  disables traces/screenshots; list ordering, tracking, rating, the four card and watchlist specs above and the
+  disables traces/screenshots; list ordering, tracking, rating, the six card and watchlist specs above and the
   Search grid check skip staging, and uploads no artifacts. The reload scenario supplies its own catalogue fixtures
   in both targets; `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend
   on live TMDB

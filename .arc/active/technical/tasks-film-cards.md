@@ -910,6 +910,39 @@ still stored and listed.
       the full Chromium run (`b9dddb89`, 143 passed; the content security policy's direct-open check skips locally,
       as before), and `browse.spec.ts` with the Search check's staging skip (`5164a620`)
 
+- [x] **6.4 Fix what the code review's fix check found**
+
+    - The fix check of 6.3 found five minor; the Owner approved four fixes and one in part (2026-12-16). The rest of
+      that one, the measuring in the specs that reads elements found by role, stays: the testing strategy allows it
+    - **The title.** Keyboard focus that reached a poster while the pointer was on it or on its title lost the title
+      once the pointer left, and a title keyboard focus opened closed once the pointer crossed its poster and left.
+      Keyboard focus now keeps the title once the pointer is off both, whichever came first. The library's leave
+      handlers run after the card's and start the close, so the card hands over once they have. `card-title.spec.ts`
+      checks both orders, closing on blur and on Escape, and the pointer crossing a keyboard-opened title's poster;
+      each failed first (`86414c41`, `1247d7ad`). A further step guards the handover: with the poster still focused,
+      the pointer moving onto Watched opens its tooltip, the title closes and stays shut, and Watched is on top; it
+      passed before the change too (probe `06478738`)
+    - **The PRD.** § 6 says the large card's panel measures again when the card's size changes, not its width, with a
+      dated amendment line
+    - **Tests.** The three `.and()` lookups became reads of a found element's focus or hover, and the helper's
+      `hovered` went; the badge test's read of the focused field at the tap moved into `page-geometry.ts`;
+      `paintedBoxes` leaves out what is drawn at no opacity (a fully transparent control now gives no box). The
+      placeholder's text-size checks moved from `card-layout.spec.ts` to `card-placeholder.spec.ts`, and the large
+      card's panel checks from `home-watchlist.spec.ts` to `home-watchlist-panel.spec.ts`, with their shared setup in
+      `home-watchlist-fixture.ts` and `placeholder-titles.ts`; every case kept, each spec under 400 lines but
+      `card-layout.spec.ts` (714). The three accounts of browser coverage name the new specs and the title checks. The
+      four test files already past 800 lines on `main` are captured in the inbox
+    - After: the title's related component tests (`9435c3bf`, 620 passed); type-check (`6deaf9ff`); in Chromium the
+      `card-title`, `card-layout`, `card-placeholder`, `card-sizes`, `home-watchlist`, `home-watchlist-panel`,
+      `library` and `browse` specs, 50 passed with a probe of the transparent control (`afbbdbfe`); `card-layout` and
+      `card-placeholder` in WebKit, 7 passed and 2 skipped for the menu's existing reason (`b2739f27`), and in Firefox,
+      9 passed (`c48aa49a`); lint, format and markdown lint. Then on the whole tree: type-check (`505c5e6a`), the full
+      frontend suite (`7304c20e`, 4,577 passed), the four title tests in WebKit and Firefox (`ac23e580`, `eae625a5`, 4
+      passed each), and the full Chromium run (`b92383e9`): 146 passed, the content security policy's local skip, and
+      one failure, `list-order.spec.ts`' "shows actions on Tab and keeps them visible after removing with Enter",
+      whose sign-in got its token but showed no account button within 5 seconds, before the test reached a card; that
+      spec alone passed, 20 of 20 (`393236a3`). Load is suspected and the cause unproven; it is captured in the inbox
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

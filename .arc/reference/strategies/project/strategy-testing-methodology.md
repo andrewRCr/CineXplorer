@@ -175,9 +175,11 @@ frontend/
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
+    ├── card-placeholder.spec.ts
     ├── card-title.spec.ts
     ├── card-sizes.spec.ts
     ├── home-watchlist.spec.ts
+    ├── home-watchlist-panel.spec.ts
     ├── page-width.spec.ts
     ├── search-suggestions.spec.ts
     ├── fixtures.ts
@@ -881,20 +883,23 @@ and focus and selection within the tap that opens the place field. It scans the 
 after a press on a locked Watched, and at 320px the menu for a 255-character title stays inside the window. Run it
 once each in WebKit and Firefox before merge. It turns off Firefox's touch selection handles, which take taps meant
 for a focused field, and skips the menu's touch targets in WebKit, where Playwright fires no click after a tap whose
-`pointerdown` was cancelled, as the menu's is, the long-title menu's included. Six titles of up to 255 characters, with
-long words, wide letters, capitals or Japanese, print whole on a 138px card's placeholder at 16px and at 32px default
-text. On signed-in touch Next Up and Watchlist cards at 390px, no letter of a long placeholder title lies under the
-painted badge or menu button.
+`pointerdown` was cancelled, as the menu's is, the long-title menu's included. On signed-in touch Next Up and
+Watchlist cards at 390px, no letter of a long placeholder title lies under the painted badge or menu button.
+`card-placeholder.spec.ts` prints six titles of up to 255 characters, with long words, wide letters, capitals or
+Japanese, whole on a 138px card's placeholder at 16px and at 32px default text; it too runs once each in WebKit and
+Firefox before merge.
 `card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
 titles through scrolling, staying open across the pointer gap and blur, including a pointer resting 2px beside either
-poster edge past the close delay, Escape, fades and wrapping at 320px. At
+poster edge past the close delay, keyboard focus keeping a title once the pointer leaves its poster or title in either
+order, Escape, fades and wrapping at 320px. At
 1040×460, a 255-character title in capitals, with no room above or below its poster, shows whole in the window.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
-`home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x), checks the panel before and after
-decode, and covers balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link
-name when long titles clip. After a resize across 1024px that keeps the card's width, the panel matches a fresh load;
-a focused first poster's whole focus ring lies inside Home's row. These four specs use the local target.
+`home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x) and checks the panel before and
+after decode; a focused first poster's whole focus ring lies inside Home's row. `home-watchlist-panel.spec.ts` covers
+balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
+clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These six specs use
+the local target.
 `library.spec.ts`' dated Library check serves its own reads, scans the dated view and skips staging.
 `axe-motion.spec.ts` checks that finite motion after the readiness check triggers a settled accessibility re-audit.
 `legal-pages.spec.ts` follows both legal links from the signed-out Home footer and scans both documents with axe.

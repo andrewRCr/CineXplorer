@@ -8,11 +8,12 @@ import {
     boxOf,
     compositeOpacity,
     letters,
+    markSelectionOnNextClick,
     overlaps,
     paintedBoxes,
     placeholderText,
-    textLines,
 } from "./page-geometry";
+import { longestTitle, placeholderTitles } from "./placeholder-titles";
 import { target } from "./target";
 
 // on touch, Firefox draws its own handles under a focused field's selected text, and they take the taps meant for the
@@ -168,89 +169,6 @@ test("signed-in cards fit the year, five stars and 10.0 on one line at supported
     }
     await scanPage(page, info);
 });
-
-// titles as long as a stored one can be, 255 characters, or wide enough to fill the placeholder sooner
-const longestTitle =
-    "The Lighthouse at the Edge of the Northern Sea and the Letters Its Keeper Wrote to the People Who Had Left the Island Before the First Winter Storm, and the Ships That Never Came Back for Them Through the Long Dark Months of Ice and Wind After the Beacons";
-const placeholderTitles = [
-    longestTitle,
-    "Whispering Winds, Winding Waterways, Wandering Wraiths and the Wilderness Beyond the Mountains Where the Watchmen Waited Through Winter for the Wayward Wanderers Returning With Their Wounded and Weary Warriors Before the Wicked Winter Storm Swallowed Them",
-    `When the Wind Blows: ${"WATER, WILDFIRE AND THE WARRIORS OF THE WINDWARD WILDERNESS WHERE THE WILD WINTER WINDS WANDER".repeat(3).slice(0, 234)}`,
-    "Whispering Whirlwinds Wuthering Wilderness: Wandering Watchmen, Whispering Waterfalls, Weathering Winter, Remembering Whirlpools",
-    "WmWmWmWmWm ".repeat(24).slice(0, 255),
-    "東京の謎を追いかけ、忘れ去られた伝説の秘密を解き明かす旅に出た若者たちの物語。"
-        .repeat(7)
-        .slice(0, 255),
-];
-
-// the title fits by measuring, so it stays whole at the browser's usual default text and at twice that
-for (const defaultText of [16, 32]) {
-    test(`prints each title whole on a 138px card's placeholder with ${defaultText}px default text`, async ({
-        page,
-    }, info) => {
-        test.skip(
-            target.name !== "local",
-            "Controlled titles use local catalogue fixtures",
-        );
-        await page.addInitScript((size) => {
-            document.addEventListener(
-                "DOMContentLoaded",
-                () => {
-                    document.documentElement.style.fontSize = `${size}px`;
-                },
-                { once: true },
-            );
-        }, defaultText);
-        const catalogue = moviePage(1, placeholderTitles.length, null);
-        if (!catalogue.results)
-            throw new Error("Card catalogue must contain its fixtures");
-        catalogue.results = catalogue.results.map((film, index) => ({
-            ...film,
-            title: placeholderTitles[index] ?? film.title,
-        }));
-        await page.route("**/api/movies/browse**", (route) =>
-            route.fulfill({ json: catalogue }),
-        );
-        await page.goto("/browse");
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
-
-        const overflowing = [];
-        for (const title of placeholderTitles) {
-            const card = page.getByRole("article", {
-                name: title,
-                exact: true,
-            });
-            await expect(card).toBeVisible();
-            await card.evaluate((element) => {
-                element.style.transition = "none";
-                element.style.width = "138px";
-            });
-            const placeholder = card.getByRole("img", {
-                name: title,
-                exact: true,
-            });
-            await expect(placeholder).toHaveText(title);
-            const [frame, lines] = await Promise.all([
-                boxOf(placeholder),
-                textLines(placeholderText(placeholder)),
-            ]);
-            expect(frame.width).toBe(138);
-            expect(lines.length).toBeGreaterThan(0);
-            for (const line of lines) {
-                const margins = {
-                    top: line.top - frame.y,
-                    bottom: frame.y + frame.height - line.bottom,
-                    left: line.left - frame.x,
-                    right: frame.x + frame.width - line.right,
-                };
-                if (Math.min(...Object.values(margins)) <= 0)
-                    overflowing.push({ title: title.slice(0, 24), ...margins });
-            }
-        }
-        expect(overflowing).toEqual([]);
-        await scanPage(page, info);
-    });
-}
 
 test("shows an inset poster outline on hover and zooms only when motion is allowed", async ({
     page,
@@ -612,21 +530,7 @@ test.describe("touch targets", () => {
         expect(badgeBox.y - posterBox.y).toBeCloseTo(6);
         await tapTargetEdges(page, badge);
 
-        await badge.evaluate(() => {
-            window.addEventListener(
-                "click",
-                () => {
-                    const input = document.activeElement;
-                    if (input instanceof HTMLInputElement) {
-                        input.setAttribute(
-                            "data-selection-on-tap",
-                            `${input.selectionStart},${input.selectionEnd}`,
-                        );
-                    }
-                },
-                { once: true },
-            );
-        });
+        await markSelectionOnNextClick(page);
         await badge.tap();
         await expect(field).toBeFocused();
         await expect(field).toHaveAttribute("data-selection-on-tap", "0,1");

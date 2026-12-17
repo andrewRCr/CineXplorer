@@ -1,12 +1,14 @@
 import {
   startTransition,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useTooltipContext } from "@chakra-ui/react";
 import { Link } from "react-router";
@@ -42,26 +44,20 @@ interface MovieCardTitleProps {
 }
 
 function TitleTrigger({
-  onFocus,
-  takeOverFromPointer,
+  cancelCloseRef,
   ...props
-}: ComponentProps<typeof Link> & { takeOverFromPointer: () => boolean }) {
+}: ComponentProps<typeof Link> & { cancelCloseRef: RefObject<() => void> }) {
   const { getContentProps } = useTooltipContext();
-  return (
-    <Link
-      {...props}
-      onFocus={(event) => {
-        onFocus?.(event);
-        if (!event.currentTarget.matches(":focus-visible")) return;
-        if (!takeOverFromPointer()) return;
-        // the library's content entry handler cancels the pointer close and accepts no event, even though
-        // its React props type expects one
-        const resume = getContentProps().onPointerEnter as
-          (() => void) | undefined;
-        resume?.();
-      }}
-    />
-  );
+  useLayoutEffect(() => {
+    cancelCloseRef.current = () => {
+      // the library's content entry handler cancels the pointer close and accepts no event, even though
+      // its React props type expects one
+      const resume = getContentProps().onPointerEnter as
+        (() => void) | undefined;
+      resume?.();
+    };
+  });
+  return <Link {...props} />;
 }
 
 /**
@@ -84,6 +80,8 @@ export function MovieCardTitle({
     cause: null as "pointer" | "focus" | null,
     openedBy: null as "pointer" | "focus" | null,
     focused: false,
+    // the poster's focus came from the keyboard
+    keyboard: false,
     onPoster: false,
     onTitle: false,
     // a scroll cancelled the title's wait under the pointer. the library would wait again from the pointer's next
@@ -93,6 +91,7 @@ export function MovieCardTitle({
   });
   const ownWait: Wait = useRef(undefined);
   const titleZone = useRef({});
+  const cancelCloseRef = useRef(() => {});
   const open = wanted && !posterOnly;
 
   useEffect(() => {
@@ -155,17 +154,13 @@ export function MovieCardTitle({
     setWanted(true);
   };
 
-  const takeOverFromPointer = () => {
+  // keyboard focus on the poster keeps its title once the pointer is off both poster and title, whichever came first.
+  // the library's own leave handlers run after the card's and start the close, so a leave hands over once they have.
+  const keepForKeyboard = () => {
     const state = record.current;
-    if (
-      !open ||
-      state.openedBy !== "pointer" ||
-      state.onPoster ||
-      state.onTitle
-    )
-      return false;
+    if (!open || !state.keyboard || state.onPoster || state.onTitle) return;
     state.openedBy = "focus";
-    return true;
+    cancelCloseRef.current();
   };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
     const state = record.current;
@@ -256,20 +251,25 @@ export function MovieCardTitle({
         onPointerLeave() {
           record.current.onTitle = false;
           leaveCardZone(titleZone.current);
+          queueMicrotask(keepForKeyboard);
         },
       }}
     >
       <TitleTrigger
         to={to}
         draggable={draggable}
-        takeOverFromPointer={takeOverFromPointer}
+        cancelCloseRef={cancelCloseRef}
         style={{ display: "block", textDecoration: "none" }}
-        onFocus={() => {
+        onFocus={(event) => {
           record.current.focused = true;
+          record.current.keyboard =
+            event.currentTarget.matches(":focus-visible");
           record.current.cause = "focus";
+          keepForKeyboard();
         }}
         onBlur={(event) => {
           record.current.focused = false;
+          record.current.keyboard = false;
           onBlur(event);
         }}
         onPointerMove={onPointerSeen}
@@ -285,6 +285,7 @@ export function MovieCardTitle({
           state.cancelled = false;
           stopWaiting(ownWait);
           setEngaged(false);
+          queueMicrotask(keepForKeyboard);
         }}
       >
         {children}

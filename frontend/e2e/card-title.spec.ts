@@ -82,11 +82,14 @@ async function openList(
     catalogue.results = catalogue.results?.map((film, index) => ({
         ...film,
         title: index === 0 ? title : film.title,
-        user_movie_data: createMockUserMovieData({
-            tmdb_id: film.tmdb_id,
-            user_on_watchlist: nextUp,
-            user_next_up: nextUp,
-        }),
+        // an anonymous catalogue read carries no personal records
+        user_movie_data: signedIn
+            ? createMockUserMovieData({
+                  tmdb_id: film.tmdb_id,
+                  user_on_watchlist: nextUp,
+                  user_next_up: nextUp,
+              })
+            : null,
     }));
     const url = nextUp
         ? "**/api/user-movie-data/movies?*"
@@ -237,6 +240,27 @@ test("Explore keeps a keyboard-focused title once the pointer crosses its poster
     await scanPage(page, info);
 });
 
+test("Explore keeps a keyboard-focused title through a scroll after the pointer crosses it and returns", async ({
+    page,
+}, info) => {
+    const scope = await openList(page, info, "/browse", { signedIn: false });
+    const trigger = poster(scope, firstTitle);
+    const first = tooltip(page, firstTitle);
+    await focusByKeyboard(page, trigger);
+    await expectOpen(first);
+    await trigger.hover();
+    await first.hover();
+    await page.waitForTimeout(400);
+    await trigger.hover();
+    await page.waitForTimeout(500);
+    await page.mouse.wheel(0, 5);
+    // past the close delay and the fade
+    await page.waitForTimeout(450);
+    await expect(trigger).toBeFocused();
+    await expectOpen(first);
+    await scanPage(page, info);
+});
+
 test("Explore hands a keyboard-focused title to a control's tooltip under the pointer", async ({
     page,
 }, info) => {
@@ -356,6 +380,66 @@ test("Explore keeps its title on Tab scroll", async ({ page }, info) => {
         return;
     }
     throw new Error("No Tab focused a poster and scrolled Explore");
+});
+
+test("Explore keeps its title when a Tab scroll brings another poster under a resting pointer", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1040, height: 460 });
+    await openList(page, info, "/browse", { signedIn: false });
+    const position = () => page.evaluate(() => window.scrollY);
+    await page.mouse.move(418, 280);
+    await focusByKeyboard(page, poster(page, "Movie 6"));
+    await expectOpen(tooltip(page, "Movie 6"));
+    const before = await position();
+    await page.keyboard.press("Tab");
+    const next = poster(page, "Movie 7");
+    await expect(next).toBeFocused();
+    await expectScrollSettled(position);
+    expect(await position()).toBeGreaterThan(before);
+    // the scroll left the resting pointer over another poster
+    expect(await underPointer(poster(page, "Movie 9"))).toBe(true);
+    // past any title's opening, the close delay and the fade
+    await page.waitForTimeout(450);
+    await expectOpen(tooltip(page, "Movie 7"));
+    await expect(tooltip(page, "Movie 9")).toBeHidden();
+    await scanPage(page, info);
+});
+
+test("Explore keeps a keyboard-focused title when a scroll brings a control under a resting pointer", async ({
+    page,
+}, info) => {
+    await openList(page, info, "/browse");
+    const position = () => page.evaluate(() => window.scrollY);
+    const first = tooltip(page, firstTitle);
+    // two rows below the first poster, in its column
+    const control = card(page, "Movie 15").getByRole("button", {
+        name: "Watched",
+        exact: true,
+    });
+    const firstCard = await boxOf(card(page, firstTitle));
+    const target = await boxOf(control);
+    expect(target.x).toBeGreaterThan(firstCard.x);
+    expect(target.x).toBeLessThan(firstCard.x + firstCard.width);
+    await focusByKeyboard(page, poster(page, firstTitle));
+    await expectOpen(first);
+    // the pointer rests in the gap below the first row, over the control's column
+    const rest = {
+        x: target.x + target.width / 2,
+        y: firstCard.y + firstCard.height + 10,
+    };
+    await page.mouse.move(rest.x, rest.y);
+    await page.waitForTimeout(200);
+    await expectOpen(first);
+    await page.mouse.wheel(0, target.y + target.height / 2 - rest.y);
+    await expectScrollSettled(position);
+    expect(await underPointer(control)).toBe(true);
+    // past any name's opening, the title's close delay and its fade
+    await page.waitForTimeout(450);
+    // read once: a name that opened and closed again in the wait would pass a retried check
+    expect(await tooltip(page, "Watched").isVisible()).toBe(false);
+    await expectOpen(first);
+    await scanPage(page, info);
 });
 
 test("Next Up keeps its title on Tab scroll", async ({ page }, info) => {
@@ -508,4 +592,44 @@ test("a long title shows whole in a window too short for it above or below its p
     expect(title.height).toBeGreaterThan(frame.y);
     expect(title.height).toBeGreaterThan(460 - frame.y - frame.height);
     await expect(tip).toBeInViewport({ ratio: 1 });
+});
+
+test("Escape closes a title over its poster with the pointer resting where they overlap", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1040, height: 460 });
+    await openList(page, info, "/browse", {
+        signedIn: false,
+        title: tallTitle,
+    });
+    const link = poster(page, tallTitle);
+    await link.evaluate((element) =>
+        element.scrollIntoView({ block: "center" }),
+    );
+    await expectScrollSettled(() => page.evaluate(() => window.scrollY));
+    const frame = await boxOf(link);
+    const tip = tooltip(page, tallTitle);
+    await page.mouse.move(
+        frame.x + frame.width / 2,
+        frame.y + frame.height / 2,
+    );
+    await expectOpen(tip, { timeout: 2000 });
+    const title = await boxOf(tip);
+    const overlap = {
+        x: frame.x + frame.width / 2,
+        y:
+            (frame.y +
+                Math.min(frame.y + frame.height, title.y + title.height)) /
+            2,
+    };
+    expect(overlap.y).toBeLessThan(title.y + title.height);
+    await page.mouse.move(overlap.x, overlap.y);
+    await page.waitForTimeout(400);
+    await expectOpen(tip);
+    await page.keyboard.press("Escape");
+    // past the fade, and any reopening the poster's exposure could start
+    await page.waitForTimeout(450);
+    await expect(tip).toBeHidden();
+    expect(await paintsAt(link, overlap)).toBe(true);
+    await scanPage(page, info);
 });

@@ -957,6 +957,42 @@ still stored and listed.
     - After: type-check (`28a08a48`); the `card-title`, `card-sizes`, `back-to-results` and `tracking-journey` specs in
       Chromium, 27 passed (`3611a5db`); lint, format and markdown lint
 
+- [x] **6.6 Fix what the code review's second pass found**
+
+    - The second pass found 3 major and 13 minor; the Owner approved 12 fixes, one accepted limit and two errands for
+      `main`'s test data and Explore's paging (2026-12-17)
+    - **The title.** A poster or a card's control that comes under a resting pointer, as the page or a row scrolls or as
+      a title over it closes, opens nothing until the pointer moves: `pointerRest.ts` notes where the pointer last
+      moved, and an event there is prevented before the tooltip library reads it. The pointer coming back to a title
+      keyboard focus holds leaves it the keyboard's, so a scroll keeps it open. Four browser steps (a crossing then a
+      scroll, Tab scrolling a poster under a resting mouse, Escape over the overlap, a scroll bringing controls under a
+      resting pointer) each failed before the fix (`62c81d74`, `775a6ba3`), each on a title lost or reopened; no run saw
+      a name open under a resting pointer. With the poster fix alone the control step still fails: the keyboard's title
+      is gone by the time the scroll settles, with no name showing (`99bcffbb`, `1a85c8cc`, sampled in `e7351a03`);
+      controls crossing under the pointer mid-scroll are the suspected cause. The title's component tests now move
+      each hover to a new spot, as a real pointer does: 19 failed while every hover landed where the last one had
+    - **Home.** Focus lost with a film when the section can't load the list goes to its Retry, after a mark and after
+      Log (component tests, failing first in `c92a44f7`). Log's returned focus is scrolled into view in the row; a
+      browser step for each order of refresh and close, the refresh-first order failing first (`15318741`) and the
+      other a guard written after the fix
+    - **Checks.** The signed-out title journeys get no personal records (the branch's other specs give them none). The
+      contrast check judges a foreground painted over its backing, with a fully transparent case that failed first.
+      The refresh tests for a like, a rating and an entry start watched and change only their field, each failing with
+      the card's comparison for it removed (`c92a44f7`). `paintedBoxes` leaves out hidden and empty elements: a probe,
+      not kept, failed on `display: none` first (`15318741`) and passed both hidden cases after (`404ddbd1`). The
+      Browse journey scrolls on until its card is mounted
+    - **Code.** The place field's unranked mode and its third argument, left from the removed numbered join, are gone
+    - **Documents.** The component styling strategy documents `on-backdrop` with its backing. The PRD's R9 (D35) and
+      R15 (D36) gain the resting-pointer and Retry rules, and R8 states the longest titles' limit (D37), each with a
+      dated amendment; the readiness check over them found them ready, and a sweep of R8, R9, the title test list and
+      criteria 6 and 11 found nothing the rules contradict. The testing strategy, QUICK-REFERENCE and
+      TECHNICAL-OVERVIEW name the new steps
+    - After: lint (`8e8af576`), format (`c80d0588`), type-check (`9c67ee30`), the full frontend suite, 4,580 passed
+      (`aaa1e2fd`); the `card-title`, `card-layout`, `card-placeholder`, `home-watchlist`, `home-watchlist-panel`,
+      `browse` and `list-order` specs in Chromium, 71 passed (`363fdc32`); the new title and Home steps in WebKit and
+      Firefox, 6 passed each (`58b84f10`, `bd5e3668`); the control step again after its name check became a single
+      read (`2be283c2`)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

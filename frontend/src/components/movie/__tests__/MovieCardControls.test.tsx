@@ -651,9 +651,11 @@ it.each([
 ] as const)(
   "updates the shown controls when %s changes in a refreshed card",
   async (field) => {
+    // a like, a rating or a first entry comes to a film already watched
+    const watched = field !== "user_watched" && field !== "user_on_watchlist";
     const record = createMockUserMovieData({
       tmdb_id: 550,
-      user_watched: false,
+      user_watched: watched,
       user_liked: false,
       user_on_watchlist: false,
       user_rating: null,
@@ -668,8 +670,16 @@ it.each([
         <MovieCard movie={movie} />
       </Harness>,
     );
-    await screen.findByRole("button", { name: "Watched" });
-    const changed = field === "user_rating" ? 7 : true;
+    const name =
+      field === "user_liked"
+        ? "Like"
+        : field === "user_on_watchlist"
+          ? "Watchlist"
+          : "Watched";
+    const locks = field === "user_rating" || field === "has_entries";
+    const control = await screen.findByRole("button", { name });
+    if (locks) expect(control).not.toHaveAttribute("aria-disabled");
+    else expect(control).toHaveAttribute("aria-pressed", "false");
     view.rerender(
       <Harness>
         <MovieCard
@@ -677,23 +687,14 @@ it.each([
             ...movie,
             user_movie_data: {
               ...record,
-              user_watched: field !== "user_on_watchlist",
-              [field]: changed,
+              [field]: field === "user_rating" ? 7 : true,
             },
           }}
         />
       </Harness>,
     );
-    const name =
-      field === "user_liked"
-        ? "Like"
-        : field === "user_on_watchlist"
-          ? "Watchlist"
-          : "Watched";
     expect(screen.getByRole("button", { name })).toHaveAttribute(
-      field === "user_rating" || field === "has_entries"
-        ? "aria-disabled"
-        : "aria-pressed",
+      locks ? "aria-disabled" : "aria-pressed",
       "true",
     );
   },

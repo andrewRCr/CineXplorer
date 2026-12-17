@@ -93,6 +93,9 @@ function harness(ui: ReactNode) {
 }
 
 let user: ReturnType<typeof userEvent.setup>;
+// the cards take a pointer event where the pointer last moved, in this test or an earlier one, for a pointer at rest,
+// so each hover moves to a new spot, as a real pointer does
+let spot = 0;
 
 async function renderCards(ui: ReactNode, { signedIn = false } = {}) {
   if (signedIn) setAuthTokens(token());
@@ -105,7 +108,18 @@ async function renderCards(ui: ReactNode, { signedIn = false } = {}) {
   // Testing Library detects fake clocks through the Jest timer API
   vi.stubGlobal("jest", vi);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-  user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+  const setup = userEvent.setup({
+    advanceTimers: vi.advanceTimersByTimeAsync,
+  });
+  const moveTo = (target: Element) => {
+    spot += 1;
+    return setup.pointer({ target, coords: { x: spot, y: 1000 + spot } });
+  };
+  user = {
+    ...setup,
+    hover: moveTo,
+    unhover: (element: Element) => moveTo(element.ownerDocument.body),
+  };
   return {
     ...view,
     rerender: (next: ReactNode) => view.rerender(harness(next)),

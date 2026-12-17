@@ -55,6 +55,19 @@ function focusAfterChange(
   return first === undefined ? null : { id: first };
 }
 
+/**
+ * the dialog returns focus without scrolling, so a control a refresh moved out of the row's view comes back into it
+ * once it has focus
+ */
+function revealOnceFocused(element: HTMLElement | null) {
+  if (element)
+    requestAnimationFrame(() => {
+      if (document.activeElement === element)
+        element.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  return element;
+}
+
 export function WatchlistSection({
   result,
   headingRef,
@@ -79,6 +92,7 @@ export function WatchlistSection({
     null,
   );
   const logFocus = useRef<{ target: FilmFocusTarget | null } | null>(null);
+  const retry = useRef<HTMLButtonElement>(null);
 
   const focusElement = useCallback(
     (target: FilmFocusTarget | null, current: WatchlistOrder) => {
@@ -152,6 +166,18 @@ export function WatchlistSection({
     [],
   );
 
+  // focus lost with a film when the section can't load the list goes to its Retry
+  const failed = result.isError && !result.isFetching;
+  useLayoutEffect(() => {
+    if (!failed) return;
+    const from = focused.current;
+    if (!from) return;
+    focused.current = null;
+    const active = document.activeElement;
+    if (active === document.body || active === from.element)
+      retry.current?.focus();
+  }, [failed]);
+
   const prepareLogReturnFocus = useCallback<PrepareCardLogReturnFocus>(
     (id, opener) => {
       const item = opener.closest("[data-movie-list-id]");
@@ -162,11 +188,13 @@ export function WatchlistSection({
       return () => {
         if (logFocus.current === pending) logFocus.current = null;
         const { target } = pending;
-        if (target === from)
-          return opener.isConnected
-            ? opener
-            : focusElement({ id }, order.current);
-        return focusElement(target, order.current);
+        const element =
+          target === from
+            ? opener.isConnected
+              ? opener
+              : focusElement({ id }, order.current)
+            : focusElement(target, order.current);
+        return revealOnceFocused(element ?? retry.current);
       };
     },
     [focusElement],
@@ -178,6 +206,7 @@ export function WatchlistSection({
       seeAll="/watchlist"
       result={result}
       films={films}
+      retryRef={retry}
       placeholder={
         <PosterScroller
           films={[]}

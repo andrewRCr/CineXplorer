@@ -131,6 +131,27 @@ it("validates white on the backdrop over fixed white in every palette and mode",
     }
 });
 
+it("fails dots on the backdrop that are painted fully transparent", () => {
+    const pair = ALL_TOKEN_PAIRS.find(
+        ({ fg, bg }) => fg === "on-backdrop" && bg === "backdrop",
+    );
+    if (!pair) throw new Error("Missing backdrop contrast pair");
+    const [theme] = themes;
+    if (!theme) throw new Error("Missing a palette");
+    const [result] = validateTheme(
+        {
+            ...createUnifiedTheme(theme, "light"),
+            "on-backdrop": "rgba(255, 255, 255, 0)",
+        },
+        theme,
+        "light",
+        [pair],
+    );
+    expect(result?.fgValue).toBe(result?.bgValue);
+    expect(result?.ratio).toBeCloseTo(1);
+    expect(result?.passed).toBe(false);
+});
+
 it.each([
     { fg: "foreground", backdrop: ["#000000"] },
     { fg: "foreground", backdrop: ["#ffffff"] },

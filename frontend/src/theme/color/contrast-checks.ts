@@ -389,11 +389,10 @@ function validatePair(
         };
     }
     const colors = theme;
-    const fg = resolveColorStack([pair.fg], colors);
-    const bg = resolveColorStack(
-        [...(pair.backdrop ?? ["background"]), pair.bg],
-        colors,
-    );
+    const backing = [...(pair.backdrop ?? ["background"]), pair.bg];
+    // a translucent foreground shows what lies under it
+    const fg = resolveColorStack([...backing, pair.fg], colors);
+    const bg = resolveColorStack(backing, colors);
     const fgValue = fg ? `rgb(${fg.join(", ")})` : undefined;
     const bgValue = bg ? `rgb(${bg.join(", ")})` : undefined;
 

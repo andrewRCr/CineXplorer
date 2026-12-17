@@ -152,7 +152,8 @@ sort the Library's cards match every other card.
 **R8.** With a pointer resting on a poster, or keyboard focus on its link, the film's full title opens in the app's
 tooltip (`Tooltip`), above the poster with its arrow pointing at it, so it covers the space between rows rather than the
 film. Where there is no room above, it opens below. A title too tall for the room on either side, as a long title can be
-in a short window, slides over its poster instead (the library's `overlap`) and shows whole inside the window. That
+in a short window, slides over its poster instead (the library's `overlap`) and shows whole inside the window; a title
+of the widest letters at the full 255 characters can still run past a very short window, as one 340px high (D37). That
 title covers part of the film while it is open, and takes the presses meant for what lies under it, the poster's
 controls included; Escape closes it, and the keyboard reaches every control.
 
@@ -193,6 +194,9 @@ controls included; Escape closes it, and the keyboard reaches every control.
 - Keyboard focus opens a title at once, on every device, whatever its main input. That includes a card that draws only
   its poster until it comes into view or takes focus (`posterOnly`, ADR-056): the focus that makes it whole opens its
   title on that same visit. The title stays open as the page or the row scrolls its poster into view (R8).
+- A poster or a card's control that comes under a pointer at rest, as the page or a row scrolls or as a title over it
+  closes, opens nothing until the pointer moves: a title keyboard focus holds stays as Tab scrolls another poster under
+  a resting mouse, and a title Escape closes over its poster stays closed.
 - A touch never opens the title tooltip.
 
 **R10.** By touch, a signed-in visitor's touch menu shows the title and year at its top (R14). A signed-out visitor has
@@ -260,7 +264,8 @@ from that corner.
   too. If the film that gets focus now leads as the large card, focus goes to its link. If none of the films the section
   showed remain but others do, as after another tab changes the watchlist, focus goes to the first film's link, the
   large card's when it leads. If no film is left, the section goes, and focus moves to Home's main heading. After a save
-  in Log's dialog, focus moves once the dialog has closed, whether the list refreshes before or after.
+  in Log's dialog, focus moves once the dialog has closed, whether the list refreshes before or after. If the section
+  can't load the list once the film has left, focus lost with it goes to the section's Retry button.
 - When the film that has focus, or that opened a dialog, stays in Home's watchlist but moves between the large card and
   the row, as when its still arrives on a later read, focus moves to its link in its new place, once any dialog has
   closed, unless the visitor has moved on.
@@ -728,6 +733,17 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
 - **D34: keyboard focus keeps a title the pointer leaves** (R8), over closing it 150 ms after the pointer leaves, as a
   title the pointer opened closes, which takes the title from a keyboard visitor whose focus is still on its poster.
   _ADR:_ `none`, tactical: a close rule inside D5's tooltip.
+- **D35: a poster or a control that comes under a resting pointer opens nothing** (R9), over the library reading the
+  browser's report that the pointer arrived, which opens a title or a control's name at once after another, closing
+  the title keyboard focus holds, and reopens a title Escape closed over its poster. _ADR:_ `none`, tactical: a rule
+  inside D5's tooltip.
+- **D36: focus lost with a film when Home's watchlist can't load goes to its Retry** (R15), over leaving it on the
+  page, which strands a keyboard visitor. _ADR:_ `none`, tactical: a step in D20's focus rule.
+- **D37: a title of the widest letters at full length may run past a very short window** (R8), over widening a title
+  too tall for the window, a new rule for every long title, when the 255-character title in ordinary capitals is 156px
+  tall and fits a 340px window. The widest is 348px tall at the title's 288px width: held 8px from the window's top, its
+  box ends at 356px, and in a 340px window its last line ends 9px past the edge. _ADR:_ `none`, tactical: a limit of
+  D33.
 
 **ADRs this work delivers:**
 
@@ -865,3 +881,12 @@ None.
   its poster and title, while the card keeps one keyboard focus holds, in either order of pointer and focus, as the
   code review's fixes made it. R8 now states the exception, and D34 records it (code review; Owner, 2026-12-16 and
   2026-12-17).
+- **2026-12-17, a poster or a control that comes under a resting pointer opens nothing:** A Tab that scrolled another
+  poster under a resting mouse opened that poster's title and closed the one keyboard focus held, and Escape on a title
+  covering its poster reopened it under a resting pointer. R9 now says nothing opens until the pointer moves, and D35
+  records it (code review; Owner, 2026-12-17).
+- **2026-12-17, Home's Retry takes focus lost with a film:** A save whose refresh failed left Home's focus on the page.
+  R15 now sends it to the section's Retry, and D36 records it (code review; Owner, 2026-12-17).
+- **2026-12-17, the longest titles in a very short window:** A title of 255 of the widest capitals is 348px tall; held
+  8px from the top of a 340px window, its last line ends 9px past the edge. R8 states the limit, accepted over widening
+  long titles, and D37 records it (code review; Owner, 2026-12-17).

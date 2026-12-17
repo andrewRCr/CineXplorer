@@ -83,6 +83,11 @@ test("browse loads another page as the user scrolls", async ({
     await expect
         .poll(
             async () => {
+                // the grid draws a card only once its row comes near the window
+                if (!(await card.count())) {
+                    await page.mouse.wheel(0, 400);
+                    return false;
+                }
                 const box = await card.boundingBox();
                 const height = await page.evaluate(() => window.innerHeight);
                 if (box && box.y >= 0 && box.y < height) return true;

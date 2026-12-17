@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import {
   Box,
   Button,
@@ -32,6 +32,8 @@ interface FilmSectionProps<TData> {
     "isPending" | "isError" | "isFetching" | "refetch"
   >;
   films: readonly unknown[];
+  /** the Retry shown when the films can't load */
+  retryRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }
 
@@ -42,6 +44,7 @@ export function FilmSection<TData>({
   placeholder,
   result,
   films,
+  retryRef,
   children,
 }: FilmSectionProps<TData>) {
   const heading = useId();
@@ -92,7 +95,11 @@ export function FilmSection<TData>({
       ) : result.isError ? (
         <Box>
           <Text mb={3}>Couldn't load these films.</Text>
-          <Button variant="outline" onClick={() => void result.refetch()}>
+          <Button
+            ref={retryRef}
+            variant="outline"
+            onClick={() => void result.refetch()}
+          >
             Retry
           </Button>
         </Box>

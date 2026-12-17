@@ -20,6 +20,7 @@ import {
   noteCardTooltipShown,
   useCardTitleOpenDelay,
 } from "./cardTitleTiming";
+import { pointerAtRest } from "./pointerRest";
 
 // the library adds half the arrow's height to this gutter
 const TITLE_GUTTER_PX = 8;
@@ -150,7 +151,10 @@ export function MovieCardTitle({
     if (state.cancelled && state.cause === "pointer") return;
     state.cancelled = false;
     stopWaiting(ownWait);
-    state.openedBy = state.cause;
+    // the pointer coming back to a title keyboard focus holds cancels the library's close; the title stays the
+    // keyboard's, so a scroll leaves it open
+    if (!(open && state.openedBy === "focus" && state.keyboard))
+      state.openedBy = state.cause;
     setWanted(true);
   };
 
@@ -200,6 +204,11 @@ export function MovieCardTitle({
   // pointer's next move starts the card's own.
   const onPointerSeen = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === "touch") return;
+    // a poster that comes under a resting pointer opens nothing until the pointer moves
+    if (pointerAtRest(event)) {
+      event.preventDefault();
+      return;
+    }
     const state = record.current;
     state.cause = "pointer";
     if (posterOnly) event.preventDefault();

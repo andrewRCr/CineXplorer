@@ -1201,6 +1201,22 @@ It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus
 - `neutral` variant - Neutral categorization (genre, content rating) and the film page's few-vote score chip
 - Status variants - Semantic feedback (success, warning, error)
 
+### Controls Over a Poster
+
+**The touch menu's button draws its dots in `on-backdrop` over `backdrop`,** a 70% black overlay, so they stay readable
+on any poster:
+
+```tsx
+<Box bg="backdrop" color="on-backdrop" borderRadius="full">
+  <LuEllipsis />
+</Box>
+```
+
+**Tokens:** `backdrop` / `on-backdrop`. The contrast check judges the dots painted over the overlay over white, the
+lightest poster, at the 3:1 that non-text marks need.
+
+**Use cases:** The card's touch menu button. The hover bar and the list action sit on solid `popover` instead.
+
 ### Drag and Drop Interactions
 
 Next Up and Favorites use surface-free poster cards in their rows. A dragged poster card is raised above its neighbors.

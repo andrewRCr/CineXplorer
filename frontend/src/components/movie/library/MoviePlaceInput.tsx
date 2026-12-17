@@ -14,14 +14,10 @@ interface MoviePlaceInputProps {
   ref?: Ref<HTMLInputElement>;
   title: string;
   listName: string;
-  position: number | null;
+  position: number;
   maxPosition?: number;
   rankedClassName?: string;
-  onPlace: (
-    position: number,
-    reveal: MoviePlaceReveal | null,
-    focusTarget?: EventTarget | null,
-  ) => void;
+  onPlace: (position: number, reveal: MoviePlaceReveal | null) => void;
   onEditEnd?: (restoreFocus: boolean) => void;
 }
 
@@ -39,14 +35,6 @@ const rankedStyles = {
   color: "on-primary",
   borderColor: "primary",
   focusRingColor: "on-primary",
-} as const;
-const unrankedStyles = {
-  ...placeStyles,
-  // the unranked field opens in a pop-up
-  bg: "field-popover",
-  color: "foreground",
-  borderColor: "border-strong-01",
-  focusRingColor: "ring",
 } as const;
 
 /** Resolve the same recipe and tokens once for a list of ranked fields. */
@@ -81,18 +69,14 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   onEditEnd,
 }: MoviePlaceInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const ranked = position !== null;
 
-  function commit(
-    reveal: MoviePlaceReveal | null,
-    focusTarget?: EventTarget | null,
-  ) {
+  function commit(reveal: MoviePlaceReveal | null) {
     setDraft(null);
     const text = draft?.trim() ?? "";
     const requested = Number(text);
     if (/^[0-9]+$/.test(text) && requested >= 1) {
       const place = Math.min(requested, maxPosition);
-      if (place !== position) onPlace(place, reveal, focusTarget);
+      if (place !== position) onPlace(place, reveal);
     }
     onEditEnd?.(reveal !== null);
   }
@@ -103,14 +87,13 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     inputMode: "numeric",
     autoComplete: "off",
     "aria-label": `Place of ${title} in ${listName}`,
-    value: draft ?? position?.toString() ?? "",
+    value: draft ?? position.toString(),
     "data-place-draft": draft !== null ? "" : undefined,
     onFocus: (event) => event.currentTarget.select(),
     onChange: (event) => setDraft(event.currentTarget.value),
     onBlur: ({ currentTarget, relatedTarget }) =>
       commit(
         hasNoPlaceFocus(currentTarget, relatedTarget) ? "unfocused" : null,
-        relatedTarget,
       ),
     onKeyDown: (event) => {
       if (event.nativeEvent.isComposing) return;
@@ -126,13 +109,9 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     },
   } satisfies ComponentProps<"input"> & { "data-place-draft"?: string };
 
-  return ranked && rankedClassName ? (
+  return rankedClassName ? (
     <input {...inputProps} className={rankedClassName} />
   ) : (
-    <Input
-      {...inputProps}
-      {...inputVariant}
-      css={ranked ? rankedStyles : unrankedStyles}
-    />
+    <Input {...inputProps} {...inputVariant} css={rankedStyles} />
   );
 });

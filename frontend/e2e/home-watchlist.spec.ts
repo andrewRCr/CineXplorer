@@ -1,4 +1,8 @@
 import { gate } from "../tests/helpers/web-locks";
+import {
+    createMockUserMovieData,
+    mockMovieSave,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
 import {
@@ -21,6 +25,97 @@ import { ancestor, boxOf, decorativeImages } from "./page-geometry";
 import { target } from "./target";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
+
+for (const refresh of ["before", "after"] as const) {
+    test(`keeps focus in view in Home's row when a refresh that moves the next film lands ${refresh} Log closes`, async ({
+        page,
+    }, info) => {
+        const films = Array.from({ length: 20 }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            backdrop_path: null,
+        }));
+        const [first, second, third, fourth] = films;
+        if (!first || !second || !third || !fourth)
+            throw new Error("Missing watchlist films");
+        let changed = false;
+        const saving = gate();
+        // the refresh takes the second and fourth films out and moves the third to the end
+        await supplyWatchlist(page, () =>
+            changed ? [first, ...films.slice(4), third] : films,
+        );
+        await page.route(
+            `**/api/user-movie-data/${fourth.tmdb_id}`,
+            async (route) => {
+                await saving.wait;
+                changed = true;
+                return route.fulfill({
+                    json: mockMovieSave(
+                        createMockUserMovieData({
+                            tmdb_id: fourth.tmdb_id,
+                            user_watched: true,
+                        }),
+                        fourth.user_movie_data ?? {},
+                    ),
+                });
+            },
+        );
+        await page.route(
+            `**/api/user-movie-data/${second.tmdb_id}/entries**`,
+            (route) =>
+                route.fulfill({
+                    json: { record: second.user_movie_data, entries: [] },
+                }),
+        );
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const row = region.getByRole("list");
+        const card = (title: string) =>
+            region.getByRole("article", { name: title, exact: true });
+        await expect(card(second.title)).toBeVisible();
+        await page.keyboard.press("Tab");
+        await card(fourth.title)
+            .getByRole("button", { name: "Watched", exact: true })
+            .focus();
+        await page.keyboard.press("Enter");
+        await card(second.title)
+            .getByRole("button", { name: "Review or log", exact: true })
+            .focus();
+        await page.keyboard.press("Enter");
+        const cancel = page
+            .getByRole("dialog", { name: "Review or log" })
+            .getByRole("button", { name: "Cancel", exact: true });
+        await expect(cancel).toBeEnabled();
+        await cancel.focus();
+        if (refresh === "before") {
+            saving.release();
+            await expect(card(second.title)).toHaveCount(0);
+            await page.keyboard.press("Escape");
+        } else {
+            await page.keyboard.press("Escape");
+            await expect(page.getByRole("dialog")).toHaveCount(0);
+            saving.release();
+            await expect(card(second.title)).toHaveCount(0);
+        }
+        const returned = card(third.title).getByRole("button", {
+            name: "Review or log",
+            exact: true,
+        });
+        await expect(returned).toBeFocused();
+        await expect(returned).toBeInViewport();
+        const [control, visible] = await Promise.all([
+            boxOf(returned),
+            boxOf(row),
+        ]);
+        expect(control.x).toBeGreaterThanOrEqual(visible.x);
+        expect(control.x + control.width).toBeLessThanOrEqual(
+            visible.x + visible.width,
+        );
+        await scanPage(page, info);
+    });
+}
 
 test("keeps the first Home poster's full focus ring inside its row", async ({
     page,

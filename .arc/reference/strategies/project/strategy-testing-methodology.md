@@ -891,12 +891,14 @@ Firefox before merge.
 `card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
 titles through scrolling, staying open across the pointer gap and blur, including a pointer resting 2px beside either
 poster edge past the close delay, keyboard focus keeping a title once the pointer leaves its poster or title in either
-order, Escape, fades and wrapping at 320px. At
-1040×460, a 255-character title in capitals, with no room above or below its poster, shows whole in the window.
+order or crosses it and a scroll follows, and as a scroll brings posters or controls under a resting pointer,
+Escape, fades and wrapping at 320px. At 1040×460, a 255-character title in capitals, with no room above or below its
+poster, shows whole in the window, and Escape closes it under a pointer resting where it covers the poster.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
 `home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x) and checks the panel before and
-after decode; a focused first poster's whole focus ring lies inside Home's row. `home-watchlist-panel.spec.ts` covers
+after decode; a focused first poster's whole focus ring lies inside Home's row, and Log returns focus in view in the
+row when a refresh moved the next film to its end. `home-watchlist-panel.spec.ts` covers
 balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
 clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These six specs use
 the local target.

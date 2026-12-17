@@ -203,19 +203,23 @@ export async function letters(element: Locator): Promise<Letter[]> {
 }
 
 /**
- * the boxes a found control and the elements inside it fill with a background, leaving out transparent hit areas
- * and anything drawn at no opacity
+ * the boxes a found control and the elements inside it fill with a background, leaving out transparent hit areas,
+ * hidden or empty elements and anything drawn at no opacity
  */
 export async function paintedBoxes(control: Locator): Promise<Rect[]> {
     return control.evaluate((target) =>
         [target, ...Array.from(target.querySelectorAll("*"))]
             .filter((element) => {
+                const style = getComputedStyle(element);
                 if (
                     /^(transparent|rgba\(.*, 0\))$/.test(
-                        getComputedStyle(element).backgroundColor,
-                    )
+                        style.backgroundColor,
+                    ) ||
+                    style.visibility !== "visible"
                 )
                     return false;
+                const { width, height } = element.getBoundingClientRect();
+                if (width === 0 || height === 0) return false;
                 let opacity = 1;
                 for (
                     let node: Element | null = element;

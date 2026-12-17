@@ -1,11 +1,22 @@
-import { useMemo, useEffect, useCallback } from "react";
-import type { FocusEvent } from "react";
+import {
+  useMemo,
+  useEffect,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+} from "react";
+import type { FocusEvent, Ref } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { debounce } from "lodash";
 import useInputDraft from "@/hooks/useInputDraft";
 
+export interface YearSelectorHandle {
+  discardUnappliedEdits: () => void;
+}
+
 interface YearSelectorProps {
+  ref?: Ref<YearSelectorHandle>;
   minYear: string;
   maxYear: string;
   onMinYearChange: (year: string) => void;
@@ -14,6 +25,7 @@ interface YearSelectorProps {
 }
 
 const YearSelector = ({
+  ref,
   minYear,
   maxYear,
   onMinYearChange,
@@ -138,11 +150,24 @@ const YearSelector = ({
     [onMaxYearChange, isValidYear],
   );
 
+  // blur can run synchronously after a caller discards, before React renders
+  const discarded = useRef(false);
+  useImperativeHandle(ref, () => ({
+    discardUnappliedEdits() {
+      discarded.current = true;
+      debouncedMinYearUpdate.cancel();
+      debouncedMaxYearUpdate.cancel();
+      setLocalMinYear(appliedMinYear);
+      setLocalMaxYear(appliedMaxYear);
+    },
+  }));
+
   // handle input changes
   const handleMinYearChange = (value: string) => {
     // prevent input beyond 4 characters
     if (value.length > 4) return;
 
+    discarded.current = false;
     setLocalMinYear(value);
 
     // if empty, update immediately to clear filter
@@ -159,6 +184,7 @@ const YearSelector = ({
     // prevent input beyond 4 characters
     if (value.length > 4) return;
 
+    discarded.current = false;
     setLocalMaxYear(value);
 
     // if empty, update immediately to clear filter
@@ -173,6 +199,7 @@ const YearSelector = ({
 
   // handle blur events to clamp invalid values for better UX
   const handleMinYearBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
     if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
       debouncedMinYearUpdate.cancel();
       setLocalMinYear(appliedMinYear);
@@ -190,6 +217,7 @@ const YearSelector = ({
   };
 
   const handleMaxYearBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
     if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
       debouncedMaxYearUpdate.cancel();
       setLocalMaxYear(appliedMaxYear);

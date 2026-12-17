@@ -1,11 +1,16 @@
-import { useEffect, useMemo } from "react";
-import type { FocusEvent } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import type { FocusEvent, Ref } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { debounce } from "lodash";
 import useInputDraft from "@/hooks/useInputDraft";
 
+export interface RatingSelectorHandle {
+  discardUnappliedEdits: () => void;
+}
+
 interface RatingSelectorProps {
+  ref?: Ref<RatingSelectorHandle>;
   minRating: string;
   maxRating: string;
   onMinRatingChange: (rating: string) => void;
@@ -23,6 +28,7 @@ const isValidRating = (rating: string): boolean => {
 };
 
 const RatingSelector = ({
+  ref,
   minRating,
   maxRating,
   onMinRatingChange,
@@ -75,11 +81,24 @@ const RatingSelector = ({
     [onMaxRatingChange],
   );
 
+  // blur can run synchronously after a caller discards, before React renders
+  const discarded = useRef(false);
+  useImperativeHandle(ref, () => ({
+    discardUnappliedEdits() {
+      discarded.current = true;
+      debouncedMinRatingUpdate.cancel();
+      debouncedMaxRatingUpdate.cancel();
+      setLocalMinRating(minRating);
+      setLocalMaxRating(maxRating);
+    },
+  }));
+
   // handle input changes
   const handleMinRatingChange = (value: string) => {
     // prevent input beyond 3 characters
     if (value.length > 3) return;
 
+    discarded.current = false;
     setLocalMinRating(value);
 
     if (value === "") {
@@ -94,6 +113,7 @@ const RatingSelector = ({
     // prevent input beyond 3 characters
     if (value.length > 3) return;
 
+    discarded.current = false;
     setLocalMaxRating(value);
 
     // if empty, update immediately to clear filter
@@ -107,6 +127,7 @@ const RatingSelector = ({
 
   // handle blur events to clamp invalid values for better UX
   const handleMinRatingBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
     if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
       debouncedMinRatingUpdate.cancel();
       setLocalMinRating(minRating);
@@ -129,6 +150,7 @@ const RatingSelector = ({
   };
 
   const handleMaxRatingBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
     if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
       debouncedMaxRatingUpdate.cancel();
       setLocalMaxRating(maxRating);

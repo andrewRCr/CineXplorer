@@ -1,4 +1,11 @@
-import { useCallback, useId, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from "react";
+import type { Ref } from "react";
 import {
   Box,
   VStack,
@@ -12,7 +19,9 @@ import {
 import { FiChevronUp, FiX } from "react-icons/fi";
 import GenrePopover from "./GenrePopover";
 import YearSelector from "./YearSelector";
+import type { YearSelectorHandle } from "./YearSelector";
 import RatingSelector from "./RatingSelector";
+import type { RatingSelectorHandle } from "./RatingSelector";
 import CertificationFilter from "./CertificationFilter";
 import { ADVANCED_FILTERS_TOGGLE_ID } from "./advancedFiltersIds";
 import { languageOptions } from "@/constants/browseOptions";
@@ -20,7 +29,12 @@ import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
 import type { BrowseParams } from "@/types/browseTypes";
 import { hasActiveFilters } from "@/utilities/browseParamUtils";
 
+export interface AdvancedFiltersPanelHandle {
+  discardUnappliedEdits: () => void;
+}
+
 interface AdvancedFiltersPanelProps {
+  ref?: Ref<AdvancedFiltersPanelHandle>;
   browseParams: BrowseParams;
   onBrowseParamsChange: (
     paramsOrUpdater:
@@ -35,6 +49,7 @@ interface AdvancedFiltersPanelProps {
 const LANGUAGE_WIDTH = "160px";
 
 const AdvancedFiltersPanel = ({
+  ref,
   browseParams,
   onBrowseParamsChange,
   onToggleCollapse,
@@ -42,6 +57,18 @@ const AdvancedFiltersPanel = ({
   isDrawerOpen = true,
 }: AdvancedFiltersPanelProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
+  const yearRef = useRef<YearSelectorHandle>(null);
+  const ratingRef = useRef<RatingSelectorHandle>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      discardUnappliedEdits() {
+        yearRef.current?.discardUnappliedEdits();
+        ratingRef.current?.discardUnappliedEdits();
+      },
+    }),
+    [],
+  );
   const languageLabelId = useId();
   const languageCollection = useMemo(
     () =>
@@ -176,6 +203,7 @@ const AdvancedFiltersPanel = ({
         </Box>
 
         <YearSelector
+          ref={yearRef}
           minYear={browseParams.minYear}
           maxYear={browseParams.maxYear}
           onMinYearChange={(year) => updateParam("minYear", year)}
@@ -184,6 +212,7 @@ const AdvancedFiltersPanel = ({
         />
 
         <RatingSelector
+          ref={ratingRef}
           minRating={browseParams.minRating}
           maxRating={browseParams.maxRating}
           onMinRatingChange={(rating) => updateParam("minRating", rating)}

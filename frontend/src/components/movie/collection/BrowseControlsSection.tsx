@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
+import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
@@ -61,14 +62,16 @@ const BrowseControlsSection = ({
   // Back to top, a list opening or keyboard focus arriving in the row bring it back. no timer or focus change slides
   // it away by itself.
   const rowRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const [isSubNavCollapsed, setSubNavCollapsed] = useState(false);
 
   // a scroll down past the threshold closes the advanced panel, whether or not the row stays (user is browsing,
   // not filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
   // state; a panel opened after the scroll stays open until the page next moves down.
   const closeAdvancedPanel = useEffectEvent(() => {
-    if (isAdvancedPanelOpen) {
-      onSetAdvancedPanelOpen?.(false);
+    if (isAdvancedPanelOpen && onSetAdvancedPanelOpen) {
+      panelRef.current?.discardUnappliedEdits();
+      onSetAdvancedPanelOpen(false);
     }
   });
 
@@ -145,6 +148,7 @@ const BrowseControlsSection = ({
         isCollapsed={isSubNavCollapsed}
         drawerContent={
           <AdvancedFiltersPanel
+            ref={panelRef}
             browseParams={browseParams}
             onBrowseParamsChange={onBrowseParamsChange}
             onToggleCollapse={onToggleAdvancedPanel}

@@ -121,7 +121,7 @@ export const useMovieCollectionState = ({
     // render corrected values before the first fetch, then replace all fixed URL fields together
     useEffect(() => {
         if (enableUrlSync && (needsYearReset || needsSortReset))
-            urlHandleBrowseParamsChange(browseParams);
+            urlHandleBrowseParamsChange(browseParams, "normalize");
     }, [
         enableUrlSync,
         needsYearReset,

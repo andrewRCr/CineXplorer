@@ -3,6 +3,11 @@ import { rgb as getContrast } from "wcag-contrast";
 import { resolveColorStack } from "./contrast";
 import type { UnifiedTheme } from "./types";
 import type { ThemeName } from "./index";
+import {
+    browseFilterContrastThemes,
+    darkGenreCheckboxBorder,
+    lightActiveFilterHoverText,
+} from "./browse-filter-contrast";
 
 // ============================================================================
 // TYPES
@@ -11,6 +16,8 @@ import type { ThemeName } from "./index";
 export interface TokenPair {
     /** limit this pair to the named themes; omitted means every theme */
     themes?: readonly ThemeName[];
+    /** limit this pair to one color mode */
+    mode?: "light" | "dark";
     fg: string;
     bg: string;
     backdrop?: readonly string[]; // bottom-to-top layers below bg
@@ -160,6 +167,42 @@ const bordersOnSurfaces: TokenPair[] = [
     // subtle borders (decorative only - visibility check, not WCAG)
     { fg: "border-subtle-00", bg: "background", threshold: "decorative" },
     { fg: "border-subtle-02", bg: "layer-02", threshold: "decorative" },
+];
+
+/**
+ * category 4b: field fills
+ *
+ * pattern: a field's text, placeholder, active-filter text and border on its own fill. field-03 holds checkboxes
+ * only, so it carries no placeholder. The field token tests check its light border.
+ * In dark mode field-03 matches the layer-02 pop-up beneath it.
+ * source: Component Styling Strategy - Form Inputs (field fills); ADR-065
+ */
+const fieldsOnSurfaces: TokenPair[] = [
+    { fg: "foreground", bg: "field-01" },
+    { fg: "foreground", bg: "field-02" },
+    { fg: "foreground", bg: "field-03" },
+    { fg: "foreground", bg: "field-popover" },
+    { fg: "on-muted", bg: "field-01" },
+    { fg: "on-muted", bg: "field-02" },
+    { fg: "on-muted", bg: "field-popover" },
+    { fg: "primary", bg: "field-02" },
+    { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
+    {
+        fg: darkGenreCheckboxBorder,
+        bg: "field-03",
+        threshold: "ui",
+        themes: browseFilterContrastThemes,
+        mode: "dark",
+    },
+    {
+        fg: lightActiveFilterHoverText,
+        bg: "tertiary/8",
+        backdrop: ["layer-01"],
+        themes: browseFilterContrastThemes,
+        mode: "light",
+    },
 ];
 
 /**
@@ -320,6 +363,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...statusInteractions,
     ...interactiveOnSurfaces,
     ...bordersOnSurfaces,
+    ...fieldsOnSurfaces,
     ...interactionStates,
     ...focusIndicators,
     ...alertDescriptions,
@@ -340,7 +384,10 @@ function validatePair(
     themeName: string,
     mode: "light" | "dark",
 ): ValidationResult {
-    if (pair.themes && !pair.themes.some((name) => name === themeName)) {
+    if (
+        (pair.mode && pair.mode !== mode) ||
+        (pair.themes && !pair.themes.some((name) => name === themeName))
+    ) {
         return {
             themeName,
             mode,

@@ -28,6 +28,7 @@ if [[ $1 == compose ]]; then
     shift 5
     case "$*" in
         *pg_dump*)
+            printf 'dump\n' >> /opt/cinexplorer/job-events
             if [[ $* == *--format=custom* ]]; then printf 'PGDMPfixture'
             else printf 'CREATE DATABASE fixture;'; fi
             if [[ ${FAIL_STEP:-} == dump ]]; then printf 'dump step failed\n' >&2; exit 11; fi ;;
@@ -100,7 +101,7 @@ class JobResult:
 
 
 class NightlyTests(unittest.TestCase):
-    def run_job(self, job: str, fail_step: str = "") -> JobResult:
+    def run_job(self, job: str, fail_step: str = "", setup: str = "") -> JobResult:
         with UbuntuFixture() as fixture:
             fixture.bootstrap()
             fixture.shell(
@@ -108,6 +109,8 @@ class NightlyTests(unittest.TestCase):
                 "touch /opt/cinexplorer/repo/backend/apps/movie/management/commands/refresh_movie_cards.py; "
                 "chown -R deploy:deploy /opt/cinexplorer/repo"
             )
+            if setup:
+                fixture.shell(setup)
             fixture.write("/usr/bin/docker", DOCKER, mode="755")
             fixture.write("/usr/bin/curl", CURL, mode="755")
             result = fixture.run(
@@ -181,6 +184,65 @@ class NightlyTests(unittest.TestCase):
                 self.assertEqual(len(result.dumps), 0 if step == "ping" else 1)
                 if step in ("dump", "list", "upload"):
                     self.assertEqual(result.uploaded, "")
+
+    def test_backup_removes_local_copies_30_days_old_before_dumping(self) -> None:
+        backups = "/opt/cinexplorer/backups"
+        old = [
+            f"{backups}/cinexplorer-20261101T100000Z.dump.Ab12Cd",
+            f"{backups}/cinexplorer-20261101T100000Z.dump",
+            f"{backups}/before-restore-20261101T120000Z.dump",
+            # an interrupted download, under rclone's temporary name
+            f"{backups}/cinexplorer-20261101T100000Z.dump.123abc45.partial",
+        ]
+        kept = [
+            f"{backups}/cinexplorer-20261212T100000Z.dump.Ef34Gh",
+            f"{backups}/cinexplorer-20261116T100000Z.dump",
+            f"{backups}/before-restore-20261116T120000Z.dump",
+            f"{backups}/notes.txt",
+            f"{backups}/notes.dump.txt",
+        ]
+        setup = "; ".join(
+            [
+                *(f"touch -d '30 days ago' {path}" for path in old),
+                *(f"touch -d '29 days ago' {path}" for path in kept[1:3]),
+                f"touch -d '2 days ago' {kept[0]}",
+                f"touch -d '90 days ago' {kept[3]} {kept[4]}",
+                f"chown deploy:deploy {backups}/*",
+            ]
+        )
+        # a failed dump stops the job, showing the removal came before it
+        result = self.run_job("backup", "dump", setup)
+        self.assertEqual(result.status, 11)
+        for path in old:
+            self.assertNotIn(path, result.dumps)
+        for path in kept:
+            self.assertIn(path, result.dumps)
+        self.assertEqual(len(result.dumps), len(kept) + 1)
+        self.assertIn("dump", result.events)
+
+    def test_backup_reports_a_failed_removal_and_stops_before_dumping(self) -> None:
+        backups = "/opt/cinexplorer/backups"
+        # the job can still create its dump in a sticky folder, but not remove another owner's copy there
+        stuck = f"{backups}/cinexplorer-20261101T100000Z.dump"
+        removable = [
+            f"{backups}/cinexplorer-201611{day:02d}T100000Z.dump" for day in range(1, 26)
+        ]
+        setup = "; ".join(
+            [
+                f"chown root:root {backups}",
+                f"chmod 1777 {backups}",
+                f"touch -d '40 days ago' {stuck}",
+                *(f"touch -d '40 days ago' {path}" for path in removable),
+                *(f"chown deploy:deploy {path}" for path in removable),
+            ]
+        )
+        result = self.run_job("backup", setup=setup)
+        self.assertNotEqual(result.status, 0)
+        self.assertEqual(result.urls, "https://heartbeat.fixture/backup/fail\n")
+        self.assertIn(stuck, result.body)
+        self.assertIn("Operation not permitted", result.body)
+        self.assertNotIn("dump", result.events)
+        self.assertEqual(result.uploaded, "")
 
     def test_maintenance_cleans_tokens_and_sessions_before_success_ping(self) -> None:
         result = self.run_job("maintenance")

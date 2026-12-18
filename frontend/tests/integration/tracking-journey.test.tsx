@@ -310,11 +310,11 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     expect(within(logged).getByRole("button", { name: "Undo" })).toBeVisible();
     expect(creates).toEqual([
       {
+        draft_id: expect.any(String),
         watched_on: today,
         rating: 7,
         review: firstEntry.review,
         rewatch: false,
-        liked: false,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);
@@ -376,19 +376,19 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     ).toBeVisible();
     expect(creates).toEqual([
       {
+        draft_id: expect.any(String),
         watched_on: today,
         rating: 7,
         review: firstEntry.review,
         rewatch: false,
-        liked: false,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       {
+        draft_id: expect.any(String),
         watched_on: today,
         rating: 10,
         review: secondEntry.review,
         rewatch: true,
-        liked: false,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);

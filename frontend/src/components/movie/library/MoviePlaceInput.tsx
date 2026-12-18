@@ -41,7 +41,8 @@ const rankedStyles = {
 } as const;
 const unrankedStyles = {
   ...placeStyles,
-  bg: "background",
+  // the unranked field opens in a pop-up
+  bg: "field-popover",
   color: "foreground",
   borderColor: "border-strong-01",
   focusRingColor: "ring",

@@ -190,7 +190,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
       borderWidth="1px"
       borderStyle="solid"
       borderColor="border-strong-01"
-      bg="transparent"
+      bg="field-02"
       onSubmit={(event) => {
         event.preventDefault();
         choose("search");
@@ -202,7 +202,7 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
         },
         "&:has(input:focus-visible)": {
           borderColor: "tertiary",
-          bg: "transparent",
+          bg: "field-02",
         },
       }}
     >

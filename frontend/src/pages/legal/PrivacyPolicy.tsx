@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 10, 2026"
+      effectiveDate="December 15, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -180,8 +180,9 @@ export default function PrivacyPolicy() {
         <List.Item>
           the viewings and reviews you log, as many per film as you like, each
           with the date you watched (if you give one), its own rating, a review
-          of up to 10,000 characters, whether it was a rewatch, and when you
-          logged and last edited it;
+          of up to 10,000 characters, whether it was a rewatch, when you logged
+          and last edited it, and a random ID that keeps a repeated save from
+          logging it twice;
         </List.Item>
         <List.Item>
           a record of the changes you make to a film's watchlist, watched, liked
@@ -467,10 +468,11 @@ export default function PrivacyPolicy() {
         </List.Item>
         <List.Item>
           <strong>Backups:</strong> copies of the database, taken nightly and
-          before each update of the site, are kept for 30 days. Anything deleted
-          from the site stays in backups until they expire. A copy can also stay
-          on our server until it's removed by hand: one from a backup that
-          failed, or one made or downloaded to repair or restore the site.
+          before each update of the site, are kept for 30 days and deleted
+          within about a day after that. That includes a copy left on our server
+          from a backup that failed, or one made or downloaded to repair or
+          restore the site. Anything deleted from the site stays in backups
+          until they expire.
         </List.Item>
         <List.Item>
           <strong>Abuse-limit counts:</strong> up to a day after the last
@@ -511,15 +513,15 @@ export default function PrivacyPolicy() {
           from your account's email address, and we'll delete your account, its
           email addresses, its linked Google or GitHub sign-ins, and your movie
           lists and their record of changes within 30 days. Copies remain in
-          backups for up to 30 days, except a copy left on our server as
-          described above, and in server logs until they're overwritten. Admin
-          activity records, including records with your email address, can
-          remain after your account is deleted. Deleting your account ends
-          access to it. Existing sessions can retain the sign-in details
-          described above, including your provider account ID. Session and
-          refresh-token records can remain on our server until the nightly
-          cleanup after they expire. Starting another Google or GitHub sign-in
-          in the same browser can extend the session record's expiry.
+          backups for 30 days, then are deleted within about a day, and remain
+          in server logs until they're overwritten. Admin activity records,
+          including records with your email address, can remain after your
+          account is deleted. Deleting your account ends access to it. Existing
+          sessions can retain the sign-in details described above, including
+          your provider account ID. Session and refresh-token records can remain
+          on our server until the nightly cleanup after they expire. Starting
+          another Google or GitHub sign-in in the same browser can extend the
+          session record's expiry.
         </List.Item>
         <List.Item>
           <strong>Google and GitHub sign-in.</strong> You can remove

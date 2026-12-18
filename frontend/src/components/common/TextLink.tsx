@@ -23,19 +23,19 @@ import type { ReactNode } from "react";
  * @example
  * ```tsx
  * // Navbar menu item
- * <TextLink to="/movies">Browse Movies</TextLink>
+ * <TextLink to="/browse">Explore</TextLink>
  *
  * // Footer link
- * <TextLink to="/about">About Us</TextLink>
+ * <TextLink to="/privacy">Privacy Policy</TextLink>
  *
  * // Inline content link
- * <Text>See our <TextLink to="/guide">user guide</TextLink> for details.</Text>
+ * <Text>See our <TextLink to="/terms">terms of service</TextLink> for details.</Text>
  *
  * // With custom color override
- * <TextLink to="/profile" color="primary">My Profile</TextLink>
+ * <TextLink to="/watchlist" color="primary">Watchlist</TextLink>
  *
  * // With additional Chakra props
- * <TextLink to="/settings" fontSize="lg" fontWeight="bold">Settings</TextLink>
+ * <TextLink to="/library" fontSize="lg" fontWeight="bold">Library</TextLink>
  * ```
  *
  * pattern: uses Chakra Link's `asChild` composition to wrap React Router Link,

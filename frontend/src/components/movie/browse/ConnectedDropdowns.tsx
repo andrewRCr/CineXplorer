@@ -14,9 +14,12 @@ import {
 } from "@/constants/browseOptions";
 import type { BrowseParams } from "@/types/browseTypes";
 import { analyzeYearFilter } from "@/utilities/yearFilterAnalysis";
+import { useBrowseFilterContrast } from "./useBrowseFilterContrast";
+import { ADVANCED_FILTERS_TOGGLE_ID } from "./advancedFiltersIds";
 import {
-  BROWSE_SELECT_TRIGGER_BASE_PROPS,
+  browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
+  ACTIVE_FILTER_TRIGGER_CSS,
 } from "./selectStyles";
 
 const GENRE_WIDTH = "140px";
@@ -49,6 +52,7 @@ const ConnectedDropdowns = ({
   hasActiveAdvancedFilters = false,
   pageSource,
 }: ConnectedDropdownsProps) => {
+  const adjustsContrast = useBrowseFilterContrast();
   // memoize the filter update function to prevent recreation
   const updateFilter = useCallback(
     <K extends keyof BrowseParams>(key: K, value: BrowseParams[K]) => {
@@ -248,14 +252,18 @@ const ConnectedDropdowns = ({
           <Select.Label srOnly>Genre</Select.Label>
           <Select.Trigger
             w={GENRE_WIDTH}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="4px 0 0 4px"
             // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
               opacity: 1,
               cursor: "not-allowed",
             }}
-            css={BROWSE_SELECT_TRIGGER_CSS}
+            css={
+              adjustsContrast && hasActiveGenre
+                ? ACTIVE_FILTER_TRIGGER_CSS
+                : BROWSE_SELECT_TRIGGER_CSS
+            }
           >
             <Select.ValueText
               placeholder="Any Genre"
@@ -316,14 +324,18 @@ const ConnectedDropdowns = ({
           <Select.Label srOnly>Year</Select.Label>
           <Select.Trigger
             w={yearWidth}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="0"
             // DESIGN: uses button-outline (not input) for visual consistency with adjacent toggle button
             _disabled={{
               opacity: 1,
               cursor: "not-allowed",
             }}
-            css={BROWSE_SELECT_TRIGGER_CSS}
+            css={
+              adjustsContrast && hasActiveYear
+                ? ACTIVE_FILTER_TRIGGER_CSS
+                : BROWSE_SELECT_TRIGGER_CSS
+            }
           >
             <Select.ValueText
               placeholder="Year"
@@ -357,6 +369,7 @@ const ConnectedDropdowns = ({
       */}
       {onToggleAdvanced && (
         <Button
+          id={ADVANCED_FILTERS_TOGGLE_ID}
           onClick={onToggleAdvanced}
           aria-label="Advanced filters"
           aria-expanded={isAdvancedOpen}

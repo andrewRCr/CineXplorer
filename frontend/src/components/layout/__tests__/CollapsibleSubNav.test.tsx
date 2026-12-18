@@ -247,6 +247,18 @@ describe("CollapsibleSubNav", () => {
       expect(subNav.getAttribute("aria-hidden")).not.toBe("true");
     });
 
+    it("is inert when collapsed, so its controls leave the tab order", () => {
+      renderSubNav({ isCollapsed: true });
+
+      expect(screen.getByTestId(SUB_NAV_TEST_ID)).toHaveAttribute("inert");
+    });
+
+    it("is not inert when expanded", () => {
+      renderSubNav({ isCollapsed: false });
+
+      expect(screen.getByTestId(SUB_NAV_TEST_ID)).not.toHaveAttribute("inert");
+    });
+
     it("has descriptive aria-label", () => {
       renderSubNav();
 
@@ -306,6 +318,7 @@ describe("CollapsibleSubNav", () => {
         "aria-hidden",
         "false",
       );
+      expect(screen.getByTestId(DRAWER_TEST_ID)).not.toHaveAttribute("inert");
     });
 
     it("hides drawer content when closed", () => {
@@ -316,6 +329,7 @@ describe("CollapsibleSubNav", () => {
 
       const drawer = screen.getByTestId(DRAWER_TEST_ID);
       expect(drawer).toHaveAttribute("aria-hidden", "true");
+      expect(drawer).toHaveAttribute("inert");
       expect(drawer).toHaveStyle({ maxHeight: "0px" });
     });
   });

@@ -25,6 +25,8 @@ from apps.user_movie_data.schemas import (
     UserMovieDataSaveResponseSchema,
     UserMovieDataSchema,
     UserMovieEntryCreateResponseSchema,
+    UserMovieEntryCreateSchema,
+    UserMovieEntryEditResponseSchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
     UserMovieListMoveSchema,
@@ -202,9 +204,11 @@ def delete_user_movie_data(request: HttpRequest, tmdb_id: PositiveTMDBId) -> Sta
     },
 )
 def create_movie_entry(
-    request: HttpRequest, tmdb_id: PositiveTMDBId, payload: UserMovieEntryWriteSchema
+    request: HttpRequest, tmdb_id: PositiveTMDBId, payload: UserMovieEntryCreateSchema
 ) -> Status[UserMovieEntryCreateResponseSchema]:
-    return Status(201, _entry_service.create(get_current_user(request), tmdb_id, payload))
+    return Status(
+        201, _entry_service.create(get_current_user(request), tmdb_id, payload, payload.draft_id)
+    )
 
 
 @user_movie_data_router.put(
@@ -214,7 +218,7 @@ def create_movie_entry(
         SaveThrottle(limit=1000, window_seconds=86400),
     ],
     response={
-        200: UserMovieEntryWriteResponseSchema,
+        200: UserMovieEntryEditResponseSchema,
         400: ErrorResponseSchema,
         401: ErrorResponseSchema,
         403: ErrorResponseSchema,
@@ -228,7 +232,7 @@ def edit_movie_entry(
     tmdb_id: PositiveTMDBId,
     entry_id: PositiveTMDBId,
     payload: UserMovieEntryWriteSchema,
-) -> UserMovieEntryWriteResponseSchema:
+) -> UserMovieEntryEditResponseSchema:
     return _entry_service.edit(get_current_user(request), tmdb_id, entry_id, payload)
 
 

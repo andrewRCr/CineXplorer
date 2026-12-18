@@ -32,7 +32,8 @@ Adapted from arc-framework's `standard-review/v1` rubric; maintained by hand in 
   strategy docs indexed in `.arc/reference/strategies/STRATEGY-INDEX.md`: business logic in the backend service layer,
   not API routes; frontend styling through semantic tokens; no unjustified `typing.Any`; no planning IDs, process
   names or `.arc/` references in code, tests or durable docs outside `.arc/`, subject to the explicit exception in
-  DEVELOPMENT-RULES for the worktree script's seeding call, flag and test stand-in; PR text free of process vocabulary.
+  DEVELOPMENT-RULES for the worktree script's seeding call, flag and test stand-in; comments and docstrings in
+  DEVELOPMENT-RULES' comment style; PR text free of process vocabulary.
 
 ### Finding requirements
 

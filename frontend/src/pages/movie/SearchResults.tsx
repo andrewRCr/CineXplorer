@@ -1,21 +1,23 @@
 import { useEffect } from "react";
-import { useSearchParams, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import VirtualizedMovieGrid from "@/components/movie/collection/VirtualizedMovieGrid";
+import { ROUTES } from "@/constants/routes";
+import { urlNormalization } from "@/utilities/urlNormalization";
 
 const SearchResults = () => {
-  const [searchParams] = useSearchParams();
+  const { key, search } = useLocation();
   const navigate = useNavigate();
-  const initialQuery = searchParams.get("query") || "";
+  const initialQuery = new URLSearchParams(search).get("query")?.trim();
 
   // handle empty search query - redirect to home
   useEffect(() => {
-    if (!initialQuery.trim()) {
-      void navigate("/", { replace: true });
+    if (!initialQuery) {
+      void navigate(ROUTES.HOME, urlNormalization(key));
     }
-  }, [initialQuery, navigate]);
+  }, [initialQuery, key, navigate]);
 
   // if no query, don't render anything (will redirect)
-  if (!initialQuery.trim()) {
+  if (!initialQuery) {
     return null;
   }
 

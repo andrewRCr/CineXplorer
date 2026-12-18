@@ -1,10 +1,22 @@
-import { useMemo, useEffect, useCallback } from "react";
+import {
+  useMemo,
+  useLayoutEffect,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+} from "react";
+import type { FocusEvent, Ref } from "react";
 import { Box, Text, HStack } from "@chakra-ui/react";
 import { StyledInput } from "@/components/common";
 import { debounce } from "lodash";
 import useInputDraft from "@/hooks/useInputDraft";
 
+export interface YearSelectorHandle {
+  discardUnappliedEdits: () => void;
+}
+
 interface YearSelectorProps {
+  ref?: Ref<YearSelectorHandle>;
   minYear: string;
   maxYear: string;
   onMinYearChange: (year: string) => void;
@@ -13,6 +25,7 @@ interface YearSelectorProps {
 }
 
 const YearSelector = ({
+  ref,
   minYear,
   maxYear,
   onMinYearChange,
@@ -93,12 +106,14 @@ const YearSelector = ({
     [currentYear],
   );
 
+  const appliedMinYear = clampYear(minYear);
+  const appliedMaxYear = clampYear(maxYear);
   const [localMinYear, setLocalMinYear] = useInputDraft(
-    clampYear(minYear),
+    appliedMinYear,
     JSON.stringify([minYear, currentYear]),
   );
   const [localMaxYear, setLocalMaxYear] = useInputDraft(
-    clampYear(maxYear),
+    appliedMaxYear,
     JSON.stringify([maxYear, currentYear]),
   );
 
@@ -135,11 +150,27 @@ const YearSelector = ({
     [onMaxYearChange, isValidYear],
   );
 
+  // blur can run synchronously after a caller discards, before React renders
+  const discarded = useRef(false);
+  const handleFocus = () => {
+    discarded.current = false;
+  };
+  useImperativeHandle(ref, () => ({
+    discardUnappliedEdits() {
+      discarded.current = true;
+      debouncedMinYearUpdate.cancel();
+      debouncedMaxYearUpdate.cancel();
+      setLocalMinYear(appliedMinYear);
+      setLocalMaxYear(appliedMaxYear);
+    },
+  }));
+
   // handle input changes
   const handleMinYearChange = (value: string) => {
     // prevent input beyond 4 characters
     if (value.length > 4) return;
 
+    discarded.current = false;
     setLocalMinYear(value);
 
     // if empty, update immediately to clear filter
@@ -156,6 +187,7 @@ const YearSelector = ({
     // prevent input beyond 4 characters
     if (value.length > 4) return;
 
+    discarded.current = false;
     setLocalMaxYear(value);
 
     // if empty, update immediately to clear filter
@@ -169,7 +201,13 @@ const YearSelector = ({
   };
 
   // handle blur events to clamp invalid values for better UX
-  const handleMinYearBlur = () => {
+  const handleMinYearBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
+    if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
+      debouncedMinYearUpdate.cancel();
+      setLocalMinYear(appliedMinYear);
+      return;
+    }
     if (localMinYear && !isValidYear(localMinYear)) {
       const clampedValue = clampYear(localMinYear);
       setLocalMinYear(clampedValue);
@@ -181,7 +219,13 @@ const YearSelector = ({
     }
   };
 
-  const handleMaxYearBlur = () => {
+  const handleMaxYearBlur = (event: FocusEvent<HTMLInputElement>) => {
+    if (discarded.current) return;
+    if (!event.relatedTarget && event.currentTarget.closest("[inert]")) {
+      debouncedMaxYearUpdate.cancel();
+      setLocalMaxYear(appliedMaxYear);
+      return;
+    }
     if (localMaxYear && !isValidYear(localMaxYear)) {
       const clampedValue = clampYear(localMaxYear);
       setLocalMaxYear(clampedValue);
@@ -193,13 +237,15 @@ const YearSelector = ({
     }
   };
 
-  // cleanup debounced functions on unmount
-  useEffect(() => {
-    return () => {
-      debouncedMinYearUpdate.cancel();
-      debouncedMaxYearUpdate.cancel();
-    };
-  }, [debouncedMinYearUpdate, debouncedMaxYearUpdate]);
+  // an applied value replaces that field's draft and its pending update
+  useLayoutEffect(
+    () => () => debouncedMinYearUpdate.cancel(),
+    [debouncedMinYearUpdate, minYear],
+  );
+  useLayoutEffect(
+    () => () => debouncedMaxYearUpdate.cancel(),
+    [debouncedMaxYearUpdate, maxYear],
+  );
 
   const routeLabel =
     pageSource === "now-playing"
@@ -220,10 +266,10 @@ const YearSelector = ({
       </Text>
       <HStack gap={2} align="center">
         <StyledInput
-          layer="01"
           placeholder={dateRangeInfo.startPlaceholder}
           value={isRouteConstrained ? "" : localMinYear}
           onChange={(e) => handleMinYearChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMinYearBlur}
           type="number"
           min="1900"
@@ -250,10 +296,10 @@ const YearSelector = ({
           to
         </Text>
         <StyledInput
-          layer="01"
           placeholder={dateRangeInfo.endPlaceholder}
           value={isRouteConstrained ? "" : localMaxYear}
           onChange={(e) => handleMaxYearChange(e.target.value)}
+          onFocus={handleFocus}
           onBlur={handleMaxYearBlur}
           type="number"
           min="1900"

@@ -69,9 +69,8 @@ own, with photos and whole names, and no person on the page is a link.
 
 - Criterion 21 is proven on staging after the merge: three real films at a desktop, a tablet and a phone width, their
   images loading under the deployed Content Security Policy.
-- When `main` is merged in, `retried-log.spec.ts` presses the film page's "Review": it takes the name "Review or log",
-  and below `lg` opens the pop-up first. Both branches change the privacy policy, which keeps both, dated the merge
-  day.
+- On the day this merges, the privacy policy's effective date becomes that day: it keeps both this branch's change and
+  `main`'s.
 - Whichever of this and the film cards' redesign merges second reconciles the privacy policy, the ADR numbers,
   `HeroArtwork`'s sources, and `tracking-journey.spec.ts` and `MovieDetail.test.tsx`, which both change.
 - At 1280px, signed in, the back link was drawn as a pill in 2 of 5 full-page screenshots and in none of 20 viewport

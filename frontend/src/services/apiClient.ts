@@ -208,6 +208,18 @@ function assertAuthSessionVersion(
         throw new CanceledError("Authentication session changed");
 }
 
+// errors a request fails with because its sign-in couldn't be renewed, so the request itself was never applied
+const renewalFailures = new WeakSet<object>();
+
+/** whether a request failed only because its sign-in couldn't be renewed */
+export function isRenewalFailure(error: unknown): boolean {
+    return (
+        typeof error === "object" &&
+        error !== null &&
+        renewalFailures.has(error)
+    );
+}
+
 /** apply the same current-session failure handling to both interceptor renewal paths */
 async function refreshRequestToken(
     sessionVersion: number,
@@ -231,6 +243,8 @@ async function refreshRequestToken(
                   error.response,
               )
             : error;
+        if (typeof failure === "object" && failure !== null)
+            renewalFailures.add(failure);
         if (
             !isRenewalRefusal(error) ||
             !canHandlePasswordFailure(sessionVersion, request.signal)

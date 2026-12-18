@@ -12,13 +12,13 @@
     />
     <meta
       name="theme-color"
-      content="#F2E8CE"
+      content="#FBF6E9"
       media="(prefers-color-scheme: light)"
     />
     <title>CineXplorer</title>
     <style>
       :root {
-        --app-bg: #f2e8ce;
+        --app-bg: #fbf6e9;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -79,7 +79,7 @@
       (function () {
         var bg = window.matchMedia("(prefers-color-scheme: dark)").matches
           ? "#110E0A"
-          : "#F2E8CE";
+          : "#FBF6E9";
         try {
           var stored = localStorage.getItem("cinexplorer-bg");
           // Validate 6-char hex format (#XXXXXX) with valid hex digits

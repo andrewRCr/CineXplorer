@@ -78,7 +78,7 @@ it("links signed-out visitors back to their current page with keyboard focus", a
   expectResolvedColor(link, "outline-color", "var(--chakra-colors-ring)");
 });
 
-it("opens a two-item keyboard menu and returns focus on Escape", async () => {
+it("opens the Sign out menu and returns focus on Escape", async () => {
   const user = userEvent.setup();
   setAuthTokens(token());
   renderControl();
@@ -110,7 +110,7 @@ it("opens a two-item keyboard menu and returns focus on Escape", async () => {
     within(menu)
       .getAllByRole("menuitem")
       .map((item) => item.textContent),
-  ).toEqual(["Profile", "Sign out"]);
+  ).toEqual(["Sign out"]);
   expectResolvedColor(menu, "background-color", "var(--chakra-colors-popover)");
   expectResolvedColor(
     menu,
@@ -140,20 +140,6 @@ it("opens a two-item keyboard menu and returns focus on Escape", async () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
   );
   expect(trigger).toHaveFocus();
-});
-
-it("closes the menu when Profile opens", async () => {
-  const user = userEvent.setup();
-  setAuthTokens(token());
-  renderControl();
-  await user.click(
-    await screen.findByRole("button", { name: profile.username }),
-  );
-  await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
-  expect(screen.getByLabelText("Location")).toHaveTextContent("/profile");
-  await waitFor(() =>
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
-  );
 });
 
 it("posts sign out, closes the menu and lets sign-out choose Login", async () => {

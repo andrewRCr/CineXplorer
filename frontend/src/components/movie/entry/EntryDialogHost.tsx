@@ -6,7 +6,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useLocation } from "react-router";
+import {
+  createPath,
+  NavigationType,
+  resolvePath,
+  useLocation,
+  useNavigationType,
+  type Location,
+} from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, IconButton, Portal } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
@@ -16,7 +23,11 @@ import {
 } from "@/contexts/EntryDialogContext";
 import { EntryForm, type EntrySavedResult } from "./EntryForm";
 import { showEntryFeedback } from "./entryDialogFeedback";
+import { ROUTES } from "@/constants/routes";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { getChangeCount, getSaveSignal } from "@/lib/session";
+import { normalizesLocation } from "@/utilities/urlNormalization";
+import { returnPathFrom, signInRoute } from "@/utilities/returnPath";
 
 interface Opening {
   options: EntryDialogOptions;
@@ -28,9 +39,18 @@ interface Opening {
 export function EntryDialogHost({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const location = useLocation();
-  const [routeKey, setRouteKey] = useState(location.key);
+  const navigationType = useNavigationType();
+  const auth = useAuthContext();
+  const [navigation, setNavigation] = useState<{
+    location: Location;
+    signInOpeningId: number | null;
+  }>({
+    location,
+    signInOpeningId: null,
+  });
   const [request, setRequest] = useState<Opening | null>(null);
   const [isOpen, setOpen] = useState(false);
+  const [closedLocallyId, setClosedLocallyId] = useState<number | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const sequence = useRef(0);
@@ -56,11 +76,33 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     request.signal.addEventListener("abort", retire, { once: true });
     return () => request.signal.removeEventListener("abort", retire);
   }, [request]);
-  // navigation closes the old draft before rendering the destination, including history traversal
-  if (routeKey !== location.key) {
-    setRouteKey(location.key);
-    setOpen(false);
-    setDiscardOpen(false);
+  const { location: previousLocation, signInOpeningId } = navigation;
+  if (previousLocation.key !== location.key) {
+    const leavesSignIn =
+      navigationType !== NavigationType.Pop &&
+      signInRoute(previousLocation.pathname) === ROUTES.LOGIN &&
+      createPath(location) ===
+        createPath(resolvePath(returnPathFrom(previousLocation.search)));
+    const normalizesSignInDestination =
+      navigationType === NavigationType.Replace &&
+      signInOpeningId === request?.id &&
+      normalizesLocation(location.state, previousLocation.key);
+    // carry only the active signed-in draft through automatic route corrections
+    const continuesSignIn =
+      (leavesSignIn || normalizesSignInDestination) &&
+      isOpen &&
+      auth?.status === "authenticated" &&
+      request !== null &&
+      request.owner === getChangeCount() &&
+      !request.signal.aborted;
+    setNavigation({
+      location,
+      signInOpeningId: continuesSignIn ? request.id : null,
+    });
+    if (!continuesSignIn) {
+      setOpen(false);
+      setDiscardOpen(false);
+    }
   }
   const open = useCallback((options: EntryDialogOptions) => {
     const owner = getChangeCount();
@@ -95,17 +137,49 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     },
     [owns, request],
   );
+  const closeLocally = (opening: Opening | null) => {
+    setClosedLocallyId(opening?.id ?? null);
+    setOpen(false);
+  };
   const requestClose = () => {
     if (!owns(request)) return;
     if (reviewDirty) setDiscardOpen(true);
-    else setOpen(false);
+    else closeLocally(request);
+  };
+  // The navbar supplies a target that follows the viewport, including after sign-in.
+  const returnToNavbar =
+    request !== null &&
+    closedLocallyId === request.id &&
+    Boolean(request.options.returnFocusAfterSignIn);
+  const returnFocus = () => {
+    if (request && (returnToNavbar || signInOpeningId === request.id)) {
+      const redirectedTarget = request.options.returnFocusAfterSignIn?.();
+      if (redirectedTarget) return redirectedTarget;
+    }
+    return fallback.current?.() ?? null;
+  };
+  const restoreFocusAfterExit = () => {
+    if (
+      isOpen ||
+      discardOpen ||
+      !request ||
+      (!returnToNavbar && signInOpeningId !== request.id)
+    )
+      return;
+    // both dialog layers must finish releasing focus after discarding a draft
+    requestAnimationFrame(() => {
+      if (owns(request) && document.activeElement === document.body) {
+        const target = returnFocus();
+        if (target?.isConnected) target.focus();
+      }
+    });
   };
   const saved = (result: EntrySavedResult, opening: Opening) => {
     if (opening.owner !== getChangeCount()) return;
     if (owns(opening)) {
       setReviewDirty(false);
       setDiscardOpen(false);
-      setOpen(false);
+      closeLocally(opening);
     }
     showEntryFeedback(client, result);
   };
@@ -120,20 +194,19 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         placement="center"
         size={{ mdDown: "full", md: "md" }}
         scrollBehavior="inside"
+        onExitComplete={restoreFocusAfterExit}
         restoreFocus={request !== null && request.owner === getChangeCount()}
         finalFocusEl={() => {
           if (!owns(request)) return null;
-          if (request?.options.preferReturnFocus) {
-            const target = fallback.current?.();
+          if (returnToNavbar || request?.options.preferReturnFocus) {
+            const target = returnFocus();
             return target?.isConnected
               ? target
               : opener.current?.isConnected
                 ? opener.current
                 : null;
           }
-          return opener.current?.isConnected
-            ? opener.current
-            : (fallback.current?.() ?? null);
+          return opener.current?.isConnected ? opener.current : returnFocus();
         }}
       >
         <Portal>
@@ -177,6 +250,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
         onOpenChange={({ open }) => {
           if (owns(request)) setDiscardOpen(open);
         }}
+        onExitComplete={restoreFocusAfterExit}
         restoreFocus={request !== null && request.owner === getChangeCount()}
         placement="center"
         size="sm"
@@ -207,7 +281,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
                     if (!owns(request)) return;
                     setDiscardOpen(false);
                     setReviewDirty(false);
-                    setOpen(false);
+                    closeLocally(request);
                   }}
                 >
                   Discard

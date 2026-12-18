@@ -2,7 +2,7 @@
 # edit this file, then run ./lock.sh to regenerate its hashed lock, req.txt, which is what
 # gets installed.
 
-Django >= 5.2.1, < 5.3
+Django >= 5.2.20, < 5.3
 psycopg >= 3.2.9, < 3.3
 django-environ >= 0.14.0, < 0.15
 django-cors-headers >= 4.9.0, < 4.10

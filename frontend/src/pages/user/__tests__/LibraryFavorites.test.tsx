@@ -448,6 +448,10 @@ it("keeps Favorites and the grid on a later failure and retries in Arrange and t
   const grid = await findGrid();
   await expectFilms(grid, [1, 2, 3]);
   const { dialog } = await openArrange(user, favorites);
+  // Let Arrange finish setting initial focus before typing into a place field.
+  await waitFor(() =>
+    expect(within(dialog).getByRole("button", { name: "Done" })).toHaveFocus(),
+  );
   await move(user, dialog, 2, favorites);
   expect(await within(dialog).findByText(loadError)).toBeVisible();
   expectPlaces(dialog, favorites, [1, 2]);

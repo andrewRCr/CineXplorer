@@ -71,6 +71,8 @@ export const checkboxRecipe = defineSlotRecipe({
             solid: {
                 control: {
                     borderWidth: "2px",
+                    // an empty box fills like the fields beside it
+                    bg: "field-02",
                     borderColor: "border-strong-01",
                     _hover: {
                         borderColor: "border-strong-02",

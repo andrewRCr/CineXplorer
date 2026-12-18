@@ -1094,9 +1094,9 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
 - **Start from `main` as it is then.** It already changes `PrivacyPolicy.tsx` and adds `frontend/src/theme/`'s
   `touch-field-text.ts`, which 1.1's `touch-target.ts` sits beside
 - **Work in progress elsewhere:**
-    - `fix/retried-log` merged to `main` as `dba81b0c` (PR #315). Its `retried-log.spec.ts` presses "Review" on the
-      film page and joins 3.1's rename when `main` is next merged in, which needs the Owner's yes; both change
-      `PrivacyPolicy.tsx`, and this branch keeps both changes, dated the merge day
+    - `main` was merged in again at `2274ae2e`, on the Owner's yes. Its `retried-log.spec.ts` (PR #315) and
+      `entry-like.spec.ts` press the film page's button at 1280px, and took 3.1's rename "Review or log" in the merge;
+      both branches change `PrivacyPolicy.tsx`, which keeps both changes, dated the merge day
     - The film cards' redesign on `technical/film-cards`, being built, keeps the three marks' icon pairs in
       `frontend/src/components/movie/markIcons.ts` and hasn't touched `FilmPanel`. 5.2 uses the same pairs; whichever
       lands second keeps one map. It also draws Home's large card through `HeroArtwork` with its own rule for the
@@ -1109,8 +1109,9 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
   new page, or removed with its reason in the task's record. The callers a task names are those known when it was
   planned; the search finds the rest
 - **"The film page's specs"** are the eight that open it: `movie-detail`, `back-to-results`, `search-suggestions`,
-  `tracking-journey`, `rating-selection`, `library`, `page-width` and `phone-width`, and `retried-log` once `main` is
-  merged in. Every task that changes the page runs them all, one run at a time in a checkout
+  `tracking-journey`, `rating-selection`, `library`, `page-width` and `phone-width`, and since `main`'s merge at
+  `2274ae2e`, `retried-log` and `entry-like`. Every task that changes the page runs them all, one run at a time in a
+  checkout
 - **The design studies** for the amendment named "three arrangements" were throwaway changes, never committed; Phase 5
   builds from the PRD, not from them
 - **New page tests go in new files.** `MovieDetail.test.tsx` is 918 lines, past the size at which the testing strategy

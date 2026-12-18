@@ -1,13 +1,16 @@
-import { ROUTES } from "@/constants/routes";
 import { Box, Button, VStack, Text } from "@chakra-ui/react";
 import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { useFormik } from "formik";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import * as authService from "@/services/authService";
 import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
+import { loginPathFor } from "@/utilities/returnPath";
 
 const ForgotPassword = () => {
+  const [searchParams] = useSearchParams();
+  const loginPath = loginPathFor(searchParams.get("next"));
   const [success, setSuccess] = useState(false);
   const [sendError, setSendError] = useState("");
 
@@ -62,7 +65,7 @@ const ForgotPassword = () => {
               If an account exists with that email address, we've sent password
               reset instructions. Check your inbox and spam folder.
             </Text>
-            <TextLink to={ROUTES.LOGIN}>Back to login</TextLink>
+            <TextLink to={loginPath}>Back to login</TextLink>
           </VStack>
         </AuthFormCard>
       </Box>
@@ -124,7 +127,7 @@ const ForgotPassword = () => {
 
             <Text textAlign="center" w="100%" fontSize="16px">
               Remember your password?{" "}
-              <TextLink to={ROUTES.LOGIN}>Sign in</TextLink>
+              <TextLink to={loginPath}>Sign in</TextLink>
             </Text>
           </VStack>
         </form>

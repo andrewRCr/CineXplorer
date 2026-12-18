@@ -140,7 +140,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   };
 
   // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are.
-  // focus brought into view in the panel clears the sticky bar; the pop-up sits over the bar, so its ring needs room
+  // focus brought into view in the panel clears the sticky bar; the pop-up sits over the bar, so its ring needs room.
   const tile = {
     scrollMarginTop: desktop ? clearOfTheBar : ringRoom,
     scrollMarginBottom: desktop ? undefined : ringRoom,

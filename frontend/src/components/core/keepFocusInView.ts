@@ -7,7 +7,7 @@ const settleFrames = 60;
  * brings a control wholly into view: first inside each box around it that scrolls what it holds, such as a pop-up's
  * content, then inside the window, unless it is in a layer that the window can't move or that places itself: one
  * fixed in the window, or a dialog, which a pop-up holds out of view until it is placed beside what opened it. Its
- * scroll margins count as part of it: a sticky bar covers the window's top, and a focus ring reaches past the control
+ * scroll margins count as part of it: a sticky bar covers the window's top, and a focus ring reaches past the control.
  */
 function reveal(control: HTMLElement) {
     const style = getComputedStyle(control);

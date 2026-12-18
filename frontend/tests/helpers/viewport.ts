@@ -5,7 +5,7 @@ type Listener = (event: MediaQueryListEvent) => void;
 
 /**
  * supply browser media measurements where jsdom has no viewport layout. `resize` moves the viewport and tells each
- * listener whose query changed, with the event's `media` and `matches`, as a browser does
+ * listener whose query changed, with the event's `media` and `matches`, as a browser does.
  */
 export function mockViewport(width: number, height: number, touch?: boolean) {
     let viewport = { width, height };

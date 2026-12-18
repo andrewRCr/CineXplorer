@@ -4,7 +4,7 @@ import type { FeaturedMovie } from "@/services/movieService";
 /**
  * where TMDB's original replaces w1280. Home's hero, left without a rule, takes the original for a large window when
  * it crops, and on any 2x screen through the image's `srcSet`. the film page's wide layout takes it for a large window
- * or a dense screen; its narrow layout never does, since w1280 covers a phone at 3x
+ * or a dense screen; its narrow layout never does, since w1280 covers a phone at 3x.
  */
 const ORIGINAL_MEDIA = {
   wide: "(min-width: 80rem), (min-resolution: 2dppx)",

@@ -22,7 +22,7 @@ export default function MovieDetail() {
 
   // each state of the page has its own Back link; focus on one as the next state of the same film replaces it moves
   // to the next one, unless something else has taken focus since. The link's router merges refs without cleanups,
-  // so the ref hears of a link leaving as null, and of every render as the same link leaving and coming back
+  // so the ref hears of a link leaving as null, and of every render as the same link leaving and coming back.
   const backLink = useRef<HTMLAnchorElement | null>(null);
   const heldFocusFor = useRef<number | null>(null);
   const backLinkRef = useCallback(

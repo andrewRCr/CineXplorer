@@ -25,7 +25,7 @@ export function FilmOverview({ tagline, overview }: FilmOverviewProps) {
 
     const measure = () => {
       const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
-      // scrollHeight rounds to whole pixels, even when line height is fractional.
+      // scrollHeight rounds to whole pixels, even when line height is fractional
       setOverflows(
         text.scrollHeight > Math.round(COLLAPSED_LINES * lineHeight),
       );

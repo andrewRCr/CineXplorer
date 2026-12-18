@@ -126,3 +126,198 @@ test("scroll close discards a valid year after Tab leaves its field", async ({
     await expect(page).toHaveURL(initialUrl);
     await expect(opener).toHaveAttribute("aria-expanded", "false");
 });
+
+test("keeps the year and rating when their updates overlap", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    await filters
+        .getByRole("button", { name: "Advanced filters", exact: true })
+        .press("Enter");
+    const year = filters.getByRole("spinbutton").nth(0);
+    const rating = filters.getByRole("spinbutton").nth(2);
+    await expect(year).toBeVisible();
+    await page.clock.install();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+
+    await year.fill("2001");
+    await rating.fill("6");
+    await page.clock.runFor(500);
+
+    await expect
+        .poll(() => {
+            const search = new URL(page.url()).searchParams;
+            return [search.get("minYear"), search.get("minRating")];
+        })
+        .toEqual(["2001", "6"]);
+    await expect(year).toHaveValue("2001");
+    await expect(rating).toHaveValue("6");
+});
+
+test("keeps Explore's cleared filters when it opens between filter updates", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const explore = page.getByRole("link", { name: "Explore", exact: true });
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    const opener = filters.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    await opener.press("Enter");
+    const fields = filters.getByRole("spinbutton", { includeHidden: true });
+    const year = fields.nth(0);
+    const rating = fields.nth(2);
+    await expect(year).toBeVisible();
+    const initialUrl = page.url();
+    await page.clock.install();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+
+    await year.fill("2001");
+    // place Explore between the two debounce callbacks at the same deadline
+    await explore.evaluate((link: HTMLAnchorElement) =>
+        window.setTimeout(() => link.click(), 500),
+    );
+    await rating.fill("6");
+    await page.clock.runFor(500);
+
+    await expect(page).toHaveURL(initialUrl);
+    await expect(
+        page.getByRole("heading", { level: 1, name: "Popular films" }),
+    ).toBeVisible();
+    await expect(year).toHaveValue("");
+    await expect(rating).toHaveValue("");
+});
+
+for (const navigation of ["Explore", "Back"]) {
+    test(`${navigation} discards a rating draft after the destination renders`, async ({
+        page,
+    }) => {
+        const destination =
+            navigation === "Back" ? "/browse/upcoming" : "/browse";
+        await page.goto(destination);
+        if (navigation === "Back") {
+            await page
+                .getByRole("navigation", { name: "Release windows" })
+                .getByRole("link", { name: "All films" })
+                .click();
+        }
+        await expect(page).toHaveURL(/\/browse$/);
+        const filters = page.getByRole("navigation", { name: "Film filters" });
+        await filters
+            .getByRole("button", { name: "Advanced filters", exact: true })
+            .press("Enter");
+        const fields = filters.getByRole("spinbutton", { includeHidden: true });
+        const year = fields.nth(0);
+        const rating = fields.nth(2);
+        await expect(year).toBeVisible();
+        await page.clock.install();
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(new Date(now + 1000));
+
+        await year.fill("2001");
+        await page.clock.runFor(250);
+        await rating.fill("6");
+        await page.clock.runFor(250);
+        await expect(page).toHaveURL(/\/browse\?minYear=2001$/);
+        await expect(
+            page.getByRole("heading", {
+                level: 1,
+                name: "Popular films, since 2001",
+            }),
+        ).toBeVisible();
+        await expect(rating).toHaveValue("6");
+
+        if (navigation === "Back") {
+            await page.goBack();
+        } else {
+            await page
+                .getByRole("link", { name: "Explore", exact: true })
+                .click();
+        }
+        await expect(page).toHaveURL(destination);
+        const destinationHeading =
+            navigation === "Back" ? "Most anticipated" : "Popular films";
+        await expect(
+            page.getByRole("heading", {
+                level: 1,
+                name: destinationHeading,
+                exact: true,
+            }),
+        ).toBeVisible();
+        await page.clock.runFor(250);
+        await expect(page).toHaveURL(destination);
+        await expect(rating).toHaveValue("");
+    });
+}
+
+test("Back discards a rating draft when the next catalogue page is still loading", async ({
+    page,
+}) => {
+    let releaseModule: (() => void) | undefined;
+    const moduleDelay = new Promise<void>((resolve) => {
+        releaseModule = resolve;
+    });
+    let moduleRequested = false;
+    await page.route(
+        /\/Upcoming(?:[-.][^/]*)?\.(?:js|tsx)(?:\?.*)?$/,
+        async (route) => {
+            moduleRequested = true;
+            await moduleDelay;
+            await route.fallback();
+        },
+    );
+    try {
+        await page.goto("/browse");
+        const heading = page.getByRole("heading", {
+            level: 1,
+            name: "Popular films",
+            exact: true,
+        });
+        const filters = page.getByRole("navigation", { name: "Film filters" });
+        await filters
+            .getByRole("button", { name: "Advanced filters", exact: true })
+            .press("Enter");
+        const rating = filters.getByRole("spinbutton").nth(2);
+        await expect(rating).toBeVisible();
+        await page.clock.install();
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(new Date(now + 1000));
+
+        await rating.fill("6");
+        await page.clock.runFor(100);
+        await page
+            .getByRole("navigation", { name: "Release windows" })
+            .getByRole("link", { name: "Coming soon" })
+            .press("Enter");
+        await expect(page).toHaveURL("/browse/upcoming");
+        await expect.poll(() => moduleRequested).toBe(true);
+        await expect(heading).toBeVisible();
+
+        const ratingRequests: string[] = [];
+        page.on("request", (request) => {
+            const url = new URL(request.url());
+            const minimumRating = url.searchParams.get("vote_average_gte");
+            if (
+                url.pathname === "/api/movies/browse" &&
+                minimumRating !== null
+            ) {
+                ratingRequests.push(minimumRating);
+            }
+        });
+        await page.goBack();
+        await expect(page).toHaveURL("/browse");
+        releaseModule?.();
+        await page.clock.runFor(500);
+
+        await expect(page).toHaveURL("/browse");
+        await expect(heading).toBeVisible();
+        await expect(rating).toHaveValue("");
+        expect(ratingRequests).toEqual([]);
+    } finally {
+        releaseModule?.();
+    }
+});

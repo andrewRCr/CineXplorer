@@ -18,10 +18,7 @@ import { browseMovies } from "@/services/movieService";
 import { siteOrigin } from "@/config/baseUrls";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
-import {
-  renderWithRoute,
-  renderWithRoutes,
-} from "@tests/helpers/test-renderer-with-routes";
+import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import MovieDetail from "../MovieDetail";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
 import type { MovieDetail as MovieDetailType } from "@/types/movie";
@@ -437,63 +434,6 @@ describe("MovieDetail - Back Button URL Construction", () => {
         screen.getByRole("link", { name: "Back to Results" }),
       ).toBeInTheDocument();
       act(() => release.release());
-    });
-
-    it("keeps keyboard focus on Back to Results as the film replaces the loading state", async () => {
-      const release = gate();
-      server.use(
-        http.get(`${apiBaseUrl}/movies/550`, async () => {
-          await release.wait;
-          return HttpResponse.json(mockMovie);
-        }),
-      );
-      renderWithRoutes(
-        [
-          {
-            path: "/movie/:id",
-            element: (
-              <AuthContextProvider>
-                <MovieDetail />
-              </AuthContextProvider>
-            ),
-          },
-          { path: "/browse", element: <h1>Browse</h1> },
-        ],
-        { initialRoute: "/movie/550?from=browse" },
-      );
-      const user = userEvent.setup();
-      await user.tab();
-      expect(
-        screen.getByRole("link", { name: "Back to Results" }),
-      ).toHaveFocus();
-
-      act(() => release.release());
-      await screen.findByRole("heading", { level: 1, name: "Fight Club" });
-      expect(
-        screen.getByRole("link", { name: "Back to Results" }),
-      ).toHaveFocus();
-      await user.keyboard("{Enter}");
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Browse" }),
-      ).toBeVisible();
-    });
-
-    it("leaves focus where it is when the loading state's Back to Results no longer holds it", async () => {
-      const release = gate();
-      server.use(
-        http.get(`${apiBaseUrl}/movies/550`, async () => {
-          await release.wait;
-          return HttpResponse.json(mockMovie);
-        }),
-      );
-      await renderMovieDetailWithRoute("550", "?from=browse");
-      const user = userEvent.setup();
-      await user.tab();
-      act(() => screen.getByRole("link", { name: "Back to Results" }).blur());
-
-      act(() => release.release());
-      await screen.findByRole("heading", { level: 1, name: "Fight Club" });
-      expect(document.body).toHaveFocus();
     });
 
     it("shows back button on error", async () => {

@@ -144,9 +144,8 @@ it("moves focus to the list when the arrows leave below md with one focused", as
   expect(screen.getByRole("list")).toHaveFocus();
 });
 
-it("lets go of the list's observers each time the list goes, and watches the next one", () => {
-  mockViewport(1280, 800);
-  // each observer and the element it watches
+/** records what each resize and child-list observer watches, and the scroll handlers each element holds */
+function watchObservers() {
   const watching = new Map<object, Node>();
   vi.stubGlobal(
     "ResizeObserver",
@@ -173,8 +172,24 @@ it("lets go of the list's observers each time the list goes, and watches the nex
       }
     },
   );
-  const watchingList = (list: Node) =>
-    [...watching.values()].filter((target) => target === list).length;
+  const added = vi.spyOn(EventTarget.prototype, "addEventListener");
+  const removed = vi.spyOn(EventTarget.prototype, "removeEventListener");
+  const scrollCalls = (spy: typeof added | typeof removed, list: Node) =>
+    spy.mock.calls.filter(
+      ([type], call) => type === "scroll" && spy.mock.contexts[call] === list,
+    ).length;
+  return {
+    watching,
+    watchingList: (list: Node) =>
+      [...watching.values()].filter((target) => target === list).length,
+    scrollHandlers: (list: Node) =>
+      scrollCalls(added, list) - scrollCalls(removed, list),
+  };
+}
+
+it("lets go of the list's observers each time the list goes, and watches the next one", () => {
+  mockViewport(1280, 800);
+  const { watching, watchingList } = watchObservers();
 
   const view = render(<PeopleRow title="Cast" label="cast" people={people} />);
   const first = screen.getByRole("list");
@@ -187,6 +202,23 @@ it("lets go of the list's observers each time the list goes, and watches the nex
 
   view.unmount();
   expect(watching.size).toBe(0);
+});
+
+it("watches its list once through StrictMode's second attach, and lets all of it go with the list", () => {
+  mockViewport(1280, 800);
+  const { watching, watchingList, scrollHandlers } = watchObservers();
+
+  // StrictMode at the root, as the app runs, attaches the list, lets it go and attaches it again
+  const view = render(<PeopleRow title="Cast" label="cast" people={people} />, {
+    reactStrictMode: true,
+  });
+  const list = screen.getByRole("list");
+  expect(watchingList(list)).toBe(2);
+  expect(scrollHandlers(list)).toBe(1);
+
+  view.unmount();
+  expect(watching.size).toBe(0);
+  expect(scrollHandlers(list)).toBe(0);
 });
 
 it("has no arrows below md even with people on both sides", () => {

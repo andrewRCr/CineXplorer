@@ -1,10 +1,10 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { setTimeout as delay } from "node:timers/promises";
 import { test, expect } from "./tracking-fixture";
-import { signIn } from "./tracking-input";
+import { color, signIn } from "./tracking-input";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
-import { expectSettledBelowTheBar } from "./settled-focus";
+import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 
 function filmRating(page: Page, width: number, touch: boolean) {
     const panel = page.getByRole(width < 1024 ? "dialog" : "region", {
@@ -312,6 +312,7 @@ async function expectStarRing(star: Locator) {
     await expect(star).toHaveCSS("outline-style", "solid");
     await expect(star).toHaveCSS("outline-width", "2px");
     await expect(star).toHaveCSS("outline-offset", "2px");
+    await expect(star).toHaveCSS("outline-color", await color(star, "ring"));
 }
 
 for (const width of [1280, 360, 800]) {
@@ -422,7 +423,12 @@ for (const width of [1280, 360, 800]) {
                           name: /^(Your film:|Mark, rate or log$)/,
                       });
             await expect(focusTarget).toBeFocused();
-            await expect(focusTarget).toBeInViewport({ ratio: 1 });
+            await expectSettledBelowTheBar(
+                page,
+                focusTarget,
+                900,
+                "Focus handed on across the breakpoint settles below the bar",
+            );
         });
     });
 }
@@ -919,6 +925,7 @@ test.describe("keyboard focus in the film controls under a long title", () => {
             exact: true,
         });
         await expect(watched).toBeFocused();
+        await expect(watched).toHaveCSS("outline-style", "solid");
 
         let previous = "";
         await expect
@@ -936,16 +943,15 @@ test.describe("keyboard focus in the film controls under a long title", () => {
                                     element.clientHeight,
                             };
                         }),
-                        box(watched),
+                        withRing(watched),
                     ]);
                     const reading = JSON.stringify([shown, mark]);
                     const still = reading === previous;
                     previous = reading;
-                    // the ring reaches 4px past the tile
                     return (
                         still &&
-                        mark.y - 4 >= shown.top &&
-                        mark.y + mark.height + 4 <= shown.bottom
+                        mark.top >= shown.top &&
+                        mark.bottom <= shown.bottom
                     );
                 },
                 { message: "Watched and its ring settle inside the menu" },

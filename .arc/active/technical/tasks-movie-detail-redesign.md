@@ -196,8 +196,8 @@ browser.
           at 800px, 3 at 1280px when probed), six genres, four languages, a one-word studio name, 20 cast and 12 crew
           across the five groups with three directors and three writers. `movieDetail` and its users are unchanged
         - Code review found the three directors and the three writers fitting one 1280px line together, where R26 asks
-          for names too long to; the third of each grew until they don't (measured 916 and 811px in a 949px line),
-          which made the third writer the longest crew name, the one the whole-name checks now read
+          for names too long to: before the change they measured 916 and 811px in its 949px. The third of each grew
+          until neither fits, which made the third writer the longest crew name, the one the whole-name checks now read
         - `serveFilmImages(page, { still })` in `frontend/e2e/film-images.ts` answers each TMDB size with an SVG in its
           own shape (the still 16:9) and can hold the still or fail it at every size, signalling when its request is
           intercepted and answered. The people row's three-line name and the photos' decoding are left to 4.3, when the
@@ -802,7 +802,8 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
           clipping checks (criterion 8) still run, and so does every check that finds a person by their link: the credit
           line, the band and the rows
         - 25 of 41 failed first, across the six changed files. `PersonName` (renamed from `PersonLink`, its test too)
-          draws every person as a span; the rows' lists take the theme's inside focus ring. The merged-credit count case
+          draws every person as a span; the rows' lists took the theme's inside focus ring, which code review later
+          replaced with the ring token's 2px ring outside them. The merged-credit count case
           takes a slightly longer surname, since the names lost their mark's width
         - Built through the Codex `build` route; checked by its tests, its runs' records and the diff. The film page's
           eight specs pass (31 tests). With the list's tab stop removed, axe's `scrollable-region-focusable` failed

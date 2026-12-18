@@ -17,7 +17,7 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
-import { clearOfTheBar } from "@/theme/scroll-margin";
+import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
 import { directorsAndWritersMatch, filmCredits } from "./filmCredits";
@@ -120,9 +120,12 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
       flex="1"
       position="relative"
       isolation="isolate"
-      // whatever takes focus here and is scrolled into view rests clear of the sticky bar
+      // whatever takes focus here and is scrolled into view rests clear of the sticky bar, with its ring whole below
       css={{
-        "& :is(a, button, [tabindex])": { scrollMarginTop: clearOfTheBar },
+        "& :is(a, button, [tabindex])": {
+          scrollMarginTop: clearOfTheBar,
+          scrollMarginBottom: ringRoom,
+        },
       }}
     >
       {stillPath && (

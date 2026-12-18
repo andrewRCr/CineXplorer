@@ -869,8 +869,9 @@ opens the film controls sheet to change Watchlist and again to verify the mark o
 persistence. Touch runs at 390px (rating in the film controls sheet) and 1280px (the panel) find no clear button,
 clear with a second tap, show the stars cleared while the save is held, and reload to verify the cleared rating; at
 1280px Undo restores a cleared replacement rating. Mouse runs at 1280, 360 and 800px reveal "Clear rating" by Tab before
-any hover, check its size and clear it with Enter. The focused star draws a 2px ring 2px clear, and clearing passes focus
-to the first star, which hands it on to the controls button or Watched across a breakpoint. Under a long title, an
+any hover, check its size and clear it with Enter. The focused star draws the ring token's 2px ring 2px clear, and
+clearing passes focus to the first star, which hands it on to the controls button or Watched across a breakpoint, where
+it settles below the bar. Under a long title, an
 800×300 menu opened from the keyboard shows the focused Watched and its ring inside it, and Review or log opened from the
 1280px panel and closed by Escape after narrowing to 390px returns focus to the controls button below the bar.
 At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
@@ -906,11 +907,13 @@ fail the still request. The local film cases cover these behaviors:
   3:1, in both colour modes at 1280px. At 1.5× device scale the poster loads `w342`, and at 2× `w500`. Narrowing the
   window from 1280px to 390px with focus on the panel's Watched moves focus to the controls button, which settles in
   view. Widening a scrolled 390px page moves focus to Watched, and Escape closes an 800px menu whose button the page
-  has scrolled under the bar; either way the focused control settles below the bar.
+  has scrolled under the bar; either way the focused control settles below the bar, its focus ring wholly in the
+  window, as every check of settled focus reads it.
 - Focus that a new arrangement moves stays in view: More on TMDB settles below the bar as a 390×844 window turns to
   844×390, and narrowing from 1280px with a crew arrow reached by Tab hands focus to the crew list, which settles in
-  view and scrolls with Right Arrow. At 390×720, Enter on Read more leaves Show less focused in view. The cast list at
-  1280px and the crew list at 390px draw a 2px focus ring 2px clear, inside the window.
+  view and scrolls with Right Arrow. At 390×720, Tab and Enter on Read more leave Show less focused in view, its ring
+  drawn and whole. The cast list at 1280px and the crew list at 390px draw the ring token's 2px focus ring 2px clear,
+  inside the window.
 - At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
   overlapping poster. Genres wrap within the title block and the director credit sits under the title.
   Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,

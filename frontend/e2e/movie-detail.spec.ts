@@ -4,8 +4,9 @@ import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { filmStill, serveFilmImages } from "./film-images";
 import { expectThreePeopleAndPart } from "./people-rows";
-import { expectSettledBelowTheBar } from "./settled-focus";
+import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { test, expect } from "./fixtures";
+import { color, tabTo } from "./tracking-input";
 import { target } from "./target";
 
 test("movie detail returns to the same browse filters", async ({
@@ -913,17 +914,18 @@ test.describe("film artwork", () => {
         const { still, poster } = await openFilm(page);
         await waitForArtwork(page, still, poster);
         const more = page.getByRole("button", { name: "Read more" });
-        await more.focus();
+        await tabTo(page, more);
         await expect(more).toBeInViewport({ ratio: 1 });
 
         await page.keyboard.press("Enter");
         const less = page.getByRole("button", { name: "Show less" });
         await expect(less).toBeFocused();
+        await expect(less).toHaveCSS("outline-style", "solid");
         await expectSettledBelowTheBar(
             page,
             less,
             720,
-            "The focused Show less settles in view",
+            "The focused Show less settles in view, its ring and all",
         );
     });
 
@@ -982,14 +984,16 @@ test.describe("film artwork", () => {
             await expect(list).toHaveCSS("outline-style", "solid");
             await expect(list).toHaveCSS("outline-width", "2px");
             await expect(list).toHaveCSS("outline-offset", "2px");
-            const ring = await list.evaluate((element) => {
-                const { left, right } = element.getBoundingClientRect();
-                return {
-                    left: left - 4,
-                    right: right + 4,
-                    page: document.documentElement.clientWidth,
-                };
-            });
+            await expect(list).toHaveCSS(
+                "outline-color",
+                await color(list, "ring"),
+            );
+            const ring = {
+                ...(await withRing(list)),
+                page: await page.evaluate(
+                    () => document.documentElement.clientWidth,
+                ),
+            };
             expect
                 .soft(
                     ring.left,

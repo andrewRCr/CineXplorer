@@ -253,3 +253,71 @@ for (const navigation of ["Explore", "Back"]) {
         await expect(rating).toHaveValue("");
     });
 }
+
+test("Back discards a rating draft when the next catalogue page is still loading", async ({
+    page,
+}) => {
+    let releaseModule: (() => void) | undefined;
+    const moduleDelay = new Promise<void>((resolve) => {
+        releaseModule = resolve;
+    });
+    let moduleRequested = false;
+    await page.route(
+        /\/Upcoming(?:[-.][^/]*)?\.(?:js|tsx)(?:\?.*)?$/,
+        async (route) => {
+            moduleRequested = true;
+            await moduleDelay;
+            await route.fallback();
+        },
+    );
+    try {
+        await page.goto("/browse");
+        const heading = page.getByRole("heading", {
+            level: 1,
+            name: "Popular films",
+            exact: true,
+        });
+        const filters = page.getByRole("navigation", { name: "Film filters" });
+        await filters
+            .getByRole("button", { name: "Advanced filters", exact: true })
+            .press("Enter");
+        const rating = filters.getByRole("spinbutton").nth(2);
+        await expect(rating).toBeVisible();
+        await page.clock.install();
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(new Date(now + 1000));
+
+        await rating.fill("6");
+        await page.clock.runFor(100);
+        await page
+            .getByRole("navigation", { name: "Release windows" })
+            .getByRole("link", { name: "Coming soon" })
+            .press("Enter");
+        await expect(page).toHaveURL("/browse/upcoming");
+        await expect.poll(() => moduleRequested).toBe(true);
+        await expect(heading).toBeVisible();
+
+        const ratingRequests: string[] = [];
+        page.on("request", (request) => {
+            const url = new URL(request.url());
+            const minimumRating = url.searchParams.get("vote_average_gte");
+            if (
+                url.pathname === "/api/movies/browse" &&
+                minimumRating !== null
+            ) {
+                ratingRequests.push(minimumRating);
+            }
+        });
+        await page.goBack();
+        await expect(page).toHaveURL("/browse");
+        releaseModule?.();
+        await page.clock.runFor(500);
+
+        await expect(page).toHaveURL("/browse");
+        await expect(heading).toBeVisible();
+        await expect(rating).toHaveValue("");
+        expect(ratingRequests).toEqual([]);
+    } finally {
+        releaseModule?.();
+    }
+});

@@ -60,6 +60,7 @@ export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
     } | null>(null);
     const replacementKeys = useRef(new Set<string>());
     const committedKey = useRef(location.key);
+    const canDiscardFilterDrafts = discardFilterDrafts !== undefined;
     const discardAfterNavigation = useEffectEvent(() =>
         discardFilterDrafts?.(),
     );
@@ -82,6 +83,20 @@ export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
             replacementKeys.current.clear();
         }
     }, [location.key, navigationType, navigator]);
+
+    useLayoutEffect(() => {
+        if (!canDiscardFilterDrafts) return;
+
+        const discardOnReturn = () => {
+            // Back can return to this entry before the intervening route renders
+            if (readHistoryKey(navigator) !== committedKey.current) return;
+            pendingUpdate.current = null;
+            replacementKeys.current.clear();
+            discardAfterNavigation();
+        };
+        window.addEventListener("popstate", discardOnReturn);
+        return () => window.removeEventListener("popstate", discardOnReturn);
+    }, [canDiscardFilterDrafts, navigator]);
 
     // update URL when browse params change
     const handleBrowseParamsChange = useCallback(

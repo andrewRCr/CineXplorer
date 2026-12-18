@@ -148,7 +148,11 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   });
   expect(add).not.toHaveAttribute("aria-describedby");
   const user = userEvent.setup();
-  await user.hover(add);
+  // a control's name waits for the pointer to move on it, past where it arrived
+  await user.pointer([
+    { target: add, coords: { x: 1, y: 1 } },
+    { target: add, coords: { x: 2, y: 1 } },
+  ]);
   expect(screen.queryByRole("tooltip")).toBeNull();
   expect(await screen.findByRole("tooltip")).toHaveTextContent(
     "Add to Next Up",

@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Locator, Page, TestInfo } from "@playwright/test";
+import { gate } from "../tests/helpers/web-locks";
 import { createMockUserMovieData } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
@@ -75,7 +76,16 @@ async function openList(
     page: Page,
     info: TestInfo,
     path: "/browse" | "/watchlist",
-    { signedIn = true, title = firstTitle } = {},
+    {
+        signedIn = true,
+        title = firstTitle,
+        parkAt,
+    }: {
+        signedIn?: boolean;
+        title?: string;
+        /** where the mouse comes to rest before the app's scripts run, so the page loads under it */
+        parkAt?: { x: number; y: number };
+    } = {},
 ) {
     const nextUp = path === "/watchlist";
     const catalogue = moviePage(1, nextUp ? 14 : 39, null);
@@ -101,9 +111,25 @@ async function openList(
             json: later ? moviePage(1, 0, null) : catalogue,
         });
     });
-    await page.goto(
-        signedIn ? `/login?next=${encodeURIComponent(path)}` : path,
-    );
+    const destination = signedIn
+        ? `/login?next=${encodeURIComponent(path)}`
+        : path;
+    if (parkAt) {
+        const requested = gate();
+        const scripts = gate();
+        await page.route("**/*", async (route) => {
+            if (route.request().resourceType() === "script") {
+                requested.release();
+                await scripts.wait;
+            }
+            return route.fallback();
+        });
+        const loading = page.goto(destination);
+        await requested.wait;
+        await page.mouse.move(parkAt.x, parkAt.y);
+        scripts.release();
+        await loading;
+    } else await page.goto(destination);
     if (signedIn) {
         await page
             .getByLabel("Username or Email Address", { exact: true })
@@ -121,6 +147,8 @@ async function openList(
         ? page.getByRole("region", { name: "Next Up", exact: true })
         : page;
     await expect(poster(scope, title)).toBeVisible();
+    // a real pointer is seen somewhere before it moves onto a card, where a test's hover jumps in one event
+    if (!parkAt) await page.mouse.move(1, 1);
     return scope;
 }
 
@@ -406,6 +434,65 @@ test("Explore keeps its title when a Tab scroll brings another poster under a re
     await scanPage(page, info);
 });
 
+test("Explore keeps its title when a Tab scroll brings another poster under a mouse resting since the page loaded", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1040, height: 460 });
+    await openList(page, info, "/browse", {
+        signedIn: false,
+        parkAt: { x: 418, y: 280 },
+    });
+    // the page drew under a mouse that hasn't moved since: past the first wait, nothing has opened
+    await page.waitForTimeout(2000);
+    expect(await page.getByRole("tooltip").count()).toBe(0);
+    const position = () => page.evaluate(() => window.scrollY);
+    await focusByKeyboard(page, poster(page, "Movie 6"));
+    await expectOpen(tooltip(page, "Movie 6"));
+    const before = await position();
+    await page.keyboard.press("Tab");
+    await expect(poster(page, "Movie 7")).toBeFocused();
+    await expectScrollSettled(position);
+    expect(await position()).toBeGreaterThan(before);
+    expect(await underPointer(poster(page, "Movie 9"))).toBe(true);
+    // past any title's opening, the close delay and the fade
+    await page.waitForTimeout(450);
+    await expectOpen(tooltip(page, "Movie 7"));
+    await expect(tooltip(page, "Movie 9")).toBeHidden();
+    await scanPage(page, info);
+});
+
+test("Explore keeps a title open under the pointer when Tab reaches its poster and scrolls it into view", async ({
+    page,
+    browserName,
+}, info) => {
+    await page.setViewportSize({ width: 1040, height: 460 });
+    await openList(page, info, "/browse", { signedIn: false });
+    const position = () => page.evaluate(() => window.scrollY);
+    await focusByKeyboard(page, poster(page, "Movie 6"));
+    await expectOpen(tooltip(page, "Movie 6"));
+    await page.keyboard.press("Escape");
+    // Movie 7 starts the next row, its top just inside the window's foot
+    await page.evaluate(() => window.scrollTo(0, 96));
+    await expectScrollSettled(position);
+    const next = poster(page, "Movie 7");
+    const frame = await boxOf(next);
+    await page.mouse.move(frame.x + 55, frame.y + 10);
+    const title = tooltip(page, "Movie 7");
+    await expectOpen(title, { timeout: 2000 });
+    const before = await position();
+    await page.keyboard.press("Tab");
+    await expect(next).toBeFocused();
+    await expectScrollSettled(position);
+    // Firefox scrolls no part-shown element into view as it takes focus
+    if (browserName !== "firefox")
+        expect(await position()).toBeGreaterThan(before);
+    expect(await underPointer(next)).toBe(true);
+    // past the close delay and the fade
+    await page.waitForTimeout(450);
+    await expectOpen(title);
+    await scanPage(page, info);
+});
+
 test("Explore keeps a keyboard-focused title when a scroll brings a control under a resting pointer", async ({
     page,
 }, info) => {
@@ -470,6 +557,46 @@ test("Explore keeps a keyboard-focused title when a scroll brings its poster und
     await scanPage(page, info);
 });
 
+for (const over of ["poster", "control"] as const) {
+    test(`Next Up cancels a place with one Escape while the pointer shows the card's ${over === "poster" ? "title" : "control's name"}`, async ({
+        page,
+    }, info) => {
+        const moves: string[] = [];
+        await page.route("**/api/user-movie-data/*/place", (route) => {
+            moves.push(route.request().url());
+            return route.fulfill({
+                status: 429,
+                json: { detail: "Please retry later" },
+            });
+        });
+        const scope = await openList(page, info, "/watchlist");
+        const film = card(scope, firstTitle);
+        await film.getByRole("button", { name: /^Place of / }).click();
+        const field = film.getByRole("textbox", { name: /^Place of / });
+        await expect(field).toBeFocused();
+        await page.keyboard.type("3");
+        // the pointer drifts onto the card while the number is typed
+        const shown =
+            over === "poster"
+                ? tooltip(page, firstTitle)
+                : tooltip(page, "Watched");
+        await (
+            over === "poster"
+                ? poster(scope, firstTitle)
+                : film.getByRole("button", { name: "Watched", exact: true })
+        ).hover();
+        await expectOpen(shown, { timeout: 2000 });
+        await expect(field).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(shown).toBeHidden(fade);
+        await expect(field).toHaveCount(0);
+        await page.keyboard.press("Tab");
+        await page.waitForTimeout(300);
+        expect(moves).toEqual([]);
+        await scanPage(page, info);
+    });
+}
+
 test("Next Up keeps its title on Tab scroll", async ({ page }, info) => {
     const scope = await openList(page, info, "/watchlist");
     const next = scope.getByRole("button", { name: "Next films", exact: true });
@@ -485,7 +612,9 @@ test("Next Up keeps its title on Tab scroll", async ({ page }, info) => {
     await expectScrollSettled(offset);
     await expect(next).toBeFocused();
     const before = await offset();
-    await page.keyboard.press("Tab");
+    // Firefox stops first on the row's scroll container, as on any scrollable region
+    for (let tab = 0; tab < 2 && !(await hasFocus(trigger)); tab++)
+        await page.keyboard.press("Tab");
     await expect.poll(offset).toBeLessThan(before);
     await expect(trigger).toBeInViewport({ ratio: 0.75 });
     await expectScrollSettled(offset);

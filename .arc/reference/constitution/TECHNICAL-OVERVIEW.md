@@ -214,11 +214,12 @@ The project checks backend behavior, frontend components, and complete browser j
   and selection when a tap opens the Next Up place field, long placeholder titles clear of the touch cards' corner
   controls, and the open touch menu's accessibility and fit in a 320px window; `card-placeholder.spec.ts` checks long
   titles whole on a 138px placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks
-  tooltip timing, wrapping and dismissal, including keyboard focus through scrolling, keyboard focus keeping a title
-  the pointer leaves or a scroll brings posters or controls under a resting pointer, pointer travel into the tooltip, a
-  pointer
-  resting beside the poster and a long title kept whole in a window too short for it above or below its poster, which
-  Escape closes under a resting pointer. `card-sizes.spec.ts`
+  tooltip timing, wrapping and dismissal, including keyboard focus through scrolling, keyboard focus keeping a title the
+  pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
+  included, a title open under the pointer kept as Tab scrolls its poster into view, one Escape cancelling a Next Up
+  place while a title or a control's name shows, pointer travel into the tooltip, a pointer resting beside the poster
+  and a long title kept whole in a window too short for it above or below its poster, which Escape closes under a
+  resting pointer. `card-sizes.spec.ts`
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
   the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row and Log's focus
   returned in view;

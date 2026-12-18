@@ -28,7 +28,7 @@ import type { MoviePress } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { announce } from "@/lib/announcer";
 import { noteCardTooltipShown } from "./cardTitleTiming";
-import { holdUnderRestingPointer } from "./pointerRest";
+import { holdUnlessMoved } from "./pointerRest";
 import type { MovieListItem } from "@/types/movie";
 import type {
   OrderedMovieList,
@@ -329,8 +329,8 @@ export function MovieCardActions({
             bg="popover"
             color="foreground"
             _hover={{ bg: "popover", color: "tertiary" }}
-            onPointerOver={holdUnderRestingPointer}
-            onPointerMove={holdUnderRestingPointer}
+            onPointerOver={holdUnlessMoved}
+            onPointerMove={holdUnlessMoved}
             onClick={listAction.onActivate}
           >
             <listAction.icon />
@@ -372,8 +372,8 @@ export function MovieCardActions({
                 bg="transparent"
                 color={state[field] ? "tertiary" : "foreground"}
                 _hover={{ bg: "transparent", color: "tertiary" }}
-                onPointerOver={holdUnderRestingPointer}
-                onPointerMove={holdUnderRestingPointer}
+                onPointerOver={holdUnlessMoved}
+                onPointerMove={holdUnlessMoved}
                 onClick={() => {
                   if (!isLocked) press(field, !state[field]);
                 }}
@@ -396,8 +396,8 @@ export function MovieCardActions({
             bg="transparent"
             color="foreground"
             _hover={{ bg: "transparent", color: "tertiary" }}
-            onPointerOver={holdUnderRestingPointer}
-            onPointerMove={holdUnderRestingPointer}
+            onPointerOver={holdUnlessMoved}
+            onPointerMove={holdUnlessMoved}
             onClick={(event) => review(event.currentTarget)}
           >
             <LuPenLine />

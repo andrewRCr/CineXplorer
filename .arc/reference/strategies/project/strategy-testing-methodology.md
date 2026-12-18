@@ -891,8 +891,10 @@ Firefox before merge.
 `card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
 titles through scrolling, staying open across the pointer gap and blur, including a pointer resting 2px beside either
 poster edge past the close delay, keyboard focus keeping a title once the pointer leaves its poster or title in either
-order or crosses it and a scroll follows, and as a scroll brings posters or controls under a resting pointer,
-Escape, fades and wrapping at 320px. At 1040×460, a 255-character title in capitals, with no room above or below its
+order or crosses it and a scroll follows, and as a scroll brings posters or controls under a resting pointer, one
+resting since the page loaded included, a title open under the pointer kept as Tab scrolls its poster into view, Escape,
+one Escape cancelling a Next Up place while a title or a control's name shows, fades and wrapping at 320px. At 1040×460,
+a 255-character title in capitals, with no room above or below its
 poster, shows whole in the window, and Escape closes it under a pointer resting where it covers the poster.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.

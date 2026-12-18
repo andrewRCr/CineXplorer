@@ -248,10 +248,12 @@ and reduced-motion zoom behavior, and pointer and touch targets, including the N
 tap. It also checks long placeholder titles clear of the corner controls on touch cards, and scans the open touch
 menu, which stays inside a 320px window with a long title. `card-placeholder.spec.ts` checks long titles printed whole
 on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
-timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title
-the pointer leaves or a scroll brings posters or controls under a resting pointer, tooltip handoff and
-dismissal, title wrapping, and a long title shown whole in a window too short for it above or below its poster, which
-Escape closes under a resting pointer. `card-sizes.spec.ts` checks phone and desktop columns and Explore's row
+timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title the
+pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
+included, a title open under the pointer kept as Tab scrolls its poster into view, tooltip handoff and dismissal, one
+Escape cancelling a Next Up place while a title or a control's name shows, title wrapping, and a long title shown whole
+in a window too short for it above or below its poster, which Escape closes under a resting pointer.
+`card-sizes.spec.ts` checks phone and desktop columns and Explore's row
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
 selection by width and density, a focused poster's whole focus ring in Home's row and Log's focus returned in view; `home-watchlist-panel.spec.ts`
 checks panel sizing, including after a resize across 1024px, whole genres and long titles.

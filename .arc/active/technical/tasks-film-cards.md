@@ -1011,6 +1011,54 @@ still stored and listed.
       2,357 passed (`5bff01db`); the `card-title` and `home-watchlist` specs in Chromium, 30 passed (`6b671173`); the
       new steps in WebKit and Firefox, 3 passed each (`5139ba0e`, `e552e1b6`)
 
+- [x] **6.8 Rework how a card's title opens and closes**
+
+    - Pass 3 found the title again (P3-1 to P3-3, two major). The Owner approved the rework, with one Escape closing a
+      title and cancelling a Next Up edit, and then moved that Escape into the field (2026-12-17)
+    - **The title.** The card alone opens and closes its title. `MovieCardTitle` sets the tooltip against its link
+      (`Tooltip`'s new `detached`, with the library's ids naming the link) and drives it from what the poster and the
+      title receive; the library places and draws it and keeps one tooltip at a time. What holds an open title is read
+      at each event: keyboard focus on the poster, otherwise the pointer on the poster or the title. A scroll closes a
+      title only the pointer holds, so Tab onto a poster whose title is open under the pointer keeps it (P3-3). The
+      150 ms close, Escape, a press or Enter, a drag's cancel, another tooltip opening and focus leaving close it as
+      before. The app's other tooltips no longer shorten a title's first wait
+    - **Moves.** Only a `pointermove` away from where the pointer was last seen counts, and where it is first seen
+      arriving is its starting point (`pointerRest.ts`), so a mouse parked before the page loaded opens nothing as Tab
+      scrolls another poster under it (P3-2). The cards' control names keep the same rule. Without the starting point,
+      WebKit lost the keyboard's title after the Tab's scroll (`973371b7`), and recording from the app's start instead
+      changed nothing (`8fedc3b1`). A component test of a pointer first seen on a poster fails without it (`a66d6258`)
+    - **Escape.** `MoviePlaceInput` takes Escape on the document while it has focus, so a title or a control's name
+      open over the page no longer stops it first: one press closes the tooltip and cancels the edit (P3-1). Arrange
+      stays open on an Escape that drops a typed number in either listener order, since the field prevents the key and
+      the dialog closes only on one not prevented
+    - Four browser steps failed first (`7927a966`): a mouse resting since the page loaded, Tab reaching a poster open
+      under the pointer, and one Escape under the card's title and under its control's name; the first also guards
+      that nothing opens in the 2 seconds after load. Firefox scrolls no part-shown poster into view as it takes focus
+      (`cbcf2f2a`), so there the second checks the title without the scroll. Every existing title unit test and step
+      stayed as the contract. On the first
+      draft two unit tests and the blur step failed (`59de0253`, `3f03828f`): focus moving to another poster, which no
+      longer carries the library's trigger, and a press's focus counted as the keyboard's
+    - **Tests' pointer.** A test's hover reaches a card in one event, where a real pointer is seen before it moves
+      there: the title spec moves the mouse once after each page loads (not in the parked step), and the title unit
+      tests' hovers, and one in `FilmPageRendering.test.tsx`, arrive and then move. The test of a pointer first seen
+      has its own file (`MovieCardTitle.arrival.test.tsx`), since the record lasts the page. `useCardTitleOpenDelay`,
+      left unused, is gone
+    - **Documents.** R8 and R9 rewritten: the card alone, a scroll by what holds the title, only moves count, and the
+      app's other tooltips no longer shorten the wait. R16's one Escape, D38 and a dated amendment; the readiness check
+      over them found them ready. The technical notes name `Tooltip`'s new prop. The testing strategy, QUICK-REFERENCE
+      and TECHNICAL-OVERVIEW name the new steps
+    - **Firefox.** "Next Up keeps its title on Tab scroll" tabs until the first poster holds focus, since Firefox stops
+      first on the row's scroll container (`78c4c25d`); it failed so at `481f9ae3` too (`0a63eee8`) and passes now
+      (`5cf68f58`, and Chromium `a7008f6f`). "Explore waits again after the pointer moves onto a title Escape is
+      closing" timed out in 2 of 5 full Firefox runs (`0a63eee8` at `481f9ae3`, `5cf68f58`), its closing title gone
+      before the read, and passed 12 of 12 alone (`05f8988e`, `b9b6845e`); the cause is unproven, and finding it is an
+      inbox errand (the Owner, 2026-12-17)
+    - After: lint (`6ea96d81`), format (`3e561576`), type-check (`e66dc931`), the tests related to the changed files,
+      667 passed (`0e3aaf5f`), and the first-seen test (`99161508`); all of `card-title` in Chromium and WebKit, 28
+      passed each (`ee90af4b`, `310f9918`), the Tab step again with its scroll check gated (`40b05772`, `5c6eeb98`), and
+      the `card-layout`, `card-placeholder`, `home-watchlist`, `home-watchlist-panel`, `browse` and `list-order` specs
+      in Chromium, 48 passed (`37dd6660`). In Firefox, 27 of 28, the Escape step above timing out (`5cf68f58`)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

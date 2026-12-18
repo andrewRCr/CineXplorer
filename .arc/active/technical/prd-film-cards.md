@@ -159,26 +159,22 @@ controls included; Escape closes it, and the keyboard reaches every control.
 
 - It wraps and is never cut, short of the limit above. Its text is 12px, and it fades in and out over 200 ms. The
   app's other tooltips keep their size and timing.
-- It stays open while the pointer is on it, as WCAG 1.4.13 asks of content shown on hover (the library's `interactive`
-  setting). The space between the poster and the title counts as the title, so a pointer that crosses it slowly keeps it
-  open: the library starts its 150 ms close as the pointer leaves the poster, and the title sits 8px away, more beside
-  its arrow.
-- Six of the library's ways of closing a title matter here, and the card answers each; the others, a pointer-lock change
-  and the tooltip being disabled, stay as the library has them:
-    - The pointer leaves the poster and the title: it closes after 150 ms (R9), unless keyboard focus is on the poster.
-      A title keyboard focus holds stays once the pointer is off both, whether focus came while the pointer was on
-      them or the pointer crossed a title focus had opened, until one of the closes below.
-    - Focus leaves the poster: it closes, unless the pointer is on the title and focus went to something that opens no
-      tooltip of its own. The library closes a tooltip whenever its trigger loses focus to anything but another of its
-      triggers, so the card keeps its title's open state itself and overrides that close.
-    - Escape: it closes. One already closing, in the 150 ms after the pointer leaves it, finishes its close.
-    - Another tooltip opens: it closes (below).
-    - A press on the poster: it closes as the film opens.
-    - The page or the poster's row scrolls: a title opened by keyboard focus stays open and moves with its poster, since
-      a Tab onto a poster out of view scrolls it into view; one opened by the pointer closes, as the app's other
-      tooltips do. The library closes every tooltip on scroll by default (`closeOnScroll`), and reads that setting only
-      as a tooltip opens, so the card turns it off for its titles and handles scrolling itself: it closes a title opened
-      by the pointer, and cancels one still waiting to open under the pointer, as the library does by default.
+- It stays open while the pointer is on it, as WCAG 1.4.13 asks of content shown on hover. The space between the poster
+  and the title counts as the title, so a pointer that crosses it slowly keeps it open: the title closes 150 ms after
+  the pointer leaves the poster, and it sits 8px away, more beside its arrow.
+- The card alone opens and closes its title (D38). What holds an open title is read at each moment: keyboard focus on
+  the poster holds it; otherwise the pointer on the poster or the title does. It closes:
+    - When the pointer leaves the poster and the title, after 150 ms (R9), unless keyboard focus is on the poster, which
+      keeps it once the pointer is off both, in either order.
+    - When focus leaves the poster, unless the pointer is on the title and focus went to something that opens no tooltip
+      of its own.
+    - On Escape. One already closing, in the 150 ms after the pointer leaves it, finishes its close.
+    - As another tooltip opens (below).
+    - On a press on the poster, or Enter on its link, as the film opens; a drag that takes the pointer ends its hold.
+    - As the page or the poster's row scrolls, unless keyboard focus holds it: then it stays open and moves with its
+      poster, since a Tab onto a poster out of view scrolls it into view, whether the keyboard or the pointer opened it.
+      A title only the pointer holds closes, as the app's other tooltips do, and one still waiting to open under the
+      pointer is cancelled.
 - One tooltip shows at a time, and the newest wins: a title or a control's name that opens closes any title already
   open, including one the pointer is on. The one giving way fades out as the new one fades in. Over a control, the
   control's own name shows in place of the title.
@@ -188,15 +184,15 @@ controls included; Escape closes it, and the keyboard reaches every control.
 - The first title waits until the pointer has rested on a poster for 1.5 seconds, so crossing a page shows nothing.
 - Once a title, or the name of a card's control, has shown, each title opens as soon as the pointer reaches its poster,
   until the pointer has been off the cards for 1 second; then the wait is back. The cards keep this state themselves and
-  set each title's delay from it: the library behind `Tooltip` skips its wait only while another of its tooltips is open
-  or still closing, which takes 150 ms after the pointer leaves it. In that time a title also opens at once after any
-  tooltip in the app, which is accepted. A tooltip closed by Escape, or by its trigger losing focus, closes at once.
+  run each title's wait. Only the cards' titles and their controls' names shorten it; the app's other tooltips don't.
+  A title closed by Escape, or by focus leaving with nothing else holding it, closes at once.
 - Keyboard focus opens a title at once, on every device, whatever its main input. That includes a card that draws only
   its poster until it comes into view or takes focus (`posterOnly`, ADR-056): the focus that makes it whole opens its
   title on that same visit. The title stays open as the page or the row scrolls its poster into view (R8).
-- A poster or a card's control that comes under a pointer at rest, as the page or a row scrolls or as a title over it
-  closes, opens nothing until the pointer moves: a title keyboard focus holds stays as Tab scrolls another poster under
-  a resting mouse, and a title Escape closes over its poster stays closed.
+- A poster or a card's control that comes under a pointer at rest, as the page loads or scrolls, a row scrolls or a
+  title over it closes, opens nothing until the pointer moves: a title keyboard focus holds stays as Tab scrolls another
+  poster under a resting mouse, even one resting since the page loaded, and a title Escape closes over its poster stays
+  closed. Only a move of the pointer counts, never its arrival over something new.
 - A touch never opens the title tooltip.
 
 **R10.** By touch, a signed-in visitor's touch menu shows the title and year at its top (R14). A signed-out visitor has
@@ -280,6 +276,7 @@ today's ranked field's colors (`primary`, `on-primary`), its number 13px semibol
   press's own event with its number selected, so a phone opens its keypad in the same tap.
 - The field follows today's rules: Enter, or leaving it, moves the film; a number past the end puts it last; anything
   that isn't a place, or Escape, changes nothing. The badge then returns, with focus on it unless the visitor moved on.
+  One Escape does this even with a title or a tooltip open over the page, which it closes too.
 - By touch the badge answers in a 48px square from its corner, and so does the field while it is open; today's field is
   44px by 36px.
 - Favorites' cards have no number, as today. Arrange keeps its number fields, handles and dragging.
@@ -497,10 +494,10 @@ watchlist itself.
 - the sizes in R20's table, from the shared function, and a row in 138px of space: one card alone, with no part of a
   second, its arrows moving one card at a time; and one in 120px, whose card stays 138px;
 - the title's wait, its return after a second off the cards, keyboard focus, a card made whole by focus, a title kept
-  open as focus leaves for something with no tooltip, the newest title closing one under the pointer, and a title opened
-  by keyboard focus staying open through a scroll while one opened by the pointer closes, including a pointer reopening
-  a title after a keyboard visit to the same poster while another tooltip still shows, and a scroll of the page and of a
-  row each;
+  open as focus leaves for something with no tooltip, the newest title closing one under the pointer, a title keyboard
+  focus holds staying open through a scroll while one only the pointer holds closes, including a pointer reopening a
+  title after a keyboard visit to the same poster while another tooltip still shows, and a scroll of the page and of a
+  row each, and a pointer first seen on a poster opening nothing until it moves away from where it arrived;
 - the touch menu's row, its items' states, the menu staying open after a mark and closing after Log and the list action;
 - the badge's swap to the field and back;
 - Home's two labels, a film with no still, a still that fails and keeps its card, and after a failure a new path for the
@@ -556,7 +553,8 @@ users; and on the development page, the score captions (`CineXplorerExtensionsSe
 ## 6. Technical Considerations
 
 **Shared code this touches.** `MovieCard`, `MovieCardActions`, `MoviePlaceInput`, `PosterPlaceholder`, `RatingStars`
-(its size only), `MovieUserScore` (its outline and chip only), `Tooltip` (through its props only), `HeroArtwork`,
+(its size only), `MovieUserScore` (its outline and chip only), `Tooltip` (through its props only, one of them new: it
+draws a tooltip against an element its owner opens and closes itself, D38), `HeroArtwork`,
 `LargeFilmCard`, `WatchlistSection`, `PosterScroller`, `usePosterScroll`, `posterRowLayout`, `OrderedMovieRow`,
 `orderedMovieRowLayout`, `LibraryGrid`, `libraryGrid`, `LibraryFilms`, `VirtualizedMovieGrid`, `SequentialMovieGrid`,
 `GridSkeletonLoader`, `gridConstants`, `MovieCollectionLayout`, `movieListFocus`,
@@ -619,8 +617,8 @@ black and over white, `foreground` keeps at least 9.22:1 and `on-muted` at least
 `tertiary`, today's genre color, falls to 3.99:1.
 
 **Tooltips on 100 cards.** Next Up can draw 100 cards; those out of view draw only a poster and gain their title when
-they come into view or take focus (R9). The tooltip wraps every poster's link from its first draw, closed and drawing
-nothing, so the link stays the same element when its card becomes whole and keeps the focus that made it whole.
+they come into view or take focus (R9). The tooltip is set against every poster's link from its first draw, closed and
+drawing nothing, so the link stays the same element when its card becomes whole and keeps the focus that made it whole.
 
 **Size.** About 4,500 to 5,400 changed lines and 3.5 to 5 days, from the parts, not measured: the card 650, the controls
 600, sizes 350, Home's large card with the stored still 300, component and server tests 1,800 to 2,500, browser specs 550
@@ -744,6 +742,12 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   tall and fits a 340px window. The widest is 348px tall at the title's 288px width: held 8px from the window's top, its
   box ends at 356px, and in a 340px window its last line ends 9px past the edge. _ADR:_ `none`, tactical: a limit of
   D33.
+- **D38: the card alone opens and closes its title** (R8, R9), over the card answering the library's own opening and
+  closing, which read each event as the visitor's intent: a pointer arriving as content moved, a title's opener rather
+  than what holds it, an Escape the library stopped before a field could see it. The library places and draws the title
+  and keeps one tooltip at a time; the card decides from the pointer's moves, keyboard focus, Escape, a press and
+  scrolling, reading at each event what holds the title. A field being edited takes Escape before any tooltip can stop
+  it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which holds.
 
 **ADRs this work delivers:**
 
@@ -890,3 +894,11 @@ None.
 - **2026-12-17, the longest titles in a very short window:** A title of 255 of the widest capitals is 348px tall; held
   8px from the top of a 340px window, its last line ends 9px past the edge. R8 and Goal 2 state the limit, accepted
   over widening long titles, and D37 records it (code review; Owner, 2026-12-17).
+- **2026-12-17, the card alone opens and closes its title:** The library opened and closed titles from events that
+  weren't the visitor's: a mouse resting since the page loaded displaced a keyboard title as Tab scrolled, Tab closed a
+  title already open under the pointer as it scrolled into view, and Escape over a title or a control's name left a
+  Next Up number's edit to be saved. R8 now closes a title on a scroll by what holds it rather than what opened it; R9
+  counts only the pointer's moves, away from where it was first seen, a mouse resting since the page loaded included,
+  and no longer lets the app's other tooltips shorten the wait; R16 cancels the edit with the same Escape. R36 names
+  the test for a pointer first seen on a poster.
+  D38 records it (code review; Owner, 2026-12-17).

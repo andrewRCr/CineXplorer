@@ -93,8 +93,8 @@ function harness(ui: ReactNode) {
 }
 
 let user: ReturnType<typeof userEvent.setup>;
-// the cards take a pointer event where the pointer last moved, in this test or an earlier one, for a pointer at rest,
-// so each hover moves to a new spot, as a real pointer does
+// the cards count a move only away from where the pointer was last seen, in this test or an earlier one, so each hover
+// arrives at a new spot and moves on from it, as a real pointer does
 let spot = 0;
 
 async function renderCards(ui: ReactNode, { signedIn = false } = {}) {
@@ -112,8 +112,11 @@ async function renderCards(ui: ReactNode, { signedIn = false } = {}) {
     advanceTimers: vi.advanceTimersByTimeAsync,
   });
   const moveTo = (target: Element) => {
-    spot += 1;
-    return setup.pointer({ target, coords: { x: spot, y: 1000 + spot } });
+    spot += 2;
+    return setup.pointer([
+      { target, coords: { x: spot - 1, y: 1000 + spot } },
+      { target, coords: { x: spot, y: 1000 + spot } },
+    ]);
   };
   user = {
     ...setup,

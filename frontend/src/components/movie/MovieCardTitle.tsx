@@ -1,16 +1,13 @@
 import {
   startTransition,
   useEffect,
-  useLayoutEffect,
+  useId,
   useRef,
   useState,
-  type ComponentProps,
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
-import { useTooltipContext } from "@chakra-ui/react";
 import { Link } from "react-router";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import {
@@ -18,19 +15,22 @@ import {
   enterCardZone,
   leaveCardZone,
   noteCardTooltipShown,
-  useCardTitleOpenDelay,
 } from "./cardTitleTiming";
-import { pointerAtRest } from "./pointerRest";
+import { pointerMoved } from "./pointerRest";
 
 // the library adds half the arrow's height to this gutter
 const TITLE_GUTTER_PX = 8;
-const TOOLTIP_TRIGGER = '[data-scope="tooltip"][data-part="trigger"]';
+// how long the pointer may take to cross from the poster to its title, or back
+const LEAVE_MS = 150;
+// what opens a tooltip of its own on focus: the library's triggers, and the cards' posters
+const TOOLTIP_OWNER =
+  '[data-scope="tooltip"][data-part="trigger"], [data-card-title]';
 
-type Wait = { current: ReturnType<typeof setTimeout> | undefined };
+type Timer = { current: ReturnType<typeof setTimeout> | undefined };
 
-function stopWaiting(wait: Wait) {
-  clearTimeout(wait.current);
-  wait.current = undefined;
+function stop(timer: Timer) {
+  clearTimeout(timer.current);
+  timer.current = undefined;
 }
 
 interface MovieCardTitleProps {
@@ -44,27 +44,10 @@ interface MovieCardTitleProps {
   children: ReactNode;
 }
 
-function TitleTrigger({
-  cancelCloseRef,
-  ...props
-}: ComponentProps<typeof Link> & { cancelCloseRef: RefObject<() => void> }) {
-  const { getContentProps } = useTooltipContext();
-  useLayoutEffect(() => {
-    cancelCloseRef.current = () => {
-      // the library's content entry handler cancels the pointer close and accepts no event, even though
-      // its React props type expects one
-      const resume = getContentProps().onPointerEnter as
-        (() => void) | undefined;
-      resume?.();
-    };
-  });
-  return <Link {...props} />;
-}
-
 /**
- * opens a film's full title over its poster: after a shared wait under the pointer, at once on keyboard focus,
- * never on a touch. the card keeps the title's open state itself, since the library says only that a tooltip opens
- * or closes, never why: a title the pointer opened closes on a scroll, and one opened by focus stays with its poster.
+ * opens a film's full title over its poster: after a shared wait once the pointer moves on it, at once on keyboard
+ * focus, never on a touch. the card alone decides when the title opens and closes; the tooltip library only places
+ * and draws it, and closes it when another of its tooltips opens or on Escape.
  */
 export function MovieCardTitle({
   title,
@@ -73,45 +56,65 @@ export function MovieCardTitle({
   posterOnly,
   children,
 }: MovieCardTitleProps) {
-  const openDelay = useCardTitleOpenDelay();
   const [wanted, setWanted] = useState(false);
   const [engaged, setEngaged] = useState(false);
-  const record = useRef({
-    // what last reached the poster, and so what any open the library asks for now came from
-    cause: null as "pointer" | "focus" | null,
-    openedBy: null as "pointer" | "focus" | null,
+  const linkId = useId();
+  const contentId = `${linkId}-title`;
+  // what holds the title, read live at each event: keyboard focus on the poster, or the pointer on it or its title
+  const facts = useRef({
+    onPoster: false,
+    onTitle: false,
     focused: false,
     // the poster's focus came from the keyboard
     keyboard: false,
-    onPoster: false,
-    onTitle: false,
-    // a scroll cancelled the title's wait under the pointer. the library would wait again from the pointer's next
-    // move, but once its request is refused it waits for the pointer to leave, so the card refuses its requests and
-    // runs the new wait itself.
-    cancelled: false,
+    // a press is under way, so any focus now comes from the pointer
+    pressing: false,
+    wanted: false,
   });
-  const ownWait: Wait = useRef(undefined);
+  const wait: Timer = useRef(undefined);
+  const leaving: Timer = useRef(undefined);
   const titleZone = useRef({});
-  const cancelCloseRef = useRef(() => {});
   const open = wanted && !posterOnly;
+
+  const keyboardHolds = () => facts.current.focused && facts.current.keyboard;
+  const pointerHolds = () => facts.current.onPoster || facts.current.onTitle;
+  const show = () => {
+    stop(wait);
+    stop(leaving);
+    facts.current.wanted = true;
+    setWanted(true);
+  };
+  const hide = () => {
+    stop(wait);
+    stop(leaving);
+    facts.current.wanted = false;
+    setWanted(false);
+  };
+  // the pointer is off the poster and its title: the title closes once it has had time to cross, unless something
+  // still holds it
+  const settle = () => {
+    if (!facts.current.wanted || keyboardHolds() || pointerHolds()) return;
+    stop(leaving);
+    leaving.current = setTimeout(() => {
+      leaving.current = undefined;
+      if (!keyboardHolds() && !pointerHolds()) hide();
+    }, LEAVE_MS);
+  };
 
   useEffect(() => {
     if (open) noteCardTooltipShown();
   }, [open]);
 
   // a title or a wait under the pointer listens for a scroll of the page or of a row
-  const listening = engaged || open;
+  const listening = engaged || wanted;
   useEffect(() => {
     if (!listening) return;
     const onScroll = () => {
-      const state = record.current;
-      if (state.openedBy === "pointer") {
-        state.openedBy = null;
-        setWanted(false);
-      } else if (!state.openedBy && state.onPoster && !posterOnly) {
-        state.cancelled = true;
-        stopWaiting(ownWait);
-      }
+      // a title keyboard focus holds moves with its poster; any other closes, and a wait is cancelled until the
+      // pointer moves again
+      if (facts.current.wanted) {
+        if (!keyboardHolds()) hide();
+      } else stop(wait);
     };
     window.addEventListener("scroll", onScroll, {
       capture: true,
@@ -119,111 +122,79 @@ export function MovieCardTitle({
     });
     return () =>
       window.removeEventListener("scroll", onScroll, { capture: true });
-  }, [listening, posterOnly]);
+  }, [listening]);
 
   // a title removed with the pointer on it counts as the pointer leaving it
   useEffect(() => {
     const zone = titleZone.current;
-    const wait = ownWait;
     return () => {
       leaveCardZone(zone);
-      stopWaiting(wait);
+      stop(wait);
+      stop(leaving);
     };
   }, []);
 
   // a title that closes under the pointer, as on Escape, is taken from under it with no pointer leaving it
   useEffect(() => {
-    if (open || !record.current.onTitle) return;
-    record.current.onTitle = false;
+    if (open || !facts.current.onTitle) return;
+    facts.current.onTitle = false;
     leaveCardZone(titleZone.current);
   }, [open]);
 
-  const onOpenChange = ({ open: next }: { open: boolean }) => {
-    const state = record.current;
-    if (!next) {
-      // a close while the wait is cancelled, as another tooltip opens, ends the card's wait but not the cancel: the
-      // pointer's next move waits again until the pointer leaves
-      state.openedBy = null;
-      stopWaiting(ownWait);
-      setWanted(false);
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch" || !pointerMoved(event)) return;
+    facts.current.onPoster = true;
+    if (facts.current.wanted) {
+      stop(leaving);
       return;
     }
-    if (state.cancelled && state.cause === "pointer") return;
-    state.cancelled = false;
-    stopWaiting(ownWait);
-    // the pointer coming back to a title keyboard focus holds cancels the library's close; the title stays the
-    // keyboard's, so a scroll leaves it open
-    if (!(open && state.openedBy === "focus" && state.keyboard))
-      state.openedBy = state.cause;
-    setWanted(true);
+    if (posterOnly || wait.current !== undefined) return;
+    const delay = cardTitleOpenDelay();
+    if (delay === 0) {
+      show();
+      return;
+    }
+    wait.current = setTimeout(() => {
+      wait.current = undefined;
+      if (facts.current.onPoster) show();
+    }, delay);
   };
-
-  // keyboard focus on the poster keeps its title once the pointer is off both poster and title, whichever came first.
-  // the library's own leave handlers run after the card's and start the close, so a leave hands over once they have.
-  const keepForKeyboard = () => {
-    const state = record.current;
-    if (!open || !state.keyboard || state.onPoster || state.onTitle) return;
-    state.openedBy = "focus";
-    cancelCloseRef.current();
+  const onPointerLeave = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === "touch") return;
+    facts.current.onPoster = false;
+    stop(wait);
+    setEngaged(false);
+    settle();
   };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
-    const state = record.current;
+    facts.current.focused = false;
+    facts.current.keyboard = false;
+    // focus leaving closes the title, unless the pointer is on the title itself
+    if (!facts.current.wanted || facts.current.onTitle) return;
     const next = event.relatedTarget;
-    const toTooltip =
-      next instanceof Element && next.closest(TOOLTIP_TRIGGER) !== null;
-    if (open && !toTooltip && state.onTitle) {
-      // a visitor reading the title keeps it as focus moves to something that shows no name of its own
-      event.preventDefault();
-    } else if (open && toTooltip) {
-      // the tooltip opening there closes this one. closing it here first would leave the library with no open
-      // tooltip for a moment, which the newer one, opening just after, would take as a reason to close.
-      event.preventDefault();
+    if (next instanceof Element && next.closest(TOOLTIP_OWNER) !== null) {
+      // the tooltip opening there closes this one; closing it first would leave the library with no tooltip open
+      // for a moment, so this one waits for that render
       setTimeout(() => {
-        if (state.openedBy && !state.focused && !state.onTitle) {
-          state.openedBy = null;
-          // by now the newer tooltip has asked to open, if it will. a close in the same render as its opening
-          // would close it too, so this one waits for that render.
-          startTransition(() => setWanted(false));
-        }
+        if (facts.current.wanted && !keyboardHolds() && !facts.current.onTitle)
+          startTransition(hide);
       }, 0);
-    } else if (!open && state.openedBy === "focus") {
-      // an open focus asked for while the card drew only its poster lapses with the focus
-      state.openedBy = null;
-      setWanted(false);
-    }
-  };
-  const openAfterWait = () => {
-    ownWait.current = undefined;
-    const state = record.current;
-    if (!state.cancelled || !state.onPoster) return;
-    state.cancelled = false;
-    state.openedBy = "pointer";
-    setWanted(true);
-  };
-  // the library would open a title over another tooltip at once, even under control. after a cancelled wait, the
-  // pointer's next move starts the card's own.
-  const onPointerSeen = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType === "touch") return;
-    // a poster that comes under a resting pointer opens nothing until the pointer moves. one whose title keyboard
-    // focus holds open passes it on, so the library cancels the close it started as the pointer left the title.
-    if (pointerAtRest(event) && !(open && record.current.keyboard)) {
-      event.preventDefault();
       return;
     }
-    const state = record.current;
-    state.cause = "pointer";
-    if (posterOnly) event.preventDefault();
-    if (state.cancelled && ownWait.current === undefined)
-      ownWait.current = setTimeout(openAfterWait, cardTitleOpenDelay());
+    hide();
   };
 
   return (
     <Tooltip
+      detached
+      ids={{ trigger: linkId, content: contentId }}
       content={title}
       open={open}
-      onOpenChange={onOpenChange}
-      openDelay={openDelay}
-      interactive
+      // the card opens its title itself; the library asks only to close it, as another tooltip opens or on Escape
+      onOpenChange={({ open: next }) => {
+        if (!next) hide();
+      }}
+      interactive={false}
       closeOnScroll={false}
       // a title too tall for the room on either side slides over its poster rather than past the window's edge
       positioning={{
@@ -236,6 +207,8 @@ export function MovieCardTitle({
         fontSize: "xs",
         maxW: "min(18rem, calc(100vw - 1rem))",
         position: "relative",
+        // the library leaves pointer events off a tooltip it doesn't track; the card tracks the pointer on its title
+        style: { pointerEvents: "auto" },
         // the shared tooltip style also scales; the title fades by opacity alone
         _open: { animationName: "fade-in", animationDuration: "200ms" },
         _closed: { animationName: "fade-out", animationDuration: "200ms" },
@@ -255,51 +228,55 @@ export function MovieCardTitle({
         onPointerEnter(event: PointerEvent<HTMLDivElement>) {
           // a title fading out holds no pointer
           if (event.pointerType === "touch" || !open) return;
-          record.current.onTitle = true;
+          facts.current.onTitle = true;
+          stop(leaving);
           enterCardZone(titleZone.current);
         },
-        onPointerLeave() {
-          record.current.onTitle = false;
+        onPointerLeave(event: PointerEvent<HTMLDivElement>) {
+          if (event.pointerType === "touch") return;
+          facts.current.onTitle = false;
           leaveCardZone(titleZone.current);
-          queueMicrotask(keepForKeyboard);
+          settle();
         },
       }}
     >
-      <TitleTrigger
+      <Link
+        id={linkId}
+        data-card-title=""
+        aria-describedby={open ? contentId : undefined}
         to={to}
         draggable={draggable}
-        cancelCloseRef={cancelCloseRef}
         style={{ display: "block", textDecoration: "none" }}
         onFocus={(event) => {
-          record.current.focused = true;
-          record.current.keyboard =
+          facts.current.focused = true;
+          facts.current.keyboard =
+            !facts.current.pressing &&
             event.currentTarget.matches(":focus-visible");
-          record.current.cause = "focus";
-          keepForKeyboard();
+          if (facts.current.keyboard) show();
         }}
-        onBlur={(event) => {
-          record.current.focused = false;
-          record.current.keyboard = false;
-          onBlur(event);
-        }}
-        onPointerMove={onPointerSeen}
-        onPointerOver={onPointerSeen}
+        onBlur={onBlur}
         onPointerEnter={(event) => {
           if (event.pointerType === "touch") return;
-          record.current.onPoster = true;
+          facts.current.onPoster = true;
+          stop(leaving);
           setEngaged(true);
         }}
-        onPointerLeave={() => {
-          const state = record.current;
-          state.onPoster = false;
-          state.cancelled = false;
-          stopWaiting(ownWait);
-          setEngaged(false);
-          queueMicrotask(keepForKeyboard);
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+        // a drag taking the pointer ends its visit with no leave
+        onPointerCancel={onPointerLeave}
+        onPointerDown={(event) => {
+          facts.current.pressing = true;
+          setTimeout(() => {
+            facts.current.pressing = false;
+          }, 0);
+          if (event.button === 0) hide();
         }}
+        // Enter opens the film with no press
+        onClick={hide}
       >
         {children}
-      </TitleTrigger>
+      </Link>
     </Tooltip>
   );
 }

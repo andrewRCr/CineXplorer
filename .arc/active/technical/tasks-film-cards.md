@@ -1149,6 +1149,22 @@ still stored and listed.
       407 passed (`a618c477`), and `home-watchlist`, `list-order` and `card-sizes` in Chromium, 39 passed (`74f77b38`).
       WebKit and Firefox run once `main` is merged in
 
+- [x] **6.12 Show the whole focus ring on Home**
+
+    - `main`'s film page brought shared scroll margins that leave room for a control's focus ring
+      (`theme/scroll-margin.ts`). Home's watchlist and a film section's Retry stopped at the header's edge, which hid part
+      of the ring; the Owner approved taking the shared margins (2026-12-18). Pass 4 reviews this task with the whole
+      branch
+    - Both take the top and the bottom margin, as the film page does. `home-watchlist.spec.ts`'s focus steps now check
+      that the control and its ring settle whole, below the header and above the window's foot, within the pixel that
+      scrolling rounds to. Four of the five failed on the old margin (`f22f78ad`)
+    - D39 names the shared margins, with a dated amendment
+    - After: lint (`61a323a1`), format (`9c48d48e`), type-check (`f4d4cfbe`), the tests related to the changed files,
+      165 passed (`0a79c3e8`), and `home-watchlist`, `home-watchlist-panel` and `background` in Chromium, 37 passed
+      (`47a7e594`). With `main` merged in and this change: `card-layout`, `card-touch`, `card-placeholder`, `card-title`,
+      `home-watchlist` and `list-order` in WebKit, 72 passed and 2 skipped (`3b4bf7ab`), and in Firefox, 71 passed and 3
+      skipped (`4d085bdd`)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

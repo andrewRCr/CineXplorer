@@ -23,6 +23,7 @@ import {
     expectTextInsidePadding,
 } from "./home-watchlist-fixture";
 import { ancestor, boxOf, decorativeImages, paintsAt } from "./page-geometry";
+import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
@@ -308,15 +309,14 @@ for (const { change, dialog, name } of [
                   ? region.getByRole("button", { name: "Retry", exact: true })
                   : opener;
         await expect(shown).toBeFocused();
-        await expect
-            .poll(async () => {
-                const box = await boxOf(shown);
-                return paintsAt(shown, {
-                    x: box.x + box.width / 2,
-                    y: box.y + box.height / 2,
-                });
-            })
-            .toBe(true);
+        // scrolling stops on whole pixels, so the ring can end a fraction past the window's foot
+        const foot = await page.evaluate(() => window.innerHeight + 1);
+        await expectSettledBelowTheBar(
+            page,
+            shown,
+            foot,
+            "the focused control and its ring show whole, below the bar",
+        );
         if (change !== "failure") {
             const [box, row] = await Promise.all([
                 boxOf(shown),

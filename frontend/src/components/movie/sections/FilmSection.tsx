@@ -15,6 +15,7 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 import type { MovieListResponse } from "@/types/movie";
+import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
   MovieListResponse,
@@ -98,8 +99,9 @@ export function FilmSection<TData>({
           <Button
             ref={retryRef}
             variant="outline"
-            // a section that sends focus here scrolls it into view clear of the page's sticky header
-            scrollMarginTop="{sizes.layout-navbar}"
+            // a section that sends focus here scrolls it into view clear of the page's sticky header, its ring whole
+            scrollMarginTop={clearOfTheBar}
+            scrollMarginBottom={ringRoom}
             onClick={() => void result.refetch()}
           >
             Retry

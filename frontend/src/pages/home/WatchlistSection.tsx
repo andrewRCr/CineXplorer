@@ -25,6 +25,7 @@ import {
 } from "@/components/movie/library/movieListFocus";
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { PrepareCardLogReturnFocus } from "@/components/movie/MovieCardActions";
+import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 interface WatchlistOrder {
   ids: number[];
@@ -55,9 +56,13 @@ function focusAfterChange(
   return first === undefined ? null : { id: first };
 }
 
-// a link or button scrolled into view, by focus or the section's reveal, stops clear of the page's sticky header
+// a link or button scrolled into view, by focus or the section's reveal, shows its whole focus ring, clear of the
+// page's sticky header and inside the window's foot
 const clearOfHeader = {
-  "& :is(a, button)": { scrollMarginTop: "{sizes.layout-navbar}" },
+  "& :is(a, button)": {
+    scrollMarginTop: clearOfTheBar,
+    scrollMarginBottom: ringRoom,
+  },
 };
 
 /**

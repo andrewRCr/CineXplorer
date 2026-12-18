@@ -767,12 +767,12 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   stop it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which
   holds.
 - **D39: Home shows the focus it moves, keeps or returns** (R15), over leaving it where the change put it, under the
-  sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons stop the
-  header's height short of the top whenever one scrolls into view, by focus or the section's reveal. Home's main
-  heading, hidden on a return (ADR-046), shows over the page's top while keyboard focus is on it, as a skip link does,
-  without pushing the content down; a page scrolled past it scrolls up to it, as to anything that takes focus. Focus a
-  click leaves there keeps it hidden. _ADR:_ `none`, tactical: a step in D20's focus rule; ADR-046's heading stays
-  hidden at rest.
+  sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons take
+  the film page's margins (`theme/scroll-margin.ts`), so one scrolled into view, by focus or the section's reveal, shows
+  its whole focus ring, below the header and above the window's foot. Home's main heading, hidden on a return (ADR-046),
+  shows over the page's top while keyboard focus is on it, as a skip link does, without pushing the content down; a page
+  scrolled past it scrolls up to it, as to anything that takes focus. Focus a click leaves there keeps it hidden. _ADR:_
+  `none`, tactical: a step in D20's focus rule; ADR-046's heading stays hidden at rest.
 
 **ADRs this work delivers:**
 
@@ -952,3 +952,6 @@ None.
 - **2026-12-18, the second fix check:** The documents said more than the work did. D39 says the hidden heading covers
   the page's top without pushing the content down, and that a scrolled page scrolls up to it; R32 says no spec covers a
   row narrower than a card; criterion 9 names the spec each of its checks is in (code review; Owner, 2026-12-18).
+- **2026-12-18, the film page's margins on Home:** The film page brought margins that leave room for a control's focus
+  ring. Home's watchlist and a film section's Retry stopped at the header's edge, which hid part of the ring. D39 takes
+  the shared margins, and R34's steps check the whole ring (the merge of `main`; Owner, 2026-12-18).

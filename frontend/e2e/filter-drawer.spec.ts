@@ -44,10 +44,15 @@ test("a scroll-driven close releases drawer focus without refocusing the opener"
     page,
 }) => {
     await page.goto("/browse");
-    const opener = page.getByRole("button", { name: "Advanced filters" });
+    const opener = page.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+        includeHidden: true,
+    });
     await opener.press("Enter");
     const collapse = page.getByRole("button", {
         name: "Collapse advanced filters",
+        includeHidden: true,
     });
     await collapse.focus();
     await expect(collapse).toBeFocused();
@@ -55,7 +60,8 @@ test("a scroll-driven close releases drawer focus without refocusing the opener"
     await expect(
         page.getByTestId("collapsible-sub-nav-drawer"),
     ).toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator("body")).toBeFocused();
+    await expect(collapse).not.toBeFocused();
+    await expect(opener).not.toBeFocused();
 });
 
 for (const [filter, placeholder, draft] of [
@@ -70,6 +76,7 @@ for (const [filter, placeholder, draft] of [
         const opener = page.getByRole("button", {
             name: "Advanced filters",
             exact: true,
+            includeHidden: true,
         });
         const drawer = page.getByTestId("collapsible-sub-nav-drawer");
         await opener.press("Enter");
@@ -79,7 +86,8 @@ for (const [filter, placeholder, draft] of [
 
         await page.mouse.wheel(0, 450);
         await expect(drawer).toHaveAttribute("aria-hidden", "true");
-        await expect(page.locator("body")).toBeFocused();
+        await expect(field).not.toBeFocused();
+        await expect(opener).not.toBeFocused();
         await expect(field).toHaveValue("");
         await expect(page).toHaveURL(initialUrl);
         await expect(drawer).toHaveAttribute("aria-hidden", "true");

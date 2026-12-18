@@ -153,7 +153,8 @@ export function LegalTableRegion({
       aria-label={label}
       tabIndex={0}
       overflowX="auto"
-      focusVisibleRing="inside"
+      focusVisibleRing="outside"
+      focusRingColor="ring"
     >
       {children}
     </Box>

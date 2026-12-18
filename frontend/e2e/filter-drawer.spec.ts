@@ -126,3 +126,32 @@ test("scroll close discards a valid year after Tab leaves its field", async ({
     await expect(page).toHaveURL(initialUrl);
     await expect(opener).toHaveAttribute("aria-expanded", "false");
 });
+
+test("keeps the year and rating when their updates overlap", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    await filters
+        .getByRole("button", { name: "Advanced filters", exact: true })
+        .press("Enter");
+    const year = filters.getByRole("spinbutton").nth(0);
+    const rating = filters.getByRole("spinbutton").nth(2);
+    await expect(year).toBeVisible();
+    await page.clock.install();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+
+    await year.fill("2001");
+    await rating.fill("6");
+    await page.clock.runFor(500);
+
+    await expect
+        .poll(() => {
+            const search = new URL(page.url()).searchParams;
+            return [search.get("minYear"), search.get("minRating")];
+        })
+        .toEqual(["2001", "6"]);
+    await expect(year).toHaveValue("2001");
+    await expect(rating).toHaveValue("6");
+});

@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { urlNormalization } from "@/utilities/urlNormalization";
 import { type BrowseParams, BROWSE_PARAM_KEYS } from "@/types/browseTypes";
@@ -24,6 +24,17 @@ export const useMovieCollectionUrl = () => {
         () => parseBrowseParamsFromUrl(location.search),
         [location.search],
     );
+    const pendingUpdate = useRef<{
+        sourceKey: string;
+        params: BrowseParams;
+    } | null>(null);
+
+    useLayoutEffect(() => {
+        // discard the old base so returning to a history entry cannot reuse it
+        if (pendingUpdate.current?.sourceKey !== location.key) {
+            pendingUpdate.current = null;
+        }
+    }, [location.key]);
 
     // update URL when browse params change
     const handleBrowseParamsChange = useCallback(
@@ -32,10 +43,16 @@ export const useMovieCollectionUrl = () => {
                 Partial<BrowseParams> | ((prev: BrowseParams) => BrowseParams),
             reason?: "normalize",
         ) => {
+            // multiple filter debounces can fire before the router renders
+            const pending = pendingUpdate.current;
+            const previousParams =
+                pending?.sourceKey === location.key
+                    ? pending.params
+                    : browseParams;
             const newParams =
                 typeof newParamsOrUpdater === "function"
-                    ? newParamsOrUpdater(browseParams)
-                    : { ...browseParams, ...newParamsOrUpdater };
+                    ? newParamsOrUpdater(previousParams)
+                    : { ...previousParams, ...newParamsOrUpdater };
 
             // generate browse params portion of URL
             const browseQueryString = generateBrowseUrl(newParams);
@@ -59,6 +76,10 @@ export const useMovieCollectionUrl = () => {
                 finalParams.set(key, value);
             });
 
+            pendingUpdate.current = {
+                sourceKey: location.key,
+                params: newParams,
+            };
             void navigate(
                 `${location.pathname}?${finalParams.toString()}`,
                 reason === "normalize"

@@ -67,10 +67,9 @@ own, with photos and whole names, and no person on the page is a link.
 
 ## Follow-Up Work
 
-- Criterion 21 is proven on staging after the merge: three real films at a desktop, a tablet and a phone width, their
-  images loading under the deployed Content Security Policy.
-- On the day this merges, the privacy policy's effective date becomes that day: it keeps both this branch's change and
-  `main`'s.
+- Criterion 21 was proven on staging after the merge (`c2b793e4`, run 50347127476): three real films at 390, 800 and
+  1440px, every image loading from TMDB under the deployed Content Security Policy (task 6.5).
+- The privacy policy took the merge day, December 18, 2026, keeping both this branch's change and `main`'s.
 - Whichever of this and the film cards' redesign merges second reconciles the privacy policy, the ADR numbers,
   `HeroArtwork`'s sources, and `tracking-journey.spec.ts` and `MovieDetail.test.tsx`, which both change.
 - At 1280px, signed in, the back link was drawn as a pill in 2 of 5 full-page screenshots and in none of 20 viewport

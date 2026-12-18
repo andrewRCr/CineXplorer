@@ -1084,10 +1084,23 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
       files, the type check (`46b3c7a6`), the two changed specs (17 tests, `2b4b02af`; the film page spec again after
       the two DOM queries, 11 tests, `fed2f85f`) and the case that scrolls by wheel four times over (`abcc89ce`)
 
-- [ ] **6.5 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.5 Prove criterion 21 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The page is shown to work with real films, real images and the deployed Content Security Policy, with the
     evidence recorded beside the criterion.
+
+    - [x] Merge `c2b793e4` (PR #338) passed `main`'s CI, deployed staging and passed its staging smoke in run
+      50347127476
+    - [x] Signed out in Chromium at 390, 800 and 1440px on staging: Dune: Part Three (2026, TMDB 1170608), Seven
+      Samurai (1954, 346) and Nanook Taxi (1977, 473367, no still). Every image the film has came from TMDB's image
+      host, 25, 27 and 2 at each width, one response each and every one a 200, with no failed request and no Content
+      Security Policy violation or console report; the page's other images are the app's inline logos
+    - [x] Dune and Seven Samurai show their still in the band under the bar, 180, 260 and 338px tall at the three
+      widths. Nanook Taxi has no area for one: its back link sits on a row of its own (81 to 129px at 390px) above the
+      poster (from 145px), and at nine points across the poster the topmost element is the poster
+    - [x] "More on TMDB" and "Full cast and crew" opened the film's TMDB page and its cast page in a new tab at every
+      width, each titled with the film's name and year
+    - [x] The privacy policy there reads "Effective: December 18, 2026", the day of the merge
 
 ## Implementation Notes
 
@@ -1304,8 +1317,9 @@ a mouse and by a second press on touch, and the scans pass at 390px and 800px.
   their still. The third has no area for one: the back link is on a row of its own and the poster overlaps nothing. The
   privacy policy there gives the date of the merge. (R5 to R7, R18 to R21, R24) _Replaced by 21 (amendment of
   2026-12-11, three arrangements)._
-- [ ] 21. **On staging after the merge,** three real films (one recent, one older, and one with no still) are opened at
+- [x] 21. **On staging after the merge,** three real films (one recent, one older, and one with no still) are opened at
   a desktop, a tablet and a phone width. Every image the film has loads from TMDB, with nothing blocked by the Content
   Security Policy, and "More on TMDB" and "Full cast and crew" each open the right page. The first two show their still
   in the band. The third has no area for one: the back link is on a row of its own and the poster overlaps nothing. The
-  privacy policy there gives the date of the merge. (R5, R7, R19 to R21, R24)
+  privacy policy there gives the date of the merge. (R5, R7, R19 to R21, R24) _Met: 6.5, after merge
+  `c2b793e4` deployed in run 50347127476; Dune: Part Three, Seven Samurai and Nanook Taxi at 390, 800 and 1440px._

@@ -52,7 +52,11 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             );
             layout.current = next;
             setCount(next.count);
-            if (previous && previous.stride !== next.stride) {
+            if (
+                previous &&
+                (previous.stride !== next.stride ||
+                    previous.count !== next.count)
+            ) {
                 // a row on its last page stays there: a wider row has already clamped the offset against the old cards
                 const first = onLastPage.current
                     ? lastStart(element, next)

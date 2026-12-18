@@ -225,8 +225,8 @@ The project checks backend behavior, frontend components, and complete browser j
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
   the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
   returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a
-  late reorder and a first film gaining its still, Home's hidden heading shown as it takes focus, and the row kept on
-  its last page as the window widens;
+  late reorder and a first film gaining its still, Home's hidden heading shown as it takes keyboard focus, and the row
+  kept on its last page as the window widens or narrows;
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
   Navigation/catalogue scenarios use 1280×800;
@@ -238,7 +238,7 @@ The project checks backend behavior, frontend components, and complete browser j
   an audit interrupted by finite motion is run again
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
-  disables traces/screenshots; list ordering, tracking, rating, the six card and watchlist specs above and the
+  disables traces/screenshots; list ordering, tracking, rating, the seven card and watchlist specs above and the
   Search grid check skip staging, and uploads no artifacts. The reload scenario supplies its own catalogue fixtures
   in both targets; `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend
   on live TMDB

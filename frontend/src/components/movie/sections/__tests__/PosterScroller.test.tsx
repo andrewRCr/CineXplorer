@@ -215,6 +215,8 @@ it.each([
   [345, 459],
   [459, 345],
   [600, 316],
+  // three cards across become two of the same width
+  [594, 410],
 ])(
   "keeps a row on its final page as it resizes from %ipx to %ipx",
   async (from, to) => {

@@ -258,8 +258,8 @@ in a window too short for it above or below its poster, which Escape closes unde
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
 selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and
 focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
-film gaining its still, Home's hidden heading shown as it takes focus, and the row kept on its last page as the window
-widens;
+film gaining its still, Home's hidden heading shown as it takes keyboard focus, and the row kept on its last page as the
+window widens or narrows;
 `home-watchlist-panel.spec.ts`
 checks panel sizing, including after a resize across 1024px, whole genres and long titles.
 CI requires the suite through

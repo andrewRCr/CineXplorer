@@ -16,7 +16,7 @@ type HomeSet = "visitor" | "nothing-saved";
 let greetedAt: number | undefined;
 
 // keyboard focus that lands on the hidden heading, as when the watchlist's last film leaves, shows it over the
-// page's top rather than moving the page, its ring drawn inside it so the header can't cover it
+// page's top without pushing the content down, its ring drawn inside it so the header can't cover it
 const shownOnKeyboardFocus = {
   "&:focus-visible": {
     clip: "auto",

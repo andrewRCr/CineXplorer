@@ -439,8 +439,8 @@ effective date becomes the date the change merges.
 - In `card-touch.spec.ts`, split from it, by touch: the menu button, the badge, the field once open, and every item in
   the open menu (the marks, Log and the list action) each answer in at least 48px by 48px. One tap on the badge focuses
   the field within the tap's own event, with its number selected, as `list-order.spec.ts` checks Next Up's add field. A
-  tap on the number of a card the row's edge cuts brings the card whole into the row as the field opens, or the card
-  from its start in a row narrower than a card.
+  tap on the number of a card the row's edge cuts brings the card whole into the row as the field opens. In a row
+  narrower than a card, which no page from 320px makes, the card shows from its start; no spec covers that.
 
 Both specs run in Chromium, and once each in WebKit and Firefox before merge, as `list-order.spec.ts` does (ADR-056), so
 the line is measured in each browser (§ 6).
@@ -770,8 +770,9 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons stop the
   header's height short of the top whenever one scrolls into view, by focus or the section's reveal. Home's main
   heading, hidden on a return (ADR-046), shows over the page's top while keyboard focus is on it, as a skip link does,
-  without moving the page; focus a click leaves there keeps it hidden. _ADR:_ `none`, tactical: a step in D20's focus
-  rule; ADR-046's heading stays hidden at rest.
+  without pushing the content down; a page scrolled past it scrolls up to it, as to anything that takes focus. Focus a
+  click leaves there keeps it hidden. _ADR:_ `none`, tactical: a step in D20's focus rule; ADR-046's heading stays
+  hidden at rest.
 
 **ADRs this work delivers:**
 
@@ -820,9 +821,9 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
    Watched is pressed. Once both this work and the film page's redesign are in, the redesign's 360px check
    (`phone-width.spec.ts`) passes with the new icons in `FilmPanel`. (R11 to R14)
    _Replaced by 18, without `FilmPanel`, whose icons the film page's redesign changes (amendment of 2026-12-14)._
-9. **Touch targets.** In `card-layout.spec.ts`, the touch button, the badge, the open field and each item of the open
-   menu answer in at least 48px by 48px, and the hover controls stay at least 24px, inside the poster and apart. (R12 to
-   R14, R16, R32)
+9. **Touch targets.** In `card-touch.spec.ts`, the touch button, the badge, the open field and each item of the open
+   menu answer in at least 48px by 48px, and in `card-layout.spec.ts` the hover controls stay at least 24px, inside the
+   poster and apart. (R12 to R14, R16, R32)
 10. **Next Up's number.** By pointer, keyboard and touch, pressing a badge opens the field within the press's own event
     with its number selected; typing a place and Enter moves the film and returns focus to its badge; Escape changes
     nothing; a visitor who tabs on keeps their place. (R16, R33)
@@ -858,7 +859,7 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
     opened or refreshed and Home is reloaded; a poster's title opens on hover at 1280px; and on the phone, the touch
     menu shows the film's title and year. The privacy policy there gives the date of the merge. (R20, R25 to R31)
 
-### Implemented, replacing criteria 8 and 12
+### Implemented, replacing criteria 6, 8 and 12
 
 18. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's place when
     it is locked, and Log's icon, in the hover controls and the touch menu; the list action in the corner; no number
@@ -948,3 +949,6 @@ None.
   moves; D38 names the closes the library still asks for; R32 moves the touch checks to
   their own spec and names a row narrower than a card; R34 names the new Home checks; criterion 6 gives way to 20 (code
   review; Owner, 2026-12-18).
+- **2026-12-18, the second fix check:** The documents said more than the work did. D39 says the hidden heading covers
+  the page's top without pushing the content down, and that a scrolled page scrolls up to it; R32 says no spec covers a
+  row narrower than a card; criterion 9 names the spec each of its checks is in (code review; Owner, 2026-12-18).

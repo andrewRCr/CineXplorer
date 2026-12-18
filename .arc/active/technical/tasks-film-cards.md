@@ -1132,6 +1132,23 @@ still stored and listed.
       `card-touch`, `card-title`, `card-placeholder`, `home-watchlist-panel` and `browse` in Chromium (`97ab6b63`), and
       `card-layout`, `card-touch` and `card-title` in WebKit (`1e914311`) and Firefox (`e3723ab7`)
 
+- [x] **6.11 Fix what the second fix check found**
+
+    - The fix check of Task 6.10, round 2 since pass 3, and of the amendments' folds found six minor points (G1 to G6);
+      the Owner approved fixing five and rejecting one (2026-12-18). Pass 4 reviews this task with the whole branch
+    - **The row's last page (G2).** The row also realigns when a resize changes how many cards fit and not their width,
+      as from three 168px cards at 594px to two at 410px, where it stayed a card short of its last page. The stand-in
+      test at those widths failed first (`b14ef9b9`) and passes (`c45d3ce1`)
+    - **Documents.** D39 and the code comment say Home's hidden heading covers the page's top without pushing the
+      content down, and D39 that a scrolled page scrolls up to it (G1); criterion 9 names the spec each of its checks is
+      in, criterion 10's Met line the spec that checks the one-tap focus now, and TECHNICAL-OVERVIEW counts seven card
+      and watchlist specs (G3); R32 says no spec covers a row narrower than a card, which no page from 320px makes (G4);
+      the replacement criteria's headings name criterion 6 (G6). The three accounts of browser coverage say keyboard
+      focus shows the heading and the row keeps its last page as the window widens or narrows
+    - After: lint (`ed1029e9`), format (`1545e8d8`), type-check (`e52f271a`), the tests related to the changed files,
+      407 passed (`a618c477`), and `home-watchlist`, `list-order` and `card-sizes` in Chromium, 39 passed (`74f77b38`).
+      WebKit and Firefox run once `main` is merged in
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from
@@ -1238,9 +1255,9 @@ still stored and listed.
   passes with the new icons in `FilmPanel`. (R11 to R14)
   _Replaced by 18, without `FilmPanel`, whose icons the film page's redesign changes (amendment of
   2026-12-14)._
-- [x] 9. **Touch targets.** In `card-layout.spec.ts`, the touch button, the badge, the open field and each item of the
-  open menu answer in at least 48px by 48px, and the hover controls stay at least 24px, inside the poster and apart.
-  (R12 to R14, R16, R32)
+- [x] 9. **Touch targets.** In `card-touch.spec.ts`, the touch button, the badge, the open field and each item of the
+  open menu answer in at least 48px by 48px, and in `card-layout.spec.ts` the hover controls stay at least 24px, inside
+  the poster and apart. (R12 to R14, R16, R32)
 
   Met: `card-layout.spec.ts` taps each edge of the menu button, every item of the open menu, the badge and the open
   field, each 48px or more, and keeps the hover controls at 24px or more, inside the poster and apart, at 138px:
@@ -1254,8 +1271,8 @@ still stored and listed.
 
   Met: `OrderedMovieRow.test.tsx` focuses the field with its number selected within a pointer, touch, Enter or Space
   press; `WatchlistPlace.test.tsx` moves on Enter and returns focus to the badge, changes nothing on Escape and keeps
-  a visitor's place on Tab (`6b33d6fa`); `card-layout.spec.ts` checks the one-tap focus in the browser
-  (`83c21b9c`).
+  a visitor's place on Tab (`6b33d6fa`); `card-layout.spec.ts` checked the one-tap focus in the browser
+  (`83c21b9c`), and since Task 6.10 `card-touch.spec.ts` does (`97ab6b63`).
 
 - [x] 11. **Focus when a film leaves.** Tests show Home moving focus to the next card, to the large card's link, to the
   first film's link when none of those shown remain, and to its heading, after a mark and after Log in both orders of
@@ -1314,7 +1331,7 @@ still stored and listed.
   has been opened or refreshed and Home is reloaded; a poster's title opens on hover at 1280px; and on the phone, the
   touch menu shows the film's title and year. The privacy policy there gives the date of the merge. (R20, R25 to R31)
 
-### Implemented, replacing criteria 8 and 12
+### Implemented, replacing criteria 6, 8 and 12
 
 - [x] 18. **Controls.** Tests show the three icon pairs (Watched, Like, Watchlist) on and off, the lock in Watched's
   place when it is locked, and Log's icon, in the hover controls and the touch menu; the list action in the corner; no

@@ -2,13 +2,16 @@ import {
     useMemo,
     useCallback,
     useContext,
+    useEffectEvent,
     useLayoutEffect,
     useRef,
 } from "react";
 import {
+    NavigationType,
     UNSAFE_NavigationContext,
     useLocation,
     useNavigate,
+    useNavigationType,
 } from "react-router";
 import { urlNormalization } from "@/utilities/urlNormalization";
 import { type BrowseParams, BROWSE_PARAM_KEYS } from "@/types/browseTypes";
@@ -40,9 +43,10 @@ function readHistoryKey(navigator: object): string | undefined {
  * note: pagination is handled internally by TanStack Query (infinite scroll),
  * not via URL params.
  */
-export const useMovieCollectionUrl = () => {
+export const useMovieCollectionUrl = (discardFilterDrafts?: () => void) => {
     const location = useLocation();
     const navigate = useNavigate();
+    const navigationType = useNavigationType();
     const { navigator } = useContext(UNSAFE_NavigationContext);
 
     const browseParams = useMemo(
@@ -54,13 +58,30 @@ export const useMovieCollectionUrl = () => {
         replacementKey: string | undefined;
         params: BrowseParams;
     } | null>(null);
+    const replacementKeys = useRef(new Set<string>());
+    const committedKey = useRef(location.key);
+    const discardAfterNavigation = useEffectEvent(() =>
+        discardFilterDrafts?.(),
+    );
 
     useLayoutEffect(() => {
         // discard the old base so returning to a history entry cannot reuse it
         if (pendingUpdate.current?.sourceKey !== location.key) {
             pendingUpdate.current = null;
         }
-    }, [location.key]);
+        if (committedKey.current === location.key) return;
+        committedKey.current = location.key;
+
+        const filterReplacement =
+            navigationType === NavigationType.Replace &&
+            replacementKeys.current.has(location.key);
+        if (!filterReplacement) discardAfterNavigation();
+
+        // keep the keys of any replacements the router has yet to render
+        if (!filterReplacement || readHistoryKey(navigator) === location.key) {
+            replacementKeys.current.clear();
+        }
+    }, [location.key, navigationType, navigator]);
 
     // update URL when browse params change
     const handleBrowseParamsChange = useCallback(
@@ -123,9 +144,13 @@ export const useMovieCollectionUrl = () => {
                     ? urlNormalization(location.key)
                     : { replace: true },
             );
+            const replacementKey = readHistoryKey(navigator);
+            if (replacementKey !== undefined) {
+                replacementKeys.current.add(replacementKey);
+            }
             pendingUpdate.current = {
                 sourceKey: location.key,
-                replacementKey: readHistoryKey(navigator),
+                replacementKey,
                 params: newParams,
             };
         },

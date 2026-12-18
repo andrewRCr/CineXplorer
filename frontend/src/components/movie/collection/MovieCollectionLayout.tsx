@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { useLocation, Outlet } from "react-router";
 import { Box } from "@chakra-ui/react";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -12,6 +12,7 @@ import { catalogWindow } from "@/utilities/catalogWindow";
 import { parseSearchParamsFromUrl } from "@/utilities/searchUrlSync";
 import PageHeader from "@/components/movie/collection/PageHeader";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
+import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 
 // better prop patterns with discriminated unions and required/optional groups
@@ -58,6 +59,7 @@ const MovieCollectionLayout = ({
   containerProps,
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
+  const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
 
   // get fetcher and source based on current route
   // pass location.search to ensure React Router location is the source of truth
@@ -93,6 +95,7 @@ const MovieCollectionLayout = ({
   } = useMovieCollectionState({
     defaultBrowseParams,
     releaseWindow: currentWindow,
+    discardFilterDrafts: () => filterPanelRef.current?.discardUnappliedEdits(),
   });
 
   const actualTitle =
@@ -177,6 +180,7 @@ const MovieCollectionLayout = ({
       {/* conditionally rendered Browse Controls Section */}
       {showBrowseControls && (
         <BrowseControlsSection
+          filterPanelRef={filterPanelRef}
           showControls={showBrowseControls}
           isAdvancedPanelOpen={isAdvancedPanelOpen}
           hasActiveAdvancedFilters={hasActiveAdvancedFilters}

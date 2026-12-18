@@ -167,8 +167,9 @@ test("keeps Explore's cleared filters when it opens between filter updates", asy
         exact: true,
     });
     await opener.press("Enter");
-    const year = filters.getByRole("spinbutton").nth(0);
-    const rating = filters.getByRole("spinbutton").nth(2);
+    const fields = filters.getByRole("spinbutton", { includeHidden: true });
+    const year = fields.nth(0);
+    const rating = fields.nth(2);
     await expect(year).toBeVisible();
     const initialUrl = page.url();
     await page.clock.install();
@@ -187,4 +188,68 @@ test("keeps Explore's cleared filters when it opens between filter updates", asy
     await expect(
         page.getByRole("heading", { level: 1, name: "Popular films" }),
     ).toBeVisible();
+    await expect(year).toHaveValue("");
+    await expect(rating).toHaveValue("");
 });
+
+for (const navigation of ["Explore", "Back"]) {
+    test(`${navigation} discards a rating draft after the destination renders`, async ({
+        page,
+    }) => {
+        const destination =
+            navigation === "Back" ? "/browse/upcoming" : "/browse";
+        await page.goto(destination);
+        if (navigation === "Back") {
+            await page
+                .getByRole("navigation", { name: "Release windows" })
+                .getByRole("link", { name: "All films" })
+                .click();
+        }
+        await expect(page).toHaveURL(/\/browse$/);
+        const filters = page.getByRole("navigation", { name: "Film filters" });
+        await filters
+            .getByRole("button", { name: "Advanced filters", exact: true })
+            .press("Enter");
+        const fields = filters.getByRole("spinbutton", { includeHidden: true });
+        const year = fields.nth(0);
+        const rating = fields.nth(2);
+        await expect(year).toBeVisible();
+        await page.clock.install();
+        const now = await page.evaluate(() => Date.now());
+        await page.clock.pauseAt(new Date(now + 1000));
+
+        await year.fill("2001");
+        await page.clock.runFor(250);
+        await rating.fill("6");
+        await page.clock.runFor(250);
+        await expect(page).toHaveURL(/\/browse\?minYear=2001$/);
+        await expect(
+            page.getByRole("heading", {
+                level: 1,
+                name: "Popular films, since 2001",
+            }),
+        ).toBeVisible();
+        await expect(rating).toHaveValue("6");
+
+        if (navigation === "Back") {
+            await page.goBack();
+        } else {
+            await page
+                .getByRole("link", { name: "Explore", exact: true })
+                .click();
+        }
+        await expect(page).toHaveURL(destination);
+        const destinationHeading =
+            navigation === "Back" ? "Most anticipated" : "Popular films";
+        await expect(
+            page.getByRole("heading", {
+                level: 1,
+                name: destinationHeading,
+                exact: true,
+            }),
+        ).toBeVisible();
+        await page.clock.runFor(250);
+        await expect(page).toHaveURL(destination);
+        await expect(rating).toHaveValue("");
+    });
+}

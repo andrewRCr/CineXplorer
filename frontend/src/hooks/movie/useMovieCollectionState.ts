@@ -30,6 +30,7 @@ interface UseMovieCollectionStateConfig {
     // hook configuration
     enableUrlSync?: boolean;
     enableAdvancedFilters?: boolean;
+    discardFilterDrafts?: () => void;
 }
 
 interface MovieCollectionState {
@@ -68,9 +69,12 @@ export const useMovieCollectionState = ({
     releaseWindow = null,
     enableUrlSync = true,
     enableAdvancedFilters = true,
+    discardFilterDrafts,
 }: UseMovieCollectionStateConfig = {}): MovieCollectionState => {
     // URL management (only if enabled)
-    const urlState = useMovieCollectionUrl();
+    const urlState = useMovieCollectionUrl(
+        enableUrlSync ? discardFilterDrafts : undefined,
+    );
 
     // extract specific functions for stable dependencies
     const {

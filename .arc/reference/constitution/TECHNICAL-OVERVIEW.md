@@ -211,9 +211,10 @@ The project checks backend behavior, frontend components, and complete browser j
   return with mouse/keyboard at 1280px and touch at 390px;
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks the poster and
   single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer and touch targets, focus
-  and selection when a tap opens the Next Up place field, long placeholder titles clear of the touch cards' corner
-  controls, and the open touch menu's accessibility and fit in a 320px window; `card-placeholder.spec.ts` checks long
-  titles whole on a 138px placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks
+  and selection when a tap opens the Next Up place field, a part-shown card brought whole as its field opens, long
+  placeholder titles clear of the touch cards' corner controls, and the open touch menu's accessibility and fit in a
+  320px window; `card-placeholder.spec.ts` checks long titles whole on a 138px placeholder at the usual and twice the
+  usual default text size. `card-title.spec.ts` checks
   tooltip timing, wrapping and dismissal, including keyboard focus through scrolling, keyboard focus keeping a title the
   pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
   included, a title open under the pointer kept as Tab scrolls its poster into view, one Escape cancelling a Next Up
@@ -221,8 +222,9 @@ The project checks backend behavior, frontend components, and complete browser j
   and a long title kept whole in a window too short for it above or below its poster, which Escape closes under a
   resting pointer. `card-sizes.spec.ts`
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
-  the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row and Log's focus
-  returned in view;
+  the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
+  returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read and a
+  late reorder;
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
   Navigation/catalogue scenarios use 1280×800;

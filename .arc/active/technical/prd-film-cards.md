@@ -265,6 +265,8 @@ from that corner.
 - When the film that has focus, or that opened a dialog, stays in Home's watchlist but moves between the large card and
   the row, as when its still arrives on a later read, focus moves to its link in its new place, once any dialog has
   closed, unless the visitor has moved on.
+- Focus Home's watchlist moves, keeps or returns shows clear of the page's sticky header, and inside the row when it is
+  on a film, including a control that keeps focus while a later refresh moves its film along the row (D39).
 - The personal pages restore focus by the kind of control that had it (`describeMovieListControl` looks for an `input`
   first). The badge (R16) is a button, so that lookup knows it.
 
@@ -433,7 +435,8 @@ effective date becomes the date the change merges.
   on focus.
 - By touch, the menu button, the badge, the field once open, and every item in the open menu (the marks, Log and the
   list action) each answer in at least 48px by 48px. One tap on the badge focuses the field within the tap's own event,
-  with its number selected, as `list-order.spec.ts` checks Next Up's add field.
+  with its number selected, as `list-order.spec.ts` checks Next Up's add field. A tap on the number of a card the row's
+  edge cuts brings the card whole into the row as the field opens.
 
 The spec runs in Chromium, and once each in WebKit and Firefox before merge, as `list-order.spec.ts` does (ADR-056), so
 the line is measured in each browser (§ 6).
@@ -469,6 +472,9 @@ the line is measured in each browser (§ 6).
   the first is gone by the end of its fade. By keyboard alone, a Tab that scrolls Explore's page to a poster, and the
   first Tab onto a Next Up card out of view, leave that poster's title open once the scrolling stops. A pointer that
   spends more than 150 ms between leaving a poster and reaching its title keeps the title open throughout.
+- On Home, focus the watchlist moves, keeps or returns shows clear of the sticky header, and inside the row when it is
+  on a film: after the lead and the focused film leave, after the lead leaves or a refresh fails while Log is open,
+  and after a refresh that moves Log's opener along the row once Log has closed.
 
 **R35.** Local browser runs refuse every request to another site (`fixtures.ts`), so a still or a poster there fails to
 load: the large card shows its plain field, and posters print titles. Specs that need images serve a stand-in, as
@@ -555,7 +561,8 @@ users; and on the development page, the score captions (`CineXplorerExtensionsSe
 **Shared code this touches.** `MovieCard`, `MovieCardActions`, `MoviePlaceInput`, `PosterPlaceholder`, `RatingStars`
 (its size only), `MovieUserScore` (its outline and chip only), `Tooltip` (through its props only, one of them new: it
 draws a tooltip against an element its owner opens and closes itself, D38), `HeroArtwork`,
-`LargeFilmCard`, `WatchlistSection`, `PosterScroller`, `usePosterScroll`, `posterRowLayout`, `OrderedMovieRow`,
+`LargeFilmCard`, `WatchlistSection`, `FilmSection` (its Retry only), `PosterScroller`, `usePosterScroll`,
+`posterRowLayout`, `OrderedMovieRow`,
 `orderedMovieRowLayout`, `LibraryGrid`, `libraryGrid`, `LibraryFilms`, `VirtualizedMovieGrid`, `SequentialMovieGrid`,
 `GridSkeletonLoader`, `gridConstants`, `MovieCollectionLayout`, `movieListFocus`,
 `PrivacyPolicy`, the theme's semantic tokens (`on-backdrop`) and `contrast-checks.ts`, and on the server `Movie`,
@@ -748,6 +755,10 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   and keeps one tooltip at a time; the card decides from the pointer's moves, keyboard focus, Escape, a press and
   scrolling, reading at each event what holds the title. A field being edited takes Escape before any tooltip can stop
   it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which holds.
+- **D39: Home shows the focus it moves, keeps or returns** (R15), over leaving it where the change put it, under the
+  sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons stop the
+  header's height short of the top whenever one scrolls into view, by focus or the section's reveal. _ADR:_ `none`,
+  tactical: a step in D20's focus rule.
 
 **ADRs this work delivers:**
 
@@ -902,3 +913,7 @@ None.
   and no longer lets the app's other tooltips shorten the wait; R16 cancels the edit with the same Escape. R36 names
   the test for a pointer first seen on a poster.
   D38 records it (code review; Owner, 2026-12-17).
+- **2026-12-17, Home's focus in view:** Focus Home's watchlist moved or returned could land under the sticky header
+  after the lead left or a refresh failed, and a refresh after Log closed could move the focused opener out of the
+  row. R15 now shows that focus inside the row and clear of the header, and D39 records it (code review; Owner,
+  2026-12-17).

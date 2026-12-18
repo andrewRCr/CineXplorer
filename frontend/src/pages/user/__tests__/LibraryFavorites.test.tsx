@@ -211,6 +211,16 @@ async function closeArrange(
   await waitFor(() => expect(dialog).not.toBeVisible());
 }
 
+// Favorites show no numbers outside Arrange: neither Next Up's place badge nor its field
+function expectNoPlaces(row: HTMLElement) {
+  expect(
+    within(row).queryByRole("button", { name: /^Place of / }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(row).queryByRole("textbox", { name: /^Place of / }),
+  ).not.toBeInTheDocument();
+}
+
 it("shows Favorites above the grid with numbers only in Arrange", async () => {
   answerLibrary();
   const { user } = visit();
@@ -221,9 +231,7 @@ it("shows Favorites above the grid with numbers only in Arrange", async () => {
   expect(row.compareDocumentPosition(grid)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
-  expect(
-    within(row).queryByRole("textbox", { name: /^Place of / }),
-  ).not.toBeInTheDocument();
+  expectNoPlaces(row);
   const { button, dialog } = await openArrange(user, favorites);
   expectPlaces(dialog, favorites, [2, 1]);
   await closeArrange(user, dialog);
@@ -252,9 +260,7 @@ it("drags a Favorite to a new place without showing row numbers", async () => {
   );
   await waitFor(() => expect(counts.favorites).toBe(2));
   await expectFilms(row, [1, 2]);
-  expect(
-    within(row).queryByRole("textbox", { name: /^Place of / }),
-  ).not.toBeInTheDocument();
+  expectNoPlaces(row);
 });
 
 it.each([

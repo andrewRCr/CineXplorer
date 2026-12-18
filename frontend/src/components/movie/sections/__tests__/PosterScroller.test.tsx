@@ -234,10 +234,22 @@ it("realigns the final page to the new card edges after a resize", async () => {
   for (let i = 0; i < 7; i++) await user.click(next);
   const list = screen.getByRole("list");
   expect(list.scrollLeft).toBe(8 * narrowStride - 16 - 316);
+  // the browser keeps the offset inside the row's content as it stands, clamping it as the row or its cards resize
+  const content = () =>
+    Math.round(
+      8 *
+        (Number.parseFloat(list.style.getPropertyValue("--poster-card-width")) +
+          16) -
+        16,
+    );
+  const reach = () => Math.max(0, content() - width);
   let offset = list.scrollLeft;
-  vi.spyOn(list, "scrollLeft", "get").mockImplementation(() => offset);
+  vi.spyOn(list, "scrollWidth", "get").mockImplementation(content);
+  vi.spyOn(list, "scrollLeft", "get").mockImplementation(() =>
+    Math.min(offset, reach()),
+  );
   vi.spyOn(list, "scrollLeft", "set").mockImplementation((left) => {
-    offset = Math.min(left, list.scrollWidth - list.clientWidth);
+    offset = Math.min(left, reach());
   });
   width = 600;
   act(resize);

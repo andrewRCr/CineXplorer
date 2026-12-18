@@ -55,9 +55,14 @@ function focusAfterChange(
   return first === undefined ? null : { id: first };
 }
 
+// a link or button scrolled into view, by focus or the section's reveal, stops clear of the page's sticky header
+const clearOfHeader = {
+  "& :is(a, button)": { scrollMarginTop: "{sizes.layout-navbar}" },
+};
+
 /**
- * the dialog returns focus without scrolling, so a control a refresh moved out of the row's view comes back into it
- * once it has focus
+ * the dialog returns focus without scrolling, and a refresh can move a focused control along the row, so a control
+ * comes back into the row's view once it holds focus
  */
 function revealOnceFocused(element: HTMLElement | null) {
   if (element)
@@ -126,7 +131,12 @@ export function WatchlistSection({
     const from = focused.current;
     if (!from) return;
     const target = focusAfterChange(previous, current, from);
-    if (target === from) return;
+    if (target === from) {
+      // a film that stays can still move along the row
+      if (previous.ids.indexOf(from.id) !== current.ids.indexOf(from.id))
+        revealOnceFocused(from.element);
+      return;
+    }
 
     focused.current = null;
     const active = document.activeElement;
@@ -222,7 +232,11 @@ export function WatchlistSection({
       }
     >
       {first && backdropPath && (
-        <Box ref={largeCard} {...filmFocusProps(first.tmdb_id)}>
+        <Box
+          ref={largeCard}
+          css={clearOfHeader}
+          {...filmFocusProps(first.tmdb_id)}
+        >
           <LargeFilmCard
             film={first}
             artworkPath={
@@ -233,7 +247,7 @@ export function WatchlistSection({
         </Box>
       )}
       {rowFilms.length > 0 && (
-        <Box ref={row} mt={backdropPath ? 4 : undefined}>
+        <Box ref={row} mt={backdropPath ? 4 : undefined} css={clearOfHeader}>
           <PosterScroller
             films={rowFilms}
             source="home"

@@ -255,7 +255,9 @@ Escape cancelling a Next Up place while a title or a control's name shows, title
 in a window too short for it above or below its poster, which Escape closes under a resting pointer.
 `card-sizes.spec.ts` checks phone and desktop columns and Explore's row
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
-selection by width and density, a focused poster's whole focus ring in Home's row and Log's focus returned in view; `home-watchlist-panel.spec.ts`
+selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and
+focus Home moves, keeps or returns clear of the header after a lost lead, a failed read and a late reorder;
+`home-watchlist-panel.spec.ts`
 checks panel sizing, including after a resize across 1024px, whole genres and long titles.
 CI requires the suite through
 `ci-ok`; staging skips registration and the saved-film journey and runs after deployment. See the

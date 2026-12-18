@@ -879,7 +879,8 @@ staging.
 `card-layout.spec.ts` uses local fixtures to measure the poster and the 28px metadata line at 194px and 138px, with
 five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom,
 separate pointer targets on hover and keyboard focus at 138px, 48px touch targets for the menu and place controls,
-and focus and selection within the tap that opens the place field. It scans the open touch menu with axe before and
+and focus and selection within the tap that opens the place field, a card the row's edge cuts coming whole into the
+row as it opens. It scans the open touch menu with axe before and
 after a press on a locked Watched, and at 320px the menu for a 255-character title stays inside the window. Run it
 once each in WebKit and Firefox before merge. It turns off Firefox's touch selection handles, which take taps meant
 for a focused field, and skips the menu's touch targets in WebKit, where Playwright fires no click after a tap whose
@@ -900,7 +901,9 @@ poster, shows whole in the window, and Escape closes it under a pointer resting 
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
 `home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x) and checks the panel before and
 after decode; a focused first poster's whole focus ring lies inside Home's row, and Log returns focus in view in the
-row when a refresh moved the next film to its end. `home-watchlist-panel.spec.ts` covers
+row when a refresh moved the next film to its end; focus Home moves, keeps or returns shows clear of the sticky
+header after a lost lead and a failed read, and a refresh after Log closes brings the opener it moved back into the
+row. `home-watchlist-panel.spec.ts` covers
 balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
 clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These six specs use
 the local target.

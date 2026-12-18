@@ -1059,6 +1059,40 @@ still stored and listed.
       the `card-layout`, `card-placeholder`, `home-watchlist`, `home-watchlist-panel`, `browse` and `list-order` specs
       in Chromium, 48 passed (`37dd6660`). In Firefox, 27 of 28, the Escape step above timing out (`5cf68f58`)
 
+- [x] **6.9 Fix the rest of what the code review's third pass found**
+
+    - The Owner approved five fixes from pass 3 (P3-4, P3-5, P3-7, P3-8, P3-9); P3-6 and P3-10 joined the
+      catalogue-fixtures errand (2026-12-17)
+    - **The place field.** A tap on the number of a Next Up card the row's edge cuts opens its field and brings the card
+      whole into the row through the row's own reveal, the field keeping focus and its selected number (P3-4). A 360px
+      touch step, finding the cut card as each engine lays out the row, fails without it in Chromium and in WebKit,
+      where the reviewer saw the field cut (`51ec9772`, `d042ea69`)
+    - **Favorites' numbers.** The checks that Favorites and the other lists show no place look for the number badge as
+      well as the field (P3-5); a badge planted on Favorites and on every card failed them (`c9bc263e`)
+    - **Home's focus.** Home's links and buttons, and a film section's Retry, stop the sticky header's height short of
+      the top whenever one scrolls into view (`scrollMarginTop` from the `layout-navbar` size), so focus Home moves or
+      returns after a lost lead or a failed read shows clear of the header (P3-7); a film that keeps focus while a
+      refresh moves it along the row comes back into the row's view (P3-8). Steps for a lost lead behind Log, a lost
+      lead with the focused film, a failed read behind Log and a reorder after Log closed all fail without these
+      changes (`f42ec5e3`). The steps wait for the refresh's result, and their routes answer only the watchlist's own
+      read. Revealing the control Home moves focus to was tried and dropped: the steps pass without it in all three
+      engines (`d07b2848`, `fb1fa7dc`, `b432a640`), since focus scrolls with the margin itself
+    - **The row's resize.** A row widening at its last page stays there: the offset is read before the new card width
+      lands, since the browser clamps it to the content as it resizes (P3-9). The resize test's stand-in now clamps as a
+      browser does and failed first (`96898b9c`); the reviewer's probe ends on the last page with Next disabled
+      (`5cf36fcd`)
+    - **Documents.** R15 gains the Home rule, with D39 and a dated amendment, and R32 and R34 name the new steps; the
+      readiness check found the amendment ready. The technical notes name `FilmSection`'s Retry. The testing strategy,
+      QUICK-REFERENCE and TECHNICAL-OVERVIEW name the new steps
+    - After: lint (`afddab6a`), format (`7ccb950c`), type-check (`07515d1a`), the tests related to the changed files,
+      403 passed (`acfdded7`); `card-layout` and `home-watchlist` in Chromium, 18 passed (`999c3794`), WebKit, 16 passed
+      with its two touch-menu skips (`fa2e6499`), and Firefox, 18 passed (`49d34d8b`), then `home-watchlist` again after
+      its last edit, 6 passed in each (`fe85a5f9`, `b740fcb7`, `845fef78`); `home-watchlist-panel` in Chromium, 11
+      passed (`254c834a`). A Home step that runs long has met the login rate limit, which the shared sign-in waits out
+      (`e11dabde`, `878bb11c`); earlier in the task, before its last edits to Home and these two specs, the
+      `card-title`, `card-placeholder`, `browse` and `list-order` specs in Chromium passed with the rest, 80 in all
+      (`49ab36da`)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

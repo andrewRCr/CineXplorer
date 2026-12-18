@@ -15,6 +15,10 @@ import {
 } from "./page-geometry";
 import { longestTitle, placeholderTitles } from "./placeholder-titles";
 import { target } from "./target";
+import {
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
 
 // on touch, Firefox draws its own handles under a focused field's selected text, and they take the taps meant for the
 // field; these checks measure the page's own targets, so the handles stay off
@@ -539,6 +543,89 @@ test.describe("touch targets", () => {
         expect(fieldBox.y).toBeCloseTo(badgeBox.y);
         await tapTargetEdges(page, field);
         await expect(page).toHaveURL(/\/watchlist$/);
+    });
+
+    test("brings a part-shown Next Up card whole into its row as its place field opens", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        await page.setViewportSize({ width: 360, height: 800 });
+        const films = (moviePage(1, 6, null).results ?? []).map(
+            (film, index) => ({
+                ...film,
+                title: `Ranked film ${index + 1}`,
+                user_movie_data: createMockUserMovieData({
+                    tmdb_id: film.tmdb_id,
+                    user_on_watchlist: true,
+                    user_next_up: true,
+                }),
+            }),
+        );
+        await page.route("**/api/user-movie-data/movies?*", (route) => {
+            const nextUp =
+                new URL(route.request().url()).searchParams.get("next_up") ===
+                "true";
+            return route.fulfill({
+                json: createMockMoviePage(nextUp ? films : []),
+            });
+        });
+        await signInForWatchlist(page, info);
+        const row = page
+            .getByRole("region", { name: "Next Up", exact: true })
+            .getByRole("list");
+        await row.scrollIntoViewIfNeeded();
+        // the row draws the numbers once it has measured which cards show
+        await expect(
+            row.getByRole("button", { name: /^Place of / }).first(),
+        ).toBeVisible();
+        const rowBox = await boxOf(row);
+        const rowEnd = rowBox.x + rowBox.width;
+        // the first card the row's edge cuts while its number still shows whole: which one depends on the engine's
+        // layout, and the row snaps to whole cards, so no pan can make one
+        let partial: Locator | undefined;
+        for (const film of films) {
+            const card = row.getByRole("article", {
+                name: film.title,
+                exact: true,
+            });
+            const number = card.getByRole("button", { name: /^Place of / });
+            if (!(await number.count())) continue;
+            const [cardBox, numberBox] = await Promise.all([
+                boxOf(card),
+                boxOf(number),
+            ]);
+            // the number shows in the badge's first 24px, its touch square reaching past it
+            if (
+                cardBox.x + cardBox.width > rowEnd + 1 &&
+                numberBox.x + 24 <= rowEnd
+            ) {
+                partial = card;
+                break;
+            }
+        }
+        if (!partial) throw new Error("No Next Up card shows its number cut");
+        const card = partial;
+        const number = card.getByRole("button", { name: /^Place of / });
+        const field = card.getByRole("textbox", { name: /^Place of / });
+        // a tap on the number itself, where a locator's tap would first scroll the whole badge into view
+        const numberBox = await boxOf(number);
+        await page.touchscreen.tap(numberBox.x + 12, numberBox.y + 12);
+        await expect(field).toBeFocused();
+        await expect
+            .poll(async () => {
+                const box = await boxOf(card);
+                return box.x >= rowBox.x - 1 && box.x + box.width <= rowEnd + 1;
+            })
+            .toBe(true);
+        await expect(field).toBeFocused();
+        await expect(field).toHaveJSProperty("selectionStart", 0);
+        await expect(field).toHaveJSProperty("selectionEnd", 1);
+        const fieldBox = await boxOf(field);
+        expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(rowEnd + 1);
+        await scanPage(page, info);
     });
 
     test("keeps a long placeholder title clear of the card's corner controls", async ({

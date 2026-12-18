@@ -42,6 +42,8 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
         if (width > 0) {
             const next = calculateLayout.current(width);
             const previous = layout.current;
+            // read before the new width lands: the browser clamps the offset to the content as it resizes
+            const offset = element.scrollLeft;
             element.style.setProperty(
                 "--poster-card-width",
                 `${next.cardWidth}px`,
@@ -49,7 +51,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             layout.current = next;
             setCount(next.count);
             if (previous && previous.stride !== next.stride) {
-                const first = Math.round(element.scrollLeft / previous.stride);
+                const first = Math.round(offset / previous.stride);
                 element.scrollLeft =
                     Math.min(first, lastStart(element, next)) * next.stride;
             }

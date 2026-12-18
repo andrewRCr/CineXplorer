@@ -128,6 +128,11 @@ const OrderedMovie = memo(function OrderedMovie({
             // focus before the press ends so a phone opens its keypad
             flushSync(() => setEditing(true));
             field.current?.focus({ preventScroll: true });
+            // a card the row's edge cuts comes whole into view around its open field
+            reveal(
+              position - 1,
+              () => document.activeElement === field.current,
+            );
           }}
         >
           <Box
@@ -159,6 +164,7 @@ const OrderedMovie = memo(function OrderedMovie({
       move,
       movie.title,
       position,
+      reveal,
       whole,
     ],
   );

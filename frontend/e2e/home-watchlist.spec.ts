@@ -1,5 +1,6 @@
 import { gate } from "../tests/helpers/web-locks";
 import {
+    createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
 } from "../tests/mocks/movieData";
@@ -21,7 +22,7 @@ import {
     expectPanelPadding,
     expectTextInsidePadding,
 } from "./home-watchlist-fixture";
-import { ancestor, boxOf, decorativeImages } from "./page-geometry";
+import { ancestor, boxOf, decorativeImages, paintsAt } from "./page-geometry";
 import { target } from "./target";
 
 test.skip(target.name !== "local", "Uses a controlled watchlist and still");
@@ -133,6 +134,176 @@ for (const refresh of ["before", "after"] as const) {
         expect(control.x + control.width).toBeLessThanOrEqual(
             visible.x + visible.width,
         );
+        await scanPage(page, info);
+    });
+}
+
+for (const { change, dialog, name } of [
+    {
+        change: "lead",
+        dialog: true,
+        name: "shows the film that takes focus clear of the header when Home loses its lead behind Log",
+    },
+    {
+        change: "lead",
+        dialog: false,
+        name: "shows the film that takes focus clear of the header when Home loses its lead and the focused film",
+    },
+    {
+        change: "failure",
+        dialog: true,
+        name: "shows Retry clear of the header when Home's refresh fails behind Log",
+    },
+    {
+        change: "reorder",
+        dialog: true,
+        name: "brings Log's opener back into Home's row when a refresh moves it after Log closes",
+    },
+] as const) {
+    test(name, async ({ page }, info) => {
+        const films = Array.from({ length: 20 }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            // a lead's large card, gone with the refresh, lifts the row
+            backdrop_path: index === 0 && change !== "reorder" ? path : null,
+        }));
+        const [first, second, third, fourth] = films;
+        if (!first || !second || !third || !fourth)
+            throw new Error("Missing watchlist films");
+        let changed = false;
+        const saving = gate();
+        await page.route("**/api/user-movie-data/movies?*", (route) => {
+            const query = new URL(route.request().url()).searchParams;
+            if (
+                query.get("watchlist") !== "true" ||
+                query.get("sort") !== "queue"
+            )
+                return route.fallback();
+            if (!changed)
+                return route.fulfill({ json: createMockMoviePage(films) });
+            if (change === "failure")
+                return route.fulfill({
+                    status: 429,
+                    json: { detail: "Please retry later" },
+                });
+            // the lead and the second film leave, or the second moves to the end
+            return route.fulfill({
+                json: createMockMoviePage(
+                    change === "lead"
+                        ? [third, ...films.slice(4)]
+                        : [first, third, ...films.slice(4), second],
+                ),
+            });
+        });
+        await page.route(
+            `**/api/user-movie-data/${fourth.tmdb_id}`,
+            async (route) => {
+                await saving.wait;
+                changed = true;
+                return route.fulfill({
+                    json: mockMovieSave(
+                        createMockUserMovieData({
+                            tmdb_id: fourth.tmdb_id,
+                            user_watched: true,
+                        }),
+                        fourth.user_movie_data ?? {},
+                    ),
+                });
+            },
+        );
+        await page.route(
+            `**/api/user-movie-data/${second.tmdb_id}/entries**`,
+            (route) =>
+                route.fulfill({
+                    json: { record: second.user_movie_data, entries: [] },
+                }),
+        );
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        // while Log is open its dialog hides the page from the default lookup
+        const behind = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+            includeHidden: true,
+        });
+        const control = (title: string, name: string) =>
+            region
+                .getByRole("article", { name: title, exact: true })
+                .getByRole("button", { name, exact: true });
+        const opener = control(second.title, "Review or log");
+        await expect(opener).toBeVisible();
+        await page.keyboard.press("Tab");
+        await control(fourth.title, "Watched").focus();
+        await page.keyboard.press("Enter");
+        await opener.focus();
+        // the row sits low in the window, so a refresh that shortens the page above it lifts it under the header
+        const openerBox = await boxOf(opener);
+        await page.evaluate((by) => window.scrollBy(0, by), openerBox.y - 356);
+        if (dialog) {
+            await page.keyboard.press("Enter");
+            const cancel = page
+                .getByRole("dialog", { name: "Review or log" })
+                .getByRole("button", { name: "Cancel", exact: true });
+            await expect(cancel).toBeEnabled();
+            await cancel.focus();
+        }
+        if (change === "reorder") {
+            await page.keyboard.press("Escape");
+            await expect(opener).toBeFocused();
+        }
+        saving.release();
+        if (change === "failure")
+            await expect(
+                behind.getByRole("button", {
+                    name: "Retry",
+                    exact: true,
+                    includeHidden: true,
+                }),
+            ).toHaveCount(1);
+        else if (change === "lead")
+            await expect(
+                behind.getByRole("article", {
+                    name: second.title,
+                    exact: true,
+                    includeHidden: true,
+                }),
+            ).toHaveCount(0);
+        else
+            await expect
+                .poll(() =>
+                    region
+                        .getByRole("article")
+                        .last()
+                        .getAttribute("aria-label"),
+                )
+                .toBe(second.title);
+        if (dialog && change !== "reorder") await page.keyboard.press("Escape");
+        const shown =
+            change === "lead"
+                ? control(third.title, "Review or log")
+                : change === "failure"
+                  ? region.getByRole("button", { name: "Retry", exact: true })
+                  : opener;
+        await expect(shown).toBeFocused();
+        await expect
+            .poll(async () => {
+                const box = await boxOf(shown);
+                return paintsAt(shown, {
+                    x: box.x + box.width / 2,
+                    y: box.y + box.height / 2,
+                });
+            })
+            .toBe(true);
+        if (change !== "failure") {
+            const [box, row] = await Promise.all([
+                boxOf(shown),
+                boxOf(region.getByRole("list")),
+            ]);
+            expect(box.x).toBeGreaterThanOrEqual(row.x);
+            expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width);
+        }
         await scanPage(page, info);
     });
 }

@@ -73,6 +73,9 @@ function visit(path: string, hover: boolean) {
 
 function expectNoListControls(card: HTMLElement) {
   expect(
+    within(card).queryByRole("button", { name: /^Place of / }),
+  ).not.toBeInTheDocument();
+  expect(
     within(card).queryByRole("textbox", { name: /^Place of .* in Next Up$/ }),
   ).not.toBeInTheDocument();
   expect(

@@ -98,6 +98,8 @@ export function FilmSection<TData>({
           <Button
             ref={retryRef}
             variant="outline"
+            // a section that sends focus here scrolls it into view clear of the page's sticky header
+            scrollMarginTop="{sizes.layout-navbar}"
             onClick={() => void result.refetch()}
           >
             Retry

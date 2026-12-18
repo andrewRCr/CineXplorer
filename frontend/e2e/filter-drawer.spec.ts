@@ -155,3 +155,36 @@ test("keeps the year and rating when their updates overlap", async ({
     await expect(year).toHaveValue("2001");
     await expect(rating).toHaveValue("6");
 });
+
+test("keeps Explore's cleared filters when it opens between filter updates", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const explore = page.getByRole("link", { name: "Explore", exact: true });
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    const opener = filters.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    await opener.press("Enter");
+    const year = filters.getByRole("spinbutton").nth(0);
+    const rating = filters.getByRole("spinbutton").nth(2);
+    await expect(year).toBeVisible();
+    const initialUrl = page.url();
+    await page.clock.install();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+
+    await year.fill("2001");
+    // place Explore between the two debounce callbacks at the same deadline
+    await explore.evaluate((link: HTMLAnchorElement) =>
+        window.setTimeout(() => link.click(), 500),
+    );
+    await rating.fill("6");
+    await page.clock.runFor(500);
+
+    await expect(page).toHaveURL(initialUrl);
+    await expect(
+        page.getByRole("heading", { level: 1, name: "Popular films" }),
+    ).toBeVisible();
+});

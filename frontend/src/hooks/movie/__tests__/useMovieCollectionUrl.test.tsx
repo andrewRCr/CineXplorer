@@ -62,6 +62,35 @@ it("uses the filters restored by Back for subsequent overlapping updates", () =>
   );
 });
 
+it("keeps the history entry restored by Back between two filter callbacks", () => {
+  const { result } = renderBrowseUrl(
+    "/search?query=alien&minYear=1999",
+    "/browse",
+  );
+  act(() => {
+    result.current.handleBrowseParamsChange({ minYear: "2001" });
+    void result.current.navigate(-1);
+    result.current.handleBrowseParamsChange({ minRating: "6" });
+  });
+
+  expect(result.current.location.pathname).toBe("/search");
+  expect(result.current.location.search).toBe("?query=alien&minYear=1999");
+  act(() => void result.current.navigate(1));
+  expect(result.current.location.pathname).toBe("/browse");
+  expect(result.current.location.search).toBe("?minYear=2001");
+});
+
+it("keeps a new navigation to the same URL between filter callbacks", () => {
+  const { result } = renderBrowseUrl("/browse");
+  act(() => {
+    result.current.handleBrowseParamsChange({ minYear: "2001" });
+    void result.current.navigate("/browse?minYear=2001");
+    result.current.handleBrowseParamsChange({ minRating: "6" });
+  });
+
+  expect(result.current.location.search).toBe("?minYear=2001");
+});
+
 it("uses the reset as the base for the next update in the same render", () => {
   const { result } = renderBrowseUrl(
     "/search?query=alien&minYear=1999&minRating=5",

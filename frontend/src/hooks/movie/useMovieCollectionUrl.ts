@@ -1,11 +1,35 @@
-import { useMemo, useCallback, useLayoutEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router";
+import {
+    useMemo,
+    useCallback,
+    useContext,
+    useLayoutEffect,
+    useRef,
+} from "react";
+import {
+    UNSAFE_NavigationContext,
+    useLocation,
+    useNavigate,
+} from "react-router";
 import { urlNormalization } from "@/utilities/urlNormalization";
 import { type BrowseParams, BROWSE_PARAM_KEYS } from "@/types/browseTypes";
 import {
     parseBrowseParamsFromUrl,
     generateBrowseUrl,
 } from "@/utilities/browseUrlSync";
+
+function readHistoryKey(navigator: object): string | undefined {
+    // declarative routers expose live history alongside the rendered location
+    const location = "location" in navigator ? navigator.location : null;
+    if (
+        location &&
+        typeof location === "object" &&
+        "key" in location &&
+        typeof location.key === "string"
+    ) {
+        return location.key;
+    }
+    return undefined;
+}
 
 /**
  * useMovieCollectionUrl
@@ -19,6 +43,7 @@ import {
 export const useMovieCollectionUrl = () => {
     const location = useLocation();
     const navigate = useNavigate();
+    const { navigator } = useContext(UNSAFE_NavigationContext);
 
     const browseParams = useMemo(
         () => parseBrowseParamsFromUrl(location.search),
@@ -26,6 +51,7 @@ export const useMovieCollectionUrl = () => {
     );
     const pendingUpdate = useRef<{
         sourceKey: string;
+        replacementKey: string | undefined;
         params: BrowseParams;
     } | null>(null);
 
@@ -44,11 +70,26 @@ export const useMovieCollectionUrl = () => {
             reason?: "normalize",
         ) => {
             // multiple filter debounces can fire before the router renders
-            const pending = pendingUpdate.current;
-            const previousParams =
-                pending?.sourceKey === location.key
-                    ? pending.params
-                    : browseParams;
+            const pending =
+                pendingUpdate.current?.sourceKey === location.key
+                    ? pendingUpdate.current
+                    : null;
+            const historyKey = readHistoryKey(navigator);
+            const isPendingReplacement =
+                pending !== null && pending.replacementKey === historyKey;
+
+            // a link or Back can change history before its location renders
+            if (
+                historyKey !== undefined &&
+                historyKey !== location.key &&
+                !isPendingReplacement
+            ) {
+                return;
+            }
+
+            const previousParams = isPendingReplacement
+                ? pending.params
+                : browseParams;
             const newParams =
                 typeof newParamsOrUpdater === "function"
                     ? newParamsOrUpdater(previousParams)
@@ -76,16 +117,17 @@ export const useMovieCollectionUrl = () => {
                 finalParams.set(key, value);
             });
 
-            pendingUpdate.current = {
-                sourceKey: location.key,
-                params: newParams,
-            };
             void navigate(
                 `${location.pathname}?${finalParams.toString()}`,
                 reason === "normalize"
                     ? urlNormalization(location.key)
                     : { replace: true },
             );
+            pendingUpdate.current = {
+                sourceKey: location.key,
+                replacementKey: readHistoryKey(navigator),
+                params: newParams,
+            };
         },
         [
             browseParams,
@@ -93,6 +135,7 @@ export const useMovieCollectionUrl = () => {
             location.pathname,
             location.search,
             navigate,
+            navigator,
         ],
     );
 

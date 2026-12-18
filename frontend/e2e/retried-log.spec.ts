@@ -41,7 +41,9 @@ for (const action of ["retry", "close"] as const) {
         const log = page.getByRole("region", { name: "Your log", exact: true });
         const rows = log.getByRole("listitem");
         await expect(rows).toHaveCount(0);
-        await page.getByRole("button", { name: "Review", exact: true }).click();
+        await page
+            .getByRole("button", { name: "Review or log", exact: true })
+            .click();
         const dialog = page.getByRole("dialog", { name: "Review or log" });
         const save = dialog.getByRole("button", { name: "Save", exact: true });
         const dated = dialog.getByRole("switch", { name: "Watched on" });
@@ -80,7 +82,9 @@ for (const action of ["retry", "close"] as const) {
 }
 
 async function openDatedLog(page: Page) {
-    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await page
+        .getByRole("button", { name: "Review or log", exact: true })
+        .click();
     const dialog = page.getByRole("dialog", { name: "Review or log" });
     const dated = dialog.getByRole("switch", { name: "Watched on" });
     await expect(dated).toBeEnabled();

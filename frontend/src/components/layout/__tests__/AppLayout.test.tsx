@@ -5,32 +5,34 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { ThemeSelectProvider } from "@/components/core/chakra/theme-provider";
 import AppLayout from "@/components/layout/AppLayout";
+import { ROUTES } from "@/constants/routes";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
 
-it.each(["/", "/other"])(
-  "applies the page container only to ordinary routes: %s",
-  (path) => {
+it.each([
+  [ROUTES.HOME, "/", false],
+  [ROUTES.MOVIE_DETAIL, "/movie/550", false],
+  ["/other", "/other", true],
+])(
+  "applies the page container only to ordinary routes: %s at %s",
+  (path, address, usesContainer) => {
     clearBrowserAuth();
     authHandlers();
     renderWithoutRouter(
       <ThemeSelectProvider>
         <TestProviders>
-          <MemoryRouter initialEntries={[path]}>
+          <MemoryRouter initialEntries={[address]}>
             <Routes>
               <Route element={<AppLayout />}>
-                <Route
-                  path={path}
-                  element={<div data-testid="page-content">Page content</div>}
-                />
+                <Route path={path} element={<h1>Page content</h1>} />
               </Route>
             </Routes>
           </MemoryRouter>
         </TestProviders>
       </ThemeSelectProvider>,
     );
-    const page = screen.getByTestId("page-content");
-    expect(page.parentElement?.classList.contains("chakra-container")).toBe(
-      path !== "/",
-    );
+    const page = screen.getByRole("heading", { name: "Page content" });
+    // eslint-disable-next-line testing-library/no-node-access
+    const pageContainer = page.closest(".chakra-container");
+    expect(Boolean(pageContainer)).toBe(usesContainer);
   },
 );

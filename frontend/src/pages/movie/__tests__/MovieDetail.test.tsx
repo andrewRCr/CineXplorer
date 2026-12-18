@@ -16,7 +16,7 @@ import { infiniteMoviesKey, movieDetailQuery } from "@/lib/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { browseMovies } from "@/services/movieService";
 import { siteOrigin } from "@/config/baseUrls";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor, within } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import MovieDetail from "../MovieDetail";
@@ -28,6 +28,7 @@ import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { gate } from "@tests/helpers/web-locks";
+import { mockViewport } from "@tests/helpers/viewport";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { toaster } from "@/components/core/chakra/toaster";
@@ -92,8 +93,8 @@ describe("MovieDetail - Back Button URL Construction", () => {
       const searchParams = "?page=2&from=popular&query=action";
       await renderMovieDetailWithRoute("550", searchParams);
 
-      const backButton = screen.getByText("Back to Results");
-      expect(backButton).toBeInTheDocument();
+      const backLink = screen.getByRole("link", { name: "Back to Results" });
+      expect(backLink).toBeInTheDocument();
     });
 
     it("constructs back URL with filter params but NOT page params", async () => {
@@ -102,10 +103,10 @@ describe("MovieDetail - Back Button URL Construction", () => {
         "?page=3&tmdb_page_start=9&from=browse&minYear=1980&maxYear=1990&genres=28,12&minRating=7.0&maxRating=10.0&sortBy=vote_average.desc";
 
       await renderMovieDetailWithRoute("550", searchParams);
+      // the loading state's back link is replaced once the film arrives
+      await screen.findByRole("heading", { level: 1, name: "Fight Club" });
 
-      const backLink = await screen.findByRole("link", {
-        name: "Back to Results",
-      });
+      const backLink = screen.getByRole("link", { name: "Back to Results" });
 
       expect(backLink).toBeInTheDocument();
 
@@ -429,7 +430,9 @@ describe("MovieDetail - Back Button URL Construction", () => {
       await renderMovieDetailWithRoute("550", "?page=2&from=browse");
 
       // back button should be visible immediately
-      expect(screen.getByText("Back to Results")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Back to Results" }),
+      ).toBeInTheDocument();
       act(() => release.release());
     });
 
@@ -444,7 +447,9 @@ describe("MovieDetail - Back Button URL Construction", () => {
 
       await screen.findByRole("heading", { name: "Error Loading Movie" });
       // back button should still work on error
-      expect(screen.getByText("Back to Results")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Back to Results" }),
+      ).toBeInTheDocument();
     });
   });
 });
@@ -499,6 +504,8 @@ function RefreshMovieDetail() {
 }
 
 describe("MovieDetail query and shared saves", () => {
+  beforeEach(() => mockViewport(1280, 900));
+
   it("replaces cached details and save controls when a refetch returns 404", async () => {
     setAuthTokens(token());
     let reads = 0;
@@ -723,16 +730,7 @@ function CachedDetailCards() {
 }
 it("shows a card save over a previously cached detail after the next list page lands", async () => {
   setAuthTokens(token());
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-    matches: query === "(hover: hover)",
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
+  mockViewport(1280, 900, false);
   const next = gate();
   let firstReads = 0;
   let nextReads = 0;
@@ -817,6 +815,7 @@ it("shows a card save over a previously cached detail after the next list page l
 });
 
 it("shows the signed-in film log beneath its tracking panel", async () => {
+  mockViewport(1280, 900);
   setAuthTokens(token());
   const record = createMockUserMovieData({
     tmdb_id: 550,
@@ -855,7 +854,8 @@ it("shows the signed-in film log beneath its tracking panel", async () => {
   ).toBeTruthy();
 });
 
-it("deleting the film's only entry updates the panel and returns focus to Review", async () => {
+it("deleting the film's only entry updates the panel and returns focus to Review or log", async () => {
+  mockViewport(1280, 900);
   setAuthTokens(token());
   const entry = {
     id: 8,
@@ -902,7 +902,7 @@ it("deleting the film's only entry updates the panel and returns focus to Review
     ).getByRole("button", { name: "Delete" }),
   );
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Review" })).toHaveFocus(),
+    expect(screen.getByRole("button", { name: "Review or log" })).toHaveFocus(),
   );
   expect(
     screen.queryByRole("region", { name: "Your log" }),

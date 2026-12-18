@@ -277,13 +277,24 @@ describe("BackToCollectionLink", () => {
   });
 
   describe("component rendering", () => {
-    it("renders with default label 'Back to Results'", () => {
-      const searchParams = createSearchParams({ from: "browse" });
+    it.each([
+      ["browse", "Back to Results", "Results"],
+      ["home", "Back to Home", "Home"],
+      ["watchlist", "Back to Watchlist", "Watchlist"],
+      ["library", "Back to Library", "Library"],
+      ["history", "Back to History", "History"],
+    ])(
+      "from %s, is named %s and shows the place it returns to",
+      (from, name, place) => {
+        const searchParams = createSearchParams({ from });
 
-      render(<BackToCollectionLink searchParams={searchParams} />);
+        render(<BackToCollectionLink searchParams={searchParams} />);
 
-      expect(screen.getByText("Back to Results")).toBeInTheDocument();
-    });
+        const link = screen.getByRole("link", { name });
+        expect(within(link).getByText(place, { exact: true })).toBeVisible();
+        expect(screen.queryByText(name)).not.toBeInTheDocument();
+      },
+    );
 
     it("renders with custom label", () => {
       const searchParams = createSearchParams({ from: "search" });
@@ -299,13 +310,27 @@ describe("BackToCollectionLink", () => {
       expect(screen.queryByText("Back to Results")).not.toBeInTheDocument();
     });
 
-    it("renders button inside link", () => {
+    it("is one link with no button inside it, reached by one press of Tab", async () => {
+      const user = userEvent.setup();
       const searchParams = createSearchParams({ from: "browse" });
 
-      render(<BackToCollectionLink searchParams={searchParams} />);
+      render(
+        <>
+          <BackToCollectionLink searchParams={searchParams} />
+          <button type="button">Next control</button>
+        </>,
+      );
 
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      const link = screen.getByRole("link", { name: "Back to Results" });
+      expect(within(link).queryByRole("button")).not.toBeInTheDocument();
+
+      await user.tab();
+      expect(link).toHaveFocus();
+      // the next press leaves the back link for the control after it
+      await user.tab();
+      expect(
+        screen.getByRole("button", { name: "Next control" }),
+      ).toHaveFocus();
     });
 
     it("renders with default variant (outline)", () => {
@@ -313,9 +338,9 @@ describe("BackToCollectionLink", () => {
 
       render(<BackToCollectionLink searchParams={searchParams} />);
 
-      // verify button renders - variant is passed to Chakra Button
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      // verify the link renders - variant is passed to Chakra Button
+      const link = screen.getByRole("link");
+      expect(link).toBeInTheDocument();
     });
 
     it("accepts ghost variant prop", () => {
@@ -326,8 +351,8 @@ describe("BackToCollectionLink", () => {
         <BackToCollectionLink searchParams={searchParams} variant="ghost" />,
       );
 
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      const link = screen.getByRole("link");
+      expect(link).toBeInTheDocument();
     });
 
     it("accepts solid variant prop", () => {
@@ -338,8 +363,8 @@ describe("BackToCollectionLink", () => {
         <BackToCollectionLink searchParams={searchParams} variant="solid" />,
       );
 
-      const button = screen.getByRole("button");
-      expect(button).toBeInTheDocument();
+      const link = screen.getByRole("link");
+      expect(link).toBeInTheDocument();
     });
 
     it("renders left arrow indicator", () => {
@@ -348,8 +373,8 @@ describe("BackToCollectionLink", () => {
       render(<BackToCollectionLink searchParams={searchParams} />);
 
       // arrow is rendered as LuArrowLeft icon (SVG)
-      const button = screen.getByRole("button");
-      const svg = within(button).getByTestId("back-to-results-icon");
+      const link = screen.getByRole("link");
+      const svg = within(link).getByTestId("back-to-results-icon");
       expect(svg).toBeInTheDocument();
     });
   });
@@ -383,6 +408,17 @@ describe("BackToCollectionLink", () => {
 
       // unknown values are treated as preset routes
       expect(getLinkHref()).toBe("/browse/custom-preset");
+    });
+
+    it("names an unknown from value that matches an inherited property Back to Results", () => {
+      const searchParams = createSearchParams({ from: "constructor" });
+
+      render(<BackToCollectionLink searchParams={searchParams} />);
+
+      expect(
+        screen.getByRole("link", { name: "Back to Results" }),
+      ).toBeInTheDocument();
+      expect(getLinkHref()).toBe("/browse/constructor");
     });
 
     it("preserves param order in query string (alphabetical by implementation)", () => {

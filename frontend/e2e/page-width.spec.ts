@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
+import { fullMovieDetail } from "./catalogue";
+import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
+import { target } from "./target";
 
 // headless Chromium hides scrollbars; these pages must fit the window beside one
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
@@ -40,3 +43,26 @@ for (const width of [800, 1280]) {
         expect(short.footerRight).toBe(long.footerRight);
     });
 }
+
+test("film cast scrolls without a scrollbar", async ({ page }) => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
+    const film = fullMovieDetail(1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await serveFilmImages(page);
+    await page.goto(`/movie/${film.tmdb_id}`);
+    await expect(
+        page.getByRole("heading", { level: 1, name: film.title, exact: true }),
+    ).toBeVisible();
+
+    const cast = page.getByRole("region", { name: "Cast", exact: true });
+    const list = cast.getByRole("list");
+    const { scrollWidth, clientWidth, offsetHeight, clientHeight } =
+        await list.evaluate((element: HTMLUListElement) => ({
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            offsetHeight: element.offsetHeight,
+            clientHeight: element.clientHeight,
+        }));
+    expect(scrollWidth).toBeGreaterThan(clientWidth);
+    expect(offsetHeight).toBe(clientHeight);
+});

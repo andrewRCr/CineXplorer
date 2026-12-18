@@ -276,16 +276,31 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             ).toBeVisible();
             await expect(log.getByRole("listitem")).toHaveCount(1);
             await scanPage(page, info);
-            const panel = page.getByRole("region", {
-                name: "Your film",
-                exact: true,
-            });
+            const panel = page.getByRole(
+                mode === "touch" ? "dialog" : "region",
+                {
+                    name: "Your film",
+                    exact: true,
+                },
+            );
+            const openFilmControls = () =>
+                input.activate(
+                    page.getByRole("button", {
+                        name: /^(Your film:|Mark, rate or log$)/,
+                    }),
+                );
+            const closeFilmControls = () =>
+                input.activate(
+                    panel.getByRole("button", { name: "Close", exact: true }),
+                );
+            if (mode === "touch") await openFilmControls();
             await input.activate(
                 panel.getByRole("button", { name: "Watchlist", exact: true }),
             );
             await expect(
                 panel.getByRole("button", { name: "Watchlist", exact: true }),
             ).toHaveAttribute("aria-pressed", "true");
+            if (mode === "touch") await closeFilmControls();
             await checkWatchlist(true);
             await navigate("Explore");
             await input.activate(title);
@@ -296,10 +311,12 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     exact: true,
                 }),
             ).toBeVisible();
+            if (mode === "touch") await openFilmControls();
             await expect(
                 panel.getByRole("button", { name: "Watchlist", exact: true }),
             ).toHaveAttribute("aria-pressed", "true");
             if (mode === "touch") {
+                await closeFilmControls();
                 await input.activate(openMenu);
                 await input.activate(
                     page

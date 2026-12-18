@@ -235,13 +235,58 @@ and order after reload and on Home. It skips staging and also runs once each in 
 `legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. `search-suggestions.spec.ts` finds and opens a film from the bar's
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;
-tracking also scans entry-dialog and rating-sheet states. `scanPage` waits for finite motion inside dialogs and
-notification regions before its audit. `background.spec.ts` checks startup backgrounds, the CSS fallback without
-JavaScript, and mode and palette changes. The phone shell runs at 360×800. Tracking journeys run at 1280px with mouse
-or keyboard and 390px with touch; rating checks cover the first click/tap and cancelled touch. These two specs create
+the tracking journey also scans the entry dialog, and rating checks scan the phone's film controls sheet. `scanPage`
+waits for finite motion inside dialogs and notification regions before its audit. `background.spec.ts` checks startup
+backgrounds, the CSS fallback without JavaScript, and mode and palette changes. The phone shell runs at 360×800.
+Tracking journeys run at 1280px with mouse
+or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
+click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
+cleared while the save is held, and by "Clear rating" from the keyboard, before any hover, with a mouse at 1280, 360
+and 800px, where the focused star draws the ring token's 2px ring 2px clear and focus passes to the first star, then on
+with the controls across a breakpoint, settling below the bar. Under a long title, an 800×300 menu opened from the
+keyboard shows the focused Watched and its ring inside it, and Review or log closed by Escape after narrowing from
+1280px to 390px returns focus to the controls button below the bar.
+At 800px a notice from a menu open low rests just above it and its button, following them as the page
+scrolls, with the stars free to press, and from a menu open high at the window's usual foot below it, its Undo taking
+a press; at 800×460, 844×390 (also under a long title) and 800×300, at ten readings as the page scrolls, no place in
+the window would give up less, judged to within a pixel by what notices keep clear of, in order: the menu, then the
+button, the bar and their gap. At 390×205 under a long title, where the phone's sheet fills the window, its stars take
+a press while a notice shows at the window's top. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.
+`movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
+targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
+film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a
+held or failed still. Desktop checks at 1280px cover reserved still space and edges, poster alignment and overlap,
+the panel under the poster, the credit line between the title and the year, facts to the right, whole credit names as
+text, the longest crew name in full, focus and Right Arrow scrolling on both people lists, the panel's marks as three
+tiles of one width, and Review or log's mouse height. Axe scans run in both color modes, the band grows at 1600px and
+2560px, and a failed still leaves the back link first.
+At 390px and 3× scale, the spec checks the cropped `w1280` band, the back link over it and poster overlapping it,
+wrapping genres, the credit line under the title, overview expansion and collapse, touch targets, cast snapping and
+the longest crew name in full. The button under the overview opens a sheet resting on the window's foot at full
+width, with four tiles above touch-sized stars and focus on Watched. Widening to 800px closes the sheet, restores button
+focus and leaves the page exposed and scrollable. The tablet checks cover the 260px band, facts under the poster, the
+credits band with a writer counted and named again at 1280px, the back link's arrow alone, the button under the
+overview, the open menu under its button, 360px wide and inside the window, with its four tiles, and cast and crew arrow
+sizes. Axe scans cover the phone page, open sheet and tablet page. Separate cases check a long director name at 1024px
+and 1280px, a writer counted at 800px and named again at 1280px, and merged credits that wrap at 800px when the label or
+count cannot fit. At 1280px, a touch case checks control and arrow sizes and a film change resets scroll and the people
+rows. At 390px a long unbroken tagline leaves the page no wider than its body, and blank texts leave no row.
+Reselecting the same film preserves the page position. The focused back link's ring rests on a halo of the page's
+colour at 1280px and 390px, standing out from it at 3:1, in both modes at 1280px; the poster loads `w342` at 1.5× scale
+and `w500` at 2×, and narrowing from 1280px to 390px leaves the focused controls button in view; focus moved by
+widening, or by Escape from a menu under the bar, rests below the bar, its ring whole. Focus on More on TMDB
+settles below the bar as a 390×844 window turns to 844×390, Show less and its ring stay in view after Tab and Enter
+on Read more at 390×720, and narrowing from 1280px with a crew arrow reached by Tab leaves the crew list focused in
+view, scrolling with Right Arrow. The people lists' focus ring is the ring token's, 2px wide and 2px clear. At 1280px
+the full film's directors and its writers are too long for one line together, and an overlong pair of each shows its
+first name and +1.
+At 360px, `phone-width.spec.ts` checks page,
+button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
+first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row
+in `page-width.spec.ts` overflows horizontally without a scrollbar at 1280px. That case alone skips staging in the spec.
 CI requires the suite through
 `ci-ok`; staging skips registration and the saved-film journey and runs after deployment. See the
 [testing strategy](strategies/project/strategy-testing-methodology.md#e2e-best-practices) for staging credentials,

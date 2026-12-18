@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDocument
       title="CineXplorer Privacy Policy"
-      effectiveDate="December 15, 2026"
+      effectiveDate="December 18, 2026"
     >
       <Text>
         CineXplorer is a free movie-discovery website run as a personal project
@@ -391,9 +391,10 @@ export default function PrivacyPolicy() {
           <strong>The Movie Database (TMDB)</strong> provides the film
           information and images. Our server sends TMDB the text as you type it
           into a film search and when you submit a search. It sends nothing that
-          identifies you. Your browser loads posters and backdrops directly from
-          TMDB's image servers, so TMDB receives your IP address and browser
-          details, as any website hosting an image does.
+          identifies you. Your browser loads posters, backdrops and photos of
+          the cast and crew directly from TMDB's image servers, so TMDB receives
+          your IP address and browser details, as any website hosting an image
+          does.
         </List.Item>
       </List.Root>
       <Text>

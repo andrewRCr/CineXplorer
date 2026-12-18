@@ -170,6 +170,10 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
     ).toBeVisible();
     await expectBarFits(page, true);
     const banner = page.getByRole("banner");
+    const wordmark = banner.getByRole("link", {
+        name: "CineXplorer",
+        exact: true,
+    });
     const account = banner.getByRole("button", {
         name: target.username,
         exact: true,
@@ -198,7 +202,7 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
     await expect(drawer).toBeHidden();
     await expectWideBarFits(page);
     await page.keyboard.press("Tab");
-    await expect(page.locator(":focus")).toBeVisible();
+    await expect(wordmark).toBeFocused();
     await banner.getByRole("link", { name: "Explore", exact: true }).click();
     await page.setViewportSize({ width: 1023, height: 800 });
     await expect(drawer).toBeHidden();
@@ -275,19 +279,16 @@ test("phone bar keeps the sign-in link's text clear of its right edge", async ({
     page,
 }) => {
     await page.goto("/login");
-    const signIn = page
-        .getByRole("banner")
-        .getByRole("link", { name: "Sign in", exact: true });
+    const banner = page.getByRole("banner");
+    const signIn = banner.getByRole("link", { name: "Sign in", exact: true });
     await expect(signIn).toBeVisible();
-    const room = await signIn.evaluate((link) => {
-        const bar = link.closest("header");
-        if (!bar) throw new Error("The sign-in link must sit in the bar");
+    const bounds = await banner.boundingBox();
+    if (!bounds) throw new Error("The sign-in bar must have a box");
+    const textRight = await signIn.evaluate((link) => {
         const text = document.createRange();
         text.selectNodeContents(link);
-        return (
-            bar.getBoundingClientRect().right -
-            text.getBoundingClientRect().right
-        );
+        return text.getBoundingClientRect().right;
     });
+    const room = bounds.x + bounds.width - textRight;
     expect(room).toBeGreaterThanOrEqual(16);
 });

@@ -35,6 +35,8 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
     const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
+    // the row stood at its last stop with films before it when last measured
+    const onLastPage = useRef(false);
     const measure = useCallback(() => {
         const element = list.current;
         if (!element) return;
@@ -51,7 +53,10 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             layout.current = next;
             setCount(next.count);
             if (previous && previous.stride !== next.stride) {
-                const first = Math.round(offset / previous.stride);
+                // a row on its last page stays there: a wider row has already clamped the offset against the old cards
+                const first = onLastPage.current
+                    ? lastStart(element, next)
+                    : Math.round(offset / previous.stride);
                 element.scrollLeft =
                     Math.min(first, lastStart(element, next)) * next.stride;
             }
@@ -63,6 +68,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             ? Math.min(maxScroll, lastStart(element, current) * current.stride)
             : maxScroll;
         const atEnd = element.scrollLeft >= lastStop - 1;
+        onLastPage.current = atEnd && !atStart;
         setEdges((previous) =>
             previous.atStart === atStart && previous.atEnd === atEnd
                 ? previous

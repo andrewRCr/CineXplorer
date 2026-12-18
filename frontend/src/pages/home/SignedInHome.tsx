@@ -15,6 +15,27 @@ import { WhatsOn } from "./WhatsOn";
 type HomeSet = "visitor" | "nothing-saved";
 let greetedAt: number | undefined;
 
+// keyboard focus that lands on the hidden heading, as when the watchlist's last film leaves, shows it over the
+// page's top rather than moving the page, its ring drawn inside it so the header can't cover it
+const shownOnKeyboardFocus = {
+  "&:focus-visible": {
+    clip: "auto",
+    width: "auto",
+    height: "auto",
+    margin: "0",
+    paddingInline: "3",
+    paddingBlock: "1",
+    bg: "layer-01",
+    color: "foreground",
+    fontWeight: "semibold",
+    zIndex: "1",
+    outlineWidth: "2px",
+    outlineStyle: "solid",
+    outlineColor: "ring",
+    outlineOffset: "-2px",
+  },
+};
+
 function SettledHome({
   user,
   set,
@@ -41,7 +62,12 @@ function SettledHome({
           {set === "nothing-saved" ? "Welcome" : "Welcome back"}, {name}
         </Heading>
       ) : (
-        <VisuallyHidden as="h1" ref={heading} tabIndex={-1}>
+        <VisuallyHidden
+          as="h1"
+          ref={heading}
+          tabIndex={-1}
+          css={shownOnKeyboardFocus}
+        >
           Home
         </VisuallyHidden>
       )}

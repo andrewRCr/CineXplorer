@@ -61,8 +61,8 @@ const clearOfHeader = {
 };
 
 /**
- * the dialog returns focus without scrolling, and a refresh can move a focused control along the row, so a control
- * comes back into the row's view once it holds focus
+ * the dialog returns focus without scrolling, and a refresh can move a focused control along the row or with it, so a
+ * control comes back into view once it holds focus
  */
 function revealOnceFocused(element: HTMLElement | null) {
   if (element)
@@ -132,8 +132,11 @@ export function WatchlistSection({
     if (!from) return;
     const target = focusAfterChange(previous, current, from);
     if (target === from) {
-      // a film that stays can still move along the row
-      if (previous.ids.indexOf(from.id) !== current.ids.indexOf(from.id))
+      // a film that stays can still move: along the row, or with it as the large card comes or goes
+      if (
+        previous.lead !== current.lead ||
+        previous.ids.indexOf(from.id) !== current.ids.indexOf(from.id)
+      )
         revealOnceFocused(from.element);
       return;
     }

@@ -177,7 +177,8 @@ controls included; Escape closes it, and the keyboard reaches every control.
       pointer is cancelled.
 - One tooltip shows at a time, and the newest wins: a title or a control's name that opens closes any title already
   open, including one the pointer is on. The one giving way fades out as the new one fades in. Over a control, the
-  control's own name shows in place of the title.
+  control's own name shows in place of the title. A title or a name that shows also ends a wait still running under
+  another poster, so a pointer resting there opens that poster's title by moving again (D38).
 
 **R9.** The title's timing:
 
@@ -259,14 +260,16 @@ from that corner.
   film or was lost with it. A visitor who has moved on keeps their place, on the same film in another of Home's sections
   too. If the film that gets focus now leads as the large card, focus goes to its link. If none of the films the section
   showed remain but others do, as after another tab changes the watchlist, focus goes to the first film's link, the
-  large card's when it leads. If no film is left, the section goes, and focus moves to Home's main heading. After a save
-  in Log's dialog, focus moves once the dialog has closed, whether the list refreshes before or after. If the section
-  can't load the list once the film has left, focus lost with it goes to the section's Retry button.
+  large card's when it leads. If no film is left, the section goes, and focus moves to Home's main heading, which shows
+  while keyboard focus is on it even where a return keeps it hidden (ADR-046, D39). After a save in Log's dialog, focus
+  moves once the dialog has closed, whether the list refreshes before or after. If the section can't load the list once
+  the film has left, focus lost with it goes to the section's Retry button.
 - When the film that has focus, or that opened a dialog, stays in Home's watchlist but moves between the large card and
   the row, as when its still arrives on a later read, focus moves to its link in its new place, once any dialog has
   closed, unless the visitor has moved on.
 - Focus Home's watchlist moves, keeps or returns shows clear of the page's sticky header, and inside the row when it is
-  on a film, including a control that keeps focus while a later refresh moves its film along the row (D39).
+  on a film, including a control that keeps focus while a later refresh moves its film along the row, or moves the
+  row as the large card comes or goes (D39).
 - The personal pages restore focus by the kind of control that had it (`describeMovieListControl` looks for an `input`
   first). The badge (R16) is a button, so that lookup knows it.
 
@@ -433,12 +436,13 @@ effective date becomes the date the change merges.
   marks (R5).
 - A Next Up card's badge, list action and bar stay at least 24px, inside the poster and clear of each other, on hover and
   on focus.
-- By touch, the menu button, the badge, the field once open, and every item in the open menu (the marks, Log and the
-  list action) each answer in at least 48px by 48px. One tap on the badge focuses the field within the tap's own event,
-  with its number selected, as `list-order.spec.ts` checks Next Up's add field. A tap on the number of a card the row's
-  edge cuts brings the card whole into the row as the field opens.
+- In `card-touch.spec.ts`, split from it, by touch: the menu button, the badge, the field once open, and every item in
+  the open menu (the marks, Log and the list action) each answer in at least 48px by 48px. One tap on the badge focuses
+  the field within the tap's own event, with its number selected, as `list-order.spec.ts` checks Next Up's add field. A
+  tap on the number of a card the row's edge cuts brings the card whole into the row as the field opens, or the card
+  from its start in a row narrower than a card.
 
-The spec runs in Chromium, and once each in WebKit and Firefox before merge, as `list-order.spec.ts` does (ADR-056), so
+Both specs run in Chromium, and once each in WebKit and Firefox before merge, as `list-order.spec.ts` does (ADR-056), so
 the line is measured in each browser (§ 6).
 
 **R33.** Browser specs that assert today's card change with it. What each has to prove:
@@ -474,7 +478,11 @@ the line is measured in each browser (§ 6).
   spends more than 150 ms between leaving a poster and reaching its title keeps the title open throughout.
 - On Home, focus the watchlist moves, keeps or returns shows clear of the sticky header, and inside the row when it is
   on a film: after the lead and the focused film leave, after the lead leaves or a refresh fails while Log is open,
-  and after a refresh that moves Log's opener along the row once Log has closed.
+  and after a refresh that moves Log's opener along the row once Log has closed, or gives the first film its still while
+  focus stays on a later one; and Home's hidden heading, given keyboard focus as the last film leaves, shows clear of
+  the header, while a click that takes the last film leaves it hidden.
+- Home's row, on its last page, stays there as the window widens from 376px to 490px and narrows back, its cards
+  changing width with it.
 
 **R35.** Local browser runs refuse every request to another site (`fixtures.ts`), so a still or a poster there fails to
 load: the large card shows its plain field, and posters print titles. Specs that need images serve a stand-in, as
@@ -503,7 +511,8 @@ watchlist itself.
   open as focus leaves for something with no tooltip, the newest title closing one under the pointer, a title keyboard
   focus holds staying open through a scroll while one only the pointer holds closes, including a pointer reopening a
   title after a keyboard visit to the same poster while another tooltip still shows, and a scroll of the page and of a
-  row each, and a pointer first seen on a poster opening nothing until it moves away from where it arrived;
+  row each, a pointer first seen on a poster opening nothing until it moves away from where it arrived, and a title
+  keyboard focus opens ending the wait under another poster or control;
 - the touch menu's row, its items' states, the menu staying open after a mark and closing after Log and the list action;
 - the badge's swap to the field and back;
 - Home's two labels, a film with no still, a still that fails and keeps its card, and after a failure a new path for the
@@ -561,8 +570,8 @@ users; and on the development page, the score captions (`CineXplorerExtensionsSe
 **Shared code this touches.** `MovieCard`, `MovieCardActions`, `MoviePlaceInput`, `PosterPlaceholder`, `RatingStars`
 (its size only), `MovieUserScore` (its outline and chip only), `Tooltip` (through its props only, one of them new: it
 draws a tooltip against an element its owner opens and closes itself, D38), `HeroArtwork`,
-`LargeFilmCard`, `WatchlistSection`, `FilmSection` (its Retry only), `PosterScroller`, `usePosterScroll`,
-`posterRowLayout`, `OrderedMovieRow`,
+`LargeFilmCard`, `WatchlistSection`, `SignedInHome` (its hidden heading only), `FilmSection` (its Retry only),
+`PosterScroller`, `usePosterScroll`, `posterRowLayout`, `OrderedMovieRow`,
 `orderedMovieRowLayout`, `LibraryGrid`, `libraryGrid`, `LibraryFilms`, `VirtualizedMovieGrid`, `SequentialMovieGrid`,
 `GridSkeletonLoader`, `gridConstants`, `MovieCollectionLayout`, `movieListFocus`,
 `PrivacyPolicy`, the theme's semantic tokens (`on-backdrop`) and `contrast-checks.ts`, and on the server `Movie`,
@@ -749,16 +758,20 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   tall and fits a 340px window. The widest is 348px tall at the title's 288px width: held 8px from the window's top, its
   box ends at 356px, and in a 340px window its last line ends 9px past the edge. _ADR:_ `none`, tactical: a limit of
   D33.
-- **D38: the card alone opens and closes its title** (R8, R9), over the card answering the library's own opening and
-  closing, which read each event as the visitor's intent: a pointer arriving as content moved, a title's opener rather
-  than what holds it, an Escape the library stopped before a field could see it. The library places and draws the title
-  and keeps one tooltip at a time; the card decides from the pointer's moves, keyboard focus, Escape, a press and
-  scrolling, reading at each event what holds the title. A field being edited takes Escape before any tooltip can stop
-  it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which holds.
+- **D38: the card alone opens and closes its title** (R8, R9), over the card answering the library's opening, which
+  read a pointer arriving as content moved as the visitor's intent, and over the card's own rule that closed a title on
+  a scroll by what opened it. The library places and draws the title, keeps one tooltip at a time, and asks to close a
+  title on Escape, as another tooltip opens and on pointer lock, which the card grants; the card opens and closes it
+  from the pointer's moves, keyboard focus, a press and scrolling, reading at each event what holds the title, and a
+  title that shows ends any other card's wait. A field being edited takes Escape on the document before any tooltip can
+  stop it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which
+  holds.
 - **D39: Home shows the focus it moves, keeps or returns** (R15), over leaving it where the change put it, under the
   sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons stop the
-  header's height short of the top whenever one scrolls into view, by focus or the section's reveal. _ADR:_ `none`,
-  tactical: a step in D20's focus rule.
+  header's height short of the top whenever one scrolls into view, by focus or the section's reveal. Home's main
+  heading, hidden on a return (ADR-046), shows over the page's top while keyboard focus is on it, as a skip link does,
+  without moving the page; focus a click leaves there keeps it hidden. _ADR:_ `none`, tactical: a step in D20's focus
+  rule; ADR-046's heading stays hidden at rest.
 
 **ADRs this work delivers:**
 
@@ -789,13 +802,14 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
 5. **Marks.** Tests show R4's order, each list leaving out its marks with a filter on, the bookmark on an unrated film
    wanted again in the Library and in Favorites, and a signed-out card with none. `list-order.spec.ts` shows a heart on
    the Library's liked film; `tracking-journey.spec.ts` shows a rated film's stars alone. (R4, R5, R33)
-6. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the next
-   poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus moves to
-   something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by the end of
-   its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and reaching its
-   title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card out of view,
-   leave the title open once the scrolling stops. Component tests show the wait back after a second off the cards, and a
-   title opened by the pointer closing on scroll, after a keyboard visit too. (R8, R9)
+6. [~] **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
+   next poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus
+   moves to something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by
+   the end of its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and
+   reaching its title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card out
+   of view, leave the title open once the scrolling stops. Component tests show the wait back after a second off the
+   cards, and a title opened by the pointer closing on scroll, after a keyboard visit too. (R8, R9)
+   _Replaced by 20, by what holds a title rather than what opened it (amendment of 2026-12-18)._
 7. **No poster.** Tests show the title on the placeholder for a film with no poster and for one whose poster fails, a
    new path for the same film, and nothing else changed, loading on the same card after a failure, and "No Image" kept
    elsewhere. (R6)
@@ -866,6 +880,15 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
     ordinary card for a film with no still, the plain field for a still that fails, and after a failure a new path for
     the same film, with nothing else changed, and the next film's still, each loading on that same card. (R25 to R29,
     R35)
+20. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
+    next poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus
+    moves to something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by
+    the end of its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and
+    reaching its title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card
+    out of view, leave the title open once the scrolling stops. Component tests show the wait back after a second off
+    the cards; a title only the pointer holds closing on scroll, one it reopened after a keyboard visit included; a
+    title keyboard focus holds staying open through a scroll; and a title that opens ending another poster's wait.
+    (R8, R9)
 
 ## 10. Open Questions
 
@@ -917,3 +940,11 @@ None.
   after the lead left or a refresh failed, and a refresh after Log closed could move the focused opener out of the
   row. R15 now shows that focus inside the row and clear of the header, and D39 records it (code review; Owner,
   2026-12-17).
+- **2026-12-18, the fix check and the amendments' review:** A hover's wait could open its title over a keyboard
+  title opened after the wait began, Home's hidden heading took focus unseen as the last film left, a change of lead
+  could move a focused film out of view, and the title's success criterion still went by what opened a title. R8 ends
+  another poster's wait when a title shows; R15 and D39 show the heading while keyboard focus is on it (the Owner's
+  choice over any focus, since a click would leave it shown) and reveal a control the large card's coming or going
+  moves; D38 names the closes the library still asks for; R32 moves the touch checks to
+  their own spec and names a row narrower than a card; R34 names the new Home checks; criterion 6 gives way to 20 (code
+  review; Owner, 2026-12-18).

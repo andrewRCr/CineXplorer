@@ -1077,10 +1077,10 @@ still stored and listed.
       changes (`f42ec5e3`). The steps wait for the refresh's result, and their routes answer only the watchlist's own
       read. Revealing the control Home moves focus to was tried and dropped: the steps pass without it in all three
       engines (`d07b2848`, `fb1fa7dc`, `b432a640`), since focus scrolls with the margin itself
-    - **The row's resize.** A row widening at its last page stays there: the offset is read before the new card width
-      lands, since the browser clamps it to the content as it resizes (P3-9). The resize test's stand-in now clamps as a
-      browser does and failed first (`96898b9c`); the reviewer's probe ends on the last page with Next disabled
-      (`5cf36fcd`)
+    - **The row's resize.** The offset is read before the new card width lands, since the browser clamps it to the content
+      as it resizes (P3-9). The resize test's stand-in now clamps as a browser does and failed first (`96898b9c`); the
+      reviewer's probe ends on the last page with Next disabled (`5cf36fcd`). That held only for some widths: a wider
+      row can clamp the offset before the hook hears of the resize, and Task 6.10 keeps the last page there too
     - **Documents.** R15 gains the Home rule, with D39 and a dated amendment, and R32 and R34 name the new steps; the
       readiness check found the amendment ready. The technical notes name `FilmSection`'s Retry. The testing strategy,
       QUICK-REFERENCE and TECHNICAL-OVERVIEW name the new steps
@@ -1092,6 +1092,45 @@ still stored and listed.
       (`e11dabde`, `878bb11c`); earlier in the task, before its last edits to Home and these two specs, the
       `card-title`, `card-placeholder`, `browse` and `list-order` specs in Chromium passed with the rest, 80 in all
       (`49ab36da`)
+
+- [x] **6.10 Fix what the fix check and the amendments' review found**
+
+    - The fix check, round 1 since pass 3, and the review of D38 and D39 found 1 major and 7 minor (F1 to F8); the
+      Owner approved fixing all eight (2026-12-18), then chose keyboard focus only for F2's heading
+    - **A hover's wait (F1, major).** A title or a control's name that shows ends the wait running under any other
+      poster (`trackCardTitleWait` in the cards' shared timing), so a hover begun before a Tab no longer replaces the
+      keyboard's title when its wait ends; the pointer opens that title by moving again. The rework had brought it in:
+      before it, the keyboard's title stayed (`53a239ea`). A component test failed first (`61460a9d`, again without the
+      fix `6bb172e9`). A control's name waiting under the pointer was already ended by the library; a test keeps it so
+    - **Home's heading (F2).** The main heading a return hides shows over the page's top while keyboard focus is on it
+      (`:focus-visible`), as a skip link does, its ring drawn inside it since it sits at the header's foot; a click that
+      takes the last film leaves it hidden. Browser steps failed first: the keyboard case (`ff0520bb`) and the mouse
+      case, which showed it 32px tall (`d01fd7f3`). The greeting's step passes before and after. Scroll margins on the
+      headings were tried and dropped: the steps pass without them, a short window and a scrolled page included
+      (`798aa1e9`)
+    - **The row's last page (F3).** A row that stood at its last stop with films before it realigns to the new last
+      stop as it resizes, since a wider row can clamp the offset against the old cards first. The stand-in test at
+      345px to 459px and 600px to 316px, and a browser step at 376px to 490px, failed first (`61460a9d`, `b9595e9c`,
+      `b9de65f8`); 316px to 600px, 459px to 345px and the browser's 490px to 376px passed before as after
+    - **A change of lead (F4).** A focused film that stays is brought back into view when the large card comes or goes,
+      as when the first film gains its still, not only when its place in the list changes. A browser step failed first
+      (`ff0520bb`)
+    - **The spec's size (F6).** `card-layout.spec.ts`'s touch group moved whole to `card-touch.spec.ts` (401 and 353
+      lines), its shared sign-in, Watchlist fixtures and visible-box helper to `watchlist-cards-fixture.ts`
+    - **Documents (F5, F7, F8).** Criterion 6 gives way to 20, by what holds a title, in both copies; criterion 9's Met
+      line names the touch spec; D38 names the closes the library still asks for; R32 names the touch spec and a row
+      narrower than a card; R8, R15, D39, R34 and R36 carry F1 to F4; the shared-code list names `SignedInHome`; a dated
+      amendment. The readiness check found it ready: no design left open once the Owner chose keyboard focus, the new
+      steps as its signal, no inbox entry naming this work unrouted, and D38 and D39 keep ADR `none` with ADR-046's
+      heading still hidden at rest. The testing strategy, QUICK-REFERENCE and TECHNICAL-OVERVIEW name the new spec and
+      steps
+    - After: lint (`69242f40`), format (`dd3a9275`), type-check (`5b5ba092`), the tests related to the changed files,
+      628 passed (`0057c81e`); `home-watchlist`, `home-watchlist-panel`, `list-order`, `search-suggestions` and
+      `phone-width` in Chromium, 56 passed (`4532efed`); `home-watchlist` and `list-order` in WebKit, 36 passed
+      (`6a22654c`), and in Firefox, 33 passed with `list-order`'s three touch-screen skips (`cb90c15d`). Earlier in the
+      task, before its last edits to Home's heading, the Home spec and the two component tests: `card-layout`,
+      `card-touch`, `card-title`, `card-placeholder`, `home-watchlist-panel` and `browse` in Chromium (`97ab6b63`), and
+      `card-layout`, `card-touch` and `card-title` in WebKit (`1e914311`) and Firefox (`e3723ab7`)
 
 ## Implementation Notes
 
@@ -1166,13 +1205,14 @@ still stored and listed.
   `tracking-journey.spec.ts` the stars alone (`6b33d6fa`, `970fee7a`, `17d01f4a`). Next Up's row has no rendering
   test of its leave-out, whose set the mark test checks; the Owner counted the criterion met (2026-12-15).
 
-- [x] 6. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
+- [~] 6. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
   next poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus moves
   to something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by the end
   of its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and reaching its
   title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card out of view,
   leave the title open once the scrolling stops. Component tests show the wait back after a second off the cards, and a
   title opened by the pointer closing on scroll, after a keyboard visit too. (R8, R9)
+  _Replaced by 20, by what holds a title rather than what opened it (amendment of 2026-12-18)._
 
   Met: `card-title.spec.ts` covers the 1.5-second cold wait, the immediate next title and title after a control's
   name, keyboard focus, staying open on blur with the pointer on it, giving way within the fade, Escape, a 220 ms
@@ -1205,7 +1245,8 @@ still stored and listed.
   Met: `card-layout.spec.ts` taps each edge of the menu button, every item of the open menu, the badge and the open
   field, each 48px or more, and keeps the hover controls at 24px or more, inside the poster and apart, at 138px:
   Chromium (`17d01f4a`; after Task 6.1.g, `83c21b9c`) and Firefox (`23c55757`). WebKit runs the place test and skips
-  the menu's (`f5120181`; Task 6.1.a; the Owner's iPhone opens the menu on staging).
+  the menu's (`f5120181`; Task 6.1.a; the Owner's iPhone opens the menu on staging). The touch checks moved to
+  `card-touch.spec.ts` in Task 6.10, unchanged (Chromium `97ab6b63`, WebKit `1e914311`, Firefox `e3723ab7`).
 
 - [x] 10. **Next Up's number.** By pointer, keyboard and touch, pressing a badge opens the field within the press's own
   event with its number selected; typing a place and Enter moves the film and returns focus to its badge; Escape
@@ -1308,3 +1349,19 @@ still stored and listed.
   1280px and 390px, with the no-facts film's extra line (`17d01f4a`); and, after Tasks 6.1.c and 6.1.e, the decoded
   still painted over the card at each width and density (`970fee7a`). Component tests cover both labels, two genres,
   the hero's sources, the no-still card, the failed still and the loads on one card (`6b33d6fa`).
+
+- [x] 20. **The title.** In the browser check, a title opens above its poster after 1.5 seconds on hover, at once on the
+  next poster, at once after a control's name and on keyboard focus; it stays open with the pointer on it as focus moves
+  to something with no tooltip, gives way to the next poster's title when focus moves there, the first gone by the end
+  of its fade, and closes on Escape. A pointer that spends more than 150 ms between leaving a poster and reaching its
+  title keeps the title open. A Tab that scrolls Explore's page, and the first Tab onto a Next Up card out of view,
+  leave the title open once the scrolling stops. Component tests show the wait back after a second off the cards; a
+  title only the pointer holds closing on scroll, one it reopened after a keyboard visit included; a title keyboard
+  focus holds staying open through a scroll; and a title that opens ending another poster's wait. (R8, R9)
+
+  Met: `card-title.spec.ts` covers the 1.5-second cold wait, the immediate next title and title after a control's
+  name, keyboard focus, staying open on blur with the pointer on it, giving way within the fade, Escape, a 220 ms
+  crossing to the title, and both Tab scrolls, in Chromium, WebKit and Firefox after Task 6.10 (`97ab6b63`,
+  `1e914311`, `e3723ab7`); `MovieCardTitle.test.tsx` shows the wait back after a second off the cards, a pointer-only
+  title closing on scroll and one reopened after a keyboard visit, a title keyboard focus took over staying open
+  through a scroll, and a keyboard title ending another poster's wait (`0057c81e`).

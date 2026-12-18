@@ -275,6 +275,33 @@ describe("keyboard and touch", () => {
     expect(titleOf(first.title)).toBeVisible();
   });
 
+  it("ends a hover's wait on another poster once keyboard focus opens a title, until the pointer moves again", async () => {
+    await renderCards(<Cards movies={[first, second]} />);
+    await user.hover(poster(second.title));
+    await wait(150);
+    await tabTo(poster(first.title));
+    await wait(0);
+    expect(titleOf(first.title)).toBeVisible();
+    await wait(1500);
+    expect(titleOf(first.title)).toBeVisible();
+    expect(titleOf(second.title)).not.toBeInTheDocument();
+    await user.hover(poster(second.title));
+    await wait(0);
+    expect(titleOf(second.title)).toBeVisible();
+  });
+
+  it("ends a control name's wait on another card once keyboard focus opens a title", async () => {
+    await renderCards(<Cards movies={[first, second]} />, { signedIn: true });
+    await user.hover(controlOf(second.title, "Watched"));
+    await wait(100);
+    await tabTo(poster(first.title));
+    await wait(0);
+    expect(titleOf(first.title)).toBeVisible();
+    await wait(500);
+    expect(titleOf(first.title)).toBeVisible();
+    expect(titleOf("Watched")).not.toBeInTheDocument();
+  });
+
   it("keeps a pointer-opened title through a keyboard handoff until Escape", async () => {
     await renderCards(<Cards movies={[first]} />);
     const link = poster(first.title);

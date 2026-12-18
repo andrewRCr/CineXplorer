@@ -8,6 +8,8 @@ let warm = false;
 let coolDown: ReturnType<typeof setTimeout> | undefined;
 // every card, and every open title, the pointer is on
 const zones = new Set<object>();
+// each card's wait for its title to open
+const waits = new Set<{ current: ReturnType<typeof setTimeout> | undefined }>();
 
 function startCoolDown() {
     clearTimeout(coolDown);
@@ -30,9 +32,26 @@ export function leaveCardZone(zone: object) {
     if (zones.size === 0 && warm) startCoolDown();
 }
 
-/** a card's title, or the name of one of its controls, has shown */
+/** a card's wait for its title, which ends when another title or a control's name shows; returns its removal */
+export function trackCardTitleWait(wait: {
+    current: ReturnType<typeof setTimeout> | undefined;
+}) {
+    waits.add(wait);
+    return () => {
+        waits.delete(wait);
+    };
+}
+
+/**
+ * a card's title, or the name of one of its controls, has shown: a wait running on another poster ends, so the
+ * pointer resting there opens that title by moving again
+ */
 export function noteCardTooltipShown() {
     warm = true;
+    for (const wait of waits) {
+        clearTimeout(wait.current);
+        wait.current = undefined;
+    }
     if (zones.size === 0) startCoolDown();
 }
 

@@ -15,6 +15,7 @@ import {
   enterCardZone,
   leaveCardZone,
   noteCardTooltipShown,
+  trackCardTitleWait,
 } from "./cardTitleTiming";
 import { pointerMoved } from "./pointerRest";
 
@@ -123,6 +124,8 @@ export function MovieCardTitle({
     return () =>
       window.removeEventListener("scroll", onScroll, { capture: true });
   }, [listening]);
+
+  useEffect(() => trackCardTitleWait(wait), []);
 
   // a title removed with the pointer on it counts as the pointer leaving it
   useEffect(() => {

@@ -210,8 +210,9 @@ The project checks backend behavior, frontend components, and complete browser j
   also runs once each in WebKit and Firefox before merge. `tracking-journey.spec.ts` checks logged viewings and focus
   return with mouse/keyboard at 1280px and touch at 390px;
   `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks the poster and
-  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer and touch targets, focus
-  and selection when a tap opens the Next Up place field, a part-shown card brought whole as its field opens, long
+  single metadata line at 194px and 138px, hover and reduced-motion feedback and pointer targets; `card-touch.spec.ts`
+  checks touch targets, focus and selection when a tap opens the Next Up place field, a part-shown card brought whole
+  as its field opens, long
   placeholder titles clear of the touch cards' corner controls, and the open touch menu's accessibility and fit in a
   320px window; `card-placeholder.spec.ts` checks long titles whole on a 138px placeholder at the usual and twice the
   usual default text size. `card-title.spec.ts` checks
@@ -223,8 +224,9 @@ The project checks backend behavior, frontend components, and complete browser j
   resting pointer. `card-sizes.spec.ts`
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
   the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
-  returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read and a
-  late reorder;
+  returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a
+  late reorder and a first film gaining its still, Home's hidden heading shown as it takes focus, and the row kept on
+  its last page as the window widens;
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
   Navigation/catalogue scenarios use 1280×800;

@@ -210,49 +210,61 @@ it("pages from the actual snapped position after native scrolling", async () => 
   expect(list.scrollLeft).toBe(4 * narrowStride);
 });
 
-it("realigns the final page to the new card edges after a resize", async () => {
-  let width = 316;
-  let resize = () => {};
-  vi.stubGlobal(
-    "ResizeObserver",
-    class implements ResizeObserver {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-      constructor(callback: ResizeObserverCallback) {
-        resize = () => callback([], this);
-      }
-    },
-  );
-  supplyRowGeometry(() => width);
-  render(
-    <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
-  );
-  await screen.findByRole("article", { name: "Film 0" });
-  const user = userEvent.setup();
-  const next = screen.getByRole("button", { name: "Next films" });
-  for (let i = 0; i < 7; i++) await user.click(next);
-  const list = screen.getByRole("list");
-  expect(list.scrollLeft).toBe(8 * narrowStride - 16 - 316);
-  // the browser keeps the offset inside the row's content as it stands, clamping it as the row or its cards resize
-  const content = () =>
-    Math.round(
-      8 *
-        (Number.parseFloat(list.style.getPropertyValue("--poster-card-width")) +
-          16) -
-        16,
+it.each([
+  [316, 600],
+  [345, 459],
+  [459, 345],
+  [600, 316],
+])(
+  "keeps a row on its final page as it resizes from %ipx to %ipx",
+  async (from, to) => {
+    let width = from;
+    let resize = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class implements ResizeObserver {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: ResizeObserverCallback) {
+          resize = () => callback([], this);
+        }
+      },
     );
-  const reach = () => Math.max(0, content() - width);
-  let offset = list.scrollLeft;
-  vi.spyOn(list, "scrollWidth", "get").mockImplementation(content);
-  vi.spyOn(list, "scrollLeft", "get").mockImplementation(() =>
-    Math.min(offset, reach()),
-  );
-  vi.spyOn(list, "scrollLeft", "set").mockImplementation((left) => {
-    offset = Math.min(left, reach());
-  });
-  width = 600;
-  act(resize);
-  expect(list.scrollLeft).toBeCloseTo(wideEnd);
-  expect(next).toBeDisabled();
-});
+    supplyRowGeometry(() => width);
+    render(
+      <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
+    );
+    await screen.findByRole("article", { name: "Film 0" });
+    const list = screen.getByRole("list");
+    // the browser keeps the offset inside the row's content as it stands, clamping it as the row or its cards resize
+    const content = () =>
+      Math.round(
+        8 *
+          (Number.parseFloat(
+            list.style.getPropertyValue("--poster-card-width"),
+          ) +
+            16) -
+          16,
+      );
+    const reach = () => Math.max(0, content() - width);
+    let offset = list.scrollLeft;
+    vi.spyOn(list, "scrollWidth", "get").mockImplementation(content);
+    vi.spyOn(list, "scrollLeft", "get").mockImplementation(() =>
+      Math.min(offset, reach()),
+    );
+    vi.spyOn(list, "scrollLeft", "set").mockImplementation((left) => {
+      offset = Math.min(left, reach());
+    });
+    const user = userEvent.setup();
+    const next = screen.getByRole("button", { name: "Next films" });
+    for (let i = 0; i < 7 && !next.hasAttribute("disabled"); i++)
+      await user.click(next);
+    expect(next).toBeDisabled();
+    // a wider row clamps the offset against the old cards before the hook hears of the resize
+    width = to;
+    act(resize);
+    expect(list.scrollLeft).toBeCloseTo(reach());
+    expect(next).toBeDisabled();
+  },
+);

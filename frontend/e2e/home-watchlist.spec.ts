@@ -159,12 +159,20 @@ for (const { change, dialog, name } of [
         dialog: true,
         name: "brings Log's opener back into Home's row when a refresh moves it after Log closes",
     },
+    {
+        change: "still",
+        dialog: false,
+        name: "brings a focused film back into view when Home's first film gains its still",
+    },
 ] as const) {
     test(name, async ({ page }, info) => {
         const films = Array.from({ length: 20 }, (_, index) => ({
             ...watchlistFilm(`Card ${index + 1}`, false, id + index),
             // a lead's large card, gone with the refresh, lifts the row
-            backdrop_path: index === 0 && change !== "reorder" ? path : null,
+            backdrop_path:
+                index === 0 && (change === "lead" || change === "failure")
+                    ? path
+                    : null,
         }));
         const [first, second, third, fourth] = films;
         if (!first || !second || !third || !fourth)
@@ -185,12 +193,19 @@ for (const { change, dialog, name } of [
                     status: 429,
                     json: { detail: "Please retry later" },
                 });
-            // the lead and the second film leave, or the second moves to the end
+            // the lead and the second film leave, the second moves to the end, or the first gains its still
             return route.fulfill({
                 json: createMockMoviePage(
                     change === "lead"
                         ? [third, ...films.slice(4)]
-                        : [first, third, ...films.slice(4), second],
+                        : change === "still"
+                          ? [
+                                { ...first, backdrop_path: path },
+                                second,
+                                third,
+                                ...films.slice(4),
+                            ]
+                          : [first, third, ...films.slice(4), second],
                 ),
             });
         });
@@ -238,9 +253,13 @@ for (const { change, dialog, name } of [
         await control(fourth.title, "Watched").focus();
         await page.keyboard.press("Enter");
         await opener.focus();
-        // the row sits low in the window, so a refresh that shortens the page above it lifts it under the header
+        // the row sits low in the window, so a refresh that shortens the page above it lifts it under the header, and
+        // one that lengthens it pushes it past the window's foot
         const openerBox = await boxOf(opener);
-        await page.evaluate((by) => window.scrollBy(0, by), openerBox.y - 356);
+        await page.evaluate(
+            (by) => window.scrollBy(0, by),
+            openerBox.y - (change === "still" ? 580 : 356),
+        );
         if (dialog) {
             await page.keyboard.press("Enter");
             const cancel = page
@@ -270,6 +289,8 @@ for (const { change, dialog, name } of [
                     includeHidden: true,
                 }),
             ).toHaveCount(0);
+        else if (change === "still")
+            await expect(lead(page, first.title)).toBeVisible();
         else
             await expect
                 .poll(() =>
@@ -304,6 +325,170 @@ for (const { change, dialog, name } of [
             expect(box.x).toBeGreaterThanOrEqual(row.x);
             expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width);
         }
+        await scanPage(page, info);
+    });
+}
+
+for (const { greeted, by } of [
+    { greeted: false, by: "keyboard" },
+    { greeted: true, by: "keyboard" },
+    { greeted: false, by: "mouse" },
+] as const) {
+    test(`${by === "mouse" ? "keeps Home's hidden heading hidden" : `shows Home's ${greeted ? "greeting" : "hidden heading"} clear of the header`} when ${by} focus moves there from the last film`, async ({
+        page,
+    }, info) => {
+        const only = {
+            ...watchlistFilm("Last Card", false, id),
+            backdrop_path: null,
+        };
+        let changed = false;
+        const saving = gate();
+        // a short window keeps the page scrolled once the section has gone
+        await page.setViewportSize({ width: 1280, height: 420 });
+        await supplyWatchlist(page, () => (changed ? [] : [only]));
+        await page.route(
+            `**/api/user-movie-data/${only.tmdb_id}`,
+            async (route) => {
+                await saving.wait;
+                changed = true;
+                return route.fulfill({
+                    json: mockMovieSave(
+                        createMockUserMovieData({
+                            tmdb_id: only.tmdb_id,
+                            user_watched: true,
+                            user_on_watchlist: false,
+                        }),
+                        only.user_movie_data ?? {},
+                    ),
+                });
+            },
+        );
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        await expect(region).toBeVisible();
+        const banner = page.getByRole("banner");
+        // a return within the app greets no one, so Home's heading is hidden
+        if (!greeted) {
+            await banner
+                .getByRole("link", { name: "Explore", exact: true })
+                .click();
+            await expect(region).toHaveCount(0);
+            await banner
+                .getByRole("link", { name: "CineXplorer", exact: true })
+                .click();
+            await expect(region).toBeVisible();
+        }
+        const heading = page.getByRole("heading", {
+            level: 1,
+            name: greeted ? /^Welcome back/ : /^Home$/,
+        });
+        if (!greeted)
+            expect((await boxOf(heading)).height).toBeLessThanOrEqual(1);
+        const watched = region
+            .getByRole("article", { name: only.title, exact: true })
+            .getByRole("button", { name: "Watched", exact: true });
+        if (by === "mouse") {
+            await region
+                .getByRole("article", { name: only.title, exact: true })
+                .hover();
+            await watched.click();
+            saving.release();
+            await expect(region).toHaveCount(0);
+            await expect(heading).toBeFocused();
+            expect((await boxOf(heading)).height).toBeLessThanOrEqual(1);
+            return;
+        }
+        await page.keyboard.press("Tab");
+        await watched.focus();
+        // the heading starts above the window, so focus scrolls the page back up to it
+        const watchedBox = await boxOf(watched);
+        await page.evaluate(
+            (distance) => window.scrollBy(0, distance),
+            watchedBox.y - 100,
+        );
+        expect((await boxOf(heading)).y).toBeLessThan(0);
+        await page.keyboard.press("Enter");
+        saving.release();
+        await expect(region).toHaveCount(0);
+        await expect(heading).toBeFocused();
+        await expect
+            .poll(async () => {
+                const box = await boxOf(heading);
+                return paintsAt(heading, {
+                    x: box.x + box.width / 2,
+                    y: box.y + box.height / 2,
+                });
+            })
+            .toBe(true);
+        const [box, header] = await Promise.all([
+            boxOf(heading),
+            boxOf(banner),
+        ]);
+        expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 0.5);
+        await scanPage(page, info);
+    });
+}
+
+for (const [from, to] of [
+    [376, 490],
+    [490, 376],
+] as const) {
+    test(`keeps Home's row on its last page as the window resizes from ${from}px to ${to}px`, async ({
+        page,
+    }, info) => {
+        const films = Array.from({ length: 8 }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            backdrop_path: null,
+        }));
+        await supplyWatchlist(page, () => films);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.setViewportSize({ width: from, height: 800 });
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const row = region.getByRole("list");
+        const next = region.getByRole("button", {
+            name: "Next films",
+            exact: true,
+        });
+        await expect(next).toBeEnabled();
+        const last = region.getByRole("article", {
+            name: "Card 8",
+            exact: true,
+        });
+        // page to the end, each press once the row has moved for the one before
+        for (let step = 0; step < 8; step++) {
+            const [card, list] = await Promise.all([boxOf(last), boxOf(row)]);
+            if (card.x + card.width <= list.x + list.width + 1) break;
+            await next.click();
+            await expect
+                .poll(async () => (await boxOf(last)).x)
+                .toBeLessThan(card.x - 1);
+        }
+        await expect(next).toBeDisabled();
+        const before = await boxOf(last);
+        // the cards change width and still show two whole across
+        await page.setViewportSize({ width: to, height: 800 });
+        await expect
+            .poll(async () =>
+                Math.abs((await boxOf(last)).width - before.width),
+            )
+            .toBeGreaterThan(1);
+        await expect
+            .poll(async () => {
+                const [card, list] = await Promise.all([
+                    boxOf(last),
+                    boxOf(row),
+                ]);
+                return card.x + card.width <= list.x + list.width + 1;
+            })
+            .toBe(true);
+        await expect(next).toBeDisabled();
         await scanPage(page, info);
     });
 }

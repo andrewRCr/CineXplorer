@@ -2,53 +2,79 @@ import { expect, it } from "vitest";
 import { render, screen } from "@tests/helpers/test-renderer";
 import { HeroArtwork } from "@/components/movie/HeroArtwork";
 
-const w1280 = "https://image.tmdb.org/t/p/w1280/frame.jpg";
-const original = "https://image.tmdb.org/t/p/original/frame.jpg";
+const tmdb = (size: string) => `https://image.tmdb.org/t/p/${size}/still.jpg`;
 
-function sourcesOf(image: HTMLElement) {
-  // eslint-disable-next-line testing-library/no-node-access -- a picture's sources have no role
-  const sources = image.closest("picture")?.querySelectorAll("source") ?? [];
-  return Array.from(sources, (source) => ({
-    media: source.getAttribute("media"),
-    srcSet: source.getAttribute("srcset"),
-  }));
+function renderArtwork(props: {
+  contained: boolean;
+  sources?: "card" | "wide" | "narrow";
+}) {
+  render(<HeroArtwork path="/still.jpg" onError={() => {}} {...props} />);
+  const image = screen.getByAltText("");
+  // a picture's sources have no role, so they are read from the image's parent
+  // eslint-disable-next-line testing-library/no-node-access
+  const found = image.parentElement?.querySelectorAll("source");
+  const sources = [...(found ?? [])];
+  return {
+    sources: sources.map((source) => ({
+      media: source.getAttribute("media"),
+      srcSet: source.getAttribute("srcset"),
+    })),
+    src: image.getAttribute("src"),
+    srcSet: image.getAttribute("srcset"),
+  };
 }
 
-it("gives the large card w1280, and the original only in its wide layout on a 2x screen", () => {
-  render(
-    <HeroArtwork
-      path="/frame.jpg"
-      contained={false}
-      sources="card"
-      onError={() => {}}
-    />,
-  );
-  const image = screen.getByAltText("");
-  expect(image).toHaveAttribute("src", w1280);
-  expect(image).not.toHaveAttribute("srcset");
-  expect(sourcesOf(image)).toEqual([
-    {
-      media: "(min-width: 64em) and (min-resolution: 2dppx)",
-      srcSet: original,
-    },
-  ]);
+it("gives Home's cropped hero the original from 80rem wide, 987px tall or at 2x", () => {
+  expect(renderArtwork({ contained: false })).toEqual({
+    sources: [
+      {
+        media: "(min-width: 80rem), (min-height: 987px)",
+        srcSet: tmdb("original"),
+      },
+    ],
+    src: tmdb("w1280"),
+    srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+  });
 });
 
-it("keeps Home's hero sources when left out: the original for a large window, and on any 2x screen", () => {
-  render(
-    <HeroArtwork path="/frame.jpg" contained={false} onError={() => {}} />,
-  );
-  const image = screen.getByAltText("");
-  expect(image).toHaveAttribute("src", w1280);
-  expect(image).toHaveAttribute("srcset", `${w1280} 1x, ${original} 2x`);
-  expect(sourcesOf(image)).toEqual([
-    { media: "(min-width: 80rem), (min-height: 987px)", srcSet: original },
-  ]);
+it("gives Home's whole hero the original at 2x only", () => {
+  expect(renderArtwork({ contained: true })).toEqual({
+    sources: [],
+    src: tmdb("w1280"),
+    srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+  });
 });
 
-it("keeps a contained hero's sources when left out: no large-window rule", () => {
-  render(<HeroArtwork path="/frame.jpg" contained onError={() => {}} />);
-  const image = screen.getByAltText("");
-  expect(image).toHaveAttribute("srcset", `${w1280} 1x, ${original} 2x`);
-  expect(sourcesOf(image)).toEqual([]);
+it("gives the large card the original only in its wide layout on a 2x screen", () => {
+  expect(renderArtwork({ contained: false, sources: "card" })).toEqual({
+    sources: [
+      {
+        media: "(min-width: 64em) and (min-resolution: 2dppx)",
+        srcSet: tmdb("original"),
+      },
+    ],
+    src: tmdb("w1280"),
+    srcSet: null,
+  });
+});
+
+it("gives the wide layout the original from 80rem wide or at 2x and denser, whatever the window's height", () => {
+  expect(renderArtwork({ contained: false, sources: "wide" })).toEqual({
+    sources: [
+      {
+        media: "(min-width: 80rem), (min-resolution: 2dppx)",
+        srcSet: tmdb("original"),
+      },
+    ],
+    src: tmdb("w1280"),
+    srcSet: null,
+  });
+});
+
+it("gives the narrow layout w1280 alone, at any density", () => {
+  expect(renderArtwork({ contained: true, sources: "narrow" })).toEqual({
+    sources: [],
+    src: tmdb("w1280"),
+    srcSet: null,
+  });
 });

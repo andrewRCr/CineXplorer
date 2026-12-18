@@ -23,6 +23,7 @@ import {
   GAP,
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
+import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
 import {
   posterFocusSpace,
   usePosterScroll,
@@ -223,26 +224,6 @@ const rowStyles = {
     height: `${CARD_TEXT_HEIGHT}px`,
   },
 } as const;
-
-// an arrow fades at its edge but stays mounted, out of reach while hidden
-function rowArrowProps(hidden: boolean) {
-  return {
-    variant: "solid",
-    size: "xl",
-    rounded: "full",
-    position: "absolute",
-    top: "50%",
-    transform: "translateY(-50%)",
-    zIndex: "docked",
-    inert: hidden,
-    "aria-hidden": hidden || undefined,
-    tabIndex: hidden ? -1 : undefined,
-    opacity: hidden ? 0 : 1,
-    pointerEvents: hidden ? "none" : "auto",
-    transition: "opacity 0.25s ease",
-    _motionReduce: { transition: "none" },
-  } as const;
-}
 
 export function OrderedMovieRow({
   title,

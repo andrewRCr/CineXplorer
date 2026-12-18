@@ -196,7 +196,7 @@ it.each([
     await user.click(screen.getByRole("button", { name: "Open film lists" }));
     await readStarted.wait;
     if (action === "Log") {
-      await user.click(screen.getByRole("button", { name: "Review" }));
+      await user.click(screen.getByRole("button", { name: "Review or log" }));
       const dialog = within(
         await screen.findByRole("dialog", { name: "Review or log" }),
       );

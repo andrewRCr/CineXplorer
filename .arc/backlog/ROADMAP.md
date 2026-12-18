@@ -3,7 +3,7 @@
 **Purpose:** The order of the work remaining before launch, and what is in and out of launch scope. Subject to change
 as we learn.
 
-**Last Updated:** 2026-12-08
+**Last Updated:** 2026-12-18
 
 ---
 
@@ -119,8 +119,9 @@ later work unit keeps them green.
 
 ### 3. After Those
 
-- **Movie detail redesign:** backdrop, one action bar, a cast rail and a responsive layout; cast and crew link to
-  their TMDB pages
+- **Movie detail redesign** ✅ (2026-12-18): the film's still, one place to mark it from, cast and crew rows and a
+  layout for phone, tablet and desktop; names are text, and the film links to its full cast and crew on TMDB.
+  Archive: `reference/archive/2026-q4/technical/22_movie-detail-redesign/`
 - **Core user-movie UIs** ✅ (2026-11-15): watched, liked, rating and review controls on cards and the detail page,
   the Library for watched films, History at `/history` (a private timeline of viewings, reviews and the visitor's
   own changes), and the Watchlist as a poster grid. **Log** is their rating screen: one form for watched, the date,
@@ -166,7 +167,7 @@ Everything in Stage 4 above.
 Each goes back in, in this order, as progress shows room:
 
 1. Similar movies on the detail page
-2. Person pages (until then, cast and crew link to TMDB)
+2. Person pages (until then, names are text, and the film links to its full cast and crew on TMDB)
 3. Password feedback on the sign-up form
 4. Search-page filters
 5. Error reporting

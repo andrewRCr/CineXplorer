@@ -213,6 +213,10 @@ class UserMovieEntryCreateResponseSchema(UserMovieEntryWriteResponseSchema):
     before: UserMovieStateSchema
 
 
+class UserMovieEntryEditResponseSchema(UserMovieEntryWriteResponseSchema):
+    before: UserMovieStateSchema
+
+
 class MovieEntriesSchema(Schema):
     record: UserMovieDataSchema
     entries: list[UserMovieEntrySchema]

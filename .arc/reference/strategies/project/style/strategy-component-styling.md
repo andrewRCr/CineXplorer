@@ -727,11 +727,11 @@ import { TextLink } from "@/components/common";
 <TextLink to="/movies">Browse Movies</TextLink>
 
 // With custom color override
-<TextLink to="/profile" color="primary">My Profile</TextLink>
+<TextLink to="/watchlist" color="primary">Watchlist</TextLink>
 
 // With additional Chakra props
-<TextLink to="/settings" fontSize="lg" fontWeight="bold">
-  Settings
+<TextLink to="/library" fontSize="lg" fontWeight="bold">
+  Library
 </TextLink>
 ```
 
@@ -772,14 +772,14 @@ import { TextLink } from "@/components/common";
 ✅ **Inline text links** - Navigation links that should look like hyperlinks:
 
 ```tsx
-<TextLink to="/profile">View your profile</TextLink>
+<TextLink to="/watchlist">View your Watchlist</TextLink>
 ```
 
 ✅ **Standalone navigation text** - When you want full link styling (underline, color, focus):
 
 ```tsx
-<TextLink to="/settings" fontSize="lg" fontWeight="bold">
-  Account Settings
+<TextLink to="/library" fontSize="lg" fontWeight="bold">
+  Library
 </TextLink>
 ```
 

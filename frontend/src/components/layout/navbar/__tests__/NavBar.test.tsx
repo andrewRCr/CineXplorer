@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { siteOrigin } from "@/config/baseUrls";
 import { TestProviders } from "@tests/helpers/test-providers";
@@ -17,7 +18,9 @@ import {
 } from "@tests/helpers/auth";
 import { server } from "@tests/mocks/server";
 import { gate } from "@tests/helpers/web-locks";
+import { waitForFocusWithin } from "@tests/helpers/focus";
 import NavBar from "../NavBar";
+import PhoneNavBar from "../PhoneNavBar";
 import WideNavBar from "../WideNavBar";
 import MainNavLinks from "../MainNavLinks";
 
@@ -49,6 +52,36 @@ it("makes the bar the themed banner landmark", () => {
     "var(--chakra-colors-border-strong-01)",
   );
   expect(getComputedStyle(banner).height).toBe("65px");
+});
+
+it("restores Log focus to the menu when the wide opener is hidden", async () => {
+  setAuthTokens(token());
+  const user = userEvent.setup();
+  renderBar(
+    "/browse",
+    <EntryDialogHost>
+      <WideNavBar />
+      <PhoneNavBar />
+    </EntryDialogHost>,
+  );
+  const wideLog = await screen.findByRole("button", { name: "Log" });
+  const phoneMenu = screen.getByRole("button", { name: "Open menu" });
+  const box = new DOMRect(0, 0, 80, 32);
+  const visible: DOMRectList = Object.assign([box], {
+    item: (index: number) => (index === 0 ? box : null),
+  });
+  const menuRects = vi.spyOn(phoneMenu, "getClientRects");
+  onTestFinished(() => {
+    menuRects.mockRestore();
+  });
+
+  await user.click(wideLog);
+  const log = await screen.findByRole("dialog", { name: "Review or log" });
+  await waitForFocusWithin(log);
+  // jsdom has no responsive layout. Model the visible phone control after resize.
+  menuRects.mockReturnValue(visible);
+  await user.click(within(log).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(phoneMenu).toHaveFocus());
 });
 
 it("links the decorative logo and wordmark home without adding a heading", async () => {
@@ -110,7 +143,6 @@ it.each([
   ["/", null],
   ["/search?query=x", null],
   ["/movie/550", null],
-  ["/profile", null],
   ["/login", null],
   ["/watchlist", "Watchlist"],
   ["/browse/sequential", null],

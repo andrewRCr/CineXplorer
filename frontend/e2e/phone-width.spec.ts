@@ -1,15 +1,85 @@
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
+import { firstBrowseFilm } from "./browse-films";
+import { fullMovieDetail } from "./catalogue";
+import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import { expectThreePeopleAndPart } from "./people-rows";
 import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
+test("film detail fits a 360px phone and passes its accessibility scan", async ({
+    page,
+}, info) => {
+    if (target.name === "local") await serveFilmImages(page);
+    const film =
+        target.name === "local"
+            ? fullMovieDetail(1)
+            : await firstBrowseFilm(page);
+    await page.goto(`/movie/${film.tmdb_id}`, {
+        waitUntil: "domcontentloaded",
+    });
+    await expect(
+        page.getByRole("heading", { level: 1, name: film.title, exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const button = page.getByRole("button", {
+        name: "Mark, rate or log",
+        exact: true,
+    });
+    await button.scrollIntoViewIfNeeded();
+    await expectInsideViewport(button);
+    const { pageWidth, bodyWidth } = await page.evaluate(() => ({
+        pageWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.clientWidth,
+    }));
+    expect(pageWidth, "The film page fits its body").toBeLessThanOrEqual(
+        bodyWidth,
+    );
+    await scanPage(page, info);
+
+    await button.click();
+    const sheet = page.getByRole("dialog", { name: "Your film", exact: true });
+    await expect(sheet).toBeVisible();
+    await scanPage(page, info);
+    for (const control of await sheet.getByRole("button").all()) {
+        await expectInsideViewport(control);
+    }
+    await expectInsideViewport(
+        sheet.getByRole("radiogroup", { name: "Your rating" }),
+    );
+});
+
+test.describe("on a phone", () => {
+    // a phone's scrollbar overlays the page, where a desktop window keeps the page's scrollbar gutter
+    test.use({ isMobile: true, hasTouch: true });
+
+    test("the cast row holds three people and part of a fourth at 360px", async ({
+        page,
+    }) => {
+        test.skip(target.name !== "local", "the full film is served locally");
+        await serveFilmImages(page);
+        const film = fullMovieDetail(1);
+        await page.goto(`/movie/${film.tmdb_id}`, {
+            waitUntil: "domcontentloaded",
+        });
+        await expect(
+            page.getByRole("heading", {
+                level: 1,
+                name: film.title,
+                exact: true,
+            }),
+        ).toBeVisible();
+        await expectThreePeopleAndPart(page);
+    });
+});
+
 async function expectInsideViewport(control: Locator) {
     await expect(control).toBeVisible();
     const box = await control.boundingBox();
-    if (!box) throw new Error("A visible bar control must have a box");
+    if (!box) throw new Error("A visible control must have a box");
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);
@@ -183,12 +253,7 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
         .getByRole("button", { name: target.username, exact: true })
         .click();
     const accountMenu = page.getByRole("menu");
-    await expect(
-        accountMenu.getByRole("menuitem", { name: "Profile", exact: true }),
-    ).toBeVisible();
-    await expect(
-        accountMenu.getByRole("menuitem", { name: "Sign out", exact: true }),
-    ).toBeVisible();
+    await expect(accountMenu.getByRole("menuitem")).toHaveText(["Sign out"]);
     for (const width of [1024, 1023]) {
         await page.setViewportSize({ width, height: 800 });
         await expect(accountMenu).toBeHidden();
@@ -197,8 +262,13 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
         await banner
             .getByRole("button", { name: target.username, exact: true })
             .click();
-        await expect(accountMenu).toBeVisible();
+        await expect(accountMenu.getByRole("menuitem")).toHaveText([
+            "Sign out",
+        ]);
     }
+    await accountMenu.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(banner.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(accountMenu).toBeHidden();
 });
 
 test("phone bar keeps the sign-in link's text clear of its right edge", async ({

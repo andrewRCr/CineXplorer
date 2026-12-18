@@ -1,0 +1,128 @@
+import { scanPage } from "./axe";
+import { expect, test } from "./fixtures";
+
+for (const path of ["/browse", "/browse/", "/browse/upcoming"]) {
+    test(`closed advanced filters pass the accessibility scan on ${path}`, async ({
+        page,
+    }, info) => {
+        await page.goto(path);
+        const opener = page.getByRole("button", { name: "Advanced filters" });
+        await expect(opener).toHaveAttribute("aria-expanded", "false");
+        await scanPage(page, info);
+    });
+}
+
+test("Tab moves from the filter row to the catalogue while the drawer is closed", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    const sort = filters.getByRole("combobox", { name: "Sort by" });
+    await sort.focus();
+    await page.keyboard.press("Tab");
+    const windows = page.getByRole("navigation", { name: "Release windows" });
+    await expect(
+        windows.getByRole("link", { name: "All films" }),
+    ).toBeFocused();
+});
+
+test("Collapse returns keyboard focus to Advanced filters", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const opener = page.getByRole("button", { name: "Advanced filters" });
+    await opener.press("Enter");
+    const collapse = page.getByRole("button", {
+        name: "Collapse advanced filters",
+    });
+    await collapse.press("Enter");
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+    await expect(opener).toBeFocused();
+});
+
+test("a scroll-driven close releases drawer focus without refocusing the opener", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const opener = page.getByRole("button", { name: "Advanced filters" });
+    await opener.press("Enter");
+    const collapse = page.getByRole("button", {
+        name: "Collapse advanced filters",
+    });
+    await collapse.focus();
+    await expect(collapse).toBeFocused();
+    await page.mouse.wheel(0, 450);
+    await expect(
+        page.getByTestId("collapsible-sub-nav-drawer"),
+    ).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("body")).toBeFocused();
+});
+
+for (const [filter, placeholder, draft] of [
+    ["year", "1900", "20"],
+    ["rating", "0.0", "11"],
+]) {
+    test(`scrolling discards an unapplied ${filter} without reopening the drawer`, async ({
+        page,
+    }) => {
+        await page.goto("/browse");
+        const initialUrl = page.url();
+        const opener = page.getByRole("button", {
+            name: "Advanced filters",
+            exact: true,
+        });
+        const drawer = page.getByTestId("collapsible-sub-nav-drawer");
+        await opener.press("Enter");
+        const field = drawer.getByPlaceholder(placeholder, { exact: true });
+        await field.fill(draft);
+        await expect(field).toBeFocused();
+
+        await page.mouse.wheel(0, 450);
+        await expect(drawer).toHaveAttribute("aria-hidden", "true");
+        await expect(page.locator("body")).toBeFocused();
+        await expect(field).toHaveValue("");
+        await expect(page).toHaveURL(initialUrl);
+        await expect(drawer).toHaveAttribute("aria-hidden", "true");
+    });
+}
+
+test("scroll close discards a valid year after Tab leaves its field", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    const opener = page.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+        includeHidden: true,
+    });
+    await opener.press("Enter");
+    const filters = page.getByRole("navigation", {
+        name: "Film filters",
+        includeHidden: true,
+    });
+    const year = filters
+        .getByRole("spinbutton", { includeHidden: true })
+        .first();
+    await expect(year).toBeVisible();
+    const initialUrl = page.url();
+    await page.clock.install();
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(now + 1000));
+
+    await year.fill("2001");
+    await year.press("Tab");
+    await expect(year).not.toBeFocused();
+    await page.mouse.wheel(0, 450);
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(200);
+    // queue the scroll handler before advancing its animation frame on the test clock
+    await page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+    await page.clock.runFor(100);
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+    await expect(year).toHaveValue("");
+
+    await page.clock.runFor(500);
+    await expect(page).toHaveURL(initialUrl);
+    await expect(opener).toHaveAttribute("aria-expanded", "false");
+});

@@ -1160,6 +1160,13 @@ still stored and listed.
   `usePosterScroll`, whose people rows pass their own layout (3.1), `PrivacyPolicy` (5.7) and the three accounts of
   browser coverage (5.8). Its `film-images.ts` stands in for stills (5.3). It takes the new icon pairs into `FilmPanel`
   itself. `node scripts/worktree.mjs overlap` runs on those files before that merge
+- **`main` came in a third time after Task 6.11**, with the film page's redesign, before the review's last pass.
+  `HeroArtwork`'s `sources` holds `card`, `wide` and `narrow`; `OrderedMovieRow` takes its arrows from `rowArrowProps`;
+  the privacy policy keeps both texts, dated December 18, 2026. The film page's people rows now also stay on their last
+  page through a resize, since they page with `usePosterScroll`. A fresh schema export matched the merged
+  `openapi.json` (`017bc14c`). On the merged code: lint (`773c9bcf`), format (`c2d2e955`), type-check (`c575368e`), the
+  frontend suite, 4,882 passed (`2776ba55`), the backend suite, 2,118 passed (`a07ee9c1`), and every browser spec in
+  Chromium, 231 passed and 1 skipped (`3fc4a504`)
 - **The retried log** (#315), in this branch from `main` before the build, also changed `PrivacyPolicy` (5.7), Log's
   save (5.4) and `tests/integration/tracking-journey.test.tsx` (2.2), and took ADR-059
 - **Library behavior is read from source.** Every round of the PRD's review found the tooltip's behavior assumed from

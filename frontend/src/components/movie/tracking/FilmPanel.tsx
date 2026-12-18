@@ -22,6 +22,7 @@ import type { MovieDetail } from "@/types/movie";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
+import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import { touchTarget } from "@/theme/touch-target";
 import { signInPathFor } from "@/utilities/returnPath";
 import {
@@ -30,7 +31,7 @@ import {
 } from "@/components/movie/watchedLock";
 
 import { FilmControlsPopup } from "./FilmControlsPopup";
-import { keepFocusInView } from "./keepFocusInView";
+import { keepFocusInView } from "@/components/core/keepFocusInView";
 import { FilmRating } from "./FilmRating";
 
 const marks = [
@@ -112,7 +113,12 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
       }
     } else if (isOpen) {
       // move focus to Watched even when the mark is locked or signed out
-      firstMark.current?.focus({ preventScroll: true });
+      const first = firstMark.current;
+      if (first) {
+        first.focus({ preventScroll: true });
+        // the pop-up sizes itself to the window over the next frames, and may scroll Watched out of its view
+        return keepFocusInView(first);
+      }
     }
     return undefined;
   }, [placeRef, desktop, form, isOpen, nextForm]);
@@ -133,12 +139,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     setOpen(false);
   };
 
-  // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are
-  // focus moved to a control scrolls it clear of the sticky bar, with room for its ring
-  const clearOfTheBar =
-    "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-2))";
+  // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are.
+  // focus brought into view in the panel clears the sticky bar; the pop-up sits over the bar, so its ring needs room
   const tile = {
-    scrollMarginTop: clearOfTheBar,
+    scrollMarginTop: desktop ? clearOfTheBar : ringRoom,
+    scrollMarginBottom: desktop ? undefined : ringRoom,
     h: "auto",
     px: "1",
     py: "2",

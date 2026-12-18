@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, Stack, Text } from "@chakra-ui/react";
+import { keepFocusInView } from "@/components/core/keepFocusInView";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
 
@@ -15,6 +16,8 @@ export function FilmOverview({ tagline, overview }: FilmOverviewProps) {
   const textRef = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
+  const stopReveal = useRef<() => void>(null);
+  useEffect(() => () => stopReveal.current?.(), []);
 
   useLayoutEffect(() => {
     const text = textRef.current;
@@ -67,7 +70,13 @@ export function FilmOverview({ tagline, overview }: FilmOverviewProps) {
               css={touchTarget}
               aria-expanded={expanded}
               aria-controls={textId}
-              onClick={() => setExpanded((open) => !open)}
+              onClick={(event) => {
+                setExpanded((open) => !open);
+                // a key press keeps the button it moves in view; a pointer press leaves the page where it was
+                if (event.detail !== 0) return;
+                stopReveal.current?.();
+                stopReveal.current = keepFocusInView(event.currentTarget);
+              }}
             >
               {expanded ? "Show less" : "Read more"}
             </Button>

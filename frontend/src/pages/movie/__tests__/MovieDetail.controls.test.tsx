@@ -543,6 +543,38 @@ it.each([
   },
 );
 
+it.each([
+  ["panel", 1280, 800],
+  ["pop-up", 800, 1280],
+] as const)(
+  "brings the controls into view as Log from the %s returns focus to them across %i to %i px",
+  async (opener, from, to) => {
+    const { resize } = await show(from);
+    const user = userEvent.setup();
+    if (opener === "pop-up") await openControls(user);
+    await user.click(review());
+    const dialog = await activeLogDialog("Review or log");
+
+    resize(to, 900);
+    // the open dialog hides the page from the accessibility tree
+    const controls = screen.getByRole("button", {
+      name: to >= 1024 ? "Review or log" : summaryName,
+      hidden: true,
+    });
+    const reveal = vi.spyOn(controls, "scrollIntoView");
+    // the page has carried the controls below the window
+    vi.spyOn(controls, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ y: 1000, height: 48, width: 200 }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(controls).toHaveFocus());
+    await waitFor(() =>
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest" }),
+    );
+  },
+);
+
 it.each([1280, 800])(
   "returns focus to the controls after deleting the only entry at %i px",
   async (width) => {

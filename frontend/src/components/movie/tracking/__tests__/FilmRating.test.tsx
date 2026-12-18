@@ -378,6 +378,21 @@ it("Clear replaces a pending keyboard value with only a null save", async () => 
   await saved(null);
 });
 
+it("hands focus to the first star when Clear goes from the keyboard, saving only the clear", async () => {
+  await show();
+  const user = userEvent.setup();
+  const clear = screen.getByRole("button", { name: "Clear rating" });
+  act(() => clear.focus());
+
+  await user.keyboard("{Enter}");
+  await saved(null);
+  await waitFor(() => expect(clear).not.toBeInTheDocument());
+  expect(within(group()).getAllByRole("radio")[0]).toHaveFocus();
+  // a save the handoff started would follow within the keyboard's 500ms
+  await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+  await saved(null);
+});
+
 it.each([null, 7])(
   "phones show the stars in the film controls with a rating of %s",
   async (rating) => {

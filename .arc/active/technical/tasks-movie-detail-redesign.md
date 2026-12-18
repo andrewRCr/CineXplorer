@@ -195,6 +195,9 @@ browser.
           the browse list's title for it: both artwork paths, a tagline, a 298-character overview (8 lines at 390px, 4
           at 800px, 3 at 1280px when probed), six genres, four languages, a one-word studio name, 20 cast and 12 crew
           across the five groups with three directors and three writers. `movieDetail` and its users are unchanged
+        - Code review found the three directors and the three writers fitting one 1280px line together, where R26 asks
+          for names too long to; the third of each grew until they don't (measured 916 and 811px in a 949px line),
+          which made the third writer the longest crew name, the one the whole-name checks now read
         - `serveFilmImages(page, { still })` in `frontend/e2e/film-images.ts` answers each TMDB size with an SVG in its
           own shape (the still 16:9) and can hold the still or fail it at every size, signalling when its request is
           intercepted and answered. The people row's three-line name and the photos' decoding are left to 4.3, when the

@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
 import {
     noticeBottom,
+    setNoticeObstacle,
+    useNoticeObstacle,
     type WindowSpan as Span,
 } from "@/components/core/noticePlacement";
 
@@ -14,9 +17,8 @@ function menu(
     window: number,
 ) {
     return {
-        top: Math.min(controls[0], button[0]),
-        bottom: Math.max(controls[1], button[1]),
         controls: { top: controls[0], bottom: controls[1] },
+        opener: { top: button[0], bottom: button[1] },
         window,
         modal: false,
     };
@@ -24,8 +26,8 @@ function menu(
 
 /** an open sheet of the given height at the window's foot, all of it controls */
 function sheet(tall: number, window: number) {
-    const place = { top: window - tall, bottom: window };
-    return { ...place, controls: place, window, modal: true };
+    const controls = { top: window - tall, bottom: window };
+    return { controls, opener: null, window, modal: true };
 }
 
 it("sets notices just above a menu and its button low in the window", () => {
@@ -122,6 +124,23 @@ it("covers as little of the menu as it can where the window holds the notices be
     );
 });
 
+it("keeps notices clear of the button where they end in the gap between it and the menu", () => {
+    // the window holds the stack clear of the button only from its top, 4px short of the button
+    const stack = { ...room, notices: 253 };
+    expect(noticeBottom(menu([67, 249], [257, 305], 319), stack)).toBe(
+        319 - 253,
+    );
+});
+
+it("tells the notices when the button alone moves", () => {
+    const { result } = renderHook(() => useNoticeObstacle());
+    act(() => setNoticeObstacle(menu([67, 249], [257, 305], 319)));
+    act(() => setNoticeObstacle(menu([67, 249], [255, 305], 319)));
+
+    expect(result.current?.opener).toEqual({ top: 255, bottom: 305 });
+    act(() => setNoticeObstacle(null));
+});
+
 it("keeps clear whatever any place in the window would, giving up the gap, the bar, the button, then the least of the menu", () => {
     const overlap = (one: Span, other: Span) =>
         Math.max(
@@ -150,9 +169,10 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
         return at >= 0 && (one[at] ?? 0) > (other[at] ?? 0);
     };
     const missed = [];
-    for (const window of [240, 300, 390, 460, 600, 884])
+    for (const window of [240, 300, 319, 390, 460, 600, 884])
         for (const tall of [182, 282])
-            for (const notices of [66, 140])
+            // the tallest stack ends in the gap between a menu and its button where the window is short
+            for (const notices of [66, 140, 253].filter((n) => n <= window))
                 for (const flipped of [false, true])
                     for (let at = -tall - 55; at <= window; at += 7) {
                         const button = flipped
@@ -164,12 +184,8 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
                         const sizes = { ...room, notices };
                         const inset = noticeBottom(
                             {
-                                top: Math.min(controls.top, button.top),
-                                bottom: Math.max(
-                                    controls.bottom,
-                                    button.bottom,
-                                ),
                                 controls,
+                                opener: button,
                                 window,
                                 modal: false,
                             },

@@ -35,7 +35,10 @@ function supplyRowGeometry(viewport: number, width: number, fullWidth: number) {
     });
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it("names the section with its level-two heading and lists its people", () => {
   mockViewport(390, 800);
@@ -139,6 +142,51 @@ it("moves focus to the list when the arrows leave below md with one focused", as
   viewport.resize(767, 800);
   await waitFor(() => expect(screen.queryAllByRole("button")).toHaveLength(0));
   expect(screen.getByRole("list")).toHaveFocus();
+});
+
+it("lets go of the list's observers each time the list goes, and watches the next one", () => {
+  mockViewport(1280, 800);
+  // each observer and the element it watches
+  const watching = new Map<object, Node>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(target: Element) {
+        watching.set(this, target);
+      }
+      unobserve() {}
+      disconnect() {
+        watching.delete(this);
+      }
+    },
+  );
+  vi.stubGlobal(
+    "MutationObserver",
+    class extends MutationObserver {
+      override observe(target: Node, options?: MutationObserverInit) {
+        watching.set(this, target);
+        super.observe(target, options);
+      }
+      override disconnect() {
+        watching.delete(this);
+        super.disconnect();
+      }
+    },
+  );
+  const watchingList = (list: Node) =>
+    [...watching.values()].filter((target) => target === list).length;
+
+  const view = render(<PeopleRow title="Cast" label="cast" people={people} />);
+  const first = screen.getByRole("list");
+  expect(watchingList(first)).toBe(2);
+  // with nobody to show the row lets its list go, and builds another when people return
+  view.rerender(<PeopleRow title="Cast" label="cast" people={[]} />);
+  expect(watchingList(first)).toBe(0);
+  view.rerender(<PeopleRow title="Cast" label="cast" people={people} />);
+  expect(watchingList(screen.getByRole("list"))).toBe(2);
+
+  view.unmount();
+  expect(watching.size).toBe(0);
 });
 
 it("has no arrows below md even with people on both sides", () => {

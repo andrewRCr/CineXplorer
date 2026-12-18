@@ -21,6 +21,7 @@
  * ```
  */
 
+import type { Ref } from "react";
 import { Link } from "react-router";
 import { Box, Button, defineStyle } from "@chakra-ui/react";
 import { ROUTES } from "@/constants/routes";
@@ -51,6 +52,9 @@ export interface BackToCollectionLinkProps {
    * @default 4
    */
   mb?: number | string;
+
+  /** the link element, for a page that hands focus between its states' links */
+  ref?: Ref<HTMLAnchorElement>;
 }
 
 /**
@@ -112,6 +116,7 @@ export function BackToCollectionLink({
   label,
   variant = "outline",
   mb = 4,
+  ref,
 }: BackToCollectionLinkProps) {
   const backUrl = buildBackUrl(searchParams);
   const labels: Record<string, string> = {
@@ -135,6 +140,7 @@ export function BackToCollectionLink({
     <Box mb={mb}>
       <Button asChild variant={variant} css={backLinkStyle}>
         <Link
+          ref={ref}
           to={backUrl}
           state={{ restoreScroll: true }}
           style={{ textDecoration: "none" }}

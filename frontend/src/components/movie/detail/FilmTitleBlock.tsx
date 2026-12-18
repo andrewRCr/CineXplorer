@@ -22,7 +22,11 @@ export function FilmTitleBlock({
   wide,
   creditLine,
 }: FilmTitleBlockProps) {
-  const genres = film.genres ?? [];
+  // text of spaces alone shows nothing, so it is no fact and takes no separator
+  const genres = (film.genres ?? [])
+    .map((genre) => ({ ...genre, name: genre.name.trim() }))
+    .filter((genre) => genre.name);
+  const certificate = film.us_certification?.trim();
   const genreFact = [
     "genres",
     genres.length > 0 &&
@@ -53,9 +57,7 @@ export function FilmTitleBlock({
     ],
     [
       "certificate",
-      film.us_certification && (
-        <CertificationBadge certification={film.us_certification} />
-      ),
+      certificate && <CertificationBadge certification={certificate} />,
     ],
     ...(wide ? [genreFact, scoreFact] : [scoreFact, genreFact]),
   ] as const;

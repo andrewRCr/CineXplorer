@@ -83,10 +83,10 @@ export function fullMovieDetail(id: number): Detail {
     const crew = [
         ["Maximiliano Fernández de la Fuente Villalobos", "Director"],
         ["Apichatpong Weerasethakul", "Director"],
-        ["María Fernanda Montenegro", "Director"],
+        ["María Fernanda Montenegro Salazar", "Director"],
         ["Gabriela Fernández Villalobos", "Writer"],
         ["Cristóbal Santiago de la Cruz", "Writer"],
-        ["Valentina Rodríguez Altamirano", "Screenplay"],
+        ["Valentina Rodríguez Altamirano de la Vega y Ortiz", "Screenplay"],
         ["Ari Chen", "Director of Photography"],
         ["Isabel Santos", "Director of Photography"],
         ["Rosa Kim", "Editor"],

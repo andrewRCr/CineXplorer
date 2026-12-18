@@ -15,21 +15,20 @@ import { touchTarget } from "@/theme/touch-target";
 
 /** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
 function sheetPlace(sheet: HTMLElement) {
-  const place = {
+  const controls = {
     top: window.innerHeight - sheet.offsetHeight,
     bottom: window.innerHeight,
   };
-  return { ...place, controls: place, modal: true };
+  return { controls, opener: null, modal: true };
 }
 
-/** the open menu's place, taken together with the button that opened it, which notices clear as one where they can */
+/** the open menu's place and the button that opened it, which notices clear with it where they can */
 function menuPlace(menu: HTMLElement, button: HTMLElement | null) {
   const { top, bottom } = menu.getBoundingClientRect();
-  const opener = button?.getBoundingClientRect() ?? { top, bottom };
+  const opener = button?.getBoundingClientRect();
   return {
-    top: Math.min(top, opener.top),
-    bottom: Math.max(bottom, opener.bottom),
     controls: { top, bottom },
+    opener: opener ? { top: opener.top, bottom: opener.bottom } : null,
     modal: false,
   };
 }

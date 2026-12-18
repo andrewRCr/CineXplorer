@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { Heading, Spinner, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
@@ -20,9 +20,34 @@ export default function MovieDetail() {
     window.scrollTo(0, 0);
   }, [filmId]);
 
+  // each state of the page has its own Back link; focus on one as the next state of the same film replaces it moves
+  // to the next one, unless something else has taken focus since. The link's router merges refs without cleanups,
+  // so the ref hears of a link leaving as null, and of every render as the same link leaving and coming back
+  const backLink = useRef<HTMLAnchorElement | null>(null);
+  const heldFocusFor = useRef<number | null>(null);
+  const backLinkRef = useCallback(
+    (link: HTMLAnchorElement | null) => {
+      if (!link) {
+        heldFocusFor.current =
+          document.activeElement === backLink.current ? filmId : null;
+        return;
+      }
+      if (link === backLink.current) heldFocusFor.current = null;
+      backLink.current = link;
+    },
+    [filmId],
+  );
+  useLayoutEffect(() => {
+    const film = heldFocusFor.current;
+    heldFocusFor.current = null;
+    const focused = document.activeElement;
+    if (film === filmId && (!focused || focused === document.body))
+      backLink.current?.focus();
+  }, [filmId, isLoading, error, movie]);
+
   if (isLoading) {
     return (
-      <DetailPageState minH="60vh">
+      <DetailPageState minH="60vh" backLinkRef={backLinkRef}>
         <Spinner size="xl" />
       </DetailPageState>
     );
@@ -33,7 +58,7 @@ export default function MovieDetail() {
 
   if (error && !is404) {
     return (
-      <DetailPageState minH="40vh">
+      <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
         <Heading as="h1" size="xl" mb={4}>
           Error Loading Movie
         </Heading>
@@ -47,7 +72,7 @@ export default function MovieDetail() {
   // 404 or no movie data - show not found
   if (is404 || !movie) {
     return (
-      <DetailPageState minH="40vh">
+      <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
         <Heading as="h1" size="xl" mb={4}>
           Movie Not Found
         </Heading>
@@ -58,5 +83,7 @@ export default function MovieDetail() {
     );
   }
 
-  return <FilmDetail key={movie.tmdb_id} movie={movie} />;
+  return (
+    <FilmDetail key={movie.tmdb_id} movie={movie} backLinkRef={backLinkRef} />
+  );
 }

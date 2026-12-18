@@ -57,6 +57,7 @@ function RatingControl(props: FilmRatingProps) {
   const pending = useRef<PendingRating | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mode = useRef<"pointer" | "keyboard">("pointer");
+  const stars = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   useLayoutEffect(() => {
     latest.current = props;
@@ -119,6 +120,7 @@ function RatingControl(props: FilmRatingProps) {
       >
         {/* the value change settles after the click handlers; consume it once afterward */}
         <RatingGroup.Control
+          ref={stars}
           // clear the generated reference to the omitted label
           aria-labelledby=""
           aria-label="Your rating"
@@ -134,6 +136,8 @@ function RatingControl(props: FilmRatingProps) {
               aria-disabled={!authenticated || undefined}
               boxSize={starSize}
               fontSize={starSize}
+              focusVisibleRing="outside"
+              focusRingColor="ring"
               onPointerMoveCapture={(event) => {
                 // the rating group ignores touch leave, so a touch hover would stick
                 if (event.pointerType === "touch") event.stopPropagation();
@@ -199,9 +203,14 @@ function RatingControl(props: FilmRatingProps) {
           top="50%"
           transform="translateY(-50%)"
           opacity={0}
-          onClick={() => {
+          onClick={(event) => {
             if (!allowAction()) return;
             discard();
+            // Clear goes with the rating; focus it held moves to the first star, where Tab finds a cleared rating
+            if (event.currentTarget === document.activeElement)
+              stars.current
+                ?.querySelector<HTMLElement>('[role="radio"]')
+                ?.focus();
             props.onSave(null);
           }}
         >

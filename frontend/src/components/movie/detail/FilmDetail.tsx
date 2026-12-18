@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type Ref } from "react";
 import { useSearchParams } from "react-router";
 import {
   Box,
@@ -9,10 +9,15 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
+import {
+  keepFocusInView,
+  keepPageFocusInView,
+} from "@/components/core/keepFocusInView";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import { FilmLog } from "@/components/movie/tracking/FilmLog";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { BackToCollectionLink } from "@/components/navigation";
+import { clearOfTheBar } from "@/theme/scroll-margin";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieDetail } from "@/types/movie";
 import { directorsAndWritersMatch, filmCredits } from "./filmCredits";
@@ -50,17 +55,33 @@ const arrangements = {
 
 interface FilmDetailProps {
   movie: MovieDetail;
+  backLinkRef?: Ref<HTMLAnchorElement>;
 }
 
-export function FilmDetail({ movie }: FilmDetailProps) {
+export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
+  const page = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLButtonElement>(null);
-  const controlsPlace = () => controlsRef.current;
+  // a dialog that hands focus back to the controls finds them wherever the page has carried them meanwhile
+  const controlsPlace = () => {
+    const controls = controlsRef.current;
+    controls?.addEventListener("focus", () => keepFocusInView(controls), {
+      once: true,
+    });
+    return controls;
+  };
   const [searchParams] = useSearchParams();
   const arrangement =
     useBreakpointValue(
       { base: "phone", md: "tablet", lg: "desktop" } as const,
       { ssr: false },
     ) ?? "phone";
+  // focus in the page stays in view as a new arrangement moves it, or a control going out of reach hands it on
+  const arranged = useRef(arrangement);
+  useLayoutEffect(() => {
+    if (arranged.current === arrangement || !page.current) return undefined;
+    arranged.current = arrangement;
+    return keepPageFocusInView(page.current);
+  }, [arrangement]);
   const { stillHeight, posterWidth, posterOverlap, columnGap, stillSources } =
     arrangements[arrangement];
   const phone = arrangement === "phone";
@@ -93,7 +114,17 @@ export function FilmDetail({ movie }: FilmDetailProps) {
   const rows = `repeat(${desktop ? overviewRow : controlsRow}, auto) 1fr`;
 
   return (
-    <Box w="full" flex="1" position="relative" isolation="isolate">
+    <Box
+      ref={page}
+      w="full"
+      flex="1"
+      position="relative"
+      isolation="isolate"
+      // whatever takes focus here and is scrolled into view rests clear of the sticky bar
+      css={{
+        "& :is(a, button, [tabindex])": { scrollMarginTop: clearOfTheBar },
+      }}
+    >
       {stillPath && (
         <FilmDetailStill
           path={stillPath}
@@ -127,7 +158,11 @@ export function FilmDetail({ movie }: FilmDetailProps) {
               },
             }}
           >
-            <BackToCollectionLink searchParams={searchParams} mb={0} />
+            <BackToCollectionLink
+              searchParams={searchParams}
+              mb={0}
+              ref={backLinkRef}
+            />
           </Box>
           <Box
             gridColumn={1}

@@ -97,6 +97,59 @@ it.each<{
   expect(screen.queryAllByText("•")).toHaveLength(shownUnits - 1);
 });
 
+it.each<{
+  blank: string;
+  overrides: Partial<MovieDetail>;
+  shown: readonly string[];
+  bullets: number;
+  certificate: boolean;
+}>([
+  {
+    blank: "a blank genre between two others",
+    overrides: {
+      genres: [
+        { id: 18, name: "Drama" },
+        { id: 99, name: "  " },
+        { id: 53, name: "Thriller" },
+      ],
+    },
+    shown: ["Drama,", "Thriller"],
+    bullets: 4,
+    certificate: true,
+  },
+  {
+    blank: "a certificate of spaces",
+    overrides: { us_certification: "  " },
+    shown: genres,
+    bullets: 3,
+    certificate: false,
+  },
+  {
+    blank: "every fact but the score",
+    overrides: {
+      release_date: "",
+      runtime: null,
+      us_certification: " ",
+      genres: [{ id: 99, name: "" }],
+    },
+    shown: [],
+    bullets: 0,
+    certificate: false,
+  },
+])(
+  "leaves out $blank with its separator, keeping the facts that have text",
+  ({ overrides, shown, bullets, certificate }) => {
+    render(<FilmTitleBlock film={{ ...film, ...overrides }} wide />);
+
+    expect(screen.getByText(score)).toBeVisible();
+    for (const text of shown) expect(screen.getByText(text)).toBeVisible();
+    expect(screen.queryAllByText("•")).toHaveLength(bullets);
+    // a blank genre would leave its comma alone
+    expect(screen.queryByText(",")).not.toBeInTheDocument();
+    expect(screen.queryAllByTitle(/^Rated/)).toHaveLength(certificate ? 1 : 0);
+  },
+);
+
 it("shows an unrated score when the film has no votes", () => {
   render(
     <FilmTitleBlock film={{ ...film, vote_average: 0, vote_count: 0 }} wide />,

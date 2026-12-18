@@ -4,6 +4,7 @@ import { test, expect } from "./tracking-fixture";
 import { signIn } from "./tracking-input";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
+import { expectSettledBelowTheBar } from "./settled-focus";
 
 function filmRating(page: Page, width: number, touch: boolean) {
     const panel = page.getByRole(width < 1024 ? "dialog" : "region", {
@@ -306,6 +307,13 @@ async function expectClearSize(clear: Locator, panel: Locator, width: number) {
         .toBeLessThanOrEqual(container.y + container.height);
 }
 
+/** a focused star draws the keyboard ring, 2px wide and 2px clear of it */
+async function expectStarRing(star: Locator) {
+    await expect(star).toHaveCSS("outline-style", "solid");
+    await expect(star).toHaveCSS("outline-width", "2px");
+    await expect(star).toHaveCSS("outline-offset", "2px");
+}
+
 for (const width of [1280, 360, 800]) {
     test.describe(`mouse rating at ${width}px`, () => {
         test.use({ viewport: { width, height: 900 } });
@@ -375,6 +383,7 @@ for (const width of [1280, 360, 800]) {
                 .toHaveCSS("opacity", "0", { timeout: 2000 });
             await page.keyboard.press("Tab");
             await expect(checked).toBeFocused();
+            await expectStarRing(checked);
             await expect(clear).toHaveCSS("opacity", "1");
             await page.keyboard.press("Tab");
             await expect(clear).toBeFocused();
@@ -398,6 +407,22 @@ for (const width of [1280, 360, 800]) {
             await saves.once(null, () => page.keyboard.press("Enter"));
             await expect(checked).toHaveCount(0);
             await expect(clear).toHaveCount(0);
+            // focus moves from the removed Clear to the first star, and on with the controls across a breakpoint
+            const first = group.getByRole("radio").first();
+            await expect(first).toBeFocused();
+            await expectStarRing(first);
+            const crossed = width === 800 ? 1280 : 800;
+            await page.setViewportSize({ width: crossed, height: 900 });
+            const focusTarget =
+                crossed === 1280
+                    ? page
+                          .getByRole("region", { name: "Your film" })
+                          .getByRole("button", { name: "Watched", exact: true })
+                    : page.getByRole("button", {
+                          name: /^(Your film:|Mark, rate or log$)/,
+                      });
+            await expect(focusTarget).toBeFocused();
+            await expect(focusTarget).toBeInViewport({ ratio: 1 });
         });
     });
 }
@@ -872,6 +897,89 @@ for (const { width, height, title } of [
         });
     });
 }
+
+test.describe("keyboard focus in the film controls under a long title", () => {
+    const controlsButton = (page: Page) =>
+        page.getByRole("button", { name: /^(Your film:|Mark, rate or log$)/ });
+
+    test("the menu opened from the keyboard in an 800×300 window shows the focused Watched and its ring", async ({
+        page,
+        tracking,
+    }, info) => {
+        await page.setViewportSize({ width: 800, height: 300 });
+        await openFilm(page, tracking, info, longTitle);
+        await controlsButton(page).focus();
+        await page.keyboard.press("Enter");
+        const menu = page.getByRole("dialog", {
+            name: "Your film",
+            exact: true,
+        });
+        const watched = menu.getByRole("button", {
+            name: "Watched",
+            exact: true,
+        });
+        await expect(watched).toBeFocused();
+
+        let previous = "";
+        await expect
+            .poll(
+                async () => {
+                    const [shown, mark] = await Promise.all([
+                        // the part of the menu its scrolling leaves in view
+                        menu.evaluate((element) => {
+                            const { top } = element.getBoundingClientRect();
+                            return {
+                                top: top + element.clientTop,
+                                bottom:
+                                    top +
+                                    element.clientTop +
+                                    element.clientHeight,
+                            };
+                        }),
+                        box(watched),
+                    ]);
+                    const reading = JSON.stringify([shown, mark]);
+                    const still = reading === previous;
+                    previous = reading;
+                    // the ring reaches 4px past the tile
+                    return (
+                        still &&
+                        mark.y - 4 >= shown.top &&
+                        mark.y + mark.height + 4 <= shown.bottom
+                    );
+                },
+                { message: "Watched and its ring settle inside the menu" },
+            )
+            .toBe(true);
+        await expect(watched).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("focus Log returns after narrowing from 1280px to 390px settles in view below the bar", async ({
+        page,
+        tracking,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 680 });
+        await openFilm(page, tracking, info, longTitle);
+        const review = page
+            .getByRole("region", { name: "Your film" })
+            .getByRole("button", { name: "Review or log", exact: true });
+        await review.focus();
+        await page.keyboard.press("Enter");
+        const log = page.getByRole("dialog", { name: "Review or log" });
+        await expect(log).toBeVisible();
+
+        await page.setViewportSize({ width: 390, height: 680 });
+        await page.keyboard.press("Escape");
+        await expect(log).toHaveCount(0);
+        await expect(controlsButton(page)).toBeFocused();
+        await expectSettledBelowTheBar(
+            page,
+            controlsButton(page),
+            680,
+            "The focused controls button settles below the bar",
+        );
+    });
+});
 
 test.describe("a notice from the phone's sheet where it fills a 390×205 window, under a long title", () => {
     test.use({ viewport: { width: 390, height: 205 } });

@@ -73,6 +73,52 @@ it("opens and cuts the overview with the same accessible control", async () => {
   expect(readMore()).toHaveAttribute("aria-expanded", "false");
 });
 
+it.each([
+  ["Enter", "{Enter}"],
+  ["Space", " "],
+])(
+  "keeps the button in view when %s opens and cuts the overview",
+  async (_, key) => {
+    scrollHeight = 5 * lineHeight;
+    render(<FilmOverview tagline={null} overview={overview} />);
+    const user = userEvent.setup();
+    const button = readMore();
+    const reveal = vi.spyOn(button, "scrollIntoView");
+    // the opened text carries the button below the window
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ y: window.innerHeight + 48, height: 48, width: 96 }),
+    );
+    act(() => button.focus());
+
+    await user.keyboard(key);
+    expect(showLess()).toHaveFocus();
+    await waitFor(() =>
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest" }),
+    );
+    reveal.mockClear();
+    await user.keyboard(key);
+    expect(readMore()).toHaveFocus();
+    await waitFor(() =>
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest" }),
+    );
+  },
+);
+
+it("leaves the page where it is when a press opens the overview", async () => {
+  scrollHeight = 5 * lineHeight;
+  render(<FilmOverview tagline={null} overview={overview} />);
+  const button = readMore();
+  const reveal = vi.spyOn(button, "scrollIntoView");
+  vi.spyOn(button, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ y: window.innerHeight + 48, height: 48, width: 96 }),
+  );
+
+  await userEvent.setup().click(button);
+  expect(showLess()).toBeVisible();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  expect(reveal).not.toHaveBeenCalled();
+});
+
 it("measures after a width change while cut", async () => {
   render(<FilmOverview tagline={null} overview={overview} />);
   scrollHeight = 5 * lineHeight;

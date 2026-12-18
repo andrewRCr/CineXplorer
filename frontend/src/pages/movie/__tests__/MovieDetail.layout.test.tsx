@@ -207,6 +207,22 @@ describe.each([
     expect(moreOnTmdb()).toHaveFocus();
   });
 
+  it("brings More on TMDB back into view when the new arrangement carries it under the bar", async () => {
+    const { resize } = await show(from);
+    const link = moreOnTmdb();
+    act(() => link.focus());
+    const reveal = vi.spyOn(link, "scrollIntoView");
+    vi.spyOn(link, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ y: -9, height: 48, width: 120 }),
+    );
+
+    resize(to, 900);
+
+    await waitFor(() =>
+      expect(reveal).toHaveBeenCalledWith({ block: "nearest" }),
+    );
+  });
+
   it("keeps an opened overview expanded", async () => {
     const lineHeight = 24;
     const getComputedStyle = window.getComputedStyle;

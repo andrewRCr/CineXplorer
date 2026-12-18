@@ -242,7 +242,11 @@ Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
 click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
 cleared while the save is held, and by "Clear rating" from the keyboard, before any hover, with a mouse at 1280, 360
-and 800px. At 800px a notice from a menu open low rests just above it and its button, following them as the page
+and 800px, where the focused star draws a 2px ring 2px clear and focus passes to the first star, then on with the
+controls across a breakpoint. Under a long title, an 800×300 menu opened from the keyboard shows the focused Watched
+and its ring inside it, and Review or log closed by Escape after narrowing from 1280px to 390px returns focus to the
+controls button below the bar.
+At 800px a notice from a menu open low rests just above it and its button, following them as the page
 scrolls, with the stars free to press, and from a menu open high at the window's usual foot below it, its Undo taking
 a press; at 800×460, 844×390 (also under a long title) and 800×300, at ten readings as the page scrolls, no place in
 the window would give up less, judged to within a pixel by what notices keep clear of, in order: the menu, then the
@@ -273,7 +277,12 @@ rows. At 390px a long unbroken tagline leaves the page no wider than its body, a
 Reselecting the same film preserves the page position. The focused back link's ring rests on a halo of the page's
 colour at 1280px and 390px, standing out from it at 3:1, in both modes at 1280px; the poster loads `w342` at 1.5× scale
 and `w500` at 2×, and narrowing from 1280px to 390px leaves the focused controls button in view; focus moved by
-widening, or by Escape from a menu under the bar, rests below the bar. At 360px, `phone-width.spec.ts` checks page,
+widening, or by Escape from a menu under the bar, rests below the bar. Focus on More on TMDB
+settles below the bar as a 390×844 window turns to 844×390, Show less stays in view after Enter on Read more at 390×720,
+and narrowing from 1280px with a crew arrow reached by Tab leaves the crew list focused in view, scrolling with Right
+Arrow. The people lists' focus ring is 2px wide and 2px clear. At 1280px the full film's directors and its writers are
+too long for one line together, and an overlong pair of each shows its first name and +1.
+At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
 first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row
 in `page-width.spec.ts` overflows horizontally without a scrollbar at 1280px. That case alone skips staging in the spec.

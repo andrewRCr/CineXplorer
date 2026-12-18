@@ -44,9 +44,13 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
   const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
   const list = useRef<HTMLUListElement | null>(null);
   const listRef = useCallback(
-    (element: HTMLUListElement | null) => {
+    (element: HTMLUListElement) => {
       list.current = element;
-      ref(element);
+      const detach = ref(element);
+      return () => {
+        detach?.();
+        list.current = null;
+      };
     },
     [ref],
   );
@@ -122,7 +126,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           role="list"
           aria-labelledby={headingId}
           tabIndex={0}
-          focusVisibleRing="inside"
+          focusVisibleRing="outside"
           focusRingColor="ring"
           ref={listRef}
           display="flex"

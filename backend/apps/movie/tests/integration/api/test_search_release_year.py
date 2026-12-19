@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 from datetime import date
 from urllib.parse import parse_qs, urlsplit
 
@@ -38,11 +39,11 @@ def regional_tmdb(monkeypatch: pytest.MonkeyPatch) -> None:
             movie = create_tmdb_movie(10234, "Funny Games", release, 7.3)
             payload = create_paginated_tmdb_response([movie]).model_dump_json()
         elif url.path == "/3/movie/10234":
-            payload = create_tmdb_movie_detail(
-                10234, "Funny Games", "1997-09-11", 7.3
-            ).model_dump_json()
-        elif url.path == "/3/movie/10234/credits":
-            payload = '{"cast": [], "crew": []}'
+            assert parse_qs(url.query)["append_to_response"] == ["release_dates,credits"]
+            movie = create_tmdb_movie_detail(10234, "Funny Games", "1997-09-11", 7.3)
+            payload = json.dumps(
+                {**movie.model_dump(mode="json"), "credits": {"cast": [], "crew": []}}
+            )
         else:
             raise AssertionError(f"Unexpected TMDB endpoint: {url.path}")
 

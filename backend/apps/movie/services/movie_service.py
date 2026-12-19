@@ -420,44 +420,34 @@ class MovieService(BaseTMDBService):
         Raises:
             NotFoundError, InvalidInputError or UpstreamError: lookup or external data failed
         """
-        # use injected TMDB client for movie details
-        # include release_dates for US certification extraction
-        info_response = self._tmdb_client.get_movie_details(
-            tmdb_id, append_to_response="release_dates"
+        response = self._tmdb_client.get_movie_details(
+            tmdb_id, append_to_response="release_dates,credits"
         )
-        if not info_response.is_success():
+        if not response.is_success():
             handle_tmdb_api_error(
-                info_response,
+                response,
                 operation="get_movie_details",
                 lookup=True,
                 movie_id=tmdb_id,
                 error_stage="fetching_movie_info",
             )
 
-        # use injected TMDB client for credits
-        credits_response = self._tmdb_client.get(f"movie/{tmdb_id}/credits")
-        if not credits_response.is_success():
-            handle_tmdb_api_error(
-                credits_response,
-                operation="get_movie_credits",
-                lookup=True,
-                movie_id=tmdb_id,
-                error_stage="fetching_credits",
-            )
-
-        info_result = info_response.get_json_data()
-        credits_result = credits_response.get_json_data()
-
-        # type guard: ensure we have valid dictionaries
-        if not info_result or not credits_result:
+        info_result = response.get_json_data()
+        credits = info_result.get("credits") if info_result else None
+        credits_result = cast("dict[str, object]", credits) if isinstance(credits, dict) else None
+        if (
+            not info_result
+            or credits_result is None
+            or not isinstance(credits_result.get("cast"), list)
+            or not isinstance(credits_result.get("crew"), list)
+        ):
             logger.error(
                 "Failed to get valid response data from TMDB",
                 extra={
-                    "correlation_id": info_response.correlation_id,
+                    "correlation_id": response.correlation_id,
                     "operation": "get_movie_by_id",
                     "movie_id": tmdb_id,
                     "info_data_valid": bool(info_result),
-                    "credits_data_valid": bool(credits_result),
                 },
             )
             raise UpstreamError("Failed to get valid response data from TMDB")

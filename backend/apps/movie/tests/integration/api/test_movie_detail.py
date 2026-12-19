@@ -15,7 +15,11 @@ from apps.core.models import Movie
 from apps.core.services.api_response import ApiResponse
 from apps.core.tests.test_helpers import HTTPStatus
 from apps.movie.tests.mock_paths import TMDB_CLIENT_GET, TMDB_CLIENT_GET_MOVIE_DETAILS
-from apps.movie.tests.test_helpers import create_mock_movie_detail_response
+from apps.movie.tests.test_helpers import (
+    create_mock_error_response,
+    create_mock_movie_detail_response,
+)
+from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
 from apps.user_movie_data.tests.test_helpers import create_user_movie_data
 from apps.users.models import User
 
@@ -42,11 +46,9 @@ def create_movie_stub(
     )
 
 
-@patch(TMDB_CLIENT_GET)
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
 def test_get_movie_detail_authenticated(
     mock_get_movie_details: Mock,
-    mock_tmdb_get: Mock,
     api_client: Client,
     user: User,
 ) -> None:
@@ -79,14 +81,11 @@ def test_get_movie_detail_authenticated(
         vote_count=100,
     )
 
-    mock_credits_response = ApiResponse(
-        status_code=200,
-        data={"crew": [], "cast": []},
-    )
-
-    # set up the mock returns for each TMDB client method
+    mock_info_response.data = {
+        **(mock_info_response.get_json_data() or {}),
+        "credits": {"crew": [], "cast": []},
+    }
     mock_get_movie_details.return_value = mock_info_response
-    mock_tmdb_get.return_value = mock_credits_response
 
     # act
     api_client.force_login(cast(AbstractBaseUser, user))
@@ -107,11 +106,9 @@ def test_get_movie_detail_authenticated(
     assert user_data["last_logged_on"] == "2020-01-02"
 
 
-@patch(TMDB_CLIENT_GET)
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
 def test_get_movie_detail_unauthenticated(
     mock_get_movie_details: Mock,
-    mock_tmdb_get: Mock,
     api_client: Client,
 ) -> None:
     """test retrieving movie details without user_movie_data for an unauthenticated user"""
@@ -128,12 +125,11 @@ def test_get_movie_detail_unauthenticated(
         vote_average=8.1,
         vote_count=100,
     )
-    mock_credits_response = ApiResponse(
-        status_code=200,
-        data={"crew": [], "cast": []},
-    )
+    mock_info_response.data = {
+        **(mock_info_response.get_json_data() or {}),
+        "credits": {"crew": [], "cast": []},
+    }
     mock_get_movie_details.return_value = mock_info_response
-    mock_tmdb_get.return_value = mock_credits_response
 
     # act
     url = movie_detail_url(tmdb_id)
@@ -147,24 +143,16 @@ def test_get_movie_detail_unauthenticated(
     assert data["user_movie_data"] is None
 
 
-@patch(TMDB_CLIENT_GET)
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
 def test_get_movie_detail_returns_tmdb_vote_count(
     mock_get_movie_details: Mock,
-    mock_tmdb_get: Mock,
     api_client: Client,
 ) -> None:
     """test the detail response carries the vote count TMDB supplied"""
     # arrange
-    mock_get_movie_details.return_value = create_mock_movie_detail_response(
-        tmdb_id=78,
-        title="Blade Runner",
-        vote_average=8.1,
-        vote_count=100,
-    )
-    mock_tmdb_get.return_value = ApiResponse(
-        status_code=200,
-        data={"crew": [], "cast": []},
+    movie = create_tmdb_movie_detail(78, "Blade Runner", "1982-06-25", 8.1, vote_count=100)
+    mock_get_movie_details.return_value = ApiResponse(
+        status_code=200, data={**movie.model_dump(), "credits": {"crew": [], "cast": []}}
     )
 
     # act
@@ -184,18 +172,14 @@ def test_get_movie_detail_returns_tmdb_vote_count(
         (None, None, None),
     ],
 )
-@patch(TMDB_CLIENT_GET)
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
 def test_detail_carries_backdrop_and_tagline(
     mock_details: Mock,
-    mock_get: Mock,
     api_client: Client,
     backdrop: str | None,
     tagline: str | None,
     expected_tagline: str | None,
 ) -> None:
-    from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
-
     movie = create_tmdb_movie_detail(
         78, "Blade Runner", "1982-06-25", 8.0, backdrop_path=backdrop, tagline=tagline
     )
@@ -203,9 +187,88 @@ def test_detail_carries_backdrop_and_tagline(
     if tagline is None:
         data.pop("tagline")
         data.pop("backdrop_path")
+    data["credits"] = {"cast": [], "crew": []}
     mock_details.return_value = ApiResponse(status_code=200, data=data)
-    mock_get.return_value = ApiResponse(status_code=200, data={"cast": [], "crew": []})
     response = api_client.get("/api/movies/78")
     assert response.status_code == 200
     assert response.json()["backdrop_path"] == backdrop
     assert response.json()["tagline"] == expected_tagline
+
+
+@patch(TMDB_CLIENT_GET)
+@patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
+def test_detail_includes_appended_credits_and_certification(
+    mock_details: Mock, mock_get: Mock, api_client: Client
+) -> None:
+    movie = create_tmdb_movie_detail(78, "Blade Runner", "1982-06-25", 8.1)
+    mock_details.return_value = ApiResponse(
+        status_code=200,
+        data={
+            **movie.model_dump(),
+            "credits": {
+                "cast": [{"id": 3, "name": "Harrison Ford", "character": "Deckard"}],
+                "crew": [
+                    {"id": 578, "name": "Ridley Scott", "job": "Director"},
+                    {"id": 1, "name": "Vangelis", "job": "Original Music Composer"},
+                ],
+            },
+            "release_dates": {
+                "results": [
+                    {"iso_3166_1": "US", "release_dates": [{"type": 3, "certification": "R"}]}
+                ]
+            },
+        },
+    )
+    mock_get.return_value = ApiResponse(status_code=200, data={"cast": [], "crew": []})
+
+    response = api_client.get(movie_detail_url(78))
+
+    assert response.status_code == HTTPStatus.OK
+    data = response.json()
+    assert [(member["name"], member["character"]) for member in data["cast"]] == [
+        ("Harrison Ford", "Deckard")
+    ]
+    assert [(member["name"], member["job"]) for member in data["crew"]] == [
+        ("Ridley Scott", "Director"),
+        ("Vangelis", "Original Music Composer"),
+    ]
+    assert data["us_certification"] == "R"
+    mock_get.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "credit_fields",
+    [{}, {"credits": {"cast": "invalid", "crew": []}}, {"credits": {"id": 78}}],
+    ids=["missing", "invalid-cast", "missing-lists"],
+)
+@patch(TMDB_CLIENT_GET)
+@patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
+def test_detail_rejects_invalid_appended_credits_and_preserves_stored_card(
+    mock_details: Mock,
+    mock_get: Mock,
+    api_client: Client,
+    credit_fields: dict[str, object],
+) -> None:
+    create_movie_stub(78, title="Stored title")
+    before = Movie.objects.values().get(tmdb_id=78)
+    movie = create_tmdb_movie_detail(78, "Upstream title", "1982-06-25", 8.1)
+    mock_details.return_value = ApiResponse(
+        status_code=200, data={**movie.model_dump(), **credit_fields}
+    )
+    mock_get.return_value = ApiResponse(status_code=200, data={"cast": [], "crew": []})
+
+    response = api_client.get(movie_detail_url(78))
+
+    assert response.status_code == 502
+    assert Movie.objects.values().get(tmdb_id=78) == before
+
+
+@patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
+def test_detail_returns_404_when_tmdb_has_no_such_film(
+    mock_details: Mock, api_client: Client
+) -> None:
+    mock_details.return_value = create_mock_error_response(status_code=404)
+
+    response = api_client.get(movie_detail_url(999999))
+
+    assert response.status_code == 404

@@ -894,7 +894,11 @@ keeps the caret where it was put, and Home and End move the caret rather than hi
 staging.
 `card-layout.spec.ts` uses local fixtures to measure the poster and the 28px metadata line at 194px and 138px, with
 five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom, and
-separate pointer targets on hover and keyboard focus at 138px. Run it once each in WebKit and Firefox before merge.
+separate pointer targets on hover and keyboard focus at 138px. In Next Up and the Watchlist's grid, on a card whose top
+the header covers, the poster and each control settle below the header, ring and all, as Tab reaches them (in Firefox,
+which leaves a poster where much of it shows, the controls alone do); a focused place badge has a halo of the page's
+color under its ring; and a mouse press on one badge that ends another film's edit leaves its own field open with its
+number selected. Run it once each in WebKit and Firefox before merge.
 `card-touch.spec.ts` checks 48px touch targets for the menu and place controls, and focus and selection within the tap
 that opens the place field, a card the row's edge cuts coming whole into the row as it opens. It scans the open touch
 menu with axe before and after a press on a locked Watched, and at 320px the menu for a 255-character title stays
@@ -921,8 +925,8 @@ after decode; a focused first poster's whole focus ring lies inside Home's row, 
 row when a refresh moved the next film to its end; focus Home moves, keeps or returns shows clear of the sticky
 header after a lost lead and a failed read, and a refresh after Log closes brings the opener it moved back into the
 row; a refresh that gives the first film its still brings a focused film it pushed past the window back into view,
-Home's hidden heading shows clear of the header as it takes keyboard focus from the last film, and the row stays on its
-last page as the window widens from 376px to 490px and narrows back. `home-watchlist-panel.spec.ts` covers
+Home's greeting or hidden heading shows clear of the header as it takes keyboard focus from the last film, and the row
+stays on its last page as the window widens from 376px to 490px and narrows back. `home-watchlist-panel.spec.ts` covers
 balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
 clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These seven specs use
 the local target.

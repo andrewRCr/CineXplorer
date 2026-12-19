@@ -266,6 +266,30 @@ it("moves past the end to last on blur and leaves focus and scroll where they ar
   expect(scrollIntoView).not.toHaveBeenCalled();
 });
 
+it("opens the badge a mouse presses to end an edit that moves its film", async () => {
+  const { writes } = answerLibrary();
+  const { width } = supplyRowGeometry(false);
+  renderWatchlist(width);
+  const user = userEvent.setup();
+  await edit(user, await openFirstPlace(user), "8");
+  await user.pointer({
+    keys: "[MouseLeft>]",
+    target: screen.getByRole("button", badge(2, 2)),
+  });
+  // the first film's move takes the second to place 1 under the pointer
+  const field = await screen.findByRole("textbox", place(2));
+  await waitFor(() => expect(field).toHaveValue("1"));
+  expect(field).toHaveFocus();
+  await waitFor(() => expect(writes).toEqual([moveTo(8)]));
+  await user.keyboard("3{Enter}");
+  await waitFor(() =>
+    expect(writes).toEqual([
+      moveTo(8),
+      { id: 2, body: { list: "next_up", position: 3 } },
+    ]),
+  );
+});
+
 it("keeps the control reached by Tab in view when its ranked film moves", async () => {
   const { reads } = answerLibrary();
   const { width, stride, end, pageScroll } = supplyRowGeometry(false);

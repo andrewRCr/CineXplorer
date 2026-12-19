@@ -8,6 +8,7 @@ import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import {
     boxOf,
+    centerInWindow,
     focused,
     hasFocus,
     paintsAt,
@@ -737,9 +738,7 @@ test("a long title shows whole in a window too short for it above or below its p
         title: tallTitle,
     });
     const link = poster(page, tallTitle);
-    await link.evaluate((element) =>
-        element.scrollIntoView({ block: "center" }),
-    );
+    await centerInWindow(link);
     const frame = await boxOf(link);
     const tip = tooltip(page, tallTitle);
     await link.hover();
@@ -760,9 +759,7 @@ test("Escape closes a title over its poster with the pointer resting where they 
         title: tallTitle,
     });
     const link = poster(page, tallTitle);
-    await link.evaluate((element) =>
-        element.scrollIntoView({ block: "center" }),
-    );
+    await centerInWindow(link);
     await expectScrollSettled(() => page.evaluate(() => window.scrollY));
     const frame = await boxOf(link);
     const tip = tooltip(page, tallTitle);
@@ -789,4 +786,10 @@ test("Escape closes a title over its poster with the pointer resting where they 
     await expect(tip).toBeHidden();
     expect(await paintsAt(link, overlap)).toBe(true);
     await scanPage(page, info);
+    // the mouse drifts during the press, and the title stays out of the click's way
+    await page.mouse.down();
+    await page.mouse.move(overlap.x + 3, overlap.y);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/movie\/1\b/);
 });

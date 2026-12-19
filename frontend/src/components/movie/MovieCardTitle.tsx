@@ -151,7 +151,8 @@ export function MovieCardTitle({
       stop(leaving);
       return;
     }
-    if (posterOnly || wait.current !== undefined) return;
+    // no title opens while a mouse button is held, so none can come between a press and its click
+    if (posterOnly || event.buttons !== 0 || wait.current !== undefined) return;
     const delay = cardTitleOpenDelay();
     if (delay === 0) {
       show();
@@ -274,6 +275,7 @@ export function MovieCardTitle({
             facts.current.pressing = false;
           }, 0);
           if (event.button === 0) hide();
+          else stop(wait);
         }}
         // Enter opens the film with no press
         onClick={hide}

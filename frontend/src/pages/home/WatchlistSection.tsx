@@ -56,8 +56,8 @@ function focusAfterChange(
   return first === undefined ? null : { id: first };
 }
 
-// a link or button scrolled into view, by focus or the section's reveal, shows its whole focus ring, clear of the
-// page's sticky header and inside the window's foot
+// the large card's link, scrolled into view by focus or the section's reveal, shows its whole focus ring, clear of the
+// page's sticky header and inside the window's foot, as a film card's links and buttons do
 const clearOfHeader = {
   "& :is(a, button)": {
     scrollMarginTop: clearOfTheBar,
@@ -255,7 +255,7 @@ export function WatchlistSection({
         </Box>
       )}
       {rowFilms.length > 0 && (
-        <Box ref={row} mt={backdropPath ? 4 : undefined} css={clearOfHeader}>
+        <Box ref={row} mt={backdropPath ? 4 : undefined}>
           <PosterScroller
             films={rowFilms}
             source="home"

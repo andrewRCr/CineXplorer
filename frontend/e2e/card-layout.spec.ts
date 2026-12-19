@@ -1,7 +1,11 @@
+import type { Locator, Page } from "@playwright/test";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
+import { id, watchlistFilm } from "./home-watchlist-fixture";
 import { ancestor, boxOf } from "./page-geometry";
+import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
 import {
     serveWatchlistCards,
@@ -398,4 +402,165 @@ test("keeps hovered and focused Watchlist card targets separate at 138px", async
         }
     }
     await scanPage(page, info);
+});
+
+test.describe("Watchlist cards by keyboard and mouse", () => {
+    test.skip(target.name !== "local", "Uses a controlled Watchlist");
+
+    /** serves twelve films in Next Up, kept in the order each move leaves them, over a pool of twelve more */
+    async function serveOrderedWatchlist(page: Page) {
+        const ranked = Array.from({ length: 12 }, (_, index) =>
+            watchlistFilm(`Card ${index + 1}`, true, id + index),
+        );
+        const pool = Array.from({ length: 12 }, (_, index) =>
+            watchlistFilm(`Pool ${index + 1}`, false, id + 100 + index),
+        );
+        await page.route("**/api/user-movie-data/movies?*", (route) => {
+            const query = new URL(route.request().url()).searchParams;
+            return route.fulfill({
+                json: createMockMoviePage(
+                    query.get("next_up") === "true" ? ranked : pool,
+                ),
+            });
+        });
+        await page.route("**/api/user-movie-data/*/place", (route) => {
+            // the app always sends the place as a number
+            const { position } = route.request().postDataJSON() as {
+                position: number;
+            };
+            const tmdbId = Number(
+                new URL(route.request().url()).pathname.split("/").at(-2),
+            );
+            const from = ranked.findIndex((film) => film.tmdb_id === tmdbId);
+            const [film] = ranked.splice(from, 1);
+            if (!film) return route.fulfill({ status: 409, json: {} });
+            ranked.splice(position - 1, 0, film);
+            return route.fulfill({ json: film.user_movie_data });
+        });
+    }
+    const nextUp = (page: Page) =>
+        page
+            .getByRole("region", { name: "Next Up", exact: true })
+            .getByRole("list");
+    const cardOf = (scope: Page | Locator, title: string) =>
+        scope.getByRole("article", { name: title, exact: true });
+    const placeBadge = (page: Page, title: string) =>
+        cardOf(nextUp(page), title).getByRole("button", {
+            name: new RegExp(`^Place of ${title} in Next Up: `),
+        });
+
+    test("shows each control Tab reaches clear of the header on cards it half covers", async ({
+        page,
+        browserName,
+    }, info) => {
+        // short enough for the page to scroll either list's cards up behind the header
+        const height = 500;
+        await page.setViewportSize({ width: 1280, height });
+        await serveOrderedWatchlist(page);
+        await signInForWatchlist(page, info);
+        for (const { scope, from, to, controls } of [
+            {
+                scope: nextUp(page),
+                from: "Card 1",
+                to: "Card 2",
+                controls: [/^Place of Card 2/, /^Move Card 2 out of/],
+            },
+            {
+                scope: page.getByRole("grid", { name: "Films", exact: true }),
+                from: "Pool 1",
+                to: "Pool 2",
+                controls: [/^Add Pool 2 to Next Up/],
+            },
+        ]) {
+            const card = cardOf(scope, to);
+            await expect(card).toBeVisible();
+            await page.keyboard.press("Tab");
+            await cardOf(scope, from)
+                .getByRole("button", { name: "Review or log", exact: true })
+                .focus();
+            const link = card.getByRole("link", { name: to, exact: true });
+            for (const control of [
+                link,
+                ...controls.map((name) => card.getByRole("button", { name })),
+            ]) {
+                // each stop starts with the card's top behind the header
+                await page.evaluate(
+                    (by) => window.scrollBy(0, by),
+                    (await boxOf(card)).y - 5,
+                );
+                // within the pixel that scrolling rounds to
+                expect(Math.abs((await boxOf(card)).y - 5)).toBeLessThan(1);
+                await page.keyboard.press("Tab");
+                await expect(control).toBeFocused();
+                // Firefox leaves a focused poster where it is while much of it shows
+                if (browserName === "firefox" && control === link) continue;
+                await expectSettledBelowTheBar(
+                    page,
+                    control,
+                    height,
+                    "the focused control and its ring show whole, below the bar",
+                );
+            }
+        }
+        await scanPage(page, info);
+    });
+
+    test("rings a focused place badge on the page's color, whatever its poster shows", async ({
+        page,
+    }, info) => {
+        await serveOrderedWatchlist(page);
+        await signInForWatchlist(page, info);
+        const badge = placeBadge(page, "Card 1");
+        await expect(badge).toBeVisible();
+        await page.keyboard.press("Tab");
+        await badge.focus();
+        await expect(badge).toHaveCSS("outline-style", "solid");
+        const background = await badge.evaluate((element) => {
+            const reference = document.createElement("span");
+            reference.style.color = "var(--chakra-colors-background)";
+            element.after(reference);
+            const { color } = getComputedStyle(reference);
+            reference.remove();
+            return color;
+        });
+        // the halo reaches as far as the ring, 2px wide and 2px out
+        await expect(badge).toHaveCSS("outline-width", "2px");
+        await expect(badge).toHaveCSS("outline-offset", "2px");
+        await expect(badge).toHaveCSS(
+            "box-shadow",
+            `${background} 0px 0px 0px 4px`,
+        );
+    });
+
+    for (const { edited, place, moved } of [
+        { edited: "Card 1", place: "10", moved: "1" },
+        { edited: "Card 6", place: "1", moved: "3" },
+    ])
+        test(`opens the badge a mouse presses to end an edit that moves ${edited} to ${place}`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width: 1800, height: 800 });
+            await serveOrderedWatchlist(page);
+            await signInForWatchlist(page, info);
+            await placeBadge(page, edited).click();
+            await page.keyboard.type(place);
+            const pressed = await boxOf(placeBadge(page, "Card 2"));
+            await page.mouse.move(pressed.x + 12, pressed.y + 12);
+            await page.mouse.down();
+            const field = cardOf(nextUp(page), "Card 2").getByRole("textbox", {
+                name: "Place of Card 2 in Next Up",
+                exact: true,
+            });
+            await expect(field).toHaveValue(moved);
+            await page.mouse.up();
+            await expect(field).toBeFocused();
+            await expect(field).toHaveJSProperty("selectionStart", 0);
+            await expect(field).toHaveJSProperty("selectionEnd", 1);
+            await page.keyboard.type("5");
+            await page.keyboard.press("Enter");
+            await expect(placeBadge(page, "Card 2")).toHaveAccessibleName(
+                "Place of Card 2 in Next Up: 5",
+            );
+            await expect(placeBadge(page, "Card 2")).toBeFocused();
+        });
 });

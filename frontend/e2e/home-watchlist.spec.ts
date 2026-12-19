@@ -329,12 +329,14 @@ for (const { change, dialog, name } of [
     });
 }
 
-for (const { greeted, by } of [
-    { greeted: false, by: "keyboard" },
-    { greeted: true, by: "keyboard" },
-    { greeted: false, by: "mouse" },
+for (const { greeted, by, scrolled } of [
+    { greeted: false, by: "keyboard", scrolled: "past its heading" },
+    { greeted: true, by: "keyboard", scrolled: "past its heading" },
+    { greeted: false, by: "keyboard", scrolled: "a little" },
+    { greeted: true, by: "keyboard", scrolled: "a little" },
+    { greeted: false, by: "mouse", scrolled: "not at all" },
 ] as const) {
-    test(`${by === "mouse" ? "keeps Home's hidden heading hidden" : `shows Home's ${greeted ? "greeting" : "hidden heading"} clear of the header`} when ${by} focus moves there from the last film`, async ({
+    test(`${by === "mouse" ? "keeps Home's hidden heading hidden" : `shows Home's ${greeted ? "greeting" : "hidden heading"} clear of the header`} when ${by} focus moves there from the last film on a page scrolled ${scrolled}`, async ({
         page,
     }, info) => {
         const only = {
@@ -403,13 +405,18 @@ for (const { greeted, by } of [
         }
         await page.keyboard.press("Tab");
         await watched.focus();
-        // the heading starts above the window, so focus scrolls the page back up to it
-        const watchedBox = await boxOf(watched);
+        // the heading starts above the window, or inside it and behind the header; focus scrolls the page back to it
+        const [watchedBox, headingBox] = await Promise.all([
+            boxOf(watched),
+            boxOf(heading),
+        ]);
         await page.evaluate(
             (distance) => window.scrollBy(0, distance),
-            watchedBox.y - 100,
+            scrolled === "a little" ? headingBox.y - 5 : watchedBox.y - 100,
         );
-        expect((await boxOf(heading)).y).toBeLessThan(0);
+        const { y } = await boxOf(heading);
+        if (scrolled === "a little") expect(y).toBeCloseTo(5, 0);
+        else expect(y).toBeLessThan(0);
         await page.keyboard.press("Enter");
         saving.release();
         await expect(region).toHaveCount(0);

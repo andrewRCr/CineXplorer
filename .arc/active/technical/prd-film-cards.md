@@ -171,6 +171,8 @@ controls included; Escape closes it, and the keyboard reaches every control.
     - On Escape. One already closing, in the 150 ms after the pointer leaves it, finishes its close.
     - As another tooltip opens (below).
     - On a press on the poster, or Enter on its link, as the film opens; a drag that takes the pointer ends its hold.
+      No title opens while a mouse button is held down, so none comes between a press and its click: the pointer opens
+      one by moving again after the release.
     - As the page or the poster's row scrolls, unless keyboard focus holds it: then it stays open and moves with its
       poster, since a Tab onto a poster out of view scrolls it into view, whether the keyboard or the pointer opened it.
       A title only the pointer holds closes, as the app's other tooltips do, and one still waiting to open under the
@@ -221,6 +223,9 @@ reworking that bar, takes the same pairs into it.
 - The list action moves out of that bar to the poster's top right corner, 6px in: a 28px square button on the bar's
   surface, with a plus to add the film to Next Up or an X to take it out of Next Up or Favorites. Its accessible names
   stay as they are. It shows with the bar, on hover or keyboard focus.
+- A card's controls, Next Up's badge and field among them, show clear of the page's sticky header, with room for the
+  focus ring, as they take focus, on every page (D40). So does its poster, except that Firefox leaves a poster where it
+  is while much of it shows.
 - The number field a Watchlist grid card shows on hover goes. A film added from its card joins the end of Next Up, and
   its place is changed there. With it go the code that kept a typed number and the add button from saving twice
   (`hasPendingNumberedJoin`, and the press tracking in `MovieCardActions`) and the client's use of the save's
@@ -278,7 +283,11 @@ today's ranked field's colors (`primary`, `on-primary`), its number 13px semibol
 
 - It is a button named "Place of {title} in Next Up: {place}".
 - Pressing it, by pointer, touch or keyboard, puts today's field (`MoviePlaceInput`) in its place, focused within the
-  press's own event with its number selected, so a phone opens its keypad in the same tap.
+  press's own event with its number selected, so a phone opens its keypad in the same tap. A mouse opens it as its
+  button goes down: that press can end another film's edit, whose move would take this badge from under the pointer
+  before a click. The open field keeps its number, renumbered or not, selected.
+- Its focus ring lies on the poster, so the ring has a halo of the page's color behind it, which keeps it visible over
+  any artwork, as the film page's back link has.
 - The field follows today's rules: Enter, or leaving it, moves the film; a number past the end puts it last; anything
   that isn't a place, or Escape, changes nothing. The badge then returns, with focus on it unless the visitor moved on.
   One Escape does this even with a title or a tooltip open over the page, which it closes too.
@@ -436,6 +445,11 @@ effective date becomes the date the change merges.
   marks (R5).
 - A Next Up card's badge, list action and bar stay at least 24px, inside the poster and clear of each other, on hover and
   on focus.
+- In Next Up and in the Watchlist's grid, on a card whose top the sticky header covers, the link, the badge and the list
+  action each settle below the header, ring and all, as Tab reaches them; in Firefox, the badge and the list action do.
+  A focused badge has its halo.
+- A mouse press on another film's badge, ending an edit that moves a film past it either way, leaves that badge's field
+  open, focused and with its new number selected, and a typed place moves its film.
 - In `card-touch.spec.ts`, split from it, by touch: the menu button, the badge, the field once open, and every item in
   the open menu (the marks, Log and the list action) each answer in at least 48px by 48px. One tap on the badge focuses
   the field within the tap's own event, with its number selected, as `list-order.spec.ts` checks Next Up's add field. A
@@ -475,12 +489,15 @@ the line is measured in each browser (§ 6).
   something with no tooltip, until Escape; focus moving to another poster opens that poster's title in its place, and
   the first is gone by the end of its fade. By keyboard alone, a Tab that scrolls Explore's page to a poster, and the
   first Tab onto a Next Up card out of view, leave that poster's title open once the scrolling stops. A pointer that
-  spends more than 150 ms between leaving a poster and reaching its title keeps the title open throughout.
+  spends more than 150 ms between leaving a poster and reaching its title keeps the title open throughout. Where a title
+  overlaps its poster, a press on the poster once Escape has closed the title opens the film, though the mouse moves
+  before its release.
 - On Home, focus the watchlist moves, keeps or returns shows clear of the sticky header, and inside the row when it is
   on a film: after the lead and the focused film leave, after the lead leaves or a refresh fails while Log is open,
   and after a refresh that moves Log's opener along the row once Log has closed, or gives the first film its still while
-  focus stays on a later one; and Home's hidden heading, given keyboard focus as the last film leaves, shows clear of
-  the header, while a click that takes the last film leaves it hidden.
+  focus stays on a later one; and Home's heading, the greeting or the hidden one, given keyboard focus as the last film
+  leaves, shows clear of the header, on a page scrolled past it or only a little, while a click that takes the last film
+  leaves the hidden one hidden.
 - Home's row, on its last page, stays there as the window widens from 376px to 490px and narrows back, its cards
   changing width with it.
 
@@ -511,10 +528,11 @@ watchlist itself.
   open as focus leaves for something with no tooltip, the newest title closing one under the pointer, a title keyboard
   focus holds staying open through a scroll while one only the pointer holds closes, including a pointer reopening a
   title after a keyboard visit to the same poster while another tooltip still shows, and a scroll of the page and of a
-  row each, a pointer first seen on a poster opening nothing until it moves away from where it arrived, and a title
-  keyboard focus opens ending the wait under another poster or control;
+  row each, a pointer first seen on a poster opening nothing until it moves away from where it arrived, a title
+  keyboard focus opens ending the wait under another poster or control, and no title opening while a mouse button is
+  held;
 - the touch menu's row, its items' states, the menu staying open after a mark and closing after Log and the list action;
-- the badge's swap to the field and back;
+- the badge's swap to the field and back, and by a mouse press that ends another film's edit;
 - Home's two labels, a film with no still, a still that fails and keeps its card, and after a failure a new path for the
   same film, with nothing else about it changed, and the next film's still, each loading on that same card;
 - the large card's panel text, `foreground` and `on-muted` on the page's background at 90% over black and over white, at
@@ -570,7 +588,7 @@ users; and on the development page, the score captions (`CineXplorerExtensionsSe
 **Shared code this touches.** `MovieCard`, `MovieCardActions`, `MoviePlaceInput`, `PosterPlaceholder`, `RatingStars`
 (its size only), `MovieUserScore` (its outline and chip only), `Tooltip` (through its props only, one of them new: it
 draws a tooltip against an element its owner opens and closes itself, D38), `HeroArtwork`,
-`LargeFilmCard`, `WatchlistSection`, `SignedInHome` (its hidden heading only), `FilmSection` (its Retry only),
+`LargeFilmCard`, `WatchlistSection`, `SignedInHome` (its heading only), `FilmSection` (its Retry only),
 `PosterScroller`, `usePosterScroll`, `posterRowLayout`, `OrderedMovieRow`,
 `orderedMovieRowLayout`, `LibraryGrid`, `libraryGrid`, `LibraryFilms`, `VirtualizedMovieGrid`, `SequentialMovieGrid`,
 `GridSkeletonLoader`, `gridConstants`, `MovieCollectionLayout`, `movieListFocus`,
@@ -763,16 +781,23 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   a scroll by what opened it. The library places and draws the title, keeps one tooltip at a time, and asks to close a
   title on Escape, as another tooltip opens and on pointer lock, which the card grants; the card opens and closes it
   from the pointer's moves, keyboard focus, a press and scrolling, reading at each event what holds the title, and a
-  title that shows ends any other card's wait. A field being edited takes Escape on the document before any tooltip can
+  title that shows ends any other card's wait. No title opens while a mouse button is held down, since one opening over
+  its poster would take the click. A field being edited takes Escape on the document before any tooltip can
   stop it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which
   holds.
 - **D39: Home shows the focus it moves, keeps or returns** (R15), over leaving it where the change put it, under the
   sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons take
   the film page's margins (`theme/scroll-margin.ts`), so one scrolled into view, by focus or the section's reveal, shows
   its whole focus ring, below the header and above the window's foot. Home's main heading, hidden on a return (ADR-046),
-  shows over the page's top while keyboard focus is on it, as a skip link does, without pushing the content down; a page
-  scrolled past it scrolls up to it, as to anything that takes focus. Focus a click leaves there keeps it hidden. _ADR:_
-  `none`, tactical: a step in D20's focus rule; ADR-046's heading stays hidden at rest.
+  shows over the page's top while keyboard focus is on it, as a skip link does, without pushing the content down. The
+  heading, greeting or hidden, takes the same margins, so a page scrolled past it, or only far enough to put it
+  behind the header, scrolls up until it shows. Focus a click leaves there keeps it hidden. _ADR:_ `none`, tactical: a
+  step in D20's focus rule; ADR-046's heading stays hidden at rest.
+- **D40: a card's controls show below the sticky header as they take focus** (R12, R16), over leaving them where the
+  browser finds them already in the window: this work puts controls at the poster's top, where the header can hide two
+  keyboard stops in a row. The card sets the film page's margins on its link and controls, so every list has them.
+  Firefox doesn't scroll to a focused poster while much of it shows, margins or not; the poster is in view either way,
+  so no script moves it. _ADR:_ `none`, tactical: D39's rule, applied to the card.
 
 **ADRs this work delivers:**
 
@@ -955,3 +980,9 @@ None.
 - **2026-12-18, the film page's margins on Home:** The film page brought margins that leave room for a control's focus
   ring. Home's watchlist and a film section's Retry stopped at the header's edge, which hid part of the ring. D39 takes
   the shared margins, and R34's steps check the whole ring (the merge of `main`; Owner, 2026-12-18).
+- **2026-12-18, the last review pass:** The header could hide the controls at a poster's top as Tab reached them, a
+  press on a second badge was lost as the first edit moved its film, the badge's focus ring could vanish on its poster,
+  Home's heading took focus behind the header on a page scrolled a little, and a title reopening during a press could
+  take the click. D40 and R12 show a card's focus below the header; R16 opens the field as a mouse button goes down and
+  gives the ring a halo; D39's margins take in Home's heading; R8 and D38 open no title while a mouse button is held.
+  R32, R34 and R36 name the checks (code review; Owner, 2026-12-18).

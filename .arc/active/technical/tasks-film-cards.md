@@ -1165,6 +1165,41 @@ still stored and listed.
       `home-watchlist` and `list-order` in WebKit, 72 passed and 2 skipped (`3b4bf7ab`), and in Firefox, 71 passed and 3
       skipped (`4d085bdd`)
 
+- [x] **6.13 Fix what the review's last pass found**
+
+    - Pass 4 found eleven points on the whole branch, the merge included; the Owner approved fixing five here, deferring
+      four and leaving two as they are (2026-12-18)
+    - **A title during a press (P4-2).** No title opens while a mouse button is held down, the Owner's rule, and any
+      button going down ends a wait. In a window short enough for a title to overlap its poster, a title that came back
+      during a press could take the click. R8 and D38 say so
+    - **Controls behind the header (P4-3).** A card's link and controls take the shared scroll margins, so the badge and
+      the list action come clear of the sticky header as Tab reaches them, in the row and the grids (D40). From twelve
+      starting offsets they did in Chromium (`59f8d9cb`) and in Firefox (`46ee8e78`), where the closest overlapped the
+      ring by a pixel. Firefox leaves a focused poster where it is while much of it shows, at least 200px in each case;
+      R12, D40 and R32 say so, and no script moves it
+    - **A press on a second badge (P4-4).** With a mouse the badge opens its field as the button goes down, since ending
+      the first edit moves the pressed badge before a click; touch, pen and keyboard still open it on the click. The open
+      field keeps its new number selected (R16). Without the reselect two of its tests fail (`a643b88e`, `af1b19cc`)
+    - **The badge's ring (P4-5).** A halo of the page's color behind it, as the film page's back link has (R16)
+    - **Home's heading (P4-6).** The greeting and the hidden heading take the same margins, so a page scrolled only a
+      little still shows them (D39)
+    - Every new test failed first (`7fe200c2`, `972eb075`, `6c114dfd`), and each of the Tab test's five stops without the
+      margins (`ab36f8a3`). The two checks of a long title in a short window now center the poster themselves
+      (`centerInWindow`), since `scrollIntoView` counts the new margins
+    - In the component test two films' moves, milliseconds apart, could reach the server in either order; the test waits
+      for the first. Suspected cause: with no CSRF cookie there, each write fetches its own. Moves queue per film, as on
+      `main`, so their order across films was never promised
+    - After: lint (`8f348819`), format (`4a5a677b`), type-check (`24dbc2f7`), the frontend suite, 4,886 passed
+      (`4b27b058`), and every browser spec in Chromium, 237 passed and 1 skipped (`3ace05ec`); then, with the Tab test's
+      last corrections, `card-layout` in Chromium, Firefox and WebKit, 7 passed in each (`439c3cf8`, `39de2052`,
+      `bfd0766c`). `card-layout`, `card-touch`, `card-title`, `home-watchlist` and `list-order` ran in WebKit, 75 passed
+      and 2 skipped (`5d99ebbf`), and in Firefox, 72 passed and 3 skipped (`39462289`); the one that failed in WebKit and
+      the three in Firefox were the Tab test and the two short-window checks, corrected since and passing in both
+    - **Not green:** in Firefox, `card-title`'s "Explore waits again after the pointer moves onto a title Escape is
+      closing" timed out in two of the day's three runs (`5f206320`, `b04163ca`; 27 others passed in each) and passed in
+      `39462289`. It is the intermittent failure captured for investigation in Task 6.8. The step presses no mouse
+      button, and this task's changes to the title act only while one is down
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

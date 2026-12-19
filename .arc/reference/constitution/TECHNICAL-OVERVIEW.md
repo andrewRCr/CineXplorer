@@ -224,7 +224,9 @@ The project checks backend behavior, frontend components, and complete browser j
   notices keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title,
   where the phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
   `card-layout.spec.ts` checks the poster and
-  single metadata line at 194px and 138px, hover and reduced-motion feedback and pointer targets; `card-touch.spec.ts`
+  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer targets, each control Tab reaches
+  on a card the header half covers, the place badge's focus halo and a press on one badge that ends another's edit;
+  `card-touch.spec.ts`
   checks touch targets, focus and selection when a tap opens the Next Up place field, a part-shown card brought whole
   as its field opens, long
   placeholder titles clear of the touch cards' corner controls, and the open touch menu's accessibility and fit in a
@@ -239,7 +241,8 @@ The project checks backend behavior, frontend components, and complete browser j
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
   the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
   returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a
-  late reorder and a first film gaining its still, Home's hidden heading shown as it takes keyboard focus, and the row
+  late reorder and a first film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus,
+  and the row
   kept on its last page as the window widens or narrows;
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.

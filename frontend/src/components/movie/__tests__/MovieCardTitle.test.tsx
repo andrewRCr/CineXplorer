@@ -474,6 +474,39 @@ describe("the open title", () => {
     expect(titleOf(first.title)).not.toBeInTheDocument();
   });
 
+  it.each(["MouseLeft", "MouseRight"])(
+    "opens no title while %s is held, until the pointer moves after its release",
+    async (button) => {
+      await renderCards(<Cards movies={[first, second]} />);
+      await openByPointer(first.title);
+      await user.hover(poster(first.title));
+      await user.keyboard("{Escape}");
+      await user.pointer({ keys: `[${button}>]`, target: poster(first.title) });
+      await user.hover(poster(first.title));
+      await user.hover(poster(second.title));
+      await wait(2000);
+      expect(shownTooltips()).toEqual([]);
+      await user.pointer({
+        keys: `[/${button}]`,
+        target: poster(second.title),
+      });
+      await wait(2000);
+      expect(shownTooltips()).toEqual([]);
+      await user.hover(poster(second.title));
+      await wait(1500);
+      expect(titleOf(second.title)).toBeVisible();
+    },
+  );
+
+  it("drops a first wait when a mouse button goes down", async () => {
+    await renderCards(<Cards movies={[first]} />);
+    await user.hover(poster(first.title));
+    await wait(100);
+    await user.pointer({ keys: "[MouseRight>]", target: poster(first.title) });
+    await wait(2000);
+    expect(shownTooltips()).toEqual([]);
+  });
+
   it("gives way to a control's name over the poster", async () => {
     await renderCards(<Cards movies={[first]} />, { signedIn: true });
     await openByPointer(first.title);

@@ -257,10 +257,11 @@ a press while a notice shows at the window's top. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only `card-layout.spec.ts` checks the poster and single metadata line at 194px and 138px, the hover outline
-and reduced-motion zoom behavior, and pointer targets. `card-touch.spec.ts` checks touch targets, including the Next Up
-badge opening its field in one tap and a part-shown card brought whole as it opens, long placeholder titles clear of
-the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px window with a long title.
-`card-placeholder.spec.ts` checks long titles printed whole
+and reduced-motion zoom behavior, pointer targets, each control Tab reaches on a card the header half covers, the place
+badge's focus halo, and a press on one badge that ends another's edit. `card-touch.spec.ts` checks touch targets,
+including the Next Up badge opening its field in one tap and a part-shown card brought whole as it opens, long
+placeholder titles clear of the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px
+window with a long title. `card-placeholder.spec.ts` checks long titles printed whole
 on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
 timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title the
 pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
@@ -271,10 +272,9 @@ in a window too short for it above or below its poster, which Escape closes unde
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
 selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and
 focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
-film gaining its still, Home's hidden heading shown as it takes keyboard focus, and the row kept on its last page as the
-window widens or narrows;
-`home-watchlist-panel.spec.ts`
-checks panel sizing, including after a resize across 1024px, whole genres and long titles.
+film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus, and the row kept on its
+last page as the window widens or narrows; `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize
+across 1024px, whole genres and long titles.
 `movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a

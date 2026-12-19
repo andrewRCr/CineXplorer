@@ -318,12 +318,14 @@ it.each(["pointer", "touch", "Enter", "Space"])(
   async (press) => {
     renderPlaces();
     const badge = screen.getByRole("button", firstBadge);
-    let atClickEnd:
+    // a mouse opens the field as its button goes down; a tap and a key, on the click they end in
+    const opens = press === "pointer" ? "mousedown" : "click";
+    let atPressEnd:
       { focused: boolean; selection: (number | null)[] } | undefined;
     function readFocus(event: MouseEvent) {
       if (event.target !== badge) return;
       const field = screen.queryByRole("textbox", firstField);
-      atClickEnd = {
+      atPressEnd = {
         focused: field?.matches(":focus") ?? false,
         selection:
           field instanceof HTMLInputElement
@@ -331,8 +333,8 @@ it.each(["pointer", "touch", "Enter", "Space"])(
             : [],
       };
     }
-    document.addEventListener("click", readFocus);
-    onTestFinished(() => document.removeEventListener("click", readFocus));
+    document.addEventListener(opens, readFocus);
+    onTestFinished(() => document.removeEventListener(opens, readFocus));
     const user = userEvent.setup();
     if (press === "pointer") await user.click(badge);
     else if (press === "touch")
@@ -344,7 +346,7 @@ it.each(["pointer", "touch", "Enter", "Space"])(
       await user.keyboard(press === "Enter" ? "{Enter}" : " ");
     }
     const field = screen.getByRole("textbox", firstField);
-    expect(atClickEnd).toEqual({ focused: true, selection: [0, 1] });
+    expect(atPressEnd).toEqual({ focused: true, selection: [0, 1] });
     expect(field).toHaveValue("1");
     expect(field).toHaveFocus();
     expect(badge).not.toBeInTheDocument();

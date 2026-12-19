@@ -21,6 +21,14 @@ export async function boxOf(element: Locator) {
     return box;
 }
 
+/** scrolls the page until the element's middle is the window's, whatever scroll margins the element has */
+export async function centerInWindow(element: Locator) {
+    await element.evaluate((target) => {
+        const { top, height } = target.getBoundingClientRect();
+        window.scrollBy(0, top + (height - window.innerHeight) / 2);
+    });
+}
+
 /** whether two boxes share any area */
 export function overlaps(a: Rect, b: Rect) {
     return (

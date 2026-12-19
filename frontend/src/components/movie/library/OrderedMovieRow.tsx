@@ -68,6 +68,7 @@ const OrderedMovie = memo(function OrderedMovie({
   const field = useRef<HTMLInputElement>(null);
   const badge = useRef<HTMLButtonElement>(null);
   const restoreBadgeFocus = useRef(false);
+  const mousePress = useRef(false);
   const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
     null,
   );
@@ -91,6 +92,26 @@ const OrderedMovie = memo(function OrderedMovie({
             (target.focus === "focused" ? field.current : document.body)
         );
       });
+  }, [position, reveal]);
+
+  // a press can end another film's edit, whose move renumbers this film: its open field keeps its number selected, so
+  // typing replaces it
+  useLayoutEffect(() => {
+    const input = field.current;
+    if (
+      input &&
+      document.activeElement === input &&
+      input.dataset.placeDraft === undefined
+    )
+      input.select();
+  }, [position]);
+
+  const openField = useCallback(() => {
+    // focus before the press ends so a phone opens its keypad
+    flushSync(() => setEditing(true));
+    field.current?.focus({ preventScroll: true });
+    // a card the row's edge cuts comes whole into view around its open field
+    reveal(position - 1, () => document.activeElement === field.current);
   }, [position, reveal]);
 
   const posterControl = useMemo(
@@ -125,16 +146,20 @@ const OrderedMovie = memo(function OrderedMovie({
           cursor="pointer"
           rounded="md"
           focusVisibleRing="outside"
-          onClick={() => {
-            // focus before the press ends so a phone opens its keypad
-            flushSync(() => setEditing(true));
-            field.current?.focus({ preventScroll: true });
-            // a card the row's edge cuts comes whole into view around its open field
-            reveal(
-              position - 1,
-              () => document.activeElement === field.current,
-            );
+          // the ring lies on the poster, so a halo of the page's color carries it clear of the artwork
+          _focusVisible={{ boxShadow: "0 0 0 4px {colors.background}" }}
+          onPointerDown={(event) => {
+            mousePress.current = event.pointerType === "mouse";
           }}
+          // a mouse opens the field as its button goes down: the press can end another film's edit, whose move takes
+          // this badge from under the pointer before the click
+          onMouseDown={(event) => {
+            if (!mousePress.current || event.button !== 0) return;
+            // the browser would move focus to what was pressed, and on to the page once the badge is gone
+            event.preventDefault();
+            openField();
+          }}
+          onClick={openField}
         >
           <Box
             as="span"
@@ -164,8 +189,8 @@ const OrderedMovie = memo(function OrderedMovie({
       measured,
       move,
       movie.title,
+      openField,
       position,
-      reveal,
       whole,
     ],
   );

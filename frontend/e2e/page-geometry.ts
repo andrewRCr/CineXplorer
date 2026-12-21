@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { expect } from "./fixtures";
 
 /** a box in viewport coordinates */
 export type Rect = {
@@ -52,6 +53,20 @@ export function hasFocus(element: Locator) {
 /** whether the pointer is over a found element */
 export function underPointer(element: Locator) {
     return element.evaluate((target) => target.matches(":hover"));
+}
+
+/**
+ * waits until a menu has finished opening. Playwright scrolls the page to reach an item that is still moving, which a
+ * finger never does, and a film card's menu closes as the page scrolls.
+ */
+export async function menuOpened(menu: Locator) {
+    // the menu is first drawn above the window, before it is placed
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await menu.evaluate((element) =>
+        Promise.allSettled(
+            element.getAnimations().map((animation) => animation.finished),
+        ),
+    );
 }
 
 /** has the next click mark the focused field with its selection at that moment, in `data-selection-on-tap` */

@@ -353,7 +353,8 @@ This inflates NC-17 counts with historical X-rated films.
 
 TMDB returns `vote_average: 0.0` when `vote_count: 0`. This is not "terrible rating" but "no rating data." The vote
 count policy leaves several surfaces unfiltered (search, now playing, upcoming, some browse sorts, the detail page), so
-the score display handles it: `MovieUserScore` shows a neutral badge, never "0.0", below `SCORE_DISPLAY_MIN_VOTES`.
+`MovieUserScore` shows a plain dash on cards below `SCORE_DISPLAY_MIN_VOTES`. The film page shows a filled neutral
+chip with the average and vote count, or “Not yet rated” when there are no votes.
 
 ---
 

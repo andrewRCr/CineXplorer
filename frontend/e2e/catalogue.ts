@@ -49,6 +49,88 @@ export function movieDetail(id: number): Detail {
     };
 }
 
+export function fullMovieDetail(id: number): Detail {
+    const genres = [
+        { id: 12, name: "Adventure" },
+        { id: 18, name: "Drama" },
+        { id: 36, name: "History" },
+        { id: 53, name: "Thriller" },
+        { id: 878, name: "Science Fiction" },
+        { id: 9648, name: "Mystery" },
+    ];
+    const cast = [
+        ["Imani Cole", "Mara"],
+        ["Diego Vega", "Rafael"],
+        ["Lin Zhou", "Mei"],
+        ["Amira Haddad", "Nadia"],
+        ["Tomas Eriksen", "Elias"],
+        ["Priya Rao", "Anika"],
+        ["Noah Bell", "Jonah"],
+        ["Lucía Torres", "Inés"],
+        ["Jules Martin", "Rémi"],
+        ["Hana Mori", "Yuki"],
+        ["Leila Sayegh", "Salma"],
+        ["Owen Hughes", "Iwan"],
+        ["Nia Adeyemi", "Ayo"],
+        ["Daria Novak", "Lenka"],
+        ["Mateo Rojas", "Felipe"],
+        ["Eva Brandt", "Freya"],
+        ["Sofia Duarte", "Clara"],
+        ["Samir Saleh", "Karim"],
+        ["Mina Park", "Jiwon"],
+        ["Eli Brooks", "Theo"],
+    ];
+    const crew = [
+        ["Maximiliano Fernández de la Fuente Villalobos", "Director"],
+        ["Apichatpong Weerasethakul", "Director"],
+        ["María Fernanda Montenegro Salazar", "Director"],
+        ["Gabriela Fernández Villalobos", "Writer"],
+        ["Cristóbal Santiago de la Cruz", "Writer"],
+        ["Valentina Rodríguez Altamirano de la Vega y Ortiz", "Screenplay"],
+        ["Ari Chen", "Director of Photography"],
+        ["Isabel Santos", "Director of Photography"],
+        ["Rosa Kim", "Editor"],
+        ["Sami Idris", "Editor"],
+        ["Marin Petrov", "Original Music Composer"],
+        ["Asha Singh", "Composer"],
+    ];
+    return {
+        ...movieDetail(id),
+        backdrop_path: `/still-${id}.jpg`,
+        poster_path: `/poster-${id}.jpg`,
+        tagline: "Some things never wash ashore.",
+        overview:
+            "When an old radio picks up a signal from a lighthouse that sank decades ago, a mapmaker and her brother follow the voice across the bay. Each night it gives them a different set of coordinates. As a storm rolls in, they must decide whether the voice is guiding them home or drawing them out to sea.",
+        genre_ids: genres.map((genre) => genre.id),
+        genres,
+        spoken_languages: [
+            { iso_639_1: "en", english_name: "English" },
+            { iso_639_1: "es", english_name: "Spanish" },
+            { iso_639_1: "fr", english_name: "French" },
+            { iso_639_1: "ja", english_name: "Japanese" },
+        ],
+        production_companies: [
+            {
+                id: 1,
+                name: "TranscontinentalIntergenerationalCinematographyCollective",
+                origin_country: "US",
+            },
+        ],
+        cast: cast.map(([name, character], index) => ({
+            id: index + 1,
+            name,
+            character,
+            profile_path: index < 18 ? `/cast-${index + 1}.jpg` : null,
+        })),
+        crew: crew.map(([name, job], index) => ({
+            id: index + 101,
+            name,
+            job,
+            profile_path: index < 11 ? `/crew-${index + 1}.jpg` : null,
+        })),
+    };
+}
+
 function homeCatalogueResponse(url: URL): object | undefined {
     if (url.pathname === "/api/movies/featured")
         return {
@@ -110,7 +192,7 @@ export function catalogueResponse(url: URL): object | undefined {
         if (cursor === "2") return moviePage(40, 39, null, 78);
     }
     const detail = /^\/api\/movies\/(\d+)$/.exec(url.pathname);
-    if (detail) return movieDetail(Number(detail[1]));
+    if (detail) return fullMovieDetail(Number(detail[1]));
     if (url.pathname === "/api/genres") {
         return [] satisfies components["schemas"]["GenreSchema"][];
     }
@@ -167,13 +249,23 @@ async function routeRestoreCatalogue(
 export async function useRestoreCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,
+    firstResponseReady: Promise<void>,
 ): Promise<void> {
+    let initial = true;
     await routeRestoreCatalogue(page, baseURL, async () => {
-        // results must arrive after the shorter loading grid has mounted
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        // the first visit measures the loading grid while the response is held
+        if (initial) {
+            initial = false;
+            await firstResponseReady;
+        } else {
+            // on return the shorter loading grid must have time to mount
+            await new Promise((resolve) => setTimeout(resolve, 400));
+        }
         return moviePage(1, 39, null);
     });
 }
+
+export const deepRestorePageSize = 20;
 
 /** several pages of 20 films, so a position can sit past the first page */
 export async function useDeepRestoreCatalogue(
@@ -181,10 +273,9 @@ export async function useDeepRestoreCatalogue(
     baseURL: string,
     total = 120,
 ): Promise<void> {
-    const pageSize = 20;
     await routeRestoreCatalogue(page, baseURL, async (url) => {
         const start = Number(url.searchParams.get("tmdb_page_start") ?? "1");
-        const count = Math.min(pageSize, total - start + 1);
+        const count = Math.min(deepRestorePageSize, total - start + 1);
         const next = start + count <= total ? start + count : null;
         return moviePage(start, count, next, total);
     });

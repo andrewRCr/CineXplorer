@@ -1,145 +1,1033 @@
-import { test, expect } from "./tracking-fixture";
-import { signIn } from "./tracking-input";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { setTimeout as delay } from "node:timers/promises";
+import { test, expect } from "./tracking-fixture";
+import { color, signIn } from "./tracking-input";
 import { scanPage } from "./axe";
+import { fullMovieDetail } from "./catalogue";
+import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 
-for (const touch of [false, true]) {
-    test.describe(touch ? "touch rating" : "mouse rating", () => {
+function filmRating(page: Page, width: number, touch: boolean) {
+    const panel = page.getByRole(width < 1024 ? "dialog" : "region", {
+        name: "Your film",
+        exact: true,
+    });
+    const group = panel.getByRole("radiogroup", { name: "Your rating" });
+    return {
+        panel,
+        group,
+        checked: group.getByRole("radio", { checked: true }),
+        clear: panel.getByRole("button", { name: "Clear rating" }),
+        async ready() {
+            if (width < 1024) {
+                const trigger = page.getByRole("button", {
+                    name: /^(Your film:|Mark, rate or log$)/,
+                });
+                if (touch) await trigger.tap();
+                else await trigger.click();
+            }
+            await expect(group).toBeVisible();
+            await expect(group).not.toHaveAttribute("aria-disabled", "true");
+        },
+    };
+}
+
+function ratingSaves(page: Page, id: number) {
+    const path = `/api/user-movie-data/${id}`;
+    const requests: unknown[] = [];
+    page.on("request", (request) => {
+        if (
+            new URL(request.url()).pathname === path &&
+            request.method() === "PATCH"
+        )
+            requests.push(request.postDataJSON());
+    });
+    return {
+        requests,
+        async once(
+            rating: number | null,
+            press: () => Promise<void>,
+            undo = false,
+        ) {
+            const start = requests.length;
+            const response = page.waitForResponse(
+                (result) =>
+                    new URL(result.url()).pathname === path &&
+                    result.request().method() === "PATCH",
+            );
+            await press();
+            expect((await response).ok()).toBe(true);
+            // observe any delayed keyboard save before the next press or reload
+            if (rating === null || undo) await delay(600);
+            expect(requests.slice(start)).toEqual([
+                expect.objectContaining({
+                    user_rating: rating,
+                    ...(undo ? { undo: true } : { press: true }),
+                }),
+            ]);
+        },
+    };
+}
+
+function savePath(id: number) {
+    return `**/api/user-movie-data/${id}`;
+}
+
+/** hold the film's next save until released, so the page can be read before the server answers */
+async function holdNextSave(page: Page, id: number) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await page.route(savePath(id), async (route) => {
+        if (route.request().method() === "PATCH") await held;
+        await route.fallback();
+    });
+    return release;
+}
+
+async function box(locator: Locator) {
+    const bounds = await locator.boundingBox();
+    if (!bounds) throw new Error("Expected a layout box");
+    return bounds;
+}
+
+async function chooseFourth(group: Locator, half: boolean, touch: boolean) {
+    const star = group.getByRole("radio").nth(3);
+    const bounds = await box(star);
+    const position = {
+        x: bounds.width * (half ? 0.25 : 0.75),
+        y: bounds.height / 2,
+    };
+    if (touch) await star.tap({ position });
+    else await star.click({ position });
+}
+
+async function cancelTouch(page: Page, star: Locator) {
+    await star.tap({ trial: true });
+    const bounds = await box(star);
+    const session = await page.context().newCDPSession(page);
+    await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [
+            { x: bounds.x + bounds.width / 4, y: bounds.y + bounds.height / 2 },
+        ],
+    });
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    await session.send("Input.dispatchTouchEvent", {
+        type: "touchCancel",
+        touchPoints: [],
+    });
+    await session.detach();
+    await delay(600);
+}
+
+async function expectFourthFilled(checked: Locator) {
+    await expect(checked).toHaveAccessibleName("4 stars");
+    await expect(checked).toHaveAttribute("data-highlighted", "");
+    await expect(checked).not.toHaveAttribute("data-half");
+}
+
+for (const width of [390, 1280]) {
+    test.describe(`touch rating at ${width}px`, () => {
         test.use({
-            viewport: { width: touch ? 390 : 1280, height: 900 },
-            hasTouch: touch,
-            isMobile: touch,
+            viewport: { width, height: 900 },
+            hasTouch: true,
+            isMobile: width < 1024,
         });
 
-        test("first pointer activation chooses the half and whole star and persists both", async ({
+        test("a completed tap selects a half or whole star and a second tap clears it", async ({
             page,
             tracking,
         }, info) => {
             test.setTimeout(150000);
             await signIn(
                 page,
-                touch ? "touch" : "mouse",
+                "touch",
                 tracking.username,
                 tracking.password,
                 info,
             );
             await page.goto(`/movie/${tracking.id}`);
-            const panel = page.getByRole("region", {
-                name: "Your film",
-                exact: true,
-            });
-            const rate = panel.getByRole("button", {
-                name: "Rate",
-                exact: true,
-            });
-            await expect(panel).toBeVisible();
+            const { panel, group, checked, clear, ready } = filmRating(
+                page,
+                width,
+                true,
+            );
+            const saves = ratingSaves(page, tracking.id);
+            await ready();
             await scanPage(page, info);
-            if (touch) await rate.tap();
-            const group = page.getByRole("radiogroup", {
-                name: "Your rating",
+
+            await cancelTouch(
+                page,
+                group.getByRole("radio", { name: "4 stars", exact: true }),
+            );
+            await expect(checked).toHaveCount(0);
+            await expect(clear).toHaveCount(0);
+            expect(saves.requests).toHaveLength(0);
+            await page.reload();
+            await ready();
+            await expect(checked).toHaveCount(0);
+            await scanPage(page, info);
+
+            for (const half of [true, false]) {
+                const tap = () => chooseFourth(group, half, true);
+                await saves.once(half ? 7 : 8, tap);
+                await expect(checked).toHaveAccessibleName(
+                    half ? "3.5 stars" : "4 stars",
+                );
+                await expect.soft(clear).toHaveCount(0);
+                await scanPage(page, info);
+                await page.reload();
+                await ready();
+                await expect(checked).toHaveAccessibleName(
+                    half ? "3.5 stars" : "4 stars",
+                );
+                await scanPage(page, info);
+
+                const release = await holdNextSave(page, tracking.id);
+                await saves.once(null, async () => {
+                    await tap();
+                    await expect(
+                        checked,
+                        "The stars clear before the save returns",
+                    ).toHaveCount(0);
+                    await expect
+                        .poll(
+                            () =>
+                                group
+                                    .getByRole("radio")
+                                    .evaluateAll(
+                                        (stars) =>
+                                            stars.filter((star) =>
+                                                star.hasAttribute(
+                                                    "data-highlighted",
+                                                ),
+                                            ).length,
+                                    ),
+                            {
+                                message:
+                                    "No star stays filled while the save is held",
+                            },
+                        )
+                        .toBe(0);
+                    release();
+                });
+                await page.unroute(savePath(tracking.id));
+                await expect(checked).toHaveCount(0);
+                if (width === 390) {
+                    await expect(panel).toBeVisible();
+                    const live = page.getByRole("region", {
+                        name: /^Notifications, bottom-end/,
+                    });
+                    await expect(live).toHaveAttribute("aria-live", "polite");
+                    const notice = live.getByRole("status", {
+                        name: "Rating cleared",
+                    });
+                    await expect(notice).toBeVisible();
+                    const sheetTop = (await box(panel)).y;
+                    await expect
+                        .poll(
+                            async () => {
+                                const { y, height } = await box(notice);
+                                return y + height;
+                            },
+                            { message: "The notice sits above the open sheet" },
+                        )
+                        .toBeLessThanOrEqual(sheetTop);
+                }
+                await page.reload();
+                await ready();
+                await expect(checked).toHaveCount(0);
+            }
+        });
+
+        if (width === 1280) {
+            test("Undo restores the whole star after clearing a replacement rating", async ({
+                page,
+                tracking,
+            }, info) => {
+                test.setTimeout(150000);
+                await signIn(
+                    page,
+                    "touch",
+                    tracking.username,
+                    tracking.password,
+                    info,
+                );
+                await page.goto(`/movie/${tracking.id}`);
+                const { group, checked, ready } = filmRating(page, width, true);
+                const saves = ratingSaves(page, tracking.id);
+                await ready();
+                const tapWhole = () => chooseFourth(group, false, true);
+                await saves.once(7, () => chooseFourth(group, true, true));
+                await expect(checked).toHaveAccessibleName("3.5 stars");
+                await saves.once(8, tapWhole);
+                await expectFourthFilled(checked);
+                await saves.once(null, tapWhole);
+                await expect(checked).toHaveCount(0);
+                const notice = page.getByRole("status", {
+                    name: "Rating cleared",
+                });
+                const undo = notice.getByRole("button", { name: "Undo" });
+                await saves.once(8, () => undo.tap(), true);
+                await expectFourthFilled(checked);
+                await page.reload();
+                await ready();
+                await expectFourthFilled(checked);
+            });
+        }
+    });
+}
+
+async function expectClearSize(clear: Locator, panel: Locator, width: number) {
+    const button = await box(clear);
+    const container = await box(panel);
+    if (width === 1280) {
+        expect.soft(button.width, "Clear rating width").toBe(24);
+        expect.soft(button.height, "Clear rating height").toBe(24);
+    } else {
+        expect
+            .soft(button.width, "Clear rating width")
+            .toBeGreaterThanOrEqual(48);
+        expect
+            .soft(button.height, "Clear rating height")
+            .toBeGreaterThanOrEqual(48);
+    }
+    expect
+        .soft(button.x, "Clear rating left edge")
+        .toBeGreaterThanOrEqual(container.x);
+    expect
+        .soft(button.y, "Clear rating top edge")
+        .toBeGreaterThanOrEqual(container.y);
+    expect
+        .soft(button.x + button.width, "Clear rating right edge")
+        .toBeLessThanOrEqual(container.x + container.width);
+    expect
+        .soft(button.y + button.height, "Clear rating bottom edge")
+        .toBeLessThanOrEqual(container.y + container.height);
+}
+
+/** a focused star draws the keyboard ring, 2px wide and 2px clear of it */
+async function expectStarRing(star: Locator) {
+    await expect(star).toHaveCSS("outline-style", "solid");
+    await expect(star).toHaveCSS("outline-width", "2px");
+    await expect(star).toHaveCSS("outline-offset", "2px");
+    await expect(star).toHaveCSS("outline-color", await color(star, "ring"));
+}
+
+for (const width of [1280, 360, 800]) {
+    test.describe(`mouse rating at ${width}px`, () => {
+        test.use({ viewport: { width, height: 900 } });
+
+        test("Tab reveals Clear rating and Enter clears it once", async ({
+            page,
+            tracking,
+        }, info) => {
+            test.setTimeout(150000);
+            await signIn(
+                page,
+                "mouse",
+                tracking.username,
+                tracking.password,
+                info,
+            );
+            await page.goto(`/movie/${tracking.id}`);
+            const { panel, group, checked, clear, ready } = filmRating(
+                page,
+                width,
+                false,
+            );
+            const saves = ratingSaves(page, tracking.id);
+            await ready();
+            await expect(clear).toHaveCount(0);
+            await scanPage(page, info);
+
+            const stars = await box(group);
+            await saves.once(7, () => chooseFourth(group, true, false));
+            await expect(checked).toHaveAccessibleName("3.5 stars");
+            if (width === 1280) {
+                expect
+                    .soft(
+                        await box(group),
+                        "stars keep their box when Clear rating appears",
+                    )
+                    .toEqual(stars);
+                await expectClearSize(clear, panel, width);
+            }
+            await scanPage(page, info);
+            await page.reload();
+            await ready();
+            await expect(checked).toHaveAccessibleName("3.5 stars");
+            await scanPage(page, info);
+
+            if (width === 1280) {
+                await saves.once(8, () => chooseFourth(group, false, false));
+                await expect(checked).toHaveAccessibleName("4 stars");
+                await scanPage(page, info);
+                // leave the stars, so the reloaded page meets Tab before any hover
+                await page.mouse.move(0, 0);
+                await page.reload();
+                await ready();
+                await expect(checked).toHaveAccessibleName("4 stars");
+                await scanPage(page, info);
+            }
+
+            const beforeStars = panel.getByRole("button", {
+                name: width === 1280 ? "Watchlist" : "Review or log",
                 exact: true,
             });
-            await expect(group).toBeVisible();
-            if (touch) await scanPage(page, info);
-            let saves = 0;
-            page.on("request", (request) => {
-                if (
-                    new URL(request.url()).pathname ===
-                        `/api/user-movie-data/${tracking.id}` &&
-                    request.method() === "PATCH"
-                )
-                    saves++;
-            });
-            if (touch) {
-                await group
-                    .getByRole("radio", { name: "4 stars", exact: true })
-                    .tap({ trial: true });
-                const box = await group
-                    .getByRole("radio", { name: "4 stars", exact: true })
-                    .boundingBox();
-                if (!box) throw new Error("Rating star must have a layout box");
-                const session = await page.context().newCDPSession(page);
-                await session.send("Input.dispatchTouchEvent", {
-                    type: "touchStart",
-                    touchPoints: [
-                        { x: box.x + box.width / 4, y: box.y + box.height / 2 },
-                    ],
-                });
-                await page.evaluate(() => new Promise(requestAnimationFrame));
-                await session.send("Input.dispatchTouchEvent", {
-                    type: "touchCancel",
-                    touchPoints: [],
-                });
-                await session.detach();
-                // observe beyond the keyboard debounce before a later selection could hide a delayed save
-                await delay(600);
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveCount(0);
-                await expect(
-                    page.getByRole("button", {
-                        name: "Clear rating",
-                        exact: true,
-                    }),
-                ).toHaveCount(0);
-                expect(saves).toBe(0);
-                await page.reload();
-                await expect(
-                    panel.getByText("Not rated", { exact: true }),
-                ).toBeVisible();
-                await rate.tap();
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveCount(0);
+            await beforeStars.focus();
+            await page.mouse.move(0, 0);
+            await expect(beforeStars).toBeFocused();
+            await expect
+                .soft(clear)
+                .toHaveCSS("opacity", "0", { timeout: 2000 });
+            await page.keyboard.press("Tab");
+            await expect(checked).toBeFocused();
+            await expectStarRing(checked);
+            await expect(clear).toHaveCSS("opacity", "1");
+            await page.keyboard.press("Tab");
+            await expect(clear).toBeFocused();
+            await expect(clear).toHaveCSS("opacity", "1");
+            await expect(clear).toHaveCSS("outline-style", "solid");
+            await expect(clear).toHaveCSS("outline-width", "2px");
+            if (width === 1280) {
+                await beforeStars.focus();
+                await expect
+                    .soft(clear)
+                    .toHaveCSS("opacity", "0", { timeout: 2000 });
+                await group.hover();
+                await expect(clear).toHaveCSS("opacity", "1");
+                await page.mouse.move(0, 0);
+                await expect
+                    .soft(clear)
+                    .toHaveCSS("opacity", "0", { timeout: 2000 });
+                await clear.focus();
             }
-            for (const half of [true, false]) {
-                const star = group.getByRole("radio", {
-                    name: half ? "4 stars" : "3.5 stars",
-                    exact: true,
-                });
-                const box = await star.boundingBox();
-                if (!box) throw new Error("Rating star must have a layout box");
-                const position = {
-                    x: box.width * (half ? 0.25 : 0.75),
-                    y: box.height / 2,
-                };
-                const save = page.waitForResponse(
-                    (response) =>
-                        new URL(response.url()).pathname ===
-                            `/api/user-movie-data/${tracking.id}` &&
-                        response.request().method() === "PATCH",
-                );
-                if (touch) await star.tap({ position });
-                else await star.click({ position });
-                expect((await save).ok()).toBe(true);
-                expect(saves).toBe(half ? 1 : 2);
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveAccessibleName(half ? "3.5 stars" : "4 stars");
-                await scanPage(page, info);
-                if (touch)
-                    await page
-                        .getByRole("dialog", {
-                            name: "Your rating",
-                            exact: true,
-                        })
-                        .getByRole("button", { name: "Done", exact: true })
-                        .tap();
-                await page.reload();
-                if (touch) {
-                    await expect(
-                        panel.getByRole("img", {
-                            name: `Rated ${half ? "3.5" : "4"} out of 5 stars`,
-                            exact: true,
-                        }),
-                    ).toBeVisible();
-                    await rate.tap();
-                }
-                await expect(
-                    group.getByRole("radio", { checked: true }),
-                ).toHaveAccessibleName(half ? "3.5 stars" : "4 stars");
-                await scanPage(page, info);
-            }
+            if (width < 1024) await expectClearSize(clear, panel, width);
+            await saves.once(null, () => page.keyboard.press("Enter"));
+            await expect(checked).toHaveCount(0);
+            await expect(clear).toHaveCount(0);
+            // focus moves from the removed Clear to the first star, and on with the controls across a breakpoint
+            const first = group.getByRole("radio").first();
+            await expect(first).toBeFocused();
+            await expectStarRing(first);
+            const crossed = width === 800 ? 1280 : 800;
+            await page.setViewportSize({ width: crossed, height: 900 });
+            const focusTarget =
+                crossed === 1280
+                    ? page
+                          .getByRole("region", { name: "Your film" })
+                          .getByRole("button", { name: "Watched", exact: true })
+                    : page.getByRole("button", {
+                          name: /^(Your film:|Mark, rate or log$)/,
+                      });
+            await expect(focusTarget).toBeFocused();
+            await expectSettledBelowTheBar(
+                page,
+                focusTarget,
+                900,
+                "Focus handed on across the breakpoint settles below the bar",
+            );
         });
     });
 }
+
+/** rests the pointer on the notice, which holds it while the pointer stays, so the page scrolls under it */
+async function holdNotice(page: Page, notice: Locator) {
+    const { x, y, width, height } = await box(notice);
+    await page.mouse.move(x + width / 2, y + height / 2);
+}
+
+/** a box's top and foot in the window */
+function span({ y, height }: { y: number; height: number }) {
+    return { top: y, bottom: y + height };
+}
+
+/** the window's usual notice inset at its foot, the footer's height and one gap */
+function noticeFootInset(page: Page) {
+    return page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement);
+        const pixels = (name: string) => {
+            const value = style.getPropertyValue(name).trim();
+            const size = parseFloat(value);
+            return value.endsWith("rem")
+                ? size * parseFloat(style.fontSize)
+                : size;
+        };
+        return {
+            gap: pixels("--chakra-spacing-4"),
+            foot:
+                pixels("--chakra-sizes-layout-footer") +
+                pixels("--chakra-spacing-4"),
+        };
+    });
+}
+
+type Span = { top: number; bottom: number };
+
+/**
+ * what a notice gives up at a place, worst first: the menu it covers, the button, the bar, how much of its gap from the two; a
+ * measured place takes the given slack, in pixels, on the button, the bar and the gap, and `givesUpMore` on the menu
+ */
+function givenUp(
+    shown: Span,
+    {
+        menu,
+        button,
+        bar,
+        gap,
+    }: { menu: Span; button: Span; bar: number; gap: number },
+    slack = 0,
+) {
+    const overlap = (part: Span) =>
+        Math.max(
+            0,
+            Math.min(shown.bottom, part.bottom) - Math.max(shown.top, part.top),
+        );
+    const clear = [menu, button].filter((part) => overlap(part) === 0);
+    const nearest = Math.min(
+        ...clear.map((part) =>
+            Math.max(part.top - shown.bottom, shown.top - part.bottom),
+        ),
+    );
+    return [
+        overlap(menu),
+        overlap(button) > slack ? 1 : 0,
+        shown.top < bar - slack ? 1 : 0,
+        Math.max(0, gap - slack - nearest),
+    ];
+}
+
+/**
+ * the least any place in the window gives up: at every whole pixel, and at the window's foot and each top where what
+ * a notice gives up changes, which a fractional height or edge puts between whole pixels
+ */
+function leastGivenUp(
+    tall: number,
+    around: { menu: Span; button: Span; bar: number; gap: number },
+    height: number,
+) {
+    const { menu, button, bar, gap } = around;
+    const tops = [
+        height - tall,
+        bar,
+        ...[menu, button].flatMap((part) => [
+            part.top - tall,
+            part.bottom,
+            part.top - gap - tall,
+            part.bottom + gap,
+        ]),
+    ];
+    for (let top = 0; top + tall <= height; top += 1) tops.push(top);
+    return tops
+        .filter((top) => top >= 0 && top + tall <= height)
+        .map((top) => givenUp({ top, bottom: top + tall }, around))
+        .reduce((least, place) => (givesUpMore(least, place) ? place : least));
+}
+
+/** whether one place gives up more than another; menus covered within the slack, in pixels, count as covered alike */
+function givesUpMore(one: number[], other: number[], slack = 0) {
+    const at = one.findIndex((value, index) =>
+        index === 0
+            ? Math.abs(value - (other[0] ?? 0)) > slack
+            : value !== other[index],
+    );
+    return at >= 0 && (one[at] ?? 0) > (other[at] ?? 0);
+}
+
+type Tracking = {
+    id: number;
+    title: string;
+    username: string;
+    password: string;
+};
+
+/** a title long enough to lengthen the pop-up by several lines */
+const longTitle =
+    "Another Chapter in the Extraordinary Adventures of the Filmmaker ".repeat(
+        3,
+    );
+
+/** signs in with a mouse and opens the film's page, served in full under the given title */
+async function openFilm(
+    page: Page,
+    tracking: Tracking,
+    info: TestInfo,
+    title: string,
+) {
+    await signIn(page, "mouse", tracking.username, tracking.password, info);
+    // serve the full film, with its credits and texts, under the tracking film's ID and the given title
+    await page.route(`**/api/movies/${tracking.id}`, (route) =>
+        route.fulfill({
+            json: { ...fullMovieDetail(tracking.id), title },
+        }),
+    );
+    await page.goto(`/movie/${tracking.id}`);
+}
+
+/** raises a notice from the open pop-up's Watchlist and reads it once it holds still */
+async function raiseNotice(page: Page, panel: Locator) {
+    await panel.getByRole("button", { name: "Watchlist", exact: true }).click();
+    const notice = page.getByRole("status", {
+        name: /^(Added to|Removed from) watchlist/,
+    });
+    await expect(notice).toBeVisible();
+    // the notice slides in, so read it once it holds still
+    let previous = "";
+    await expect
+        .poll(
+            async () => {
+                const reading = JSON.stringify(await box(notice));
+                const still = reading === previous;
+                previous = reading;
+                return still;
+            },
+            { message: "The notice comes to rest" },
+        )
+        .toBe(true);
+    return notice;
+}
+
+/** opens the menu with its button moved to the given height in the window, and raises a notice from its Watchlist */
+async function menuNotice(
+    page: Page,
+    tracking: Tracking,
+    info: TestInfo,
+    buttonAt: number | null,
+    title = tracking.title,
+) {
+    await openFilm(page, tracking, info, title);
+    const width = page.viewportSize()?.width ?? 800;
+    const { panel, group, ready } = filmRating(page, width, false);
+    const trigger = page.getByRole("button", {
+        name: /^(Your film:|Mark, rate or log$)/,
+    });
+    await expect(trigger).toBeVisible();
+    if (buttonAt !== null) {
+        const start = await page.evaluate(() => window.scrollY);
+        const { top } = span(await box(trigger));
+        await page.mouse.move(20, 300);
+        await page.mouse.wheel(0, top - buttonAt);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY))
+            .not.toBe(start);
+    }
+    await ready();
+    await expect(panel.getByText(title, { exact: true })).toBeVisible();
+    // the menu opens with an animation and is placed beside its button; press its tiles once it is, as a visitor does
+    await panel.evaluate((menu) =>
+        Promise.all(menu.getAnimations().map(({ finished }) => finished)),
+    );
+    await expect
+        .poll(
+            async () => {
+                const menu = span(await box(panel));
+                const button = span(await box(trigger));
+                const beside = Math.max(
+                    menu.top - button.bottom,
+                    button.top - menu.bottom,
+                );
+                return beside >= 0 && beside <= 16;
+            },
+            { message: "The menu sits beside its button" },
+        )
+        .toBe(true);
+    const notice = await raiseNotice(page, panel);
+    return { panel, group, notice, trigger };
+}
+
+test.describe("a notice from the tablet's menu", () => {
+    test.use({ viewport: { width: 800, height: 884 } });
+
+    test("rests just above a menu and its button low in the window, clear of the stars, as the page scrolls", async ({
+        page,
+        tracking,
+    }, info) => {
+        test.setTimeout(150000);
+        const saves = ratingSaves(page, tracking.id);
+        const { panel, group, notice, trigger } = await menuNotice(
+            page,
+            tracking,
+            info,
+            null,
+        );
+        const gap = async () => {
+            const [shown, menu, button] = await Promise.all([
+                box(notice),
+                box(panel),
+                box(trigger),
+            ]);
+            return Math.round(Math.min(menu.y, button.y) - span(shown).bottom);
+        };
+        await expect
+            .poll(gap, {
+                message: "The notice rests just above the menu and its button",
+            })
+            .toBe(16);
+
+        const top = await page.evaluate(() => window.scrollY);
+        await holdNotice(page, notice);
+        await page.mouse.wheel(0, 120);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY), {
+                message: "The page scrolls under the open menu",
+            })
+            .toBeGreaterThan(top + 40);
+        await expect
+            .poll(gap, {
+                message: "The notice follows the menu as the page scrolls",
+            })
+            .toBe(16);
+        // press the star where it shows, as a visitor does: a notice over it would take the press
+        await expect(notice).toBeVisible();
+        const star = await box(group.getByRole("radio").nth(3));
+        await saves.once(7, () =>
+            page.mouse.click(
+                star.x + star.width * 0.25,
+                star.y + star.height / 2,
+            ),
+        );
+    });
+
+    test("rests at the window's usual foot below a menu open high in the window, and its Undo takes a press", async ({
+        page,
+        tracking,
+    }, info) => {
+        test.setTimeout(150000);
+        const { panel, notice, trigger } = await menuNotice(
+            page,
+            tracking,
+            info,
+            80,
+        );
+        const { foot } = await noticeFootInset(page);
+        const placed = async () => {
+            const [shown, menu, button, bar] = await Promise.all([
+                box(notice),
+                box(panel),
+                box(trigger),
+                box(page.getByRole("banner")),
+            ]);
+            return {
+                belowTheMenu: shown.y >= span(menu).bottom,
+                belowTheButton: shown.y >= span(button).bottom,
+                belowTheBar: shown.y >= span(bar).bottom,
+                atTheUsualFoot: Math.round(884 - span(shown).bottom),
+            };
+        };
+        await expect
+            .poll(placed, {
+                message:
+                    "The notice rests at the usual foot, clear of the menu",
+            })
+            .toEqual({
+                belowTheMenu: true,
+                belowTheButton: true,
+                belowTheBar: true,
+                atTheUsualFoot: Math.round(foot),
+            });
+        const undo = page.waitForRequest(
+            (request) =>
+                new URL(request.url()).pathname ===
+                    `/api/user-movie-data/${tracking.id}` &&
+                request.method() === "PATCH" &&
+                JSON.stringify(request.postDataJSON()).includes('"undo":true'),
+        );
+        await notice.getByRole("button", { name: "Undo", exact: true }).click();
+        await undo;
+    });
+});
+
+for (const { width, height, title } of [
+    { width: 800, height: 460, title: undefined },
+    { width: 844, height: 390, title: undefined },
+    { width: 844, height: 390, title: longTitle },
+    { width: 800, height: 300, title: undefined },
+]) {
+    test.describe(`a notice from the menu in a ${width}×${height} window${title ? ", under a long title" : ""}`, () => {
+        test.use({ viewport: { width, height } });
+
+        test("gives up no more than any place in the window would, as the page scrolls", async ({
+            page,
+            tracking,
+        }, info) => {
+            test.setTimeout(150000);
+            const { panel, notice, trigger } = await menuNotice(
+                page,
+                tracking,
+                info,
+                height - 140,
+                title,
+            );
+            const { gap, foot } = await noticeFootInset(page);
+            // steps from the button low in the window to the button under the bar
+            const by = Math.round((height - 120) / 9);
+            const readings = [];
+            let before = {
+                scrolled: -1,
+                menu: "",
+                shown: span({ y: 0, height: 0 }),
+            };
+            let last = {
+                button: span({ y: 0, height: 0 }),
+                bar: span({ y: 0, height: 0 }),
+            };
+            let held = { x: 0, y: 0 };
+            for (let step = 0; step < 10; step += 1) {
+                if (step > 0) {
+                    // rest the pointer where the notice last held still; its time to close stands while the pointer is over it
+                    await page.mouse.move(held.x, held.y);
+                    await page.mouse.wheel(0, by);
+                }
+                // read once the notice has followed the menu and holds still
+                let previous = "";
+                let raised = false;
+                let reading = {
+                    shown: span({ y: 0, height: 0 }),
+                    menu: span({ y: 0, height: 0 }),
+                    button: span({ y: 0, height: 0 }),
+                    bar: span({ y: 0, height: 0 }),
+                };
+                await expect
+                    .poll(
+                        async () => {
+                            // a notice closes once it has shown long enough with the pointer off it, as it can
+                            // when the page scrolls it out from under the pointer on a slow machine; the sweep
+                            // then raises another to read
+                            if ((await notice.count()) === 0) {
+                                raised = true;
+                                await panel
+                                    .getByRole("button", {
+                                        name: "Watchlist",
+                                        exact: true,
+                                    })
+                                    .click();
+                                await notice.waitFor({
+                                    state: "attached",
+                                    timeout: 5000,
+                                });
+                                previous = "";
+                                return false;
+                            }
+                            // a closing notice, or one gone between reads, gives no reading
+                            const read = await Promise.all([
+                                notice.getAttribute("data-state", {
+                                    timeout: 500,
+                                }),
+                                notice.boundingBox({ timeout: 500 }),
+                                box(panel),
+                                box(trigger),
+                                box(page.getByRole("banner")),
+                            ]).catch(() => null);
+                            if (!read || read[0] !== "open" || !read[1]) {
+                                previous = "";
+                                return false;
+                            }
+                            const [, shown, menu, button, bar] = read;
+                            held = {
+                                x: shown.x + shown.width / 2,
+                                y: shown.y + shown.height / 2,
+                            };
+                            reading = {
+                                shown: span(shown),
+                                menu: span(menu),
+                                button: span(button),
+                                bar: span(bar),
+                            };
+                            const now = JSON.stringify(reading);
+                            const still = now === previous;
+                            previous = now;
+                            return still;
+                        },
+                        {
+                            message: "The notice holds still beside the menu",
+                            timeout: 15000,
+                        },
+                    )
+                    .toBe(true);
+                const scrolled = await page.evaluate(() => window.scrollY);
+                const { shown, menu, button, bar } = reading;
+                const tall = shown.bottom - shown.top;
+                const around = { menu, button, bar: bar.bottom, gap };
+                // the notice as measured, against every place in the window
+                const given = givenUp(shown, around, 1);
+                const least = leastGivenUp(tall, around, height);
+                const top = Math.min(menu.top, button.top);
+                const bottom = Math.max(menu.bottom, button.bottom);
+                readings.push({
+                    step,
+                    moved:
+                        step === 0 ||
+                        (scrolled > before.scrolled &&
+                            JSON.stringify(menu) !== before.menu),
+                    inTheWindow: shown.top >= 0 && shown.bottom <= height,
+                    coversOnlyWhatItMust: !givesUpMore(given, least, 1),
+                    // the notice that showed before this step's scroll, not one raised to replace it, left a place that
+                    // no longer does for one that does
+                    relocated:
+                        step > 0 &&
+                        !raised &&
+                        givesUpMore(givenUp(before.shown, around, 1), least, 1),
+                    // neither usual side holds the notice clear of the two and the bar
+                    pastTheUsualSides:
+                        top - gap - bar.bottom < tall &&
+                        height - foot - Math.max(bottom + gap, bar.bottom) <
+                            tall,
+                });
+                before = { scrolled, menu: JSON.stringify(menu), shown };
+                last = { button, bar };
+            }
+            expect(readings).toEqual(
+                readings.map(({ step, relocated, pastTheUsualSides }) => ({
+                    step,
+                    moved: true,
+                    inTheWindow: true,
+                    coversOnlyWhatItMust: true,
+                    relocated,
+                    pastTheUsualSides,
+                })),
+            );
+            expect(
+                readings.some(({ relocated }) => relocated),
+                "A notice moves with the menu as the page scrolls",
+            ).toBe(true);
+            expect(
+                readings.some(({ pastTheUsualSides }) => pastTheUsualSides),
+                "The sweep reaches places past the notices' usual sides",
+            ).toBe(true);
+            expect(
+                last.button.top,
+                "The sweep ends with the button under the bar",
+            ).toBeLessThan(last.bar.bottom);
+        });
+    });
+}
+
+test.describe("keyboard focus in the film controls under a long title", () => {
+    const controlsButton = (page: Page) =>
+        page.getByRole("button", { name: /^(Your film:|Mark, rate or log$)/ });
+
+    test("the menu opened from the keyboard in an 800×300 window shows the focused Watched and its ring", async ({
+        page,
+        tracking,
+    }, info) => {
+        await page.setViewportSize({ width: 800, height: 300 });
+        await openFilm(page, tracking, info, longTitle);
+        await controlsButton(page).focus();
+        await page.keyboard.press("Enter");
+        const menu = page.getByRole("dialog", {
+            name: "Your film",
+            exact: true,
+        });
+        const watched = menu.getByRole("button", {
+            name: "Watched",
+            exact: true,
+        });
+        await expect(watched).toBeFocused();
+        await expect(watched).toHaveCSS("outline-style", "solid");
+
+        let previous = "";
+        await expect
+            .poll(
+                async () => {
+                    const [shown, mark] = await Promise.all([
+                        // the part of the menu its scrolling leaves in view
+                        menu.evaluate((element) => {
+                            const { top } = element.getBoundingClientRect();
+                            return {
+                                top: top + element.clientTop,
+                                bottom:
+                                    top +
+                                    element.clientTop +
+                                    element.clientHeight,
+                            };
+                        }),
+                        withRing(watched),
+                    ]);
+                    const reading = JSON.stringify([shown, mark]);
+                    const still = reading === previous;
+                    previous = reading;
+                    return (
+                        still &&
+                        mark.top >= shown.top &&
+                        mark.bottom <= shown.bottom
+                    );
+                },
+                { message: "Watched and its ring settle inside the menu" },
+            )
+            .toBe(true);
+        await expect(watched).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("focus Log returns after narrowing from 1280px to 390px settles in view below the bar", async ({
+        page,
+        tracking,
+    }, info) => {
+        await page.setViewportSize({ width: 1280, height: 680 });
+        await openFilm(page, tracking, info, longTitle);
+        const review = page
+            .getByRole("region", { name: "Your film" })
+            .getByRole("button", { name: "Review or log", exact: true });
+        await review.focus();
+        await page.keyboard.press("Enter");
+        const log = page.getByRole("dialog", { name: "Review or log" });
+        await expect(log).toBeVisible();
+
+        await page.setViewportSize({ width: 390, height: 680 });
+        await page.keyboard.press("Escape");
+        await expect(log).toHaveCount(0);
+        await expect(controlsButton(page)).toBeFocused();
+        await expectSettledBelowTheBar(
+            page,
+            controlsButton(page),
+            680,
+            "The focused controls button settles below the bar",
+        );
+    });
+});
+
+test.describe("a notice from the phone's sheet where it fills a 390×205 window, under a long title", () => {
+    test.use({ viewport: { width: 390, height: 205 } });
+
+    test("leaves the stars free to take a press while it shows", async ({
+        page,
+        tracking,
+    }, info) => {
+        test.setTimeout(150000);
+        await openFilm(page, tracking, info, longTitle);
+        const { panel, group, checked, ready } = filmRating(page, 390, false);
+        await ready();
+        await expect(panel.getByText(longTitle, { exact: true })).toBeVisible();
+        // the sheet rises with an animation; read it once it has
+        await panel.evaluate((sheet) =>
+            Promise.all(sheet.getAnimations().map(({ finished }) => finished)),
+        );
+        const sheet = span(await box(panel));
+        expect(sheet.top, "The sheet fills the window").toBeLessThanOrEqual(
+            0.5,
+        );
+        expect(
+            sheet.bottom,
+            "The sheet fills the window",
+        ).toBeGreaterThanOrEqual(204.5);
+        const notice = await raiseNotice(page, panel);
+        const star = group.getByRole("radio").nth(3);
+        await star.scrollIntoViewIfNeeded();
+        await holdNotice(page, notice);
+        // the notice shows wholly in the window, at its top, where the sheet that fills the window leaves it no room
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        expect(
+            span(await box(notice)).top,
+            "The notice sits at the window's top",
+        ).toBeLessThanOrEqual(0.5);
+        // a press well within the notice's life, which it takes only if the notice leaves the star free
+        const bounds = await box(star);
+        await star.click({
+            position: { x: bounds.width * 0.75, y: bounds.height / 2 },
+            timeout: 1800,
+        });
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        await expectFourthFilled(checked);
+    });
+});

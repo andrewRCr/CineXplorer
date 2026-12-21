@@ -200,25 +200,102 @@ The project checks backend behavior, frontend components, and complete browser j
 - **Framework**: Playwright in Chromium, with axe scans on every distinct page each journey spec reaches; no retries
 - **Structure**: `frontend/e2e/`, configured by `frontend/playwright.config.ts`
 - **Coverage**: Journeys cover sign-up to the verification notice, sign-in/sign-out, browse pagination,
+  Search's first row kept drawn while any of it shows under a long query at 320px (local only),
   filtered movie detail, Back to Results scroll restoration after reloading detail, and the phone shell's drawer,
   search and account menu, plus `library.spec.ts` for the signed-in Watchlist, Library and History. `background.spec.ts`
   checks the page background in the first frame before React loads, the
   CSS fallback with JavaScript disabled, and mode and palette changes, scanning the pages it renders.
   `list-order.spec.ts` covers adding and ordering films in Next Up and Favorites, reversing a mark, and the saved
-  order after reload and Next Up's order on Home (ADR-056). The spec also runs once each in WebKit and Firefox before
-  merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch at 390px;
-  `rating-selection.spec.ts` checks half-star selection and persistence. `card-layout.spec.ts` checks metadata and
-  rating alignment at controlled card widths. Navigation/catalogue scenarios use 1280×800;
+  order after reload, Next Up's order on Home (ADR-056) and a focused poster's whole focus ring in the row. The spec
+  also runs once each in WebKit and Firefox before
+  merge. `tracking-journey.spec.ts` checks logged viewings and focus return with mouse/keyboard at 1280px and touch
+  at 390px, opening the film controls sheet to mark and recheck Watchlist on touch.
+  `rating-selection.spec.ts` checks half- and whole-star selection, clearing and persistence: touch at 390px in the
+  sheet and at 1280px in the panel clears by a second tap, the stars cleared while the save is held, and checks
+  cancelled touch and Undo, and a mouse at 1280, 360 and 800px reaches "Clear rating" by Tab before any hover. There
+  the focused star draws the ring token's 2px ring 2px clear, and Enter on Clear passes focus to the first star and
+  then on with the controls across a breakpoint, settling below the bar. Under a long title, an 800×300 menu opened
+  from the keyboard shows the focused Watched and its ring inside it, and Review or log closed by Escape after
+  narrowing from 1280px to 390px returns focus to the controls button below the bar.
+  At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
+  and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
+  button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
+  readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what
+  notices keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title,
+  where the phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
+  `card-layout.spec.ts` checks the poster and
+  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer targets, the poster, place badge
+  and list action clear of the header as Tab reaches them on a card it half covers, the place badge's focus halo and a
+  press on one badge that ends another's edit; `card-touch.spec.ts`
+  checks touch targets, focus and selection when a tap opens the Next Up place field, a part-shown card brought whole
+  as its field opens, that field kept in the row when the tap ends another film's edit, long
+  placeholder titles clear of the touch cards' corner controls, and the open touch menu's accessibility and fit in a
+  320px window; `card-placeholder.spec.ts` checks long titles whole on a 138px placeholder at the usual and twice the
+  usual default text size. `card-title.spec.ts` checks
+  tooltip timing, wrapping and dismissal, including keyboard focus through scrolling, keyboard focus keeping a title the
+  pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
+  included, a title open under the pointer kept as Tab scrolls its poster into view, one Escape cancelling a Next Up
+  place while a title or a control's name shows, pointer travel into the tooltip, a pointer resting beside the poster
+  and a long title kept whole in a window too short for it above or below its poster, which Escape closes under a
+  resting pointer, a press there then opening the film. `card-sizes.spec.ts`
+  checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
+  the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
+  returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a
+  late reorder and a first film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus,
+  and the row
+  kept on its last page as the window widens or narrows;
+  `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
+  and long titles.
+  Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
   width and by touch at 360×800, with the list's placement, caret, focus and scrolling checked at desktop width.
-  `page-width.spec.ts` checks that pages fit beside the scrollbar and share an edge, and `axe-motion.spec.ts` that
-  an audit interrupted by finite motion is run again
+  `page-width.spec.ts` checks that pages fit beside the scrollbar and share an edge, and that the film cast row
+  overflows horizontally without a scrollbar at 1280px. `axe-motion.spec.ts` checks that an audit interrupted by
+  finite motion is run again.
+  `movie-detail.spec.ts` opens a film from filtered Browse and uses Back to Results to return to the same filters.
+  Its local cases use the full detail fixture the catalogue serves for each film ID under its own title.
+  `serveFilmImages` provides stand-in stills, posters and credit photos and can hold or fail the still.
+  At 1280px the desktop case checks the reserved still area and full-width edges, poster alignment and overlap,
+  the panel under the poster, the credit line between the title and the year, and the facts to the right of the
+  overview. It checks whole credit names as text, the longest crew name in full, focus and Right Arrow scrolling on each
+  people list, the panel's three marks as tiles of one width with room inside them, and Review or log's mouse height.
+  It scans both color modes with axe and checks the band's growth at 1600px and 2560px. With a failed still, the page
+  starts with the back link.
+  At 390px and 3× scale it checks the cropped `w1280` still, the overlaid back link and poster overlap, wrapping
+  genres, and the credit line under the title. It checks Read more and Show less, touch targets, cast snapping,
+  three whole cast entries and part of a fourth, and the longest crew name in full. The controls button fits under
+  the overview on the first screen. Its sheet rests on the window's foot at full width, with four tiles in a row,
+  touch-sized stars below and initial focus on Watched.
+  Widening to 800px closes the sheet, restores button focus, and leaves the page exposed and scrollable. At 800px
+  the spec checks the 260px band, facts under the poster, the credits band with a writer counted and named again at
+  1280px, the back link's arrow alone, the button under the overview, the open menu under its button, 360px wide and
+  inside the window, with its four tiles, and people-row arrow sizes. It scans the phone page, open sheet and tablet
+  page with axe. Separate credit cases check a long director name at 1024px and 1280px, a writer counted at 800px and
+  named again at 1280px, and merged credits that wrap at 800px when the label or count cannot fit. A 1280px touch case
+  checks control and arrow sizes, and a 390px case checks that a long unbroken tagline leaves the page no wider than its
+  body and that blank texts leave no row. At 1280px a different film opens at the top and resets the people rows, while
+  choosing the same film again preserves the page position.
+  The focused back link's ring rests on a halo of the page's colour at 1280px and 390px, in both colour modes at
+  1280px, standing out from it at 3:1. The poster loads `w342` at 1.5× scale and `w500` at 2×. Narrowing the window
+  from 1280px to 390px leaves the focused controls button in view, and focus moved by widening a scrolled page, or by
+  Escape from a menu scrolled under the bar, rests below the bar, its ring whole. Focus on More on TMDB settles below
+  the bar as a 390×844 window turns to 844×390, and Show less and its ring stay in view after Tab and Enter on Read
+  more at 390×720. Narrowing from 1280px with a crew arrow reached by Tab leaves the crew list focused in view,
+  scrolling with Right Arrow. The people lists draw the ring token's 2px focus ring 2px clear. At 1280px the full
+  film's directors and its writers are too long for one line together, and an overlong pair of each shows its first
+  name and +1.
+  At 360px, `phone-width.spec.ts` checks that the page fits its body and the button and sheet controls fit the
+  viewport. It scans the page and open sheet, using the full fixture locally and the first Browse film on staging.
+  A separate local phone case checks for three whole cast entries and part of a fourth.
 - **Targets**: `local` uses real authentication with synthetic catalogue fixtures and discarded mail in a throwaway
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
-  disables traces/screenshots; list ordering, tracking, rating and card-layout fixtures also skip staging,
-  and uploads no artifacts. The reload scenario supplies its own catalogue fixtures in both targets;
+  disables traces/screenshots, and uploads no artifacts. List ordering, tracking, rating, the seven
+  card and watchlist specs above and the Search grid check
+  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts`. The cast
+  scrollbar case is the only case in `page-width.spec.ts` that skips staging. The reload scenario supplies its own
+  catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and
   removes the stack. To iterate on one spec, start the worktree's browsable stack (`node scripts/worktree.mjs browse`)

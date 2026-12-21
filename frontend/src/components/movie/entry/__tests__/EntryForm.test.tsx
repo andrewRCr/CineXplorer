@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -939,6 +939,39 @@ it("prefills rating and Liked from saves newer than the log response", async () 
     ).toHaveAccessibleName(/4.5/),
   );
   expect(screen.getByRole("checkbox", { name: "Liked" })).not.toBeChecked();
+});
+
+it("keeps a review typed the moment the film's log arrives", async () => {
+  log();
+  const user = userEvent.setup();
+  let pasted: Promise<void> | undefined;
+  // effects run in tree order, so this types after the form takes the film's marks and before it renders again
+  function TypeOnArrival() {
+    const { data } = useQuery(movieEntriesQuery(film.tmdbId));
+    useEffect(() => {
+      const review = screen.queryByRole("textbox", { name: "Review" });
+      if (!data || !review || review.hasAttribute("disabled")) return;
+      review.focus();
+      // eslint-disable-next-line testing-library/await-async-events -- an effect can't await; the test awaits the paste below
+      pasted = user.paste("Typed at once");
+    }, [data]);
+    return null;
+  }
+  render(
+    <>
+      <Probe dateOn={false} />
+      <TypeOnArrival />
+    </>,
+  );
+  await waitFor(() => expect(pasted).toBeDefined());
+  await pasted;
+  expect(screen.getByRole("checkbox", { name: "Liked" })).toBeChecked();
+  expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
+    "Typed at once",
+  );
+  expect(
+    screen.getByRole("status", { name: "Dirty review" }),
+  ).toHaveTextContent("true");
 });
 
 it("treats a whitespace-only review as unchanged when editing an entry without a review", async () => {

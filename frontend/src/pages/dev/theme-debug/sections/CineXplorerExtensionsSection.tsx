@@ -28,10 +28,10 @@ export function CineXplorerExtensionsSection() {
         borderColor="border-subtle-00"
       >
         <VStack align="stretch" gap={4}>
-          {/* TMDB community score chips */}
+          {/* compact community scores as shown on film cards */}
           <Box>
             <Text fontSize="sm" fontWeight="bold" mb={2} textAlign="center">
-              TMDB Community Scores (0-10)
+              TMDB community scores on film cards (0–10)
             </Text>
             <HStack gap={2} wrap="wrap" justify="center">
               <MovieUserScore score={8.2} voteCount={1500} />
@@ -40,9 +40,10 @@ export function CineXplorerExtensionsSection() {
               <MovieUserScore score={6.2} voteCount={4} />
             </HStack>
             <Text fontSize="xs" color="foreground/60" mt={1} textAlign="center">
-              10+ votes: outlined chip, neutral number; dot is success at ≥7.5,
-              foreground at 5.0–7.4, destructive below 5.0, using the displayed
-              value. Fewer votes: filled neutral chip, no dot.
+              From ten votes, the score shows a neutral number and a dot. The
+              displayed value sets the dot color: success from 7.5, foreground
+              from 5.0 to 7.4, and destructive below 5.0. With fewer votes, the
+              card shows a plain dash.
             </Text>
           </Box>
 
@@ -144,9 +145,8 @@ export function CineXplorerExtensionsSection() {
         mt={3}
         textAlign="center"
       >
-        Scores use outlined dot chips with neutral numbers; only the dot carries
-        tier color. Few-vote scores and certifications use the filled neutral
-        badge pair. Star icons use the theme's gold.
+        The film page uses outlined dot chips and a filled neutral chip below
+        ten votes. Rating stars and film card marks use the theme’s gold.
       </Text>
     </Box>
   );

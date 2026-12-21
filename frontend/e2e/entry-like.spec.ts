@@ -14,7 +14,9 @@ test("an entry edited in one tab keeps a Like made in another meanwhile", async 
         tab
             .getByRole("region", { name: "Your film" })
             .getByRole("button", { name: "Like", exact: true });
-    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await page
+        .getByRole("button", { name: "Review or log", exact: true })
+        .click();
     const logDialog = page.getByRole("dialog", { name: "Review or log" });
     const dated = logDialog.getByRole("switch", { name: "Watched on" });
     await expect(dated).toBeEnabled();

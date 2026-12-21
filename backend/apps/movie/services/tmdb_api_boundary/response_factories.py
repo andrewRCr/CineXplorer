@@ -230,6 +230,7 @@ def create_movie_base_from_tmdb(tmdb_data: Mapping[str, object]) -> MovieListIte
             "tmdb_id": tmdb_movie.id,
             "title": tmdb_movie.title,
             "poster_path": tmdb_movie.poster_path,
+            "backdrop_path": tmdb_movie.backdrop_path,
             "release_date": release_date,
             "vote_average": tmdb_movie.vote_average,
             "vote_count": tmdb_movie.vote_count,
@@ -615,7 +616,11 @@ def movie_card_fields(data: Mapping[str, object]) -> dict[str, object]:
     """map a TMDB details payload to stored card fields"""
     try:
         detail = TMDBMovieDetail.model_validate(data)
-        for field, value in (("title", detail.title), ("poster_path", detail.poster_path)):
+        for field, value in (
+            ("title", detail.title),
+            ("poster_path", detail.poster_path),
+            ("backdrop_path", detail.backdrop_path),
+        ):
             Movie._meta.get_field(field).run_validators(value)
         release_date = date.fromisoformat(detail.release_date) if detail.release_date else None
     except (ValidationError, DjangoValidationError, ValueError) as error:
@@ -623,6 +628,7 @@ def movie_card_fields(data: Mapping[str, object]) -> dict[str, object]:
     return {
         "title": detail.title,
         "poster_path": detail.poster_path,
+        "backdrop_path": detail.backdrop_path,
         "release_date": release_date,
         "vote_average": detail.vote_average,
         "vote_count": detail.vote_count,

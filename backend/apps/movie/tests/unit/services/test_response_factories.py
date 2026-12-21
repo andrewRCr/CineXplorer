@@ -307,6 +307,7 @@ class TestCreateMovieBaseFromTmdb:
             "id": 550,
             "title": "Fight Club",
             "poster_path": "/poster.jpg",
+            "backdrop_path": "/still.jpg",
             "release_date": "1999-10-15",
             "vote_average": 8.4,
             "vote_count": 25000,
@@ -319,6 +320,7 @@ class TestCreateMovieBaseFromTmdb:
         assert isinstance(result, MovieListItemSchema)
         assert result.tmdb_id == 550
         assert result.title == "Fight Club"
+        assert result.backdrop_path == "/still.jpg"
         assert result.release_date == date(1999, 10, 15)
         assert result.vote_average == 8.4
 

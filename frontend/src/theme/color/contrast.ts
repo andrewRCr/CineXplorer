@@ -15,29 +15,49 @@ function parseHex(value: unknown): RGB | undefined {
     ];
 }
 
-/** resolve opaque and translucent semantic colors in bottom-to-top painting order */
+function parseColor(value: unknown): { rgb: RGB; opacity: number } | undefined {
+    if (typeof value !== "string") return undefined;
+    const hex = parseHex(value);
+    if (hex) return { rgb: hex, opacity: 1 };
+
+    const rgba =
+        /^rgba\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d*\.?\d+)\s*\)$/i.exec(
+            value,
+        );
+    if (!rgba) return undefined;
+    const rgb: RGB = [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])];
+    const opacity = Number(rgba[4]);
+    if (rgb.some((channel) => channel > 255) || opacity > 1) return undefined;
+    return { rgb, opacity };
+}
+
+/** resolve semantic tokens and literal colors in bottom-to-top painting order */
 export function resolveColorStack(
-    tokens: readonly string[],
+    layers: readonly string[],
     theme: object,
 ): RGB | undefined {
     let background = parseHex(Reflect.get(theme, "background"));
-    for (const token of tokens) {
-        const match = /^([^/]+)(?:\/(\d+(?:\.\d+)?))?$/.exec(token);
+    for (const layer of layers) {
+        const match = /^([^/]+)(?:\/(\d+(?:\.\d+)?))?$/.exec(layer);
         if (!match?.[1]) return undefined;
-        const color = parseHex(Reflect.get(theme, match[1]));
+        const color =
+            parseColor(match[1]) ?? parseColor(Reflect.get(theme, match[1]));
         if (!color) return undefined;
-        if (match[2] === undefined) {
-            background = color;
+        const layerOpacity =
+            match[2] === undefined ? 1 : Number(match[2]) / 100;
+        if (layerOpacity > 1) return undefined;
+        const opacity = color.opacity * layerOpacity;
+        if (opacity === 1) {
+            background = color.rgb;
         } else {
-            const opacity = Number(match[2]) / 100;
-            if (!background || opacity > 1) return undefined;
+            if (!background) return undefined;
             // keep fractional channels: rounding can turn a contrast failure into a pass
             background = [
-                color[0] * opacity + background[0] * (1 - opacity),
-                color[1] * opacity + background[1] * (1 - opacity),
-                color[2] * opacity + background[2] * (1 - opacity),
+                color.rgb[0] * opacity + background[0] * (1 - opacity),
+                color.rgb[1] * opacity + background[1] * (1 - opacity),
+                color.rgb[2] * opacity + background[2] * (1 - opacity),
             ];
         }
     }
-    return tokens.length ? background : undefined;
+    return layers.length ? background : undefined;
 }

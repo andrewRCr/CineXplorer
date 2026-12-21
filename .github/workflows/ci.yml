@@ -31,6 +31,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -155,6 +159,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -347,6 +355,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -532,9 +544,15 @@ jobs:
           docker volume ls -q --filter "name=cinexplorer-typegen-${{ github.run_id }}" | xargs -r docker volume rm
 
   e2e:
-    name: End-to-end smoke
+    name: End-to-end smoke (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 28
+    # each shard runs on its own runner and stack, so backend state and the sign-in rate limit stay separate.
+    # Playwright keeps each spec file whole and places new ones by test count, with no list to update.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -571,23 +589,33 @@ jobs:
         working-directory: frontend
         run: npx playwright install chromium
 
+      - name: Check the shards together run every test once
+        if: ${{ matrix.shard == 1 }}
+        working-directory: frontend
+        run: node scripts/check-e2e-shards.mjs ${{ strategy.job-total }}
+
       - name: Check browser renewal and sign-out
+        if: ${{ matrix.shard == 1 }}
         working-directory: frontend
         run: npm run test:auth-browser
+
+      # the hosted runner signs Docker in to Docker Hub; when Hub refuses that sign-in, pull anonymously instead
+      - name: Fall back to anonymous Docker Hub pulls if the runner's sign-in is refused
+        run: docker pull --quiet moby/buildkit:buildx-stable-1 || docker logout
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # the same script runs these specs on a development machine or runner: it builds a throwaway stack on its own
-      # port, migrates and seeds it, runs the specs and removes the stack
+      # port, migrates and seeds it, runs the shard's specs and removes the stack
       - name: Run end-to-end smoke specs
-        run: node scripts/stack-check.mjs e2e
+        run: node scripts/stack-check.mjs e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload failure report and traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: frontend/playwright-report/
           if-no-files-found: ignore
           retention-days: 7

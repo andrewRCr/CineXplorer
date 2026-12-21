@@ -10,7 +10,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { createMockMovieListItem } from "@tests/mocks/movieData";
+import {
+  createMockMovieListItem,
+  createMockUserMovieData,
+} from "@tests/mocks/movieData";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
+import { setAuthTokens } from "@/utilities/tokenUtils";
 import { gate } from "@tests/helpers/web-locks";
 import {
   Toaster,
@@ -19,12 +25,14 @@ import {
 } from "@/components/core/chakra/toaster";
 import { homeWindowQuery } from "@/lib/queries";
 import { getHomePaginationContextId } from "@/services/paginationContext";
+import { mockViewport } from "@tests/helpers/viewport";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 
 afterEach(() => vi.restoreAllMocks());
 
 it("holds the heading and placeholders until films arrive, then caps a named list at twenty", async () => {
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  mockViewport(332, 800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(316);
   const pending = gate();
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, async ({ request }) => {
@@ -52,24 +60,51 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
   );
   const section = screen.getByRole("region", { name: "Popular in theaters" });
   expect(within(section).getByRole("status")).toBeInTheDocument();
-  // the same measured viewport has two loading cards and two complete film slots
-  expect(
-    within(within(section).getByRole("status")).getAllByRole("listitem", {
-      hidden: true,
-    }),
-  ).toHaveLength(2);
+  const status = within(section).getByRole("status");
+  const [loadingCard] = within(status).getAllByRole("listitem", {
+    hidden: true,
+  });
+  expect(loadingCard).toHaveStyle({ aspectRatio: "2 / 3" });
+  expect(loadingCard).toHaveStyle({ paddingBottom: "28px" });
   expect(
     within(section).getByRole("link", { name: "See all" }),
   ).toHaveAttribute("href", "/browse/now-playing");
   pending.release();
-  await screen.findByText("Film 0");
+  const card = await within(section).findByRole("article", {
+    name: "Film 0",
+  });
   expect(within(section).getAllByRole("listitem")).toHaveLength(20);
-  expect(
-    within(section).getByRole("img", { name: "Film 0" }),
-  ).toBeInTheDocument();
-  expect(
-    within(section).getAllByRole("link", { name: "Film 0" })[0],
-  ).toHaveAttribute("href", "/movie/0?from=home");
+  expect(within(card).getByRole("img", { name: "Film 0" })).toBeInTheDocument();
+  expect(within(card).getByRole("link", { name: "Film 0" })).toHaveAttribute(
+    "href",
+    "/movie/0?from=home",
+  );
+});
+
+it("shows the bookmark on a film only wanted in a regular Home row", async () => {
+  clearBrowserAuth();
+  authHandlers();
+  setAuthTokens(token());
+  const film = createMockMovieListItem({
+    title: "Wanted film",
+    user_movie_data: createMockUserMovieData({ user_on_watchlist: true }),
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json({ results: [film] }),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <PosterRowSection
+        title="Popular in theaters"
+        query={homeWindowQuery("now-playing")}
+      />
+    </AuthContextProvider>,
+  );
+
+  const card = within(await screen.findByRole("article", { name: film.title }));
+  expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
 });
 
 it("hides an empty section", async () => {
@@ -132,7 +167,7 @@ it("retries only its failed read and keeps failures out of the global toast", as
     screen.queryByRole("link", { name: "See all" }),
   ).not.toBeInTheDocument();
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  await screen.findByText("Recovered");
+  await screen.findByRole("article", { name: "Recovered" });
   expect(reads).toBe(2);
   expect(siblings).toBe(1);
 });

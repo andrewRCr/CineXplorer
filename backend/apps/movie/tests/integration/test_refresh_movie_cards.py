@@ -24,7 +24,12 @@ def configured_stub(*movie_ids: int) -> TMDBStub:
     for movie_id in movie_ids:
         stub.add_movie(
             create_tmdb_movie_detail(
-                movie_id, f"Refreshed {movie_id}", "2020-01-01", 8.5, runtime=117
+                movie_id,
+                f"Refreshed {movie_id}",
+                "2020-01-01",
+                8.5,
+                runtime=117,
+                backdrop_path=f"/still_{movie_id}.jpg",
             )
         )
     return stub
@@ -45,6 +50,7 @@ def test_refresh_orders_null_then_oldest_and_updates_timestamps() -> None:
             assert movie.refreshed_at == timezone.now()
             assert movie.updated_at == timezone.now()
             assert movie.created_at < movie.updated_at
+            assert movie.backdrop_path == f"/still_{movie.tmdb_id}.jpg"
     assert stub.requested_ids == [333, 222, 111]
     assert "Refreshed: 3; failed: 0" in output.getvalue()
     assert Movie.objects.count() == 3
@@ -133,7 +139,7 @@ def test_empty_catalogue_reports_zero_counts_without_request() -> None:
     assert stub.requested_ids == []
 
 
-@pytest.mark.parametrize("field", ["title", "poster_path"])
+@pytest.mark.parametrize("field", ["title", "poster_path", "backdrop_path"])
 @pytest.mark.parametrize("age", [2, 8])
 def test_unstorable_card_keeps_its_row_and_refreshes_later_movies(field: str, age: int) -> None:
     with freeze_time("2026-11-10 12:00:00"):

@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
+import { withRing } from "./settled-focus";
 import { target } from "./target";
+import { color } from "./tracking-input";
 import { gate } from "../tests/helpers/web-locks";
 
 const section = "Who else handles your data";
@@ -79,6 +81,43 @@ test.describe("privacy policy at phone width", () => {
         ).toBe(0);
     });
 });
+
+for (const width of [360, 1280]) {
+    test(`the cookie table shows its keyboard focus ring at ${width}px`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/privacy#cookies-and-browser-storage");
+        await expect(
+            page.getByRole("heading", {
+                level: 2,
+                name: "Cookies and browser storage",
+                exact: true,
+            }),
+        ).toBeFocused();
+
+        const table = page.getByRole("region", {
+            name: "Cookie table",
+            exact: true,
+        });
+        await page.keyboard.press("Tab");
+        await expect(table).toBeFocused();
+        await expect(table).toHaveCSS("outline-style", "solid");
+        await expect(table).toHaveCSS("outline-width", "2px");
+        await expect(table).toHaveCSS("outline-offset", "2px");
+        await expect(table).toHaveCSS(
+            "outline-color",
+            await color(table, "ring"),
+        );
+
+        const ring = await withRing(table);
+        const pageWidth = await page.evaluate(
+            () => document.documentElement.clientWidth,
+        );
+        expect(ring.left).toBeGreaterThanOrEqual(0);
+        expect(ring.right).toBeLessThanOrEqual(pageWidth);
+    });
+}
 
 test("an in-page privacy link lands below the top bar", async ({ page }) => {
     await page.goto("/privacy");

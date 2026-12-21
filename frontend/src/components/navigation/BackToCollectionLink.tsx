@@ -1,7 +1,9 @@
 /**
  * BackToCollectionLink - navigation link for returning to movie/person collections
  *
- * provides a consistent "Back to Results" button that:
+ * provides a consistent "Back to Results" link, styled as a button, that:
+ * - shows the arrow and the place it returns to ("Results") from `lg`, and the arrow alone in a round button below it,
+ *   while its accessible name is always the full label
  * - preserves filter parameters from the original collection view
  * - signals scroll restoration intent via React Router location state
  * - supports Browse routes (presets like now-playing, upcoming) and search routes
@@ -19,9 +21,11 @@
  * ```
  */
 
+import type { Ref } from "react";
 import { Link } from "react-router";
-import { Box, Button } from "@chakra-ui/react";
+import { Box, Button, defineStyle } from "@chakra-ui/react";
 import { ROUTES } from "@/constants/routes";
+import { touchTarget } from "@/theme/touch-target";
 import { LuArrowLeft } from "react-icons/lu";
 
 export interface BackToCollectionLinkProps {
@@ -48,6 +52,9 @@ export interface BackToCollectionLinkProps {
    * @default 4
    */
   mb?: number | string;
+
+  /** the link element, for a page that hands focus between its states' links */
+  ref?: Ref<HTMLAnchorElement>;
 }
 
 /**
@@ -56,6 +63,16 @@ export interface BackToCollectionLinkProps {
  * - `page`, `tmdb_page_start`: pagination params not used in infinite scroll
  */
 const EXCLUDED_PARAMS = new Set(["from", "page", "tmdb_page_start"]);
+
+/**
+ * the touch target's 48px minimum, and below `lg` a round button with no inline padding, so the arrow alone fills it
+ */
+const backLinkStyle = defineStyle({
+  ...touchTarget,
+  lgDown: { minW: "12", minH: "12", px: "0", borderRadius: "full" },
+});
+
+const LABEL_PREFIX = "Back to ";
 
 /**
  * builds the back URL from search params.
@@ -99,6 +116,7 @@ export function BackToCollectionLink({
   label,
   variant = "outline",
   mb = 4,
+  ref,
 }: BackToCollectionLinkProps) {
   const backUrl = buildBackUrl(searchParams);
   const labels: Record<string, string> = {
@@ -107,21 +125,33 @@ export function BackToCollectionLink({
     library: "Back to Library",
     history: "Back to History",
   };
+  const from = searchParams.get("from") ?? "";
+  // only the map's own names: an address can carry any word, an inherited property's name among them
   const text =
-    label ?? labels[searchParams.get("from") ?? ""] ?? "Back to Results";
+    label ??
+    (Object.hasOwn(labels, from) ? labels[from] : undefined) ??
+    "Back to Results";
+  // the place alone ("Results"), shown beside the arrow from `lg`
+  const place = text.startsWith(LABEL_PREFIX)
+    ? text.slice(LABEL_PREFIX.length)
+    : text;
 
   return (
     <Box mb={mb}>
-      <Link
-        to={backUrl}
-        state={{ restoreScroll: true }}
-        style={{ textDecoration: "none" }}
-      >
-        <Button variant={variant}>
+      <Button asChild variant={variant} css={backLinkStyle}>
+        <Link
+          ref={ref}
+          to={backUrl}
+          state={{ restoreScroll: true }}
+          style={{ textDecoration: "none" }}
+          aria-label={text}
+        >
           <LuArrowLeft data-testid="back-to-results-icon" />
-          {text}
-        </Button>
-      </Link>
+          <Box as="span" hideBelow="lg">
+            {place}
+          </Box>
+        </Link>
+      </Button>
     </Box>
   );
 }

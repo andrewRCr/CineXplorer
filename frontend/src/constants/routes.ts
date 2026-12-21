@@ -5,11 +5,9 @@ export const ROUTES = {
     FEATURED: "/featured", // alias that redirects to HOME
     PRIVACY: "/privacy",
     TERMS: "/terms",
-    PROFILE: "/profile",
     WATCHLIST: "/watchlist",
     LIBRARY: "/library",
     HISTORY: "/history",
-    SETTINGS: "/settings",
     BROWSE: "/browse",
     BROWSE_SEQUENTIAL: "/browse/sequential", // reference implementation for sequential pagination
     NOW_PLAYING: "/browse/now-playing",

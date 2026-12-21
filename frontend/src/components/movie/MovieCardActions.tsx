@@ -1,5 +1,11 @@
-import { useId, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Box,
   HStack,
@@ -7,28 +13,22 @@ import {
   Menu,
   Portal,
   Text,
-  VStack,
   useMediaQuery,
 } from "@chakra-ui/react";
 import {
-  LuCheck,
   LuEllipsis,
-  LuEye,
-  LuHeart,
   LuLockKeyhole,
   LuPenLine,
   LuPlus,
   LuX,
 } from "react-icons/lu";
-import { RiPlayListAddLine, RiPlayListFill } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
-import {
-  hasPendingNumberedJoin,
-  type MoviePress,
-} from "@/hooks/movie/useUserMovieState";
+import type { MoviePress } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
-import { MoviePlaceInput } from "@/components/movie/library/MoviePlaceInput";
+import { announce } from "@/lib/announcer";
+import { noteCardTooltipShown } from "./cardTitleTiming";
+import { holdUnlessMoved } from "./pointerRest";
 import type { MovieListItem } from "@/types/movie";
 import type {
   OrderedMovieList,
@@ -36,10 +36,47 @@ import type {
   UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 
+import { markIcons } from "./markIcons";
 import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
+
+// a control's name showing lets the cards' titles open at once
+function noteNameShown({ open }: { open: boolean }) {
+  if (open) noteCardTooltipShown();
+}
+
+const touchTarget = { minW: "48px", minH: "48px" };
+const touchRowItem = {
+  ...touchTarget,
+  flex: "1 0 auto",
+  flexDirection: "column",
+  justifyContent: "center",
+  gap: "1",
+  width: "auto",
+  px: "2",
+  textStyle: "xs",
+} as const;
 
 export type MovieCardListControl =
   { kind: "join-next-up" } | { kind: "leave"; list: OrderedMovieList };
+
+export type PrepareCardLogReturnFocus = (
+  id: number,
+  opener: HTMLButtonElement,
+) => () => HTMLElement | null;
+
+const CardLogReturnFocus = createContext<PrepareCardLogReturnFocus | undefined>(
+  undefined,
+);
+
+export function CardLogFocusScope({
+  prepare,
+  children,
+}: {
+  prepare: PrepareCardLogReturnFocus | undefined;
+  children: ReactNode;
+}) {
+  return <CardLogReturnFocus value={prepare}>{children}</CardLogReturnFocus>;
+}
 
 function getListAction(
   control: MovieCardListControl | undefined,
@@ -94,14 +131,12 @@ export function MovieCardActions({
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
-  const committedOnFocus = useRef(false);
-  const addPress = useRef<"pressed" | "committed" | null>(null);
   const descriptionId = useId();
+  const [showWatchedLock, setShowWatchedLock] = useState(false);
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
-  const client = useQueryClient();
   const { open } = useEntryDialog();
+  const prepareReturnFocus = useContext(CardLogReturnFocus);
   if (auth?.status !== "authenticated") return null;
   // the list read owns card membership and the controls that leave with it
   const listAction = getListAction(
@@ -112,212 +147,247 @@ export function MovieCardActions({
     press,
   );
   const actions = [
-    { name: "Watched", field: "user_watched", icon: <LuEye /> },
-    { name: "Like", field: "user_liked", icon: <LuHeart /> },
+    {
+      name: "Watched",
+      field: "user_watched",
+      icons: markIcons.watched,
+    },
+    {
+      name: "Like",
+      field: "user_liked",
+      icons: markIcons.liked,
+    },
     {
       name: "Watchlist",
       field: "user_on_watchlist",
-      icon: state.user_on_watchlist ? (
-        <RiPlayListFill />
-      ) : (
-        <RiPlayListAddLine />
-      ),
+      icons: markIcons.watchlist,
     },
   ] as const;
-  const review = () =>
+  const year = movie.release_date?.slice(0, 4) || null;
+  const review = (opener: HTMLButtonElement | null) => {
+    const returnFocus = opener && prepareReturnFocus?.(movie.tmdb_id, opener);
     open({
       film: {
         tmdbId: movie.tmdb_id,
         title: movie.title,
-        year: movie.release_date?.slice(0, 4) || null,
+        year,
         posterPath: movie.poster_path ?? null,
       },
       dateOn: true,
       filmChangeable: false,
-      returnFocus: () => trigger.current,
+      returnFocus: returnFocus || (() => trigger.current),
+      preferReturnFocus: !!returnFocus,
     });
+  };
   if (!hover)
     return (
-      <Box position="absolute" top="6px" right="6px">
-        <Menu.Root unmountOnExit>
-          <Menu.Trigger asChild>
-            <IconButton
-              ref={trigger}
-              aria-label={`Actions for ${movie.title}`}
-              variant="ghost"
-              boxSize="32px"
-              minW="32px"
-              bg="popover"
-              color="foreground"
-              _hover={{ bg: "popover" }}
+      <Menu.Root
+        unmountOnExit
+        onOpenChange={({ open }) => {
+          if (!open) setShowWatchedLock(false);
+        }}
+      >
+        <Menu.Trigger asChild>
+          <IconButton
+            ref={trigger}
+            aria-label={`Actions for ${movie.title}`}
+            variant="ghost"
+            position="absolute"
+            top="0"
+            right="0"
+            boxSize="48px"
+            minW="48px"
+            bg="transparent"
+            _hover={{ bg: "transparent" }}
+            _active={{ bg: "transparent" }}
+          >
+            <Box
+              as="span"
+              aria-hidden="true"
+              position="absolute"
+              top="6px"
+              right="6px"
+              boxSize="28px"
+              borderRadius="full"
+              display="grid"
+              placeItems="center"
+              bg="backdrop"
+              color="on-backdrop"
             >
               <LuEllipsis />
-            </IconButton>
-          </Menu.Trigger>
-          <Portal>
-            <Menu.Positioner>
-              <Menu.Content>
-                {listAction && (
-                  <Menu.Item
-                    value="list-membership"
-                    minH="8"
-                    minW="8"
-                    onSelect={listAction.onActivate}
-                  >
-                    <listAction.icon />
-                    {listAction.name}
-                  </Menu.Item>
+            </Box>
+          </IconButton>
+        </Menu.Trigger>
+        <Portal>
+          <Menu.Positioner>
+            <Menu.Content maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))">
+              <Box px="2" py="1" overflowWrap="anywhere">
+                <Text fontWeight="semibold">{movie.title}</Text>
+                {year && (
+                  <Text color="on-muted" textStyle="xs">
+                    {year}
+                  </Text>
                 )}
-                {actions.map(({ name, field, icon }) => {
+              </Box>
+              <HStack role="group" gap="0">
+                {actions.map(({ name, field, icons }) => {
                   const isLocked = field === "user_watched" && locked;
+                  const Icon = isLocked
+                    ? LuLockKeyhole
+                    : icons[state[field] ? "on" : "off"];
                   return (
                     <Menu.CheckboxItem
+                      {...touchRowItem}
                       key={field}
                       value={field}
+                      valueText={name}
                       checked={state[field]}
                       aria-disabled={isLocked || undefined}
-                      closeOnSelect={!isLocked}
+                      aria-describedby={
+                        isLocked && showWatchedLock ? descriptionId : undefined
+                      }
+                      closeOnSelect={false}
+                      css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
-                      onCheckedChange={() => {
-                        if (!isLocked) press(field, !state[field]);
+                      onCheckedChange={(checked) => {
+                        if (isLocked) {
+                          setShowWatchedLock(true);
+                          announce(WATCHED_LOCK_EXPLANATION);
+                        } else {
+                          press(field, checked);
+                        }
                       }}
                     >
-                      {isLocked ? <LuLockKeyhole /> : icon}
-                      <Box>
-                        <Text>{name}</Text>
-                        {isLocked && (
-                          <Text fontSize="xs">{WATCHED_LOCK_EXPLANATION}</Text>
-                        )}
-                      </Box>
-                      <Menu.ItemIndicator ms="auto">
-                        <LuCheck />
-                      </Menu.ItemIndicator>
+                      <Icon />
+                      <Text>{name}</Text>
                     </Menu.CheckboxItem>
                   );
                 })}
-                <Menu.Item value="review" onSelect={review}>
+                <Menu.Item
+                  {...touchRowItem}
+                  value="review"
+                  valueText="Log"
+                  aria-label="Review or log"
+                  onSelect={() => review(trigger.current)}
+                >
                   <LuPenLine />
-                  Review or log
+                  <Text>Log</Text>
                 </Menu.Item>
-              </Menu.Content>
-            </Menu.Positioner>
-          </Portal>
-        </Menu.Root>
-      </Box>
+              </HStack>
+              <Box id={descriptionId}>
+                {locked && showWatchedLock && (
+                  <Text px="2" py="1" color="on-muted" textStyle="xs">
+                    {WATCHED_LOCK_EXPLANATION}
+                  </Text>
+                )}
+              </Box>
+              {listAction && (
+                <Menu.Item
+                  {...touchTarget}
+                  value="list-membership"
+                  valueText={listAction.name}
+                  onSelect={listAction.onActivate}
+                >
+                  <listAction.icon />
+                  {listAction.name}
+                </Menu.Item>
+              )}
+            </Menu.Content>
+          </Menu.Positioner>
+        </Portal>
+      </Menu.Root>
     );
+  const focusSelector = !actionsRequireVisibleFocus
+    ? "&:focus-within"
+    : listControl?.kind === "join-next-up"
+      ? ".group:has(:focus-visible) &"
+      : "&:has(:focus-visible)";
   return (
-    <VStack
-      role="group"
-      aria-label={`Your actions for ${movie.title}`}
-      position="absolute"
-      bottom="2"
-      left="50%"
-      transform="translateX(-50%)"
-      gap="1"
-      bg="popover"
-      borderRadius="md"
-      opacity="0"
-      _groupHover={{ opacity: 1 }}
-      _focusWithin={actionsRequireVisibleFocus ? undefined : { opacity: 1 }}
-      css={
-        actionsRequireVisibleFocus
-          ? {
-              [listControl?.kind === "join-next-up"
-                ? ".group:has(:focus-visible) &"
-                : "&:has(:focus-visible)"]: { opacity: 1 },
-            }
-          : undefined
-      }
+    <Box
+      display="contents"
+      css={{
+        "& > *": { opacity: 0 },
+        _groupHover: { "& > *": { opacity: 1 } },
+        [focusSelector]: { "& > *": { opacity: 1 } },
+      }}
     >
       {listAction && (
-        <HStack gap="1">
-          {listControl?.kind === "join-next-up" && (
-            <MoviePlaceInput
-              title={movie.title}
-              listName="Next Up"
-              position={null}
-              onPlace={(position, _, focusTarget) => {
-                if (focusTarget && focusTarget === addButton.current)
-                  committedOnFocus.current = true;
-                if (addPress.current === "pressed")
-                  addPress.current = "committed";
-                save({ user_next_up: true, next_up_position: position });
-              }}
-            />
-          )}
-          <Tooltip content={listAction.name} positioning={{ placement: "top" }}>
-            <IconButton
-              ref={addButton}
-              aria-label={listAction.label}
-              data-list-membership=""
-              variant="ghost"
-              size="sm"
-              onPointerDown={() => {
-                if (listControl?.kind === "join-next-up")
-                  addPress.current = "pressed";
-              }}
-              onPointerCancel={() => {
-                addPress.current = null;
-              }}
-              onBlur={() => {
-                committedOnFocus.current = false;
-              }}
-              onClick={(event) => {
-                // the save can settle before this focus visit or pointer press completes
-                const committed =
-                  committedOnFocus.current ||
-                  (event.detail > 0 && addPress.current === "committed");
-                committedOnFocus.current = false;
-                addPress.current = null;
-                if (
-                  committed ||
-                  (listControl?.kind === "join-next-up" &&
-                    hasPendingNumberedJoin(client, movie.tmdb_id))
-                )
-                  return;
-                listAction.onActivate();
-              }}
-            >
-              <listAction.icon />
-            </IconButton>
-          </Tooltip>
-        </HStack>
-      )}
-      <HStack gap="1.5">
-        {actions.map(({ name, field, icon }) => (
-          <Tooltip
-            key={name}
-            positioning={{ placement: "top" }}
-            content={
-              field === "user_watched" && locked
-                ? WATCHED_LOCK_EXPLANATION
-                : name
-            }
+        <Tooltip
+          content={listAction.name}
+          positioning={{ placement: "top" }}
+          onOpenChange={noteNameShown}
+        >
+          <IconButton
+            aria-label={listAction.label}
+            data-list-membership=""
+            position="absolute"
+            top="6px"
+            right="6px"
+            variant="ghost"
+            boxSize="28px"
+            minW="28px"
+            bg="popover"
+            color="foreground"
+            _hover={{ bg: "popover", color: "tertiary" }}
+            onPointerOver={holdUnlessMoved}
+            onPointerMove={holdUnlessMoved}
+            onClick={listAction.onActivate}
           >
-            <IconButton
-              aria-label={name}
-              aria-pressed={state[field]}
-              aria-disabled={(field === "user_watched" && locked) || undefined}
-              _disabled={{ opacity: 1 }}
-              aria-describedby={
-                field === "user_watched" && locked ? descriptionId : undefined
-              }
-              variant="ghost"
-              boxSize="28px"
-              minW="28px"
-              bg="transparent"
-              color={state[field] ? "tertiary" : "foreground"}
-              _hover={{ bg: "transparent", color: "tertiary" }}
-              onClick={() => {
-                if (field !== "user_watched" || !locked)
-                  press(field, !state[field]);
-              }}
+            <listAction.icon />
+          </IconButton>
+        </Tooltip>
+      )}
+      <HStack
+        role="group"
+        aria-label={`Your actions for ${movie.title}`}
+        position="absolute"
+        bottom="2"
+        left="50%"
+        transform="translateX(-50%)"
+        gap="1.5"
+        bg="popover"
+        borderRadius="md"
+      >
+        {actions.map(({ name, field, icons }) => {
+          const isLocked = field === "user_watched" && locked;
+          const Icon = isLocked
+            ? LuLockKeyhole
+            : icons[state[field] ? "on" : "off"];
+          return (
+            <Tooltip
+              key={name}
+              positioning={{ placement: "top" }}
+              onOpenChange={noteNameShown}
+              content={isLocked ? WATCHED_LOCK_EXPLANATION : name}
             >
-              {field === "user_watched" && locked ? <LuLockKeyhole /> : icon}
-            </IconButton>
-          </Tooltip>
-        ))}
-        <Tooltip content="Review or log" positioning={{ placement: "top" }}>
+              <IconButton
+                aria-label={name}
+                aria-pressed={state[field]}
+                aria-disabled={isLocked || undefined}
+                _disabled={{ opacity: 1 }}
+                aria-describedby={isLocked ? descriptionId : undefined}
+                variant="ghost"
+                boxSize="28px"
+                minW="28px"
+                bg="transparent"
+                color={state[field] ? "tertiary" : "foreground"}
+                _hover={{ bg: "transparent", color: "tertiary" }}
+                onPointerOver={holdUnlessMoved}
+                onPointerMove={holdUnlessMoved}
+                onClick={() => {
+                  if (!isLocked) press(field, !state[field]);
+                }}
+              >
+                <Icon />
+              </IconButton>
+            </Tooltip>
+          );
+        })}
+        <Tooltip
+          content="Review or log"
+          positioning={{ placement: "top" }}
+          onOpenChange={noteNameShown}
+        >
           <IconButton
             aria-label="Review or log"
             variant="ghost"
@@ -326,7 +396,9 @@ export function MovieCardActions({
             bg="transparent"
             color="foreground"
             _hover={{ bg: "transparent", color: "tertiary" }}
-            onClick={review}
+            onPointerOver={holdUnlessMoved}
+            onPointerMove={holdUnlessMoved}
+            onClick={(event) => review(event.currentTarget)}
           >
             <LuPenLine />
           </IconButton>
@@ -337,6 +409,6 @@ export function MovieCardActions({
           </Box>
         )}
       </HStack>
-    </VStack>
+    </Box>
   );
 }

@@ -11,7 +11,6 @@ import {
 import { Link, useLocation } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
-import { ROUTES } from "@/constants/routes";
 
 export default function AccountControl() {
   const layout = useBreakpointValue(
@@ -91,14 +90,6 @@ export default function AccountControl() {
             borderStyle="solid"
             borderColor="border-subtle-02"
           >
-            <Menu.Item
-              value="profile"
-              asChild
-              color="on-popover"
-              _highlighted={{ bg: "tertiary", color: "on-tertiary" }}
-            >
-              <Link to={ROUTES.PROFILE}>Profile</Link>
-            </Menu.Item>
             <Menu.Item
               value="sign-out"
               color="on-popover"

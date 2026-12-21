@@ -1200,6 +1200,28 @@ still stored and listed.
       `39462289`. It is the intermittent failure captured for investigation in Task 6.8. The step presses no mouse
       button, and this task's changes to the title act only while one is down
 
+- [x] **6.14 Fix what the last fix check found**
+
+    - Task 6.13's fix check, the last round of this review, found four minor points; the Owner approved fixing two here
+      and leaving two as they are (2026-12-18)
+    - **A field that left the row (H3).** In a window under 768px, a press on the number of a card the row's edge cuts
+      could end an edit moving another film past it. The field opened, then the row scrolled to the card's old place and
+      took the field out of sight: every time in 28 presses, by mouse and by tap (`a5ff1745`). The tap did so before 6.13.
+      The open field's card is now shown at its new place (R16), and a row told to show a film already in view stops any
+      scroll under way. Without that stop the field was lost 8 times in 8, the old scroll having begun before the move
+      landed (`8c316c9f`)
+    - **The coverage accounts (H4).** They name the stops the Tab check makes, the poster, the place badge and the list
+      action, where they said each control, and add the press that opens the film after Escape closes a title over it
+    - **Left as they are.** Keyboard focus that leaves a poster and returns while the mouse button is down reopens its
+      title, which can take the click (H1); R8 and D38 now hold the pointer alone to the rule. Escape returns focus to a
+      badge the visitor has scrolled behind the header (H2)
+    - The three new component cases and the new step in `card-touch.spec.ts` failed first (`4d9f2f54`, `d992dbac`)
+    - After: lint (`5a6e2bcc`), format (`1ab05d7e`), type-check (`1a85f610`), the frontend suite, 4,889 passed
+      (`07818115`), and every browser spec in Chromium, 238 passed and 1 skipped (`6b0508e7`); `card-touch`,
+      `card-layout`, `home-watchlist` and `list-order` in WebKit, 49 passed and 2 skipped (`242bf022`), and in Firefox,
+      48 passed and 3 skipped (`271be225`). `card-title` did not run again in WebKit or Firefox: nothing it checks
+      changed, and Firefox's intermittent step stays with its capture (Task 6.8)
+
 ## Implementation Notes
 
 - **`main` came in before Phase 1** (`c85977f8`), and again before verification (`751aec52`). The branch forked from

@@ -895,12 +895,13 @@ staging.
 `card-layout.spec.ts` uses local fixtures to measure the poster and the 28px metadata line at 194px and 138px, with
 five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom, and
 separate pointer targets on hover and keyboard focus at 138px. In Next Up and the Watchlist's grid, on a card whose top
-the header covers, the poster and each control settle below the header, ring and all, as Tab reaches them (in Firefox,
-which leaves a poster where much of it shows, the controls alone do); a focused place badge has a halo of the page's
-color under its ring; and a mouse press on one badge that ends another film's edit leaves its own field open with its
-number selected. Run it once each in WebKit and Firefox before merge.
+the header covers, the poster, Next Up's place badge and the list action settle below the header, ring and all, as Tab
+reaches them (in Firefox, which leaves a poster where much of it shows, the badge and the list action alone do); a
+focused place badge has a halo of the page's color under its ring; and a mouse press on one badge that ends another
+film's edit leaves its own field open with its number selected. Run it once each in WebKit and Firefox before merge.
 `card-touch.spec.ts` checks 48px touch targets for the menu and place controls, and focus and selection within the tap
-that opens the place field, a card the row's edge cuts coming whole into the row as it opens. It scans the open touch
+that opens the place field, a card the row's edge cuts coming whole into the row as it opens, and its field staying in
+the row when that tap ends an edit moving another film past it. It scans the open touch
 menu with axe before and after a press on a locked Watched, and at 320px the menu for a 255-character title stays
 inside the window. It too runs once each in WebKit and Firefox before merge. It turns off Firefox's touch selection
 handles, which take taps meant
@@ -917,7 +918,8 @@ order or crosses it and a scroll follows, and as a scroll brings posters or cont
 resting since the page loaded included, a title open under the pointer kept as Tab scrolls its poster into view, Escape,
 one Escape cancelling a Next Up place while a title or a control's name shows, fades and wrapping at 320px. At 1040×460,
 a 255-character title in capitals, with no room above or below its
-poster, shows whole in the window, and Escape closes it under a pointer resting where it covers the poster.
+poster, shows whole in the window, and Escape closes it under a pointer resting where it covers the poster; a press
+there then opens the film, though the mouse drifts before its release.
 `card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
 Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
 `home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x) and checks the panel before and

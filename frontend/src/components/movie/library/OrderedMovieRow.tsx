@@ -95,16 +95,18 @@ const OrderedMovie = memo(function OrderedMovie({
   }, [position, reveal]);
 
   // a press can end another film's edit, whose move renumbers this film: its open field keeps its number selected, so
-  // typing replaces it
+  // typing replaces it, and the row shows the card where it now stands
   useLayoutEffect(() => {
     const input = field.current;
     if (
-      input &&
-      document.activeElement === input &&
-      input.dataset.placeDraft === undefined
+      !input ||
+      document.activeElement !== input ||
+      input.dataset.placeDraft !== undefined
     )
-      input.select();
-  }, [position]);
+      return;
+    input.select();
+    reveal(position - 1, () => document.activeElement === input);
+  }, [position, reveal]);
 
   const openField = useCallback(() => {
     // focus before the press ends so a phone opens its keypad

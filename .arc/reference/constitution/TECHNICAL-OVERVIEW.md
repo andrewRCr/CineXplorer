@@ -224,11 +224,11 @@ The project checks backend behavior, frontend components, and complete browser j
   notices keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title,
   where the phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
   `card-layout.spec.ts` checks the poster and
-  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer targets, each control Tab reaches
-  on a card the header half covers, the place badge's focus halo and a press on one badge that ends another's edit;
-  `card-touch.spec.ts`
+  single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer targets, the poster, place badge
+  and list action clear of the header as Tab reaches them on a card it half covers, the place badge's focus halo and a
+  press on one badge that ends another's edit; `card-touch.spec.ts`
   checks touch targets, focus and selection when a tap opens the Next Up place field, a part-shown card brought whole
-  as its field opens, long
+  as its field opens, that field kept in the row when the tap ends another film's edit, long
   placeholder titles clear of the touch cards' corner controls, and the open touch menu's accessibility and fit in a
   320px window; `card-placeholder.spec.ts` checks long titles whole on a 138px placeholder at the usual and twice the
   usual default text size. `card-title.spec.ts` checks
@@ -237,7 +237,7 @@ The project checks backend behavior, frontend components, and complete browser j
   included, a title open under the pointer kept as Tab scrolls its poster into view, one Escape cancelling a Next Up
   place while a title or a control's name shows, pointer travel into the tooltip, a pointer resting beside the poster
   and a long title kept whole in a window too short for it above or below its poster, which Escape closes under a
-  resting pointer. `card-sizes.spec.ts`
+  resting pointer, a press there then opening the film. `card-sizes.spec.ts`
   checks phone and desktop columns and Explore's virtual row geometry after a resize. `home-watchlist.spec.ts` checks
   the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
   returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a

@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
@@ -220,13 +220,8 @@ test.describe("touch targets", () => {
         await expect(page).toHaveURL(/\/watchlist$/);
     });
 
-    test("brings a part-shown Next Up card whole into its row as its place field opens", async ({
-        page,
-    }, info) => {
-        test.skip(
-            target.name !== "local",
-            "Controlled card geometry uses local catalogue fixtures",
-        );
+    /** a phone's Next Up of six films, and the card its row's edge cuts */
+    async function openPartShownCard(page: Page, info: TestInfo) {
         await page.setViewportSize({ width: 360, height: 800 });
         const films = (moviePage(1, 6, null).results ?? []).map(
             (film, index) => ({
@@ -246,6 +241,20 @@ test.describe("touch targets", () => {
             return route.fulfill({
                 json: createMockMoviePage(nextUp ? films : []),
             });
+        });
+        await page.route("**/api/user-movie-data/*/place", (route) => {
+            // the app always sends the place as a number
+            const { position } = route.request().postDataJSON() as {
+                position: number;
+            };
+            const tmdbId = Number(
+                new URL(route.request().url()).pathname.split("/").at(-2),
+            );
+            const from = films.findIndex((film) => film.tmdb_id === tmdbId);
+            const [film] = films.splice(from, 1);
+            if (!film) return route.fulfill({ status: 409, json: {} });
+            films.splice(position - 1, 0, film);
+            return route.fulfill({ json: film.user_movie_data });
         });
         await signInForWatchlist(page, info);
         const row = page
@@ -282,12 +291,31 @@ test.describe("touch targets", () => {
             }
         }
         if (!partial) throw new Error("No Next Up card shows its number cut");
-        const card = partial;
-        const number = card.getByRole("button", { name: /^Place of / });
-        const field = card.getByRole("textbox", { name: /^Place of / });
         // a tap on the number itself, where a locator's tap would first scroll the whole badge into view
-        const numberBox = await boxOf(number);
-        await page.touchscreen.tap(numberBox.x + 12, numberBox.y + 12);
+        const numberBox = await boxOf(
+            partial.getByRole("button", { name: /^Place of / }),
+        );
+        return {
+            row,
+            card: partial,
+            field: partial.getByRole("textbox", { name: /^Place of / }),
+            rowBox,
+            rowEnd,
+            tapNumber: () =>
+                page.touchscreen.tap(numberBox.x + 12, numberBox.y + 12),
+        };
+    }
+
+    test("brings a part-shown Next Up card whole into its row as its place field opens", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        const { card, field, rowBox, rowEnd, tapNumber } =
+            await openPartShownCard(page, info);
+        await tapNumber();
         await expect(field).toBeFocused();
         await expect
             .poll(async () => {
@@ -301,6 +329,45 @@ test.describe("touch targets", () => {
         const fieldBox = await boxOf(field);
         expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(rowEnd + 1);
         await scanPage(page, info);
+    });
+
+    test("keeps a part-shown card's place field in the row when the tap that opens it ends an edit that moves its film", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        const { row, field, rowBox, rowEnd, tapNumber } =
+            await openPartShownCard(page, info);
+        await row
+            .getByRole("button", {
+                name: "Place of Ranked film 1 in Next Up: 1",
+                exact: true,
+            })
+            .tap();
+        await page.keyboard.type("6");
+        await tapNumber();
+        await expect(field).toBeFocused();
+        // still for half a second, so a scroll that starts late shows
+        let still = 0;
+        let previous = Number.NaN;
+        await expect
+            .poll(
+                async () => {
+                    const { x, width } = await boxOf(field);
+                    still = x === previous ? still + 1 : 0;
+                    previous = x;
+                    return (
+                        still >= 5 &&
+                        x >= rowBox.x - 1 &&
+                        x + width <= rowEnd + 1
+                    );
+                },
+                { intervals: [100] },
+            )
+            .toBe(true);
+        await expect(field).toBeFocused();
     });
 
     test("keeps a long placeholder title clear of the card's corner controls", async ({

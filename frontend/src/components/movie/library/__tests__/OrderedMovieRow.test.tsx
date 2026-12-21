@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
@@ -104,6 +105,33 @@ it.each([
   expect(second.getBoundingClientRect().left).toBe(port.left);
   await user.click(screen.getByRole("button", { name: "Previous films" }));
   expect(list.scrollLeft).toBe(0);
+});
+
+it("stops a scroll under way when the film to show is already in view", async () => {
+  supplyRowGeometry(768, 720, 9 * 184 - 16);
+  let underWay = false;
+  vi.mocked(HTMLElement.prototype.scrollTo).mockImplementation(function (
+    this: HTMLElement,
+    options: ScrollToOptions | number = {},
+  ) {
+    if (typeof options !== "object") return;
+    underWay = options.behavior === "smooth";
+    // a smooth scroll has gone 8px by the next reveal
+    this.scrollLeft = underWay ? 8 : (options.left ?? 0);
+  });
+  const row = {
+    list: "next_up",
+    title: "Next Up",
+    films: films([1, 2, 3, 4, 5, 6, 7, 8, 9]),
+    source: "watchlist",
+  } as const;
+  const { rerender } = render(
+    <OrderedMovieRow {...row} revealFilm={{ id: 9 }} />,
+  );
+  await waitFor(() => expect(underWay).toBe(true));
+  rerender(<OrderedMovieRow {...row} revealFilm={{ id: 2 }} />);
+  await waitFor(() => expect(underWay).toBe(false));
+  expect(screen.getByRole("list").scrollLeft).toBe(8);
 });
 
 it("leaves both arrows out below md even when there are films on both sides", async () => {

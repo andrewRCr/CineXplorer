@@ -131,8 +131,14 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
                     left >= element.scrollLeft &&
                     left + current.cardWidth <=
                         element.scrollLeft + rowContentWidth(element)
-                )
+                ) {
+                    // a scroll still under way to another place would carry the film out of view
+                    element.scrollTo({
+                        left: element.scrollLeft,
+                        behavior: "instant",
+                    });
                     return;
+                }
                 scrollRow(element, left);
             });
         });

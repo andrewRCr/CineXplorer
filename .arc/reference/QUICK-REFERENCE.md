@@ -257,17 +257,19 @@ a press while a notice shows at the window's top. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
 The local-only `card-layout.spec.ts` checks the poster and single metadata line at 194px and 138px, the hover outline
-and reduced-motion zoom behavior, pointer targets, each control Tab reaches on a card the header half covers, the place
-badge's focus halo, and a press on one badge that ends another's edit. `card-touch.spec.ts` checks touch targets,
-including the Next Up badge opening its field in one tap and a part-shown card brought whole as it opens, long
-placeholder titles clear of the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px
-window with a long title. `card-placeholder.spec.ts` checks long titles printed whole
+and reduced-motion zoom behavior, pointer targets, the poster, place badge and list action clear of the header as Tab
+reaches them on a card it half covers, the place badge's focus halo, and a press on one badge that ends another's edit.
+`card-touch.spec.ts` checks touch targets, including the Next Up badge opening its field in one tap, a part-shown card
+brought whole as it opens and its field kept in the row when that tap ends another film's edit, long placeholder titles
+clear of the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px window with a long
+title. `card-placeholder.spec.ts` checks long titles printed whole
 on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
 timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title the
 pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
 included, a title open under the pointer kept as Tab scrolls its poster into view, tooltip handoff and dismissal, one
 Escape cancelling a Next Up place while a title or a control's name shows, title wrapping, and a long title shown whole
-in a window too short for it above or below its poster, which Escape closes under a resting pointer.
+in a window too short for it above or below its poster, which Escape closes under a resting pointer, a press there then
+opening the film.
 `card-sizes.spec.ts` checks phone and desktop columns and Explore's row
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
 selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and

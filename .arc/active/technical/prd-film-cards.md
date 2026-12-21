@@ -171,8 +171,8 @@ controls included; Escape closes it, and the keyboard reaches every control.
     - On Escape. One already closing, in the 150 ms after the pointer leaves it, finishes its close.
     - As another tooltip opens (below).
     - On a press on the poster, or Enter on its link, as the film opens; a drag that takes the pointer ends its hold.
-      No title opens while a mouse button is held down, so none comes between a press and its click: the pointer opens
-      one by moving again after the release.
+      The pointer opens no title while a mouse button is held down, so none comes between a press and its click: it
+      opens one by moving again after the release. Keyboard focus reaching a poster still opens its title then.
     - As the page or the poster's row scrolls, unless keyboard focus holds it: then it stays open and moves with its
       poster, since a Tab onto a poster out of view scrolls it into view, whether the keyboard or the pointer opened it.
       A title only the pointer holds closes, as the app's other tooltips do, and one still waiting to open under the
@@ -285,7 +285,8 @@ today's ranked field's colors (`primary`, `on-primary`), its number 13px semibol
 - Pressing it, by pointer, touch or keyboard, puts today's field (`MoviePlaceInput`) in its place, focused within the
   press's own event with its number selected, so a phone opens its keypad in the same tap. A mouse opens it as its
   button goes down: that press can end another film's edit, whose move would take this badge from under the pointer
-  before a click. The open field keeps its number, renumbered or not, selected.
+  before a click. The open field keeps its number, renumbered or not, selected, and its card shows whole in the row, at
+  its new place when that edit's move renumbers it.
 - Its focus ring lies on the poster, so the ring has a halo of the page's color behind it, which keeps it visible over
   any artwork, as the film page's back link has.
 - The field follows today's rules: Enter, or leaving it, moves the film; a number past the end puts it last; anything
@@ -453,8 +454,9 @@ effective date becomes the date the change merges.
 - In `card-touch.spec.ts`, split from it, by touch: the menu button, the badge, the field once open, and every item in
   the open menu (the marks, Log and the list action) each answer in at least 48px by 48px. One tap on the badge focuses
   the field within the tap's own event, with its number selected, as `list-order.spec.ts` checks Next Up's add field. A
-  tap on the number of a card the row's edge cuts brings the card whole into the row as the field opens. In a row
-  narrower than a card, which no page from 320px makes, the card shows from its start; no spec covers that.
+  tap on the number of a card the row's edge cuts brings the card whole into the row as the field opens, and where that
+  tap ends an edit moving another film past the card, the field stays in the row. In a row narrower than a card, which
+  no page from 320px makes, the card shows from its start; no spec covers that.
 
 Both specs run in Chromium, and once each in WebKit and Firefox before merge, as `list-order.spec.ts` does (ADR-056), so
 the line is measured in each browser (§ 6).
@@ -529,10 +531,12 @@ watchlist itself.
   focus holds staying open through a scroll while one only the pointer holds closes, including a pointer reopening a
   title after a keyboard visit to the same poster while another tooltip still shows, and a scroll of the page and of a
   row each, a pointer first seen on a poster opening nothing until it moves away from where it arrived, a title
-  keyboard focus opens ending the wait under another poster or control, and no title opening while a mouse button is
-  held;
+  keyboard focus opens ending the wait under another poster or control, and the pointer opening no title while a mouse
+  button is held;
 - the touch menu's row, its items' states, the menu staying open after a mark and closing after Log and the list action;
-- the badge's swap to the field and back, and by a mouse press that ends another film's edit;
+- the badge's swap to the field and back, and by a mouse press that ends another film's edit; the field staying in the
+  row when that press, or a tap, is on a card the row's edge cuts; and a row's scroll under way stopping when the film
+  to show is already in view;
 - Home's two labels, a film with no still, a still that fails and keeps its card, and after a failure a new path for the
   same film, with nothing else about it changed, and the next film's still, each loading on that same card;
 - the large card's panel text, `foreground` and `on-muted` on the page's background at 90% over black and over white, at
@@ -781,10 +785,10 @@ on it. Home's large card sits on the row it leads and falls back to that row's c
   a scroll by what opened it. The library places and draws the title, keeps one tooltip at a time, and asks to close a
   title on Escape, as another tooltip opens and on pointer lock, which the card grants; the card opens and closes it
   from the pointer's moves, keyboard focus, a press and scrolling, reading at each event what holds the title, and a
-  title that shows ends any other card's wait. No title opens while a mouse button is held down, since one opening over
-  its poster would take the click. A field being edited takes Escape on the document before any tooltip can
-  stop it (R16). _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which
-  holds.
+  title that shows ends any other card's wait. The pointer opens no title while a mouse button is held down, since one
+  opening over its poster would take the click; keyboard focus returning to a poster during a press still opens one, a
+  case too unlikely to guard. A field being edited takes Escape on the document before any tooltip can stop it (R16).
+  _ADR:_ `none`, tactical: how the card drives D5's tooltip; ADR-061 states only the behavior, which holds.
 - **D39: Home shows the focus it moves, keeps or returns** (R15), over leaving it where the change put it, under the
   sticky header or out of the row, where a keyboard visitor can't see it (WCAG 2.4.11). Its links and buttons take
   the film page's margins (`theme/scroll-margin.ts`), so one scrolled into view, by focus or the section's reveal, shows
@@ -986,3 +990,7 @@ None.
   take the click. D40 and R12 show a card's focus below the header; R16 opens the field as a mouse button goes down and
   gives the ring a halo; D39's margins take in Home's heading; R8 and D38 open no title while a mouse button is held.
   R32, R34 and R36 name the checks (code review; Owner, 2026-12-18).
+- **2026-12-18, the last fix check:** A press on the number of a card the row's edge cuts opened its field, but where
+  that press ended an edit moving another film past the card, the row scrolled to the card's old place and took the
+  field out of sight. R16 shows the card at its new place. R8, D38 and R36 hold the pointer alone to the rule on a held
+  button. R32 and R36 name the checks (code review; Owner, 2026-12-18).

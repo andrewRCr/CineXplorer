@@ -290,6 +290,36 @@ it("opens the badge a mouse presses to end an edit that moves its film", async (
   );
 });
 
+it.each([
+  { by: "a mouse press", keys: "[MouseLeft]" },
+  { by: "a tap", keys: "[TouchA]" },
+])(
+  "keeps a cut card's field in the row when $by on its badge ends an edit that moves its film",
+  async ({ keys }) => {
+    answerLibrary();
+    const { width, stride, rowScroll } = supplyRowGeometry(true);
+    renderWatchlist(width, stride);
+    const user = userEvent.setup();
+    await edit(user, await openFirstPlace(user), "8");
+    const list = within(
+      screen.getByRole("region", { name: "Next Up" }),
+    ).getByRole("list");
+    rowScroll.mockClear();
+    await user.pointer({
+      keys,
+      target: screen.getByRole("button", badge(2, 2)),
+    });
+    const field = await screen.findByRole("textbox", place(2));
+    await waitFor(() => expect(field).toHaveValue("1"));
+    expect(field).toHaveFocus();
+    // the film's new place is the row's start
+    await waitFor(() => {
+      expect(rowScroll).toHaveBeenCalled();
+      expect(list.scrollLeft).toBe(0);
+    });
+  },
+);
+
 it("keeps the control reached by Tab in view when its ranked film moves", async () => {
   const { reads } = answerLibrary();
   const { width, stride, end, pageScroll } = supplyRowGeometry(false);

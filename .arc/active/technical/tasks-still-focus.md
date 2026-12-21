@@ -269,15 +269,12 @@ puts it, before and after a resize, and the backend's tests show every way a fil
         - Beside `StillAimService`: `stored_stills` matches an outer query's rows to their stills' records by path, for
           3.4 too, and `stored_aim` turns the match into one annotation, which `get_library` adds to its own query
 
-- [ ] **3.2 The large card places its still by the aim — D9**
+- [x] **3.2 The large card places its still by the aim — D9**
 
     **Goal:** Home's first watchlist film shows its subject above the panel wherever the card leaves room.
 
-    - Tests first, in `LargeFilmCard.test.tsx`: the card's still is placed by the film's aim, read as in 2.6, and at 50%
-      and 28% without one. Expect tests to FAIL initially
-    - `LargeFilmCard` passes the film's `backdrop_aim` to `HeroArtwork` - tests should now PASS
-    - Run `e2e/home-watchlist.spec.ts` and `e2e/home-watchlist-panel.spec.ts`, whose films have no aim and must not
-      change
+    - `LargeFilmCard` passes the film's `backdrop_aim` to `HeroArtwork`, with tests in `LargeFilmCard.test.tsx` as in 2.6
+    - `e2e/home-watchlist.spec.ts` and `e2e/home-watchlist-panel.spec.ts`, whose films have no aim, pass unedited (29)
 
 - [x] **3.3 A save that lists a film finds its still's subject — D7**
 

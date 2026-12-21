@@ -279,27 +279,18 @@ puts it, before and after a resize, and the backend's tests show every way a fil
     - Run `e2e/home-watchlist.spec.ts` and `e2e/home-watchlist-panel.spec.ts`, whose films have no aim and must not
       change
 
-- [ ] **3.3 A save that lists a film finds its still's subject — D7**
+- [x] **3.3 A save that lists a film finds its still's subject — D7**
 
     **Goal:** A film just put on the watchlist or in Next Up has its aim ready for Home's next fresh read, however it
     got there, and the save itself can't fail or change because of it.
 
-    - [ ] **3.3.a Write tests in `backend/apps/user_movie_data/tests/integration/test_save_aims.py`**
-        - Through the API, a record is stored after: adding a film to the watchlist; moving one from the watchlist into
-          Next Up; a second press that restores a place on either list; and an Undo save that restores one
-        - None is looked for after a log, a rating or a Like, or when the film's row has no still
-        - A second press at 119 seconds still reverses, with a detection in the save. At 120 seconds it saves as an
-          ordinary save, and detects only if that save joins a list
-        - A failed download, and a failure storing the record, answer the save exactly as without the aim, with the
-          user's record saved. The detection starts only once that record is committed
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Write tests in `backend/apps/user_movie_data/tests/integration/test_save_aims.py`**
+        - As planned, through the API. In the 119-second case the download itself takes the clock past two minutes. Each
+          rule was also seen failing with its line changed, a detection inside the transaction included
 
-    - [ ] **3.3.b Implement in `UserMovieDataService.save` - tests should now PASS**
-        - The service takes a `StillAimService` as it takes its TMDB client. `save` asks for the aim after its
-          `transaction.atomic()` block ends and before it returns, when the film is on the watchlist and `before` was
-          not, or in Next Up and `before` was not: each list is compared on its own, so a move from the watchlist into
-          Next Up counts
-        - `move` and `delete` are untouched: neither can put a film on a list
+    - [x] **3.3.b Implement in `UserMovieDataService.save`**
+        - The service takes a `StillAimService`, and asks for the aim after its transaction, when the film is on a list
+          it wasn't on before. `move` and `delete` are untouched
 
 - [ ] **3.4 The nightly run deletes old records and fills in missing ones — D1, D7**
 

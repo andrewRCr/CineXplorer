@@ -14,7 +14,7 @@ from apps.core.exceptions import InvalidInputError, NotFoundError
 from apps.core.pagination import paginate_queryset
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.movie.schemas import MovieListItemSchema, MovieListResponseSchema, StillAimSchema
-from apps.movie.services.still_aim_service import stored_aim
+from apps.movie.services.still_aim_service import StillAimService, stored_aim
 from apps.user_movie_data.models import UserMovieChange, UserMovieData
 from apps.user_movie_data.schemas import (
     LibraryQuerySchema,
@@ -49,16 +49,27 @@ class UserMovieDataSaveResult:
 
 
 class UserMovieDataService:
-    """scope every user-data operation to its owner and inject only the TMDB client"""
+    """scope every user-data operation to its owner and inject only the clients of TMDB"""
 
-    def __init__(self, tmdb_client: TMDBApiClient | None = None) -> None:
+    def __init__(
+        self,
+        tmdb_client: TMDBApiClient | None = None,
+        still_aim_service: StillAimService | None = None,
+    ) -> None:
         self._tmdb_client = tmdb_client if tmdb_client is not None else TMDBApiClient()
+        self._still_aim_service = (
+            still_aim_service if still_aim_service is not None else StillAimService()
+        )
         self._mark_memory = MarkMemory()
 
     def save(
         self, user: AbstractBaseUser, tmdb_id: int, fields: dict[str, object]
     ) -> UserMovieDataSaveResult:
-        """apply supplied fields and derived rules under the user's movie lock"""
+        """apply supplied fields and derived rules under the user's movie lock
+
+        once they are committed, a film this put on the watchlist or in Next Up has its still's
+        subject found, if it wasn't already.
+        """
         field = press_field(fields)
         allowed = {
             "user_watched",
@@ -117,13 +128,20 @@ class UserMovieDataService:
                 )
                 if field is not None and snapshot is not None:
                     self._mark_memory.remember(record, field, snapshot, now)
-            return UserMovieDataSaveResult(
+            result = UserMovieDataSaveResult(
                 record=self.get_by_tmdb_id(user, tmdb_id),
                 created=created,
                 before=before,
                 full_lists=full_lists,
                 reversed=mark is not None,
             )
+        saved = result.record
+        if (saved.user_on_watchlist and not before.user_on_watchlist) or (
+            saved.user_next_up and not before.user_next_up
+        ):
+            # after the commit, so the download holds no lock on the user's films
+            self._still_aim_service.aim_for(saved.movie.backdrop_path, tmdb_id)
+        return result
 
     @staticmethod
     def _restore_mark(

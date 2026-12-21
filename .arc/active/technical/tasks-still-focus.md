@@ -203,31 +203,21 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
 
     - [x] **2.4.c Regenerate `frontend/openapi.json` and `frontend/src/types/api.ts`**
 
-- [ ] **2.5 The film page's read is limited, and the privacy policy says so — D7, D11**
+- [x] **2.5 The film page's read is limited, and the privacy policy says so — D7, D11**
 
     **Goal:** A visitor's 61st film page read in a minute is refused before it costs a TMDB request, a download or a
     detection, no other read is affected, and the policy names every request the site counts.
 
-    - [ ] **2.5.a Write tests**
-        - `backend/apps/movie/tests/integration/api/test_catalog_limits.py`: the 61st film page read in a minute from
-          one address answers 429 with `Retry-After`, with no TMDB request and no download; two accounts at one address
-          are counted apart; search, browse, now playing, upcoming and suggestions still answer; the next minute allows
-          reads
-        - That file's TMDB stand-in accepts only searches and lists, so it gains a film's details with credits and a
-          still, beside a `StillStub`. The refused read is for a film whose still has no record, so a missing download
-          shows the refusal
-        - `frontend/src/lib/__tests__/queryClient.test.ts`: a read answered 429 is sent once, under the app's own retry
-          rule. `MovieDetail.test.tsx`: a 429 shows "Error Loading Movie"; its renderer never retries, so it can't show
-          the first
-        - `frontend/src/pages/legal/__tests__/PrivacyPolicy.test.tsx`: the counted requests include film pages
-        - Expect tests to FAIL initially, except the two 429 cases, which today's code passes: show each failing against
-          a wrong rule (429 retried; 429 read as "Movie Not Found"), then restore the rule
+    - [x] **2.5.a Write tests**
+        - As planned, in `test_catalog_limits.py`, `queryClient.test.ts`, `MovieDetail.test.tsx` and
+          `PrivacyPolicy.test.tsx`. The film page joins the catalog reads' own cases, with one more for the refused
+          read's costs
+        - The two 429 cases were seen failing with 429 retried and with 429 read as "Movie Not Found"
 
-    - [ ] **2.5.b Implement - tests should now PASS**
-        - `get_movie_detail` in `backend/apps/movie/api.py` takes its user from `_get_throttled_catalog_user` with its
-          own `MovieReadThrottle("movie-detail")`, as its neighbors do
-        - The "Abuse limits" item in `PrivacyPolicy.tsx` adds film pages to the requests counted by account or IP
-          address. Its effective date is set to the day of the merge, at 4.2.d
+    - [x] **2.5.b Implement**
+        - `get_movie_detail` takes its user from `_get_throttled_catalog_user` with its own
+          `MovieReadThrottle("movie-detail")`
+        - The policy's "Abuse limits" item names film pages. Its effective date is set to the day of the merge, at 4.2.d
 
 - [ ] **2.6 The band places its still by the aim — D9**
 

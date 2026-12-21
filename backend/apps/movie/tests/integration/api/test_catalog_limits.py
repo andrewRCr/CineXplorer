@@ -20,16 +20,25 @@ from ninja_jwt.tokens import AccessToken
 from apps.core.services.api_response import ApiResponse
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.tests.test_helpers import create_user
-from apps.movie.tests.tmdb_test_builders import create_paginated_tmdb_response, create_tmdb_movie
+from apps.movie.services.tmdb_image_client import TMDBImageClient
+from apps.movie.tests.still_stub import PHOTOGRAPH, StillStub
+from apps.movie.tests.tmdb_test_builders import (
+    create_paginated_tmdb_response,
+    create_tmdb_movie,
+    create_tmdb_movie_detail,
+)
 from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
 
 pytestmark = pytest.mark.django_db
 
 CATALOG_READS = ("search", "browse", "now-playing", "upcoming")
-LIMITED_READS = (*CATALOG_READS, "suggestions")
+# a film page is counted as the catalog's lists are, by account or address
+COUNTED_READS = (*CATALOG_READS, "film")
+LIMITED_READS = (*COUNTED_READS, "suggestions")
 ADDRESS = "192.0.2.10"
 OTHER_ADDRESS = "192.0.2.11"
 MOVIE_ID = 99001
+OTHER_MOVIE_ID = 99002
 
 
 @pytest.fixture(autouse=True)
@@ -50,8 +59,16 @@ def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     calls: list[str] = []
 
     def respond(_client: TMDBApiClient, endpoint: str, params: dict[str, object]) -> ApiResponse:
-        assert endpoint in {"search/movie", "discover/movie"}
         calls.append(endpoint)
+        if endpoint.startswith("movie/"):
+            movie_id = int(endpoint.removeprefix("movie/"))
+            detail = create_tmdb_movie_detail(
+                movie_id, "The Crossing", "2020-01-01", 8.0, backdrop_path=f"/{movie_id}.jpg"
+            )
+            data: dict[str, object] = detail.model_dump(mode="json")
+            data["credits"] = {"cast": [], "crew": []}
+            return ApiResponse(status_code=200, data=data)
+        assert endpoint in {"search/movie", "discover/movie"}
         # put the film inside the requested release window, including upcoming releases
         release_date = str(params.get("primary_release_date.gte", "2026-11-10"))
         movie = create_tmdb_movie(MOVIE_ID, "The Crossing", release_date, 8.0, vote_count=500)
@@ -60,6 +77,18 @@ def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(TMDBApiClient, "get", respond)
     return calls
+
+
+@pytest.fixture(autouse=True)
+def stills(monkeypatch: pytest.MonkeyPatch) -> StillStub:
+    image = PHOTOGRAPH.read_bytes()
+    stub = StillStub({f"/{movie_id}.jpg": image for movie_id in (MOVIE_ID, OTHER_MOVIE_ID)})
+    monkeypatch.setattr(TMDBImageClient, "get_still", stub.get_still)
+    return stub
+
+
+def read_url(endpoint: str) -> str:
+    return f"/api/movies/{MOVIE_ID if endpoint == 'film' else endpoint}"
 
 
 def read_params(endpoint: str) -> dict[str, str]:
@@ -72,17 +101,17 @@ def read_params(endpoint: str) -> dict[str, str]:
 
 def make_reads(client: Client, endpoint: str, count: int) -> None:
     for _ in range(count):
-        assert client.get(f"/api/movies/{endpoint}", read_params(endpoint)).status_code == 200
+        assert client.get(read_url(endpoint), read_params(endpoint)).status_code == 200
 
 
-@pytest.mark.parametrize("endpoint", CATALOG_READS)
+@pytest.mark.parametrize("endpoint", COUNTED_READS)
 def test_address_is_limited_on_the_61st_request_until_the_next_minute(
     endpoint: str, tmdb_catalog: list[str]
 ) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
     same_address = Client(REMOTE_ADDR=ADDRESS)
     other = Client(REMOTE_ADDR=OTHER_ADDRESS)
-    url = f"/api/movies/{endpoint}"
+    url = read_url(endpoint)
     with freeze_time("2026-11-10 12:00:43") as clock:
         make_reads(client, endpoint, 60)
         tmdb_calls = len(tmdb_catalog)
@@ -98,7 +127,23 @@ def test_address_is_limited_on_the_61st_request_until_the_next_minute(
         assert client.get(url, read_params(endpoint)).status_code == 200
 
 
-@pytest.mark.parametrize("endpoint", CATALOG_READS)
+def test_a_refused_film_page_costs_no_request_and_no_download(
+    tmdb_catalog: list[str], stills: StillStub
+) -> None:
+    client = Client(REMOTE_ADDR=ADDRESS)
+    make_reads(client, "film", 60)
+    requests = len(tmdb_catalog)
+
+    # this film's still has no record, so an answer would download it
+    refused = client.get(f"/api/movies/{OTHER_MOVIE_ID}")
+
+    assert refused.status_code == 429
+    assert refused.has_header("Retry-After")
+    assert len(tmdb_catalog) == requests
+    assert stills.requested == [f"/{MOVIE_ID}.jpg"]
+
+
+@pytest.mark.parametrize("endpoint", COUNTED_READS)
 @pytest.mark.parametrize("mode", ["bearer", "session"])
 def test_accounts_at_one_address_have_separate_limits(
     endpoint: str, mode: Literal["bearer", "session"]
@@ -116,7 +161,7 @@ def test_accounts_at_one_address_have_separate_limits(
 
     make_reads(first, endpoint, 60)
 
-    url = f"/api/movies/{endpoint}"
+    url = read_url(endpoint)
     params = read_params(endpoint)
     # the same account remains limited even if its address changes
     assert first.get(url, params, REMOTE_ADDR=OTHER_ADDRESS).status_code == 429
@@ -128,7 +173,7 @@ def test_accounts_at_one_address_have_separate_limits(
 def test_reaching_one_limit_leaves_the_other_endpoints_available(endpoint: str) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
     make_reads(client, endpoint, 60)
-    assert client.get(f"/api/movies/{endpoint}", read_params(endpoint)).status_code == 429
+    assert client.get(read_url(endpoint), read_params(endpoint)).status_code == 429
 
     for other in LIMITED_READS:
         if other != endpoint:

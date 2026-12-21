@@ -309,6 +309,10 @@ export function MovieCardActions({
         "& > *": { opacity: 0 },
         _groupHover: { "& > *": { opacity: 1 } },
         [focusSelector]: { "& > *": { opacity: 1 } },
+        // a control's name is drawn outside the card, so the pointer resting on it is off the card
+        '&:has([data-scope="tooltip"][data-state="open"])': {
+          "& > *": { opacity: 1 },
+        },
       }}
     >
       {listAction && (

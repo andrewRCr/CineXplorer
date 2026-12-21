@@ -187,30 +187,21 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
         - The success line gives the film's ID, the process's ID and the download's, the wait's and the detection's
           times. The last includes storing the record and, on a process's first detection, loading the networks
 
-- [ ] **2.4 The film page's read answers with the still's aim — D7, D8**
+- [x] **2.4 The film page's read answers with the still's aim — D7, D8**
 
     **Goal:** Anyone opening any film, saved or not, gets its still's aim with the page's data on the first view, and no
     fault in finding the aim costs them the page.
 
-    - [ ] **2.4.a Write tests in `backend/apps/movie/tests/integration/api/test_movie_detail_aim.py`**
-        - Through `GET /api/movies/{tmdb_id}`: a miss detects and answers the aim; a second read answers it with no
-          download; a film with no `Movie` row is aimed, and still gains no row
-        - `backdrop_aim` is null, and the page complete, when nothing is found, when the film has no still, when the
-          path of a film with no `Movie` row is over 255 characters, when the download fails, and when the record can't
-          be read or stored. A stored film with such a path keeps its 502 (`test_stored_movie_detail.py`)
-        - Expect tests to FAIL initially
+    - [x] **2.4.a Write tests in `backend/apps/movie/tests/integration/api/test_movie_detail_aim.py`**
+        - As planned, through the route with the photograph served. The null cases, which the field's default passes,
+          were seen failing against a builder that fills them
 
-    - [ ] **2.4.b Implement - tests should now PASS**
-        - `backdrop_aim` on `MovieListItemSchema` (`backend/apps/movie/schemas.py`): `x`, `y` and `aspect`, or null for
-          no record or an empty aim, made from a record in one place that 3.1 also uses. `MovieDetailSchema` inherits it
-        - `backend/apps/user_movie_data/tests/integration/test_watchlist_endpoint.py` compares a whole film, so its
-          expected response gains a null `backdrop_aim` here; run that app's tests too
-        - `MovieService` takes a `StillAimService` as it takes its TMDB client, and `get_movie_by_id` asks for the aim
-          last, after a stored film's row is updated
-        - The `test_tmdb_logging` command also calls `get_movie_by_id`; a detection there is harmless
+    - [x] **2.4.b Implement**
+        - `backdrop_aim` on `MovieListItemSchema`, made from a record by `StillAimSchema.from_record`.
+          `MovieService` takes a `StillAimService` and asks for the aim last
+        - `test_watchlist_endpoint.py`'s whole-film comparison gains the null field
 
-    - [ ] **2.4.c Regenerate `frontend/openapi.json` and `frontend/src/types/api.ts`**
-        - `npm run generate-types --prefix frontend`, against this worktree's backend, then the frontend's type-check
+    - [x] **2.4.c Regenerate `frontend/openapi.json` and `frontend/src/types/api.ts`**
 
 - [ ] **2.5 The film page's read is limited, and the privacy policy says so — D7, D11**
 

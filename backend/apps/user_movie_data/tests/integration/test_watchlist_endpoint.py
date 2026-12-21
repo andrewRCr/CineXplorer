@@ -305,6 +305,7 @@ def test_page_envelope_stored_card_and_empty_page(signed_in: tuple[Client, User]
         "title": "Stored title",
         "poster_path": "/stored.jpg",
         "backdrop_path": None,
+        "backdrop_aim": None,
         "release_date": "2020-01-01",
         "vote_average": 8.5,
         "vote_count": 100,

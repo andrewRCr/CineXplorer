@@ -1,5 +1,10 @@
-import { defineSlotRecipe } from "@chakra-ui/react";
+import { defineKeyframes, defineSlotRecipe } from "@chakra-ui/react";
 import { toastAnatomy } from "@chakra-ui/react/anatomy";
+
+/** a toast that is still arriving lets presses through to what it slides over */
+export const toastKeyframes = defineKeyframes({
+    "toast-arrival": { "from, to": { pointerEvents: "none" } },
+});
 
 /**
  * toast slot recipe implementing semantic status feedback patterns
@@ -44,6 +49,9 @@ export const toastRecipe = defineSlotRecipe({
             borderColor: "border-strong-02",
             minW: "xs",
             maxW: "sm",
+            // as long as Chakra's slide into place
+            animationName: "toast-arrival",
+            animationDuration: "400ms",
             // Chakra gives these types a solid status fill with white text, action border and action hover;
             // they stay on the toast's surface, so they draw what an info toast does
             "&[data-type=warning], &[data-type=success], &[data-type=error]": {

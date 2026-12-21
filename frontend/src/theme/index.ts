@@ -47,6 +47,7 @@ import {
     radioRecipe,
     switchRecipe,
     tooltipRecipe,
+    toastKeyframes,
     toastRecipe,
     menuRecipe,
     dialogRecipe,
@@ -204,6 +205,7 @@ const baseConfig = defineConfig({
             colors: chakraColorRoles,
             shadows: chakraShadowRoles,
         },
+        keyframes: toastKeyframes,
         recipes: {
             // button recipe (5 finalized variants: solid, secondary, outline, subtle, ghost)
             button: buttonRecipe,

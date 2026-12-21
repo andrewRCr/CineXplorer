@@ -8,8 +8,12 @@ Proposed
 
 The film page's band and Home's large card each crop a film's still to a wide, short frame. Both place it 50% across
 and 28% down ([ADR-060](adr-060-lay-out-the-film-page-around-a-still-a-credit-line-and-people-rows.md) and
-[ADR-062](adr-062-lead-homes-watchlist-with-the-films-still.md)). On some films, Dr. Strangelove and Seven Samurai among
-them, that place cuts a face or leaves it in the band's fade. A better crop needs to know where each still's subject is.
+[ADR-062](adr-062-lead-homes-watchlist-with-the-films-still.md)). On some films, Dr. Strangelove and Seven Samurai
+among them, that place cuts a face or leaves it in the band's fade. A better crop needs to know where each still's
+subject is.
+
+This decision supersedes both in part: ADR-060's default crop for the band, and ADR-062's 50% and 28% for the large
+card. The rest of each stands.
 
 The backend runs on Alpine in a container limited to 640 MB, on a server with one CPU: two web workers, with a nightly
 job beside them. Anyone can open any film's page signed out, including a film the site has never stored. TMDB's terms
@@ -21,13 +25,15 @@ limit how long its content may be cached and how it may be used with machine lea
   crop in the page (smartcrop.js) chose bodies over faces on some films. A face model in the browser adds a model and
   its runtime to the page, runs on every view and moves the crop after the still has painted.
 - **What runs the networks.** OpenCV publishes no build for Alpine's C library, so it would move the backend to a
-  larger base image, with packages about twice the size. A separate detection service adds a container to the server and
-  gains nothing once the packages run on Alpine.
+  larger base image, with packages about twice the size. A separate detection service adds a container to the server
+  and gains nothing once the packages run on Alpine.
 - **Which networks.** RetinaFace, from ncnn's own model zoo, aimed about as well, but InsightFace offers its trained
   models "for non-commercial research purposes only". The NanoDet-m files that zoo downloads are kept in a repository
   with no licence.
-- **When to detect.** Detecting only at night leaves every film's first view with the old crop. Detecting in a list read
-  could cost one page many downloads.
+- **Which size to detect on.** Stills scaled to 780px are smaller to download, but changed what was aimed at, or moved
+  the aim by more than 5%, on 20 of 139 stills.
+- **When to detect.** Detecting only at night leaves every film's first view with the old crop. Detecting in a list
+  read could cost one page many downloads.
 - **What to store.** A crop offset suits one frame's shape, and the two frames crop different axes.
 - **How to place it.** Measuring the frame in a script places the still after layout, and again on each resize.
 
@@ -40,14 +46,15 @@ frames.
 still's aspect ratio, keyed by the still's TMDB path. A still where nothing is found gets a record with no aim, so it
 isn't searched again. A failed download or detection stores nothing, so a later attempt tries again.
 
-**Two small networks through `ncnn`,** on the backend's current image: YuNet for faces and NanoDet-m for people. The aim
-is the point between the eyes of the largest face. With no face, it is near the top of a confident person's box, if the
-box is taller than it is wide. The networks' files are committed with their sources, hashes and licences, and our own
-code decodes their output.
+**Two small networks through `ncnn`,** on the backend's current image: YuNet for faces and NanoDet-m for people. The
+aim is the point between the eyes of the largest face. With no face, it is near the top of a confident person's box, if
+the box is taller than it is wide. Both run on TMDB's 1280px still, `w1280`, whatever size a frame loads. The networks'
+files are committed with their sources, hashes and licences, and our own code decodes their output.
 
 **Detection happens where a frame is about to need it:** on a film page's first read, after a save that puts a film on
-the watchlist or in Next Up, and in the nightly run for listed films still without a record. Library and watchlist reads
-only look records up. No failure in finding an aim reaches a page, a save or the card refresh.
+the watchlist or in Next Up, and in the nightly run for listed films still without a record. Library and watchlist
+reads only look records up. Home keeps its watchlist for five minutes, so a new aim reaches the large card at the
+list's next fresh read. No failure in finding an aim reaches a page, a save or the card refresh.
 
 **One detection runs at a time in the container,** under a file lock that covers decoding the image and running the
 networks, since a detection's memory peaks well above what a process keeps. A request waits at most a second for the
@@ -55,9 +62,10 @@ lock, and a download may take at most three. The download goes only to TMDB's im
 redirects.
 
 **The browser places the still in CSS alone.** The subject goes a third of the way down the frame and halfway across,
-clamped so the still always covers the frame. The rule is written in container units, so it holds before the image loads
-and as the frame resizes. A still with no aim keeps 50% across and 28% down. Home's opening hero keeps its hand-set
-points.
+clamped so the still always covers the frame. The rule is written in container units, so it holds before the image
+loads and as the frame resizes. A still with no aim keeps 50% across and 28% down. Home's opening hero keeps its
+hand-set points, which suit only that frame, so the same films take the detected aim on their own pages and the large
+card.
 
 **Records last four months.** The nightly run deletes older ones, and the still is detected again when it is next
 needed.
@@ -70,18 +78,18 @@ needed.
   training, a machine learning (ML) or artificial intelligence (AI) based Application." § 1.A reserves the same use to
   TMDB.
 - § 2.A, among the commercial uses that need a separate agreement: "Training or validating a machine learning or
-  artificial intelligence system (including large language models and Chatbots) using TMDB content, collecting data sets
-  containing TMDB Content for such training or validation, or providing archived or cached data sets containing TMDB
-  Content to another person or entity for such training or validation."
+  artificial intelligence system (including large language models and Chatbots) using TMDB content, collecting data
+  sets containing TMDB Content for such training or validation, or providing archived or cached data sets containing
+  TMDB Content to another person or entity for such training or validation."
 - § 1.C also forbids caching "for longer than 6 months, any information obtained through or from TMDB".
 
 We read the first two as aimed at AI products, and at training or validating AI systems on TMDB's content. This site
 uses a face detector to choose where a web page crops an image. It trains nothing, and shares no stills or data drawn
-from them. The words are wider than that reading, so it is recorded here as a judgment rather than a certainty. The same
-question would face a detector running in the browser. The third is why records, which hold TMDB's path, expire.
+from them. The words are wider than that reading, so it is recorded here as a judgment rather than a certainty. The
+same question would face a detector running in the browser. The third is why records, which hold TMDB's path, expire.
 
-The detector was compared and tuned on TMDB's stills before it was chosen. No further checks of its results run on them:
-its tests use a public-domain photograph.
+The detector was compared and tuned on TMDB's stills before it was chosen. No further checks of its results run on
+them: its tests use a public-domain photograph.
 
 ### The networks' licences
 
@@ -103,7 +111,9 @@ licence. No licence names the files themselves.
 
 - The first view of a film's page waits for a download and a detection, at most about four seconds before the detection
   itself. Film page reads are limited to 60 a minute for each account or address, since each can now cost that.
-- The packages add about 125 MB to the backend's image, and each process that has detected keeps about 40 MB more.
+- The packages add about 125 MB to the backend's image, and each process that has detected keeps about 40 MB more for
+  the networks and their libraries. In the production image, two such workers and a third process detecting peak at 423
+  MB of the container's 640.
 - About one still in eleven has nothing found, animation is hit and miss, and a false face can win. There is no way to
   correct a still by hand.
 - A frame can move a still only as far as its crop allows. On a narrow phone some faces stay low in the band, or behind

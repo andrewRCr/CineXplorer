@@ -3,16 +3,8 @@
 **Type:** Technical
 **Form:** detailed · RFC
 **Class:** Heavy
-**Status:** Pending Dependencies
+**Status:** Ready for Implementation
 **Created:** 2026-12-15
-**Updated:** 2026-12-15
-
-**Related Work:**
-
-- ⏳ Depends on: Film cards - `Movie.backdrop_path`, the list builders' `backdrop_path`, Home's large card
-  (`LargeFilmCard`) and ADR-062
-- ⏳ Depends on: Film page redesign - the film page's band (`FilmDetailStill`), `HeroArtwork`'s `sources` input and
-  ADR-060
 
 ---
 
@@ -38,9 +30,8 @@ Two new frames crop a still for any film:
   one or two lines its top sits 44% to 62% of the way down the card. The card crops the sides where it is narrower than
   the still's shape, in windows below about 478px (374 by 260 in a 390px window); wider, it crops top and bottom.
 
-Both frames, and the stored `Movie.backdrop_path` that Home's card and this work's saves read, come from two changes
-not yet on `main`: the film page redesign and the film cards. This work is built once both have merged (§ 5), against
-the frames and fields described here.
+Both frames, and the stored `Movie.backdrop_path` that Home's card and this work's saves read, came from two changes now
+on `main`: the film page redesign (ADR-060) and the film cards (ADR-062). This work is built against them (§ 5).
 
 A person can't set a point for the whole catalog, and the band is the film page's first impression. This work finds
 the faces in each still on the server, or the figure when there is no face, stores one aim per still, and has both
@@ -207,6 +198,11 @@ query.
 - **The film page's read.** `MovieService.get_movie_by_id` detects on a miss before it replies, for any film, stored or
   not. A view of a still with no record waits for the download and the detection: about 35 ms of detection
   on a desktop CPU, plus the download and the server's slower CPU.
+    - **Its limit** (Owner, 2026-12-21). The route, `GET /api/movies/{tmdb_id}`, allows 60 reads a minute, counted by
+      account when signed in and by IP address when signed out, as search, browse, now playing and upcoming do: its own
+      `MovieReadThrottle` counter, applied by `_get_throttled_catalog_user`. It runs before the TMDB request, so a
+      refused read costs no request, download or detection. It answers 429 with `Retry-After`, and the film page shows
+      its error state.
 - **A save that lists a film.** After `UserMovieDataService.save` commits, and before it replies, it detects when the
   save left the film on the watchlist or in Next Up where it wasn't before, and the film's stored row has a still whose
   path has no record.
@@ -318,8 +314,11 @@ unchanged.
 - **TECHNICAL-OVERVIEW** names the new packages and the detection in the backend, and the `movie` app's record.
 - **The service-layer strategy's inventory** names `StillAimService`.
 - **The deploy README's nightly jobs** describe `refresh_movie_cards`'s four steps and the count it reports.
-- **The privacy policy and terms** are read again at build against whatever the film cards and the redesign have
-  merged by then. They are expected to stay as they are (§ 6).
+- **The three accounts of browser coverage,** in TECHNICAL-OVERVIEW, QUICK-REFERENCE and the testing strategy, describe
+  the placement's browser test.
+- **The privacy policy** adds film pages to the requests it counts by account or IP address (D7), with the merge's date
+  as its effective date. The policy and the terms are otherwise read again at build against what is on `main` by then,
+  and are expected to stay as they are (§ 6).
 
 ## 5. Design Decisions
 
@@ -383,6 +382,12 @@ unchanged.
   would give every first view today's place. **A save detects after it commits, keyed on its result,** so every way a
   film comes onto a list is covered and the second press's two-minute window is unaffected. **The nightly scale limit
   is accepted** (Owner, 2026-12-14). _ADR:_ covered by ADR-064.
+- **D7: limit the film page's read** (Owner, 2026-12-21), over leaving it unlimited, which #274 chose on purpose when it
+  limited the other four reads, since a details read never takes more than one page from TMDB. This work changes that
+  cost: a still with no record adds up to 3 seconds of download, 1 second of waiting and a detection on the server's one
+  CPU, to a read anyone can make signed out, so a script or crawler opening many film pages could hold all eight request
+  threads. Also over limiting only first detections, which counts visitors all the same and adds a second rule. _ADR:_
+  `none`, a tactical choice: the existing limit, which has no ADR, on one more route.
 - **D8: the aim on the list item,** inherited by the detail, over separate fields, and **filled only by `get_library`**,
   over a lookup in every list builder, since only Home's watchlist shows a large card. **Home's five-minute cache is
   accepted** (Owner, 2026-12-14). _ADR:_ covered by ADR-064; the field's name and shape are `none`, tactical choices.
@@ -424,7 +429,8 @@ unchanged.
   `MovieListItemSchema` with `get_library`, and the generated `openapi.json` and `types/api.ts`. D7's save and nightly
   hooks read `Movie.backdrop_path`, which the cards add to `movie_card_fields`, and the large card's aim needs the card
   itself. The band must be on `main` before this work aims it. _ADR:_ `none`; a build order.
-- **The privacy policy stays as it is** (Owner, 2026-12-11). It says the server "sends TMDB the text as you type it into
+- **The privacy policy changes in one place** (Owner, 2026-12-11, amended 2026-12-21): film pages join the requests it
+  counts (D7, D11). The rest stays as it is. It says the server "sends TMDB the text as you type it into
   a film search and when you submit a search. It sends nothing that identifies you." Downloading stills sends nothing
   about anyone, like the film details it already fetches. It says the site "saves each film's details from TMDB": an
   aim is computed here, not taken from TMDB, and says nothing about a user. Faces are found, not recognized: one point
@@ -438,11 +444,14 @@ unchanged.
 
 - The download goes only to `image.tmdb.org` over HTTPS, with no credentials, no redirects, a 2 MB cap and a 1280-pixel
   limit on each side read from the header before decoding (D5).
-- No face data is kept: one point per still, no boxes, no identity. Nothing about a user is sent or stored.
+- No face data is kept: one point per still, no boxes, no identity. Nothing about a user is sent to
+  TMDB or kept with a record.
+- The film page's read, which anyone can make signed out, is limited to 60 a minute for each account or IP address
+  (D7), so one visitor can ask for at most 60 detections a minute.
 - Logs carry the film's TMDB ID and the error's type, never the path or the error's message, which can quote the URL,
   and nothing about a user (D7).
 - New packages touch an area the development rules list for the privacy policy, so the texts are read again at build
-  (D11). The policy's current statements stay true (§ 5).
+  (D11). Beyond the added count, the policy's current statements stay true (§ 5).
 
 ### Performance
 
@@ -499,10 +508,11 @@ ARM64.
 
 The film page's band and Home's large card show the still's faces, or its figure, where today they often cut them. A
 still with no record may take a moment longer on its first view. Stills with nothing found look as they do today.
+Someone who opens more than 60 film pages in a minute sees the page's error state until the next minute.
 
 ## 7. Success Criteria
 
-**Implemented** criteria are checked locally, and 1 to 9 in CI too. **Proven before merge** needs this branch on
+**Implemented** criteria are checked locally, and 1 to 9 and 18 in CI too. **Proven before merge** needs this branch on
 staging (§ 6). **Proven after merge** is checked on staging once the change has merged, with its evidence recorded
 before the work is archived.
 
@@ -549,6 +559,13 @@ before the work is archived.
 11. **The documents.** ADR-064 reads `Accepted` with its date, ADR-060's and ADR-062's Status lines name it, and the
     documents D11 lists say what it says. (D11)
 
+Added by the 2026-12-21 amendment:
+
+18. **The read's limit.** Tests show the 61st film page read in a minute from one address refused with 429 and
+    `Retry-After`, with no TMDB request and no download; two accounts at one address counted apart; search, browse, now
+    playing, upcoming and suggestions still available once it is reached; and the privacy policy naming film pages among
+    the requests it counts. (D7, D11)
+
 ### Proven before merge
 
 12. **Memory.** On staging, the backend stays at least 16 MB inside its 640 MB limit, room for the downloads waiting for
@@ -577,3 +594,10 @@ before the work is archived.
 ## 8. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-21.** A design audit against `main`, once the film cards and the film page redesign had merged, found the
+  film page's read open to anyone with no request limit while this work makes a read cost more. It now has the limit
+  the other film reads have (D7), which adds one line to the privacy policy (D11, § 5) and criterion 18. D11 also names
+  the three accounts of browser coverage, and § 1 no longer calls the frames unmerged.

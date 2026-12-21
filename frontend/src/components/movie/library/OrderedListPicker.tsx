@@ -34,6 +34,7 @@ import {
 } from "@/hooks/movie/useUserMovieState";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
+import { hideableFocusRing, hideFocusRing } from "./hideableFocusRing";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
 import type { FieldFill } from "@/theme/field-fill";
 
@@ -227,20 +228,14 @@ export function OrderedListPicker({
               variant="outline"
               size="sm"
               type="button"
-              css={{ "&[data-hide-focus-ring]": { outlineStyle: "none" } }}
+              {...hideableFocusRing}
               onFocus={(event) => {
                 if (!quietFocus.current) return;
                 // The tooltip respects defaultPrevented for returned focus.
                 event.preventDefault();
                 // The button can inherit focus visibility from the typed search.
                 if (quietFocus.current.hideFocusRing)
-                  event.currentTarget.dataset.hideFocusRing = "";
-              }}
-              onBlur={(event) => {
-                delete event.currentTarget.dataset.hideFocusRing;
-              }}
-              onKeyDown={(event) => {
-                delete event.currentTarget.dataset.hideFocusRing;
+                  hideFocusRing(event.currentTarget);
               }}
               onClick={(event) => openFromButton(event.currentTarget)}
             >

@@ -219,28 +219,22 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
           `MovieReadThrottle("movie-detail")`
         - The policy's "Abuse limits" item names film pages. Its effective date is set to the day of the merge, at 4.2.d
 
-- [ ] **2.6 The band places its still by the aim — D9**
+- [x] **2.6 The band places its still by the aim — D9**
 
     **Goal:** A film page's still stands with its subject a third of the way down the band wherever the band leaves
     room, before the image has loaded and with no script measuring it.
 
-    - [ ] **2.6.a Write tests in `HeroArtwork.test.tsx` and `FilmDetail.images.test.tsx`**
-        - `HeroArtwork` with an aim, in frames of set sizes, against offsets worked out in the test from D9's
-          arithmetic: a wide frame that crops top and bottom, a narrow one that crops the sides, the clamp at each edge
-          of each axis, and an axis with no travel
-        - jsdom resolves container units only against a container with a size of its own, so the test sets the picture's
-          width and height, then reads the image's computed `object-position` in pixels
-        - A focus point, no aim (50% and 28%) and a contained still are placed as today, the last even with an aim
-        - `FilmDetail.images.test.tsx`: the band's still is placed by the film's aim, and at 50% and 28% without one
-        - Expect tests to FAIL initially
+    - [x] **2.6.a Write tests in `HeroArtwork.test.tsx` and `FilmDetail.images.test.tsx`**
+        - As planned, in frames of set sizes against offsets worked out in the test. The contained still with an aim was
+          seen failing against a version that ignores containment
 
-    - [ ] **2.6.b Implement - tests should now PASS**
-        - `HeroArtwork` takes `aim`, in `backdrop_aim`'s shape. With one, and not contained, its picture box is a size
-          container and the image's `object-position` is D9's clamped offsets in `cqw` and `cqh`, from the aim and its
-          aspect ratio. Its sources are unchanged
+    - [x] **2.6.b Implement**
+        - `HeroArtwork` takes `aim`. With one, and not contained, its picture box is a size container and the image's
+          `object-position` is D9's clamped offsets in `cqw` and `cqh`. Otherwise nothing it renders changes
         - `FilmDetail` passes the film's `backdrop_aim` through `FilmDetailStill`
 
-    - [ ] **2.6.c Run `e2e/movie-detail.spec.ts`, whose band has no aim and must not change**
+    - [x] **2.6.c Run `e2e/movie-detail.spec.ts`, whose band has no aim and must not change**
+        - All 22 pass, unedited
 
 - [ ] **2.7 The production container holds a detection within its memory limit — D6**
 

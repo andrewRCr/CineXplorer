@@ -292,29 +292,18 @@ puts it, before and after a resize, and the backend's tests show every way a fil
         - The service takes a `StillAimService`, and asks for the aim after its transaction, when the film is on a list
           it wasn't on before. `move` and `delete` are untouched
 
-- [ ] **3.4 The nightly run deletes old records and fills in missing ones — D1, D7**
+- [x] **3.4 The nightly run deletes old records and fills in missing ones — D1, D7**
 
     **Goal:** No record outlives four months, every listed film's still gets a record as time allows, and the card
     refresh and its stale report work as they do today.
 
-    - [ ] **3.4.a Write tests in `backend/apps/movie/tests/integration/test_refresh_movie_cards.py`**
-        - A record older than four months is deleted and a younger one kept, before the first card is read, and also
-          when every card's refresh fails and when the stale report ends the run. A failed delete ends the run with an
-          error before any card is read
-        - After the cards, a still with no record is detected for a film on any user's watchlist or in Next Up, once
-          however many users list it; an unlisted film's is not
-        - By the command's own clock, a detection starts with 5 seconds left and none with less
-        - The output gives the count of distinct stills of listed films still without a record after this run's
-          detections: two films sharing a still count once, a film with no still not at all, and one whose detection
-          failed is counted. When that query fails, the error's type is logged, the count is reported unavailable, and
-          the stale report still runs, last
-        - Expect tests to FAIL initially
+    - [x] **3.4.a Write tests in `backend/apps/movie/tests/integration/test_refresh_movie_cards.py`**
+        - As planned. Each rule was also seen failing with its line changed
 
-    - [ ] **3.4.b Implement in `refresh_movie_cards.py` - tests should now PASS**
-        - Four steps in D7's order, with four months as 120 days from `created_at` and missing stills in TMDB ID order.
-          `Command` takes a `StillAimService` beside its TMDB client, and its help text names what it now does
-        - A film in Next Up is always on the watchlist (`user_movie_next_up_watchlist`), so the watchlist flag finds
-          every listed film
+    - [x] **3.4.b Implement in `refresh_movie_cards.py`**
+        - Four steps in D7's order. The missing stills are the listed films' paths that `stored_stills` finds no record
+          for, each once, by its first film in TMDB ID order
+        - The run prints "Listed stills without a record:" with the count or "unavailable"
 
 - [ ] **3.5 A browser shows both frames placing an off-centre aim — D9, D10**
 

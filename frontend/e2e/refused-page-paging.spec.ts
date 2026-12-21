@@ -15,15 +15,17 @@ async function serveBrowse(
         (url) =>
             url.origin === new URL(target.baseURL).origin &&
             url.pathname === "/api/movies/browse",
-        (route) =>
-            respond(
+        (route) => {
+            if (route.request().method() !== "GET") return route.fallback();
+            return respond(
                 route,
                 Number(
                     new URL(route.request().url()).searchParams.get(
                         "tmdb_page_start",
                     ) ?? 1,
                 ),
-            ),
+            );
+        },
     );
 }
 
@@ -43,7 +45,9 @@ test("stops automatically requesting a refused page without any input", async ({
     let refused = 0;
     await serveBrowse(page, async (route, cursor) => {
         if (cursor === 1) {
-            await route.fulfill({ json: moviePage(1, 3, 2, 4) });
+            await route.fulfill({
+                json: { ...moviePage(1, 3, 7, 140), total_pages: 7 },
+            });
         } else {
             refused += 1;
             await refusePage(route);
@@ -68,21 +72,24 @@ test("stops automatically requesting a refused page without any input", async ({
 test("keeps a deep scroll position and puts Retry below the loaded films", async ({
     page,
 }) => {
-    const pageSize = 48;
+    const pageSize = 39;
     let refused = 0;
     let releaseRefusal = () => {};
     const refusalReady = new Promise<void>((resolve) => {
         releaseRefusal = resolve;
     });
     await serveBrowse(page, async (route, cursor) => {
-        if (cursor <= 3) {
+        if (cursor <= 5) {
             await route.fulfill({
-                json: moviePage(
-                    (cursor - 1) * pageSize + 1,
-                    pageSize,
-                    cursor + 1,
-                    160,
-                ),
+                json: {
+                    ...moviePage(
+                        ((cursor - 1) / 2) * pageSize + 1,
+                        pageSize,
+                        cursor + 2,
+                        160,
+                    ),
+                    total_pages: 8,
+                },
             });
         } else {
             refused += 1;
@@ -96,7 +103,7 @@ test("keeps a deep scroll position and puts Retry below the loaded films", async
         await expect(
             page.getByRole("article", { name: "Movie 1", exact: true }),
         ).toBeVisible();
-        for (const _cursor of [2, 3]) {
+        for (const _cursor of [3, 5]) {
             const before = await scrollExtent(page);
             await scrollToBottom(page);
             await expect.poll(() => scrollExtent(page)).toBeGreaterThan(before);
@@ -119,7 +126,7 @@ test("keeps a deep scroll position and puts Retry below the loaded films", async
         await scrollToBottom(page);
         await expect(retry).toBeInViewport();
         const lastMovie = page.getByRole("article", {
-            name: "Movie 144",
+            name: "Movie 117",
             exact: true,
         });
         const lastMovieBox = await boxOf(lastMovie);

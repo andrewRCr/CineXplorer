@@ -274,11 +274,13 @@ it("keeps the greeting and chosen set through Retry under StrictMode, then hides
   ).toBeInTheDocument();
   await screen.findByText("Couldn't load these films.");
   expect(reads).toBe(1);
+  const watchlist = within(
+    screen.getByRole("region", { name: "Your watchlist" }),
+  );
+  const retry = watchlist.getByRole("button", { name: "Retry" });
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    await screen.findByRole("status", { name: "Loading Your watchlist" }),
-  ).toBeInTheDocument();
+  await user.click(retry);
+  await waitFor(() => expect(retry).toHaveAttribute("aria-disabled", "true"));
   expect(
     screen.getByRole("heading", { name: "Welcome back, Movie" }),
   ).toBeInTheDocument();
@@ -286,9 +288,6 @@ it("keeps the greeting and chosen set through Retry under StrictMode, then hides
     screen.getByRole("heading", { name: "Popular in theaters" }),
   ).toBeInTheDocument();
   pending.release();
-  const watchlist = within(
-    screen.getByRole("region", { name: "Your watchlist" }),
-  );
   const leadName = new RegExp(
     `(?:^|\\s)${escapeRegExp(homeFilm.title)}(?:\\s|$)`,
   );

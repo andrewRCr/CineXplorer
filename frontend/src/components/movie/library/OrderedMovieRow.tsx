@@ -30,6 +30,7 @@ import {
 } from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
+import { useRowArrowFocus } from "@/hooks/movie/useRowArrowFocus";
 import {
   hideableFocusRing,
   hideFocusRing,
@@ -299,6 +300,12 @@ export function OrderedMovieRow({
     reveal,
   } = usePosterScroll(layout);
   const listRef = useRef<HTMLUListElement>(null);
+  const arrowFocus = useRowArrowFocus({
+    desktop,
+    atStart,
+    atEnd,
+    target: listRef,
+  });
   const handledReveal = useRef<typeof revealFilm>(null);
   useLayoutEffect(() => {
     if (!revealFilm || handledReveal.current === revealFilm) return;
@@ -362,6 +369,7 @@ export function OrderedMovieRow({
         <IconButton
           aria-label="Previous films"
           {...rowArrowProps(atStart)}
+          {...arrowFocus.previous}
           insetInlineStart={2}
           onClick={previous}
         >
@@ -372,6 +380,7 @@ export function OrderedMovieRow({
         <IconButton
           aria-label="Next films"
           {...rowArrowProps(atEnd)}
+          {...arrowFocus.next}
           insetInlineEnd={2}
           onClick={next}
         >
@@ -382,6 +391,9 @@ export function OrderedMovieRow({
         as="ul"
         role="list"
         ref={attachList}
+        aria-labelledby={headingId}
+        tabIndex={-1}
+        focusVisibleRing="inside"
         display="flex"
         gap={`${GAP}px`}
         overflowX="auto"

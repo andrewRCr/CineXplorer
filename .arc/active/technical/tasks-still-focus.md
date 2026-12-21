@@ -60,28 +60,21 @@ public-domain photograph, and the production image measures under CI's new limit
     - [x] **1.1.c Raise CI's limit in `.github/workflows/ci.yml`, "Check backend image size", to 350,000,000 bytes**
         - The `production` image measures 308,020,869 bytes with that step's own command, before the network files
 
-- [ ] **1.2 The network files are committed with their sources and licences — D2**
+- [x] **1.2 The network files are committed with their sources and licences — D2**
 
     **Goal:** Anyone can tell where each network file came from and under what licence, check that it is unaltered, and
     repeat YuNet's conversion.
 
-    - [ ] **1.2.a Commit the four files in `backend/apps/movie/still_aim/networks/`**
-        - `face_detection_yunet_2023mar.param` and `.bin`, the converted YuNet whose 12 reshape layers take any length,
-          and `nanodet_m.param` and `.bin` from NanoDet's release. All come from the PRD test's kept files
-        - First check NanoDet's two files against the release archive. Then repeat YuNet's conversion from
-          `face_detection_yunet_2023mar.onnx`, with `pnnx` 20261020 (the version current when the test converted it) and
-          `pnnx yunet.onnx inputshape=[1,3,640,640]`, and compare it with the kept files: the same weights, and a
-          `.param` that differs only in the 12 reshapes. A problem with the conversion stops the task and goes to the
-          Owner
-        - `.gitattributes`: `*.param text eol=lf` and `*.bin binary`, so the hashes hold on every checkout
-        - The commit hook warns above 1 MB (`nanodet_m.bin` is 1.9 MB); that is expected
+    - [x] **1.2.a Commit the four files in `backend/apps/movie/still_aim/networks/`**
+        - NanoDet's two files are byte for byte those in its v0.4.0 archive, downloaded again to check, and v0.3.0's
+          archive is the same file
+        - YuNet's conversion, repeated from the model zoo's ONNX file, gave the kept files exactly. The committed
+          `.param` differs from `pnnx`'s only in its 12 reshapes
+        - `.gitattributes` keeps `.param` files on LF endings and `.bin` files untouched, so the hashes hold
 
-    - [ ] **1.2.b Add the licences and a `README.md` beside them**
-        - YuNet's MIT licence and NanoDet's Apache 2.0 licence, as their repositories publish them
-        - The README gives each file's source, release, archive and SHA-256, the reading that NanoDet's release falls
-          under its repository's licence, and YuNet's conversion steps as just repeated: the ONNX file's hash, `pnnx`'s
-          version and command, the edit to the reshapes, and the hashes expected. They run on a developer's machine
-        - It names no path on any machine and nothing from `.arc/`
+    - [x] **1.2.b Add the licences and a `README.md` beside them**
+        - `LICENSE-yunet` and `LICENSE-nanodet`, as their repositories publish them today, and the README with every
+          source, hash and conversion step
 
 - [ ] **1.3 The networks' raw output becomes boxes, and the rule picks the aim — D3, D4**
 

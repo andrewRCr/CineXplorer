@@ -1,6 +1,6 @@
 # Completion: Film Cards
 
-**Completed**: 2026-12-16
+**Completed**: 2026-12-21
 **Branch**: technical/film-cards
 **Category**: Technical
 **Context**: Make the film card mostly poster, with controls that cover less of it and one rule for its size, before

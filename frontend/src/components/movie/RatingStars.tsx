@@ -3,8 +3,10 @@ import { FaStar, FaStarHalf } from "react-icons/fa";
 
 interface RatingStarsProps {
   rating?: number | null;
-  size?: "sm" | "lg";
+  size?: "xs" | "sm" | "lg";
 }
+
+const fontSizes = { xs: "12px", sm: "sm", lg: "xl" };
 
 /** a user's 1–10 rating, displayed as earned half stars on a five-star scale */
 export function RatingStars({ rating, size = "sm" }: RatingStarsProps) {
@@ -16,7 +18,7 @@ export function RatingStars({ rating, size = "sm" }: RatingStarsProps) {
       display="inline-flex"
       gap={0}
       color="imdb-gold"
-      fontSize={size === "sm" ? "sm" : "xl"}
+      fontSize={fontSizes[size]}
       role="img"
       aria-label={`Rated ${stars} out of 5 stars`}
     >

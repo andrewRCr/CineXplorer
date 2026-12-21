@@ -1,0 +1,420 @@
+import type { Locator, Page, TestInfo } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { moviePage } from "./catalogue";
+import { scanPage } from "./axe";
+import {
+    boxOf,
+    letters,
+    markSelectionOnNextClick,
+    overlaps,
+    paintedBoxes,
+    placeholderText,
+} from "./page-geometry";
+import { longestTitle, placeholderTitles } from "./placeholder-titles";
+import { target } from "./target";
+import {
+    serveWatchlistCards,
+    signInForWatchlist,
+    visibleBox,
+} from "./watchlist-cards-fixture";
+import {
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
+
+// on touch, Firefox draws its own handles under a focused field's selected text, and they take the taps meant for the
+// field; these checks measure the page's own targets, so the handles stay off
+test.use({
+    launchOptions: {
+        firefoxUserPrefs: {
+            "layout.accessiblecaret.enabled": false,
+            "layout.accessiblecaret.enabled_on_touch": false,
+        },
+    },
+});
+
+async function tapTargetEdges(page: Page, control: Locator) {
+    await control.scrollIntoViewIfNeeded();
+    const box = await visibleBox(control);
+    expect(box.width).toBeGreaterThanOrEqual(48);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    for (const [dx, dy] of [
+        [-22, 0],
+        [22, 0],
+        [0, -22],
+        [0, 22],
+    ] as const) {
+        await control.evaluate((element) => {
+            element.removeAttribute("data-touch-hit");
+            // record the actual click target without changing the card for the next tap
+            window.addEventListener(
+                "click",
+                (event) => {
+                    element.setAttribute(
+                        "data-touch-hit",
+                        String(
+                            event.isTrusted &&
+                                event.composedPath().includes(element),
+                        ),
+                    );
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                },
+                { capture: true, once: true },
+            );
+        });
+        await page.touchscreen.tap(
+            box.x + box.width / 2 + dx,
+            box.y + box.height / 2 + dy,
+        );
+        await expect(control).toHaveAttribute("data-touch-hit", "true");
+    }
+}
+
+test.describe("touch targets", () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 900 } });
+
+    test("answers edge taps on the card menu button and each menu item", async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        // the menu cancels each pointerdown and opens on the click that follows, which iOS Safari fires
+        test.skip(
+            browserName === "webkit",
+            "Playwright's WebKit fires no click after a tap whose pointerdown was cancelled",
+        );
+        await serveWatchlistCards(page, undefined, true);
+        await signInForWatchlist(page, info);
+        const trigger = page.getByRole("button", {
+            name: "Actions for Pool film",
+            exact: true,
+        });
+        await tapTargetEdges(page, trigger);
+        await trigger.tap();
+        const menu = page.getByRole("menu");
+        await expect(menu).toBeVisible();
+        await scanPage(page, info);
+        for (const [role, name] of [
+            ["menuitemcheckbox", "Watched"],
+            ["menuitemcheckbox", "Like"],
+            ["menuitemcheckbox", "Watchlist"],
+            ["menuitem", "Review or log"],
+            ["menuitem", "Add to Next Up"],
+        ] as const) {
+            await test.step(name, () =>
+                tapTargetEdges(
+                    page,
+                    menu.getByRole(role, { name, exact: true }),
+                ),
+            );
+        }
+        const watched = menu.getByRole("menuitemcheckbox", {
+            name: "Watched",
+            exact: true,
+            checked: true,
+        });
+        await expect(watched).toHaveAttribute("aria-disabled", "true");
+        const explanation =
+            "Watched stays on while this film has your rating or any entries.";
+        await expect(menu.getByText(explanation, { exact: true })).toBeHidden();
+        await watched.tap({ force: true });
+        await expect(
+            menu.getByText(explanation, { exact: true }),
+        ).toBeVisible();
+        await expect(watched).toHaveAccessibleDescription(explanation);
+        await scanPage(page, info);
+    });
+
+    test("fits the long-title touch menu and its action row on a 320px phone", async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        test.skip(
+            browserName === "webkit",
+            "Playwright's WebKit fires no click after a tap whose pointerdown was cancelled",
+        );
+        await page.setViewportSize({ width: 320, height: 900 });
+        await serveWatchlistCards(page, [longestTitle, "Next Up film"]);
+        await signInForWatchlist(page, info);
+        await page
+            .getByRole("button", {
+                name: `Actions for ${longestTitle}`,
+                exact: true,
+            })
+            .tap();
+        const menu = page.getByRole("menu");
+        await expect(
+            menu.getByText(longestTitle, { exact: true }),
+        ).toBeVisible();
+        await expect(menu).toBeInViewport({ ratio: 1 });
+        await scanPage(page, info);
+
+        const row = menu.getByRole("group");
+        const rowBox = await boxOf(row);
+        const marks = ["Watched", "Like", "Watchlist"].map((name) =>
+            row.getByRole("menuitemcheckbox", { name, exact: true }),
+        );
+        const log = row.getByRole("menuitem", {
+            name: "Review or log",
+            exact: true,
+        });
+        for (const item of [...marks, log]) {
+            const box = await boxOf(item);
+            expect(box.width).toBeGreaterThanOrEqual(48);
+            expect(box.height).toBeGreaterThanOrEqual(48);
+            expect(box.y + box.height / 2).toBeCloseTo(
+                rowBox.y + rowBox.height / 2,
+            );
+            await expect(item).toBeInViewport({ ratio: 1 });
+        }
+    });
+
+    test("answers edge taps on the place badge and field and focuses within one tap", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        await serveWatchlistCards(page);
+        await signInForWatchlist(page, info);
+        const card = page.getByRole("article", {
+            name: "Next Up film",
+            exact: true,
+        });
+        const badge = card.getByRole("button", {
+            name: "Place of Next Up film in Next Up: 1",
+            exact: true,
+        });
+        const field = card.getByRole("textbox", {
+            name: "Place of Next Up film in Next Up",
+            exact: true,
+        });
+        const poster = card.getByRole("link", {
+            name: "Next Up film",
+            exact: true,
+        });
+        await badge.scrollIntoViewIfNeeded();
+        const posterBox = await visibleBox(poster);
+        const badgeBox = await visibleBox(badge);
+        expect(badgeBox.x - posterBox.x).toBeCloseTo(6);
+        expect(badgeBox.y - posterBox.y).toBeCloseTo(6);
+        await tapTargetEdges(page, badge);
+
+        await markSelectionOnNextClick(page);
+        await badge.tap();
+        await expect(field).toBeFocused();
+        await expect(field).toHaveAttribute("data-selection-on-tap", "0,1");
+        const fieldBox = await visibleBox(field);
+        expect(fieldBox.x).toBeCloseTo(badgeBox.x);
+        expect(fieldBox.y).toBeCloseTo(badgeBox.y);
+        await tapTargetEdges(page, field);
+        await expect(page).toHaveURL(/\/watchlist$/);
+    });
+
+    /** a phone's Next Up of six films, and the card its row's edge cuts */
+    async function openPartShownCard(page: Page, info: TestInfo) {
+        await page.setViewportSize({ width: 360, height: 800 });
+        const films = (moviePage(1, 6, null).results ?? []).map(
+            (film, index) => ({
+                ...film,
+                title: `Ranked film ${index + 1}`,
+                user_movie_data: createMockUserMovieData({
+                    tmdb_id: film.tmdb_id,
+                    user_on_watchlist: true,
+                    user_next_up: true,
+                }),
+            }),
+        );
+        await page.route("**/api/user-movie-data/movies?*", (route) => {
+            const nextUp =
+                new URL(route.request().url()).searchParams.get("next_up") ===
+                "true";
+            return route.fulfill({
+                json: createMockMoviePage(nextUp ? films : []),
+            });
+        });
+        await page.route("**/api/user-movie-data/*/place", (route) => {
+            // the app always sends the place as a number
+            const { position } = route.request().postDataJSON() as {
+                position: number;
+            };
+            const tmdbId = Number(
+                new URL(route.request().url()).pathname.split("/").at(-2),
+            );
+            const from = films.findIndex((film) => film.tmdb_id === tmdbId);
+            const [film] = films.splice(from, 1);
+            if (!film) return route.fulfill({ status: 409, json: {} });
+            films.splice(position - 1, 0, film);
+            return route.fulfill({ json: film.user_movie_data });
+        });
+        await signInForWatchlist(page, info);
+        const row = page
+            .getByRole("region", { name: "Next Up", exact: true })
+            .getByRole("list");
+        await row.scrollIntoViewIfNeeded();
+        // the row draws the numbers once it has measured which cards show
+        await expect(
+            row.getByRole("button", { name: /^Place of / }).first(),
+        ).toBeVisible();
+        const rowBox = await boxOf(row);
+        const rowEnd = rowBox.x + rowBox.width;
+        // the first card the row's edge cuts while its number still shows whole: which one depends on the engine's
+        // layout, and the row snaps to whole cards, so no pan can make one
+        let partial: Locator | undefined;
+        for (const film of films) {
+            const card = row.getByRole("article", {
+                name: film.title,
+                exact: true,
+            });
+            const number = card.getByRole("button", { name: /^Place of / });
+            if (!(await number.count())) continue;
+            const [cardBox, numberBox] = await Promise.all([
+                boxOf(card),
+                boxOf(number),
+            ]);
+            // the number shows in the badge's first 24px, its touch square reaching past it
+            if (
+                cardBox.x + cardBox.width > rowEnd + 1 &&
+                numberBox.x + 24 <= rowEnd
+            ) {
+                partial = card;
+                break;
+            }
+        }
+        if (!partial) throw new Error("No Next Up card shows its number cut");
+        // a tap on the number itself, where a locator's tap would first scroll the whole badge into view
+        const numberBox = await boxOf(
+            partial.getByRole("button", { name: /^Place of / }),
+        );
+        return {
+            row,
+            card: partial,
+            field: partial.getByRole("textbox", { name: /^Place of / }),
+            rowBox,
+            rowEnd,
+            tapNumber: () =>
+                page.touchscreen.tap(numberBox.x + 12, numberBox.y + 12),
+        };
+    }
+
+    test("brings a part-shown Next Up card whole into its row as its place field opens", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        const { card, field, rowBox, rowEnd, tapNumber } =
+            await openPartShownCard(page, info);
+        await tapNumber();
+        await expect(field).toBeFocused();
+        await expect
+            .poll(async () => {
+                const box = await boxOf(card);
+                return box.x >= rowBox.x - 1 && box.x + box.width <= rowEnd + 1;
+            })
+            .toBe(true);
+        await expect(field).toBeFocused();
+        await expect(field).toHaveJSProperty("selectionStart", 0);
+        await expect(field).toHaveJSProperty("selectionEnd", 1);
+        const fieldBox = await boxOf(field);
+        expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(rowEnd + 1);
+        await scanPage(page, info);
+    });
+
+    test("keeps a part-shown card's place field in the row when the tap that opens it ends an edit that moves its film", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        const { row, field, rowBox, rowEnd, tapNumber } =
+            await openPartShownCard(page, info);
+        await row
+            .getByRole("button", {
+                name: "Place of Ranked film 1 in Next Up: 1",
+                exact: true,
+            })
+            .tap();
+        await page.keyboard.type("6");
+        await tapNumber();
+        await expect(field).toBeFocused();
+        // still for half a second, so a scroll that starts late shows
+        let still = 0;
+        let previous = Number.NaN;
+        await expect
+            .poll(
+                async () => {
+                    const { x, width } = await boxOf(field);
+                    still = x === previous ? still + 1 : 0;
+                    previous = x;
+                    return (
+                        still >= 5 &&
+                        x >= rowBox.x - 1 &&
+                        x + width <= rowEnd + 1
+                    );
+                },
+                { intervals: [100] },
+            )
+            .toBe(true);
+        await expect(field).toBeFocused();
+    });
+
+    test("keeps a long placeholder title clear of the card's corner controls", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        // as long as a stored title can be, so each fills its placeholder up to the corners
+        const poolTitle = placeholderTitles[1];
+        const nextUpTitle = `Next Up ${poolTitle.slice(0, 247)}`;
+        await serveWatchlistCards(page, [poolTitle, nextUpTitle]);
+        await signInForWatchlist(page, info);
+        for (const title of [poolTitle, nextUpTitle]) {
+            const card = page.getByRole("article", {
+                name: title,
+                exact: true,
+            });
+            await card.scrollIntoViewIfNeeded();
+            const placeholder = card.getByRole("img", {
+                name: title,
+                exact: true,
+            });
+            await expect(placeholder).toHaveText(title);
+            const drawnLetters = await letters(placeholderText(placeholder));
+            const menuButton = card.getByRole("button", {
+                name: `Actions for ${title}`,
+                exact: true,
+            });
+            const controls = [menuButton];
+            if (title === nextUpTitle)
+                controls.push(
+                    card.getByRole("button", {
+                        name: `Place of ${title} in Next Up: 1`,
+                        exact: true,
+                    }),
+                );
+            for (const control of controls) {
+                const painted = await paintedBoxes(control);
+                expect(painted.length).toBeGreaterThan(0);
+                expect(
+                    drawnLetters.filter((letter) =>
+                        painted.some((box) => overlaps(box, letter)),
+                    ),
+                ).toEqual([]);
+            }
+        }
+    });
+});

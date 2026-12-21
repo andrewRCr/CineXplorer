@@ -4,6 +4,7 @@ import {
   useEffect,
   useEffectEvent,
   useRef,
+  type RefObject,
 } from "react";
 import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
@@ -33,6 +34,7 @@ const isRowHeld = (row: HTMLElement | null) => {
 };
 
 interface BrowseControlsSectionProps {
+  filterPanelRef?: RefObject<AdvancedFiltersPanelHandle | null>;
   showControls: boolean;
   isAdvancedPanelOpen: boolean;
   /** whether advanced filters are currently applied (for toggle button indicator) */
@@ -48,6 +50,7 @@ interface BrowseControlsSectionProps {
 }
 
 const BrowseControlsSection = ({
+  filterPanelRef,
   showControls,
   isAdvancedPanelOpen,
   hasActiveAdvancedFilters = false,
@@ -62,7 +65,8 @@ const BrowseControlsSection = ({
   // Back to top, a list opening or keyboard focus arriving in the row bring it back. no timer or focus change slides
   // it away by itself.
   const rowRef = useRef<HTMLDivElement | null>(null);
-  const panelRef = useRef<AdvancedFiltersPanelHandle>(null);
+  const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
+  const panelRef = filterPanelRef ?? localPanelRef;
   const [isSubNavCollapsed, setSubNavCollapsed] = useState(false);
 
   // a scroll down past the threshold closes the advanced panel, whether or not the row stays (user is browsing,

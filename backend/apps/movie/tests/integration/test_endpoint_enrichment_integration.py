@@ -26,7 +26,6 @@ from django.utils import timezone
 from ninja_jwt.tokens import AccessToken
 
 from apps.core.models import Movie
-from apps.core.services.api_response import ApiResponse
 from apps.core.tests.test_helpers import HTTPStatus
 from apps.movie.tests.mock_paths import TMDB_CLIENT_GET, TMDB_CLIENT_GET_MOVIE_DETAILS
 from apps.movie.tests.test_helpers import (
@@ -259,11 +258,9 @@ def test_discovery_endpoint_returns_none_for_movies_without_user_data(
 
 
 @pytest.mark.django_db
-@patch(TMDB_CLIENT_GET)
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
 def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
     mock_get_movie_details: Mock,
-    mock_tmdb_get: Mock,
     api_client: Client,
     user: User,
 ) -> None:
@@ -295,9 +292,11 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
         genres=[],
         production_companies=[],
     )
-    mock_credits_response = ApiResponse(status_code=200, data={"crew": [], "cast": []})
+    mock_info_response.data = {
+        **(mock_info_response.get_json_data() or {}),
+        "credits": {"crew": [], "cast": []},
+    }
     mock_get_movie_details.return_value = mock_info_response
-    mock_tmdb_get.return_value = mock_credits_response
 
     # act: call detail endpoint as authenticated user
     api_client.force_login(cast(AbstractBaseUser, user))
@@ -332,10 +331,9 @@ def test_movie_detail_endpoint_enriches_user_movie_data_for_authenticated_user(
 
 
 @pytest.mark.django_db
-@patch(TMDB_CLIENT_GET)
 @patch(TMDB_CLIENT_GET_MOVIE_DETAILS)
 def test_movie_detail_endpoint_works_for_unauthenticated_user(
-    mock_get_movie_details: Mock, mock_tmdb_get: Mock, api_client: Client
+    mock_get_movie_details: Mock, api_client: Client
 ) -> None:
     """test that movie detail endpoint works for unauthenticated users.
 
@@ -356,9 +354,11 @@ def test_movie_detail_endpoint_works_for_unauthenticated_user(
         genres=[],
         production_companies=[],
     )
-    mock_credits_response = ApiResponse(status_code=200, data={"crew": [], "cast": []})
+    mock_info_response.data = {
+        **(mock_info_response.get_json_data() or {}),
+        "credits": {"crew": [], "cast": []},
+    }
     mock_get_movie_details.return_value = mock_info_response
-    mock_tmdb_get.return_value = mock_credits_response
 
     # act: call detail endpoint without authentication
     res = api_client.get(f"/api/movies/{tmdb_id}")
@@ -480,22 +480,19 @@ def test_public_movie_reads_do_not_silently_discard_bearer_authentication(
             create_tmdb_movie(101, "Test Movie", "1982-06-25", 8.1, poster_path="/test.jpg"),
         ]
     )
+    detail_response = create_mock_movie_detail_response(
+        tmdb_id=101,
+        title="Test Movie",
+        release_date="1982-06-25",
+        vote_average=8.1,
+    )
+    detail_response.data = {
+        **(detail_response.get_json_data() or {}),
+        "credits": {"crew": [], "cast": []},
+    }
     with (
-        patch(
-            TMDB_CLIENT_GET,
-            return_value=(
-                ApiResponse(status_code=200, data={"crew": [], "cast": []}) if detail else page
-            ),
-        ) as tmdb_get,
-        patch(
-            TMDB_CLIENT_GET_MOVIE_DETAILS,
-            return_value=create_mock_movie_detail_response(
-                tmdb_id=101,
-                title="Test Movie",
-                release_date="1982-06-25",
-                vote_average=8.1,
-            ),
-        ) as tmdb_details,
+        patch(TMDB_CLIENT_GET, return_value=page) as tmdb_get,
+        patch(TMDB_CLIENT_GET_MOVIE_DETAILS, return_value=detail_response) as tmdb_details,
     ):
         response = api_client.get(endpoint, HTTP_AUTHORIZATION=header)
     if auth_state in {"expired", "malformed", "empty"}:

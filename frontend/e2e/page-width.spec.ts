@@ -7,18 +7,22 @@ import { target } from "./target";
 // headless Chromium hides scrollbars; these pages must fit the window beside one
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
-const widths = (page: Page) =>
-    page.evaluate(() => {
-        const root = document.documentElement;
-        const footer = document.querySelector("footer");
-        if (!footer) throw new Error("The page must have a footer");
-        return {
-            scrolls: root.scrollHeight > root.clientHeight,
-            scrollbar: window.innerWidth - root.clientWidth,
-            overflow: root.scrollWidth - root.clientWidth,
-            footerRight: footer.getBoundingClientRect().right,
-        };
-    });
+const widths = async (page: Page) => {
+    const footer = page.getByRole("contentinfo");
+    const [body, bounds] = await Promise.all([
+        page.evaluate(() => {
+            const root = document.documentElement;
+            return {
+                scrolls: root.scrollHeight > root.clientHeight,
+                scrollbar: window.innerWidth - root.clientWidth,
+                overflow: root.scrollWidth - root.clientWidth,
+            };
+        }),
+        footer.boundingBox(),
+    ]);
+    if (!bounds) throw new Error("The footer must have a box");
+    return { ...body, footerRight: bounds.x + bounds.width };
+};
 
 for (const width of [800, 1280]) {
     test(`pages fit beside the scrollbar and share an edge at ${width}px`, async ({

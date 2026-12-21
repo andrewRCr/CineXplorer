@@ -6,7 +6,7 @@ const tmdb = (size: string) => `https://image.tmdb.org/t/p/${size}/still.jpg`;
 
 function renderArtwork(props: {
   contained: boolean;
-  sources?: "wide" | "narrow";
+  sources?: "card" | "wide" | "narrow";
 }) {
   render(<HeroArtwork path="/still.jpg" onError={() => {}} {...props} />);
   const image = screen.getByAltText("");
@@ -42,6 +42,19 @@ it("gives Home's whole hero the original at 2x only", () => {
     sources: [],
     src: tmdb("w1280"),
     srcSet: `${tmdb("w1280")} 1x, ${tmdb("original")} 2x`,
+  });
+});
+
+it("gives the large card the original only in its wide layout on a 2x screen", () => {
+  expect(renderArtwork({ contained: false, sources: "card" })).toEqual({
+    sources: [
+      {
+        media: "(min-width: 64em) and (min-resolution: 2dppx)",
+        srcSet: tmdb("original"),
+      },
+    ],
+    src: tmdb("w1280"),
+    srcSet: null,
   });
 });
 

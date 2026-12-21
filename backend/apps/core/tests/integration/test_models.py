@@ -257,3 +257,36 @@ def test_movie_card_migration_applies_to_existing_rows_and_reverses() -> None:
         assert "refreshed_at" not in {field.name for field in restored._meta.fields}
     finally:
         MigrationExecutor(connection).migrate(latest)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_movie_backdrop_migration_applies_to_existing_rows_and_reverses() -> None:
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    previous = (("core", "0010_movie_card_fields"),)
+    executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
+    try:
+        executor.migrate(list(previous))
+        original_movie = executor.loader.project_state(previous).apps.get_model("core", "Movie")
+        original_movie.objects.create(tmdb_id=550, title="Existing movie")
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(latest)
+        migrated_movie = executor.loader.project_state(latest).apps.get_model("core", "Movie")
+        row = migrated_movie.objects.values().get(pk=550)
+        assert row["title"] == "Existing movie"
+        assert row["backdrop_path"] is None
+
+        MigrationExecutor(connection).migrate(list(previous))
+        with connection.cursor() as cursor:
+            columns = connection.introspection.get_table_description(
+                cursor, original_movie._meta.db_table
+            )
+        assert "backdrop_path" not in {column.name for column in columns}
+        assert (
+            original_movie.objects.values_list("title", flat=True).get(pk=550) == "Existing movie"
+        )
+    finally:
+        MigrationExecutor(connection).migrate(latest)

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Box, Button, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
+import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
@@ -8,11 +9,36 @@ import LibrarySortSelect from "@/components/movie/library/LibrarySortSelect";
 import { filmSorts } from "@/components/movie/library/librarySort";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import type { useLibrarySort } from "@/hooks/movie/useLibrarySort";
+import type { MovieListItem } from "@/types/movie";
+
+function renderLastWatchedDate(movie: MovieListItem) {
+  const lastLoggedOn = movie.user_movie_data?.last_logged_on;
+  if (!lastLoggedOn) return null;
+
+  const date = calendarDate(lastLoggedOn, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return (
+    <Text
+      as="span"
+      role="group"
+      aria-label={`Last watched ${date}`}
+      display="inline-block"
+      fontSize="xs"
+      color="on-muted"
+      whiteSpace="nowrap"
+    >
+      {date}
+    </Text>
+  );
+}
 
 const LibraryFilms = memo(function LibraryFilms({
   read,
   params,
-  sorting: { value, onChange },
+  sorting: { sort, value, onChange },
   id,
   aboveRef,
   emptyFocusEl,
@@ -84,6 +110,7 @@ const LibraryFilms = memo(function LibraryFilms({
         params={params}
         read={read}
         source="library"
+        leftOutMarks={LIST_LEAVES_OUT.library}
         errorMessage="Couldn't load your films."
         aboveRef={aboveRef}
         emptyFocusEl={emptyFocusEl}
@@ -98,18 +125,7 @@ const LibraryFilms = memo(function LibraryFilms({
             </Box>
           )
         }
-        cellFooter={(movie) =>
-          movie.user_movie_data?.last_logged_on ? (
-            <Text fontSize="xs" color="on-muted" whiteSpace="nowrap">
-              Last watched{" "}
-              {calendarDate(movie.user_movie_data.last_logged_on, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </Text>
-          ) : null
-        }
+        cellFooter={sort === "watched" ? renderLastWatchedDate : undefined}
       />
     </Box>
   );

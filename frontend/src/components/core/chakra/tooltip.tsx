@@ -23,6 +23,11 @@ export interface TooltipProps extends ChakraTooltip.RootProps {
   contentProps?: ChakraTooltip.ContentProps;
   /** whether the tooltip is disabled */
   disabled?: boolean;
+  /**
+   * the owner opens and closes the tooltip itself: the child is drawn as it is, without the library's trigger
+   * handlers, and `ids.trigger` names the element the tooltip is placed against
+   */
+  detached?: boolean;
 }
 
 function PortalledPositioner({
@@ -48,6 +53,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       content,
       contentProps,
       portalRef,
+      detached,
       ...rest
     } = props;
 
@@ -66,7 +72,11 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
 
     return (
       <ChakraTooltip.Root {...rest}>
-        <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
+        {detached ? (
+          children
+        ) : (
+          <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
+        )}
         {/* the positioner's presence check also gates the portal */}
         <ChakraTooltip.Positioner asChild={portalled}>
           {portalled ? (

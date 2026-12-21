@@ -33,10 +33,12 @@ class TMDBStub(TMDBApiClient):
 
     def get_movie_details(self, movie_id: int, **kwargs: object) -> ApiResponse:
         response = self.get(f"movie/{movie_id}", params=kwargs)
+        appended = kwargs.get("append_to_response")
         credits = self.credits.get(movie_id)
         data = response.get_json_data()
         if (
-            kwargs.get("append_to_response") != "credits"
+            not isinstance(appended, str)
+            or "credits" not in appended.split(",")
             or not response.is_success()
             or data is None
             or credits is None

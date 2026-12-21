@@ -104,13 +104,14 @@ for (const phone of [true, false]) {
                 const username = page.getByLabel("Username or Email Address", {
                     exact: true,
                 });
+                const password = page.getByLabel("Password", { exact: true });
                 await expect(username).toBeVisible();
-                await expectFieldText(page.locator("body"), size, "sign-in", 2);
+                await expect(password).toBeVisible();
+                await expect(username).toHaveCSS("font-size", size);
+                await expect(password).toHaveCSS("font-size", size);
 
                 await username.fill(target.username);
-                await page
-                    .getByLabel("Password", { exact: true })
-                    .fill(target.password);
+                await password.fill(target.password);
                 await submitLogin(page, info, () =>
                     page
                         .getByRole("button", { name: "Login", exact: true })
@@ -123,14 +124,17 @@ for (const phone of [true, false]) {
                     page.getByText(/^\d[\d,]*\+? results$/),
                 ).toBeVisible();
 
-                await page
+                const filters = page.getByRole("navigation", {
+                    name: "Film filters",
+                });
+                await filters
                     .getByRole("button", {
                         name: "Advanced filters",
                         exact: true,
                     })
                     .click();
-                await expect(page.getByRole("spinbutton")).toHaveCount(4);
-                await expectFieldText(page.locator("body"), size, "Explore", 4);
+                await expect(filters.getByRole("spinbutton")).toHaveCount(4);
+                await expectFieldText(filters, size, "Explore", 4);
 
                 const banner = await openSearch(page, phone);
                 await expectFieldText(banner, size, "the top bar", 1);

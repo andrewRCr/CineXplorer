@@ -77,6 +77,12 @@ const semanticPairs: TokenPair[] = [
 
     { fg: "on-muted", bg: "muted" },
     { fg: "on-popover", bg: "popover" },
+    {
+        fg: "on-backdrop",
+        bg: "backdrop",
+        backdrop: ["#ffffff"],
+        threshold: "ui",
+    },
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
@@ -109,6 +115,12 @@ const textOnSurfaces: TokenPair[] = [
     { fg: "on-muted", bg: "layer-02" },
     // Chakra's muted text (fg.muted) on overlay panels
     { fg: "on-muted", bg: "popover" },
+
+    // watchlist panel text over the darkest and lightest stills
+    { fg: "foreground", bg: "background/90", backdrop: ["#000000"] },
+    { fg: "foreground", bg: "background/90", backdrop: ["#ffffff"] },
+    { fg: "on-muted", bg: "background/90", backdrop: ["#000000"] },
+    { fg: "on-muted", bg: "background/90", backdrop: ["#ffffff"] },
 
     // selected text (global text-selection colors) on each surface that carries text
     { fg: "foreground", bg: "tertiary/20" },
@@ -401,11 +413,10 @@ function validatePair(
         };
     }
     const colors = theme;
-    const fg = resolveColorStack([pair.fg], colors);
-    const bg = resolveColorStack(
-        [...(pair.backdrop ?? ["background"]), pair.bg],
-        colors,
-    );
+    const backing = [...(pair.backdrop ?? ["background"]), pair.bg];
+    // a translucent foreground shows what lies under it
+    const fg = resolveColorStack([...backing, pair.fg], colors);
+    const bg = resolveColorStack(backing, colors);
     const fgValue = fg ? `rgb(${fg.join(", ")})` : undefined;
     const bgValue = bg ? `rgb(${bg.join(", ")})` : undefined;
 
@@ -424,8 +435,13 @@ function validatePair(
         };
     }
 
-    // handle missing required tokens
+    // handle missing required tokens: a foreground over a missing backing can't resolve either, so the backing is
+    // named first
     if (!fg || !bg) {
+        const missing = bg
+            ? pair.fg
+            : (backing.find((layer) => !resolveColorStack([layer], colors)) ??
+              pair.bg);
         return {
             themeName,
             mode,
@@ -434,7 +450,7 @@ function validatePair(
             bgValue,
             ratio: null,
             passed: false,
-            reason: `Missing token: ${!fgValue ? pair.fg : pair.bg}`,
+            reason: `Missing token: ${missing}`,
         };
     }
 

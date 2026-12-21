@@ -67,6 +67,8 @@ export interface UseInfiniteMoviesResult {
 
     /** whether a subsequent page fetch is in progress */
     isFetchingNextPage: boolean;
+    /** whether fetching the next page failed */
+    isFetchNextPageError: boolean;
 
     /** error object if the query failed */
     error: Error | null;
@@ -137,6 +139,7 @@ export function useInfiniteMovies({
         isLoading: query.isLoading,
         isFetching: query.isFetching,
         isFetchingNextPage: query.isFetchingNextPage,
+        isFetchNextPageError: query.isFetchNextPageError,
         error: query.error,
         isError: query.isError,
         refetch: query.refetch,

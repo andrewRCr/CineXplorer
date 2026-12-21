@@ -5,20 +5,18 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
-import {
-  Box,
-  Heading,
-  HStack,
-  IconButton,
-  useBreakpointValue,
-} from "@chakra-ui/react";
+import { flushSync } from "react-dom";
+import { Box, chakra, Heading, HStack, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
+import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
+import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import {
   CARD_POSTER_PADDING,
   CARD_TEXT_HEIGHT,
@@ -26,12 +24,14 @@ import {
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
 import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
-import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import {
+  posterFocusSpace,
+  usePosterScroll,
+} from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
 import { MoviePlaceInput } from "./MoviePlaceInput";
 import type { MoviePlaceReveal } from "./movieListFocus";
-import { orderedMovieRowLayout } from "./orderedMovieRowLayout";
 import { useMovieListVisibility } from "./useMovieListVisibility";
 
 const OrderedMovie = memo(function OrderedMovie({
@@ -64,27 +64,64 @@ const OrderedMovie = memo(function OrderedMovie({
   const editable = list === "next_up";
   const id = movie.tmdb_id;
   const position = index + 1;
+  const [editing, setEditing] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  const badge = useRef<HTMLButtonElement>(null);
+  const restoreBadgeFocus = useRef(false);
+  const mousePress = useRef(false);
   const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
     null,
   );
 
   useLayoutEffect(() => {
+    if (editing || !restoreBadgeFocus.current) return;
+    restoreBadgeFocus.current = false;
+    if (document.activeElement === document.body)
+      badge.current?.focus({ preventScroll: true });
+  }, [editing]);
+
+  useLayoutEffect(() => {
     const target = revealAt.current;
     revealAt.current = null;
     if (target?.place === position)
-      reveal(position - 1, () =>
-        target.focus === "focused"
-          ? document.activeElement === field.current
-          : document.activeElement === document.body,
-      );
+      reveal(position - 1, () => {
+        const active = document.activeElement;
+        return (
+          active === badge.current ||
+          active ===
+            (target.focus === "focused" ? field.current : document.body)
+        );
+      });
+  }, [position, reveal]);
+
+  // a press can end another film's edit, whose move renumbers this film: its open field keeps its number selected, so
+  // typing replaces it, and the row shows the card where it now stands
+  useLayoutEffect(() => {
+    const input = field.current;
+    if (
+      !input ||
+      document.activeElement !== input ||
+      input.dataset.placeDraft !== undefined
+    )
+      return;
+    input.select();
+    reveal(position - 1, () => document.activeElement === input);
+  }, [position, reveal]);
+
+  const openField = useCallback(() => {
+    // focus before the press ends so a phone opens its keypad
+    flushSync(() => setEditing(true));
+    field.current?.focus({ preventScroll: true });
+    // a card the row's edge cuts comes whole into view around its open field
+    reveal(position - 1, () => document.activeElement === field.current);
   }, [position, reveal]);
 
   const posterControl = useMemo(
     () =>
       measured &&
       whole &&
-      editable && (
+      editable &&
+      (editing ? (
         <MoviePlaceInput
           ref={field}
           title={movie.title}
@@ -95,9 +132,69 @@ const OrderedMovie = memo(function OrderedMovie({
             revealAt.current = focus && { place, focus };
             move(id, list, place);
           }}
+          onEditEnd={(restoreFocus) => {
+            restoreBadgeFocus.current = restoreFocus;
+            setEditing(false);
+          }}
         />
-      ),
-    [editable, id, length, list, measured, move, movie.title, position, whole],
+      ) : (
+        <chakra.button
+          ref={badge}
+          type="button"
+          aria-label={`Place of ${movie.title} in Next Up: ${position}`}
+          data-place-badge=""
+          display="inline-flex"
+          alignItems="flex-start"
+          cursor="pointer"
+          rounded="md"
+          focusVisibleRing="outside"
+          // the ring lies on the poster, so a halo of the page's color carries it clear of the artwork
+          _focusVisible={{ boxShadow: "0 0 0 4px {colors.background}" }}
+          onPointerDown={(event) => {
+            mousePress.current = event.pointerType === "mouse";
+          }}
+          // a mouse opens the field as its button goes down: the press can end another film's edit, whose move takes
+          // this badge from under the pointer before the click
+          onMouseDown={(event) => {
+            if (!mousePress.current || event.button !== 0) return;
+            // the browser would move focus to what was pressed, and on to the page once the badge is gone
+            event.preventDefault();
+            openField();
+          }}
+          onClick={openField}
+        >
+          <Box
+            as="span"
+            display="inline-flex"
+            alignItems="center"
+            justifyContent="center"
+            h="6"
+            minW="6"
+            px="1"
+            rounded="md"
+            bg="primary"
+            color="on-primary"
+            fontSize="13px"
+            fontWeight="semibold"
+            fontVariantNumeric="tabular-nums"
+          >
+            {position}
+          </Box>
+        </chakra.button>
+      )),
+    [
+      editable,
+      editing,
+      id,
+      length,
+      list,
+      measured,
+      move,
+      movie.title,
+      openField,
+      position,
+      whole,
+    ],
   );
 
   return (
@@ -120,6 +217,9 @@ const OrderedMovie = memo(function OrderedMovie({
           posterControl={posterControl}
           posterOnly={!whole}
           listControl={listControl}
+          leftOutMarks={
+            editable ? LIST_LEAVES_OUT.nextUp : LIST_LEAVES_OUT.favorites
+          }
           actionsRequireVisibleFocus
         />
       )}
@@ -177,12 +277,7 @@ export function OrderedMovieRow({
 }) {
   const editNextUpPlaces = list === "next_up";
   const headingId = useId();
-  const desktop =
-    useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? false;
-  const layout = useCallback(
-    (width: number) => orderedMovieRowLayout(width, desktop),
-    [desktop],
-  );
+  const { desktop, layout } = useRowCardLayout();
   const {
     ref: scrollRef,
     atStart,
@@ -279,13 +374,15 @@ export function OrderedMovieRow({
         gap={`${GAP}px`}
         overflowX="auto"
         scrollSnapType="x mandatory"
+        scrollPaddingInline={posterFocusSpace}
         scrollbarWidth="none"
         css={rowStyles}
         data-editable={editNextUpPlaces ? "" : undefined}
         data-measuring={measured ? undefined : ""}
         listStyleType="none"
-        p={0}
-        m={0}
+        boxSizing="content-box"
+        p={posterFocusSpace}
+        m={`-${posterFocusSpace}`}
         minW="0"
       >
         {films.map((movie, index) => (

@@ -12,7 +12,12 @@ export function hasNoPlaceFocus(
 }
 
 const menuTrigger = 'button[aria-haspopup="menu"]';
-const controlSelectors = ["input", "[data-list-membership]", menuTrigger];
+const controlSelectors = [
+    // a film's place is its field while being edited and its badge otherwise
+    "input, [data-place-badge]",
+    "[data-list-membership]",
+    menuTrigger,
+];
 
 const movieListControls = (item: Element) =>
     Array.from(item.querySelectorAll<HTMLElement>("a[href], input, button"));

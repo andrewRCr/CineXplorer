@@ -1,16 +1,16 @@
 import { virtualizedMoviesKey } from "@/lib/queries";
-import { useEffect, useRef, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useMemo, useState } from "react";
 import { Text, Box, Spinner } from "@chakra-ui/react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import MovieCard from "../MovieCard";
-import MovieCardContainer from "../MovieCardContainer";
+import MovieCard from "@/components/movie/MovieCard";
+import { cardLayout } from "@/components/movie/cardLayout";
+import { useMeasuredWidth } from "@/components/movie/collection/shared/useMeasuredWidth";
 import CatalogWindowTabs from "./CatalogWindowTabs";
 import { GridHeader } from "./GridHeader";
 import {
-  CARD_WIDTH,
   CARD_TEXT_HEIGHT,
   GAP,
-  calculateColumnCount,
+  ROW_GAP,
   GridErrorState,
   GridEmptyState,
   GridSkeletonLoader,
@@ -24,9 +24,6 @@ import { type MovieListItem } from "@/types/movie";
 // ============================================================================
 // virtualization-specific constants
 // ============================================================================
-
-/** poster plus fixed text block; the virtualizer accounts for GAP separately */
-const ROW_HEIGHT = CARD_WIDTH * 1.5 + CARD_TEXT_HEIGHT;
 
 /** debounce delay for fetchNextPage calls (ms) */
 const FETCH_DEBOUNCE = 150;
@@ -68,6 +65,7 @@ const VirtualizedMovieGrid = () => {
     isLoading,
     isFetching,
     isFetchingNextPage,
+    isFetchNextPageError,
     error,
     isError,
     refetch,
@@ -87,40 +85,39 @@ const VirtualizedMovieGrid = () => {
   });
 
   // --------------------------------------------------------------------------
-  // responsive column count
+  // responsive card layout
   // --------------------------------------------------------------------------
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [columnCount, setColumnCount] = useState(4);
+  const { ref: containerRef, width: containerWidth } =
+    useMeasuredWidth<HTMLDivElement>();
 
-  // calculate column count on resize
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const updateColumnCount = () => {
-      const width = container.offsetWidth;
-      setColumnCount(calculateColumnCount(width));
-    };
-
-    // initial calculation
-    updateColumnCount();
-
-    // ResizeObserver for responsive updates
-    const resizeObserver = new ResizeObserver(updateColumnCount);
-    resizeObserver.observe(container);
-
-    return () => resizeObserver.disconnect();
-  }, []);
+  // the grid's distance from the top of the page, so each row mounts while any of it shows
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const grid = containerRef.current;
+    if (!root || !grid) return;
+    const measure = () =>
+      setScrollMargin(grid.getBoundingClientRect().top + window.scrollY);
+    measure();
+    // the heading above the grid can change height while the grid keeps its size
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [containerRef]);
 
   // --------------------------------------------------------------------------
   // row calculation
   // --------------------------------------------------------------------------
 
-  const rowCount = useMemo(() => {
-    if (movies.length === 0) return 0;
-    return Math.ceil(movies.length / columnCount);
-  }, [movies.length, columnCount]);
+  const { count: columnCount, cardWidth } = cardLayout(
+    containerWidth ?? 0,
+    "grid",
+  );
+  const hasMovies = movies.length > 0;
+  const rowCount =
+    containerWidth === null ? 0 : Math.ceil(movies.length / columnCount);
 
   // --------------------------------------------------------------------------
   // scroll position persistence
@@ -130,11 +127,12 @@ const VirtualizedMovieGrid = () => {
     source: source ?? "discover",
     browseParams: browseParams ?? {},
     query,
-    isLoading,
-    hasContent: movies.length > 0,
-    isError,
+    isLoading: isLoading || containerWidth === null,
+    hasContent: rowCount > 0,
+    isError: isError && !hasMovies,
     loadedCount: movies.length,
-    hasMore: hasNextPage,
+    // a refused page ends a pending return without resetting the current position
+    hasMore: hasNextPage && !isError,
   });
 
   // --------------------------------------------------------------------------
@@ -143,10 +141,16 @@ const VirtualizedMovieGrid = () => {
 
   const virtualizer = useWindowVirtualizer({
     count: rowCount,
-    estimateSize: () => ROW_HEIGHT,
-    gap: GAP,
+    estimateSize: () => cardWidth * 1.5 + CARD_TEXT_HEIGHT,
+    gap: ROW_GAP,
     initialOffset,
+    scrollMargin,
   });
+
+  // width can change the row height even when the row count stays the same
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [containerWidth, virtualizer]);
 
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -158,7 +162,7 @@ const VirtualizedMovieGrid = () => {
 
   // detect when scrolled near bottom and trigger fetch
   useEffect(() => {
-    if (!hasNextPage || isFetching || isFetchingNextPage) return;
+    if (!hasNextPage || isFetching || isFetchingNextPage || isError) return;
     if (rowCount === 0) return;
 
     // check if we're near the bottom (within last 2 rows)
@@ -185,6 +189,7 @@ const VirtualizedMovieGrid = () => {
     hasNextPage,
     isFetching,
     isFetchingNextPage,
+    isError,
     fetchNextPage,
   ]);
 
@@ -192,9 +197,19 @@ const VirtualizedMovieGrid = () => {
   // derived state
   // --------------------------------------------------------------------------
 
-  const isEmpty = !isLoading && movies.length === 0;
+  const isEmpty = !isLoading && !hasMovies;
   const resultText = useInfiniteResultsText(totalResults, isLoading);
-  const showHeader = movies.length > 0 || isLoading;
+  const showHeader = hasMovies || isLoading;
+  const errorState = isError && (
+    <GridErrorState
+      error={error}
+      onRetry={() => {
+        if (isFetching) return;
+        if (isFetchNextPageError) void fetchNextPage();
+        else void refetch();
+      }}
+    />
+  );
 
   // normalize title to string (can be string or {main, secondary} object from routeConfigHelper)
   const normalizedTitle = useMemo(() => {
@@ -212,7 +227,7 @@ const VirtualizedMovieGrid = () => {
   // --------------------------------------------------------------------------
 
   return (
-    <Box>
+    <Box ref={rootRef}>
       {/* grid header - includes title when PageHeader is not rendered */}
       <GridHeader
         title={!renderPageHeader ? normalizedTitle : undefined}
@@ -224,9 +239,7 @@ const VirtualizedMovieGrid = () => {
       </GridHeader>
 
       {/* error state */}
-      {isError && (
-        <GridErrorState error={error} onRetry={() => void refetch()} />
-      )}
+      {!hasMovies && errorState}
 
       {/* empty state */}
       {isEmpty && !isError && <GridEmptyState />}
@@ -237,7 +250,7 @@ const VirtualizedMovieGrid = () => {
         {isLoading && <GridSkeletonLoader />}
 
         {/* virtualized movie grid */}
-        {!isLoading && movies.length > 0 && (
+        {!isLoading && hasMovies && (
           <>
             {/* virtualizer container - height matches total content */}
             <Box
@@ -260,23 +273,19 @@ const VirtualizedMovieGrid = () => {
                     top={0}
                     left={0}
                     width="100%"
-                    transform={`translateY(${virtualRow.start}px)`}
+                    transform={`translateY(${virtualRow.start - scrollMargin}px)`}
                     display="grid"
-                    gridTemplateColumns={`repeat(auto-fit, ${CARD_WIDTH}px)`}
-                    gap={`${GAP}px`}
-                    justifyContent="center"
+                    gridTemplateColumns={`repeat(${columnCount}, ${cardWidth}px)`}
+                    columnGap={`${GAP}px`}
+                    justifyContent="start"
                   >
                     {rowMovies.map((movie: MovieListItem) => (
-                      <MovieCardContainer
+                      <MovieCard
                         key={movie.tmdb_id}
-                        data-testid="movie-card-container"
-                      >
-                        <MovieCard
-                          movie={movie}
-                          source={source}
-                          query={query}
-                        />
-                      </MovieCardContainer>
+                        movie={movie}
+                        source={source}
+                        query={query}
+                      />
                     ))}
                   </Box>
                 );
@@ -285,6 +294,8 @@ const VirtualizedMovieGrid = () => {
           </>
         )}
       </Box>
+
+      {hasMovies && errorState}
 
       {/* loading more indicator */}
       <Box h="20px" mt={4} textAlign="center">
@@ -303,7 +314,7 @@ const VirtualizedMovieGrid = () => {
           </Box>
         )}
 
-        {!hasNextPage && !isLoading && !isEmpty && (
+        {!hasNextPage && !isLoading && !isEmpty && !isError && (
           <Text fontSize="sm" color="on-muted">
             No more results
           </Text>

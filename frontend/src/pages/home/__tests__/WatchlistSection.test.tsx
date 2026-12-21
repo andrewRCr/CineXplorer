@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { Box } from "@chakra-ui/react";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
-import { beforeEach, afterEach, it, expect, onTestFinished, vi } from "vitest";
+import { it, expect, onTestFinished, vi } from "vitest";
 import {
   render,
   screen,
   within,
-  act,
+  fireEvent,
   waitFor,
 } from "@tests/helpers/test-renderer";
 import userEvent from "@testing-library/user-event";
@@ -13,20 +14,13 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { gate } from "@tests/helpers/web-locks";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
-import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
   mockMovieSave,
-  createMockMovieListItem,
   createMockMoviePage,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
-import {
-  Toaster,
-  toaster,
-  priorityToaster,
-} from "@/components/core/chakra/toaster";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { WatchlistSection } from "@/pages/home/WatchlistSection";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 import Watchlist from "@/pages/user/Watchlist";
@@ -35,44 +29,14 @@ import { supplyListGeometry } from "@tests/helpers/list-geometry";
 import { mockViewport } from "@tests/helpers/viewport";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { homeWindowQuery, homeWatchlistQuery } from "@/lib/queries";
+import { movie, prepareWatchlistTests } from "./watchlistSectionTestSupport";
 
-const movie = (id: number, { saved = true, nextUp = false } = {}) =>
-  createMockMovieListItem({
-    tmdb_id: id,
-    title: `Film ${id}`,
-    user_movie_data: createMockUserMovieData({
-      tmdb_id: id,
-      user_on_watchlist: saved,
-      user_next_up: nextUp,
-    }),
-  });
-beforeEach(() => {
-  clearBrowserAuth();
-  authHandlers();
-  setAuthTokens(token());
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-    matches: query === "(hover: hover)",
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
-  act(() => {
-    toaster.remove();
-    priorityToaster.remove();
-  });
-});
-afterEach(() =>
-  act(() => {
-    toaster.remove();
-    priorityToaster.remove();
-  }),
-);
+const filmOneName = /(?:^|\s)Film 1(?:\s|$)/;
+
+prepareWatchlistTests();
+
 it.each([1, 3])(
-  "leads with the first film and shows only the rest in a row (%s films)",
+  "leads with the first film’s still and shows only the rest in a row (%s films)",
   async (count) => {
     server.use(
       http.get(`${apiBaseUrl}/user-movie-data/movies`, ({ request }) => {
@@ -86,7 +50,10 @@ it.each([1, 3])(
         expect(request.headers.has("X-Pagination-Context")).toBe(false);
         return HttpResponse.json(
           createMockMoviePage(
-            Array.from({ length: count }, (_, i) => movie(i + 1)),
+            Array.from({ length: count }, (_, i) => ({
+              ...movie(i + 1),
+              backdrop_path: `/still-${i + 1}.jpg`,
+            })),
           ),
         );
       }),
@@ -100,8 +67,8 @@ it.each([1, 3])(
       name: "Your watchlist",
     });
     expect(
-      await within(region).findByRole("heading", { level: 3, name: "Film 1" }),
-    ).toBeInTheDocument();
+      await within(region).findByRole("link", { name: filmOneName }),
+    ).toHaveAccessibleName(filmOneName);
     expect(
       within(region).getByRole("link", { name: "See all" }),
     ).toHaveAttribute("href", "/watchlist");
@@ -112,8 +79,164 @@ it.each([1, 3])(
       expect(within(region).getAllByRole("listitem")).toHaveLength(count - 1);
   },
 );
+it("puts a first film without a still at the head of the ordinary-card row", async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
+      HttpResponse.json(
+        createMockMoviePage([
+          movie(1),
+          { ...movie(2), backdrop_path: "/later-still.jpg" },
+        ]),
+      ),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <ReadWatchlistSection />
+    </AuthContextProvider>,
+  );
+  const region = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const row = within(await region.findByRole("list"));
+  expect(row.getAllByRole("article")).toEqual([
+    row.getByRole("article", { name: "Film 1" }),
+    row.getByRole("article", { name: "Film 2" }),
+  ]);
+  expect(region.getByRole("link", { name: "Film 1" })).toBe(
+    row.getByRole("link", { name: "Film 1" }),
+  );
+});
+
+it("keeps the large card while its still loads and retries a new path and the next film after failures", async () => {
+  const first = { ...movie(1), backdrop_path: "/first-still.jpg" };
+  const second = { ...movie(2), backdrop_path: "/second-still.jpg" };
+  let films = [first, second];
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
+      HttpResponse.json(createMockMoviePage(films)),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <Box data-testid="field-color" bg="layer-01" />
+      <ReadWatchlistSection refreshable />
+    </AuthContextProvider>,
+  );
+
+  const region = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const link = await region.findByRole("link", { name: filmOneName });
+  const field = getComputedStyle(
+    screen.getByTestId("field-color"),
+  ).backgroundColor;
+  expect(field).toMatch(/^rgba?\(/);
+  expect(field).not.toBe("rgba(0, 0, 0, 0)");
+  const panel = within(link);
+  const height = getComputedStyle(link).height;
+  expect(height).toMatch(/^(260|320)px$/);
+  const expectFieldAndPanel = () => {
+    expect(getComputedStyle(link).backgroundColor).toBe(field);
+    expect(getComputedStyle(link).height).toBe(height);
+    expect(panel.getByText("Latest addition")).toBeVisible();
+  };
+  const expectStill = async (path: string) => {
+    const image = await panel.findByAltText("");
+    expect(image).toHaveAttribute(
+      "src",
+      `https://image.tmdb.org/t/p/w1280${path}`,
+    );
+    return image;
+  };
+  const refresh = async () => {
+    await userEvent.click(
+      screen.getByRole("button", { name: "Refresh watchlist" }),
+    );
+  };
+
+  expectFieldAndPanel();
+  const initial = await expectStill(first.backdrop_path);
+  link.focus();
+  fireEvent.error(initial);
+  expect(initial).not.toBeInTheDocument();
+  expectFieldAndPanel();
+  expect(link).toHaveFocus();
+  expect(region.getByRole("link", { name: filmOneName })).toBe(link);
+  expect(link).toHaveAttribute("href", "/movie/1?from=home");
+
+  const refreshed = { ...first, runtime: 125 };
+  films = [refreshed, second];
+  await refresh();
+  expect(await panel.findByText(/125 min/)).toBeVisible();
+  expect(panel.queryByAltText("")).not.toBeInTheDocument();
+
+  films = [{ ...refreshed, backdrop_path: "/replacement.jpg" }, second];
+  await refresh();
+  const replacement = await expectStill("/replacement.jpg");
+  fireEvent.load(replacement);
+  expect(replacement).toBeInTheDocument();
+  expect(region.getByRole("link", { name: filmOneName })).toBe(link);
+  fireEvent.error(replacement);
+  expect(replacement).not.toBeInTheDocument();
+
+  films = [second];
+  await refresh();
+  expect(
+    await region.findByRole("link", { name: /(?:^|\s)Film 2(?:\s|$)/ }),
+  ).toBe(link);
+  expect(link).toHaveAttribute("href", "/movie/2?from=home");
+  const next = await expectStill(second.backdrop_path);
+  fireEvent.load(next);
+  expect(next).toBeInTheDocument();
+  expectFieldAndPanel();
+});
+
+it("omits the bookmark only in Home's watchlist row for the same wanted film", async () => {
+  const wanted = movie(2);
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
+      HttpResponse.json(createMockMoviePage([movie(1), wanted])),
+    ),
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json(createMockMoviePage([wanted])),
+    ),
+  );
+  render(
+    <AuthContextProvider>
+      <ReadWatchlistSection />
+      <PosterRowSection
+        title="Popular in theaters"
+        query={homeWindowQuery("now-playing")}
+      />
+    </AuthContextProvider>,
+  );
+
+  const section = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const row = within(await section.findByRole("list"));
+  const card = within(row.getByRole("article", { name: "Film 2" }));
+  expect(card.getAllByRole("img")).toEqual([
+    card.getByRole("img", { name: "Film 2" }),
+  ]);
+
+  const theaters = within(
+    await screen.findByRole("region", { name: "Popular in theaters" }),
+  );
+  const sameFilm = within(
+    await theaters.findByRole("article", { name: "Film 2" }),
+  );
+  expect(
+    sameFilm.getByRole("img", { name: "On your watchlist" }),
+  ).toBeVisible();
+});
+
 it("leads with Next Up and keeps the remaining films in queue order", async () => {
-  const firstInQueue = movie(1, { nextUp: true });
+  const firstInQueue = {
+    ...movie(1, { nextUp: true }),
+    backdrop_path: "/lead.jpg",
+  };
   const secondInQueue = movie(2, { nextUp: true });
   const olderPoolFilm = movie(3);
   const newerPoolFilm = movie(4);
@@ -144,8 +267,9 @@ it("leads with Next Up and keeps the remaining films in queue order", async () =
   );
 
   const region = await screen.findByRole("region", { name: "Your watchlist" });
-  const lead = await within(region).findByRole("heading", { level: 3 });
-  expect(lead).toHaveAccessibleName("Film 1");
+  const lead = await within(region).findByRole("link", { name: filmOneName });
+  expect(lead).toHaveAccessibleName(filmOneName);
+  expect(within(lead).getByText("Next up")).toBeVisible();
   const row = within(within(region).getByRole("list"));
   expect(row.getAllByRole("article")).toEqual([
     row.getByRole("article", { name: "Film 2" }),
@@ -196,7 +320,16 @@ it("updates the leading film and removes saved films through real card saves", a
       />
     </AuthContextProvider>,
   );
-  await screen.findByRole("heading", { level: 3, name: "Film 1" });
+  const watchlist = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const expectLead = async (title: string) => {
+    const row = within(await watchlist.findByRole("list"));
+    await waitFor(() =>
+      expect(row.getAllByRole("article")[0]).toHaveAccessibleName(title),
+    );
+  };
+  await expectLead("Film 1");
   const theaters = screen.getByRole("region", { name: "Theaters" });
   const user = userEvent.setup();
   await user.click(
@@ -206,12 +339,12 @@ it("updates the leading film and removes saved films through real card saves", a
       }),
     ).getByRole("button", { name: "Watchlist", pressed: false }),
   );
-  await screen.findByRole("heading", { level: 3, name: "Film 2" });
+  await expectLead("Film 2");
   const second = within(
     within(theaters).getByRole("group", { name: "Your actions for Film 2" }),
   ).getByRole("button", { name: "Watchlist", pressed: true });
   await user.click(second);
-  await screen.findByRole("heading", { level: 3, name: "Film 1" });
+  await expectLead("Film 1");
   await user.click(
     within(
       within(theaters).getByRole("group", { name: "Your actions for Film 1" }),
@@ -238,7 +371,7 @@ function WatchlistAndHome() {
 it.each([
   { write: "a move", newLead: 2 },
   { write: "a refused move", newLead: 3 },
-  { write: "a numbered join", newLead: 3 },
+  { write: "a join at the end", newLead: 3 },
 ])(
   "shows the new Home lead when its first read overlaps $write",
   async ({ write, newLead }) => {
@@ -253,10 +386,10 @@ it.each([
       firstHome.release();
     });
     const refused = write === "a refused move";
-    const join = write === "a numbered join";
+    const join = write === "a join at the end";
     const filmId = join ? 3 : 2;
-    const first = movie(1, { nextUp: true });
-    const second = movie(2, { nextUp: true });
+    const first = movie(1, { nextUp: !join });
+    const second = movie(2, { nextUp: !join });
     const pool = movie(3);
     const ranked = movie(3, { nextUp: true });
     let films = refused ? [first, ranked, second] : [first, second, pool];
@@ -307,16 +440,40 @@ it.each([
     const list = await screen.findByRole("region", {
       name: join ? "Rest of your watchlist" : "Next Up",
     });
-    const field = await within(list).findByRole("textbox", {
-      name: `Place of Film ${filmId} in Next Up`,
-    });
     const user = userEvent.setup();
-    await user.clear(field);
-    await user.type(field, "1{Enter}");
+    let inBar = false;
+    if (join) {
+      const card = await within(list).findByRole("article", {
+        name: `Film ${filmId}`,
+      });
+      const add = within(card).getByRole("button", {
+        name: `Add Film ${filmId} to Next Up`,
+      });
+      const bar = within(card).getByRole("group", {
+        name: `Your actions for Film ${filmId}`,
+      });
+      inBar = bar.contains(add);
+      await user.hover(card);
+      await user.click(add);
+    } else {
+      await user.click(
+        await within(list).findByRole("button", {
+          name: `Place of Film ${filmId} in Next Up: ${refused ? 3 : 2}`,
+        }),
+      );
+      const field = within(list).getByRole("textbox", {
+        name: `Place of Film ${filmId} in Next Up`,
+      });
+      await user.clear(field);
+      await user.type(field, "1{Enter}");
+    }
     await waitFor(() =>
       expect(requests).toEqual([
         join
-          ? expect.objectContaining({ user_next_up: true, next_up_position: 1 })
+          ? {
+              user_next_up: true,
+              time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }
           : { list: "next_up", position: 1 },
       ]),
     );
@@ -333,10 +490,12 @@ it.each([
     const home = within(
       await screen.findByRole("region", { name: "Your watchlist" }),
     );
-    expect(
-      await home.findByRole("heading", { level: 3, name: `Film ${newLead}` }),
-    ).toBeVisible();
+    const row = within(await home.findByRole("list"));
+    expect(row.getAllByRole("article")[0]).toHaveAccessibleName(
+      `Film ${newLead}`,
+    );
     expect(homeReads).toBe(2);
+    expect(inBar).toBe(false);
   },
 );
 
@@ -358,13 +517,25 @@ it("shows a section failure without the global error toast", async () => {
   expect(screen.queryByText("Server error")).not.toBeInTheDocument();
 });
 
-function ReadWatchlistSection() {
+function ReadWatchlistSection({
+  refreshable = false,
+}: {
+  refreshable?: boolean;
+}) {
   const result = useQuery(homeWatchlistQuery());
-  return <WatchlistSection result={result} />;
+  return (
+    <>
+      {refreshable && (
+        <button onClick={() => void result.refetch()}>Refresh watchlist</button>
+      )}
+      <WatchlistSection result={result} />
+    </>
+  );
 }
 
 it("uses the measured row count for watchlist loading placeholders", async () => {
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+  mockViewport(332, 800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(316);
   const pending = gate();
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
@@ -383,11 +554,12 @@ it("uses the measured row count for watchlist loading placeholders", async () =>
     const status = await screen.findByRole("status");
     expect(
       within(status).getAllByRole("listitem", { hidden: true }),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     pending.release();
     const region = screen.getByRole("region", { name: "Your watchlist" });
-    await within(region).findByRole("heading", { name: "Film 1" });
-    expect(within(region).getAllByRole("listitem")).toHaveLength(2);
+    const row = within(await within(region).findByRole("list"));
+    expect(row.getAllByRole("article")[0]).toHaveAccessibleName("Film 1");
+    expect(row.getAllByRole("listitem")).toHaveLength(3);
   } finally {
     pending.release();
     vi.restoreAllMocks();

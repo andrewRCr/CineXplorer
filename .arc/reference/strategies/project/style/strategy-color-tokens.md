@@ -74,6 +74,7 @@ CineXplorer uses Material Design 3's `on-*` naming convention for foreground tok
 - `on-badge` - Text on neutral badge backgrounds
 - `on-muted` - Deemphasized text on standard backgrounds
 - `on-popover` - Text on popover/tooltip backgrounds
+- `on-backdrop` - Dots on the card's touch menu button over a poster, paired with `backdrop`
 - `on-brand` / `on-brandSecondary` / `on-brandTertiary` - Text on brand backgrounds
 
 ### Removed Aliases
@@ -131,7 +132,7 @@ across themes while maintaining its semantic meaning as "highest emphasis action
 
 **Source of truth:** `frontend/src/theme/color/types.ts`
 
-The `UnifiedTheme` interface defines ~71 canonical tokens that all theme adapters must implement. This interface serves
+The `UnifiedTheme` interface defines ~72 canonical tokens that all theme adapters must implement. This interface serves
 as the contract between themes and components.
 
 **Interface location:** `frontend/src/theme/color/types.ts`
@@ -192,13 +193,16 @@ as the contract between themes and components.
 11. **UI Elements** (~1 token)
     - `ring`
 
-12. **Fields** (4 tokens)
+12. **Overlays** (2 tokens)
+    - `backdrop`, `on-backdrop`
+
+13. **Fields** (4 tokens)
     - `field-01`, `field-02`, `field-03`, `field-popover`
 
-13. **Removed Aliases** (no runtime tokens)
+14. **Removed Aliases** (no runtime tokens)
     - Use `tertiary` and the canonical `on-*` roles instead
 
-**Total:** ~71 tokens (including optional brand tokens)
+**Total:** ~72 tokens (including optional brand tokens)
 
 **Adapter implementation:**
 
@@ -386,6 +390,9 @@ All semantic tokens must meet WCAG accessibility guidelines for contrast and vis
     - Borders, focus indicators, interactive element boundaries
     - Icons and graphical elements
 
+The card's touch menu dots use white `on-backdrop` over `backdrop`, a 70% black overlay. The contrast check composites
+the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case.
+
 **WCAG AAA (Aspirational):**
 
 - **Normal text:** 7:1 contrast ratio
@@ -510,11 +517,13 @@ Fast lookup cheat sheet for common token choices.
 | Warning alert            | `warning` / `on-warning`                                 | `<Alert.Root status="warning">`                                          |
 | Error alert              | `destructive` / `on-destructive`                         | `<Alert.Root status="error">`                                            |
 | Info alert               | `info` / `on-info`                                       | `<Alert.Root status="info">`                                             |
-| TMDB score (high)        | `success` dot, `foreground` number                       | `<MovieUserScore score={8.2} voteCount={10} />` (displayed ≥7.5)         |
-| TMDB score (medium)      | `foreground` dot and number                              | `<MovieUserScore score={6.5} voteCount={10} />` (displayed 5.0–7.4)      |
-| TMDB score (low)         | `destructive` dot, `foreground` number                   | `<MovieUserScore score={4.1} voteCount={10} />` (displayed <5.0)         |
-| TMDB score (<10 votes)   | `badge` / `on-badge`                                     | `<Badge variant="neutral">—</Badge>` (fewer than 10 votes)               |
-| User rating star icons   | `imdb-gold`                                              | `<RatingStars rating={8} />` (four earned gold stars)                    |
+| Card TMDB score (high)   | `success` dot, `foreground` number                       | `<MovieUserScore score={8.2} voteCount={10} />` (displayed ≥7.5)         |
+| Card TMDB score (medium) | `foreground` dot and number                              | `<MovieUserScore score={6.5} voteCount={10} />` (displayed 5.0–7.4)      |
+| Card TMDB score (low)    | `destructive` dot, `foreground` number                   | `<MovieUserScore score={4.1} voteCount={10} />` (displayed <5.0)         |
+| Card TMDB score (<10)    | `foreground`                                             | `<MovieUserScore score={6.2} voteCount={4} />` (plain dash)              |
+| Film page TMDB score     | `border-subtle-01` or `badge` / `on-badge`               | `<MovieUserScore score={6.2} voteCount={4} presentation="detailed" />`   |
+| Rating stars, card mark  | `imdb-gold`                                              | `<RatingStars rating={8} />` (four earned gold stars)                    |
+| Card touch menu dots     | `on-backdrop` on `backdrop`                              | `<Box bg="backdrop" color="on-backdrop"><LuEllipsis /></Box>`            |
 | Genre tag                | `badge` / `on-badge`                                     | `<Badge variant="neutral">Action</Badge>`                                |
 | Secondary text           | `on-muted`                                               | `<Text color="on-muted">`                                                |
 | Border                   | `border-strong-01`                                       | `<Card borderColor="border-strong-01">`                                  |
@@ -528,7 +537,7 @@ Fast lookup cheat sheet for common token choices.
 
 ### Token Count by Category
 
-**Total canonical tokens:** ~71 (across UnifiedTheme interface)
+**Total canonical tokens:** ~72 (across UnifiedTheme interface)
 
 **Breakdown:**
 
@@ -544,6 +553,7 @@ Fast lookup cheat sheet for common token choices.
 - **Color interactions:** 6 (primary/secondary/tertiary hover/active)
 - **Movie-specific:** 6 (rating, badge, drag-active, drop-zone pairs)
 - **UI elements:** 2 (border, ring)
+- **Overlays:** 2 (backdrop and foreground pair)
 - **Removed aliases:** No runtime tokens, including the removed legacy `input` name
 
 **Note:** Recipes centralize many tokens - consult recipe files for implementation details.
@@ -580,7 +590,7 @@ Fast lookup cheat sheet for common token choices.
 ✅ <Text color="on-destructive">Error</Text>
 ✅ <Box bg="muted">Container</Box>
 ✅ <Badge variant="info">New</Badge>
-✅ <MovieUserScore score={8.2} voteCount={10} /> {/* Outlined score chip with success dot */}
+✅ <MovieUserScore score={8.2} voteCount={10} /> {/* Compact score with a success dot */}
 ✅ <RatingStars rating={7} /> {/* 3.5 earned stars in imdb-gold */}
 ```
 
@@ -591,8 +601,9 @@ Fast lookup cheat sheet for common token choices.
 2. Button? → Check Component Styling Strategy for variant selection
 3. Surface? → background/layer-01/layer-02/layer-03
 4. Interactive text? → tertiary + tertiary-hover
-5. TMDB score? → 10+ votes: Outlined chip with success/foreground/destructive dot by displayed value; fewer: neutral
-6. User rating? → RatingStars in imdb-gold (half a star per rating point)
+5. TMDB score? → Card: plain dot and number at 10+ votes, plain dash below. Film page: outlined dot chip at 10+ votes,
+   filled neutral chip below. Dot tier follows the displayed value (success/foreground/destructive).
+6. User rating or card mark? → imdb-gold (RatingStars gives half a star per rating point)
 7. Neutral badge? → badge + on-badge
 8. Border? → border-strong-01 (or see Border Strategy)
 9. Focus? → ring

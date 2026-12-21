@@ -220,8 +220,8 @@ query.
       detection, so a detection can't push a press past its window.
 - **The nightly run.** `refresh_movie_cards` runs in four steps:
     1. It deletes records more than four months old (D1), so neither a failing card refresh nor the stale-card report
-       skips it. A failure in an earlier maintenance step still does; the four-month expiry leaves about two months
-       for that.
+       skips it. A failure in an earlier maintenance step still does; the four-month expiry leaves about two months for
+       that. A failed delete ends the run with an error, so maintenance reports it and a restore stays locked (D1).
     2. It refreshes the cards, as today.
     3. It detects for films on any watchlist or in Next Up whose stored still has no record, after the cards, so an
        image never delays a card. It starts a detection only while at least 5 seconds of its 20 minutes remain, by the
@@ -473,8 +473,10 @@ unchanged.
 ### Testing
 
 D10 sets what is tested and on what. Backend tests replace only `TMDBImageClient` and TMDB's API client, at their
-clients, with the real database, lock and detector. Frontend unit tests check `HeroArtwork`'s position for an aim, a
-focus point, no aim and a contained still. A browser test checks the placed still in both frames (§ 7).
+clients, with the real database, lock and detector. Two faults that don't happen on their own are forced: a database
+statement that raises and, in one test, an `ncnn` call that reports failure. Frontend unit tests check `HeroArtwork`'s
+position for an aim, a focus point, no aim and a contained still. A browser test checks the placed still in both frames
+(§ 7).
 
 ### Migration and rollout
 
@@ -610,3 +612,7 @@ None.
 - **2026-12-21.** Task generation found that CI fails a backend production image of 300 MB or more, which this work's
   packages pass: 185.8 MB on `main`, 121.4 MB of packages measured from their musl builds, and 2 MB of network files.
   The limit rises to 350 MB (D2, § 5, § 6).
+- **2026-12-21.** Task generation found that criteria 3, 7 and 8 need two failures no test can cause on its own: no image
+  makes `ncnn` fail, and the test database doesn't fail by itself. § 6 now lets tests force them.
+- **2026-12-21.** The task list's review found that a failed delete of old records had no stated outcome, while a restore
+  relies on it (D1). It ends the nightly run with an error (D7).

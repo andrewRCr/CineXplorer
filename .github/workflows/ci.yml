@@ -202,7 +202,7 @@ jobs:
         run: |
           image_bytes="$(docker run --rm --user root --entrypoint sh cinexplorer-backend:ci -c 'du -sxb /' | awk '{print $1}')"
           echo "Backend image filesystem: $image_bytes bytes"
-          test "$image_bytes" -lt 300000000
+          test "$image_bytes" -lt 350000000
 
       - name: Check backend deployment settings
         run: |

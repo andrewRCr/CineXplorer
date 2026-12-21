@@ -42,30 +42,23 @@ _Mode:_ `layer` — closes on the packages, the networks, the decoding and the r
 _Exit criterion:_ on the backend's own image, the committed networks find the face's eye point and the person's box in a
 public-domain photograph, and the production image measures under CI's new limit.
 
-- [ ] **1.1 The packages install on the current image, typed and under the size limit — D2**
+- [x] **1.1 The packages install on the current image, typed and under the size limit — D2**
 
     **Goal:** `ncnn`, `numpy` and `pillow` load on both of the backend's images from hashed locks, Pyright checks the
     calls into `ncnn`, and CI's size check passes with room for package updates.
 
-    - [ ] **1.1.a Pin the packages**
-        - In `backend/requirements/req.in`, each with a comment saying what it is for: `ncnn == 1.0.20261020` (it is
-          versioned by date, so a range means little), `numpy >= 2.5.5, < 2.6` and `pillow >= 13.0.0, < 14.0`
-        - Run `backend/requirements/lock.sh`; the lock brings `tqdm` and `portalocker`, and `requests` is already there
-        - Rebuild the worktree's `dev` image and update `.venv-backend`, which Pyright reads. All three publish CPython
-          3.13 builds for Alpine (x86-64 and ARM64), the CI runner, macOS and Windows
+    - [x] **1.1.a Pin the packages**
+        - `ncnn == 1.0.20261020`, `numpy >= 2.5.5, < 2.6` and `pillow >= 13.0.0, < 14.0` in
+          `backend/requirements/req.in`. The locks gain only those, `tqdm`, `portalocker` and `colorama`, which `tqdm`
+          asks for on Windows alone; `pip-audit` finds nothing in them
+        - All three import in the `dev` and `production` images and in `.venv-backend`, which every checkout shares
 
-    - [ ] **1.1.b Type the `ncnn` calls in `backend/stubs/ncnn/__init__.pyi`**
-        - Only what 1.4 calls: `Net` with its `opt.num_threads`, `load_param`, `load_model` and `create_extractor`; the
-          extractor's `input` and `extract`; `Mat` with `from_pixels`, `from_pixels_resize`, `PixelType`,
-          `substract_mean_normalize` (the library's own spelling), its size and its `numpy` conversion;
-          `copy_make_border` and `BorderType`
-        - `load_param`, `load_model`, `input` and `extract` return a status, zero for success, and raise nothing when
-          they fail: type it, so 1.4 can check it
-        - Follow `backend/stubs/environ/`: name the library's version and how to upgrade the stub
+    - [x] **1.1.b Type the `ncnn` calls in `backend/stubs/ncnn/__init__.pyi`**
+        - Only what 1.4 calls. The four calls that report failure by status are typed to return it. `PixelType` and
+          `BorderType` are plain enums, since the library's are not integers
 
-    - [ ] **1.1.c Raise CI's limit in `.github/workflows/ci.yml`, "Check backend image size", to 350,000,000 bytes**
-        - Build the `production` target and measure it with that step's own command. About 307 MB is expected here and
-          about 309 MB at 1.4.d; a larger figure is reported before going on
+    - [x] **1.1.c Raise CI's limit in `.github/workflows/ci.yml`, "Check backend image size", to 350,000,000 bytes**
+        - The `production` image measures 308,020,869 bytes with that step's own command, before the network files
 
 - [ ] **1.2 The network files are committed with their sources and licences — D2**
 

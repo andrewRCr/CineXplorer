@@ -131,10 +131,12 @@ class ResponseCompressionTests(unittest.TestCase):
     def test_catalog_and_personal_lists_can_be_compressed(self) -> None:
         for path in (
             "/api/movies/browse",
+            "/api/movies/search?query=fixture",
             "/api/genres",
             "/api/keywords",
             "/api/keywords/search",
             "/api/people",
+            "/api/people?page=2",
             "/api/people/search",
             "/api/user-movie-data/movies",
             "/api/user-movie-data/history/changes",

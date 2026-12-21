@@ -97,48 +97,36 @@ public-domain photograph, and the production image measures under CI's new limit
           still. It maps each axis by its own scale, so a resize that rounds a side is undone exactly, where the
           reference used one scale for both
 
-- [ ] **1.4 The detector finds a real face and a real person — D3, D10**
+- [x] **1.4 The detector finds a real face and a real person — D3, D10**
 
     **Goal:** The committed networks, run by our code on the backend's image, put the eye point and the person's box
     where a photograph shows them.
 
-    - [ ] **1.4.a Choose and commit the photograph in `backend/apps/movie/tests/images/`**
-        - One person, whole figure and face in view, in the public domain, no more than 640px on its long side: a
-          smaller still takes less memory, and up to four test workers can detect at once
-        - A `README.md` beside it gives its source and why it is in the public domain
-        - Measure the eye point and the person's box on the photograph by hand and record them in the test before the
-          detector first runs, never from its output
-        - Show the Owner the photograph, with its source, before it is committed
+    - [x] **1.4.a Choose and commit the photograph in `backend/apps/movie/tests/images/`**
+        - `standing_pilot.jpg`, NASA's GRC-2025-C-02689 cropped to 16:9 at 640×360, with its source and public-domain
+          basis in the `README.md` beside it. The Owner approved it (2026-12-21)
+        - The eye point and box were measured by hand on NASA's image before the detector ran on it, then mapped through
+          the crop, which was chosen for a figure large enough for the person network. The detector lands within 2px of
+          the eye point and 4px of the box
+        - Four framings failed first, and the reference decoder gave the same boxes on the one compared: NanoDet-m can't
+          box a figure over 448px in its 640px input, and scores small ones poorly. A 16:9 still gives an input 360px
+          tall, under that limit
 
-    - [ ] **1.4.b Write tests in `backend/apps/movie/tests/integration/test_still_detector.py`**
-        - The eye point and the person's box within a stated tolerance of the measured ones, and the aim at the eye
-          point
-        - The photograph with the head painted over aims a sixteenth down the person's box; a plain gray still finds
-          nothing and still gives its aspect ratio
-        - The photograph enlarged past 1280×960 still gives its eye point within the tolerance
-        - What each network is given, read back as arrays from plain stills of known colors: YuNet's in BGR order at raw
-          values, with zeros added at the right and bottom to a multiple of 32; NanoDet's 640px on its long side, padded
-          evenly with any odd pixel at the bottom or right, then each channel, padding included, less its mean and times
-          its scale, in BGR order
-        - A 1280×1200 still reaches YuNet at 1024×960, and one of 1280×960 at its own size; the larger one's aspect
-          ratio and boxes are still its own. The test fails with the limit removed
-        - A network file that can't be read raises, and the next call loads the networks and succeeds
-        - Bytes that are not an image, and a cut-off image, raise
-        - Expect tests to FAIL initially
+    - [x] **1.4.b Write tests in `backend/apps/movie/tests/integration/test_still_detector.py`**
+        - As planned, with the enlarged still a strip of the photograph, so four at once take less memory. Added: every
+          network file missing or cut off, and a detection's memory given back
+        - Each was also seen failing against a wrong version of the code it holds
 
-    - [ ] **1.4.c Implement `still_aim/detector.py` - tests should now PASS**
-        - `find_subject(image: bytes)` returns the aim's two fractions, or neither, with the still's aspect ratio;
-          `find_faces` and `find_people` give the boxes it chose from
-        - It decodes with Pillow, scales a still larger than 1280×960 to fit, and runs YuNet then NanoDet-m, each on one
-          thread. Preparing each network's input, with D3's padding, channel order and scaling, is a function of its own
-        - Any status but zero from `ncnn` raises. Both networks load with `ncnn.Net` on the process's first call and are
-          kept only once both have loaded whole. The module takes no lock: 2.3's service holds it around the call
+    - [x] **1.4.c Implement `still_aim/detector.py`**
+        - `find_subject` returns a `Subject`: the aim or `None`, and the aspect ratio
+        - Each run has its own memory pools, emptied after it. With `ncnn`'s own, a process kept up to 280 MB after a
+          detection, where D6 counts about 40. It now returns to about 50 MB and peaks at 188 MB on the largest input,
+          for the same aims and about 17 ms more a still on a desktop CPU
 
-    - [ ] **1.4.d Check that the test container holds four detections at once, and the image's final size**
-        - Run the detector's tests on all four workers together (`-n 4 --dist each`) in the worktree's backend container
-          and record its peak memory against its 1,024 MB limit. If it doesn't fit, stop and report
-        - Build the `production` image again, now with the networks and the photograph, and record its size against 350
-          MB with CI's own command
+    - [x] **1.4.d Check that the test container holds four detections at once, and the image's final size**
+        - Every detector test on all four workers together peaks at 683 to 713 MB of the container's 1,024 MB, its
+          development server included
+        - The `production` image measures 310,770,994 bytes with CI's command
 
 ### **Phase 2:** A film page's still is aimed on its first view
 

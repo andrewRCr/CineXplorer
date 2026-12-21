@@ -157,33 +157,23 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
         - Four named check constraints: a whole aim, each fraction's range and a positive aspect ratio. The unique
           `backdrop_path` refuses a second record. It is not registered in the admin
 
-- [ ] **2.2 The server downloads a still within fixed limits — D5**
+- [x] **2.2 The server downloads a still within fixed limits — D5**
 
     **Goal:** A slow, redirecting or oversized answer from the image host costs a request at most 3 seconds and 2 MB,
     and never reaches the decoder.
 
-    - [ ] **2.2.a Write tests in `backend/apps/movie/tests/integration/test_tmdb_image_client.py`**
-        - The real client against a local server, in the manner of
-          `core/tests/integration/test_tmdb_upstream_failures.py`
-        - The local server sees `/t/p/w1280` and the still's path, and no credentials, even where the environment
-          supplies a proxy login or a `.netrc`
-        - The client's own `base_url` is exactly `https://image.tmdb.org`. With the path the local server sees added to
-          it, that is the whole address
-        - An image with a complete header and cut-off pixels is accepted and returned: the client reads the header
-          alone, since decoding waits for the lock
-        - Refused: a redirect, without following it; any other status than 200; a body over 2 MB, whether or not its
-          length is declared, without reading the rest; an image 1281 pixels wide or tall, from its header. 1280×1280 is
-          accepted
-        - Refused at most 3 seconds plus a small margin after the request began: headers held past 3 seconds; headers at
-          2.4 seconds and then a trickling body; a body that stops part way; and a body that would finish just past the
-          deadline. The local server is a helper that 2.3's tests also use
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Write tests in `backend/apps/movie/tests/integration/test_tmdb_image_client.py`**
+        - The real client against a scripted local server, `backend/apps/movie/tests/image_server.py`, which 2.3's tests
+          also use. Beyond the planned cases: header bytes trickled one at a time, a TLS handshake that never answers, a
+          body of exactly 2 MB in each framing, and a compressed body, which is refused rather than decoded
+        - Each group was seen failing against a plain `requests` client first
 
-    - [ ] **2.2.b Implement `backend/apps/movie/services/tmdb_image_client.py` - tests should now PASS**
-        - `TMDBImageClient.get_still(backdrop_path: str) -> bytes`, with its scheme and host alone in a `base_url` class
-          attribute that a test can point elsewhere. Each refusal raises an exception whose type names the limit
-        - The 3 seconds cover the whole request. A client's own timeout covers each wait, not the sum, so every wait
-          gets only the time left, and the clock is read again after the last byte
+    - [x] **2.2.b Implement `backend/apps/movie/services/tmdb_image_client.py`**
+        - Built on `http.client`, since `requests` bounds each read, not their sum. One deadline covers the name lookup,
+          each address tried, TLS, the request, the headers and the body
+        - Each refusal is a `StillDownloadError` whose type names the limit and which carries no message
+        - Only JPEG, PNG and WebP are opened: some of Pillow's other formats decode pixels on opening
+        - From the `production` image, the host's certificate verifies and a path that doesn't exist answers 404
 
 - [ ] **2.3 A still with no record is detected once, one at a time in the container — D1, D6, D7**
 

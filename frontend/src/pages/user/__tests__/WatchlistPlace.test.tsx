@@ -243,8 +243,7 @@ it.each([
 
 it("moves past the end to last on blur and leaves focus and scroll where they are", async () => {
   const { reads, writes } = answerLibrary();
-  const { width, rowScroll, pageScroll, scrollIntoView } =
-    supplyRowGeometry(false);
+  const { width, pageScroll, scrollIntoView } = supplyRowGeometry(false);
   renderWatchlist(width);
   const next = screen.getByRole("button", { name: "After Watchlist" });
   const user = userEvent.setup();
@@ -261,7 +260,12 @@ it("moves past the end to last on blur and leaves focus and scroll where they ar
   expect(field).not.toBeInTheDocument();
   expect(next).toHaveFocus();
   expect(writes).toEqual([moveTo(8)]);
-  expect(rowScroll).not.toHaveBeenCalled();
+  // a scroll to the film's new place would start two frames after its move
+  await act(async () => {
+    for (let frame = 0; frame < 3; frame++)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+  expect(within(row).getByRole("list").scrollLeft).toBe(0);
   expect(pageScroll).not.toHaveBeenCalled();
   expect(scrollIntoView).not.toHaveBeenCalled();
 });

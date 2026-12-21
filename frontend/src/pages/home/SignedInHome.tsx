@@ -1,7 +1,7 @@
 import type { ActivityPage } from "@/services/userMovieDataService";
 import { RecentlyWatched } from "./RecentlyWatched";
 import type { MovieListResponse } from "@/types/movie";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Container, Heading, Text, VisuallyHidden } from "@chakra-ui/react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import useAuthContext from "@/hooks/auth/useAuthContext";
@@ -11,9 +11,31 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { AuthStateProps } from "@/types/auth-state";
 import { WatchlistSection } from "./WatchlistSection";
 import { WhatsOn } from "./WhatsOn";
+import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 type HomeSet = "visitor" | "nothing-saved";
 let greetedAt: number | undefined;
+
+// keyboard focus that lands on the hidden heading, as when the watchlist's last film leaves, shows it over the
+// page's top without pushing the content down, its ring drawn inside it so the header can't cover it
+const shownOnKeyboardFocus = {
+  "&:focus-visible": {
+    clip: "auto",
+    width: "auto",
+    height: "auto",
+    margin: "0",
+    paddingInline: "3",
+    paddingBlock: "1",
+    bg: "layer-01",
+    color: "foreground",
+    fontWeight: "semibold",
+    zIndex: "1",
+    outlineWidth: "2px",
+    outlineStyle: "solid",
+    outlineColor: "ring",
+    outlineOffset: "-2px",
+  },
+};
 
 function SettledHome({
   user,
@@ -29,6 +51,7 @@ function SettledHome({
   activity: UseQueryResult<ActivityPage>;
 }) {
   const [greet] = useState(() => greetedAt !== generation);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     greetedAt = generation;
   }, [generation]);
@@ -36,18 +59,36 @@ function SettledHome({
   return (
     <Container {...pageContainerProps}>
       {greet ? (
-        <Heading as="h1" size="2xl" pt={8} mb={4}>
+        <Heading
+          as="h1"
+          ref={heading}
+          tabIndex={-1}
+          size="2xl"
+          pt={8}
+          mb={4}
+          scrollMarginTop={clearOfTheBar}
+          scrollMarginBottom={ringRoom}
+        >
           {set === "nothing-saved" ? "Welcome" : "Welcome back"}, {name}
         </Heading>
       ) : (
-        <VisuallyHidden as="h1">Home</VisuallyHidden>
+        <VisuallyHidden
+          as="h1"
+          ref={heading}
+          tabIndex={-1}
+          scrollMarginTop={clearOfTheBar}
+          scrollMarginBottom={ringRoom}
+          css={shownOnKeyboardFocus}
+        >
+          Home
+        </VisuallyHidden>
       )}
       {set === "nothing-saved" ? (
         <Text mt={greet ? 0 : 8} mb={4}>
           Films you add to your watchlist will show up here.
         </Text>
       ) : (
-        <WatchlistSection result={watchlist} />
+        <WatchlistSection result={watchlist} headingRef={heading} />
       )}
       <RecentlyWatched result={activity} />
       <WhatsOn />

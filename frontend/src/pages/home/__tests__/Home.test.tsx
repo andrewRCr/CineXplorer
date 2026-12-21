@@ -8,6 +8,7 @@ import { StrictMode, useState } from "react";
 import { QueryClient } from "@tanstack/react-query";
 import { beginUserChange } from "@/lib/session";
 import { Link, Routes, Route } from "react-router";
+import { escapeRegExp } from "lodash";
 import userEvent from "@testing-library/user-event";
 import { waitFor } from "@tests/helpers/test-renderer";
 import { profile } from "@tests/helpers/auth";
@@ -139,6 +140,7 @@ it("switches a rejected stored sign-in to the pitch", async () => {
 
 const savedFilm = {
   ...homeFilm,
+  backdrop_path: null,
   user_movie_data: createMockUserMovieData({
     tmdb_id: homeFilm.tmdb_id,
     user_on_watchlist: true,
@@ -259,7 +261,11 @@ it("keeps the greeting and chosen set through Retry under StrictMode, then hides
       if (++reads === 1)
         return HttpResponse.json({ detail: "Unavailable" }, { status: 500 });
       await pending.wait;
-      return HttpResponse.json(createMockMoviePage([savedFilm]));
+      return HttpResponse.json(
+        createMockMoviePage([
+          { ...savedFilm, backdrop_path: "/saved-still.jpg" },
+        ]),
+      );
     }),
   );
   homeWithNavigation(true);
@@ -280,7 +286,15 @@ it("keeps the greeting and chosen set through Retry under StrictMode, then hides
     screen.getByRole("heading", { name: "Popular in theaters" }),
   ).toBeInTheDocument();
   pending.release();
-  await screen.findByRole("heading", { level: 3, name: homeFilm.title });
+  const watchlist = within(
+    screen.getByRole("region", { name: "Your watchlist" }),
+  );
+  const leadName = new RegExp(
+    `(?:^|\\s)${escapeRegExp(homeFilm.title)}(?:\\s|$)`,
+  );
+  const lead = await watchlist.findByRole("link", { name: leadName });
+  expect(lead).toHaveAccessibleName(leadName);
+  expect(within(lead).getByText("Latest addition")).toBeVisible();
   await user.click(screen.getByRole("link", { name: "Leave Home" }));
   await user.click(screen.getByRole("link", { name: "Return Home" }));
   expect(
@@ -344,9 +358,11 @@ it("holds the nothing-saved set after a first save and shows the watchlist on th
   await user.click(screen.getByRole("link", { name: "Return Home" }));
   expect(screen.getByText("Loading...")).toBeInTheDocument();
   savedRead.release();
-  expect(
-    await screen.findByRole("heading", { level: 3, name: homeFilm.title }),
-  ).toBeInTheDocument();
+  const watchlist = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const row = within(await watchlist.findByRole("list"));
+  expect(row.getAllByRole("article")[0]).toHaveAccessibleName(homeFilm.title);
   expect(
     screen.getByRole("heading", { name: "Home", hidden: true }),
   ).toBeInTheDocument();

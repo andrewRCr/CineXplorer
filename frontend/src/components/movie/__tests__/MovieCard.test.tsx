@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   act,
+  fireEvent,
   render as renderBase,
   screen,
   isInaccessible,
@@ -22,10 +23,16 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { createMockUserMovieData } from "@tests/mocks/movieData";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
+import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import MovieCard from "../MovieCard";
-import { styleSystem, expectResolvedColor } from "@tests/helpers/theme-styles";
+import {
+  styleSystem,
+  expectResolvedColor,
+  resolveTokenColor,
+} from "@tests/helpers/theme-styles";
 
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import useAuthContext from "@/hooks/auth/useAuthContext";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";
@@ -59,6 +66,31 @@ beforeEach(() => {
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+function posterLink(title: string) {
+  const card = screen.getByRole("article", { name: title });
+  return within(card).getByRole("link", { name: title });
+}
+
+function expectTitledPlaceholder(title: string) {
+  const placeholder = within(posterLink(title)).getByRole("img", {
+    name: title,
+  });
+  const label = within(placeholder).getByText(title, { exact: true });
+  expect(label).toBeVisible();
+  expect(label).toHaveStyle({
+    placeItems: "center",
+    textAlign: "center",
+    whiteSpace: "normal",
+    overflowWrap: "anywhere",
+  });
+  expectResolvedColor(
+    placeholder,
+    "background-color",
+    "var(--chakra-colors-badge)",
+  );
+  expectResolvedColor(label, "color", "var(--chakra-colors-on-badge)");
+}
+
 describe("MovieCard Component", () => {
   const defaultProps = {
     movie: createMockMovieListItem(),
@@ -70,18 +102,18 @@ describe("MovieCard Component", () => {
     vi.clearAllMocks();
   });
 
-  it("draws its title in the theme foreground", () => {
-    render(
-      <MovieCard
-        movie={createMockMovieListItem({ title: "A themed movie" })}
-      />,
-      { system: styleSystem },
-    );
-    expectResolvedColor(
-      screen.getByText("A themed movie"),
-      "color",
-      "var(--chakra-colors-foreground)",
-    );
+  it("gives the card and its only film link the film's name", () => {
+    const movie = createMockMovieListItem({ title: "A themed movie" });
+    render(<MovieCard movie={movie} />);
+
+    const card = screen.getByRole("article", {
+      name: movie.title,
+    });
+    const poster = posterLink(movie.title);
+    expect(within(card).getAllByRole("link")).toEqual([poster]);
+    expect(
+      within(poster).getByRole("img", { name: movie.title }),
+    ).toBeVisible();
   });
 
   describe("Basic Rendering", () => {
@@ -93,14 +125,18 @@ describe("MovieCard Component", () => {
 
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
-      expect(screen.getByText("The Matrix")).toBeInTheDocument();
+      expect(
+        screen.getByRole("article", { name: "The Matrix" }),
+      ).toBeInTheDocument();
       expect(screen.getByAltText("The Matrix")).toBeInTheDocument();
     });
 
     it("renders without optional props", () => {
       render(<MovieCard movie={createMockMovieListItem()} />);
 
-      expect(screen.getByText("Test Movie")).toBeInTheDocument();
+      expect(
+        screen.getByRole("article", { name: "Test Movie" }),
+      ).toBeInTheDocument();
     });
 
     it("displays movie poster with correct src", () => {
@@ -119,33 +155,111 @@ describe("MovieCard Component", () => {
     });
 
     it.each([null, ""])(
-      "uses theme colors for the local placeholder when poster_path is %j",
+      "wraps and centers the film title on the placeholder when poster_path is %j",
       (posterPath) => {
         const movieWithoutPoster = createMockMovieListItem({
           poster_path: posterPath,
-          title: "No Poster Movie",
+          title: "A Film With a Long Title and No Poster",
         });
 
-        render(<MovieCard {...defaultProps} movie={movieWithoutPoster} />, {
-          system: styleSystem,
-        });
+        render(
+          <>
+            <MovieCard {...defaultProps} movie={movieWithoutPoster} />
+            <PosterPlaceholder aria-label="Generic poster" />
+          </>,
+          { system: styleSystem },
+        );
 
-        const posterImage = screen.getByRole("img", {
-          name: "No Poster Movie",
-        });
-        expectResolvedColor(
-          posterImage,
-          "background-color",
-          "var(--chakra-colors-badge)",
-        );
-        expectResolvedColor(
-          posterImage,
-          "color",
-          "var(--chakra-colors-on-badge)",
-        );
+        expect(
+          screen.getByRole("img", { name: "Generic poster" }),
+        ).toHaveTextContent(/^No\s*Image$/);
+        expectTitledPlaceholder(movieWithoutPoster.title);
       },
     );
+
+    it("wraps and centers the film title on the placeholder after a poster error", () => {
+      const movie = createMockMovieListItem({
+        title: "A Film Whose Poster Could Not Load",
+        poster_path: "/broken.jpg",
+      });
+      render(<MovieCard movie={movie} />, { system: styleSystem });
+
+      fireEvent.error(screen.getByAltText(movie.title));
+
+      expectTitledPlaceholder(movie.title);
+      expect(screen.queryByAltText(movie.title)).not.toBeInTheDocument();
+    });
+
+    it("loads a new poster path on the same card after a poster error", () => {
+      const movie = createMockMovieListItem({ poster_path: "/broken.jpg" });
+      const { rerender } = render(<MovieCard movie={movie} />);
+      const link = posterLink(movie.title);
+      fireEvent.error(within(link).getByAltText(movie.title));
+
+      rerender(
+        <MovieCard movie={{ ...movie, poster_path: "/replacement.jpg" }} />,
+      );
+
+      expect(posterLink(movie.title)).toBe(link);
+      const replacement = within(link).getByAltText(movie.title);
+      expect(replacement).toHaveAttribute(
+        "src",
+        "https://image.tmdb.org/t/p/w342/replacement.jpg",
+      );
+      fireEvent.load(replacement);
+      expect(within(link).getByRole("img", { name: movie.title })).toBe(
+        replacement,
+      );
+      expect(within(link).queryByText(movie.title)).not.toBeInTheDocument();
+    });
   });
+
+  // a refresh can correct any one detail of a film whose card stays mounted
+  it.each([
+    {
+      field: "title",
+      before: {},
+      change: { title: "Corrected Title" },
+      shown: () => screen.getByRole("article", { name: "Corrected Title" }),
+    },
+    {
+      field: "release date",
+      before: {},
+      change: { release_date: "2026-03-01" },
+      shown: () => screen.getByText("2026", { exact: true }),
+    },
+    {
+      field: "score",
+      before: {},
+      change: { vote_average: 9.9 },
+      shown: () => screen.getByText("9.9"),
+    },
+    {
+      field: "vote count",
+      before: { vote_count: 9 },
+      change: { vote_count: 10 },
+      shown: () => screen.getByText("6.0"),
+    },
+  ])(
+    "shows the $field a refresh gives the same film",
+    ({ before, change, shown }) => {
+      const movie = createMockMovieListItem({
+        title: "Second",
+        release_date: "1981-01-01",
+        vote_average: 6,
+        vote_count: 50,
+        ...before,
+      });
+      const { rerender } = render(<MovieCard movie={movie} />, {
+        system: styleSystem,
+      });
+      expect(() => shown()).toThrow();
+
+      rerender(<MovieCard movie={{ ...movie, ...change }} />);
+
+      expect(shown()).toBeVisible();
+    },
+  );
 
   describe("Navigation Links", () => {
     it("creates correct movie detail link", () => {
@@ -156,11 +270,13 @@ describe("MovieCard Component", () => {
 
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
-      const links = screen.getAllByRole("link", { name: testMovie.title });
-      expect(links.length).toBeGreaterThan(0);
+      expect(posterLink(testMovie.title)).toHaveAttribute(
+        "href",
+        "/movie/550?from=popular",
+      );
     });
 
-    it("includes query parameters in links when provided (no page for infinite scroll)", () => {
+    it("includes query parameters in the poster link when provided (no page for infinite scroll)", () => {
       const testMovie = createMockMovieListItem({ tmdb_id: 123 });
 
       render(
@@ -172,36 +288,37 @@ describe("MovieCard Component", () => {
         />,
       );
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       // page params should NOT be included (infinite scroll migration)
       expect(link?.getAttribute("href")).not.toContain("page=");
       expect(link?.getAttribute("href")).toContain("from=top-rated");
       expect(link?.getAttribute("href")).toContain("query=action");
     });
 
-    it("creates links without query params when none provided", () => {
+    it("creates a poster link without query params when none are provided", () => {
       const testMovie = createMockMovieListItem({ tmdb_id: 456 });
 
       render(<MovieCard movie={testMovie} />);
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
-      expect(link).toBeInTheDocument();
+      const link = posterLink(testMovie.title);
+      expect(link).toHaveAttribute("href", "/movie/456");
     });
   });
 
   describe("User Score Display", () => {
-    it("displays MovieUserScore component", () => {
-      const testMovie = createMockMovieListItem({
-        vote_average: 8.5,
+    it("shows the TMDB score without a border", () => {
+      const testMovie = createMockMovieListItem({ vote_average: 8.5 });
+      render(<MovieCard {...defaultProps} movie={testMovie} />, {
+        system: styleSystem,
       });
 
-      render(<MovieCard {...defaultProps} movie={testMovie} />);
-
-      // the MovieUserScore component should show the rating (0-10 scale)
-      const badge = screen.getByText("8.5");
-      const explanation = within(badge).getByText("TMDB Rating:");
+      const score = screen.getByText("8.5");
+      const explanation = within(score).getByText("TMDB Rating:");
       expect(isInaccessible(explanation)).toBe(false);
-      expect(badge).toHaveTextContent("TMDB Rating: 8.5");
+      expect(score).toHaveTextContent("TMDB Rating: 8.5");
+      const style = getComputedStyle(score);
+      expect(style.borderWidth).toMatch(/^(0px)?$/);
+      expect(style.outlineStyle).toMatch(/^(none)?$/);
     });
 
     it("passes correct score to MovieUserScore", () => {
@@ -215,14 +332,16 @@ describe("MovieCard Component", () => {
     });
 
     it.each([1, 4, 9])(
-      "explains the placeholder at %s votes without hover",
+      "shows a dash without a filled chip and explains it at %s votes",
       (voteCount) => {
         const testMovie = createMockMovieListItem({
           vote_average: 6.8,
           vote_count: voteCount,
         });
 
-        render(<MovieCard {...defaultProps} movie={testMovie} />);
+        render(<MovieCard {...defaultProps} movie={testMovie} />, {
+          system: styleSystem,
+        });
 
         const badge = screen.getByText("—");
         const explanation = within(badge).getByText(
@@ -231,6 +350,9 @@ describe("MovieCard Component", () => {
         expect(isInaccessible(explanation)).toBe(false);
         expect(badge).toHaveTextContent("Fewer than 10 TMDB votes: —");
         expect(screen.queryByText("6.8")).not.toBeInTheDocument();
+        expect(getComputedStyle(badge).backgroundColor).toMatch(
+          /^(transparent|rgba\(0, 0, 0, 0\))$/,
+        );
       },
     );
   });
@@ -255,20 +377,62 @@ describe("MovieCard Component", () => {
       ["2023-12-25", "2023"],
       ["1980-01-01", "1980"],
       ["1999-12-31", "1999"],
-      [null, "Year unknown"],
-      ["", "Year unknown"],
-      ["invalid-date", "Year unknown"],
-    ])("shows the year for %j as %s", (release_date, expected) => {
-      render(
-        <MovieCard
-          {...defaultProps}
-          movie={createMockMovieListItem({ release_date })}
-        />,
+    ])(
+      "shows the year for %j as %s in 13px muted text",
+      (release_date, expected) => {
+        render(
+          <MovieCard
+            {...defaultProps}
+            movie={createMockMovieListItem({ release_date })}
+          />,
+          { system: styleSystem },
+        );
+        const year = screen.getByText(expected, { exact: true });
+        expect(year).toBeVisible();
+        expectResolvedColor(year, "color", "var(--chakra-colors-on-muted)");
+        expect(getComputedStyle(year).fontSize).toBe("13px");
+      },
+    );
+
+    it.each([null, "", "invalid-date"])(
+      "shows an accessible year dash for %j",
+      (release_date) => {
+        render(
+          <MovieCard
+            {...defaultProps}
+            movie={createMockMovieListItem({ release_date })}
+          />,
+        );
+        expect(screen.getByText("–", { exact: true })).toBe(
+          screen.getByRole("img", { name: "Year unknown" }),
+        );
+        expect(screen.getByRole("img", { name: "Year unknown" })).toBeVisible();
+      },
+    );
+
+    it("places the visitor's mark between the year and the score", async () => {
+      const movie = createMockMovieListItem({
+        release_date: "1999-03-31",
+        user_movie_data: createMockUserMovieData({
+          user_rating: 7,
+          user_watched: true,
+        }),
+      });
+      render(<MovieCard movie={movie} />);
+      const mark = await screen.findByRole("img", {
+        name: "Rated 3.5 out of 5 stars",
+      });
+      const year = screen.getByText("1999");
+      const score = screen.getByText("8.2");
+      expect(year.compareDocumentPosition(mark)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
       );
-      expect(screen.getByText(expected, { exact: true })).toBeVisible();
+      expect(mark.compareDocumentPosition(score)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     });
 
-    it("shows the current rating and watched mark, then clears them without a record", () => {
+    it("shows only the current rating, then clears it without a record", async () => {
       const movie = createMockMovieListItem({
         user_movie_data: createMockUserMovieData({
           user_rating: 7,
@@ -277,12 +441,17 @@ describe("MovieCard Component", () => {
       });
       const view = render(<MovieCard movie={movie} />);
       expect(
-        screen.getByRole("img", { name: "Rated 3.5 out of 5 stars" }),
+        await screen.findByRole("img", { name: "Rated 3.5 out of 5 stars" }),
       ).toBeVisible();
-      expect(screen.getAllByRole("img", { name: "Watched" })).toHaveLength(1);
-      expect(screen.getAllByRole("link", { name: movie.title })).toHaveLength(
-        2,
-      );
+      expect(
+        screen.queryByRole("img", { name: "Watched" }),
+      ).not.toBeInTheDocument();
+      const card = screen.getByRole("article", {
+        name: movie.title,
+      });
+      expect(within(card).getAllByRole("link")).toEqual([
+        posterLink(movie.title),
+      ]);
       expect(screen.getByText("8.2")).toBeVisible();
       view.rerender(<MovieCard movie={{ ...movie, user_movie_data: null }} />);
       expect(
@@ -293,16 +462,17 @@ describe("MovieCard Component", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("updates rating and watched displays from a refreshed record", () => {
+    it("replaces the watched mark with stars from a refreshed record", async () => {
       const record = createMockUserMovieData({
         user_rating: null,
-        user_watched: false,
+        user_watched: true,
       });
       const movie = createMockMovieListItem({ user_movie_data: record });
       const view = render(<MovieCard movie={movie} />);
       expect(
         screen.queryByRole("img", { name: /Rated/ }),
       ).not.toBeInTheDocument();
+      expect(await screen.findByRole("img", { name: "Watched" })).toBeVisible();
       view.rerender(
         <MovieCard
           movie={{
@@ -312,17 +482,61 @@ describe("MovieCard Component", () => {
         />,
       );
       expect(
-        screen.getByRole("img", { name: "Rated 3.5 out of 5 stars" }),
+        await screen.findByRole("img", { name: "Rated 3.5 out of 5 stars" }),
       ).toBeVisible();
-      expect(screen.getByRole("img", { name: "Watched" })).toBeVisible();
+      expect(
+        screen.queryByRole("img", { name: "Watched" }),
+      ).not.toBeInTheDocument();
     });
   });
 
   describe("Hover Interactions", () => {
+    it("keeps the article free of its own background and shadow", async () => {
+      const movie = createMockMovieListItem();
+      render(<MovieCard movie={movie} />, { system: styleSystem });
+      const card = screen.getByRole("article", { name: movie.title });
+      const user = userEvent.setup();
+
+      for (const hovered of [false, true]) {
+        if (hovered) await user.hover(posterLink(movie.title));
+        const style = getComputedStyle(card);
+        expect
+          .soft(style.backgroundColor)
+          .toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+        // jsdom can serialize the initial shadow value as "currentcolor none"
+        expect
+          .soft(["", "none", "currentcolor none"])
+          .toContain(style.boxShadow);
+      }
+    });
+
+    it("shows no sliding accent line when hovered", async () => {
+      const movie = createMockMovieListItem();
+      render(<MovieCard movie={movie} showControls={false} />, {
+        system: styleSystem,
+      });
+      const card = screen.getByRole("article", { name: movie.title });
+      await userEvent.setup().hover(posterLink(movie.title));
+      const accent = resolveTokenColor(
+        card,
+        "background-color",
+        "var(--chakra-colors-tertiary)",
+      );
+      // the decorative accent has no role or accessible name
+      // eslint-disable-next-line testing-library/no-node-access
+      const coloredBars = [...card.querySelectorAll("*")].filter((element) => {
+        const style = getComputedStyle(element);
+        return (
+          style.position === "absolute" && style.backgroundColor === accent
+        );
+      });
+      expect(coloredBars).toHaveLength(0);
+    });
+
     it("triggers hover state on mouse enter", async () => {
       render(<MovieCard {...defaultProps} movie={createMockMovieListItem()} />);
 
-      const movieLink = screen.getByText("Test Movie", { selector: "a" });
+      const movieLink = posterLink("Test Movie");
       const user = userEvent.setup();
       await user.hover(movieLink);
       await user.unhover(movieLink);
@@ -332,7 +546,7 @@ describe("MovieCard Component", () => {
     it("handles hover state changes without errors", async () => {
       render(<MovieCard {...defaultProps} movie={createMockMovieListItem()} />);
 
-      const movieLink = screen.getByText("Test Movie", { selector: "a" });
+      const movieLink = posterLink("Test Movie");
       const user = userEvent.setup();
       await user.hover(movieLink);
       await user.unhover(movieLink);
@@ -340,43 +554,38 @@ describe("MovieCard Component", () => {
     });
   });
 
-  describe("Title Truncation and Tooltip", () => {
-    it("renders title within designated area", () => {
-      const longTitleMovie = createMockMovieListItem({
-        title:
-          "This is a Very Long Movie Title That Should Probably Be Truncated",
-      });
+  describe("Title accessibility", () => {
+    it("keeps the full name of a long film title on the card and poster link", () => {
+      const title =
+        "This is a Very Long Movie Title That Should Probably Be Truncated";
+      render(
+        <MovieCard
+          {...defaultProps}
+          movie={createMockMovieListItem({ title })}
+        />,
+      );
 
-      render(<MovieCard {...defaultProps} movie={longTitleMovie} />);
-
-      expect(
-        screen.getByText(
-          "This is a Very Long Movie Title That Should Probably Be Truncated",
-        ),
-      ).toBeInTheDocument();
+      const card = screen.getByRole("article", { name: title });
+      expect(within(card).getAllByRole("link")).toEqual([posterLink(title)]);
     });
 
-    it("renders title with proper structure", () => {
+    it("uses the poster as the film link and leaves the film's name off the card body", () => {
       render(<MovieCard {...defaultProps} movie={createMockMovieListItem()} />);
 
-      const titleElement = screen.getByText("Test Movie");
-      // test that title is rendered and accessible
-      expect(titleElement).toBeInTheDocument();
-      // CSS overflow behavior is implementation detail - would test via visual regression
+      const card = screen.getByRole("article", {
+        name: "Test Movie",
+      });
+      const poster = posterLink("Test Movie");
+      expect(within(card).getAllByRole("link")).toEqual([poster]);
+      expect(card).not.toHaveTextContent("Test Movie");
     });
-
-    // note: title truncation detection and tooltip behavior is complex to test
-    // because it depends on actual DOM measurements. in a real app, you might
-    // use integration tests or visual testing tools for this behavior.
   });
 
   describe("Responsive Behavior", () => {
     it("applies responsive width configuration", () => {
       render(<MovieCard {...defaultProps} movie={createMockMovieListItem()} />);
 
-      expect(
-        screen.getByText("Test Movie", { selector: "a" }),
-      ).toBeInTheDocument();
+      expect(posterLink("Test Movie")).toBeInTheDocument();
     });
   });
 
@@ -416,11 +625,17 @@ describe("MovieCard Component", () => {
       const { rerender } = render(
         <MovieCard {...defaultProps} movie={movie1} />,
       );
-      expect(screen.getByText("First Movie")).toBeInTheDocument();
+      expect(
+        screen.getByRole("article", { name: "First Movie" }),
+      ).toBeInTheDocument();
 
       rerender(<MovieCard {...defaultProps} movie={movie2} />);
-      expect(screen.getByText("Second Movie")).toBeInTheDocument();
-      expect(screen.queryByText("First Movie")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("article", { name: "Second Movie" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("article", { name: "First Movie" }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -436,7 +651,7 @@ describe("MovieCard Component", () => {
       expect(image).toBeInTheDocument();
     });
 
-    it("creates accessible navigation links", () => {
+    it("creates an accessible poster link", () => {
       const testMovie = createMockMovieListItem({
         tmdb_id: 789,
         title: "Link Test Movie",
@@ -444,22 +659,13 @@ describe("MovieCard Component", () => {
 
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
-      const links = screen.getAllByRole("link", { name: testMovie.title });
-      links.forEach((link) => {
-        expect(link).toBeInTheDocument();
-      });
+      expect(posterLink(testMovie.title)).toBeInTheDocument();
     });
 
     it("maintains proper focus behavior", () => {
       render(<MovieCard {...defaultProps} movie={createMockMovieListItem()} />);
 
-      const links = screen.getAllByRole("link");
-      expect(links.length).toBeGreaterThan(0);
-
-      // links should be focusable
-      links.forEach((link) => {
-        expect(link.tabIndex).toBe(0);
-      });
+      expect(posterLink("Test Movie").tabIndex).toBe(0);
     });
   });
 
@@ -475,7 +681,9 @@ describe("MovieCard Component", () => {
         render(<MovieCard {...defaultProps} movie={incompleteMovie} />);
       }).not.toThrow();
 
-      expect(screen.getByText("Incomplete Movie")).toBeInTheDocument();
+      expect(
+        screen.getByRole("article", { name: "Incomplete Movie" }),
+      ).toBeInTheDocument();
     });
 
     it("handles invalid date formats gracefully", () => {
@@ -488,7 +696,11 @@ describe("MovieCard Component", () => {
         render(<MovieCard {...defaultProps} movie={invalidDateMovie} />);
       }).not.toThrow();
 
-      expect(screen.getByText("Invalid Date Movie")).toBeInTheDocument();
+      expect(
+        screen.getByRole("article", {
+          name: "Invalid Date Movie",
+        }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -507,7 +719,7 @@ describe("MovieCard Component", () => {
       );
 
       // find link to detail page
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       expect(link).toBeInTheDocument();
 
       const href = link?.getAttribute("href") || "";
@@ -535,7 +747,7 @@ describe("MovieCard Component", () => {
         },
       );
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       const href = link?.getAttribute("href") || "";
 
       // page params should NOT be preserved (infinite scroll)
@@ -558,7 +770,7 @@ describe("MovieCard Component", () => {
 
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       const href = link?.getAttribute("href") || "";
 
       // after implementation with useSearchParams(), unknown params
@@ -583,7 +795,7 @@ describe("MovieCard Component", () => {
         />,
       );
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       const href = link?.getAttribute("href") || "";
 
       // should include from, but NOT page (infinite scroll) or empty query
@@ -602,7 +814,7 @@ describe("MovieCard Component", () => {
       // genres are passed as comma-separated string in URL
       render(<MovieCard {...defaultProps} movie={testMovie} />);
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       const href = link?.getAttribute("href") || "";
 
       // after implementation, should handle genres=28,12,35 format
@@ -621,7 +833,7 @@ describe("MovieCard Component", () => {
         />,
       );
 
-      const link = screen.getByText(testMovie.title, { selector: "a" });
+      const link = posterLink(testMovie.title);
       const href = link?.getAttribute("href") || "";
 
       // should properly encode special characters
@@ -860,7 +1072,7 @@ describe("MovieCard shared-save composition", () => {
         <Toaster />
       </>,
     );
-    await screen.findByText("First movie");
+    await screen.findByRole("article", { name: "First movie" });
     await user.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() => expect(nextReads).toBe(1));
     await user.click(await screen.findByRole("button", { name: "Watchlist" }));
@@ -872,7 +1084,7 @@ describe("MovieCard shared-save composition", () => {
     ).toHaveAttribute("aria-pressed", "true");
     expect(firstReads).toBe(1);
     next.release();
-    await screen.findByText("Second movie");
+    await screen.findByRole("article", { name: "Second movie" });
     expect(
       within(
         screen.getByRole("group", { name: "Your actions for First movie" }),
@@ -1003,3 +1215,34 @@ it.each(["anonymous", "resolving"])(
     pending.release();
   },
 );
+
+it("shows no visitor mark while signed out, even with a rating in the card data", async () => {
+  clearBrowserAuth();
+  const movie = createMockMovieListItem({
+    user_movie_data: createMockUserMovieData({
+      user_watched: true,
+      user_liked: true,
+      user_on_watchlist: true,
+      user_rating: 7,
+    }),
+  });
+
+  function Session() {
+    return <output aria-label="Session">{useAuthContext()?.status}</output>;
+  }
+
+  render(
+    <>
+      <Session />
+      <MovieCard movie={movie} />
+    </>,
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText("Session")).toHaveTextContent("anonymous"),
+  );
+
+  const card = screen.getByRole("article", { name: movie.title });
+  expect(within(card).getAllByRole("img")).toEqual([
+    within(card).getByRole("img", { name: movie.title }),
+  ]);
+});

@@ -1,6 +1,8 @@
 import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
+import { ancestor } from "./page-geometry";
+import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
     test.describe(mode, () => {
@@ -65,12 +67,11 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             const touchTrigger = page.getByRole("button", {
                 name: `Actions for ${tracking.title}`,
             });
+            const touchMenu = page.getByRole("menu");
             const cardAction = async (name: string) => {
                 if (mode === "touch") {
-                    await input.activate(touchTrigger);
-                    const menu = page.getByRole("menu");
                     await input.activate(
-                        menu.getByRole(
+                        touchMenu.getByRole(
                             name === "Review or log"
                                 ? "menuitem"
                                 : "menuitemcheckbox",
@@ -95,8 +96,14 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 exact: true,
             });
             const box = await card.boundingBox();
-            expect(box?.width).toBe(194);
-            expect(box?.height).toBe(194 * 1.5 + 128);
+            const gridWidth = await ancestor(card, 2).evaluate((grid) => {
+                if (!(grid instanceof HTMLElement))
+                    throw new Error("Expected an HTML grid element");
+                return grid.offsetWidth;
+            });
+            const { cardWidth } = cardLayout(gridWidth, "grid");
+            expect(box?.width).toBeCloseTo(cardWidth, 1);
+            expect(box?.height).toBeCloseTo(cardWidth * 1.5 + 28, 1);
             if (mode === "mouse") {
                 await page
                     .getByRole("img", { name: tracking.title, exact: true })
@@ -139,11 +146,26 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     buttonBox.y,
                 );
             }
-            await cardAction("Watchlist");
-            if (mode !== "touch")
+            if (mode === "touch") {
+                await input.activate(touchTrigger);
+                await expect(
+                    touchMenu.getByText(tracking.title, { exact: true }),
+                ).toBeVisible();
+                for (const mark of ["Watched", "Like", "Watchlist"]) {
+                    await cardAction(mark);
+                    await expect(
+                        touchMenu.getByRole("menuitemcheckbox", {
+                            name: mark,
+                            exact: true,
+                        }),
+                    ).toBeChecked();
+                }
+            } else {
+                await cardAction("Watchlist");
                 await expect(
                     actionGroup.getByRole("button", { name: "Watchlist" }),
                 ).toHaveAttribute("aria-pressed", "true");
+            }
             const fillLog = async (
                 rating: number,
                 review: string,
@@ -217,6 +239,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 await expect(dialog).toBeHidden();
             };
             await cardAction("Review or log");
+            if (mode === "touch") await expect(touchMenu).toBeHidden();
             await fillLog(7, "First browser viewing", false);
             const logged = page.getByRole("status", {
                 name: "Logged",
@@ -236,14 +259,15 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     actionGroup.getByRole("button", { name: "Review or log" }),
                 ).toBeFocused();
             await expect(
-                page.getByRole("img", {
+                card.getByRole("img", {
                     name: "Rated 3.5 out of 5 stars",
                     exact: true,
                 }),
             ).toBeVisible();
-            await expect(
-                page.getByRole("img", { name: "Watched", exact: true }),
-            ).toBeVisible();
+            for (const mark of ["Watched", "Liked", "On your watchlist"])
+                await expect(
+                    card.getByRole("img", { name: mark, exact: true }),
+                ).toHaveCount(0);
             const checkWatchlist = async (present: boolean) => {
                 await navigate("Watchlist");
                 await expect(
@@ -254,7 +278,10 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 ).toBeVisible();
                 if (present)
                     await expect(
-                        page.getByText(tracking.title, { exact: true }),
+                        page.getByRole("article", {
+                            name: tracking.title,
+                            exact: true,
+                        }),
                     ).toBeVisible();
                 else
                     await expect(

@@ -175,10 +175,17 @@ frontend/
     ├── tracking-journey.spec.ts
     ├── rating-selection.spec.ts
     ├── card-layout.spec.ts
+    ├── card-touch.spec.ts
+    ├── card-placeholder.spec.ts
+    ├── card-title.spec.ts
+    ├── card-sizes.spec.ts
+    ├── home-watchlist.spec.ts
+    ├── home-watchlist-panel.spec.ts
     ├── page-width.spec.ts
     ├── search-suggestions.spec.ts
     ├── fixtures.ts
     ├── catalogue.ts
+    ├── page-geometry.ts
     ├── target.ts
     ├── axe.ts
     ├── axe-baseline.ts
@@ -852,12 +859,14 @@ import { createMockUser } from '@/test/helpers/mocks';
 
 ### E2E Test Coordination
 
-The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, filtered movie detail,
+The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, Search's first row kept
+drawn while any of it shows under a long query at 320px (local only), filtered movie detail,
 Back to Results after reloading detail, the phone shell's drawer, search and account menu, the signed-in Watchlist,
 Library and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
 `search-suggestions.spec.ts`.
 `list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
-reversal, saved order after reload and Next Up's order on Home. It scans the pages it reaches, including open
+reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
+row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
@@ -883,8 +892,47 @@ phone's sheet fills the window, its stars take a press while a notice shows at t
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
-`card-layout.spec.ts` checks metadata and rating alignment at controlled 194px and 138px component widths using local
-catalogue fixtures; the browse columns retain their fixed width. This geometry case skips staging.
+`card-layout.spec.ts` uses local fixtures to measure the poster and the 28px metadata line at 194px and 138px, with
+five stars, a score of 10.0 and a known or unknown year. It checks the inset hover outline and motion-safe zoom, and
+separate pointer targets on hover and keyboard focus at 138px. In Next Up and the Watchlist's grid, on a card whose top
+the header covers, the poster, Next Up's place badge and the list action settle below the header, ring and all, as Tab
+reaches them (in Firefox, which leaves a poster where much of it shows, the badge and the list action alone do); a
+focused place badge has a halo of the page's color under its ring; and a mouse press on one badge that ends another
+film's edit leaves its own field open with its number selected. Run it once each in WebKit and Firefox before merge.
+`card-touch.spec.ts` checks 48px touch targets for the menu and place controls, and focus and selection within the tap
+that opens the place field, a card the row's edge cuts coming whole into the row as it opens, and its field staying in
+the row when that tap ends an edit moving another film past it. It scans the open touch
+menu with axe before and after a press on a locked Watched, and at 320px the menu for a 255-character title stays
+inside the window. It too runs once each in WebKit and Firefox before merge. It turns off Firefox's touch selection
+handles, which take taps meant
+for a focused field, and skips the menu's touch targets in WebKit, where Playwright fires no click after a tap whose
+`pointerdown` was cancelled, as the menu's is, the long-title menu's included. On signed-in touch Next Up and
+Watchlist cards at 390px, no letter of a long placeholder title lies under the painted badge or menu button.
+`card-placeholder.spec.ts` prints six titles of up to 255 characters, with long words, wide letters, capitals or
+Japanese, whole on a 138px card's placeholder at 16px and at 32px default text; it too runs once each in WebKit and
+Firefox before merge.
+`card-title.spec.ts` checks the cold hover wait, fast handoff after a title or control tooltip, immediate keyboard
+titles through scrolling, staying open across the pointer gap and blur, including a pointer resting 2px beside either
+poster edge past the close delay, keyboard focus keeping a title once the pointer leaves its poster or title in either
+order or crosses it and a scroll follows, and as a scroll brings posters or controls under a resting pointer, one
+resting since the page loaded included, a title open under the pointer kept as Tab scrolls its poster into view, Escape,
+one Escape cancelling a Next Up place while a title or a control's name shows, fades and wrapping at 320px. At 1040×460,
+a 255-character title in capitals, with no room above or below its
+poster, shows whole in the window, and Escape closes it under a pointer resting where it covers the poster; a press
+there then opens the film, though the mouse drifts before its release.
+`card-sizes.spec.ts` checks two columns at 390px in Explore, the Library and the Watchlist, matching seven-column
+Explore and Library grids at 1280px, and updated Explore row pitch and total height after a same-column-count resize.
+`home-watchlist.spec.ts` serves a stand-in still at 1280px (1x and 2x) and 390px (3x) and checks the panel before and
+after decode; a focused first poster's whole focus ring lies inside Home's row, and Log returns focus in view in the
+row when a refresh moved the next film to its end; focus Home moves, keeps or returns shows clear of the sticky
+header after a lost lead and a failed read, and a refresh after Log closes brings the opener it moved back into the
+row; a refresh that gives the first film its still brings a focused film it pushed past the window back into view,
+Home's greeting or hidden heading shows clear of the header as it takes keyboard focus from the last film, and the row
+stays on its last page as the window widens from 376px to 490px and narrows back. `home-watchlist-panel.spec.ts` covers
+balancing and fitting the panel, fitting whole genres, and preserving the label, facts and link name when long titles
+clip; after a resize across 1024px that keeps the card's width, the panel matches a fresh load. These seven specs use
+the local target.
+`library.spec.ts`' dated Library check serves its own reads, scans the dated view and skips staging.
 `axe-motion.spec.ts` checks that finite motion after the readiness check triggers a settled accessibility re-audit.
 `legal-pages.spec.ts` follows both legal links from the signed-out Home footer and scans both documents with axe.
 It also checks the privacy page for horizontal overflow at 360×800 and the sticky-bar offset of its section links.
@@ -965,10 +1013,8 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
 A PATCH of an unstored movie at `/api/user-movie-data/{tmdb_id}` reaches TMDB; the tracking fixtures seed their stored
 movie first so real writes stay deterministic. The Library journey uses the two cards stored by `seed_dev_data`,
 resets their records before each run, and serves its own catalogue fixtures. Assertions read titles from the browse
-responses the page received
-rather than assuming synthetic data;
-each movie card's link must be named by its title. Since two card links share that name, use an exact name and
-`first()`.
+responses the page received rather than assuming synthetic data. Each movie card has one poster link named for the
+film. Find it by its exact accessible name within the card or list under test.
 
 The pull-request job runs the development stack and is required by `ci-ok`. The staging job runs after deployment
 and its health check; a failure makes the workflow red without rollback. Local failures retain a trace and screenshot
@@ -983,7 +1029,11 @@ merge or substitute for these deterministic specs.
 Specs use the shared `test` and `expect` from `./fixtures`; the target selects catalogue interception and credentials.
 Outside fixture and axe helpers, every element lookup starts with `getByRole`, `getByLabel`, or `getByText`, narrowed
 only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `getByTestId`, and DOM queries inside
-`evaluate()` are prohibited. Reading a found element's state or `boundingBox()` is allowed.
+`evaluate()` are prohibited. Reading a found element's state or `boundingBox()` is allowed. `page-geometry.ts` counts
+as a fixture helper: it holds the lookups for what has no role or accessible name, such as the focused element,
+decorative images, a tooltip's arrow and the Library's date slots; the reads of text lines, letters and paint inside a
+found element; and the reads that reach past a found element, such as its ancestors, the page's width and scroll extent,
+and the fades a tooltip starts.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
 first labelled field on the auth forms. The tracking journey also scans the entry dialog, and the rating spec scans

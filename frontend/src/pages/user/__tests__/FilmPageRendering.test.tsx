@@ -59,6 +59,10 @@ const place = (id: number, list = "Next Up") => ({
   name: `Place of Film ${id} in ${list}`,
 });
 
+const badge = (id: number, position: number) => ({
+  name: `${place(id).name}: ${position}`,
+});
+
 function makeFilm(id: number, inList: boolean) {
   const movie = storedFilm(id);
   movie.user_movie_data = createMockUserMovieData({
@@ -128,9 +132,11 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   const row = await screen.findByRole("region", { name: "Next Up" });
   const pool = screen.getByRole("grid", { name: "Films" });
   expect(within(row).getAllByRole("article")).toHaveLength(100);
-  expect(within(row).getAllByRole("textbox")).toHaveLength(7);
+  expect(
+    within(row).getAllByRole("button", { name: /^Place of / }),
+  ).toHaveLength(7);
   expect(within(pool).getAllByRole("article")).toHaveLength(20);
-  expect(within(pool).getAllByRole("textbox")).toHaveLength(20);
+  expect(within(pool).queryAllByRole("textbox")).toHaveLength(0);
   expect(
     within(pool).getAllByRole("button", { name: /^Add Film .* to Next Up$/ }),
   ).toHaveLength(20);
@@ -142,7 +148,11 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   });
   expect(add).not.toHaveAttribute("aria-describedby");
   const user = userEvent.setup();
-  await user.hover(add);
+  // a control's name waits for the pointer to move on it, past where it arrived
+  await user.pointer([
+    { target: add, coords: { x: 1, y: 1 } },
+    { target: add, coords: { x: 2, y: 1 } },
+  ]);
   expect(screen.queryByRole("tooltip")).toBeNull();
   expect(await screen.findByRole("tooltip")).toHaveTextContent(
     "Add to Next Up",
@@ -152,7 +162,9 @@ it("draws the row and the ready pool without mounting closed tooltip portals", a
   await user.unhover(add);
   await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   expect(add).not.toHaveAttribute("aria-describedby");
-  await user.click(within(pool).getByRole("textbox", place(101)));
+  const card = within(pool).getByRole("article", { name: "Film 101" });
+  within(card).getByRole("link", { name: "Film 101" }).focus();
+  await user.keyboard("{Escape}");
   await user.tab();
   expect(add).toHaveFocus();
   expect(screen.getByRole("tooltip")).toHaveTextContent("Add to Next Up");
@@ -226,6 +238,8 @@ it.each([
     if (view === "Arrange") {
       await user.click(within(row).getByRole("button", { name: "Arrange" }));
       ordered = await screen.findByRole("dialog", { name: `Arrange ${list}` });
+    } else {
+      await user.click(within(row).getByRole("button", badge(1, 1)));
     }
     const input = within(ordered).getByRole("textbox", place(1, list));
     await user.clear(input);
@@ -233,12 +247,17 @@ it.each([
 
     counts.gridDraws = 0;
     await user.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(within(ordered).getByRole("textbox", place(2, list))).toHaveValue(
-        "1",
-      ),
-    );
-    expect(input).toHaveValue("2");
+    if (view === "row") {
+      expect(await within(row).findByRole("button", badge(2, 1))).toBeVisible();
+      expect(within(row).getByRole("button", badge(1, 2))).toHaveFocus();
+    } else {
+      await waitFor(() =>
+        expect(
+          within(ordered).getByRole("textbox", place(2, list)),
+        ).toHaveValue("1"),
+      );
+      expect(input).toHaveValue("2");
+    }
     expect(counts.gridDraws).toBe(0);
     write.release();
   },

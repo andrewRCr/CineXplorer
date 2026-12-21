@@ -16,6 +16,23 @@ from apps.user_movie_data.tests.test_helpers import create_movie, create_user_mo
 
 
 @pytest.mark.django_db
+def test_library_returns_the_saved_backdrop_path() -> None:
+    user = create_user()
+    stub = TMDBStub()
+    stub.add_movie(
+        create_tmdb_movie_detail(
+            550, "Stored movie", "2023-01-01", 8.0, backdrop_path="/still.jpg"
+        )
+    )
+    service = UserMovieDataService(tmdb_client=stub)
+    service.save(user, 550, {"user_on_watchlist": True})
+
+    result = service.get_library(user, LibraryQuerySchema(watchlist=True))
+
+    assert result.results[0].backdrop_path == "/still.jpg"
+
+
+@pytest.mark.django_db
 def test_library_of_two_hundred_movies_uses_two_queries() -> None:
     user = create_user()
     stub = TMDBStub()

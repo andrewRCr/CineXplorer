@@ -241,6 +241,7 @@ class UserMovieDataService:
                     tmdb_id=movie.tmdb_id,
                     title=movie.title,
                     poster_path=movie.poster_path,
+                    backdrop_path=movie.backdrop_path,
                     release_date=movie.release_date,
                     vote_average=movie.vote_average,
                     vote_count=movie.vote_count,

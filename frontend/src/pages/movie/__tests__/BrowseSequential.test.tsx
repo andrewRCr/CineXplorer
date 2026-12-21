@@ -72,7 +72,9 @@ describe("BrowseSequential", () => {
     const user = userEvent.setup();
     renderSequentialBrowse();
 
-    expect(await screen.findByText("Alpha Three")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("article", { name: "Alpha Three" }),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByText("Showing 1-3 of 260 results").length,
     ).toBeGreaterThan(0);
@@ -84,14 +86,18 @@ describe("BrowseSequential", () => {
     };
 
     await showNextPage();
-    expect(await screen.findByText("Bravo Two")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("article", { name: "Bravo Two" }),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByText("Showing 4-5 of 260 results").length,
     ).toBeGreaterThan(0);
 
     // pages of 3 and 2 come before, so the third page holds results 6-7
     await showNextPage();
-    expect(await screen.findByText("Charlie Two")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("article", { name: "Charlie Two" }),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByText("Showing 6-7 of 260 results").length,
     ).toBeGreaterThan(0);
@@ -110,7 +116,7 @@ it("keeps its Browse title without release-window tabs", async () => {
     ),
   );
   renderSequentialBrowse();
-  await screen.findByText("Alpha One");
+  await screen.findByRole("article", { name: "Alpha One" });
   expect(screen.getByText("Browse")).toBeVisible();
   expect(
     screen.queryByRole("navigation", { name: "Release windows" }),

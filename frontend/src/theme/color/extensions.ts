@@ -9,7 +9,7 @@
  * **app-specific tokens** → Extensions (this file)
  *
  * **extension categories:**
- * 1. **rating tokens:** star icons (the four adapted palettes' gold)
+ * 1. **rating tokens:** rating stars and film card marks (the four adapted palettes' gold)
  * 2. **custom semantic colors:** app-specific status/feature tokens
  * 3. **drag-and-drop states:** watchlist reordering interactions
  *
@@ -23,10 +23,10 @@
  * CineXplorer-specific token values for a single mode (light or dark)
  */
 export interface ExtensionTokens {
-    /** user-rating star color; TMDB scores use neutral dot chips */
+    /** gold for rating stars and the visitor's mark on film cards */
     "imdb-gold": string;
 
-    /** badge background (genre tags, neutral labels, TMDB scores below 10 votes) */
+    /** badge background for genres, neutral labels and film page scores below ten votes */
     badge: string;
     /** text color on badge backgrounds (ADR-011 canonical naming) */
     "on-badge": string;
@@ -38,9 +38,8 @@ export interface ExtensionTokens {
 }
 
 /**
- * gold for star icons in the four adapted palettes: accessible dark gold in
+ * gold for rating stars and card marks in the four adapted palettes: accessible dark gold in
  * light mode and IMDb gold in dark mode. Marquee sets its own gold per mode.
- * TMDB ratings use dot chips, independently of these user-rating star colors.
  */
 export const standardRatingColors = {
     light: {
@@ -90,7 +89,7 @@ export function createExtensions(
     const badgeFg = themeBase.mutedForeground;
 
     return {
-        // imdb-gold tokens: use the adapted palettes' standard star-icon gold
+        // rating stars and card marks share the adapted palettes' gold
         "imdb-gold": standardRatingColors[mode]["imdb-gold"],
 
         // badge tokens: adapt to theme's neutral palette

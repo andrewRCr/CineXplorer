@@ -211,6 +211,16 @@ async function closeArrange(
   await waitFor(() => expect(dialog).not.toBeVisible());
 }
 
+// Favorites show no numbers outside Arrange: neither Next Up's place badge nor its field
+function expectNoPlaces(row: HTMLElement) {
+  expect(
+    within(row).queryByRole("button", { name: /^Place of / }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(row).queryByRole("textbox", { name: /^Place of / }),
+  ).not.toBeInTheDocument();
+}
+
 it("shows Favorites above the grid with numbers only in Arrange", async () => {
   answerLibrary();
   const { user } = visit();
@@ -221,9 +231,7 @@ it("shows Favorites above the grid with numbers only in Arrange", async () => {
   expect(row.compareDocumentPosition(grid)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
-  expect(
-    within(row).queryByRole("textbox", { name: /^Place of / }),
-  ).not.toBeInTheDocument();
+  expectNoPlaces(row);
   const { button, dialog } = await openArrange(user, favorites);
   expectPlaces(dialog, favorites, [2, 1]);
   await closeArrange(user, dialog);
@@ -252,9 +260,7 @@ it("drags a Favorite to a new place without showing row numbers", async () => {
   );
   await waitFor(() => expect(counts.favorites).toBe(2));
   await expectFilms(row, [1, 2]);
-  expect(
-    within(row).queryByRole("textbox", { name: /^Place of / }),
-  ).not.toBeInTheDocument();
+  expectNoPlaces(row);
 });
 
 it.each([
@@ -275,6 +281,20 @@ it.each([
     expect(counts.favorites).toBe(1);
   },
 );
+
+it("shows a bookmark on an unrated favorite wanted again with the Liked filter on", async () => {
+  answerLibrary();
+  const { user } = visit();
+  const row = await section(favorites);
+  await findGrid();
+  await user.click(screen.getByRole("button", { name: "Liked" }));
+  await expectGridFilms([1, 2]);
+
+  const card = within(within(row).getByRole("article", cardName(2)));
+  expect(card.queryByRole("img", { name: "Liked" })).not.toBeInTheDocument();
+  expect(card.queryByRole("img", { name: "Watched" })).not.toBeInTheDocument();
+  expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
+});
 
 it("holds the grid until Favorites returns on the first load", async () => {
   const response = gate();
@@ -340,10 +360,20 @@ it.each([
     const controlName = (id: number) =>
       hover ? removeName(id) : { name: `Actions for Film ${id}` };
     await user.click(within(row).getByRole("button", controlName(removed)));
-    if (!hover)
+    if (!hover) {
+      const menu = await screen.findByRole("menu");
+      const reason =
+        "Watched stays on while this film has your rating or any entries.";
+      expect.soft(within(menu).queryByText(reason)).not.toBeInTheDocument();
       await user.click(
-        await screen.findByRole("menuitem", { name: "Remove from Favorites" }),
+        within(menu).getByRole("menuitemcheckbox", { name: /^Watched/ }),
       );
+      expect(within(menu).getByText(reason)).toBeVisible();
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Remove from Favorites" }),
+      );
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+    }
 
     await expectRemovalToast(!hover);
     await expectFilms(row, [remaining]);

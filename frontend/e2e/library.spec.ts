@@ -1,14 +1,132 @@
+import type { Page, TestInfo } from "@playwright/test";
 import { scanPage } from "./axe";
 import { movieDetail, moviePage } from "./catalogue";
 import type { components } from "@/types/api";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import { dateSlots } from "./page-geometry";
 import { target } from "./target";
 
 const FIRST_FILM = 2000000001;
 const SECOND_FILM = 2000000002;
 const firstTitle = "Library fixture one";
 const secondTitle = "Library fixture two";
+
+async function signIn(page: Page, info: TestInfo, next: string) {
+    await page.goto(`/login?next=${encodeURIComponent(next)}`);
+    await page
+        .getByLabel("Username or Email Address", { exact: true })
+        .fill(target.username);
+    await scanPage(page, info);
+    await page.getByLabel("Password", { exact: true }).fill(target.password);
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: /^Login$/ }).click(),
+    );
+}
+
+test("Last watched fits its date inside a phone-width Library card and row", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name !== "local",
+        "Dated Library cards use local film fixtures",
+    );
+
+    const catalogue = moviePage(FIRST_FILM, 3, null);
+    const films = catalogue.results?.map((film, index) => ({
+        ...film,
+        user_movie_data: {
+            tmdb_id: film.tmdb_id,
+            user_watched: true,
+            user_on_watchlist: false,
+            user_liked: false,
+            user_next_up: false,
+            user_favorite: false,
+            user_rating: null,
+            has_entries: index === 0,
+            last_logged_on: index === 0 ? "2026-11-14" : null,
+        },
+    }));
+    await page.route("**/api/user-movie-data/movies?*", (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        if (params.get("favorite") === "true")
+            return route.fulfill({ json: moviePage(FIRST_FILM, 0, null) });
+        if (params.get("watched") === "true")
+            return route.fulfill({ json: { ...catalogue, results: films } });
+        return route.fallback();
+    });
+    await page.setViewportSize({ width: 320, height: 800 });
+    // a phone's scrollbar overlays the page; the gutter kept beside a desktop scrollbar would take 15px of the window
+    await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+            const style = document.createElement("style");
+            style.textContent = "html { scrollbar-gutter: auto; }";
+            document.head.append(style);
+        });
+    });
+    await signIn(page, info, "/library?sort=watched");
+
+    const grid = page.getByRole("grid", { name: /^Films$/ });
+    const cards = grid.getByRole("gridcell");
+    const card = cards.filter({
+        has: page.getByRole("article", { name: `Movie ${FIRST_FILM}` }),
+    });
+    const date = card.getByText("Nov 14, 2026", { exact: true });
+    await expect(date).toBeVisible();
+    await expect(date).toHaveAccessibleName("Last watched Nov 14, 2026");
+    await expect(date).toHaveCSS("font-size", "12px");
+    await expect(date).toHaveCSS("white-space", "nowrap");
+    await expect(cards).toHaveCount(3);
+    await expect(dateSlots(grid)).toHaveCount(3);
+    await scanPage(page, info);
+
+    const cardBox = await card.boundingBox();
+    const dateBox = await date.boundingBox();
+    if (!cardBox || !dateBox) throw new Error("Missing dated card bounds");
+    expect(cardBox.width).toBe(144);
+    expect(dateBox.x).toBeGreaterThanOrEqual(cardBox.x);
+    expect(dateBox.x + dateBox.width).toBeLessThanOrEqual(
+        cardBox.x + cardBox.width,
+    );
+    expect(dateBox.y).toBeGreaterThanOrEqual(cardBox.y);
+    expect(dateBox.y + dateBox.height).toBeLessThanOrEqual(
+        cardBox.y + cardBox.height,
+    );
+
+    const gridRows = grid.getByRole("row");
+    await expect(gridRows).toHaveCount(2);
+    const rows = await gridRows.all();
+    for (const [index, row] of rows.entries()) {
+        const rowBox = await row.boundingBox();
+        if (!rowBox) throw new Error("Missing film row bounds");
+        const rowBottom = rowBox.y + rowBox.height;
+        for (const slot of await dateSlots(row).all()) {
+            const slotBox = await slot.boundingBox();
+            if (!slotBox) throw new Error("Missing date slot bounds");
+            expect(slotBox.height).toBeGreaterThanOrEqual(dateBox.height);
+            expect(slotBox.y).toBeGreaterThanOrEqual(rowBox.y);
+            expect(slotBox.y + slotBox.height).toBeLessThanOrEqual(
+                rowBottom + 1,
+            );
+        }
+        const nextRow = rows[index + 1];
+        if (!nextRow) continue;
+        const nextPoster = await nextRow
+            .getByRole("link")
+            .first()
+            .boundingBox();
+        if (!nextPoster) throw new Error("Missing next row poster bounds");
+        expect(nextPoster.y - rowBottom).toBeCloseTo(20, 0);
+    }
+
+    const sort = page.getByRole("combobox", { name: "Sort by" });
+    await sort.click();
+    await page.getByRole("option", { name: "Title: A–Z" }).click();
+    await expect(page).toHaveURL(/\/library\?sort=title&direction=asc$/);
+    await expect(cards).toHaveCount(3);
+    await expect(grid.getByText(/Nov 14, 2026/)).toHaveCount(0);
+    await expect(dateSlots(grid)).toHaveCount(0);
+});
 
 test("save from Explore and log from Watchlist across the Library", async ({
     page,
@@ -46,15 +164,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
             },
         });
     });
-    await page.goto("/login?next=%2Fbrowse");
-    await page
-        .getByLabel("Username or Email Address", { exact: true })
-        .fill(target.username);
-    await scanPage(page, info);
-    await page.getByLabel("Password", { exact: true }).fill(target.password);
-    await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
-    );
+    await signIn(page, info, "/browse");
     const banner = page.getByRole("banner");
     await expect(
         banner.getByRole("button", { name: target.username, exact: true }),
@@ -129,32 +239,6 @@ test("save from Explore and log from Watchlist across the Library", async ({
     await expect(
         page.getByRole("link", { name: secondTitle, exact: true }).first(),
     ).toBeVisible();
-    // the footer must contribute to the measured row height, even when empty
-    const filmRows = page
-        .getByRole("grid", { name: "Films", exact: true })
-        .getByRole("row");
-    await expect(filmRows.first()).toBeVisible();
-    for (const row of await filmRows.all()) {
-        const rowBox = await row.boundingBox();
-        if (!rowBox) throw new Error("Missing film row bounds");
-        const cells = row.getByRole("gridcell");
-        await expect(cells.first()).toBeVisible();
-        for (const cell of await cells.all()) {
-            const cellBox = await cell.boundingBox();
-            if (!cellBox) throw new Error("Missing film cell bounds");
-            expect(cellBox.y + cellBox.height).toBeLessThanOrEqual(
-                rowBox.y + rowBox.height + 1,
-            );
-            // include descendants that overflow an otherwise correctly sized cell
-            const content = await cell.evaluate((element) => ({
-                height: element.clientHeight,
-                scrollHeight: element.scrollHeight,
-            }));
-            expect(content.scrollHeight).toBeLessThanOrEqual(
-                content.height + 1,
-            );
-        }
-    }
     await scanPage(page, info);
     const historyResponse = page.waitForResponse(
         (response) =>

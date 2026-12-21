@@ -82,7 +82,6 @@ function Detail({ path }: { path: string }) {
         onClick={() =>
           client.removeQueries({
             queryKey: orderedMovieListQuery("next_up").queryKey,
-            exact: true,
           })
         }
       >
@@ -131,9 +130,8 @@ async function openFromDeep() {
         .map((row) => row.getAttribute("data-index"))
         .join(",")}`,
     );
-  expect(row).toHaveStyle({ transform: "translateY(6320px)" });
-  const link = screen.getAllByRole("link", { name: "Film 41" })[0];
-  if (!link) throw new Error("Missing deep film");
+  expect(row).toHaveStyle({ transform: "translateY(6400px)" });
+  const link = screen.getByRole("link", { name: "Film 41" });
   await userEvent.setup().click(link);
   await screen.findByRole("heading", { name: "Film detail" });
   await scrollLibrary(0);
@@ -205,7 +203,7 @@ it("restores the saved scroll position and rows when Next Up finishes after retu
     expect(
       within(firstRenderedRow).getByRole("article", { name: "Film 35" }),
     ).toBeVisible();
-    expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5372px)" });
+    expect(firstRenderedRow).toHaveStyle({ transform: "translateY(5440px)" });
   });
 });
 
@@ -234,10 +232,9 @@ for (const path of ["/watchlist", "/library"]) {
         );
         if (mode === "fresh") {
           // repeat the arrival through a link without a restore signal
-          const link = (
-            await screen.findAllByRole("link", { name: "Film 41" })
-          )[0];
-          if (!link) throw new Error("Missing restored film");
+          const link = await screen.findByRole("link", {
+            name: "Film 41",
+          });
           await user.click(link);
           await user.click(
             screen.getByRole("button", { name: "Open collection fresh" }),
@@ -251,20 +248,21 @@ for (const path of ["/watchlist", "/library"]) {
               (row) => row.getAttribute("data-index") === "20",
             );
             if (!row) throw new Error("Missing returned row 20");
-            expect(row).toHaveStyle({ transform: "translateY(6320px)" });
+            expect(row).toHaveStyle({ transform: "translateY(6400px)" });
           });
         } else {
           await waitFor(() => expect(window.scrollY).toBe(0));
           expect(
-            (await screen.findAllByRole("link", { name: "Film 1" }))[0],
+            await screen.findByRole("link", { name: "Film 1" }),
           ).toBeVisible();
           const nextRow = screen
             .getAllByRole("row")
             .find((row) => row.getAttribute("data-index") === "1");
-          expect(nextRow).toHaveStyle({ transform: "translateY(16px)" });
+          expect(nextRow).toHaveStyle({ transform: "translateY(20px)" });
           if (mode === "reload") {
-            const link = screen.getAllByRole("link", { name: "Film 1" })[0];
-            if (!link) throw new Error("Missing first film");
+            const link = screen.getByRole("link", {
+              name: "Film 1",
+            });
             await user.click(link);
             await user.click(
               screen.getByRole("link", {
@@ -288,10 +286,9 @@ for (const path of ["/watchlist", "/library"]) {
       screen.getByRole("button", { name: "Open collection fresh" }),
     );
     await waitFor(() => expect(window.scrollY).toBe(0));
-    const firstFilm = (
-      await screen.findAllByRole("link", { name: "Film 1" })
-    )[0];
-    if (!firstFilm) throw new Error("Missing first film on fresh visit");
+    const firstFilm = await screen.findByRole("link", {
+      name: "Film 1",
+    });
     await user.click(firstFilm);
     await screen.findByRole("heading", { name: "Film detail" });
     await user.click(
@@ -316,10 +313,9 @@ for (const path of ["/watchlist", "/library"]) {
       screen.getByRole("link", { name: "Open current collection fresh" }),
     );
     await waitFor(() => expect(window.scrollY).toBe(0));
-    const firstFilm = (
-      await screen.findAllByRole("link", { name: "Film 1" })
-    )[0];
-    if (!firstFilm) throw new Error("Missing first film on fresh visit");
+    const firstFilm = await screen.findByRole("link", {
+      name: "Film 1",
+    });
     await user.click(firstFilm);
     await user.click(screen.getByRole("link", { name: backLabel }));
     await waitFor(() => expect(window.scrollY).toBe(0));

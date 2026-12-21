@@ -4,12 +4,11 @@
 
 // constants and utilities
 export {
-    CARD_WIDTH,
     CARD_TEXT_HEIGHT,
     GAP,
+    ROW_GAP,
     SKELETON_COUNT,
     placeholderMovie,
-    calculateColumnCount,
 } from "./gridConstants";
 
 export {

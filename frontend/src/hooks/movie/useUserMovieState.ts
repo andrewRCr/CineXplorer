@@ -218,23 +218,6 @@ export async function saveWithResult(
         .finally(() => observer.reset());
 }
 
-export function hasPendingNumberedJoin(client: QueryClient, tmdbId: number) {
-    return (
-        client.isMutating({
-            mutationKey: movieWriteKey(tmdbId),
-            exact: true,
-            predicate: (mutation) => {
-                const { variables } = movieWriteState(mutation);
-                return (
-                    variables?.kind === "save" &&
-                    variables.changes.user_next_up === true &&
-                    variables.changes.next_up_position !== undefined
-                );
-            },
-        }) > 0
-    );
-}
-
 export function usePendingListAdds(mark: "user_next_up" | "user_favorite") {
     return useMutationState({
         filters: { mutationKey: movieWritesKey, status: "pending" },

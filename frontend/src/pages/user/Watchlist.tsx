@@ -1,6 +1,7 @@
 import { memo, useMemo, useRef } from "react";
 import { Box, Text } from "@chakra-ui/react";
 import type { MovieCardListControl } from "@/components/movie/MovieCardActions";
+import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import LibraryGrid, {
   type LibraryGridProps,
 } from "@/components/movie/library/LibraryGrid";
@@ -122,6 +123,7 @@ const WatchlistPool = memo(function WatchlistPool({
         params={params}
         read={read}
         source="watchlist"
+        leftOutMarks={LIST_LEAVES_OUT.watchlist}
         listControl={joinNextUp}
         errorMessage="Couldn't load your watchlist."
         aboveRef={aboveRef}

@@ -21,20 +21,20 @@ const renderWithBadgeStyles = (ui: ReactElement) =>
 const expectScoreStyle = (
   chip: HTMLElement,
   tier: "neutral" | "success" | "foreground" | "destructive",
+  presentation: "compact" | "detailed",
 ) => {
   const styles = getComputedStyle(chip);
   // the decorative dot intentionally has no accessible role
   // eslint-disable-next-line testing-library/no-node-access
   const dots = chip.querySelectorAll<HTMLElement>('[aria-hidden="true"]');
-  if (tier === "neutral") {
-    expectResolvedColor(chip, "background-color", "var(--chakra-colors-badge)");
-    expectResolvedColor(chip, "color", "var(--chakra-colors-on-badge)");
-    expect(dots).toHaveLength(0);
-    expect(styles.borderWidth).toMatch(/^(0px)?$/);
-  } else {
+  if (presentation === "compact" || tier !== "neutral") {
     expect(styles.backgroundColor).toMatch(
       /^(transparent|rgba\(0, 0, 0, 0\))$/,
     );
+  }
+  if (presentation === "compact" || tier === "neutral") {
+    expect(styles.borderWidth).toMatch(/^(0px)?$/);
+  } else {
     expect(styles.borderWidth).toBe("1px");
     expect(styles.borderStyle).toBe("solid");
     expectResolvedColor(
@@ -42,6 +42,21 @@ const expectScoreStyle = (
       "border-color",
       "var(--chakra-colors-border-subtle-01)",
     );
+  }
+  if (presentation === "compact") {
+    expect(styles.outlineStyle).toMatch(/^(none)?$/);
+  }
+  if (tier === "neutral") {
+    if (presentation === "detailed") {
+      expectResolvedColor(
+        chip,
+        "background-color",
+        "var(--chakra-colors-badge)",
+      );
+      expectResolvedColor(chip, "color", "var(--chakra-colors-on-badge)");
+    }
+    expect(dots).toHaveLength(0);
+  } else {
     expectResolvedColor(chip, "color", "var(--chakra-colors-foreground)");
     expect(styles.boxShadow).toBe("none");
     expect(dots).toHaveLength(1);
@@ -130,7 +145,7 @@ describe("MovieUserScore Component", () => {
 
         const badge = screen.getByTitle("TMDB Rating");
         expect(badge).toHaveTextContent(`TMDB Rating: ${label}`);
-        expectScoreStyle(badge, variant);
+        expectScoreStyle(badge, variant, presentation);
         expect(badge).toHaveAttribute("title", "TMDB Rating");
       },
     );
@@ -146,7 +161,7 @@ describe("MovieUserScore Component", () => {
           />,
         );
 
-        expectScoreStyle(screen.getByText("8.1"), "success");
+        expectScoreStyle(screen.getByText("8.1"), "success", presentation);
       },
     );
   });
@@ -161,14 +176,14 @@ describe("MovieUserScore Component", () => {
     ];
 
     it.each(zeroVoteCases)(
-      'shows a neutral "—" in the compact presentation ($label)',
+      'shows an unfilled "—" in the compact presentation ($label)',
       ({ score, voteCount }) => {
         renderWithBadgeStyles(
           <MovieUserScore score={score} voteCount={voteCount} />,
         );
 
         const badge = screen.getByText("—");
-        expectScoreStyle(badge, "neutral");
+        expectScoreStyle(badge, "neutral", "compact");
         expect(badge).toHaveAttribute("title", "No TMDB votes yet");
       },
     );
@@ -185,7 +200,7 @@ describe("MovieUserScore Component", () => {
         );
 
         const badge = screen.getByText("Not yet rated");
-        expectScoreStyle(badge, "neutral");
+        expectScoreStyle(badge, "neutral", "detailed");
         expect(badge).toHaveAttribute("title", "No TMDB votes yet");
       },
     );
@@ -206,11 +221,11 @@ describe("MovieUserScore Component", () => {
   });
 
   describe("TMDB score with 1–9 votes", () => {
-    it('shows a neutral "—" in the compact presentation', () => {
+    it('shows an unfilled "—" in the compact presentation', () => {
       renderWithBadgeStyles(<MovieUserScore score={6.2} voteCount={4} />);
 
       const badge = screen.getByText("—");
-      expectScoreStyle(badge, "neutral");
+      expectScoreStyle(badge, "neutral", "compact");
       expect(badge).toHaveAttribute("title", "Fewer than 10 TMDB votes");
       expect(screen.queryByText("6.2")).not.toBeInTheDocument();
     });
@@ -221,7 +236,7 @@ describe("MovieUserScore Component", () => {
       );
 
       const badge = screen.getByText("6.2 · 4 votes");
-      expectScoreStyle(badge, "neutral");
+      expectScoreStyle(badge, "neutral", "detailed");
       expect(badge).toHaveAttribute("title", "TMDB Rating");
     });
 
@@ -230,20 +245,24 @@ describe("MovieUserScore Component", () => {
         <MovieUserScore score={9} voteCount={1} presentation="detailed" />,
       );
 
-      expectScoreStyle(screen.getByText("9.0 · 1 vote"), "neutral");
+      expectScoreStyle(screen.getByText("9.0 · 1 vote"), "neutral", "detailed");
     });
 
     it("keeps 9 votes below the threshold in both presentations", () => {
       const { unmount } = renderWithBadgeStyles(
         <MovieUserScore score={8.1} voteCount={9} />,
       );
-      expectScoreStyle(screen.getByText("—"), "neutral");
+      expectScoreStyle(screen.getByText("—"), "neutral", "compact");
       unmount();
 
       renderWithBadgeStyles(
         <MovieUserScore score={8.1} voteCount={9} presentation="detailed" />,
       );
-      expectScoreStyle(screen.getByText("8.1 · 9 votes"), "neutral");
+      expectScoreStyle(
+        screen.getByText("8.1 · 9 votes"),
+        "neutral",
+        "detailed",
+      );
     });
   });
 

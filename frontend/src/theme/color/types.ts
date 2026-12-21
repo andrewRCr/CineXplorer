@@ -70,9 +70,10 @@ export interface UnifiedTheme {
      * this replaces the old `card` token - components should use `layer-01` directly.
      *
      * **usage:**
-     * - movie cards, content cards
+     * - content cards
      * - panel backgrounds
      * - first-level elevated containers
+     * - the field behind Home's large watchlist still
      *
      * **text color:** use `foreground` for text on layer-01 surfaces
      *
@@ -288,6 +289,9 @@ export interface UnifiedTheme {
      * **note:** same value for light and dark modes (overlay dims content equally)
      */
     backdrop: string;
+
+    /** foreground for controls on the backdrop, including the touch menu's dots over a poster */
+    "on-backdrop": string;
 
     // ===================================================================
     // INTERACTION STATES (per-layer interactive feedback)
@@ -1054,12 +1058,10 @@ export interface UnifiedTheme {
     // movie app-specific tokens centralized from palette files
 
     /**
-     * IMDb gold color for rating star icons.
+     * gold for rating stars and the visitor's mark on film cards.
      *
      * **standard:** each theme sets its own accessible gold in both modes.
-     * **usage:** RatingStars shows earned gold half stars for a user rating.
-     * numeric TMDB ratings use an outlined dot chip with neutral text;
-     * fewer than 10 TMDB votes use the filled `badge` / `on-badge` pair.
+     * **usage:** `RatingStars` shows earned half stars for a user rating, and card marks use the same gold.
      *
      * ```tsx
      * <RatingStars rating={7} />
@@ -1070,7 +1072,7 @@ export interface UnifiedTheme {
     /**
      * badge background (genre tags, neutral labels)
      *
-     * **usage:** genre tags, content ratings, TMDB scores below 10 votes, non-semantic badges
+     * **usage:** genre tags, content ratings, neutral labels and film page scores below ten votes
      * **text color:** use `on-badge`
      */
     badge: string;

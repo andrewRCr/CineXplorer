@@ -5,11 +5,12 @@
  */
 
 import { Box, Skeleton } from "@chakra-ui/react";
-import MovieCard from "../../MovieCard";
-import MovieCardContainer from "../../MovieCardContainer";
+import MovieCard from "@/components/movie/MovieCard";
+import { cardLayout } from "@/components/movie/cardLayout";
+import { useMeasuredWidth } from "./useMeasuredWidth";
 import {
-  CARD_WIDTH,
   GAP,
+  ROW_GAP,
   SKELETON_COUNT,
   placeholderMovie,
 } from "./gridConstants";
@@ -31,6 +32,10 @@ export const GridSkeletonLoader = ({
   count = SKELETON_COUNT,
   withContainer = true,
 }: GridSkeletonLoaderProps) => {
+  const { ref: containerRef, width: containerWidth } =
+    useMeasuredWidth<HTMLDivElement>(withContainer);
+  const { count: columns, cardWidth } = cardLayout(containerWidth ?? 0, "grid");
+
   const skeletons = Array.from({ length: count }, (_, i) => (
     <Skeleton
       key={`skeleton-${i}`}
@@ -39,9 +44,7 @@ export const GridSkeletonLoader = ({
       bg="layer-02"
       data-testid={`skeleton-loader-${i}`}
     >
-      <MovieCardContainer>
-        <MovieCard movie={placeholderMovie} showControls={false} />
-      </MovieCardContainer>
+      <MovieCard movie={placeholderMovie} showControls={false} />
     </Skeleton>
   ));
 
@@ -51,11 +54,13 @@ export const GridSkeletonLoader = ({
 
   return (
     <Box
+      ref={containerRef}
       display="grid"
-      gridTemplateColumns={`repeat(auto-fit, ${CARD_WIDTH}px)`}
-      gap={`${GAP}px`}
+      gridTemplateColumns={`repeat(${columns}, ${cardWidth}px)`}
+      columnGap={`${GAP}px`}
+      rowGap={`${ROW_GAP}px`}
       mb={6}
-      justifyContent="center"
+      justifyContent="start"
     >
       {skeletons}
     </Box>

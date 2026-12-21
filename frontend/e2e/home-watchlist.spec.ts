@@ -1,0 +1,640 @@
+import { gate } from "../tests/helpers/web-locks";
+import {
+    createMockMoviePage,
+    createMockUserMovieData,
+    mockMovieSave,
+} from "../tests/mocks/movieData";
+import { scanPage } from "./axe";
+import { expect, test } from "./fixtures";
+import {
+    id,
+    path,
+    overview,
+    still,
+    baseFacts,
+    watchlistFilm,
+    supplyWatchlist,
+    signIn,
+    lead,
+    expectStill,
+    expectStillBehindPanel,
+    expectWholeTitle,
+    expectPanelPadding,
+    expectTextInsidePadding,
+} from "./home-watchlist-fixture";
+import { ancestor, boxOf, decorativeImages, paintsAt } from "./page-geometry";
+import { expectSettledBelowTheBar } from "./settled-focus";
+import { target } from "./target";
+
+test.skip(target.name !== "local", "Uses a controlled watchlist and still");
+
+for (const refresh of ["before", "after"] as const) {
+    test(`keeps focus in view in Home's row when a refresh that moves the next film lands ${refresh} Log closes`, async ({
+        page,
+    }, info) => {
+        const films = Array.from({ length: 20 }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            backdrop_path: null,
+        }));
+        const [first, second, third, fourth] = films;
+        if (!first || !second || !third || !fourth)
+            throw new Error("Missing watchlist films");
+        let changed = false;
+        const saving = gate();
+        // the refresh takes the second and fourth films out and moves the third to the end
+        await supplyWatchlist(page, () =>
+            changed ? [first, ...films.slice(4), third] : films,
+        );
+        await page.route(
+            `**/api/user-movie-data/${fourth.tmdb_id}`,
+            async (route) => {
+                await saving.wait;
+                changed = true;
+                return route.fulfill({
+                    json: mockMovieSave(
+                        createMockUserMovieData({
+                            tmdb_id: fourth.tmdb_id,
+                            user_watched: true,
+                        }),
+                        fourth.user_movie_data ?? {},
+                    ),
+                });
+            },
+        );
+        await page.route(
+            `**/api/user-movie-data/${second.tmdb_id}/entries**`,
+            (route) =>
+                route.fulfill({
+                    json: { record: second.user_movie_data, entries: [] },
+                }),
+        );
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const row = region.getByRole("list");
+        const card = (title: string) =>
+            region.getByRole("article", { name: title, exact: true });
+        // while Log is open its dialog hides the page from the default lookup
+        const behindLog = (title: string) =>
+            page
+                .getByRole("region", {
+                    name: "Your watchlist",
+                    exact: true,
+                    includeHidden: true,
+                })
+                .getByRole("article", {
+                    name: title,
+                    exact: true,
+                    includeHidden: true,
+                });
+        await expect(card(second.title)).toBeVisible();
+        await page.keyboard.press("Tab");
+        await card(fourth.title)
+            .getByRole("button", { name: "Watched", exact: true })
+            .focus();
+        await page.keyboard.press("Enter");
+        await card(second.title)
+            .getByRole("button", { name: "Review or log", exact: true })
+            .focus();
+        await page.keyboard.press("Enter");
+        const cancel = page
+            .getByRole("dialog", { name: "Review or log" })
+            .getByRole("button", { name: "Cancel", exact: true });
+        await expect(cancel).toBeEnabled();
+        await cancel.focus();
+        if (refresh === "before") {
+            await expect(behindLog(second.title)).toHaveCount(1);
+            saving.release();
+            await expect(behindLog(second.title)).toHaveCount(0);
+            await page.keyboard.press("Escape");
+        } else {
+            await page.keyboard.press("Escape");
+            await expect(page.getByRole("dialog")).toHaveCount(0);
+            await expect(
+                card(second.title).getByRole("button", {
+                    name: "Review or log",
+                    exact: true,
+                }),
+            ).toBeFocused();
+            saving.release();
+            await expect(card(second.title)).toHaveCount(0);
+        }
+        const returned = card(third.title).getByRole("button", {
+            name: "Review or log",
+            exact: true,
+        });
+        await expect(returned).toBeFocused();
+        await expect(returned).toBeInViewport();
+        const [control, visible] = await Promise.all([
+            boxOf(returned),
+            boxOf(row),
+        ]);
+        expect(control.x).toBeGreaterThanOrEqual(visible.x);
+        expect(control.x + control.width).toBeLessThanOrEqual(
+            visible.x + visible.width,
+        );
+        await scanPage(page, info);
+    });
+}
+
+for (const { change, dialog, name } of [
+    {
+        change: "lead",
+        dialog: true,
+        name: "shows the film that takes focus clear of the header when Home loses its lead behind Log",
+    },
+    {
+        change: "lead",
+        dialog: false,
+        name: "shows the film that takes focus clear of the header when Home loses its lead and the focused film",
+    },
+    {
+        change: "failure",
+        dialog: true,
+        name: "shows Retry clear of the header when Home's refresh fails behind Log",
+    },
+    {
+        change: "reorder",
+        dialog: true,
+        name: "brings Log's opener back into Home's row when a refresh moves it after Log closes",
+    },
+    {
+        change: "still",
+        dialog: false,
+        name: "brings a focused film back into view when Home's first film gains its still",
+    },
+] as const) {
+    test(name, async ({ page }, info) => {
+        const films = Array.from({ length: 20 }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            // a lead's large card, gone with the refresh, lifts the row
+            backdrop_path:
+                index === 0 && (change === "lead" || change === "failure")
+                    ? path
+                    : null,
+        }));
+        const [first, second, third, fourth] = films;
+        if (!first || !second || !third || !fourth)
+            throw new Error("Missing watchlist films");
+        let changed = false;
+        const saving = gate();
+        await page.route("**/api/user-movie-data/movies?*", (route) => {
+            const query = new URL(route.request().url()).searchParams;
+            if (
+                query.get("watchlist") !== "true" ||
+                query.get("sort") !== "queue"
+            )
+                return route.fallback();
+            if (!changed)
+                return route.fulfill({ json: createMockMoviePage(films) });
+            if (change === "failure")
+                return route.fulfill({
+                    status: 429,
+                    json: { detail: "Please retry later" },
+                });
+            // the lead and the second film leave, the second moves to the end, or the first gains its still
+            return route.fulfill({
+                json: createMockMoviePage(
+                    change === "lead"
+                        ? [third, ...films.slice(4)]
+                        : change === "still"
+                          ? [
+                                { ...first, backdrop_path: path },
+                                second,
+                                third,
+                                ...films.slice(4),
+                            ]
+                          : [first, third, ...films.slice(4), second],
+                ),
+            });
+        });
+        await page.route(
+            `**/api/user-movie-data/${fourth.tmdb_id}`,
+            async (route) => {
+                await saving.wait;
+                changed = true;
+                return route.fulfill({
+                    json: mockMovieSave(
+                        createMockUserMovieData({
+                            tmdb_id: fourth.tmdb_id,
+                            user_watched: true,
+                        }),
+                        fourth.user_movie_data ?? {},
+                    ),
+                });
+            },
+        );
+        await page.route(
+            `**/api/user-movie-data/${second.tmdb_id}/entries**`,
+            (route) =>
+                route.fulfill({
+                    json: { record: second.user_movie_data, entries: [] },
+                }),
+        );
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        // while Log is open its dialog hides the page from the default lookup
+        const behind = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+            includeHidden: true,
+        });
+        const control = (title: string, name: string) =>
+            region
+                .getByRole("article", { name: title, exact: true })
+                .getByRole("button", { name, exact: true });
+        const opener = control(second.title, "Review or log");
+        await expect(opener).toBeVisible();
+        await page.keyboard.press("Tab");
+        await control(fourth.title, "Watched").focus();
+        await page.keyboard.press("Enter");
+        await opener.focus();
+        // the row sits low in the window, so a refresh that shortens the page above it lifts it under the header, and
+        // one that lengthens it pushes it past the window's foot
+        const openerBox = await boxOf(opener);
+        await page.evaluate(
+            (by) => window.scrollBy(0, by),
+            openerBox.y - (change === "still" ? 580 : 356),
+        );
+        if (dialog) {
+            await page.keyboard.press("Enter");
+            const cancel = page
+                .getByRole("dialog", { name: "Review or log" })
+                .getByRole("button", { name: "Cancel", exact: true });
+            await expect(cancel).toBeEnabled();
+            await cancel.focus();
+        }
+        if (change === "reorder") {
+            await page.keyboard.press("Escape");
+            await expect(opener).toBeFocused();
+        }
+        saving.release();
+        if (change === "failure")
+            await expect(
+                behind.getByRole("button", {
+                    name: "Retry",
+                    exact: true,
+                    includeHidden: true,
+                }),
+            ).toHaveCount(1);
+        else if (change === "lead")
+            await expect(
+                behind.getByRole("article", {
+                    name: second.title,
+                    exact: true,
+                    includeHidden: true,
+                }),
+            ).toHaveCount(0);
+        else if (change === "still")
+            await expect(lead(page, first.title)).toBeVisible();
+        else
+            await expect
+                .poll(() =>
+                    region
+                        .getByRole("article")
+                        .last()
+                        .getAttribute("aria-label"),
+                )
+                .toBe(second.title);
+        if (dialog && change !== "reorder") await page.keyboard.press("Escape");
+        const shown =
+            change === "lead"
+                ? control(third.title, "Review or log")
+                : change === "failure"
+                  ? region.getByRole("button", { name: "Retry", exact: true })
+                  : opener;
+        await expect(shown).toBeFocused();
+        // scrolling stops on whole pixels, so the ring can end a fraction past the window's foot
+        const foot = await page.evaluate(() => window.innerHeight + 1);
+        await expectSettledBelowTheBar(
+            page,
+            shown,
+            foot,
+            "the focused control and its ring show whole, below the bar",
+        );
+        if (change !== "failure") {
+            const [box, row] = await Promise.all([
+                boxOf(shown),
+                boxOf(region.getByRole("list")),
+            ]);
+            expect(box.x).toBeGreaterThanOrEqual(row.x);
+            expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width);
+        }
+        await scanPage(page, info);
+    });
+}
+
+for (const { greeted, by, scrolled } of [
+    { greeted: false, by: "keyboard", scrolled: "past its heading" },
+    { greeted: true, by: "keyboard", scrolled: "past its heading" },
+    { greeted: false, by: "keyboard", scrolled: "a little" },
+    { greeted: true, by: "keyboard", scrolled: "a little" },
+    { greeted: false, by: "mouse", scrolled: "not at all" },
+] as const) {
+    test(`${by === "mouse" ? "keeps Home's hidden heading hidden" : `shows Home's ${greeted ? "greeting" : "hidden heading"} clear of the header`} when ${by} focus moves there from the last film on a page scrolled ${scrolled}`, async ({
+        page,
+    }, info) => {
+        const only = {
+            ...watchlistFilm("Last Card", false, id),
+            backdrop_path: null,
+        };
+        let changed = false;
+        const saving = gate();
+        // a short window keeps the page scrolled once the section has gone
+        await page.setViewportSize({ width: 1280, height: 420 });
+        await supplyWatchlist(page, () => (changed ? [] : [only]));
+        await page.route(
+            `**/api/user-movie-data/${only.tmdb_id}`,
+            async (route) => {
+                await saving.wait;
+                changed = true;
+                return route.fulfill({
+                    json: mockMovieSave(
+                        createMockUserMovieData({
+                            tmdb_id: only.tmdb_id,
+                            user_watched: true,
+                            user_on_watchlist: false,
+                        }),
+                        only.user_movie_data ?? {},
+                    ),
+                });
+            },
+        );
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        await expect(region).toBeVisible();
+        const banner = page.getByRole("banner");
+        // a return within the app greets no one, so Home's heading is hidden
+        if (!greeted) {
+            await banner
+                .getByRole("link", { name: "Explore", exact: true })
+                .click();
+            await expect(region).toHaveCount(0);
+            await banner
+                .getByRole("link", { name: "CineXplorer", exact: true })
+                .click();
+            await expect(region).toBeVisible();
+        }
+        const heading = page.getByRole("heading", {
+            level: 1,
+            name: greeted ? /^Welcome back/ : /^Home$/,
+        });
+        if (!greeted)
+            expect((await boxOf(heading)).height).toBeLessThanOrEqual(1);
+        const watched = region
+            .getByRole("article", { name: only.title, exact: true })
+            .getByRole("button", { name: "Watched", exact: true });
+        if (by === "mouse") {
+            await region
+                .getByRole("article", { name: only.title, exact: true })
+                .hover();
+            await watched.click();
+            saving.release();
+            await expect(region).toHaveCount(0);
+            await expect(heading).toBeFocused();
+            expect((await boxOf(heading)).height).toBeLessThanOrEqual(1);
+            return;
+        }
+        await page.keyboard.press("Tab");
+        await watched.focus();
+        // the heading starts above the window, or inside it and behind the header; focus scrolls the page back to it
+        const [watchedBox, headingBox] = await Promise.all([
+            boxOf(watched),
+            boxOf(heading),
+        ]);
+        await page.evaluate(
+            (distance) => window.scrollBy(0, distance),
+            scrolled === "a little" ? headingBox.y - 5 : watchedBox.y - 100,
+        );
+        const { y } = await boxOf(heading);
+        if (scrolled === "a little") expect(y).toBeCloseTo(5, 0);
+        else expect(y).toBeLessThan(0);
+        await page.keyboard.press("Enter");
+        saving.release();
+        await expect(region).toHaveCount(0);
+        await expect(heading).toBeFocused();
+        await expect
+            .poll(async () => {
+                const box = await boxOf(heading);
+                return paintsAt(heading, {
+                    x: box.x + box.width / 2,
+                    y: box.y + box.height / 2,
+                });
+            })
+            .toBe(true);
+        const [box, header] = await Promise.all([
+            boxOf(heading),
+            boxOf(banner),
+        ]);
+        expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 0.5);
+        await scanPage(page, info);
+    });
+}
+
+for (const [from, to] of [
+    [376, 490],
+    [490, 376],
+] as const) {
+    test(`keeps Home's row on its last page as the window resizes from ${from}px to ${to}px`, async ({
+        page,
+    }, info) => {
+        const films = Array.from({ length: 8 }, (_, index) => ({
+            ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+            backdrop_path: null,
+        }));
+        await supplyWatchlist(page, () => films);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.setViewportSize({ width: from, height: 800 });
+        await signIn(page, info);
+        const region = page.getByRole("region", {
+            name: "Your watchlist",
+            exact: true,
+        });
+        const row = region.getByRole("list");
+        const next = region.getByRole("button", {
+            name: "Next films",
+            exact: true,
+        });
+        await expect(next).toBeEnabled();
+        const last = region.getByRole("article", {
+            name: "Card 8",
+            exact: true,
+        });
+        // page to the end, each press once the row has moved for the one before
+        for (let step = 0; step < 8; step++) {
+            const [card, list] = await Promise.all([boxOf(last), boxOf(row)]);
+            if (card.x + card.width <= list.x + list.width + 1) break;
+            await next.click();
+            await expect
+                .poll(async () => (await boxOf(last)).x)
+                .toBeLessThan(card.x - 1);
+        }
+        await expect(next).toBeDisabled();
+        const before = await boxOf(last);
+        // the cards change width and still show two whole across
+        await page.setViewportSize({ width: to, height: 800 });
+        await expect
+            .poll(async () =>
+                Math.abs((await boxOf(last)).width - before.width),
+            )
+            .toBeGreaterThan(1);
+        await expect
+            .poll(async () => {
+                const [card, list] = await Promise.all([
+                    boxOf(last),
+                    boxOf(row),
+                ]);
+                return card.x + card.width <= list.x + list.width + 1;
+            })
+            .toBe(true);
+        await expect(next).toBeDisabled();
+        await scanPage(page, info);
+    });
+}
+
+test("keeps the first Home poster's full focus ring inside its row", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    const film = { ...watchlistFilm("Up", false), backdrop_path: null };
+    await supplyWatchlist(page, () => [film]);
+    await signIn(page, info);
+    const row = page
+        .getByRole("region", { name: "Your watchlist", exact: true })
+        .getByRole("list");
+    const poster = row.getByRole("link", { name: film.title, exact: true });
+    await page.keyboard.press("Tab");
+    await poster.focus();
+    await expect(poster).toBeFocused();
+    await expect(poster).toHaveCSS("outline-width", "2px");
+    await expect(poster).toHaveCSS("outline-offset", "2px");
+    const listBox = await boxOf(row);
+    const linkBox = await boxOf(poster);
+    expect(linkBox.x - 4).toBeGreaterThanOrEqual(listBox.x);
+    expect(linkBox.y - 4).toBeGreaterThanOrEqual(listBox.y);
+    expect(linkBox.x + linkBox.width + 4).toBeLessThanOrEqual(
+        listBox.x + listBox.width,
+    );
+    expect(linkBox.y + linkBox.height + 4).toBeLessThanOrEqual(
+        listBox.y + listBox.height,
+    );
+    await scanPage(page, info);
+});
+
+for (const { width, density, size, nextUp } of [
+    { width: 1280, density: 1, size: "w1280", nextUp: true },
+    { width: 1280, density: 2, size: "original", nextUp: false },
+    { width: 390, density: 3, size: "w1280", nextUp: true },
+] as const) {
+    test.describe(`${width}px at ${density}x`, () => {
+        test.use({
+            viewport: { width, height: 844 },
+            deviceScaleFactor: density,
+        });
+
+        test("holds the field and named panel until the chosen still decodes", async ({
+            page,
+        }, info) => {
+            const title = "Across the winter sea";
+            const label = nextUp ? "Next up" : "Latest addition";
+            await supplyWatchlist(page, () => [watchlistFilm(title, nextUp)]);
+            const held = gate();
+            await page.route(
+                `https://image.tmdb.org/t/p/*${path}`,
+                async (route) => {
+                    await held.wait;
+                    await route.fulfill({
+                        contentType: "image/svg+xml",
+                        body: still,
+                    });
+                },
+            );
+            try {
+                await signIn(page, info);
+                const card = lead(page, title);
+                const heading = card.getByRole("heading", {
+                    name: title,
+                    exact: true,
+                });
+                const tag = card.getByText(label, { exact: true });
+                const description = card.getByText(overview, { exact: true });
+                const image = decorativeImages(card);
+                await expect(card).toHaveAttribute(
+                    "href",
+                    `/movie/${id}?from=home`,
+                );
+                await expect(tag).toBeVisible();
+                await expect(card).toHaveCSS(
+                    "height",
+                    width === 390 ? "260px" : "320px",
+                );
+                const field = await card.evaluate((element) => {
+                    const probe = document.createElement("span");
+                    probe.style.color = "var(--chakra-colors-layer-01)";
+                    element.append(probe);
+                    const color = getComputedStyle(probe).color;
+                    probe.remove();
+                    return color;
+                });
+                await expect(card).toHaveCSS("background-color", field);
+                await expect(image).toHaveJSProperty("complete", false);
+                await page.evaluate(() =>
+                    document.fonts.ready.then(() => undefined),
+                );
+                await expectWholeTitle(heading);
+                await expect(description).toHaveCount(0);
+                await expect(heading).toHaveCSS("text-wrap-style", "balance");
+
+                const panel = ancestor(tag);
+                await expectPanelPadding(
+                    panel,
+                    width === 390 ? 12 : 16,
+                    width === 390 ? 16 : 24,
+                );
+                const before = await boxOf(card);
+                const panelBefore = await boxOf(panel);
+                expect(panelBefore.x).toBe(before.x);
+                expect(panelBefore.width).toBeLessThanOrEqual(500);
+                if (width === 390) {
+                    expect(panelBefore.width).toBe(before.width);
+                    const facts = card.getByText(
+                        `${baseFacts} · Action · Adventure`,
+                        { exact: true },
+                    );
+                    await expect(facts).toBeVisible();
+                    await expectTextInsidePadding(facts, panel);
+                }
+                expect(
+                    before.y +
+                        before.height -
+                        panelBefore.y -
+                        panelBefore.height,
+                ).toBeCloseTo(width === 390 ? 0 : 24);
+
+                held.release();
+                await expectStill(image, size);
+                await expectWholeTitle(heading);
+                await expect(tag).toBeVisible();
+                const after = await boxOf(card);
+                const panelAfter = await boxOf(panel);
+                expect(after.height).toBe(before.height);
+                expect(panelAfter.y - after.y).toBeCloseTo(
+                    panelBefore.y - before.y,
+                );
+                expect(panelAfter.height).toBe(panelBefore.height);
+                await expectStillBehindPanel(card, image, panel);
+                await scanPage(page, info);
+            } finally {
+                held.release();
+            }
+        });
+    });
+}

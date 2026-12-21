@@ -41,7 +41,6 @@ type MovieCollectionLayoutProps = {
   // container customization
   containerProps?: {
     maxW?: string;
-    px?: number | string;
     pt?: number | string;
     pb?: number | string;
   };
@@ -111,10 +110,10 @@ const MovieCollectionLayout = ({
   // memoized container configuration for better performance
   const containerConfig = useMemo(() => {
     const sizeMap = {
-      sm: { maxW: "600px", px: 3, pt: 2, pb: 3 },
-      md: { maxW: "800px", px: 3, pt: 2, pb: 3 },
-      lg: { maxW: "1200px", px: 4, pt: 3, pb: 4 },
-      xl: { maxW: "1400px", px: 4, pt: 3, pb: 4 },
+      sm: { maxW: "600px", pt: 2, pb: 3 },
+      md: { maxW: "800px", pt: 2, pb: 3 },
+      lg: { maxW: "1200px", pt: 3, pb: 4 },
+      xl: { maxW: "1400px", pt: 3, pb: 4 },
     };
     const baseConfig = { ...sizeMap[size], ...containerProps };
 

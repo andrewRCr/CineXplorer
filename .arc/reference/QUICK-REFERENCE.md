@@ -229,9 +229,11 @@ cd frontend
 E2E_BASE_URL=https://localhost:{SITE_PORT} arc-offload npm run test:e2e -- e2e/browse.spec.ts
 ```
 
-The Chromium specs use catalogue fixtures locally and have no test retries. `library.spec.ts` covers the
-signed-in Watchlist, Library and History journey. `list-order.spec.ts` covers Next Up and Favorites, mark reversal
-and order after reload and on Home. It skips staging and also runs once each in WebKit and Firefox before merge.
+The Chromium specs use catalogue fixtures locally and have no test retries. `browse.spec.ts` also keeps Search's
+first row drawn while any of it shows under a long query at 320px, locally only. `library.spec.ts` covers the
+signed-in Watchlist, Library and History journey. `list-order.spec.ts` covers Next Up and Favorites, mark reversal,
+order after reload and on Home, and a focused poster's whole focus ring in the row. It skips staging and also runs
+once each in WebKit and Firefox before merge.
 `legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. `search-suggestions.spec.ts` finds and opens a film from the bar's
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;
@@ -254,7 +256,27 @@ button, the bar and their gap. At 390×205 under a long title, where the phone's
 a press while a notice shows at the window's top. These two specs create
 and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
 persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
-The local-only card-layout fixture checks metadata and rating alignment at controlled 194px and 138px card widths.
+The local-only `card-layout.spec.ts` checks the poster and single metadata line at 194px and 138px, the hover outline
+and reduced-motion zoom behavior, pointer targets, the poster, place badge and list action clear of the header as Tab
+reaches them on a card it half covers, the place badge's focus halo, and a press on one badge that ends another's edit.
+`card-touch.spec.ts` checks touch targets, including the Next Up badge opening its field in one tap, a part-shown card
+brought whole as it opens and its field kept in the row when that tap ends another film's edit, long placeholder titles
+clear of the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px window with a long
+title. `card-placeholder.spec.ts` checks long titles printed whole
+on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
+timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title the
+pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded
+included, a title open under the pointer kept as Tab scrolls its poster into view, tooltip handoff and dismissal, one
+Escape cancelling a Next Up place while a title or a control's name shows, title wrapping, and a long title shown whole
+in a window too short for it above or below its poster, which Escape closes under a resting pointer, a press there then
+opening the film.
+`card-sizes.spec.ts` checks phone and desktop columns and Explore's row
+spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
+selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and
+focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
+film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus, and the row kept on its
+last page as the window widens or narrows; `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize
+across 1024px, whole genres and long titles.
 `movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a

@@ -151,7 +151,7 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
   expect(
     within(region).getByRole("heading", { level: 2, name: "Most anticipated" }),
   ).toBeInTheDocument();
-  await screen.findByText("Theater read 1");
+  await screen.findByRole("article", { name: "Theater read 1" });
   expect(screen.queryByText("Server error")).not.toBeInTheDocument();
   await userEvent
     .setup()
@@ -161,14 +161,18 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
       name: "Loading Most anticipated",
     }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Theater read 1")).toBeInTheDocument();
+  expect(
+    screen.getByRole("article", { name: "Theater read 1" }),
+  ).toBeInTheDocument();
   expect(
     within(region).queryByText("Couldn't load these films."),
   ).not.toBeInTheDocument();
   retry.release();
   await within(region).findByRole("link", { name: /Recovered opening/ });
   expect(within(region).queryByRole("status")).not.toBeInTheDocument();
-  expect(screen.getByText("Theater read 1")).toBeInTheDocument();
+  expect(
+    screen.getByRole("article", { name: "Theater read 1" }),
+  ).toBeInTheDocument();
   expect(calendarReads).toBe(2);
   expect(theaterReads).toBe(1);
   expect(screen.queryByText("Server error")).not.toBeInTheDocument();

@@ -52,12 +52,8 @@ def client_for(server: ImageServer) -> TMDBImageClient:
     return client
 
 
-def test_client_uses_tmdb_image_host() -> None:
-    assert ORIGINAL_BASE_URL + REQUEST_PATH == "https://image.tmdb.org/t/p/w1280/still.png"
-
-
-# capture the production address before a test fixture can redirect the class to loopback
-ORIGINAL_BASE_URL = TMDBImageClient.base_url
+def test_client_uses_tmdb_image_host(image_host: str) -> None:
+    assert image_host + REQUEST_PATH == "https://image.tmdb.org/t/p/w1280/still.png"
 
 
 def test_request_path_and_identity_encoding() -> None:

@@ -22,17 +22,18 @@ from apps.movie.still_aim.detector import (
     open_still,
     people_input,
 )
+from apps.movie.tests.still_stub import (
+    EYE_POINT,
+    EYE_TOLERANCE,
+    PHOTOGRAPH,
+    PHOTOGRAPH_SIZE,
+)
 
-PHOTOGRAPH = Path(__file__).parent.parent / "images" / "standing_pilot.jpg"
-PHOTOGRAPH_SIZE = (640, 360)
-# measured by hand on the photograph, not read from the detector: midway between the eyes, at
-# (203, 47) and (213, 48), and the figure from hair to shoes
-EYE_POINT = (208, 47)
+# the figure from hair to shoes, measured by hand on the photograph like its eye point
 PERSON_BOX = Box(170, 32, 253, 320)
 # the hair, face and neck, down to the collar, and the aircraft behind them
 HEAD = (191, 27, 225, 78)
 BEHIND = (190, 188, 190)
-EYE_TOLERANCE = 3
 BOX_TOLERANCE = 12
 
 

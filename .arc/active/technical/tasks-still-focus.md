@@ -163,49 +163,29 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
         - Only JPEG, PNG and WebP are opened: some of Pillow's other formats decode pixels on opening
         - From the `production` image, the host's certificate verifies and a path that doesn't exist answers 404
 
-- [ ] **2.3 A still with no record is detected once, one at a time in the container — D1, D6, D7**
+- [x] **2.3 A still with no record is detected once, one at a time in the container — D1, D6, D7**
 
     **Goal:** Any caller can ask for a still's record and get it, or nothing, within a bounded wait, with no second
     detection of the same still, no two detections at once, and no failure passed on.
 
-    - [ ] **2.3.a Keep the test suite off the network and each test worker on its own lock**
-        - In `backend/apps/conftest.py`, for every test in both apps. `TMDBImageClient.base_url` points to a closed
-          local port (`closed_local_port`), chosen for each test, so a test that sets up no still gets a real refused
-          connection: without this, today's film page, save and nightly tests would reach TMDB
-        - Each worker has its own temporary folder, through `TMPDIR` with `tempfile`'s cached folder cleared, so a child
-          process a test starts opens the same lock file
-        - 2.2's tests set `base_url` on their own client, and its test of the real address reads the original, which the
-          fixture hands over
-        - `StillStub(TMDBImageClient)` in `backend/apps/movie/tests/still_stub.py`, in the manner of `TMDBStub`: it
-          serves the image given for each path, records the paths asked for, and fails on any other
+    - [x] **2.3.a Keep the test suite off the network and each test worker on its own lock**
+        - In `backend/apps/conftest.py`: `image_host` points `TMDBImageClient.base_url` to a closed local port for every
+          test and hands over the real address, and `worker_temporary_folder` gives each worker its own `TMPDIR`
+        - `StillStub` in `backend/apps/movie/tests/still_stub.py`, with the photograph and its eye point, which the
+          detector's tests now share. An unexpected path fails the test with an error that isn't an `Exception`, which
+          the service would otherwise take for a failed download
 
-    - [ ] **2.3.b Write tests in `backend/apps/movie/tests/integration/test_still_aim_service.py`**
-        - A miss stores the photograph's aim and returns it; the next call returns it with no download; "nothing found"
-          is stored and not searched again; no still, or a path of 256 characters, gives nothing with no download
-        - A failed download, decode (a cut-off image) or detection stores nothing and returns nothing, and the next call
-          succeeds. So does a database error while reading or storing the record. No image makes `ncnn` fail, so that
-          one test makes its `extract` return a failed status, as `ncnn` reports failure, and fails if the status goes
-          unchecked; the database error is a `connection.execute_wrapper` raising on `movie_stillaim`'s statements
-        - Each of 2.2's refusals, made by the real client against its local server, ends the same way
-        - Each failure, a wait that runs out included, logs the film's TMDB ID and the error's type, and neither the
-          path nor the message; a success logs the ID, the process's ID, and the download's, the wait's and the
-          detection's times
-        - Two threads, the first paused as it stores its record. The second is served a cut-off image, whose decoding
-          fails, so the log shows whether it was decoded outside the lock. On another still it waits 1 second, logs only
-          that its wait ran out, stores nothing and gets nothing, and its next call, now served the photograph, detects
-          it. On the same still, released in time, it returns the first's record and logs no failure
-        - Another process holding the lock has the same effect, and its release lets the next call detect
-        - Expect tests to FAIL initially
+    - [x] **2.3.b Write tests in `backend/apps/movie/tests/integration/test_still_aim_service.py`**
+        - As planned. The failed `ncnn` status comes with a whole output, since an empty one would fail in the decoding
+          even with the status unchecked
+        - Each safeguard was also seen failing with its line changed: the lock, the second look under it, decoding inside
+          it, the path's length, the wait and what is logged
 
-    - [ ] **2.3.c Implement `still_aim/lock.py` and `services/still_aim_service.py` - tests should now PASS**
-        - The lock: an exclusive `fcntl.flock` on a file in the temporary folder, which is asked for and opened at each
-          attempt, tried without blocking until 1 second has passed
-        - `StillAimService(image_client=None).aim_for(backdrop_path, tmdb_id) -> StillAim | None` never raises. It looks
-          the record up, downloads outside the lock, looks it up again under the lock, detects, and stores the result
-          with `get_or_create` before releasing the lock
-        - It logs to `cinexplorer.movie`, which production prints at `INFO`. The success line is what shows on staging
-          that a download and a detection ran, how long each took, and which web worker ran them: the production format
-          has no process ID of its own
+    - [x] **2.3.c Implement `still_aim/lock.py` and `services/still_aim_service.py`**
+        - `StillAimService(image_client=None).aim_for(backdrop_path, tmdb_id)` never raises. A wait that runs out is a
+          `DetectionLockTimeoutError`, logged like any other failure
+        - The success line gives the film's ID, the process's ID and the download's, the wait's and the detection's
+          times. The last includes storing the record and, on a process's first detection, loading the networks
 
 - [ ] **2.4 The film page's read answers with the still's aim — D7, D8**
 

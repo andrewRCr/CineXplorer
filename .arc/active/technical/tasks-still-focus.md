@@ -144,23 +144,18 @@ public-domain photograph, and the production image measures under CI's new limit
 
 _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and placed by its aim in both frames.
 
-- [ ] **2.1 Each still has at most one record, holding a whole aim or none — D1**
+- [x] **2.1 Each still has at most one record, holding a whole aim or none — D1**
 
     **Goal:** The database itself refuses a record that no frame could use, and the table can be added and dropped
     without touching stored films.
 
-    - [ ] **2.1.a Write tests in `backend/apps/movie/tests/integration/test_still_aim_model.py`**
-        - Refused by the database: either fraction alone, either one below 0 or above 1, an aspect ratio of zero or
-          less, and a second record for a path
-        - Stored: both fractions at 0 and at 1, and both empty with an aspect ratio
-        - The migration applies beside stored films and reverses, dropping the table, as
-          `core/tests/integration/test_models.py` tests `Movie`'s; rolling back a release depends on the reversal
-        - Expect tests to FAIL initially
+    - [x] **2.1.a Write tests in `backend/apps/movie/tests/integration/test_still_aim_model.py`**
+        - Each refused record is matched to the constraint that refuses it; aims at 0 and at 1 and empty ones are stored;
+          the migration applies beside a stored film and reverses, dropping the table
 
-    - [ ] **2.1.b Add `StillAim` to `backend/apps/movie/models.py` with migration `0002` - tests should now PASS**
-        - `backdrop_path` (`CharField` 255, unique), `aim_x`, `aim_y`, `aspect_ratio`, `created_at`, `updated_at`, and a
-          named check constraint for each rule
-        - It is not registered in the admin: correcting a still by hand is out of scope
+    - [x] **2.1.b Add `StillAim` to `backend/apps/movie/models.py` with migration `0002_still_aim`**
+        - Four named check constraints: a whole aim, each fraction's range and a positive aspect ratio. The unique
+          `backdrop_path` refuses a second record. It is not registered in the admin
 
 - [ ] **2.2 The server downloads a still within fixed limits — D5**
 

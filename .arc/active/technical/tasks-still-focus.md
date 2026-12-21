@@ -321,29 +321,22 @@ puts it, before and after a resize, and the backend's tests show every way a fil
       on each axis a frame crops, and its mark stays clear of the fade, the poster, the back link and the card's panel
     - Seen failing with the aim disconnected in `FilmDetailStill` and in `LargeFilmCard`, the served film unchanged,
       then passing with each restored. It scans the pages it reaches with `scanPage`, as the other specs do
+    - TECHNICAL-OVERVIEW, QUICK-REFERENCE and the testing strategy describe the spec (moved here from 3.6.b, since the
+      spec comes after the other documents)
 
-- [ ] **3.6 ADR-064 records the decision, and the documents describe what was built — D2, D11**
+- [x] **3.6 ADR-064 records the decision, and the documents describe what was built — D2, D11**
 
     **Goal:** Someone new can learn from the repository why the server looks for faces, on what reading of TMDB's terms,
     and what the nightly run now reports.
 
-    - [ ] **3.6.a Write ADR-064, "Aim film stills at the faces in them, found on the server", reading `Proposed`**
-        - It records D1 to D10 as the PRD's § 5 disposes them, quotes TMDB's §§ 1.A, 1.C and 2.A clauses with the
-          reading, and gives the network files' licence reading. It supersedes in part ADR-060 (the band's default crop)
-          and ADR-062 (the large card's 50% and 28%), whose Status lines change when it is accepted, at 4.1
-        - Its body stands without this work's planning documents. If 064 has been taken on `main`, use the next number
+    - [x] **3.6.a Write ADR-064, "Aim film stills at the faces in them, found on the server", reading `Proposed`**
+        - It records D1 to D10 as the PRD's § 5 disposes them, quotes TMDB's three clauses with the reading, and gives
+          the network files' licence reading. ADR-060's and ADR-062's Status lines change when it is accepted, at 4.1
 
-    - [ ] **3.6.b Update the documents**
-        - TECHNICAL-OVERVIEW: the packages, the detection, the `movie` app's record, and the `ncnn` stub in its list of
-          stubs, which the type safety strategy repeats
-        - The service-layer strategy: `StillAimService` in the reference implementations, the service dependencies (with
-          the services that now use it) and the key files, beside `TMDBImageClient`
-        - The deploy README: its nightly jobs, with the four steps, the reported count, what "unavailable" means and a
-          failed delete; and its restore steps, which say today that maintenance refreshes the oldest cards first and
-          fails only over cards. A failed delete keeps the shell locked until maintenance succeeds
-        - TECHNICAL-OVERVIEW, QUICK-REFERENCE and the testing strategy: the placement spec
-        - Read the privacy policy and the terms again against what was built. Any other statement that no longer holds
-          stops the task and goes to the Owner
+    - [x] **3.6.b Update the documents**
+        - TECHNICAL-OVERVIEW, the type safety strategy's stubs, the service-layer strategy, and the deploy README's
+          nightly jobs and restore steps. The accounts of the placement spec moved to 3.5, which writes it
+        - The privacy policy and the terms, read again whole against what was built, still hold beyond 2.5's change
 
 - [ ] **3.7 Check that both frames are aimed, end to end — D7, D8, D9**
 

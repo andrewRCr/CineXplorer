@@ -683,8 +683,9 @@ curl --fail --silent --show-error https://staging.cinexplorer.andrewcreekmore.de
 ```
 
 Verify the intended account and watchlist in the browser. Only after success, remove the downloaded archive and the
-safety copy, and run the nightly maintenance. It refreshes the oldest film cards first, and fails, naming the films,
-while any card is more than seven days old or was never refreshed:
+safety copy, and run the nightly maintenance. It deletes still aims more than four months old, then refreshes the
+oldest film cards. It fails if that delete fails, or, naming the films, while any card is more than seven days old or
+was never refreshed:
 
 ```sh
 rm "/opt/cinexplorer/backups/$archive" "$safety_copy"
@@ -692,11 +693,11 @@ bash /opt/cinexplorer/operations/maintenance.sh
 ```
 
 Leave the locked shell only after maintenance succeeds: leaving lets the next backup run and upload the restored cards.
-If it fails, settle the films it names as [Nightly jobs and monitoring](#nightly-jobs-and-monitoring) describes, and run
-it again. On the previous published version, which has no card refresh, maintenance always fails with `Unknown command:
-'refresh_movie_cards'` after cleaning tokens and sessions: leave the shell then, and deploy a version with the refresh
-as soon as the restore allows. A copy left behind by steps that stopped early goes with the next backup once it's 30
-days old.
+If it fails, settle the failed delete or the films it names as
+[Nightly jobs and monitoring](#nightly-jobs-and-monitoring) describes, and run it again. On the previous published
+version, which has no card refresh, maintenance always fails with `Unknown command: 'refresh_movie_cards'` after
+cleaning tokens and sessions: leave the shell then, and deploy a version with the refresh as soon as the restore
+allows. A copy left behind by steps that stopped early goes with the next backup once it's 30 days old.
 
 ```sh
 exit
@@ -736,11 +737,23 @@ operations shell, test public health with backend stopped and then with db stopp
 each; confirm outage and recovery emails. Stop/check/start commands always select the production Compose inputs.
 
 Maintenance cleans expired refresh tokens and sessions, then runs `refresh_movie_cards` before its success ping.
-The refresh's output is retained in the maintenance journal on every run. It visits never-refreshed cards first,
-then the oldest, one TMDB details request at a time, for up to 20 minutes. Successful rows get new card fields and
-refresh timestamps; failed rows remain unchanged. It prints refreshed/failed counts and fails with stale TMDB IDs
-last when any card has no refresh time or is more than seven days old. Recent transient failures can be retried the
-next night without failing the freshness check. The failure heartbeat includes the step's last 20 output lines.
+The refresh's output is retained in the maintenance journal on every run, and the failure heartbeat includes its last
+20 lines. It runs in four steps:
+
+1. **Delete old still aims.** A still aim is where the subject of a film's still is, which places the still on the film
+   page and Home. Records more than four months old go first, so the site stays inside TMDB's six-month limit on
+   caching. If the delete fails, the run ends there with the database's error and refreshes no cards. Settle the
+   database problem and run maintenance again within two months.
+2. **Refresh the cards.** It visits never-refreshed cards first, then the oldest, one TMDB details request at a time, for
+   up to 20 minutes. Successful rows get new card fields and refresh timestamps; failed rows remain unchanged. It prints
+   refreshed/failed counts.
+3. **Find missing still aims,** for films on anyone's watchlist, while at least five seconds of the 20 minutes remain. It
+   then prints `Listed stills without a record:` and how many are left. A count that stays above zero for several nights
+   means that the cards are using all the time or that the images' downloads are failing, which the log shows as `Still
+   aim failed`. Those films keep the standard crop meanwhile, and a view of the film's page also fills one in.
+   `unavailable` means that the search itself failed: the log names the error's type, and the run goes on.
+4. **Report stale cards.** It fails with stale TMDB IDs last when any card has no refresh time or is more than seven days
+   old. Recent transient failures can be retried the next night without failing the freshness check.
 
 A movie removed from TMDB is not deleted or blanked automatically. Its unchanged card eventually makes the freshness
 check fail, and its ID remains in the alert until a person settles it in the Django admin:

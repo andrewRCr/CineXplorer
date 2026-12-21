@@ -45,6 +45,15 @@
 
 	@backend path /api/* /_allauth/* /accounts/* /static/*
 	handle @backend {
+		# keep replies with secrets and visitor-controlled text uncompressed to avoid leaking secrets
+		@compressible <<CEL
+			{path} in ["/api/genres", "/api/keywords", "/api/people"]
+			|| {path}.startsWith("/api/movies/")
+			|| {path}.startsWith("/api/keywords/")
+			|| {path}.startsWith("/api/people/")
+			|| {path}.startsWith("/api/user-movie-data/")
+			CEL
+		encode @compressible zstd gzip
 		import backend
 	}
 
@@ -54,6 +63,7 @@
 			not path */
 		}
 		handle @asset {
+			encode zstd gzip
 			header Cache-Control "public, max-age=31536000, immutable"
 			file_server
 		}
@@ -64,6 +74,7 @@
 	}
 
 	handle {
+		encode zstd gzip
 		header Cache-Control no-cache
 		# the app's pages run only the site's own scripts and index.html's two inline scripts, by their hashes. styles
 		# may be inline, since the app's styling inserts them as it renders. sign-in posts a form whose answer

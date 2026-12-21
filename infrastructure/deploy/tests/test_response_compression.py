@@ -122,12 +122,11 @@ class ResponseCompressionTests(unittest.TestCase):
         assert status == 200
         script = re.search(rb'<script\b[^>]*\bsrc="(/assets/[^"]+\.js)"', page)
         assert script is not None, "the production page references a built script"
-        for path in ("/", script[1].decode()):
-            with self.subTest(path=path):
-                status, encoding, body = self.get(path, encoding="gzip")
-                assert status == 200
-                assert encoding == "gzip"
-                assert gzip.decompress(body) == self.get(path)[2]
+        script_path = script[1].decode()
+        status, _, javascript = self.get(script_path)
+        assert status == 200
+        self.assert_compressed("/", page)
+        self.assert_compressed(script_path, javascript)
 
     def test_catalog_and_personal_lists_can_be_compressed(self) -> None:
         for path in (
@@ -137,16 +136,29 @@ class ResponseCompressionTests(unittest.TestCase):
             "/api/keywords/search",
             "/api/people",
             "/api/people/search",
-            "/api/user-movie-data/watchlist",
+            "/api/user-movie-data/movies",
+            "/api/user-movie-data/history/changes",
         ):
-            with self.subTest(path=path):
-                status, encoding, body = self.get(path, encoding="gzip")
-                assert status == 200
-                assert encoding == "gzip"
-                assert gzip.decompress(body) == BACKEND_BODY
+            self.assert_compressed(path, BACKEND_BODY)
         status, encoding, _ = self.get("/api/movies/browse", encoding="zstd, gzip")
         assert status == 200
         assert encoding == "zstd"
+
+    def assert_compressed(self, path: str, expected_body: bytes) -> None:
+        for encoding in ("gzip", "zstd"):
+            with self.subTest(path=path, encoding=encoding):
+                status, actual_encoding, body = self.get(path, encoding=encoding)
+                assert status == 200
+                assert actual_encoding == encoding, actual_encoding
+                if encoding == "gzip":
+                    decoded = gzip.decompress(body)
+                else:
+                    zstd = shutil.which("zstd")
+                    assert zstd is not None, "zstd is required to check compressed responses"
+                    decoded = subprocess.check_output(  # noqa: S603 — decode the test response
+                        [zstd, "-qdc"], input=body, timeout=10
+                    )
+                assert decoded == expected_body
 
     def test_other_backend_responses_are_plain_even_with_encoding_requested(self) -> None:
         for path in (
@@ -159,6 +171,16 @@ class ResponseCompressionTests(unittest.TestCase):
             "/accounts/login/",
             "/admin/",
             "/api/new-endpoint",
+            "/static/admin/js/core.js",
+            "/api/movies",
+            "/api/user-movie-data",
+            "/api/genres/",
+            "/api/genres-extra",
+            "/api/keywords-extra",
+            "/api/people-extra",
+            "/api/Genres",
+            "/api/Movies/browse",
+            "/api//genres",
         ):
             with self.subTest(path=path):
                 assert self.get(path, encoding="gzip, zstd", admin=path == "/admin/") == (

@@ -46,7 +46,13 @@
 	@backend path /api/* /_allauth/* /accounts/* /static/*
 	handle @backend {
 		# keep replies with secrets and visitor-controlled text uncompressed to avoid leaking secrets
-		@compressible path /api/movies/* /api/genres /api/keywords /api/keywords/* /api/people /api/people/* /api/user-movie-data/*
+		@compressible <<CEL
+			{path} in ["/api/genres", "/api/keywords", "/api/people"]
+			|| {path}.startsWith("/api/movies/")
+			|| {path}.startsWith("/api/keywords/")
+			|| {path}.startsWith("/api/people/")
+			|| {path}.startsWith("/api/user-movie-data/")
+			CEL
 		encode @compressible zstd gzip
 		import backend
 	}

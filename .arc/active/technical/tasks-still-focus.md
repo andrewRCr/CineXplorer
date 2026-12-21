@@ -76,36 +76,26 @@ public-domain photograph, and the production image measures under CI's new limit
         - `LICENSE-yunet` and `LICENSE-nanodet`, as their repositories publish them today, and the README with every
           source, hash and conversion step
 
-- [ ] **1.3 The networks' raw output becomes boxes, and the rule picks the aim — D3, D4**
+- [x] **1.3 The networks' raw output becomes boxes, and the rule picks the aim — D3, D4**
 
     **Goal:** Every number in D3's decoding and in D4 is held by a test on plain arrays, so both can be checked without
     a network or an image. 1.4 tests how the image is prepared.
 
-    - [ ] **1.3.a Write the decoding's tests in `backend/apps/movie/tests/unit/still_aim/test_decoding.py`**
-        - Faces: a cell's box and eye point at strides 8, 16 and 32; a score as the root of the product of its two
-          scores, each clipped to 0 to 1 first (0.95 and 0.45 give 0.654, dropped by the 0.7 floor)
-        - People: the distances through each side's softmax (at stride 16, seven zeros and a one give 65.9px, not
-          112px), from a centre half a cell in; only the person class read, ranked by its own score; the 1,000 highest
-          at a stride kept; the 0.5 floor
-        - Merging: an overlap above 0.3 dropped and one at 0.3 kept, the higher score winning, faces and people apart
-        - Mapping: both corners back to the still through the resize and the split padding, an odd padding pixel at the
-          bottom or right, then boxes and eye points clipped to the still
-        - An output with the wrong number of cells or values raises, rather than reading as nothing found
-        - Expect tests to FAIL initially
+    - [x] **1.3.a Write the decoding's tests in `backend/apps/movie/tests/unit/still_aim/test_decoding.py`**
+        - Each number and order in D3's decoding, on arrays shaped like the networks' output: cells, scores, floors, the
+          softmax, merging, mapping, clipping, and outputs of the wrong size
+        - Each was also seen failing with its number or step changed in the finished code, since a missing module
+          proves little
 
-    - [ ] **1.3.b Write the rule's tests in `backend/apps/movie/tests/unit/still_aim/test_rule.py`**
-        - A face wins over a taller person; two faces where height and area disagree go to the larger clipped area; a
-          face under 2% of the still's height is passed over
-        - The tallest person, only when the box is taller than wide and at least 15% of the still's height, aimed at its
-          centre across and a sixteenth of the way down; a square box is passed over
-        - Nothing left gives no aim. Each floor is tested at its edge and just under it
-        - Expect tests to FAIL initially
+    - [x] **1.3.b Write the rule's tests in `backend/apps/movie/tests/unit/still_aim/test_rule.py`**
+        - D4's order, sizes and shape check, each floor at its edge and just under it, checked the same way
 
-    - [ ] **1.3.c Implement `still_aim/decoding.py` and `still_aim/rule.py` - tests should now PASS**
-        - Numpy in, plain dataclasses out, with no `ncnn`, Django or file access. Boxes are corners in the still's own
-          pixels; the rule returns the aim as fractions of the still's width and height, or `None`
-        - The build's reference is the test's decoder with its shipped rule, kept with this work's notes outside the
-          repository. Where the reference and D3 or D4 differ, the PRD wins
+    - [x] **1.3.c Implement `still_aim/decoding.py` and `still_aim/rule.py`**
+        - Numpy in, frozen dataclasses out, with no `ncnn`, Django or file access. The rule returns an `Aim` in
+          fractions of the still, or `None`
+        - `Placement` holds where a still lies in a network's input, with the padding, and maps points back to the
+          still. It maps each axis by its own scale, so a resize that rounds a side is undone exactly, where the
+          reference used one scale for both
 
 - [ ] **1.4 The detector finds a real face and a real person — D3, D10**
 

@@ -236,27 +236,21 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
     - [x] **2.6.c Run `e2e/movie-detail.spec.ts`, whose band has no aim and must not change**
         - All 22 pass, unedited
 
-- [ ] **2.7 The production container holds a detection within its memory limit — D6**
+- [x] **2.7 The production container holds a detection within its memory limit — D6**
 
     **Goal:** A design that can't fit 640 MB is found here, where D7 or the limit can still be reopened cheaply, rather
     than on staging.
 
-    - [ ] **2.7.a Write the measuring script, kept in this work's own folder and not committed**
-        - It runs inside the container through `manage.py shell`, as the third process the nightly run is. It detects on
-          the test photograph, which the image carries with the tests, resized to 1280×960 and to 1280×1280, under the
-          service's lock, and stores nothing
-        - A second, separate process samples the container's memory every few milliseconds, since a detection is over in
-          tens of them: the use the system can't reclaim (`memory.current` less `inactive_file`). It is first shown to
-          catch an allocation of a known size held as briefly
-        - It reports the highest sample, the detecting process's own peak (`ru_maxrss`), each web worker's memory, and
-          any out-of-memory kill. 4.2 runs the same script on staging
+    - [x] **2.7.a Write the measuring script, kept in this work's own folder and not committed**
+        - As planned, and it runs the framework's checks first, as every management command does, since they load the
+          site's routes. Its sampler reads about once a millisecond and caught 64 MB held for 20 ms
 
-    - [ ] **2.7.b Measure the `production` image with `--memory 640m` and no swap beyond it, beside throwaway Postgres
+    - [x] **2.7.b Measure the `production` image with `--memory 640m` and no swap beyond it, beside throwaway Postgres
       and Redis containers**
-        - Migrate, start its own gunicorn configuration with two workers, and have each worker run one detection on the
-          test photograph as it starts, through a configuration file mounted for this run. No request reaches TMDB
-        - The script then runs, twice. At most 624 MB passes, 16 MB inside the limit
-        - Anything higher stops the work and goes to the Owner: the PRD says the container's limit or D7 reopens
+        - The highest use, over two runs of 20 detections, is 423 MB of the 624 MB allowed, with no out-of-memory kill:
+          423 MB at 1280×960 and 389 MB at 1280×1280
+        - Each web worker holds about 97 MB of its own after a detection, and the detecting process peaks at 262 MB. A
+          detection takes about 80 ms on this desktop CPU
 
 ### **Phase 3:** Home's large card is aimed
 

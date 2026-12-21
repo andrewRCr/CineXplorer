@@ -85,6 +85,31 @@ async function holdNextSave(page: Page, id: number) {
     return release;
 }
 
+/** hold the next notice where its slide into place starts */
+async function holdNextNotice(page: Page) {
+    await page.evaluate(() => {
+        const hold = () => {
+            const slide = document
+                .getAnimations()
+                .filter(
+                    (animation) =>
+                        animation instanceof CSSTransition &&
+                        animation.transitionProperty === "translate",
+                )
+                .map(({ effect }) =>
+                    effect instanceof KeyframeEffect ? effect.target : null,
+                )
+                .find((target) => target?.getAttribute("role") === "status");
+            if (!slide) return void requestAnimationFrame(hold);
+            for (const animation of slide.getAnimations()) {
+                animation.pause();
+                animation.currentTime = 0;
+            }
+        };
+        hold();
+    });
+}
+
 async function box(locator: Locator) {
     const bounds = await locator.boundingBox();
     if (!bounds) throw new Error("Expected a layout box");
@@ -240,6 +265,50 @@ for (const width of [390, 1280]) {
                 await expect(checked).toHaveCount(0);
             }
         });
+
+        if (width === 390) {
+            test("a tap on the sheet's Close lands while a notice slides over it", async ({
+                page,
+                tracking,
+            }, info) => {
+                test.setTimeout(150000);
+                await signIn(
+                    page,
+                    "touch",
+                    tracking.username,
+                    tracking.password,
+                    info,
+                );
+                await page.goto(`/movie/${tracking.id}`);
+                const { panel, ready } = filmRating(page, width, true);
+                await ready();
+                const mark = panel.getByRole("button", {
+                    name: "Watchlist",
+                    exact: true,
+                });
+                await holdNextNotice(page);
+                await mark.tap();
+                const notice = page.getByRole("status", {
+                    name: "Added to watchlist",
+                });
+                const close = panel.getByRole("button", {
+                    name: "Close",
+                    exact: true,
+                });
+                // aim at Close's middle once the sheet rests and the notice, held where its slide starts, covers it
+                let aim = { x: 0, y: 0 };
+                await expect
+                    .poll(async () => {
+                        const over = await box(notice);
+                        const { x, y, width, height } = await box(close);
+                        aim = { x: x + width / 2, y: y + height / 2 };
+                        return over.y < aim.y && aim.y < over.y + over.height;
+                    })
+                    .toBe(true);
+                await page.touchscreen.tap(aim.x, aim.y);
+                await expect(panel).toBeHidden();
+            });
+        }
 
         if (width === 1280) {
             test("Undo restores the whole star after clearing a replacement rating", async ({

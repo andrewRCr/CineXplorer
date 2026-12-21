@@ -28,6 +28,7 @@ import type { MoviePress } from "@/hooks/movie/useUserMovieState";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { announce } from "@/lib/announcer";
 import { noteCardTooltipShown } from "./cardTitleTiming";
+import { CloseMenuOnScroll } from "./CloseMenuOnScroll";
 import { holdUnlessMoved } from "./pointerRest";
 import type { MovieListItem } from "@/types/movie";
 import type {
@@ -187,6 +188,7 @@ export function MovieCardActions({
           if (!open) setShowWatchedLock(false);
         }}
       >
+        <CloseMenuOnScroll trigger={trigger} />
         <Menu.Trigger asChild>
           <IconButton
             ref={trigger}

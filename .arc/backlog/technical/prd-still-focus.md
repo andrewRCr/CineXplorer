@@ -103,7 +103,9 @@ positive. Its migration stays clear of the `core` migration the film cards add.
 - **Packages.** `ncnn` (BSD-3), `numpy` and `pillow`, pinned with hashes in the backend's requirement files like its
   other packages. `ncnn` brings `requests`, `tqdm` and `portalocker`, which its model zoo uses for downloads. The
   backend stays on its current base image, `python:3.13-alpine3.24`: `ncnn`, `numpy` and `pillow` publish builds for
-  Alpine's C library (musl) on x86-64 and ARM64. The installed packages add about 125 MB.
+  Alpine's C library (musl) on x86-64 and ARM64. The installed packages add about 125 MB, which takes the
+  production image from about 186 MB to about 309 MB, so CI's check of its size (`ci.yml`, "Check backend image size")
+  allows 350 MB where it allowed 300 MB.
 - **Faces: YuNet** (`face_detection_yunet_2023mar.onnx`, MIT, from OpenCV's model zoo), converted once to ncnn's format
   with `pnnx` on a developer's machine, never in the image. Each of its 12 reshape layers is then set to take any
   length, so the network runs on the whole 1280px still. A problem with the conversion stops the build and returns to
@@ -357,6 +359,9 @@ unchanged.
   Converted YuNet gave the same largest-face eye point as OpenCV's, within 1% of the still, on all 139 stills tested;
   the whole chain on Alpine, with the zoo's NanoDet-m files, aimed from the same source as the test, within 1%, on all
   139. The shipped rule, with the release files, was compared on all 163 films (D4). _ADR:_ covered by ADR-064.
+- **D2: raise the image's size limit to 350 MB** (Owner, 2026-12-21), over deleting numpy's bundled tests from the image.
+  That saves about 15 MB and lands near 294 MB, where the next package updates could pass the limit again. _ADR:_ `none`,
+  a tactical choice: a threshold in CI.
 - **D3: our own decoding,** over OpenCV, which isn't available on Alpine. **The floors before merging,** which pick as
   the test did, since merging keeps the highest score first and a box above the floor can only be suppressed by another
   above it, and merge far fewer boxes. Mapped with D3's exact corners, the test's outcomes were unchanged. _ADR:_
@@ -462,7 +467,8 @@ unchanged.
   container's limit or D7 reopens. The droplet has 2 GB, and the four services' limits add up to 1,216 MB.
 - **Pages:** a film page read waits on detection only when its still has no record. A Library read stays at two queries.
   The browser runs nothing.
-- **Image:** the backend image grows by about 125 MB of packages, plus about 2 MB of network files.
+- **Image:** the backend image grows by about 125 MB of packages, plus about 2 MB of network files, to about 309 MB,
+  under CI's raised limit of 350 MB (D2).
 
 ### Testing
 
@@ -601,3 +607,6 @@ None.
   film page's read open to anyone with no request limit while this work makes a read cost more. It now has the limit
   the other film reads have (D7), which adds one line to the privacy policy (D11, § 5) and criterion 18. D11 also names
   the three accounts of browser coverage, and § 1 no longer calls the frames unmerged.
+- **2026-12-21.** Task generation found that CI fails a backend production image of 300 MB or more, which this work's
+  packages pass: 185.8 MB on `main`, 121.4 MB of packages measured from their musl builds, and 2 MB of network files.
+  The limit rises to 350 MB (D2, § 5, § 6).

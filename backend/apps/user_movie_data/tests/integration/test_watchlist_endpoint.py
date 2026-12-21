@@ -12,6 +12,7 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 
 from apps.core.tests.test_helpers import authenticate_client, create_user, get_csrf_token
+from apps.movie.models import StillAim
 from apps.movie.tests.mock_paths import TMDB_CLIENT_GET_MOVIE_DETAILS
 from apps.movie.tests.test_helpers import create_mock_error_response
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
@@ -276,6 +277,19 @@ def test_invalid_query_is_422(signed_in: tuple[Client, User], query: dict[str, o
     response = client.get(URL, query)
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
+
+
+def test_watchlist_carries_a_stored_aim(signed_in: tuple[Client, User]) -> None:
+    client, user = signed_in
+    create_user_movie_data(
+        user, create_movie(550, backdrop_path="/still.jpg"), user_on_watchlist=True
+    )
+    StillAim.objects.create(backdrop_path="/still.jpg", aim_x=0.25, aim_y=0.5, aspect_ratio=1.5)
+
+    response = client.get(URL, {"watchlist": True, "sort": "queue", "direction": "asc"})
+
+    [film] = response.json()["results"]
+    assert film["backdrop_aim"] == {"x": 0.25, "y": 0.5, "aspect": 1.5}
 
 
 def test_page_envelope_stored_card_and_empty_page(signed_in: tuple[Client, User]) -> None:

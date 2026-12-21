@@ -13,7 +13,8 @@ from django.utils import timezone
 from apps.core.exceptions import InvalidInputError, NotFoundError
 from apps.core.pagination import paginate_queryset
 from apps.core.services.tmdb_api_client import TMDBApiClient
-from apps.movie.schemas import MovieListItemSchema, MovieListResponseSchema
+from apps.movie.schemas import MovieListItemSchema, MovieListResponseSchema, StillAimSchema
+from apps.movie.services.still_aim_service import stored_aim
 from apps.user_movie_data.models import UserMovieChange, UserMovieData
 from apps.user_movie_data.schemas import (
     LibraryQuerySchema,
@@ -195,6 +196,7 @@ class UserMovieDataService:
             .for_user(user)
             .with_log_summary()
             .select_related("movie")
+            .annotate(backdrop_aim=stored_aim("movie__backdrop_path"))
         )
         if query.watchlist:
             records = records.on_watchlist()
@@ -242,6 +244,11 @@ class UserMovieDataService:
                     title=movie.title,
                     poster_path=movie.poster_path,
                     backdrop_path=movie.backdrop_path,
+                    backdrop_aim=(
+                        StillAimSchema.model_validate(record.backdrop_aim)
+                        if record.backdrop_aim is not None
+                        else None
+                    ),
                     release_date=movie.release_date,
                     vote_average=movie.vote_average,
                     vote_count=movie.vote_count,

@@ -257,24 +257,17 @@ _Mode:_ `slice` — closes, with Phase 3, on a still detected by the server and 
 _Exit criterion:_ in Chromium, the placement spec shows the band and the large card placing an off-centre aim where D9
 puts it, before and after a resize, and the backend's tests show every way a film is listed leaving its still a record.
 
-- [ ] **3.1 A list read carries the stored aims in the same two queries — D8**
+- [x] **3.1 A list read carries the stored aims in the same two queries — D8**
 
     **Goal:** Home's watchlist brings its first film's aim with it, and a Library page costs what it costs today.
 
-    - [ ] **3.1.a Write tests**
-        - `backend/apps/user_movie_data/tests/integration/test_library_service.py`: `get_library` fills `backdrop_aim`
-          from records, and leaves it null for a film with no still, no record or an empty aim; nothing is downloaded
-        - Two queries on a page of films with stills and records, in every sort, `queue` and `place` included
-        - `test_watchlist_endpoint.py`: the watchlist's response carries a filled aim as `x`, `y` and `aspect`
-        - `backend/apps/movie/tests/unit/services/test_response_factories.py`: a list built from TMDB's data leaves it
-          null
-        - Expect tests to FAIL initially. The null cases pass on the field's default, so each is shown failing against a
-          builder that fills it wrongly, then the builder is restored
+    - [x] **3.1.a Write tests**
+        - As planned, in `test_library_service.py`, `test_watchlist_endpoint.py` and `test_response_factories.py`. The
+          null cases were seen failing against builders that fill them
 
-    - [ ] **3.1.b Implement - tests should now PASS**
-        - The match of a record to a film's `backdrop_path` lives beside `StillAimService`, as the lookup for many
-          stills that D7 gives it, and annotates `get_library`'s own query. 3.4 finds the missing records with the same
-          match
+    - [x] **3.1.b Implement**
+        - Beside `StillAimService`: `stored_stills` matches an outer query's rows to their stills' records by path, for
+          3.4 too, and `stored_aim` turns the match into one annotation, which `get_library` adds to its own query
 
 - [ ] **3.2 The large card places its still by the aim — D9**
 

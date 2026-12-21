@@ -6,6 +6,9 @@ import logging
 import os
 import time
 
+from django.db.models import OuterRef, QuerySet, Subquery
+from django.db.models.functions import JSONObject
+
 from apps.movie.models import StillAim
 from apps.movie.still_aim.detector import find_subject
 from apps.movie.still_aim.lock import detection_lock
@@ -15,6 +18,21 @@ from .tmdb_image_client import TMDBImageClient
 logger = logging.getLogger("cinexplorer.movie")
 
 PATH_MAX = 255
+
+
+def stored_stills(path_field: str) -> QuerySet[StillAim]:
+    """match an outer query's rows to their stills' records, by the path in the named field"""
+    return StillAim.objects.filter(backdrop_path=OuterRef(path_field))
+
+
+def stored_aim(path_field: str) -> Subquery:
+    """annotate an outer query's rows with their stills' aims, as the API sends them
+
+    the value is null for a row with no still, no record or a record with no aim. nothing is
+    downloaded or detected.
+    """
+    aim = JSONObject(x="aim_x", y="aim_y", aspect="aspect_ratio")
+    return Subquery(stored_stills(path_field).filter(aim_x__isnull=False).values(value=aim))
 
 
 class StillAimService:

@@ -65,6 +65,7 @@ const VirtualizedMovieGrid = () => {
     isLoading,
     isFetching,
     isFetchingNextPage,
+    isFetchNextPageError,
     error,
     isError,
     refetch,
@@ -114,6 +115,7 @@ const VirtualizedMovieGrid = () => {
     containerWidth ?? 0,
     "grid",
   );
+  const hasMovies = movies.length > 0;
   const rowCount =
     containerWidth === null ? 0 : Math.ceil(movies.length / columnCount);
 
@@ -127,9 +129,10 @@ const VirtualizedMovieGrid = () => {
     query,
     isLoading: isLoading || containerWidth === null,
     hasContent: rowCount > 0,
-    isError,
+    isError: isError && !hasMovies,
     loadedCount: movies.length,
-    hasMore: hasNextPage,
+    // a refused page ends a pending return without resetting the current position
+    hasMore: hasNextPage && !isError,
   });
 
   // --------------------------------------------------------------------------
@@ -159,7 +162,7 @@ const VirtualizedMovieGrid = () => {
 
   // detect when scrolled near bottom and trigger fetch
   useEffect(() => {
-    if (!hasNextPage || isFetching || isFetchingNextPage) return;
+    if (!hasNextPage || isFetching || isFetchingNextPage || isError) return;
     if (rowCount === 0) return;
 
     // check if we're near the bottom (within last 2 rows)
@@ -186,6 +189,7 @@ const VirtualizedMovieGrid = () => {
     hasNextPage,
     isFetching,
     isFetchingNextPage,
+    isError,
     fetchNextPage,
   ]);
 
@@ -193,9 +197,19 @@ const VirtualizedMovieGrid = () => {
   // derived state
   // --------------------------------------------------------------------------
 
-  const isEmpty = !isLoading && movies.length === 0;
+  const isEmpty = !isLoading && !hasMovies;
   const resultText = useInfiniteResultsText(totalResults, isLoading);
-  const showHeader = movies.length > 0 || isLoading;
+  const showHeader = hasMovies || isLoading;
+  const errorState = isError && (
+    <GridErrorState
+      error={error}
+      onRetry={() => {
+        if (isFetching) return;
+        if (isFetchNextPageError) void fetchNextPage();
+        else void refetch();
+      }}
+    />
+  );
 
   // normalize title to string (can be string or {main, secondary} object from routeConfigHelper)
   const normalizedTitle = useMemo(() => {
@@ -225,9 +239,7 @@ const VirtualizedMovieGrid = () => {
       </GridHeader>
 
       {/* error state */}
-      {isError && (
-        <GridErrorState error={error} onRetry={() => void refetch()} />
-      )}
+      {!hasMovies && errorState}
 
       {/* empty state */}
       {isEmpty && !isError && <GridEmptyState />}
@@ -238,7 +250,7 @@ const VirtualizedMovieGrid = () => {
         {isLoading && <GridSkeletonLoader />}
 
         {/* virtualized movie grid */}
-        {!isLoading && movies.length > 0 && (
+        {!isLoading && hasMovies && (
           <>
             {/* virtualizer container - height matches total content */}
             <Box
@@ -283,6 +295,8 @@ const VirtualizedMovieGrid = () => {
         )}
       </Box>
 
+      {hasMovies && errorState}
+
       {/* loading more indicator */}
       <Box h="20px" mt={4} textAlign="center">
         {isFetchingNextPage && (
@@ -300,7 +314,7 @@ const VirtualizedMovieGrid = () => {
           </Box>
         )}
 
-        {!hasNextPage && !isLoading && !isEmpty && (
+        {!hasNextPage && !isLoading && !isEmpty && !isError && (
           <Text fontSize="sm" color="on-muted">
             No more results
           </Text>

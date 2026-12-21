@@ -16,4 +16,10 @@ export const comboboxRecipe = defineSlotRecipe({
         },
         input: touchFieldText,
     },
+    variants: {
+        variant: {
+            // light mode fills a field with the layer above the panels, dialogs and nav bar most fields sit on
+            outline: { input: { bg: "field-02" } },
+        },
+    },
 });

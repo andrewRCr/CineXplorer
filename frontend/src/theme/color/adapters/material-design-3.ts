@@ -36,6 +36,7 @@ import {
     deriveBorderHierarchy,
     deriveInteractionStates,
 } from "../utils";
+import { fieldTokens } from "../fields";
 
 /**
  * Material Design 3 palette type (light or dark mode)
@@ -261,6 +262,13 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
         "layer-02": layer02,
         "layer-03": layer03,
         popover,
+        ...fieldTokens(mode, {
+            background,
+            layer01,
+            layer02,
+            layer03,
+            popover,
+        }),
         "on-popover": popoverForeground,
 
         // border hierarchy
@@ -278,6 +286,7 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
 
         // overlay tokens
         backdrop: "rgba(0, 0, 0, 0.7)",
+        "on-backdrop": "#ffffff",
 
         // interaction states (derived)
         "layer-hover-01": layer01States.hover,

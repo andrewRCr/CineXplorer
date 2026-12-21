@@ -1,5 +1,6 @@
 import {
   memo,
+  useEffect,
   useMemo,
   useState,
   type ComponentProps,
@@ -14,14 +15,11 @@ interface MoviePlaceInputProps {
   ref?: Ref<HTMLInputElement>;
   title: string;
   listName: string;
-  position: number | null;
+  position: number;
   maxPosition?: number;
   rankedClassName?: string;
-  onPlace: (
-    position: number,
-    reveal: MoviePlaceReveal | null,
-    focusTarget?: EventTarget | null,
-  ) => void;
+  onPlace: (position: number, reveal: MoviePlaceReveal | null) => void;
+  onEditEnd?: (restoreFocus: boolean) => void;
 }
 
 const inputVariant = { variant: "outline", size: "sm" } as const;
@@ -38,13 +36,6 @@ const rankedStyles = {
   color: "on-primary",
   borderColor: "primary",
   focusRingColor: "on-primary",
-} as const;
-const unrankedStyles = {
-  ...placeStyles,
-  bg: "background",
-  color: "foreground",
-  borderColor: "border-strong-01",
-  focusRingColor: "ring",
 } as const;
 
 /** Resolve the same recipe and tokens once for a list of ranked fields. */
@@ -76,21 +67,37 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
   maxPosition = Number.MAX_SAFE_INTEGER,
   rankedClassName,
   onPlace,
+  onEditEnd,
 }: MoviePlaceInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const ranked = position !== null;
+  const [focused, setFocused] = useState(false);
 
-  function commit(
-    reveal: MoviePlaceReveal | null,
-    focusTarget?: EventTarget | null,
-  ) {
+  // a tooltip open over the page stops Escape on the document before it reaches the field, so the field takes it
+  // there too while it has focus: one press closes the tooltip and the edit
+  useEffect(() => {
+    if (!focused) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (draft === null && !onEditEnd) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setDraft(null);
+      onEditEnd?.(true);
+    };
+    document.addEventListener("keydown", onKeyDown, { capture: true });
+    return () =>
+      document.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [focused, draft, onEditEnd]);
+
+  function commit(reveal: MoviePlaceReveal | null) {
     setDraft(null);
     const text = draft?.trim() ?? "";
     const requested = Number(text);
-    if (!/^[0-9]+$/.test(text) || requested < 1) return;
-
-    const place = Math.min(requested, maxPosition);
-    if (place !== position) onPlace(place, reveal, focusTarget);
+    if (/^[0-9]+$/.test(text) && requested >= 1) {
+      const place = Math.min(requested, maxPosition);
+      if (place !== position) onPlace(place, reveal);
+    }
+    onEditEnd?.(reveal !== null);
   }
 
   const inputProps = {
@@ -99,35 +106,31 @@ export const MoviePlaceInput = memo(function MoviePlaceInput({
     inputMode: "numeric",
     autoComplete: "off",
     "aria-label": `Place of ${title} in ${listName}`,
-    value: draft ?? position?.toString() ?? "",
+    value: draft ?? position.toString(),
     "data-place-draft": draft !== null ? "" : undefined,
-    onFocus: (event) => event.currentTarget.select(),
+    onFocus: (event) => {
+      setFocused(true);
+      event.currentTarget.select();
+    },
     onChange: (event) => setDraft(event.currentTarget.value),
-    onBlur: ({ currentTarget, relatedTarget }) =>
+    onBlur: ({ currentTarget, relatedTarget }) => {
+      setFocused(false);
       commit(
         hasNoPlaceFocus(currentTarget, relatedTarget) ? "unfocused" : null,
-        relatedTarget,
-      ),
+      );
+    },
     onKeyDown: (event) => {
       if (event.nativeEvent.isComposing) return;
       if (event.key === "Enter") {
         event.preventDefault();
         commit("focused");
-      } else if (event.key === "Escape" && draft !== null) {
-        event.preventDefault();
-        event.stopPropagation();
-        setDraft(null);
       }
     },
   } satisfies ComponentProps<"input"> & { "data-place-draft"?: string };
 
-  return ranked && rankedClassName ? (
+  return rankedClassName ? (
     <input {...inputProps} className={rankedClassName} />
   ) : (
-    <Input
-      {...inputProps}
-      {...inputVariant}
-      css={ranked ? rankedStyles : unrankedStyles}
-    />
+    <Input {...inputProps} {...inputVariant} css={rankedStyles} />
   );
 });

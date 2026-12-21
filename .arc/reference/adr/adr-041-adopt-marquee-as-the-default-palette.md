@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-11)
+Accepted (2026-11-11); Superseded in part by ADR-065 (Marquee's light-layer tone order)
 
 Supersedes ADR-008 in part: Marquee's light layers put the lighter tone on cards and raised surfaces.
 

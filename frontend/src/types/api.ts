@@ -1537,6 +1537,8 @@ export interface components {
             title: string;
             /** Poster Path */
             poster_path?: string | null;
+            /** Backdrop Path */
+            backdrop_path?: string | null;
             /** Release Date */
             release_date?: string | null;
             /** Vote Average */
@@ -1731,6 +1733,8 @@ export interface components {
             title: string;
             /** Poster Path */
             poster_path?: string | null;
+            /** Backdrop Path */
+            backdrop_path?: string | null;
             /** Release Date */
             release_date?: string | null;
             /** Vote Average */
@@ -1744,8 +1748,6 @@ export interface components {
             /** Overview */
             overview?: string | null;
             user_movie_data?: components["schemas"]["UserMovieDataSchema"] | null;
-            /** Backdrop Path */
-            backdrop_path?: string | null;
             /** Tagline */
             tagline?: string | null;
             /** Genres */
@@ -2286,8 +2288,43 @@ export interface components {
             rewatch: boolean;
         };
         /**
+         * UserMovieEntryCreateSchema
+         * @description A new viewing or review with an optional draft ID.
+         */
+        UserMovieEntryCreateSchema: {
+            /** Watched On */
+            watched_on?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Review */
+            review?: string | null;
+            /**
+             * Rewatch
+             * @default false
+             */
+            rewatch: boolean;
+            /** Liked */
+            liked?: boolean;
+            /** Time Zone */
+            time_zone: string;
+            /** Draft Id */
+            draft_id?: string | null;
+        };
+        /** MovieEntriesSchema */
+        MovieEntriesSchema: {
+            record: components["schemas"]["UserMovieDataSchema"];
+            /** Entries */
+            entries: components["schemas"]["UserMovieEntrySchema"][];
+        };
+        /** UserMovieEntryEditResponseSchema */
+        UserMovieEntryEditResponseSchema: {
+            entry: components["schemas"]["UserMovieEntrySchema"];
+            record: components["schemas"]["UserMovieDataSchema"];
+            before: components["schemas"]["UserMovieStateSchema"];
+        };
+        /**
          * UserMovieEntryWriteSchema
-         * @description A complete viewing or review write in the user's time zone.
+         * @description A complete viewing or review write in the user's time zone; Like is sent to change it.
          */
         UserMovieEntryWriteSchema: {
             /** Watched On */
@@ -2302,15 +2339,9 @@ export interface components {
              */
             rewatch: boolean;
             /** Liked */
-            liked: boolean;
+            liked?: boolean;
             /** Time Zone */
             time_zone: string;
-        };
-        /** MovieEntriesSchema */
-        MovieEntriesSchema: {
-            record: components["schemas"]["UserMovieDataSchema"];
-            /** Entries */
-            entries: components["schemas"]["UserMovieEntrySchema"][];
         };
         /** UserMovieEntryWriteResponseSchema */
         UserMovieEntryWriteResponseSchema: {
@@ -3764,7 +3795,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserMovieEntryWriteSchema"];
+                "application/json": components["schemas"]["UserMovieEntryCreateSchema"];
             };
         };
         responses: {
@@ -3882,7 +3913,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserMovieEntryWriteResponseSchema"];
+                    "application/json": components["schemas"]["UserMovieEntryEditResponseSchema"];
                 };
             };
             /** @description Bad Request */

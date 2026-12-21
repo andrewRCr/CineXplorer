@@ -18,6 +18,12 @@ const themes: ThemeName[] = [
 const surfaces = ["background", "layer-01", "layer-02", "layer-03"];
 const chipSurfaces = [...surfaces, "layer-hover-01", "layer-hover-02"];
 const statuses = ["success", "destructive", "warning", "info"];
+const backdropPair = {
+    fg: "on-backdrop",
+    bg: "backdrop",
+    backdrop: ["#ffffff"],
+    threshold: "ui",
+} satisfies TokenPair;
 interface RequiredPair extends TokenPair {
     themes?: readonly ThemeName[];
 }
@@ -40,6 +46,19 @@ const required: RequiredPair[] = [
     { fg: "on-primary", bg: "primary" },
     { fg: "on-muted", bg: "background" },
     { fg: "foreground", bg: "layer-02", threshold: "ui" },
+    // a field's text, placeholder, active-filter text and border on its fill; field-03 holds checkboxes only
+    ...["field-01", "field-02", "field-03", "field-popover"].map((bg) => ({
+        fg: "foreground",
+        bg,
+    })),
+    ...["field-01", "field-02", "field-popover"].map((bg) => ({
+        fg: "on-muted",
+        bg,
+    })),
+    { fg: "primary", bg: "field-02" },
+    { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
     ...statuses.flatMap((fg) => surfaces.map((bg) => ({ fg, bg }))),
     {
         fg: "border-subtle-01",
@@ -89,6 +108,92 @@ function matchingPairs(pair: RequiredPair, theme: ThemeName) {
             applicable(candidate, theme),
     );
 }
+
+it("validates white on the backdrop over fixed white in every palette and mode", () => {
+    const pair = ALL_TOKEN_PAIRS.find(
+        ({ fg, bg }) => fg === "on-backdrop" && bg === "backdrop",
+    );
+    expect(pair).toEqual(backdropPair);
+    if (!pair) throw new Error("Missing backdrop contrast pair");
+    for (const theme of themes) {
+        for (const mode of ["light", "dark"] as const) {
+            const [result] = validateTheme(
+                createUnifiedTheme(theme, mode),
+                theme,
+                mode,
+                [pair],
+            );
+            expect(result?.fgValue).toBe("rgb(255, 255, 255)");
+            expect(result?.ratio).toBeCloseTo(8.52);
+            expect(result?.ratio).toBeGreaterThanOrEqual(3);
+            expect(result?.passed).toBe(true);
+        }
+    }
+});
+
+it("names a missing backing rather than the foreground painted over it", () => {
+    const pair = ALL_TOKEN_PAIRS.find(
+        ({ fg, bg }) => fg === "on-backdrop" && bg === "backdrop",
+    );
+    if (!pair) throw new Error("Missing backdrop contrast pair");
+    const [theme] = themes;
+    if (!theme) throw new Error("Missing a palette");
+    const [result] = validateTheme(
+        { ...createUnifiedTheme(theme, "light"), backdrop: "" },
+        theme,
+        "light",
+        [pair],
+    );
+    expect(result?.passed).toBe(false);
+    expect(result?.reason).toBe("Missing token: backdrop");
+});
+
+it("fails dots on the backdrop that are painted fully transparent", () => {
+    const pair = ALL_TOKEN_PAIRS.find(
+        ({ fg, bg }) => fg === "on-backdrop" && bg === "backdrop",
+    );
+    if (!pair) throw new Error("Missing backdrop contrast pair");
+    const [theme] = themes;
+    if (!theme) throw new Error("Missing a palette");
+    const [result] = validateTheme(
+        {
+            ...createUnifiedTheme(theme, "light"),
+            "on-backdrop": "rgba(255, 255, 255, 0)",
+        },
+        theme,
+        "light",
+        [pair],
+    );
+    expect(result?.fgValue).toBe(result?.bgValue);
+    expect(result?.ratio).toBeCloseTo(1);
+    expect(result?.passed).toBe(false);
+});
+
+it.each([
+    { fg: "foreground", backdrop: ["#000000"] },
+    { fg: "foreground", backdrop: ["#ffffff"] },
+    { fg: "on-muted", backdrop: ["#000000"] },
+    { fg: "on-muted", backdrop: ["#ffffff"] },
+])(
+    "holds $fg to 4.5:1 on the watchlist panel over $backdrop in every palette and mode",
+    ({ fg, backdrop }) => {
+        const pair = { fg, bg: "background/90", backdrop };
+        for (const theme of themes) {
+            const registered = matchingPairs(pair, theme);
+            expect(registered).toHaveLength(1);
+            for (const mode of ["light", "dark"] as const) {
+                const [result] = validateTheme(
+                    createUnifiedTheme(theme, mode),
+                    theme,
+                    mode,
+                    registered,
+                );
+                expect(result?.ratio).toBeGreaterThanOrEqual(4.5);
+                expect(result?.passed).toBe(true);
+            }
+        }
+    },
+);
 
 it("skips scoped pairs outside their named themes without counting a contrast result", () => {
     const pair = {

@@ -70,9 +70,10 @@ export interface UnifiedTheme {
      * this replaces the old `card` token - components should use `layer-01` directly.
      *
      * **usage:**
-     * - movie cards, content cards
+     * - content cards
      * - panel backgrounds
      * - first-level elevated containers
+     * - the field behind Home's large watchlist still
      *
      * **text color:** use `foreground` for text on layer-01 surfaces
      *
@@ -132,6 +133,25 @@ export interface UnifiedTheme {
      * **text color:** use `on-popover`
      */
     popover: string;
+
+    /**
+     * field fill for inputs, selects and empty checkboxes on the page.
+     *
+     * **rule:** in light mode a field fills with the layer one step above the surface it sits on, as IBM Carbon's
+     * field tokens do, so it differs from its surface; in dark mode it takes its surface's own color and reads as
+     * see-through, while `field-popover` takes the page color. `field-01` sits on `background`, `field-02` on
+     * `layer-01`, `field-03` on `layer-02`; `field-popover` on `popover`.
+     */
+    "field-01": string;
+
+    /** field fill on `layer-01` surfaces (panels, dialogs, the nav bar) */
+    "field-02": string;
+
+    /** field fill on `layer-02` surfaces */
+    "field-03": string;
+
+    /** field fill on `popover` surfaces: the layer one step above whichever layer the palette's popover uses */
+    "field-popover": string;
 
     /**
      * text color on popover backgrounds (ADR-011 canonical naming).
@@ -269,6 +289,9 @@ export interface UnifiedTheme {
      * **note:** same value for light and dark modes (overlay dims content equally)
      */
     backdrop: string;
+
+    /** foreground for controls on the backdrop, including the touch menu's dots over a poster */
+    "on-backdrop": string;
 
     // ===================================================================
     // INTERACTION STATES (per-layer interactive feedback)
@@ -1035,12 +1058,10 @@ export interface UnifiedTheme {
     // movie app-specific tokens centralized from palette files
 
     /**
-     * IMDb gold color for rating star icons.
+     * gold for rating stars and the visitor's mark on film cards.
      *
      * **standard:** each theme sets its own accessible gold in both modes.
-     * **usage:** RatingStars shows earned gold half stars for a user rating.
-     * numeric TMDB ratings use an outlined dot chip with neutral text;
-     * fewer than 10 TMDB votes use the filled `badge` / `on-badge` pair.
+     * **usage:** `RatingStars` shows earned half stars for a user rating, and card marks use the same gold.
      *
      * ```tsx
      * <RatingStars rating={7} />
@@ -1051,7 +1072,7 @@ export interface UnifiedTheme {
     /**
      * badge background (genre tags, neutral labels)
      *
-     * **usage:** genre tags, content ratings, TMDB scores below 10 votes, non-semantic badges
+     * **usage:** genre tags, content ratings, neutral labels and film page scores below ten votes
      * **text color:** use `on-badge`
      */
     badge: string;

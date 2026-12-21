@@ -12,8 +12,7 @@ export function showEntryFeedback(
     result: EntrySavedResult,
 ) {
     const change = getChangeCount();
-    const before = result.kind === "edit" ? result.shown : result.before;
-    const feedback = saveFeedback(before, result.record, result.sent);
+    const feedback = saveFeedback(result.before, result.record, result.sent);
     const undo = async () => {
         if (change !== getChangeCount()) return;
         if (result.kind === "create") {

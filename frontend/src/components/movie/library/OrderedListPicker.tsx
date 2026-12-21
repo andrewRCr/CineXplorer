@@ -35,6 +35,7 @@ import {
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import { OrderedListPickerRow } from "./OrderedListPickerRow";
+import type { FieldFill } from "@/theme/field-fill";
 
 type FilmChoice = {
   value: string;
@@ -211,6 +212,8 @@ export function OrderedListPicker({
             read={read}
             onAdd={onAdd}
             ref={attachField}
+            // the section header's field sits on the page
+            fill="field-01"
             initialDraft={initialDraft}
             showChoices={display === "choices" || display === "revealing"}
             revealing={display === "revealing"}
@@ -260,8 +263,11 @@ function PickerField({
   showChoices = false,
   revealing = false,
   onClose,
+  fill = "field-02",
 }: PickerProps & {
   ref: Ref<HTMLInputElement>;
+  /** the field's fill for the surface it sits on */
+  fill?: FieldFill;
   draftRef?: RefObject<PickerDraft>;
   initialDraft?: PickerDraft;
   showChoices?: boolean;
@@ -416,6 +422,7 @@ function PickerField({
               ref={ref}
               placeholder="Search for a film"
               size="sm"
+              bg={fill}
               borderColor="border-strong-01"
               focusRingColor="ring"
               onChange={(event) => setText(event.currentTarget.value)}

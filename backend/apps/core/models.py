@@ -10,6 +10,7 @@ class Movie(models.Model):
     tmdb_id = models.PositiveIntegerField(primary_key=True)
     title = models.CharField(max_length=255)
     poster_path = models.CharField(max_length=255, blank=True, null=True)
+    backdrop_path = models.CharField(max_length=255, blank=True, null=True)
     release_date = models.DateField(null=True, blank=True)
     vote_average = models.FloatField(null=True, blank=True)
     vote_count = models.IntegerField(null=True, blank=True)

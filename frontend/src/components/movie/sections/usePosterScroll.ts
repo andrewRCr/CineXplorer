@@ -1,5 +1,18 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { posterRowLayout } from "./posterRowLayout";
+import type { CardLayout } from "@/components/movie/cardLayout";
+
+/** room a scrolling row keeps around its cards for the poster link's focus ring, which reaches 4px outside it */
+export const posterFocusSpace = "4px";
+
+function rowContentWidth(element: HTMLUListElement) {
+    // the list uses content-box sizing so the resolved width excludes the focus ring padding
+    const width = getComputedStyle(element).width;
+    return (
+        (width.endsWith("px") ? Number.parseFloat(width) : 0) ||
+        element.getBoundingClientRect().width ||
+        element.clientWidth
+    );
+}
 
 function scrollRow(element: HTMLUListElement, left: number) {
     element.scrollTo({
@@ -10,42 +23,56 @@ function scrollRow(element: HTMLUListElement, left: number) {
     });
 }
 
+function lastStart(element: HTMLUListElement, layout: CardLayout) {
+    return Math.max(0, element.childElementCount - layout.count);
+}
+
 /** keep native scrolling aligned to whole cards as the viewport and films change */
-export function usePosterScroll(
-    columnLayout: typeof posterRowLayout = posterRowLayout,
-) {
+export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
     const list = useRef<HTMLUListElement | null>(null);
     const revealFrame = useRef(0);
-    const layout = useRef<ReturnType<typeof posterRowLayout> | null>(null);
+    const layout = useRef<CardLayout | null>(null);
     const calculateLayout = useRef(columnLayout);
     const [count, setCount] = useState(1);
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
+    // the row stood at its last stop with films before it when last measured
+    const onLastPage = useRef(false);
     const measure = useCallback(() => {
         const element = list.current;
         if (!element) return;
-        const width =
-            element.getBoundingClientRect().width || element.clientWidth;
+        const width = rowContentWidth(element);
         if (width > 0) {
             const next = calculateLayout.current(width);
             const previous = layout.current;
+            // read before the new width lands: the browser clamps the offset to the content as it resizes
+            const offset = element.scrollLeft;
             element.style.setProperty(
                 "--poster-card-width",
                 `${next.cardWidth}px`,
             );
             layout.current = next;
             setCount(next.count);
-            if (previous && previous.stride !== next.stride) {
-                const first = Math.round(element.scrollLeft / previous.stride);
+            if (
+                previous &&
+                (previous.stride !== next.stride ||
+                    previous.count !== next.count)
+            ) {
+                // a row on its last page stays there: a wider row has already clamped the offset against the old cards
+                const first = onLastPage.current
+                    ? lastStart(element, next)
+                    : Math.round(offset / previous.stride);
                 element.scrollLeft =
-                    Math.min(
-                        first,
-                        Math.max(0, element.childElementCount - next.count),
-                    ) * next.stride;
+                    Math.min(first, lastStart(element, next)) * next.stride;
             }
         }
         const atStart = element.scrollLeft <= 1;
-        const atEnd =
-            element.scrollLeft + element.clientWidth >= element.scrollWidth - 1;
+        const maxScroll = element.scrollWidth - element.clientWidth;
+        const current = layout.current;
+        const lastStop = current
+            ? Math.min(maxScroll, lastStart(element, current) * current.stride)
+            : maxScroll;
+        const atEnd = element.scrollLeft >= lastStop - 1;
+        onLastPage.current = atEnd && !atStart;
         setEdges((previous) =>
             previous.atStart === atStart && previous.atEnd === atEnd
                 ? previous
@@ -83,7 +110,7 @@ export function usePosterScroll(
         const current = layout.current;
         if (!element || !current) return;
         const first = Math.round(element.scrollLeft / current.stride);
-        const last = Math.max(0, element.childElementCount - current.count);
+        const last = lastStart(element, current);
         const target = Math.min(
             last,
             Math.max(0, first + direction * current.count),
@@ -103,9 +130,15 @@ export function usePosterScroll(
                 if (
                     left >= element.scrollLeft &&
                     left + current.cardWidth <=
-                        element.scrollLeft + element.clientWidth
-                )
+                        element.scrollLeft + rowContentWidth(element)
+                ) {
+                    // a scroll still under way to another place would carry the film out of view
+                    element.scrollTo({
+                        left: element.scrollLeft,
+                        behavior: "instant",
+                    });
                     return;
+                }
                 scrollRow(element, left);
             });
         });

@@ -55,6 +55,21 @@ it("retains when the abuse-limit counts expire", () => {
   );
 });
 
+it("keeps every database copy for 30 days, including one left on the server", () => {
+  renderPolicy();
+  const backups = policyItem("Backups:");
+  expect(backups).toHaveTextContent(
+    "are kept for 30 days and deleted within about a day after that.",
+  );
+  expect(backups).toHaveTextContent(
+    "That includes a copy left on our server from a backup that failed, or one made or downloaded to repair or restore the site.",
+  );
+  expect(backups).not.toHaveTextContent("removed by hand");
+  expect(document.body).toHaveTextContent(
+    "Copies remain in backups for 30 days, then are deleted within about a day, and remain in server logs until they're overwritten.",
+  );
+});
+
 it("shows one policy title and a calendar date without editorial markers", () => {
   renderPolicy();
 
@@ -193,5 +208,14 @@ it("counts moves within the lists by account among the abuse limits", () => {
 
   expect(screen.getByRole("main")).toHaveTextContent(
     /It counts saves to your lists, and moves within Next Up and Favorites, by account\./,
+  );
+});
+
+it("lists the film details the site saves from TMDB, the backdrop among them", () => {
+  renderPolicy();
+  expect(
+    screen.getByText(/the site also saves each film's details from TMDB/),
+  ).toHaveTextContent(
+    "(its TMDB ID, title, poster, backdrop, release date, score, vote count, runtime, overview and genres), which say nothing about you.",
   );
 });

@@ -3,6 +3,11 @@ import { rgb as getContrast } from "wcag-contrast";
 import { resolveColorStack } from "./contrast";
 import type { UnifiedTheme } from "./types";
 import type { ThemeName } from "./index";
+import {
+    browseFilterContrastThemes,
+    darkGenreCheckboxBorder,
+    lightActiveFilterHoverText,
+} from "./browse-filter-contrast";
 
 // ============================================================================
 // TYPES
@@ -11,6 +16,8 @@ import type { ThemeName } from "./index";
 export interface TokenPair {
     /** limit this pair to the named themes; omitted means every theme */
     themes?: readonly ThemeName[];
+    /** limit this pair to one color mode */
+    mode?: "light" | "dark";
     fg: string;
     bg: string;
     backdrop?: readonly string[]; // bottom-to-top layers below bg
@@ -70,6 +77,12 @@ const semanticPairs: TokenPair[] = [
 
     { fg: "on-muted", bg: "muted" },
     { fg: "on-popover", bg: "popover" },
+    {
+        fg: "on-backdrop",
+        bg: "backdrop",
+        backdrop: ["#ffffff"],
+        threshold: "ui",
+    },
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },
@@ -102,6 +115,12 @@ const textOnSurfaces: TokenPair[] = [
     { fg: "on-muted", bg: "layer-02" },
     // Chakra's muted text (fg.muted) on overlay panels
     { fg: "on-muted", bg: "popover" },
+
+    // watchlist panel text over the darkest and lightest stills
+    { fg: "foreground", bg: "background/90", backdrop: ["#000000"] },
+    { fg: "foreground", bg: "background/90", backdrop: ["#ffffff"] },
+    { fg: "on-muted", bg: "background/90", backdrop: ["#000000"] },
+    { fg: "on-muted", bg: "background/90", backdrop: ["#ffffff"] },
 
     // selected text (global text-selection colors) on each surface that carries text
     { fg: "foreground", bg: "tertiary/20" },
@@ -160,6 +179,42 @@ const bordersOnSurfaces: TokenPair[] = [
     // subtle borders (decorative only - visibility check, not WCAG)
     { fg: "border-subtle-00", bg: "background", threshold: "decorative" },
     { fg: "border-subtle-02", bg: "layer-02", threshold: "decorative" },
+];
+
+/**
+ * category 4b: field fills
+ *
+ * pattern: a field's text, placeholder, active-filter text and border on its own fill. field-03 holds checkboxes
+ * only, so it carries no placeholder. The field token tests check its light border.
+ * In dark mode field-03 matches the layer-02 pop-up beneath it.
+ * source: Component Styling Strategy - Form Inputs (field fills); ADR-065
+ */
+const fieldsOnSurfaces: TokenPair[] = [
+    { fg: "foreground", bg: "field-01" },
+    { fg: "foreground", bg: "field-02" },
+    { fg: "foreground", bg: "field-03" },
+    { fg: "foreground", bg: "field-popover" },
+    { fg: "on-muted", bg: "field-01" },
+    { fg: "on-muted", bg: "field-02" },
+    { fg: "on-muted", bg: "field-popover" },
+    { fg: "primary", bg: "field-02" },
+    { fg: "border-strong-01", bg: "field-01", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-02", threshold: "ui" },
+    { fg: "border-strong-01", bg: "field-popover", threshold: "ui" },
+    {
+        fg: darkGenreCheckboxBorder,
+        bg: "field-03",
+        threshold: "ui",
+        themes: browseFilterContrastThemes,
+        mode: "dark",
+    },
+    {
+        fg: lightActiveFilterHoverText,
+        bg: "tertiary/8",
+        backdrop: ["layer-01"],
+        themes: browseFilterContrastThemes,
+        mode: "light",
+    },
 ];
 
 /**
@@ -320,6 +375,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...statusInteractions,
     ...interactiveOnSurfaces,
     ...bordersOnSurfaces,
+    ...fieldsOnSurfaces,
     ...interactionStates,
     ...focusIndicators,
     ...alertDescriptions,
@@ -340,7 +396,10 @@ function validatePair(
     themeName: string,
     mode: "light" | "dark",
 ): ValidationResult {
-    if (pair.themes && !pair.themes.some((name) => name === themeName)) {
+    if (
+        (pair.mode && pair.mode !== mode) ||
+        (pair.themes && !pair.themes.some((name) => name === themeName))
+    ) {
         return {
             themeName,
             mode,
@@ -354,11 +413,10 @@ function validatePair(
         };
     }
     const colors = theme;
-    const fg = resolveColorStack([pair.fg], colors);
-    const bg = resolveColorStack(
-        [...(pair.backdrop ?? ["background"]), pair.bg],
-        colors,
-    );
+    const backing = [...(pair.backdrop ?? ["background"]), pair.bg];
+    // a translucent foreground shows what lies under it
+    const fg = resolveColorStack([...backing, pair.fg], colors);
+    const bg = resolveColorStack(backing, colors);
     const fgValue = fg ? `rgb(${fg.join(", ")})` : undefined;
     const bgValue = bg ? `rgb(${bg.join(", ")})` : undefined;
 
@@ -377,8 +435,13 @@ function validatePair(
         };
     }
 
-    // handle missing required tokens
+    // handle missing required tokens: a foreground over a missing backing can't resolve either, so the backing is
+    // named first
     if (!fg || !bg) {
+        const missing = bg
+            ? pair.fg
+            : (backing.find((layer) => !resolveColorStack([layer], colors)) ??
+              pair.bg);
         return {
             themeName,
             mode,
@@ -387,7 +450,7 @@ function validatePair(
             bgValue,
             ratio: null,
             passed: false,
-            reason: `Missing token: ${!fgValue ? pair.fg : pair.bg}`,
+            reason: `Missing token: ${missing}`,
         };
     }
 

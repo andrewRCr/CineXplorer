@@ -3,7 +3,7 @@ import { Box, Text, Select, createListCollection } from "@chakra-ui/react";
 import { getAvailableSortOptions } from "@/utilities/sortAvailabilityUtils";
 import type { BrowseParams } from "@/types/browseTypes";
 import {
-  BROWSE_SELECT_TRIGGER_BASE_PROPS,
+  browseSelectTriggerProps,
   BROWSE_SELECT_TRIGGER_CSS,
 } from "./selectStyles";
 
@@ -78,7 +78,7 @@ const SortDropdown = ({
         >
           <Select.Trigger
             w={SORT_WIDTH}
-            {...BROWSE_SELECT_TRIGGER_BASE_PROPS}
+            {...browseSelectTriggerProps()}
             borderRadius="4px"
             // DESIGN: uses button-outline (not input) for visual consistency with adjacent filter dropdowns
             css={BROWSE_SELECT_TRIGGER_CSS}

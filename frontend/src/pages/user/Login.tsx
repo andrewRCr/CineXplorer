@@ -38,6 +38,7 @@ import LoadingContent from "@/components/layout/LoadingContent";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { isAxiosError } from "@/utilities/axiosErrorUtils";
 import {
+  authPathFor,
   isLegalDocumentPath,
   loginPathFor,
   returnPathFrom,
@@ -421,7 +422,7 @@ const Login = () => {
         message ||
           "Account created! Please check your email to verify your account before logging in.",
       );
-      void navigate(location.pathname, { replace: true, state: {} });
+      void navigate(loginPathFor(returnTo), { replace: true, state: {} });
     }
 
     // OAuth error redirect (keeps `next`, so a retry still returns to the requested page)
@@ -434,7 +435,7 @@ const Login = () => {
         state: {},
       });
     }
-  }, [location, navigate, showGeneralError, showNotice]);
+  }, [location, navigate, returnTo, showGeneralError, showNotice]);
 
   // session expired redirect (from 401 interceptor)
   useEffect(() => {
@@ -597,7 +598,10 @@ const Login = () => {
               onBlur={formik.handleBlur}
               mt={3}
             >
-              <TextLink to={ROUTES.FORGOT_PASSWORD} fontSize="14px">
+              <TextLink
+                to={authPathFor("FORGOT_PASSWORD", returnTo)}
+                fontSize="14px"
+              >
                 Forgot password?
               </TextLink>
             </FormField>
@@ -697,7 +701,9 @@ const Login = () => {
               color="foreground"
             >
               Don't have an account?{" "}
-              <TextLink to={ROUTES.REGISTER}>Register</TextLink>
+              <TextLink to={authPathFor("REGISTER", returnTo)}>
+                Register
+              </TextLink>
             </Text>
           </VStack>
         </form>

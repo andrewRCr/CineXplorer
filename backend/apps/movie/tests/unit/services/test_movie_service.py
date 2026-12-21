@@ -30,7 +30,6 @@ from apps.movie.tests.test_helpers import (
     create_tmdb_movie,
 )
 from apps.movie.tests.tmdb_test_builders import (
-    TMDBCreditsResponse,
     TMDBGenreListResponse,
     TMDBMovieResponse,
 )
@@ -100,12 +99,12 @@ def test_get_movie_by_id_uses_injected_client() -> None:
         genres=[{"id": 1, "name": "Action"}],
         poster_path="/test.jpg",
     )
+    mock_details_response.data = {
+        **(mock_details_response.get_json_data() or {}),
+        "credits": {"cast": [], "crew": []},
+    }
     mock_client.get_movie_details.return_value = mock_details_response
-
-    # mock credits response
-    credits_data: TMDBCreditsResponse = {"cast": [], "crew": []}
-    mock_credits_response = ApiResponse(status_code=200, data=credits_data)
-    mock_client.get.return_value = mock_credits_response
+    mock_client.get.return_value = ApiResponse(status_code=200, data={"cast": [], "crew": []})
 
     # inject mock client
     service = MovieService(tmdb_client=mock_client)
@@ -114,9 +113,10 @@ def test_get_movie_by_id_uses_injected_client() -> None:
     result = service.get_movie_by_id(123)
 
     # assert: injected client was called, not global
-    # append_to_response='release_dates' fetches certification data for MovieDetail
-    mock_client.get_movie_details.assert_called_once_with(123, append_to_response="release_dates")
-    mock_client.get.assert_called_once_with("movie/123/credits")
+    mock_client.get_movie_details.assert_called_once_with(
+        123, append_to_response="release_dates,credits"
+    )
+    mock_client.get.assert_not_called()
     assert isinstance(result, MovieDetailSchema)
     assert result.tmdb_id == 123
 

@@ -494,6 +494,15 @@ to `src/`, configured in `tsconfig.json` and `vite.config.ts`.
   may name those paths for stand-in scripts and task-list fixtures. The notes' content, the closing steps and process
   rules remain under `.arc/`.
 
+- **Comment style**: comments and docstrings in code, tests and config files (`.gitignore`, `.editorconfig`
+  and the like) start in lowercase, keeping capitals only for identifiers, acronyms and proper names. A
+  comment or docstring of one sentence or a fragment has no final period; one of two or more sentences keeps
+  its periods. Markers such as `NOTE:` and `TODO:` and Google-style docstring section headers (`Args:`,
+  `Returns:`) keep their capitals. Docstrings a program prints or publishes, such as endpoint and schema
+  docstrings in the API schema, are output rather than comments and keep sentence case, as do settings files
+  that people read and edit. Comments carry no dates of when something was written or checked: say what holds,
+  and leave when to Git history. A commit that only restyles comments is listed in `.git-blame-ignore-revs`.
+
 - **References to `.arc/` work documents**: PRDs, task lists, notes and completion docs move between `backlog/`,
   `active/` and `archive/`, so:
     - **To one:** backticked filename only, no links or paths, from anywhere. An ADR may cite an archived work

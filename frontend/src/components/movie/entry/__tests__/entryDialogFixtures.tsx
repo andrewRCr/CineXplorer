@@ -25,12 +25,14 @@ export function Opener({
   unmount = false,
   dateOn = true,
   picker = false,
+  filmChangeable = false,
   preferReturnFocus = false,
 }: {
   edit?: boolean;
   unmount?: boolean;
   dateOn?: boolean;
   picker?: boolean;
+  filmChangeable?: boolean;
   preferReturnFocus?: boolean;
 }) {
   const { open } = useEntryDialog();
@@ -53,7 +55,7 @@ export function Opener({
             open({
               film: picker ? undefined : film,
               dateOn,
-              filmChangeable: false,
+              filmChangeable,
               entry: edit ? entry : undefined,
               returnFocus: () => fallback.current,
               preferReturnFocus,

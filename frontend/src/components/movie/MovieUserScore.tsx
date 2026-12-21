@@ -22,20 +22,27 @@ interface ScoreChipProps {
 }
 
 /** color marks the score through a decorative dot; the number stays neutral */
-function ScoreChip({ tier, label, title }: ScoreChipProps) {
+function ScoreChip({
+  tier,
+  label,
+  title,
+  detailed,
+}: ScoreChipProps & { detailed: boolean }) {
+  const filled = detailed && !tier;
+  const outlined = detailed && !!tier;
   return (
     <Badge
       variant="neutral"
-      bg={tier ? "transparent" : "badge"}
-      color={tier ? "foreground" : "on-badge"}
-      borderWidth={tier ? "1px" : "0"}
+      bg={filled ? "badge" : "transparent"}
+      color={filled ? "on-badge" : "foreground"}
+      borderWidth={outlined ? "1px" : "0"}
       borderStyle="solid"
-      borderColor={tier ? "border-subtle-01" : undefined}
+      borderColor={outlined ? "border-subtle-01" : undefined}
       boxShadow="none"
       gap={1}
       fontSize="12px"
       fontFamily="body"
-      paddingX={1}
+      paddingX={detailed ? 1 : 0}
       title={title}
     >
       {tier && (
@@ -65,8 +72,8 @@ const MovieUserScore: React.FC<MovieUserScoreProps> = ({
   voteCount,
   presentation = "compact",
 }) => {
+  const isDetailed = presentation === "detailed";
   const getTmdbChip = (): ScoreChipProps => {
-    const isDetailed = presentation === "detailed";
     if (score == null || !voteCount) {
       return {
         label: isDetailed ? "Not yet rated" : "—",
@@ -88,7 +95,7 @@ const MovieUserScore: React.FC<MovieUserScoreProps> = ({
     return { tier: scoreTier(Number(label), 7.5), label, title: "TMDB Rating" };
   };
 
-  return <ScoreChip {...getTmdbChip()} />;
+  return <ScoreChip {...getTmdbChip()} detailed={isDetailed} />;
 };
 
 export default MovieUserScore;

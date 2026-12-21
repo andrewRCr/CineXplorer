@@ -134,7 +134,67 @@ it("combines Liked and Rated and preserves them across sorting", async () => {
     (await screen.findAllByRole("link", { name: "null/true/rating" }))[0],
   ).toBeVisible();
 });
-it("formats Last watched as a calendar date and reserves its slot on other cards", async () => {
+it("keeps the heart on an unrated film under the Liked filter", async () => {
+  const film = storedFilm(1);
+  server.use(
+    readGrid((params) =>
+      HttpResponse.json({
+        ...filmPage([1]),
+        results: [
+          {
+            ...film,
+            title: params.get("liked") === "true" ? "Liked film" : film.title,
+            user_movie_data: createMockUserMovieData({
+              tmdb_id: film.tmdb_id,
+              user_watched: true,
+              user_liked: true,
+            }),
+          },
+        ],
+      }),
+    ),
+  );
+  page();
+
+  const filter = await screen.findByRole("button", { name: "Liked" });
+  await userEvent.setup().click(filter);
+  expect(filter).toHaveAttribute("aria-pressed", "true");
+  const card = within(
+    await screen.findByRole("article", { name: "Liked film" }),
+  );
+  expect(card.queryByRole("img", { name: "Watched" })).not.toBeInTheDocument();
+  expect(card.getByRole("img", { name: "Liked" })).toBeVisible();
+});
+
+it("shows a bookmark for an unrated, unliked film wanted again in the unfiltered Library", async () => {
+  const film = storedFilm(1);
+  server.use(
+    readGrid((params) => {
+      if (params.has("liked") || params.has("rated"))
+        return HttpResponse.json(filmPage([]));
+      return HttpResponse.json({
+        ...filmPage([1]),
+        results: [
+          {
+            ...film,
+            user_movie_data: createMockUserMovieData({
+              tmdb_id: film.tmdb_id,
+              user_watched: true,
+              user_on_watchlist: true,
+            }),
+          },
+        ],
+      });
+    }),
+  );
+  page();
+
+  const card = within(await screen.findByRole("article", { name: film.title }));
+  expect(card.queryByRole("img", { name: "Watched" })).not.toBeInTheDocument();
+  expect(card.getByRole("img", { name: "On your watchlist" })).toBeVisible();
+});
+
+function answerWithDatedAndUndatedFilms() {
   const film = storedFilm(1);
   server.use(
     readGrid(() =>
@@ -155,17 +215,44 @@ it("formats Last watched as a calendar date and reserves its slot on other cards
       }),
     ),
   );
-  page();
-  expect(await screen.findByText("Last watched Nov 14, 2026")).toBeVisible();
-  const cells = screen.getAllByRole("gridcell");
-  expect(cells).toHaveLength(2);
-  const second = cells[1];
-  if (!second) throw new Error("Missing second film");
-  expect(within(second).queryByText(/Last watched/)).not.toBeInTheDocument();
-  for (const cell of cells)
-    expect(
-      getComputedStyle(within(cell).getByTestId("film-date-slot")).height,
-    ).toBe("24px");
+}
+
+it.each([
+  ["newest", "?sort=watched"],
+  ["oldest", "?sort=watched&direction=asc"],
+])(
+  "shows only the date and reserves the line on every card for Last watched: %s",
+  async (_direction, query) => {
+    answerWithDatedAndUndatedFilms();
+    page(query);
+
+    const grid = await screen.findByRole("grid", { name: "Films" });
+    const datedCard = within(grid).getByRole("gridcell", { name: /Film 1/ });
+    const undatedCard = within(grid).getByRole("gridcell", {
+      name: /Film 2/,
+    });
+    const date = within(datedCard).getByText(/Nov 14, 2026$/);
+    expect(date).toBeVisible();
+    expect.soft(date).toHaveTextContent(/^Nov 14, 2026$/);
+    expect.soft(date).toHaveAccessibleName("Last watched Nov 14, 2026");
+
+    const datedSlot = within(datedCard).getByTestId("film-date-slot");
+    const undatedSlot = within(undatedCard).getByTestId("film-date-slot");
+    expect(datedSlot).toContainElement(date);
+    expect(undatedSlot).toBeEmptyDOMElement();
+    expect(getComputedStyle(datedSlot).height).toBe("24px");
+    expect(getComputedStyle(undatedSlot).height).toBe("24px");
+  },
+);
+
+it("omits the date and its space when sorted by title", async () => {
+  answerWithDatedAndUndatedFilms();
+  page("?sort=title&direction=asc");
+
+  const grid = await screen.findByRole("grid", { name: "Films" });
+  expect(within(grid).getAllByRole("gridcell")).toHaveLength(2);
+  expect.soft(within(grid).queryByText(/Nov 14, 2026/)).not.toBeInTheDocument();
+  expect(within(grid).queryAllByTestId("film-date-slot")).toHaveLength(0);
 });
 it.each(["", "?liked=true&sort=rating", "?rated=true&sort=rating"])(
   "shows the right empty state at %s",
@@ -219,25 +306,22 @@ it("retries a failed first read", async () => {
   await screen.findByText("Couldn't load your films.");
   fail = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 
 it("opens films with the Library source, filters and sort", async () => {
   server.use(readGrid(() => HttpResponse.json(filmPage([1]))));
   page("?liked=true&sort=rating&direction=asc");
-  for (const link of await screen.findAllByRole("link", { name: "Film 1" })) {
-    const destination = new URL(
-      link.getAttribute("href") ?? "",
-      "http://localhost",
-    );
-    expect(destination.pathname).toBe("/movie/1");
-    expect(Object.fromEntries(destination.searchParams)).toEqual({
-      from: "library",
-      liked: "true",
-      sort: "rating",
-      direction: "asc",
-    });
-  }
+  const link = await screen.findByRole("link", { name: "Film 1" });
+  const destination = new URL(
+    link.getAttribute("href") ?? "",
+    "http://localhost",
+  );
+  expect(destination.pathname).toBe("/movie/1");
+  expect(Object.fromEntries(destination.searchParams)).toEqual({
+    from: "library",
+    liked: "true",
+    sort: "rating",
+    direction: "asc",
+  });
 });

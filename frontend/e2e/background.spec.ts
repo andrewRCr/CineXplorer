@@ -25,7 +25,7 @@ const startupCases: StartupCase[] = [
         name: "fresh light",
         scheme: "light",
         saved: null,
-        color: "rgb(242, 232, 206)",
+        color: "rgb(251, 246, 233)",
     },
     {
         name: "fresh dark",
@@ -43,7 +43,7 @@ const startupCases: StartupCase[] = [
         name: "invalid saved color in light mode",
         scheme: "light",
         saved: "#invalid",
-        color: "rgb(242, 232, 206)",
+        color: "rgb(251, 246, 233)",
     },
 ];
 
@@ -86,8 +86,8 @@ test("mode and palette changes update every page background without reloading", 
         .click();
     await expect
         .poll(() => page.evaluate(() => localStorage.getItem("cinexplorer-bg")))
-        .toBe("#F2E8CE");
-    await expectPageBackground(page, "rgb(242, 232, 206)");
+        .toBe("#FBF6E9");
+    await expectPageBackground(page, "rgb(251, 246, 233)");
     await page.getByRole("button", { name: "Marquee", exact: true }).click();
     await page
         .getByRole("menuitemradio", { name: "GitHub Primer", exact: true })
@@ -145,7 +145,7 @@ for (const scenario of colorModeCases) {
             ({ saved }) => {
                 if (saved && localStorage.getItem("theme") === null) {
                     localStorage.setItem("theme", saved);
-                    localStorage.setItem("cinexplorer-bg", "#F2E8CE");
+                    localStorage.setItem("cinexplorer-bg", "#FBF6E9");
                 }
             },
             { saved: scenario.saved },
@@ -160,7 +160,7 @@ for (const scenario of colorModeCases) {
         const initial = scenario.saved ?? scenario.system;
         const changed = initial === "dark" ? "light" : "dark";
         const marqueeColors = {
-            light: "rgb(242, 232, 206)",
+            light: "rgb(251, 246, 233)",
             dark: "rgb(17, 14, 10)",
         };
         await expectPageBackground(page, marqueeColors[initial]);

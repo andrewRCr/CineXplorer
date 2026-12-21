@@ -112,13 +112,14 @@ for (const page of ["Library", "History"]) {
         http.post(
           `${apiBaseUrl}/user-movie-data/1/entries`,
           async ({ request }) => {
-            expect(await request.json()).toMatchObject({
+            const body = await request.json();
+            expect(body).toMatchObject({
               watched_on: today,
               rating: null,
               review: null,
               rewatch: false,
-              liked: false,
             });
+            expect(body).not.toHaveProperty("liked");
             saved = true;
             return HttpResponse.json(
               mockEntryCreate({ record, entry }, initial),
@@ -185,9 +186,7 @@ for (const page of ["Library", "History"]) {
       } finally {
         await act(async () => refreshed.release());
       }
-      expect(
-        (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-      ).toBeVisible();
+      expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
       expect(
         screen.queryByRole("button", { name: "Log a film" }),
       ).not.toBeInTheDocument();

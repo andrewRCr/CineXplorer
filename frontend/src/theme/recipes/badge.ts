@@ -16,8 +16,8 @@ import { defineRecipe } from "@chakra-ui/react";
  * - status badges use semantic colors (success, warning, destructive, info)
  * - neutral badges use badge token for genre tags, content ratings, etc.
  *
- * TMDB scores use MovieUserScore's outlined dot chip; only fewer than 10 TMDB votes
- * use the filled neutral badge, with a placeholder or vote-counted average.
+ * film cards show a plain dot and number or a dash. the film page uses an outlined dot chip or,
+ * below ten votes, a filled neutral badge with a vote-counted average or a no-votes label.
  */
 export const badgeRecipe = defineRecipe({
     className: "badge",
@@ -86,8 +86,8 @@ export const badgeRecipe = defineRecipe({
              * - neutral gray background (badge token)
              * - high contrast text (on-badge - ADR-011 canonical naming)
              *
-             * use cases: genre tags, content ratings (PG-13), years, TMDB scores below 10 votes,
-             * non-semantic labels
+             * use cases: genre tags, content ratings (PG-13), years, film page scores below ten votes,
+             * and non-semantic labels
              * distinct from status colors which convey semantic meaning
              */
             neutral: {

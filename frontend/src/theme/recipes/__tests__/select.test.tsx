@@ -48,6 +48,48 @@ it("marks keyboard focus on the select border alone", async () => {
   expect(getComputedStyle(trigger).outlineStyle).toBe("none");
 });
 
+/** whether a rule for hover and keyboard focus together sets the property to the value */
+function setsUnderHoverAndFocus(
+  element: Element,
+  property: string,
+  value: string,
+) {
+  const read = (rules: CSSRuleList): boolean =>
+    Array.from(rules).some((rule) => {
+      if (rule instanceof CSSMediaRule) return read(rule.cssRules);
+      return (
+        rule instanceof CSSStyleRule &&
+        rule.selectorText.includes("hover") &&
+        rule.selectorText.includes("focus-visible") &&
+        element.matches(rule.selectorText) &&
+        rule.style.getPropertyValue(property) === value
+      );
+    });
+  return Array.from(document.styleSheets).some((sheet) => read(sheet.cssRules));
+}
+
+it("keeps the focus border and fill when the pointer is on a focused select", () => {
+  render(<Field />, { system: styleSystem });
+  const trigger = screen.getByRole("combobox", { name: "Choice" });
+  // the hover rule outranks a focus rule on its own, so focus needs a rule for both states
+  trigger.setAttribute("data-hover", "");
+  trigger.setAttribute("data-focus-visible", "");
+  expect(
+    setsUnderHoverAndFocus(
+      trigger,
+      "border-color",
+      "var(--chakra-colors-tertiary)",
+    ),
+  ).toBe(true);
+  expect(
+    setsUnderHoverAndFocus(
+      trigger,
+      "background",
+      "var(--chakra-colors-field-02)",
+    ),
+  ).toBe(true);
+});
+
 const options = createListCollection({ items: ["One", "Two", "Three"] });
 
 function Picker() {
@@ -106,10 +148,15 @@ async function openPicker({ dark = false } = {}) {
   return { user, trigger, list };
 }
 
-it("draws the resting trigger border in border-strong-01", () => {
+it("fills the resting trigger with field-02 and draws its border in border-strong-01", () => {
   renderDark(<Field />);
   const trigger = screen.getByRole("combobox", { name: "Choice" });
   expectDistinctBorderRoles(trigger);
+  expectResolvedColor(
+    trigger,
+    "background-color",
+    "var(--chakra-colors-field-02)",
+  );
   expectResolvedColor(
     trigger,
     "border-color",

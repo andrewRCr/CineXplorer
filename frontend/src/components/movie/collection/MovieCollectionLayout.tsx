@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { useLocation, Outlet } from "react-router";
 import { Box } from "@chakra-ui/react";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -12,6 +12,7 @@ import { catalogWindow } from "@/utilities/catalogWindow";
 import { parseSearchParamsFromUrl } from "@/utilities/searchUrlSync";
 import PageHeader from "@/components/movie/collection/PageHeader";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
+import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 
 // better prop patterns with discriminated unions and required/optional groups
@@ -40,7 +41,6 @@ type MovieCollectionLayoutProps = {
   // container customization
   containerProps?: {
     maxW?: string;
-    px?: number | string;
     pt?: number | string;
     pb?: number | string;
   };
@@ -58,6 +58,7 @@ const MovieCollectionLayout = ({
   containerProps,
 }: MovieCollectionLayoutProps) => {
   const location = useLocation();
+  const filterPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
 
   // get fetcher and source based on current route
   // pass location.search to ensure React Router location is the source of truth
@@ -93,6 +94,7 @@ const MovieCollectionLayout = ({
   } = useMovieCollectionState({
     defaultBrowseParams,
     releaseWindow: currentWindow,
+    discardFilterDrafts: () => filterPanelRef.current?.discardUnappliedEdits(),
   });
 
   const actualTitle =
@@ -108,10 +110,10 @@ const MovieCollectionLayout = ({
   // memoized container configuration for better performance
   const containerConfig = useMemo(() => {
     const sizeMap = {
-      sm: { maxW: "600px", px: 3, pt: 2, pb: 3 },
-      md: { maxW: "800px", px: 3, pt: 2, pb: 3 },
-      lg: { maxW: "1200px", px: 4, pt: 3, pb: 4 },
-      xl: { maxW: "1400px", px: 4, pt: 3, pb: 4 },
+      sm: { maxW: "600px", pt: 2, pb: 3 },
+      md: { maxW: "800px", pt: 2, pb: 3 },
+      lg: { maxW: "1200px", pt: 3, pb: 4 },
+      xl: { maxW: "1400px", pt: 3, pb: 4 },
     };
     const baseConfig = { ...sizeMap[size], ...containerProps };
 
@@ -177,6 +179,7 @@ const MovieCollectionLayout = ({
       {/* conditionally rendered Browse Controls Section */}
       {showBrowseControls && (
         <BrowseControlsSection
+          filterPanelRef={filterPanelRef}
           showControls={showBrowseControls}
           isAdvancedPanelOpen={isAdvancedPanelOpen}
           hasActiveAdvancedFilters={hasActiveAdvancedFilters}

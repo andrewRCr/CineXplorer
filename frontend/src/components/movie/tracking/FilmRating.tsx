@@ -1,16 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Box,
-  Button,
-  Drawer,
-  HStack,
-  Portal,
-  RatingGroup,
-  Text,
-  useBreakpointValue,
-} from "@chakra-ui/react";
-import { RatingStars } from "@/components/movie/RatingStars";
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import { Box, IconButton, RatingGroup, useMediaQuery } from "@chakra-ui/react";
+import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
+import { touchTarget } from "@/theme/touch-target";
 import type { AuthStatus } from "@/types/auth-state";
 import { getChangeCount } from "@/lib/session";
 
@@ -18,6 +17,10 @@ interface FilmRatingProps {
   tmdbId: number;
   rating: number | null;
   status: AuthStatus | undefined;
+  starSize: RatingGroup.ItemProps["boxSize"];
+  /** on a raised surface, where the unfilled stars take the stronger border to keep their contrast */
+  raised?: boolean;
+  flushRef: Ref<() => void>;
   allowAction: () => boolean;
   onSave: (rating: number | null) => void;
 }
@@ -47,15 +50,14 @@ export function FilmRating(props: FilmRatingProps) {
 }
 
 function RatingControl(props: FilmRatingProps) {
-  const { tmdbId, rating, status, allowAction } = props;
+  const { tmdbId, rating, status, starSize, raised, allowAction } = props;
+  const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const authenticated = status === "authenticated";
-  const wide = useBreakpointValue({ base: false, md: true }, { ssr: false });
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState<number | null>(null);
   const pending = useRef<PendingRating | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mode = useRef<"pointer" | "keyboard">("pointer");
+  const stars = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   useLayoutEffect(() => {
     latest.current = props;
@@ -86,9 +88,13 @@ function RatingControl(props: FilmRatingProps) {
       return;
     latest.current.onSave(next.value > 0 ? next.value * 2 : null);
   };
+  useImperativeHandle(props.flushRef, () => flush);
   const value = authenticated ? (preview ?? (rating ?? 0) / 2) : 0;
-  const controls = (
+  return (
     <Box
+      maxW="full"
+      position="relative"
+      css={{ "&:is(:hover, :focus-within) > button": { opacity: 1 } }}
       onBlur={(event) => {
         if (
           !(event.relatedTarget instanceof Node) ||
@@ -97,131 +103,120 @@ function RatingControl(props: FilmRatingProps) {
           flush();
       }}
     >
-      <HStack align="end" wrap="wrap">
-        <RatingGroup.Root
-          allowHalf
-          count={5}
-          value={value}
-          readOnly={!authenticated}
-          aria-disabled={!authenticated || undefined}
-          onValueChange={({ value: next }) => {
-            if (!allowAction()) return;
-            clearTimeout(timer.current);
-            pending.current = { value: next, tmdbId, change: getChangeCount() };
-            setPreview(next);
-            if (mode.current === "keyboard")
-              timer.current = setTimeout(flush, 500);
-          }}
-        >
-          <RatingGroup.Label>Your rating</RatingGroup.Label>
-          {/* the value change settles after the click handlers; consume it once afterward */}
-          <RatingGroup.Control
-            aria-disabled={!authenticated || undefined}
-            onClick={() => queueMicrotask(flush)}
-          >
-            {[1, 2, 3, 4, 5].map((index) => (
-              <HalfStarRatingItem
-                key={index}
-                index={index}
-                disabled={!authenticated}
-                aria-disabled={!authenticated || undefined}
-                boxSize={wide ? undefined : "48px"}
-                fontSize={wide ? undefined : "48px"}
-                onKeyDownCapture={(event) => {
-                  if (!RATING_KEYS.has(event.key)) return;
-                  if (!allowAction()) {
-                    event.preventDefault();
-                    return;
-                  }
-                  mode.current = "keyboard";
-                }}
-                onClickCapture={(event) => {
-                  if (!allowAction()) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    return;
-                  }
-                  mode.current = "pointer";
-                }}
-                onPointerValue={(value) => {
-                  discard();
-                  props.onSave(value * 2);
-                }}
-              >
-                <RatingGroup.ItemIndicator />
-              </HalfStarRatingItem>
-            ))}
-          </RatingGroup.Control>
-          <RatingGroup.HiddenInput />
-        </RatingGroup.Root>
-        {value > 0 && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              if (!allowAction()) return;
-              discard();
-              props.onSave(null);
-            }}
-          >
-            Clear rating
-          </Button>
-        )}
-      </HStack>
-    </Box>
-  );
-  if (wide) return controls;
-  const close = () => {
-    flush();
-    setOpen(false);
-  };
-  return (
-    <>
-      <HStack>
-        {authenticated && rating !== null ? (
-          <RatingStars rating={rating} />
-        ) : (
-          <Text>Not rated</Text>
-        )}
-        <Button
-          ref={trigger}
-          variant="outline"
-          aria-disabled={!authenticated || undefined}
-          onClick={() => {
-            if (allowAction()) setOpen(true);
-          }}
-        >
-          Rate
-        </Button>
-      </HStack>
-      <Drawer.Root
-        open={open}
-        placement="bottom"
-        unmountOnExit
-        onOpenChange={({ open: next }) => {
-          if (!next) close();
+      <RatingGroup.Root
+        allowHalf
+        count={5}
+        value={value}
+        readOnly={!authenticated}
+        aria-disabled={!authenticated || undefined}
+        onValueChange={({ value: next }) => {
+          if (!allowAction()) return;
+          clearTimeout(timer.current);
+          pending.current = { value: next, tmdbId, change: getChangeCount() };
+          setPreview(next);
+          if (mode.current === "keyboard")
+            timer.current = setTimeout(flush, 500);
         }}
-        finalFocusEl={() => trigger.current}
       >
-        <Portal>
-          <Drawer.Backdrop />
-          <Drawer.Positioner>
-            <Drawer.Content
-              bg="layer-01"
-              color="foreground"
-              aria-describedby={undefined}
+        {/* the value change settles after the click handlers; consume it once afterward */}
+        <RatingGroup.Control
+          ref={stars}
+          // clear the generated reference to the omitted label
+          aria-labelledby=""
+          aria-label="Your rating"
+          aria-disabled={!authenticated || undefined}
+          opacity={authenticated ? undefined : 0.5}
+          onClick={() => queueMicrotask(flush)}
+        >
+          {[1, 2, 3, 4, 5].map((index) => (
+            <HalfStarRatingItem
+              key={index}
+              index={index}
+              disabled={!authenticated}
+              aria-disabled={!authenticated || undefined}
+              boxSize={starSize}
+              fontSize={starSize}
+              focusVisibleRing="outside"
+              focusRingColor="ring"
+              onPointerMoveCapture={(event) => {
+                // the rating group ignores touch leave, so a touch hover would stick
+                if (event.pointerType === "touch") event.stopPropagation();
+              }}
+              onKeyDownCapture={(event) => {
+                if (!RATING_KEYS.has(event.key)) return;
+                if (!allowAction()) {
+                  event.preventDefault();
+                  return;
+                }
+                mode.current = "keyboard";
+              }}
+              onClickCapture={(event) => {
+                if (!allowAction()) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  return;
+                }
+                mode.current = "pointer";
+                if (hover) return;
+
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const positioned = event.detail !== 0 && bounds.width !== 0;
+                const next =
+                  index -
+                  (positioned && event.clientX < bounds.left + bounds.width / 2
+                    ? 0.5
+                    : 0);
+                if (positioned && next !== value) return;
+
+                // handle a repeated value or a positionless press before the group can save it
+                discard();
+                props.onSave(next === value ? null : next * 2);
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+              onPointerValue={(value) => {
+                discard();
+                props.onSave(value * 2);
+              }}
             >
-              <Drawer.Header>
-                <Drawer.Title>Your rating</Drawer.Title>
-              </Drawer.Header>
-              <Drawer.Body>{open && controls}</Drawer.Body>
-              <Drawer.Footer>
-                <Button onClick={close}>Done</Button>
-              </Drawer.Footer>
-            </Drawer.Content>
-          </Drawer.Positioner>
-        </Portal>
-      </Drawer.Root>
-    </>
+              <RatingGroup.ItemIndicator
+                css={
+                  raised
+                    ? { "& [data-bg]": { color: "border-strong-02" } }
+                    : undefined
+                }
+              />
+            </HalfStarRatingItem>
+          ))}
+        </RatingGroup.Control>
+        <RatingGroup.HiddenInput />
+      </RatingGroup.Root>
+      {hover && value > 0 && (
+        <IconButton
+          aria-label="Clear rating"
+          size="2xs"
+          variant="ghost"
+          css={touchTarget}
+          position="absolute"
+          insetInlineStart="full"
+          ms="1"
+          top="50%"
+          transform="translateY(-50%)"
+          opacity={0}
+          onClick={(event) => {
+            if (!allowAction()) return;
+            discard();
+            // Clear goes with the rating; focus it held moves to the first star, where Tab finds a cleared rating
+            if (event.currentTarget === document.activeElement)
+              stars.current
+                ?.querySelector<HTMLElement>('[role="radio"]')
+                ?.focus();
+            props.onSave(null);
+          }}
+        >
+          <LuX />
+        </IconButton>
+      )}
+    </Box>
   );
 }

@@ -18,12 +18,14 @@ def test_card_fields_derive_genres_and_preserve_values() -> None:
         8.0,
         runtime=117,
         overview="Overview",
+        backdrop_path="/still.jpg",
         genres=[TMDBGenre(id=18, name="Drama")],
         genre_ids=[99],
     )
     assert movie_card_fields(detail.model_dump()) == {
         "title": "Test Movie",
         "poster_path": "/poster_550.jpg",
+        "backdrop_path": "/still.jpg",
         "release_date": date(2023, 1, 1),
         "vote_average": 8.0,
         "vote_count": 100,
@@ -58,14 +60,14 @@ def test_invalid_card_details_raise_upstream_error(payload: dict[str, object]) -
     assert error.value.status_code == 502
 
 
-@pytest.mark.parametrize("field", ["title", "poster_path"])
+@pytest.mark.parametrize("field", ["title", "poster_path", "backdrop_path"])
 def test_card_text_accepts_storage_length_boundary(field: str) -> None:
     payload = create_tmdb_movie_detail(550, "Title", "2020-01-01", 8.0).model_dump()
     payload[field] = "x" * 255
     assert movie_card_fields(payload)[field] == "x" * 255
 
 
-@pytest.mark.parametrize("field", ["title", "poster_path"])
+@pytest.mark.parametrize("field", ["title", "poster_path", "backdrop_path"])
 def test_card_text_over_storage_length_raises_upstream_error(field: str) -> None:
     payload = create_tmdb_movie_detail(550, "Title", "2020-01-01", 8.0).model_dump()
     payload[field] = "x" * 256
@@ -75,7 +77,8 @@ def test_card_text_over_storage_length_raises_upstream_error(field: str) -> None
     assert error.value.detail == "Invalid movie data from external API"
 
 
-def test_card_poster_can_remain_unknown() -> None:
+@pytest.mark.parametrize("field", ["poster_path", "backdrop_path"])
+def test_card_image_path_can_remain_unknown(field: str) -> None:
     payload = create_tmdb_movie_detail(550, "Title", "2020-01-01", 8.0).model_dump()
-    payload["poster_path"] = None
-    assert movie_card_fields(payload)["poster_path"] is None
+    payload[field] = None
+    assert movie_card_fields(payload)[field] is None

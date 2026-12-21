@@ -4,7 +4,9 @@
 
 Accepted (2026-11-11)
 
-Superseded in part by ADR-047 (the dot chip and numeric star labels for user ratings). The TMDB score chips stand.
+Superseded in part by ADR-047 (the dot chip and numeric star labels for user ratings). The TMDB score chips stand
+except on cards. Superseded in part by ADR-061 (on cards, the score's outline and its filled chip for few votes; and
+gold for star icons only).
 
 Supersedes ADR-003 in part: its assignment of gold to numeric TMDB and user score displays. Star icons keep gold.
 

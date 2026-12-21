@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from errno import ENAMETOOLONG
 from typing import Annotated, Literal, Self
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ninja import Schema
@@ -16,6 +17,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from apps.core.exceptions import InvalidInputError
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
@@ -148,14 +150,23 @@ class LibraryQuerySchema(Schema):
 
 
 class UserMovieEntryWriteSchema(Schema):
-    """A complete viewing or review write in the user's time zone."""
+    """A complete viewing or review write in the user's time zone; Like is sent to change it."""
 
     watched_on: date | None = None
     rating: int | None = Field(default=None, ge=1, le=10)
     review: str | None = Field(default=None, max_length=10000)
     rewatch: bool = False
-    liked: bool
+    # published as an optional boolean: left out keeps the film's Like, and null is refused
+    liked: bool | SkipJsonSchema[None] = None
     time_zone: TimeZoneName
+
+    @field_validator("liked", mode="before")
+    @classmethod
+    def refuse_null_liked(cls, liked: object) -> object:
+        # an omitted Like leaves the film's Like; a sent one must say which
+        if liked is None:
+            raise ValueError("Liked must be true or false when sent")
+        return liked
 
     @field_validator("review")
     @classmethod
@@ -163,6 +174,12 @@ class UserMovieEntryWriteSchema(Schema):
         if review is not None and "\x00" in review:
             raise ValueError("Review must not contain NUL characters")
         return review if review is not None and review.strip() else None
+
+
+class UserMovieEntryCreateSchema(UserMovieEntryWriteSchema):
+    """A new viewing or review with an optional draft ID."""
+
+    draft_id: UUID | None = None
 
 
 class UserMovieEntrySchema(Schema):
@@ -193,6 +210,10 @@ class UserMovieEntryWriteResponseSchema(Schema):
 
 
 class UserMovieEntryCreateResponseSchema(UserMovieEntryWriteResponseSchema):
+    before: UserMovieStateSchema
+
+
+class UserMovieEntryEditResponseSchema(UserMovieEntryWriteResponseSchema):
     before: UserMovieStateSchema
 
 

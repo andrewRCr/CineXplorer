@@ -243,3 +243,21 @@ def test_change_constraints(
             created_at=timezone.now(),
             made_on=date(2020, 1, 1),
         )
+
+
+def test_entry_draft_constraint_rejects_duplicates_for_one_record() -> None:
+    from uuid import uuid4
+
+    record = create_user_movie_data(create_user(), user_watched=True)
+    draft = uuid4()
+    fields = {"record": record, "review": "Review", "made_on": date(2020, 1, 1)}
+    assert hasattr(UserMovieEntry, "draft_id"), "Entries lack a stored draft ID"
+    UserMovieEntry.objects.create(**fields, draft_id=draft)
+    with (
+        pytest.raises(IntegrityError, match="user_movie_entry_record_draft"),
+        transaction.atomic(),
+    ):
+        UserMovieEntry.objects.create(**fields, draft_id=draft)
+    UserMovieEntry.objects.create(**fields)
+    UserMovieEntry.objects.create(**fields)
+    assert UserMovieEntry.objects.filter(record=record).count() == 3

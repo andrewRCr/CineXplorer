@@ -1,24 +1,28 @@
 import {
     mutationOptions,
     useMutation,
+    type QueryClient,
     type UseMutationOptions,
 } from "@tanstack/react-query";
 import { useRef } from "react";
-import { CanceledError } from "axios";
+import { CanceledError, isAxiosError, isCancel } from "axios";
 import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
+    type EntryCreateInput,
     type EntryCreateResponse,
+    type EntryEditResponse,
     type EntryInput,
     type EntryWriteResponse,
 } from "@/services/userMovieDataService";
-import { entriesKey, movieEntriesQuery } from "@/lib/queries";
+import { entriesKey, movieDetailQuery, movieEntriesQuery } from "@/lib/queries";
 import {
     createSaveToastId,
     getChangeCount,
     getSaveSignal,
 } from "@/lib/session";
+import { isRenewalFailure } from "@/services/apiClient";
 import { toaster } from "@/components/core/chakra/toaster";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
@@ -26,6 +30,51 @@ import {
     type EntryMutationResponse,
     type EntryVariables,
 } from "./movieWriteOptions";
+
+type EntryCreateVariables = Extract<EntryVariables, { operation: "create" }>;
+type EntryEditVariables = Extract<EntryVariables, { operation: "edit" }>;
+type EntryDeleteVariables = Extract<EntryVariables, { operation: "delete" }>;
+
+function refreshEntryReads(client: QueryClient) {
+    void invalidateWatchlistAfterWrite(client, "library");
+    void client.invalidateQueries({ queryKey: entriesKey });
+}
+
+export function isLostCreate(error: unknown) {
+    return isAxiosError(error) && !error.response && !isCancel(error);
+}
+
+/** a write with no answer, or a server or gateway error, may still have been applied; a failed renewal wasn't */
+export function mayHaveLanded(error: unknown) {
+    return (
+        isAxiosError(error) &&
+        !isCancel(error) &&
+        !isRenewalFailure(error) &&
+        (!error.response || error.response.status >= 500)
+    );
+}
+
+/** once a form with a lost create closes, reread the logs and lists and update each film's page */
+export function refreshAfterLostCreate(
+    client: QueryClient,
+    change: number,
+    films: number[],
+) {
+    if (change !== getChangeCount()) return;
+    refreshEntryReads(client);
+    for (const tmdbId of films)
+        // a failed reread of the page's own record would replace the whole page
+        void client
+            .fetchQuery({ ...movieEntriesQuery(tmdbId), staleTime: 0 })
+            .then(({ record }) => {
+                if (change !== getChangeCount()) return;
+                client.setQueryData(
+                    movieDetailQuery(tmdbId).queryKey,
+                    (film) => film && { ...film, user_movie_data: record },
+                );
+            })
+            .catch(() => {});
+}
 
 export const entryMutationOptions = (
     tmdbId: number,
@@ -70,11 +119,11 @@ export const entryMutationOptions = (
                         },
                 );
             }
-            void invalidateWatchlistAfterWrite(client, "library");
-            void client.invalidateQueries({ queryKey: entriesKey });
+            refreshEntryReads(client);
         },
-        onError: (_error, variables) => {
+        onError: (error, variables) => {
             if (variables.change !== getChangeCount()) return;
+            if (variables.operation === "create" && isLostCreate(error)) return;
             toaster.error({
                 id: createSaveToastId(),
                 title: "Failed to save entry",
@@ -86,17 +135,20 @@ export const entryMutationOptions = (
 export function useMovieEntries(tmdbId: number) {
     const observerOwner = useRef<number | undefined>(undefined);
     const mutation = useMutation(entryMutationOptions(tmdbId));
-    const withTimeZone = (data: EntryInput) => ({
+    const withTimeZone = <T extends EntryInput>(data: T) => ({
         ...data,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     // cache retirement drops paused executions without settling their promises.
     // bind the caller before queueing, and detach its observer when ownership ends.
     function writeEntry(
-        variables: Extract<EntryVariables, { operation: "create" }>,
+        variables: EntryCreateVariables,
     ): Promise<EntryCreateResponse>;
     function writeEntry(
-        variables: Exclude<EntryVariables, { operation: "create" }>,
+        variables: EntryEditVariables,
+    ): Promise<EntryEditResponse>;
+    function writeEntry(
+        variables: EntryDeleteVariables,
     ): Promise<EntryWriteResponse>;
     function writeEntry(
         variables: EntryVariables,
@@ -134,7 +186,7 @@ export function useMovieEntries(tmdbId: number) {
     }
     return {
         isPending: mutation.isPending,
-        createEntry: (data: EntryInput) =>
+        createEntry: (data: Omit<EntryCreateInput, "time_zone">) =>
             writeEntry({
                 kind: "entry",
                 operation: "create",

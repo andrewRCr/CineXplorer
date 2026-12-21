@@ -9,8 +9,12 @@ import { useLocation, useNavigate } from "react-router";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
-import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
+import {
+  renderWithRoutes,
+  type RenderWithRoutesOptions,
+} from "@tests/helpers/test-renderer-with-routes";
 import { prepareLibrary, storedFilm } from "@tests/helpers/library";
+import { expectResolvedColor, styleSystem } from "@tests/helpers/theme-styles";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
@@ -67,7 +71,11 @@ function PoolReadStatus() {
   });
   return <output aria-label="Watchlist pool read">{status}</output>;
 }
-function page(entry = "/watchlist", observeReads = false) {
+function page(
+  entry = "/watchlist",
+  observeReads = false,
+  system?: RenderWithRoutesOptions["system"],
+) {
   return renderWithRoutes(
     [
       {
@@ -89,7 +97,7 @@ function page(entry = "/watchlist", observeReads = false) {
       },
       { path: "/browse", element: <h1>Catalog</h1> },
     ],
-    { initialEntries: ["/browse", entry] },
+    { initialEntries: ["/browse", entry], system },
   );
 }
 const sorts = [
@@ -219,9 +227,7 @@ it("offers Retry for the pool alone while Next Up shows its film", async () => {
   await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-  expect(
-    (await screen.findAllByRole("link", { name: "Film 1" }))[0],
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
 });
 it("focuses the Watchlist heading after removing its last film", async () => {
   let present = true;
@@ -257,17 +263,16 @@ it("focuses the Watchlist heading after removing its last film", async () => {
 it("opens films with the Watchlist source and sort", async () => {
   answerMovies(storedFilm(1));
   page("/watchlist?sort=title");
-  for (const link of await screen.findAllByRole("link", { name: "Film 1" })) {
-    const destination = new URL(
-      link.getAttribute("href") ?? "",
-      "http://localhost",
-    );
-    expect(destination.pathname).toBe("/movie/1");
-    expect(Object.fromEntries(destination.searchParams)).toEqual({
-      from: "watchlist",
-      sort: "title",
-    });
-  }
+  const link = await screen.findByRole("link", { name: "Film 1" });
+  const destination = new URL(
+    link.getAttribute("href") ?? "",
+    "http://localhost",
+  );
+  expect(destination.pathname).toBe("/movie/1");
+  expect(Object.fromEntries(destination.searchParams)).toEqual({
+    from: "watchlist",
+    sort: "title",
+  });
 });
 
 it("makes neither the Next Up nor the pool read for a signed-out visitor", async () => {
@@ -308,6 +313,46 @@ it("shows a ranked film above the pool without repeating it in the grid", async 
   expect(separator.compareDocumentPosition(grid)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
+});
+
+it("omits the bookmark in the Watchlist grid and shows a gold eye for a film wanted again", async () => {
+  const wanted = storedFilm(1);
+  const wantedAgain = storedFilm(2);
+  answerMovies(
+    {
+      ...wanted,
+      user_movie_data: createMockUserMovieData({
+        tmdb_id: wanted.tmdb_id,
+        user_on_watchlist: true,
+      }),
+    },
+    {
+      ...wantedAgain,
+      user_movie_data: createMockUserMovieData({
+        tmdb_id: wantedAgain.tmdb_id,
+        user_on_watchlist: true,
+        user_watched: true,
+      }),
+    },
+  );
+  page("/watchlist", false, styleSystem);
+
+  const grid = within(await screen.findByRole("grid", { name: "Films" }));
+  const first = within(
+    await grid.findByRole("article", { name: wanted.title }),
+  );
+  expect(first.getAllByRole("img")).toEqual([
+    first.getByRole("img", { name: wanted.title }),
+  ]);
+  const second = within(grid.getByRole("article", { name: wantedAgain.title }));
+  const eye = second.getByRole("img", { name: "Watched" });
+  expect(second.getAllByRole("img")).toEqual([
+    second.getByRole("img", { name: wantedAgain.title }),
+    eye,
+  ]);
+  expectResolvedColor(eye, "color", "var(--chakra-colors-imdb-gold)");
+  expect(getComputedStyle(eye).width).toBe("14px");
+  expect(getComputedStyle(eye).height).toBe("14px");
 });
 
 it("leaves out the Next Up row when no film is ranked", async () => {

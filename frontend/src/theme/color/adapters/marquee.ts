@@ -1,5 +1,5 @@
 /**
- * Marquee: antique brass on warm black, with a deep-cream light mode.
+ * Marquee: antique brass on warm black, with a light mode of deep-cream panels on a pale-cream page.
  * uses Carbon's surface and button mapping with its own palette and border bases.
  */
 import type { UnifiedTheme } from "../types";
@@ -10,6 +10,7 @@ import {
     deriveBorderHierarchy,
     deriveInteractionStates,
 } from "../utils";
+import { fieldTokens } from "../fields";
 
 const palettes = {
     dark: {
@@ -38,10 +39,10 @@ const palettes = {
         onInfo: "#110E0A",
     },
     light: {
-        background: "#F2E8CE",
-        layer01: "#FBF6E9",
-        layer02: "#F2E8CE",
-        layer03: "#FBF6E9",
+        background: "#FBF6E9",
+        layer01: "#F2E8CE",
+        layer02: "#FBF6E9",
+        layer03: "#F2E8CE",
         borderSubtle: "#D3C5AA",
         borderStrong: "#7C705B",
         pattern: "alternating" as const,
@@ -107,6 +108,13 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "layer-02": palette.layer02,
         "layer-03": palette.layer03,
         popover: palette.layer02,
+        ...fieldTokens(mode, {
+            background: palette.background,
+            layer01: palette.layer01,
+            layer02: palette.layer02,
+            layer03: palette.layer03,
+            popover: palette.layer02,
+        }),
         "on-popover": palette.foreground,
         "border-subtle-00": borders.subtle00,
         "border-subtle-01": borders.subtle01,
@@ -118,6 +126,7 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "shadow-md": shadows.md,
         "shadow-lg": shadows.lg,
         backdrop: "rgba(0, 0, 0, 0.7)",
+        "on-backdrop": "#ffffff",
         "layer-hover-01": layer01States.hover,
         "layer-hover-02": layer02States.hover,
         "layer-selected-01": layer01States.selected,

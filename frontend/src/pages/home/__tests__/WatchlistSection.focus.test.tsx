@@ -1,0 +1,427 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { it, expect, onTestFinished } from "vitest";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
+import { server } from "@tests/mocks/server";
+import { gate } from "@tests/helpers/web-locks";
+import { mockViewport } from "@tests/helpers/viewport";
+import {
+  createMockMoviePage,
+  createMockUserMovieData,
+  mockEntryCreate,
+  mockMovieSave,
+} from "@tests/mocks/movieData";
+import { apiBaseUrl } from "@/config/baseUrls";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
+import { homeWatchlistQuery } from "@/lib/queries";
+import type { EntryCreateInput } from "@/services/userMovieDataService";
+import Home from "@/pages/home/Home";
+import { homeHandlers } from "./homeFixtures";
+import { movie, prepareWatchlistTests } from "./watchlistSectionTestSupport";
+
+prepareWatchlistTests();
+
+const still = (id: number) => ({ ...movie(id), backdrop_path: `/${id}.jpg` });
+
+function visitHomeWatchlist(
+  initial: ReturnType<typeof movie>[],
+  waitForUpdate?: Promise<void>,
+) {
+  homeHandlers();
+  let films = initial;
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
+      if (films !== initial) await waitForUpdate;
+      return HttpResponse.json(createMockMoviePage(films));
+    }),
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json(createMockMoviePage([movie(1)])),
+    ),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <AuthContextProvider>
+        <EntryDialogHost>
+          <Home />
+          <button>Elsewhere on Home</button>
+        </EntryDialogHost>
+      </AuthContextProvider>
+    </QueryClientProvider>,
+  );
+  return {
+    user: userEvent.setup(),
+    setFilms(next: typeof films) {
+      films = next;
+    },
+    async refresh() {
+      await act(async () => {
+        await client.refetchQueries({
+          queryKey: homeWatchlistQuery().queryKey,
+        });
+      });
+    },
+  };
+}
+
+const homeWatchlist = () =>
+  screen.findByRole("region", { name: "Your watchlist" });
+const rowCard = (region: HTMLElement, id: number) =>
+  within(region).getByRole("article", { name: `Film ${id}` });
+const filmLink = (region: HTMLElement, id: number) =>
+  within(region).getByRole("link", {
+    name: new RegExp(`(?:^|\\s)Film ${id}(?:\\s|$)`),
+  });
+
+const removalCases = [
+  {
+    destination: "the next film's control",
+    initial: [movie(1), movie(2), movie(3)],
+    next: [movie(2), movie(3)],
+    removed: 1,
+    target: 2,
+    control: true,
+  },
+  {
+    destination: "the previous film's control",
+    initial: [movie(1), movie(2)],
+    next: [movie(1)],
+    removed: 2,
+    target: 1,
+    control: true,
+  },
+  {
+    destination: "the new large card's link",
+    initial: [movie(1), still(2), movie(3)],
+    next: [still(2), movie(3)],
+    removed: 1,
+    target: 2,
+    control: false,
+  },
+  {
+    destination: "the first replacement film's link",
+    initial: [movie(1), movie(2)],
+    next: [movie(3), still(4)],
+    removed: 1,
+    target: 3,
+    control: false,
+  },
+  {
+    destination: "the first replacement film's large link",
+    initial: [movie(1), movie(2)],
+    next: [still(3), movie(4)],
+    removed: 1,
+    target: 3,
+    control: false,
+  },
+  {
+    destination: "Home's main heading",
+    initial: [movie(1)],
+    next: [],
+    removed: 1,
+    target: null,
+    control: false,
+  },
+];
+
+function removalTarget(
+  region: HTMLElement,
+  target: number | null,
+  control?: string,
+) {
+  if (target === null) return screen.getByRole("heading", { level: 1 });
+  if (control)
+    return within(rowCard(region, target)).getByRole("button", {
+      name: control,
+    });
+  return filmLink(region, target);
+}
+
+function markWatched(id: number, saved: () => void | Promise<void>) {
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/${id}`, async () => {
+      await saved();
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: id,
+            user_watched: true,
+            user_on_watchlist: false,
+          }),
+          { user_on_watchlist: true },
+        ),
+      );
+    }),
+  );
+}
+
+it.each(removalCases)(
+  "focuses $destination after marking a film watched",
+  async ({ initial, next, removed, target, control }) => {
+    const home = visitHomeWatchlist(initial);
+    markWatched(removed, () => home.setFilms(next));
+    const region = await homeWatchlist();
+    const card = rowCard(region, removed);
+    await home.user.click(
+      within(card).getByRole("button", { name: "Watched" }),
+    );
+    await waitFor(() => expect(card).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        removalTarget(region, target, control ? "Watched" : undefined),
+      ).toHaveFocus(),
+    );
+  },
+);
+
+it("closes a removed film's menu and focuses the next film's menu button", async () => {
+  mockViewport(390, 800, true);
+  const home = visitHomeWatchlist([movie(1), movie(2)]);
+  markWatched(1, () => home.setFilms([movie(2)]));
+  const region = await homeWatchlist();
+  await home.user.click(
+    within(region).getByRole("button", { name: "Actions for Film 1" }),
+  );
+  const menu = await screen.findByRole("menu");
+  await home.user.click(
+    within(menu).getByRole("menuitemcheckbox", { name: "Watched" }),
+  );
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  expect(
+    within(region).getByRole("button", { name: "Actions for Film 2" }),
+  ).toHaveFocus();
+});
+
+function answerLog(id: number, saved: () => void | Promise<void>) {
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/${id}/entries`, () =>
+      HttpResponse.json({ record: movie(id).user_movie_data, entries: [] }),
+    ),
+    http.post<never, EntryCreateInput>(
+      `${apiBaseUrl}/user-movie-data/${id}/entries`,
+      async ({ request }) => {
+        const data = await request.json();
+        await saved();
+        return HttpResponse.json(
+          mockEntryCreate(
+            {
+              entry: {
+                id: 7,
+                tmdb_id: id,
+                watched_on: data.watched_on ?? null,
+                rating: null,
+                review: null,
+                rewatch: false,
+              },
+              record: createMockUserMovieData({
+                tmdb_id: id,
+                user_watched: true,
+                user_on_watchlist: false,
+                has_entries: true,
+                last_logged_on: data.watched_on,
+              }),
+            },
+            { user_on_watchlist: true },
+          ),
+          { status: 201 },
+        );
+      },
+    ),
+  );
+}
+
+const logButton = (card: HTMLElement) =>
+  within(card).getByRole("button", { name: "Review or log" });
+const logDialog = { name: "Review or log" };
+
+it.each(
+  removalCases.flatMap((scenario) => [
+    { ...scenario, timing: "before" },
+    { ...scenario, timing: "after" },
+  ]),
+)(
+  "focuses $destination when the watchlist refreshes $timing Log closes",
+  async ({ initial, next, removed, target, control, timing }) => {
+    const write = gate();
+    const written = gate();
+    const read = gate();
+    const home = visitHomeWatchlist(
+      initial,
+      timing === "after" ? read.wait : undefined,
+    );
+    onTestFinished(() => {
+      write.release();
+      read.release();
+    });
+    answerLog(removed, async () => {
+      home.setFilms(next);
+      written.release();
+      if (timing === "before") await write.wait;
+    });
+    const region = await homeWatchlist();
+    const card = rowCard(region, removed);
+    const opener = logButton(card);
+    await home.user.click(opener);
+    const dialog = await screen.findByRole("dialog", logDialog);
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await home.user.click(save);
+    await written.wait;
+
+    if (timing === "before") {
+      const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+      cancel.focus();
+      await home.refresh();
+      await waitFor(() => expect(card).not.toBeInTheDocument());
+      expect(dialog).toBeVisible();
+      expect(cancel).toHaveFocus();
+      write.release();
+    } else {
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", logDialog)).not.toBeInTheDocument(),
+      );
+      await waitFor(() => expect(opener).toHaveFocus());
+      read.release();
+    }
+
+    await waitFor(() => expect(card).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        removalTarget(region, target, control ? "Review or log" : undefined),
+      ).toHaveFocus(),
+    );
+  },
+);
+
+function refuseReads() {
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
+      HttpResponse.json({ detail: "Please retry later" }, { status: 429 }),
+    ),
+  );
+}
+
+it("focuses the section's Retry when the watchlist can't load after a film is marked watched", async () => {
+  const home = visitHomeWatchlist([movie(1), movie(2), movie(3)]);
+  markWatched(2, refuseReads);
+  const region = await homeWatchlist();
+  await home.user.click(
+    within(rowCard(region, 2)).getByRole("button", { name: "Watched" }),
+  );
+  await waitFor(() =>
+    expect(within(region).getByRole("button", { name: "Retry" })).toHaveFocus(),
+  );
+});
+
+it("focuses the section's Retry when the watchlist can't load after Log saves", async () => {
+  const home = visitHomeWatchlist([movie(1), movie(2), movie(3)]);
+  answerLog(2, refuseReads);
+  const region = await homeWatchlist();
+  await home.user.click(logButton(rowCard(region, 2)));
+  const dialog = await screen.findByRole("dialog", logDialog);
+  const save = within(dialog).getByRole("button", { name: "Save" });
+  await waitFor(() => expect(save).toBeEnabled());
+  await home.user.click(save);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", logDialog)).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(within(region).getByRole("button", { name: "Retry" })).toHaveFocus(),
+  );
+});
+
+it.each(["another control", "the same film in another section"])(
+  "keeps the visitor's focus on %s when a late refresh removes the watched film",
+  async (destination) => {
+    const home = visitHomeWatchlist([movie(1), movie(2)]);
+    const write = gate();
+    onTestFinished(() => write.release());
+    markWatched(1, async () => {
+      await write.wait;
+      home.setFilms([movie(2)]);
+    });
+    const region = await homeWatchlist();
+    const card = rowCard(region, 1);
+    await home.user.click(
+      within(card).getByRole("button", { name: "Watched" }),
+    );
+    const elsewhere =
+      destination === "another control"
+        ? screen.getByRole("button", { name: "Elsewhere on Home" })
+        : filmLink(
+            await screen.findByRole("region", { name: "Popular in theaters" }),
+            1,
+          );
+    elsewhere.focus();
+    expect(elsewhere).toHaveFocus();
+    write.release();
+    await waitFor(() => expect(card).not.toBeInTheDocument());
+    expect(elsewhere).toHaveFocus();
+  },
+);
+
+it.each(["large card", "row"])(
+  "follows a focused film to its link when it moves to the %s",
+  async (destination) => {
+    const promote = destination === "large card";
+    const home = visitHomeWatchlist([promote ? movie(1) : still(1), movie(2)]);
+    const region = await homeWatchlist();
+    if (promote) logButton(rowCard(region, 1)).focus();
+    else filmLink(region, 1).focus();
+    home.setFilms([promote ? still(1) : movie(1), movie(2)]);
+    await home.refresh();
+    await waitFor(() =>
+      expect(within(region).getAllByRole("listitem")).toHaveLength(
+        promote ? 1 : 2,
+      ),
+    );
+    expect(filmLink(region, 1)).toHaveFocus();
+  },
+);
+
+it("returns focus to the large card's link when its film moved while Log was open", async () => {
+  const home = visitHomeWatchlist([movie(1), movie(2)]);
+  answerLog(1, () => {});
+  const region = await homeWatchlist();
+  const card = rowCard(region, 1);
+  await home.user.click(logButton(card));
+  const dialog = await screen.findByRole("dialog", logDialog);
+  const save = within(dialog).getByRole("button", { name: "Save" });
+  await waitFor(() => expect(save).toBeEnabled());
+  const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+  cancel.focus();
+  home.setFilms([still(1), movie(2)]);
+  await home.refresh();
+  await waitFor(() => expect(card).not.toBeInTheDocument());
+  expect(cancel).toHaveFocus();
+  await home.user.click(cancel);
+  await waitFor(() => expect(filmLink(region, 1)).toHaveFocus());
+});
+
+it("returns Log focus to the next film in the order just before removal", async () => {
+  const home = visitHomeWatchlist([movie(1), movie(3)]);
+  answerLog(1, () => {});
+  const region = await homeWatchlist();
+  const card = rowCard(region, 1);
+  await home.user.click(logButton(card));
+  const dialog = await screen.findByRole("dialog", logDialog);
+  home.setFilms([movie(1), movie(2), movie(3)]);
+  await home.refresh();
+  await within(region).findByRole("article", { name: "Film 2", hidden: true });
+
+  home.setFilms([movie(2), movie(3)]);
+  await home.refresh();
+  await waitFor(() => expect(card).not.toBeInTheDocument());
+  await home.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(logButton(rowCard(region, 2))).toHaveFocus());
+});

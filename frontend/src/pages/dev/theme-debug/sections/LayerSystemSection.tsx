@@ -185,7 +185,7 @@ export function LayerSystemSection() {
               minW="200px"
             >
               <Text fontWeight="bold" mb={2}>
-                Movie Card
+                Content card
               </Text>
               <Text fontSize="sm" color="on-muted">
                 Hover to see layer-hover-01

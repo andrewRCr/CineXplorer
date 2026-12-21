@@ -1,5 +1,5 @@
 /**
- * the page to return to after signing in, carried as `next` on the sign-in URL.
+ * the page to return to after signing in, carried as `next` on account form URLs.
  *
  * `next` arrives in a URL anyone can link to, so only a path on this site is accepted, and never a
  * sign-in page, which would send a signed-in visitor straight back to itself.
@@ -16,7 +16,7 @@ const legalDocumentRoutes = [ROUTES.PRIVACY, ROUTES.TERMS].map((path) => ({
     path,
 }));
 
-function signInRoute(pathname: string): string | undefined {
+export function signInRoute(pathname: string): string | undefined {
     return matchRoutes(signInRoutes, { pathname })?.[0]?.route.path;
 }
 
@@ -52,19 +52,26 @@ export function returnPathFrom(search: string): string {
     );
 }
 
+/** an account form URL that carries the given return page through sign-in */
+export function authPathFor(
+    route: "LOGIN" | "REGISTER" | "FORGOT_PASSWORD",
+    returnTo: string | null,
+): string {
+    const path = safeReturnPath(returnTo);
+    const destination = ROUTES[route];
+    return path
+        ? `${destination}?next=${encodeURIComponent(path)}`
+        : destination;
+}
+
 /** the sign-in URL that returns to the given page afterwards */
 export function loginPathFor(returnTo: string | null): string {
-    const path = safeReturnPath(returnTo);
-    return path
-        ? `${ROUTES.LOGIN}?next=${encodeURIComponent(path)}`
-        : ROUTES.LOGIN;
+    return authPathFor("LOGIN", returnTo);
 }
 
 /** the bar's sign-in link, preserving an accepted return target on sign-in pages */
 export function signInPathFor(pathname: string, search: string): string {
-    const path = signInRoute(pathname);
-    if (path === ROUTES.LOGIN)
+    if (signInRoute(pathname))
         return loginPathFor(new URLSearchParams(search).get("next"));
-    if (path) return ROUTES.LOGIN;
     return loginPathFor(`${pathname}${search}`);
 }

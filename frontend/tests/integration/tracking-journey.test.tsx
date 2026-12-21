@@ -122,9 +122,8 @@ async function nextFrame() {
 
 async function visitFilm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(within(nav()).getByRole("link", { name: "Explore" }));
-  const links = await screen.findAllByRole("link", { name: title });
-  const link = links[0];
-  if (!link) throw new Error("Expected a film link");
+  const card = await screen.findByRole("article", { name: title });
+  const link = within(card).getByRole("link", { name: title });
   await user.click(link);
   await screen.findByRole("heading", { name: title }, coldRoute);
 }
@@ -299,10 +298,15 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(
-      await screen.findByRole("img", { name: "Rated 3.5 out of 5 stars" }),
-    ).toBeVisible();
-    expect(screen.getByRole("img", { name: "Watched" })).toBeVisible();
+    const loggedCard = within(screen.getByRole("article", { name: title }));
+    const rating = await loggedCard.findByRole("img", {
+      name: "Rated 3.5 out of 5 stars",
+    });
+    expect(rating).toBeVisible();
+    expect(loggedCard.getAllByRole("img")).toEqual([
+      loggedCard.getByRole("img", { name: title }),
+      rating,
+    ]);
     const logged = await screen.findByRole("status", { name: "Logged" });
     expect(
       within(logged).getByText("Also removed from your watchlist."),
@@ -310,11 +314,11 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     expect(within(logged).getByRole("button", { name: "Undo" })).toBeVisible();
     expect(creates).toEqual([
       {
+        draft_id: expect.any(String),
         watched_on: today,
         rating: 7,
         review: firstEntry.review,
         rewatch: false,
-        liked: false,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);
@@ -376,19 +380,19 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
     ).toBeVisible();
     expect(creates).toEqual([
       {
+        draft_id: expect.any(String),
         watched_on: today,
         rating: 7,
         review: firstEntry.review,
         rewatch: false,
-        liked: false,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
       {
+        draft_id: expect.any(String),
         watched_on: today,
         rating: 10,
         review: secondEntry.review,
         rewatch: true,
-        liked: false,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     ]);

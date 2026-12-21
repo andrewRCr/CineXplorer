@@ -79,8 +79,8 @@ What am I styling?
 │  └─ Switch: Chakra Switch with recipe
 │
 └─ Movie rating/badge? → [Movie UI](#building-movie-specific-ui)
-   ├─ TMDB scores: Outlined dot chips; filled neutral below 10 votes
-   ├─ User ratings: RatingStars in imdb-gold
+   ├─ TMDB scores: Plain dot and number or dash on cards; outlined or filled chip on the film page
+   ├─ User ratings and card marks: imdb-gold, with RatingStars for earned stars
    └─ Genre tags: Badge variant="neutral"
 ```
 
@@ -160,9 +160,9 @@ layer-02:    #393939 (progressively lighter)
 layer-03:    #525252 (progressively lighter)
 ```
 
-Marquee reverses the light tones: its deep-cream page and panel (`background` and `layer-02`, `#F2E8CE`)
-alternate with pale-cream cards and raised surfaces (`layer-01` and `layer-03`, `#FBF6E9`). The four adapted
-palettes keep the lighter page and darker cards shown above. Dark layers progressively lighten in every theme.
+Marquee follows the same order: its pale-cream page and panel (`background` and `layer-02`, `#FBF6E9`) alternate
+with deep-cream cards and raised surfaces (`layer-01` and `layer-03`, `#F2E8CE`). Dark layers progressively lighten
+in every theme.
 
 **Why alternating in light mode:** Progressive darkening on white becomes indistinguishable. Alternating creates clear
 visual "nesting" - you can see when elements are inside others.
@@ -483,7 +483,7 @@ Badges use recipes with 5 variants for status and categorization.
 | `warning` | Caution states, pending status                                               | Amber |
 | `error`   | Danger, deleted, error states                                                | Red   |
 | `info`    | Informational, new items, neutral status                                     | Blue  |
-| `neutral` | Genre tags, content ratings, TMDB scores below 10 votes, non-semantic labels | Grey  |
+| `neutral` | Genre tags, content ratings, neutral labels, few-vote film page scores       | Grey  |
 
 **What the recipe provides:**
 
@@ -727,11 +727,11 @@ import { TextLink } from "@/components/common";
 <TextLink to="/movies">Browse Movies</TextLink>
 
 // With custom color override
-<TextLink to="/profile" color="primary">My Profile</TextLink>
+<TextLink to="/watchlist" color="primary">Watchlist</TextLink>
 
 // With additional Chakra props
-<TextLink to="/settings" fontSize="lg" fontWeight="bold">
-  Settings
+<TextLink to="/library" fontSize="lg" fontWeight="bold">
+  Library
 </TextLink>
 ```
 
@@ -772,14 +772,14 @@ import { TextLink } from "@/components/common";
 ✅ **Inline text links** - Navigation links that should look like hyperlinks:
 
 ```tsx
-<TextLink to="/profile">View your profile</TextLink>
+<TextLink to="/watchlist">View your Watchlist</TextLink>
 ```
 
 ✅ **Standalone navigation text** - When you want full link styling (underline, color, focus):
 
 ```tsx
-<TextLink to="/settings" fontSize="lg" fontWeight="bold">
-  Account Settings
+<TextLink to="/library" fontSize="lg" fontWeight="bold">
+  Library
 </TextLink>
 ```
 
@@ -929,23 +929,31 @@ import { StyledInput, StyledTextarea } from "@/components/common";
 <StyledTextarea placeholder="Enter description..." />
 ```
 
-**Layer prop for context-appropriate borders:**
+**Field fills (ADR-065):** a field fills with the token for the surface it sits on:
 
-```tsx
-// Forms on layer-01 or background (default)
-<StyledInput layer="01" />
+| Field sits on            | Fill            | Light mode fill          | Dark mode fill |
+|--------------------------|-----------------|--------------------------|----------------|
+| The page (`background`)  | `field-01`      | `layer-01`               | `background`   |
+| `layer-01` (the default) | `field-02`      | `layer-02`               | `layer-01`     |
+| `layer-02`               | `field-03`      | `layer-03`               | `layer-02`     |
+| `popover`                | `field-popover` | `layer-01` or `layer-03` | `background`   |
 
-// Forms on layer-02 (darker cards/panels)
-<StyledInput layer="02" />
-```
+In light mode a field takes the layer one step above its surface (for a pop-up, `layer-01` where the pop-up uses the
+page color, otherwise `layer-03`). In dark mode it takes its surface's color, so it reads as see-through, and a
+pop-up's field takes the page color. The fill doesn't change a field's border, which follows Layer-Aware Border
+Tokens below: on `layer-01`, `border-strong-01` at rest and `border-strong-02` on hover. A field that has
+a hover replaces its fill with the `tertiary/8` tint over the surface; a disabled field keeps its fill.
 
-The `layer` prop adjusts border strength to maintain visibility against different background layers.
+The wrappers and the input, textarea, combobox, select and checkbox recipes fill with `field-02`, since most fields
+sit on panels, dialogs and the nav bar. A field elsewhere sets its fill from the `FieldFill` type in
+`@/theme/field-fill`. In light mode `field-02` is the page's own color, so a field on the page needs `field-01`.
+`field-03` holds only checkboxes, so the contrast check pairs no placeholder with it.
 
 **What the wrapper provides:**
 
 - Border-only focus indicators (no outline rings)
-- Hover state with background tint (consistent with button patterns)
-- Layer-aware border hierarchy (01/02 for lighter backgrounds, 02/03 for darker)
+- The `field-02` fill, for fields on `layer-01` surfaces
+- Hover state with a stronger border and the tint over the surface (consistent with button patterns)
 - All interaction states handled automatically
 
 **Why wrappers instead of recipes?** Text input patterns require `:hover:not(:focus)` pseudo-selectors that Chakra UI v3
@@ -980,9 +988,11 @@ Chakra Select component structure.
 
 **What the recipe provides:**
 
-- Trigger states (border upgrade and background tint on hover, `border-strong-02` while open, `tertiary` border on
-  keyboard focus), set in its default `outline` variant: Chakra's outline variant sets the resting and open colors,
-  which override the same keys in base styles, and the hover and focus states sit beside them
+- Trigger states (the `field-02` fill at rest, border upgrade and the tint over the surface on hover,
+  `border-strong-02` while open, `tertiary` border on keyboard focus), set in its default `outline` variant: Chakra's
+  outline variant sets the resting and open colors, which override the same keys in base styles, and the hover and
+  focus states sit beside them. A trigger that sets its own resting border outranks every recipe state, so it sets
+  its hover and open borders too
 - Content styling (muted background, elevated with subtle border)
 - Highlighted option (keyboard or pointer) with solid `tertiary` fill and `on-tertiary` text, or an inset 2px
   solid outline in the system color `Highlight` in forced colors
@@ -1018,6 +1028,7 @@ Checkboxes use Chakra UI v3 recipes. The recipe handles all styling automaticall
 **What the recipe provides:**
 
 - 2px borders (differentiates from text inputs which use 1px)
+- An empty box filled with `field-02`; a box on another surface sets its fill (see Form Inputs)
 - Primary background and border when checked
 - Checkmark indicator with high-contrast color
 - Hover states (border upgrade + subtle background tint)
@@ -1138,10 +1149,11 @@ CineXplorer extends the base semantic token system with movie app-specific token
 
 **TMDB Community Scores:**
 
-`MovieUserScore` renders an outlined chip with a neutral number and an 8px decorative dot. From 10 votes,
-the displayed value (rounded to one decimal) determines the tier: 7.5 and up `success`, 5.0–7.4 `foreground`,
-below 5.0 `destructive`. Fewer votes keep the filled `badge` / `on-badge` chip without a dot or outline.
-Cards show "—"; the detailed presentation shows the average and vote count, or "Not yet rated" without votes.
+`MovieUserScore` displays a `foreground` number and an 8px decorative dot at ten or more votes. The displayed value,
+rounded to one decimal, determines the dot's color: `success` from 7.5, `foreground` from 5.0 through 7.4, and
+`destructive` below 5.0. On cards the score sits directly on the page, with a plain dash below ten votes. The detailed
+presentation on the film page uses a `border-subtle-01` outline for a score with a dot and a filled `badge` / `on-badge`
+chip below ten votes. It shows the average and vote count, or “Not yet rated” without votes.
 
 ```tsx
 <MovieUserScore score={8.2} voteCount={1500} />
@@ -1150,13 +1162,13 @@ Cards show "—"; the detailed presentation shows the average and vote count, or
 <MovieUserScore score={6.2} voteCount={4} presentation="detailed" />
 ```
 
-The outline uses `border-subtle-01`; the number uses `foreground`. The dot is hidden from assistive technology;
-the chip retains its title and visually hidden explanation.
+The dot is hidden from assistive technology. Both presentations have a title and a visually hidden explanation.
 
 **User Personal Ratings:**
 
 `RatingStars` shows a user's 1–10 rating as earned gold half stars on a five-star scale. A rating of 7 shows
-3.5 stars, with no empty outlines. It uses `imdb-gold`, with small (`sm`, default) and large (`lg`) sizes.
+3.5 stars, with no empty outlines. It uses `imdb-gold`, with extra small (`xs`) for the metadata line, small (`sm`,
+default) and large (`lg`) sizes. The same gold colors the card's filled heart, eye or bookmark when that mark is shown.
 It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus, and renders nothing without a rating.
 `RewatchIcon` is a circular-arrow image named "Rewatch", inheriting the surrounding text color.
 
@@ -1182,55 +1194,48 @@ It is one non-interactive image named "Rated 3.5 out of 5 stars", takes no focus
 
 **Tokens:** Uses Badge recipe with `neutral` variant (recipe handles `badge` / `on-badge` tokens automatically)
 
-**Use cases:** Genre tags, content ratings, TMDB scores below 10 votes, non-semantic labels
+**Use cases:** Genre tags, content ratings, film page scores below ten TMDB votes, non-semantic labels
 
 **Distinction:**
 
-- `neutral` variant - Neutral categorization (genre, content rating) and TMDB scores below 10 votes
+- `neutral` variant - Neutral categorization (genre, content rating) and the film page's few-vote score chip
 - Status variants - Semantic feedback (success, warning, error)
 
-### Drag and Drop Interactions
+### Controls Over a Poster
 
-**For Next Up and Favorites, reordered by number or by dragging**
+**The touch menu's button draws its dots in `on-backdrop` over `backdrop`,** a 70% black overlay, so they stay readable
+on any poster:
 
 ```tsx
-// Item being actively dragged
-<Card
-  bg={isDragging ? "drag-active" : "layer-01"}
-  color={isDragging ? "on-secondary" : "foreground"}
-  borderWidth="2px"
-  borderStyle="dashed"
-  borderColor={isDragging ? "info" : "border-strong-01"}
-  opacity={isDragging ? 0.9 : 1}
-  cursor="move"
->
-  Draggable movie card
-</Card>
-
-// Valid drop target
-<Box
-  bg={isValidDropTarget ? "drop-zone" : "layer-01"}
-  color="foreground"
-  borderWidth="2px"
-  borderStyle="dashed"
-  borderColor={isValidDropTarget ? "success" : "border-strong-01"}
->
-  Drop movies here
+<Box bg="backdrop" color="on-backdrop" borderRadius="full">
+  <LuEllipsis />
 </Box>
 ```
 
-**Tokens:**
+**Tokens:** `backdrop` / `on-backdrop`. The contrast check judges the dots painted over the overlay over white, the
+lightest poster, at the 3:1 that non-text marks need.
 
-- **drag-active** (background: secondaryHover) + **on-secondary** (text)
-    - Item being actively dragged - uses secondaryHover background with on-secondary text
-    - Paired with info dashed border for visual distinction
-- **drop-zone** (background: muted) + **foreground** (text)
-    - Valid drop target - uses muted background with foreground text
-    - Paired with success dashed border to indicate valid drop zone
+**Use cases:** The card's touch menu button. The hover bar and the list action sit on solid `popover` instead.
 
-**Use cases:** Reordering Next Up and Favorites by number or by dragging
+### Drag and Drop Interactions
 
-**Pattern verified:** ThemeDebug CineXplorerExtensionsSection
+Next Up and Favorites use surface-free poster cards in their rows. A dragged poster card is raised above its neighbors.
+Arrange uses list items with a `layer-01` resting surface and `drag-active` during the drag.
+
+```tsx
+<Box
+  as="ol"
+  css={{
+    "& > li": { bg: "layer-01" },
+    "& > li[data-dragging]": { zIndex: "docked", bg: "drag-active" },
+  }}
+>
+  <li>A film in Arrange</li>
+</Box>
+```
+
+The theme debug page also demonstrates `drag-active` with `on-secondary` and `drop-zone` with `foreground` as token
+swatches.
 
 ---
 
@@ -1322,7 +1327,7 @@ building actual drag-drop features (currently reuses secondaryHover mapping).
 
 ### Card Elevation Pattern
 
-**Card with hover elevation change:**
+**Content card with hover elevation change:**
 
 ```tsx
 <Card
@@ -1335,11 +1340,14 @@ building actual drag-drop features (currently reuses secondaryHover mapping).
   }}
   transition="all 0.2s"
 >
-  Movie Card
+  Content card
 </Card>
 ```
 
 **Combines:** Background change + shadow increase + subtle lift
+
+Film poster cards sit directly on the page. On hover, the poster frame gains an inset `tertiary` outline and the
+artwork zooms inside it when motion is allowed.
 
 ---
 
@@ -1452,7 +1460,13 @@ so every reference resolves to the active theme.
   w="200px"
   fontSize="14px"
   borderColor="border-strong-01"
-  _hover={{ borderColor: "border-strong-02", bg: "tertiary/8" }}
+  _hover={{
+    borderColor: "border-strong-02",
+    bg: "tertiary/8",
+    // _hover outranks _focusVisible, so keyboard focus repeats its border and fill here
+    _focusVisible: { borderColor: "tertiary", bg: "field-02" },
+  }}
+  _expanded={{ borderColor: "border-strong-02" }}
   _focusVisible={{ borderColor: "tertiary", outline: "none" }}
 >
   <Select.ValueText />
@@ -1503,10 +1517,20 @@ need. Check the recipe file for the states you need to replicate.
   <Checkbox borderColor="border-strong-01" />
 </Box>
 
-{/* Forms on layer-02 background */}
+{/* Forms on layer-02 background: fields fill with field-03 */}
 <Box bg="layer-02">
-  <Input borderColor="border-strong-02" />
-  <Select.Trigger borderColor="border-strong-02" />
+  <Input bg="field-03" borderColor="border-strong-02" />
+  {/* its own resting border outranks the recipe's states, so it sets them too */}
+  <Select.Trigger
+    bg="field-03"
+    borderColor="border-strong-02"
+    _hover={{
+      borderColor: "border-strong-03",
+      _focusVisible: { borderColor: "tertiary" },
+    }}
+    _expanded={{ borderColor: "border-strong-03" }}
+    _focusVisible={{ borderColor: "tertiary", outline: "none" }}
+  />
 </Box>
 
 {/* Interactive controls (buttons) */}

@@ -47,6 +47,7 @@ import {
     radioRecipe,
     switchRecipe,
     tooltipRecipe,
+    toastKeyframes,
     toastRecipe,
     menuRecipe,
     dialogRecipe,
@@ -179,6 +180,13 @@ function createSemanticTokens(theme: Theme) {
  * base theme configuration (fonts, layout foundations, global styles, etc.)
  */
 const baseConfig = defineConfig({
+    conditions: {
+        // only where the pointer can hover, as Chakra's own `hover` is: a phone leaves what was last tapped hovered
+        groupHover: [
+            "@media (hover: hover)",
+            ".group:is(:hover, [data-hover]):not(:disabled, [data-disabled]) &",
+        ],
+    },
     theme: {
         tokens: {
             fonts: {
@@ -204,6 +212,7 @@ const baseConfig = defineConfig({
             colors: chakraColorRoles,
             shadows: chakraShadowRoles,
         },
+        keyframes: toastKeyframes,
         recipes: {
             // button recipe (5 finalized variants: solid, secondary, outline, subtle, ghost)
             button: buttonRecipe,

@@ -30,6 +30,11 @@ import {
 } from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
+import {
+  hideableFocusRing,
+  hideFocusRing,
+  restoreFocusRing,
+} from "./hideableFocusRing";
 import { MoviePlaceInput } from "./MoviePlaceInput";
 import type { MoviePlaceReveal } from "./movieListFocus";
 import { useMovieListVisibility } from "./useMovieListVisibility";
@@ -68,7 +73,8 @@ const OrderedMovie = memo(function OrderedMovie({
   const field = useRef<HTMLInputElement>(null);
   const badge = useRef<HTMLButtonElement>(null);
   const restoreBadgeFocus = useRef(false);
-  const mousePress = useRef(false);
+  // the pointer that last pressed the badge, or nothing once a key is pressed on it
+  const pressedWith = useRef("");
   const revealAt = useRef<{ place: number; focus: MoviePlaceReveal } | null>(
     null,
   );
@@ -76,8 +82,9 @@ const OrderedMovie = memo(function OrderedMovie({
   useLayoutEffect(() => {
     if (editing || !restoreBadgeFocus.current) return;
     restoreBadgeFocus.current = false;
-    if (document.activeElement === document.body)
-      badge.current?.focus({ preventScroll: true });
+    if (!badge.current || document.activeElement !== document.body) return;
+    badge.current.focus({ preventScroll: true });
+    if (pressedWith.current === "touch") hideFocusRing(badge.current);
   }, [editing]);
 
   useLayoutEffect(() => {
@@ -150,13 +157,18 @@ const OrderedMovie = memo(function OrderedMovie({
           focusVisibleRing="outside"
           // the ring lies on the poster, so a halo of the page's color carries it clear of the artwork
           _focusVisible={{ boxShadow: "0 0 0 4px {colors.background}" }}
+          {...hideableFocusRing}
+          onKeyDown={(event) => {
+            pressedWith.current = "";
+            restoreFocusRing(event);
+          }}
           onPointerDown={(event) => {
-            mousePress.current = event.pointerType === "mouse";
+            pressedWith.current = event.pointerType;
           }}
           // a mouse opens the field as its button goes down: the press can end another film's edit, whose move takes
           // this badge from under the pointer before the click
           onMouseDown={(event) => {
-            if (!mousePress.current || event.button !== 0) return;
+            if (pressedWith.current !== "mouse" || event.button !== 0) return;
             // the browser would move focus to what was pressed, and on to the page once the badge is gone
             event.preventDefault();
             openField();

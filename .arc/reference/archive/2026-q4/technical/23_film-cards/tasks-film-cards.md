@@ -857,10 +857,23 @@ still stored and listed.
           field's name and the hover title
         - Markdown lint
 
-- [ ] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **6.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The cards, Home's still and the privacy policy are shown working on staging with real films and images,
     with the evidence recorded beside the criterion.
+
+    - [x] Merge `8c433578` (PR #345) passed `main`'s CI, deployed staging and passed its staging smoke in run 50849316582
+    - [x] Signed out in Chromium on staging: Explore shows seven cards of 158px at 1280px, where a scrollbar takes 15px,
+      and two of 179px at 390px, each its width × 1.5 + 28px tall, 16px apart and wholly in the window. The title "Dune:
+      Part Three" opened above its poster on hover, after the wait. Every image requested from TMDB came back a 200, and
+      the one error answer was the session check's 401, as for any signed-out visitor
+    - [x] Signed in, by the Owner: the Library's and the Watchlist's grids are seven across at the window width that
+      gives Explore seven, and two across on an iPhone 16. Once its page had been opened and Home reloaded, 2001: A Space
+      Odyssey led Home's watchlist with its still. On the phone, the touch menu shows the film's title and year, and a
+      Next Up number's field opens and stays in view
+    - [x] The privacy policy there reads "Effective: December 21, 2026", the day of the merge, and lists the backdrop
+    - Found on the phone and captured for later: a card keeps its hover outline after a tap, a Next Up badge keeps its
+      focus ring after its number is typed, and an open touch menu follows its card over the page as it scrolls
 
 - [x] **6.3 Fix what the code review's first pass found**
 
@@ -1406,10 +1419,11 @@ still stored and listed.
 
 ### Proven live
 
-- [ ] 17. **On staging after the merge,** at 1280px and on a phone: Explore, the Watchlist and the Library show the
+- [x] 17. **On staging after the merge,** at 1280px and on a phone: Explore, the Watchlist and the Library show the
   card sizes in R20; Home's watchlist leads with the still of a real film known to have one on TMDB, after that film
   has been opened or refreshed and Home is reloaded; a poster's title opens on hover at 1280px; and on the phone, the
   touch menu shows the film's title and year. The privacy policy there gives the date of the merge. (R20, R25 to R31)
+  _Met: 6.2, after merge `8c433578` (#345)._
 
 ### Implemented, replacing criteria 6, 8 and 12
 

@@ -19,7 +19,7 @@ export { checkboxRecipe } from "./checkbox";
 export { radioRecipe } from "./radio";
 export { switchRecipe } from "./switch";
 export { tooltipRecipe } from "./tooltip";
-export { toastRecipe } from "./toast";
+export { toastKeyframes, toastRecipe } from "./toast";
 export { menuRecipe } from "./menu";
 export { dialogRecipe } from "./dialog";
 export { drawerRecipe } from "./drawer";

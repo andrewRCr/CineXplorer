@@ -12,7 +12,7 @@ import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { listOrderAccount } from "./list-order-account";
 import { submitLogin } from "./login";
-import { boxOf } from "./page-geometry";
+import { boxOf, focused } from "./page-geometry";
 import { target } from "./target";
 
 const first = { id: 2000000001, title: "Library fixture one" };
@@ -1430,6 +1430,62 @@ test.describe("place fields on a touch screen", () => {
         await expect(
             nextUpRegion(page).getByRole("combobox", { name }),
         ).toHaveCSS("font-size", "16px");
+    });
+
+    for (const [end, endEdit] of [
+        ["Enter", (page: Page) => page.keyboard.press("Enter")],
+        // the keypad's own button takes focus from the field without a key press or a tap on the page
+        [
+            "the keypad's Done",
+            (page: Page) => focused(page).evaluate((field) => field.blur()),
+        ],
+    ] as const) {
+        test(`focuses a moved film's badge without a ring when ${end} ends a tapped edit, then restores the ring on a key press`, async ({
+            page,
+        }, info) => {
+            const [film, next, last] = longOrder;
+            await mockNextUp(page, 3);
+            await signIn(page, info, target.username, target.password);
+            await page.goto("/watchlist");
+            const row = nextUpRegion(page).getByRole("list");
+            await placeBadge(row, film, 1).tap();
+            await expect(placeField(row, film)).toBeFocused();
+            await page.keyboard.type("2");
+            await moveAndCheck(page, film, () => endEdit(page), row, [
+                next,
+                film,
+                last,
+            ]);
+            const badge = placeBadge(row, film, 2);
+            await expectNoFocusRing(badge);
+            await page.keyboard.press("ArrowDown");
+            await expectFocusRing(badge);
+        });
+    }
+
+    test("keeps the ring on a moved film's badge after an edit opened from the keyboard", async ({
+        page,
+    }, info) => {
+        const [film, next, last] = longOrder;
+        await mockNextUp(page, 3);
+        await signIn(page, info, target.username, target.password);
+        await page.goto("/watchlist");
+        const row = nextUpRegion(page).getByRole("list");
+        // a tapped edit first, so its press can't be taken for the next one's
+        await placeBadge(row, film, 1).tap();
+        await page.keyboard.press("Escape");
+        await expectNoFocusRing(placeBadge(row, film, 1));
+        await page.keyboard.press("Enter");
+        await expect(placeField(row, film)).toBeFocused();
+        await page.keyboard.type("2");
+        await moveAndCheck(
+            page,
+            film,
+            () => page.keyboard.press("Enter"),
+            row,
+            [next, film, last],
+        );
+        await expectFocusRing(placeBadge(row, film, 2));
     });
 });
 

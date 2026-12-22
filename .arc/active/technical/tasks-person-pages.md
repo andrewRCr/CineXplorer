@@ -535,13 +535,13 @@ person with everything and for one with a single film, the 200-film grid drawing
       576, 603 and 583 ms, median 583. 30 films: 573, 578 and 544 ms, median 573
     - The medians are 6 ms and 10 ms apart, within the 100 ms allowed
 
-- [ ] **4.9 Check the whole page in a browser — R1, R31, R40**
+- [x] **4.9 Check the whole page in a browser — R1, R31, R40**
 
     **Goal:** The segment's exit criterion is shown to hold, with what ran recorded.
 
-    - `node scripts/stack-check.mjs e2e` with `person-page`, `back-steps`, `movie-detail`, `card-sizes`,
-      `back-to-results`, `home-watchlist`, `phone-width` and `page-width`, each as `e2e/<name>.spec.ts`
-    - `back-steps.spec.ts` once each with `--browser=webkit` and `--browser=firefox`, straight after `e2e`
+    - `person-page`, `back-steps`, `movie-detail`, `card-sizes`, `back-to-results`, `home-watchlist`, `phone-width` and
+      `page-width` passed in Chromium, in one run with 3.7's: 116 tests over eleven specs
+    - `back-steps.spec.ts` passed whole in WebKit and in Firefox, 15 tests each
 
 ### **Phase 5:** Verification
 

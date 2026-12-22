@@ -241,7 +241,7 @@ it.each(removalCases)(
   },
 );
 
-it("closes a removed film's menu and focuses the next film's menu button", async () => {
+it("focuses the next film's menu button once a film marked from its menu leaves", async () => {
   mockViewport(390, 800, true);
   const home = visitHomeWatchlist([movie(1), movie(2)]);
   markWatched(1, () => home.setFilms([movie(2)]));
@@ -254,6 +254,11 @@ it("closes a removed film's menu and focuses the next film's menu button", async
     within(menu).getByRole("menuitemcheckbox", { name: "Watched" }),
   );
   await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(
+      within(region).queryByRole("button", { name: "Actions for Film 1" }),
+    ).not.toBeInTheDocument(),
+  );
   expect(
     within(region).getByRole("button", { name: "Actions for Film 2" }),
   ).toHaveFocus();

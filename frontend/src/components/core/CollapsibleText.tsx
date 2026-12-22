@@ -1,18 +1,27 @@
 import {
   type ReactNode,
+  type Ref,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { Button, Flex, Text } from "@chakra-ui/react";
 import { keepFocusInView } from "@/components/core/keepFocusInView";
 import { touchTarget } from "@/theme/touch-target";
 
 const COLLAPSED_LINES = 4;
 
+export interface CollapsibleTextHandle {
+  /** open a cut text and draw its links at once, and say whether there was anything to open */
+  openIfClamped(): boolean;
+}
+
 interface CollapsibleTextProps {
+  ref?: Ref<CollapsibleTextHandle>;
   text: string;
   /** the same words with links among them, drawn only while none are cut off, so no link takes focus out of sight */
   linkedText?: ReactNode;
@@ -23,6 +32,7 @@ interface CollapsibleTextProps {
 
 /** a text cut at four lines, with a button to open it only when there is more */
 export function CollapsibleText({
+  ref,
   text,
   linkedText,
   preserveLineBreaks,
@@ -57,6 +67,19 @@ export function CollapsibleText({
       fonts?.removeEventListener("loadingdone", measure);
     };
   }, [text]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openIfClamped() {
+        if (!overflows || expanded) return false;
+        // commit the linked text before the caller needs to find it
+        flushSync(() => setExpanded(true));
+        return true;
+      },
+    }),
+    [expanded, overflows],
+  );
 
   const toggle = overflows && (
     <Button

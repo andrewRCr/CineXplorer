@@ -160,3 +160,56 @@ it("keeps the visitor's place while the focused loading link hands focus to the 
   expect(screen.getByRole("link", { name: "Back to Low Tide" })).toHaveFocus();
   expect(window.scrollY).toBe(350);
 });
+
+it.each([
+  { lines: 5, clipped: true },
+  { lines: 4, clipped: false },
+])(
+  "lands on a biography title when the text has $lines lines",
+  async ({ lines, clipped }) => {
+    const biography =
+      "She directed Film 1 (2024). The story follows a lighthouse keeper.";
+    server.use(
+      http.get(`${apiBaseUrl}/people/${person.id}`, () =>
+        HttpResponse.json({ ...profile, biography }),
+      ),
+    );
+    const lineHeight = 24;
+    const readStyle = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (element, pseudo) => {
+        const style = readStyle(element, pseudo);
+        Object.defineProperty(style, "lineHeight", {
+          value: `${lineHeight}px`,
+        });
+        return style;
+      },
+    );
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(
+      lines * lineHeight,
+    );
+    show("biography", 1);
+
+    if (clipped) {
+      expect(
+        await screen.findByRole("button", { name: "Show less" }),
+      ).toHaveAttribute("aria-expanded", "true");
+    }
+    const text = await screen.findByText(/^She directed/);
+    const title = within(text).getByRole("link", { name: "Film 1" });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(title.getBoundingClientRect().top).toBe(savedTop);
+    expect(text).toHaveTextContent(biography);
+
+    if (clipped) {
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "Show less" }));
+      expect(within(text).queryByRole("link")).not.toBeInTheDocument();
+    } else {
+      expect(
+        screen.queryByRole("button", { name: /Read more|Show less/ }),
+      ).not.toBeInTheDocument();
+    }
+  },
+);

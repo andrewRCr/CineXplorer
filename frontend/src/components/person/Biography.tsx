@@ -1,7 +1,11 @@
+import type { Ref } from "react";
 import { Box, Link, Stack } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import { TextLink } from "@/components/common";
-import { CollapsibleText } from "@/components/core/CollapsibleText";
+import {
+  CollapsibleText,
+  type CollapsibleTextHandle,
+} from "@/components/core/CollapsibleText";
 import {
   BackStepPlace,
   useBackStepLink,
@@ -102,7 +106,13 @@ function LinkedBiography({
   );
 }
 
-export function Biography({ person }: { person: PersonDetail }) {
+export function Biography({
+  person,
+  textRef,
+}: {
+  person: PersonDetail;
+  textRef?: Ref<CollapsibleTextHandle>;
+}) {
   const { biography, films, id, name, wikipedia } = person;
   const tmdb = (
     <CreditLink
@@ -119,6 +129,7 @@ export function Biography({ person }: { person: PersonDetail }) {
   return (
     <Stack gap="2" overflowWrap="anywhere">
       <CollapsibleText
+        ref={textRef}
         text={biography}
         linkedText={<LinkedBiography biography={biography} films={films} />}
         preserveLineBreaks

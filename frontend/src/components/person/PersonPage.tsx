@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import { Box, Container, Heading, Spinner, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
+import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import { DetailPageState } from "@/components/layout/DetailPageState";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
@@ -19,6 +20,7 @@ interface PersonPageProps {
   isPending: boolean;
   backLinkRef: Ref<HTMLAnchorElement>;
   filmGridRef?: Ref<CardGridHandle>;
+  biographyRef?: Ref<CollapsibleTextHandle>;
 }
 
 export function PersonPage(props: PersonPageProps) {
@@ -46,6 +48,7 @@ function PersonPageContent({
   isPending,
   backLinkRef,
   filmGridRef,
+  biographyRef,
 }: PersonPageProps) {
   const [searchParams] = useSearchParams();
   if (isPending) {
@@ -76,7 +79,7 @@ function PersonPageContent({
   return (
     <Container {...pageContainerProps} py={4}>
       <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      <PersonHeader person={person} />
+      <PersonHeader person={person} biographyRef={biographyRef} />
       <KnownFor person={person} />
       <PersonFilms films={person.films} gridRef={filmGridRef} />
     </Container>

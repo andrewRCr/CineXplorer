@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { Box, Grid, Heading, Image, Stack, Text } from "@chakra-ui/react";
+import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import { getInitials } from "@/lib/getInitials";
 import type { PersonDetail } from "@/types/movie";
@@ -12,7 +13,13 @@ const dateOptions = {
   year: "numeric",
 } satisfies Intl.DateTimeFormatOptions;
 
-export function PersonHeader({ person }: { person: PersonDetail }) {
+export function PersonHeader({
+  person,
+  biographyRef,
+}: {
+  person: PersonDetail;
+  biographyRef?: Ref<CollapsibleTextHandle>;
+}) {
   const [failedProfilePath, setFailedProfilePath] = useState<string | null>(
     null,
   );
@@ -26,7 +33,9 @@ export function PersonHeader({ person }: { person: PersonDetail }) {
   } = person;
   const portrait = path && path !== failedProfilePath;
   const hasBiography = Boolean(person.biography.trim());
-  const biography = <Biography key={person.id} person={person} />;
+  const biography = (
+    <Biography key={person.id} person={person} textRef={biographyRef} />
+  );
   const born = [
     birthday && calendarDate(birthday, dateOptions),
     place?.trim() && `in ${place}`,

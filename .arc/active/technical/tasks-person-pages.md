@@ -403,7 +403,7 @@ person with everything and for one with a single film, the 200-film grid drawing
         - `CollapsibleText` (`components/core/`) holds the measuring, the button and the hold on focus for
           `FilmOverview` and the biography. The overview's suites pass unedited, and so does `movie-detail.spec.ts`
 
-- [ ] **4.2 Film titles in a whole biography are links — R8, R26, R31, R39**
+- [x] **4.2 Film titles in a whole biography are links — R8, R26, R31, R39**
 
     **Goal:** A film the text names by title and year is one press away, and no title leads to the wrong film.
 
@@ -419,7 +419,9 @@ person with everything and for one with a single film, the 200-film grid drawing
         - The links are `TextLink`s in the text's color, with the place `biography`, and their addresses come from the
           rule cards and names share (2.5)
 
-    - [ ] **4.2.c Open the biography for a landing in it, its test in `PersonDetail.landing.test.tsx` first** (after 3.3)
+    - [x] **4.2.c Open the biography for a landing in it, its test in `PersonDetail.landing.test.tsx` first**
+        - `CollapsibleText`'s ref opens a cut text and draws its links at once, for the landing hook to find. A text that
+          needs no opening is left as it is
 
 - [ ] **4.3 A row shows the films a person is best known for — R14, R18, R26, R31, R39**
 

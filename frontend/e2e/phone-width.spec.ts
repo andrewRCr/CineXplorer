@@ -1,14 +1,21 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import { boxOf } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
-import { scrollIntoRoom } from "./phone-shell";
+import {
+    bottomBar,
+    expectInRoom,
+    pageRoom,
+    scrollIntoRoom,
+} from "./phone-shell";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
+import { tabTo } from "./tracking-input";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
@@ -406,4 +413,269 @@ test("focus entering the top bar or the filter bar leaves the page where it is",
         await scrollPageBy(page, 0);
         expect(await readScroll(page)).toBe(place);
     }
+});
+
+const pages = [
+    { name: "Home", path: "/" },
+    { name: "Explore", path: "/browse" },
+    { name: "Watchlist", path: "/watchlist" },
+    { name: "Library", path: "/library" },
+    { name: "History", path: "/history" },
+];
+
+function pageLink(page: Page, name: string) {
+    return bottomBar(page).getByRole("link", { name, exact: true });
+}
+
+async function expectBottomBar(page: Page, current: string | null) {
+    const links = bottomBar(page).getByRole("link");
+    await expect(links).toHaveCount(pages.length);
+    for (const [index, { name }] of pages.entries()) {
+        const link = links.nth(index);
+        await expect(link).toHaveAccessibleName(name);
+        if (name === current)
+            await expect(link).toHaveAttribute("aria-current", "page");
+        else await expect(link).not.toHaveAttribute("aria-current");
+        // a page that has just been reached can draw the bar again between two readings
+        await expect(async () => {
+            await expectInsideViewport(link);
+            const { width, height } = await boxOf(link);
+            expect(width).toBeGreaterThanOrEqual(48);
+            expect(height).toBeGreaterThanOrEqual(48);
+        }).toPass({ timeout: 5000 });
+    }
+}
+
+async function submitSignIn(page: Page, info: TestInfo) {
+    await page
+        .getByLabel("Username or Email Address", { exact: true })
+        .fill(target.username);
+    await page.getByLabel("Password", { exact: true }).fill(target.password);
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: "Login", exact: true }).click(),
+    );
+}
+
+const pathOf = (page: Page) => new URL(page.url()).pathname;
+
+test("the bottom bar opens each page, by way of sign-in for the personal ones", async ({
+    page,
+}, info) => {
+    test.slow();
+    await page.goto("/");
+    const account = page
+        .getByRole("banner")
+        .getByRole("button", { name: target.username, exact: true });
+    await expectBottomBar(page, "Home");
+    await scanPage(page, info);
+    await pageLink(page, "Explore").click();
+    await expect.poll(() => pathOf(page)).toBe("/browse");
+    await expectBottomBar(page, "Explore");
+    await pageLink(page, "Home").click();
+    await expect.poll(() => pathOf(page)).toBe("/");
+
+    for (const { name, path } of pages.slice(2)) {
+        await pageLink(page, name).click();
+        await expect(page).toHaveURL(
+            new URL(`/login?next=${encodeURIComponent(path)}`, target.baseURL)
+                .href,
+        );
+        await expectBottomBar(page, null);
+        await submitSignIn(page, info);
+        await expect(page).toHaveURL(new URL(path, target.baseURL).href);
+        await expect(account).toBeVisible();
+        await expectBottomBar(page, name);
+        if (name === "History") break;
+        await account.click();
+        await page.getByRole("menuitem", { name: "Sign out" }).click();
+        await expect(
+            page.getByRole("banner").getByRole("link", { name: "Sign in" }),
+        ).toBeVisible();
+    }
+
+    for (const { name, path } of pages) {
+        await pageLink(page, name).click();
+        await expect(page).toHaveURL(new URL(path, target.baseURL).href);
+        await expectBottomBar(page, name);
+    }
+    await scanPage(page, info);
+});
+
+test("no page is current in the bottom bar on a film's page", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the film is served locally");
+    await serveFilmImages(page);
+    await page.goto(`/movie/${fullMovieDetail(1).tmdb_id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectBottomBar(page, null);
+});
+
+test("the footer's last line scrolls clear of the bottom bar", async ({
+    page,
+}) => {
+    await page.goto("/privacy");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() =>
+        window.scrollTo({
+            top: document.documentElement.scrollHeight,
+            behavior: "instant",
+        }),
+    );
+    await expectInRoom(
+        page,
+        page
+            .getByText("This product uses the TMDB API", { exact: false })
+            .last(),
+        "The footer's last line shows above the bar at the page's end",
+    );
+});
+
+for (const { width, height } of [
+    { width: 360, height: 800 },
+    { width: 390, height: 680 },
+    { width: 800, height: 680 },
+]) {
+    test(`controls near each end of a film's page rest between the bars as Tab reaches them at ${width}×${height}`, async ({
+        page,
+    }) => {
+        test.skip(target.name !== "local", "the film is served locally");
+        await page.setViewportSize({ width, height });
+        await serveFilmImages(page);
+        await page.goto(`/movie/${fullMovieDetail(1).tmdb_id}`);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const inShell = () =>
+            page
+                .locator(":focus")
+                .evaluate((element) => element.closest("header, nav") !== null);
+        const settle = (stop: number, key: string) =>
+            expectSettledBelowTheBar(
+                page,
+                page.locator(":focus"),
+                height,
+                `stop ${stop + 1} by ${key} shows whole between the bars`,
+            );
+
+        // back from the bar's first link: the footer's controls, then the page's last ones
+        await pageLink(page, "Home").focus();
+        for (let stop = 0; stop < 12; stop += 1) {
+            await page.keyboard.press("Shift+Tab");
+            expect(await inShell()).toBe(false);
+            await settle(stop, "Shift+Tab");
+        }
+
+        // on from the top bar's last control, with the page left at its end
+        await page
+            .getByRole("banner")
+            .getByRole("link", { name: "Sign in", exact: true })
+            .focus();
+        for (let stop = 0; stop < 12; stop += 1) {
+            await page.keyboard.press("Tab");
+            expect(await inShell()).toBe(false);
+            await settle(stop, "Tab");
+        }
+    });
+}
+
+test("a poster too tall for the room between the bars is partly in it as Tab reaches it", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/browse");
+    const poster = page.getByRole("article").nth(5).getByRole("link").first();
+    await expect(poster).toBeVisible();
+    await page.getByRole("article").nth(4).getByRole("link").first().focus();
+    await tabTo(page, poster);
+    const { height } = await boxOf(poster);
+    const { top, bottom } = await pageRoom(page);
+    expect(height, "The poster is taller than the room").toBeGreaterThan(
+        bottom - top,
+    );
+    await expect
+        .poll(async () => {
+            const box = await boxOf(poster);
+            return Math.min(box.y + box.height, bottom) - Math.max(box.y, top);
+        })
+        .toBeGreaterThan(0);
+});
+
+// a browser's text size and its zoom both leave less room for the same bar
+for (const { width, height, text, side } of [
+    { width: 320, height: 640, text: 16, side: 12 },
+    // the bar gives up its room at the sides before its links narrow
+    { width: 320, height: 640, text: 20, side: 0 },
+    { width: 320, height: 640, text: 24, side: 0 },
+    { width: 640, height: 400, text: 16, side: null },
+]) {
+    test(`the bottom bar's links stay on the screen at ${width}px wide with ${text}px text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height });
+        await page.goto("/login");
+        await expect(bottomBar(page)).toBeVisible();
+        await page.evaluate((size) => {
+            document.documentElement.style.setProperty(
+                "font-size",
+                `${size}px`,
+            );
+        }, text);
+        if (side !== null) expect((await boxOf(bottomBar(page))).x).toBe(side);
+        for (const { name } of pages) {
+            const box = await boxOf(pageLink(page, name));
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+            expect(box.y + box.height).toBeLessThanOrEqual(height);
+            expect(box.width).toBeGreaterThanOrEqual(24);
+            expect(box.height).toBeGreaterThanOrEqual(24);
+        }
+        await scanPage(page, info);
+    });
+}
+
+test.describe("on a phone's screen, with no scrollbar beside the page", () => {
+    test.use({ isMobile: true, hasTouch: true });
+
+    test("the bottom bar stops growing at 440px, centered, its links sharing it equally", async ({
+        page,
+    }) => {
+        await page.goto("/login");
+        for (const [width, expected] of [
+            [360, 336],
+            [463, 439],
+            [464, 440],
+            [465, 440],
+            [1000, 440],
+        ]) {
+            await page.setViewportSize({ width, height: 800 });
+            await expect
+                .poll(async () => (await boxOf(bottomBar(page))).width)
+                .toBe(expected);
+            const bar = await boxOf(bottomBar(page));
+            expect(bar.height).toBe(60);
+            expect(bar.x + bar.width / 2).toBeCloseTo(width / 2, 1);
+            expect(bar.y + bar.height).toBe(788);
+            const widths = [];
+            for (const { name } of pages)
+                widths.push((await boxOf(pageLink(page, name))).width);
+            expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.1);
+        }
+    });
+});
+
+test("the bottom bar is see-through, and solid where less transparency is asked for", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== "chromium", "the setting is made by DevTools");
+    await page.goto("/login");
+    const bar = bottomBar(page);
+    await expect(bar).toHaveCSS("backdrop-filter", "blur(18px) saturate(1.5)");
+    await expect(bar).toHaveCSS("background-color", /^rgba\(.+, 0\.\d+\)$/);
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    });
+    await expect(bar).toHaveCSS("backdrop-filter", "none");
+    await expect(bar).toHaveCSS("background-color", /^rgb\(/);
 });

@@ -57,3 +57,8 @@ export async function expectInRoom(
         )
         .toBe(true);
 }
+
+/** the floating bar at the foot of a narrow window; the wide bar's links share its name, and are hidden there */
+export function bottomBar(page: Page) {
+    return page.getByRole("navigation", { name: "Main", exact: true });
+}

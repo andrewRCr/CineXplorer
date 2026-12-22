@@ -23,6 +23,20 @@ export const layoutSemanticTokens = {
         "layout-navbar": { value: "65px" },
 
         /**
+         * bottom bar layout token
+         * the narrow window's floating bar: a full-size touch target and 6px on each side of it, folded or open
+         */
+        "layout-bottom-bar": { value: "calc(3rem + 12px)" },
+
+        /**
+         * bottom bar clearance token
+         * from the window's foot to the open bar's top edge: its 12px lift, its height and the screen's safe area
+         */
+        "layout-bottom-bar-clearance": {
+            value: "calc(3rem + 24px + env(safe-area-inset-bottom, 0px))",
+        },
+
+        /**
          * footer layout token
          * references foundation token - same on all breakpoints
          */

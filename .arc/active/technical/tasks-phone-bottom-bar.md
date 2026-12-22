@@ -192,56 +192,31 @@ in Chromium with the drawer gone.
 
     - [x] **2.2.d Checks:** the 19 specs above pass in Chromium
 
-- [ ] **2.3 A floating bar holds the five pages — R1 to R4, R22, R23, R27, R28, R31**
+- [x] **2.3 A floating bar holds the five pages — R1 to R4, R22, R23, R27, R28, R31**
 
     **Goal:** Each page is one tap from the bar, the current one is marked, and the page's last line and its focused
     controls come clear of it.
 
-    - [ ] **2.3.a Write component tests in `frontend/src/components/layout/shell/__tests__/BottomBar.test.tsx`**
-        - Five links in order, named by page, the same signed in, signed out and while sign-in is being checked
-        - `aria-current="page"` and the filled icon on the page's own link, all three release windows for Explore; none
-          on a film's page or the search results
-        - Signed out, a press on Watchlist, Library or History leads to sign-in with that page as the return page
-        - Expect tests to FAIL initially
+    - [x] **2.3.a Component tests, `frontend/src/components/layout/shell/__tests__/BottomBar.test.tsx`:** the five links
+      in order, the same signed in, signed out and while sign-in is checked; the current mark on each page and all three
+      release windows, and none elsewhere; a signed-out press leading to sign-in and back
 
-    - [ ] **2.3.b Write the browser checks, in `phone-width.spec.ts` but for one**
-        - At 360×800, signed out and in: the links' size, names and current mark, and each opening its page. Signed out,
-          the trip through sign-in and back for each of the three personal pages
-        - The footer's last line clear of the bar at the page's end
-        - At 360×800, 390×680 and 800×680, controls reached by Tab and Shift+Tab near each end of the page rest between
-          the bars; in a short window, one too tall for the room is partly in it
-        - At 320px, with 20px and 24px text, and at a 640px window, which is 200% zoom of 1280px, every link is on the
-          screen and at least 24px
-        - On either side of 464px, where the pill reaches 440px: its width, its place in the center and its links' equal
-          widths
-        - `list-order.spec.ts`: Next Up's skip link, focused and then scrolled up to the top bar, and down to the pill
-          in a short window, is under both where they meet, by `paintsAt`
-        - The bar is see-through, and solid with reduced transparency. Playwright's `emulateMedia` has no option for
-          that, so set it through a DevTools session (`Emulation.setEmulatedMedia`)
-        - Expect these to FAIL initially
+    - [x] **2.3.b Browser checks:** `phone-width.spec.ts` has the links and their trips through sign-in, the footer's
+      last line, Tab near each end of the page in three windows, a poster too tall for the room, small screens and large
+      text, the pill's growth around 464px, and its surface with and without reduced transparency.
+      `list-order.spec.ts` has the skip link under both bars
 
-    - [ ] **2.3.c Build `BottomBar`, a `nav` named "Main", after `Footer` in `BaseLayout`, and make room for it - tests
-      should now PASS**
-        - Its own list of pages, icons and matches: `MainNavLinks` leaves the personal pages out for signed-out visitors
-        - `BaseLayout` wraps it in the box that hides it from `lg`, as `NavBar` does its rows
-        - 2.1's surface with a `border-strong-01` border and a shadow; the current icon in `tertiary` on a `tertiary/14`
-          tint as tall as its link and up to 56px wide, the others in `on-muted`
-        - Six pixels inside the pill on every side of the links, so a focus ring (2px, 2px clear) shows whole
-        - Where five 48px links don't fit, the pill reaches the screen's sides, then its links shrink, never below 24px
-        - A `bottom-bar` level of 8 in `z-index.ts`: above the footer's 6, below the filter bar's 9. `LayoutDebug` reads
-          fixed lists, so add to it this level, the filter bar's 9 (a constant in `CollapsibleSubNav`) and the pill's
-          two sizes, and look at the order there
-        - `MovieListSkipLink` drops from `docked` to `base`: at 10 it is drawn over both bars
-        - It stays put as a field takes focus: nothing in it listens for the keyboard, and 4.2 looks at the result
-        - Two size tokens beside `layout-navbar` in `semantic-tokens.ts`, `layout-bottom-bar` and
-          `layout-bottom-bar-clearance` (Implementation Notes)
-        - 12px from the screen's sides, never wider than 440px, and centered; the links share its width equally
-        - `Footer` gains the bar's clearance at its foot below `lg`, inside its own surface
-        - 1.3's rule gains the clearance at its foot below `lg`
+    - [x] **2.3.c `BottomBar`, a `nav` named "Main", after `Footer` in `BaseLayout`, in the box that hides it from `lg`**
+        - It keeps its own list of pages, icons and matches, since `MainNavLinks` leaves the personal pages out for
+          signed-out visitors
+        - Six pixels inside the pill keep a focus ring whole. Where five 48px links don't fit, the pill reaches the
+          screen's sides, then its links shrink
+        - `layout-bottom-bar` and `layout-bottom-bar-clearance` place it. The footer's foot and the focus rule's foot
+          margin take the clearance below `lg`
+        - `z-index.ts` has a `bottom-bar` level of 8, between the footer and the filter bar, and `MovieListSkipLink`
+          drops to `base`. `LayoutDebug` shows the level, the filter bar's 9 and the pill's two sizes
 
-    - [ ] **2.3.d Checks:** run `phone-width.spec.ts` and `card-layout.spec.ts`, and 2.2's specs again now that the bar
-      covers the foot
-
+    - [x] **2.3.d Checks:** `phone-width`, `card-layout` and 2.2's specs pass in Chromium with the bar in place
 - [ ] **2.4 The narrow top bar holds search, Log and the account, and the drawer goes — R3, R5, R7 to R11, R31**
 
     **Goal:** Signed in, Log is one tap from the top bar and takes focus back when its dialog closes.

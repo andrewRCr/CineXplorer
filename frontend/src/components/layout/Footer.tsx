@@ -12,7 +12,12 @@ const Footer = () => {
       css={clearOfTheBars}
       w="100%"
       bg="layer-01"
-      py={2}
+      pt={2}
+      // a narrow window's floating bar lies over the page's end, so the last line can scroll clear of it
+      pb={{
+        base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + var(--chakra-spacing-2))",
+        lg: 2,
+      }}
       textAlign="center"
       borderTop="1px solid"
       borderColor="border-strong-01"

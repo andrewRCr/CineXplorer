@@ -12,7 +12,8 @@ import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { listOrderAccount } from "./list-order-account";
 import { submitLogin } from "./login";
-import { boxOf, focused } from "./page-geometry";
+import { boxOf, focused, paintsAt } from "./page-geometry";
+import { bottomBar } from "./phone-shell";
 import { target } from "./target";
 
 const first = { id: 2000000001, title: "Library fixture one" };
@@ -1544,4 +1545,52 @@ test("fades the row's arrows in and out, a hidden one out of reach", async ({
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(previous).toHaveCSS("transition-duration", "0s");
+});
+
+test("draws the row's skip link under both of a narrow window's bars", async ({
+    page,
+}, info) => {
+    test.skip(target.name === "staging", "Uses a controlled list");
+    await page.setViewportSize({ width: 800, height: 400 });
+    await mockNextUp(page);
+    await signIn(page, info, target.username, target.password);
+    await page.goto("/watchlist");
+    const skip = page.getByRole("link", {
+        name: "Skip to the rest of your watchlist",
+        exact: true,
+    });
+    await skip.focus();
+    const middle = async (part: Locator) => {
+        const { x, y, width, height } = await boxOf(part);
+        return { x: x + width / 2, y: y + height / 2 };
+    };
+
+    // scrolled up until it meets the top bar
+    const banner = page.getByRole("banner");
+    const { y: linkMiddle } = await middle(skip);
+    await page.evaluate(
+        (top) => window.scrollBy({ top, behavior: "instant" }),
+        linkMiddle - (await middle(banner)).y,
+    );
+    expect(await paintsAt(banner, await middle(skip))).toBe(true);
+
+    // back where it started, in a window short enough for the bottom bar to meet it there, and moved across to it
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.setViewportSize({
+        width: 800,
+        height: Math.round(linkMiddle) + 42,
+    });
+    const bar = bottomBar(page);
+    await skip.evaluate(
+        (element, x) => {
+            element.style.translate = `${x}px 0`;
+        },
+        (await middle(bar)).x - (await middle(skip)).x,
+    );
+    await expect
+        .poll(async () =>
+            Math.abs((await middle(skip)).y - (await middle(bar)).y),
+        )
+        .toBeLessThanOrEqual(1);
+    expect(await paintsAt(bar, await middle(skip))).toBe(true);
 });

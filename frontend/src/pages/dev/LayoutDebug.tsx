@@ -20,16 +20,18 @@ export default function LayoutDebug() {
   const [computedTokens, setComputedTokens] = useState({
     navbarHeight: "",
     footerHeight: "",
+    bottomBarHeight: "",
+    bottomBarClearance: "",
   });
 
   // get z-index values
-  const [zBase, zDebug, zFooter, zNavbar, zDropdown] = useToken("zIndex", [
-    "base",
-    "layout-debug",
-    "footer",
-    "navbar",
-    "dropdown",
-  ]);
+  const [zBase, zDebug, zFooter, zBottomBar, zNavbar, zDropdown] = useToken(
+    "zIndex",
+    ["base", "layout-debug", "footer", "bottom-bar", "navbar", "dropdown"],
+  );
+
+  // the filter bar sets its own level, one under the navbar's, in CollapsibleSubNav
+  const zFilterBar = 9;
 
   // current breakpoint (for display only, not behavior)
   const currentBreakpoint =
@@ -57,6 +59,12 @@ export default function LayoutDebug() {
           .trim(),
         footerHeight: rootStyles
           .getPropertyValue("--chakra-sizes-layout-footer")
+          .trim(),
+        bottomBarHeight: rootStyles
+          .getPropertyValue("--chakra-sizes-layout-bottom-bar")
+          .trim(),
+        bottomBarClearance: rootStyles
+          .getPropertyValue("--chakra-sizes-layout-bottom-bar-clearance")
           .trim(),
       });
     };
@@ -126,6 +134,28 @@ export default function LayoutDebug() {
                 Footer height (approximate)
               </Text>
             </Box>
+            <Box bg="layer-02" p={4} borderRadius="sm">
+              <Text fontSize="sm" fontWeight="bold" color="foreground/60">
+                layout.bottom-bar
+              </Text>
+              <Text fontSize="2xl" fontWeight="bold">
+                {computedTokens.bottomBarHeight || "Loading..."}
+              </Text>
+              <Text fontSize="xs" color="foreground/60">
+                Bottom bar height, below lg (includes border)
+              </Text>
+            </Box>
+            <Box bg="layer-02" p={4} borderRadius="sm">
+              <Text fontSize="sm" fontWeight="bold" color="foreground/60">
+                layout.bottom-bar-clearance
+              </Text>
+              <Text fontSize="2xl" fontWeight="bold">
+                {computedTokens.bottomBarClearance || "Loading..."}
+              </Text>
+              <Text fontSize="xs" color="foreground/60">
+                From the window's foot to the bottom bar's top edge
+              </Text>
+            </Box>
           </Grid>
         </Box>
 
@@ -161,6 +191,28 @@ export default function LayoutDebug() {
               <Text fontWeight="medium">navbar</Text>
               <Text fontFamily="mono" color="tertiary">
                 {zNavbar}
+              </Text>
+            </HStack>
+            <HStack
+              justify="space-between"
+              p={3}
+              bg="layer-02"
+              borderRadius="sm"
+            >
+              <Text fontWeight="medium">filter bar</Text>
+              <Text fontFamily="mono" color="tertiary">
+                {zFilterBar}
+              </Text>
+            </HStack>
+            <HStack
+              justify="space-between"
+              p={3}
+              bg="layer-02"
+              borderRadius="sm"
+            >
+              <Text fontWeight="medium">bottom-bar</Text>
+              <Text fontFamily="mono" color="tertiary">
+                {zBottomBar}
               </Text>
             </HStack>
             <HStack

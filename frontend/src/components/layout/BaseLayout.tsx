@@ -8,6 +8,7 @@ import { signInRoute } from "@/utilities/returnPath";
 import ErrorBoundary from "@/components/core/ErrorBoundary";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import NavBar from "./navbar/NavBar";
+import { BottomBar } from "./shell/BottomBar";
 import { ShellProvider } from "./shell/ShellProvider";
 import Footer from "./Footer";
 import LoadingContent from "./LoadingContent";
@@ -57,6 +58,9 @@ export default function BaseLayout() {
           </ErrorBoundary>
         </Box>
         <Footer />
+        <Box display={{ base: "block", lg: "none" }}>
+          <BottomBar />
+        </Box>
       </ShellProvider>
     </EntryDialogHost>
   );

@@ -19,7 +19,10 @@ export const clearOfTheBars: SystemStyleObject = {
     [`& :not(${leftOut})`]: {
         scrollMarginTop:
             "calc(var(--chakra-sizes-layout-navbar) + var(--filter-bar-height, 0px) + var(--chakra-spacing-2))",
-        scrollMarginBottom: "var(--chakra-spacing-2)",
+        scrollMarginBottom: {
+            base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + var(--chakra-spacing-2))",
+            lg: "var(--chakra-spacing-2)",
+        },
     },
 };
 

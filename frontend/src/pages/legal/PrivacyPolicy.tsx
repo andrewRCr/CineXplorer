@@ -254,13 +254,13 @@ export default function PrivacyPolicy() {
           existing-account notice described under Email. The attempt counts even
           if delivery fails. It counts saves to your lists, and moves within
           Next Up and Favorites, by account. It counts requests for film
-          suggestions, searches, film lists (browse, now playing and upcoming)
-          and person pages by account when you're signed in and by IP address
-          when you're signed out. For password session renewal, the server
-          counts by the account tied to a valid signed-in session cookie when
-          one is present, and by IP address otherwise. Each count ends within a
-          minute to a day of the last request it counted, depending on the
-          limit.
+          suggestions, searches, film pages, film lists (browse, now playing and
+          upcoming) and person pages by account when you're signed in and by IP
+          address when you're signed out. For password session renewal, the
+          server counts by the account tied to a valid signed-in session cookie
+          when one is present, and by IP address otherwise. Each count ends
+          within a minute to a day of the last request it counted, depending on
+          the limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>

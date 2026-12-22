@@ -38,7 +38,7 @@ COPY package*.json ./
 RUN --mount=type=cache,id=cinexplorer-npm-prod,target=/root/.npm \
     npm ci
 COPY . .
-RUN npm run typegen && npm run build
+RUN npm run typegen && npm run build && node scripts/compress-build.mjs
 
 FROM caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS production
 COPY --from=build /frontend/dist /srv

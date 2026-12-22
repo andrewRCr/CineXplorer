@@ -5684,6 +5684,16 @@
             ],
             "title": "Backdrop Path"
           },
+          "backdrop_aim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StillAimSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "release_date": {
             "anyOf": [
               {
@@ -5804,6 +5814,31 @@
           }
         },
         "title": "MovieListResponseSchema",
+        "type": "object"
+      },
+      "StillAimSchema": {
+        "description": "Where a still's subject is, as fractions of its width and height, with its shape.",
+        "properties": {
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "aspect": {
+            "description": "The still's width over its height",
+            "title": "Aspect",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "aspect"
+        ],
+        "title": "StillAimSchema",
         "type": "object"
       },
       "UserMovieDataSchema": {
@@ -6185,6 +6220,16 @@
               }
             ],
             "title": "Backdrop Path"
+          },
+          "backdrop_aim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StillAimSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "release_date": {
             "anyOf": [
@@ -6748,6 +6793,16 @@
               }
             ],
             "title": "Backdrop Path"
+          },
+          "backdrop_aim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StillAimSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "release_date": {
             "anyOf": [

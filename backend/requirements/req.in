@@ -25,3 +25,8 @@ requests >= 2.34.2, < 3.0  # TMDB client sessions
 urllib3 >= 2.8.0, < 3.0  # Retry policy for the TMDB client
 PyJWT >= 2.15.1, < 3.0  # Token decoding in the authentication utilities
 pydantic >= 2.14.2, < 3.0  # API schemas
+
+# finding the face or figure in a film's still
+ncnn == 1.0.20261020  # Runs the detection networks; versioned by date, so a range means little
+numpy >= 2.5.5, < 2.6  # Decodes the networks' raw output
+pillow >= 13.0.0, < 14.0  # Reads a still's size and decodes it

@@ -16,6 +16,7 @@ from pydantic import Field, field_validator
 from apps.core.models import Movie
 from apps.movie.constants import TMDB_MAX_PAGE
 from apps.movie.featured import FilmFocusPoint
+from apps.movie.models import StillAim
 from apps.user_movie_data.schemas import UserMovieDataSchema
 
 
@@ -114,6 +115,21 @@ class MovieModelSchema(ModelSchema):
         fields = ["tmdb_id", "title", "poster_path", "release_date"]
 
 
+class StillAimSchema(Schema):
+    """Where a still's subject is, as fractions of its width and height, with its shape."""
+
+    x: float
+    y: float
+    aspect: float = Field(description="The still's width over its height")
+
+    @classmethod
+    def from_record(cls, record: StillAim | None) -> StillAimSchema | None:
+        """return the record's aim, or nothing when it has none or there is no record"""
+        if record is None or record.aim_x is None or record.aim_y is None:
+            return None
+        return cls(x=record.aim_x, y=record.aim_y, aspect=record.aspect_ratio)
+
+
 class MovieListItemSchema(Schema):
     """Compact movie representation for list/grid endpoints.
 
@@ -128,6 +144,7 @@ class MovieListItemSchema(Schema):
     title: str
     poster_path: str | None = None
     backdrop_path: str | None = None
+    backdrop_aim: StillAimSchema | None = None
     release_date: date | None = None
     vote_average: float | None = None
     vote_count: int | None = None

@@ -150,6 +150,7 @@ const MovieCard = ({
       >
         <MovieCardTitle
           title={movie.title}
+          movieId={movie.tmdb_id}
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}

@@ -2,6 +2,7 @@ import type { JsxStyleProps } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { TextLink } from "@/components/common";
+import { useBackStepLink } from "@/components/navigation/useBackStepLink";
 import { detailLinkQuery } from "@/lib/detailLinkQuery";
 import type { Person } from "./filmCredits";
 
@@ -29,9 +30,12 @@ export function PersonName({
   ...styleProps
 }: PersonNameProps) {
   const [searchParams] = useSearchParams();
+  const to = `/person/${person.id}${detailLinkQuery(searchParams)}`;
+  const stepLink = useBackStepLink(to, person.id);
   return (
     <TextLink
-      to={`/person/${person.id}${detailLinkQuery(searchParams)}`}
+      to={to}
+      {...stepLink}
       color="inherit"
       display="inline"
       _hover={{ color: "inherit" }}

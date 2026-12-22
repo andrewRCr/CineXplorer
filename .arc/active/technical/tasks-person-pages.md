@@ -257,38 +257,30 @@ _Exit criterion:_ `back-steps.spec.ts` passes in Chromium: a walk from a filtere
 second film returns by "Back" to each link pressed, within 2px of its old height and with focus, then to Explore as it
 was.
 
-- [ ] **3.1 A press on a name or a film records where it was — R26, R27, R28, R39**
+- [x] **3.1 A press on a name or a film records where it was — R26, R27, R28, R39**
 
     **Goal:** The page a visitor opens knows every page behind it and the exact link that led on, and nothing else in
     the app behaves differently.
 
-    - [ ] **3.1.a Settle the steps' shape in `frontend/src/components/navigation/backSteps.ts`, with tests**
+    - [x] **3.1.a Settle the steps' shape in `frontend/src/components/navigation/backSteps.ts`, with tests**
         - The navigation state holds `steps`, oldest first, and at most one `landing`. A step is the page's `address`
           with its query, its `name`, the `link` pressed (`place` and the `id` it leads to) and the link's `top` in the
           window. A landing is a step's `link` and `top`
-        - The places: `known-for`, `films`, `biography`, `directors`, `writers`, `stars`, `cast` and `crew`
-        - Reading takes `unknown` and gives no steps for anything it can't read, such as `{ restoreScroll: true }`, a
-          `normalizedFrom` state, a string or one damaged step
-        - Expect tests to FAIL initially; they PASS once it is written
+        - `readBackState` takes `unknown`, and gives no steps when any part of the state can't be read
 
-    - [ ] **3.1.b Write tests of the press**
+    - [x] **3.1.b Write tests of the press, in `stepLinks.test.tsx`**
         - A name in each of the film page's places, and a film in the person's grid, adds one step to those already
-          there, by click and by Enter. The step has the address with its query, the page's name, the place, the ID and
-          the top
+          there, by click and by Enter
         - A press with a modifier or the middle button is left to the browser. A film chosen from the search
-          suggestions, and a card in Explore, adds none
-        - `renderWithRoutes` takes only addresses for its history, so it learns to take entries with a state
-        - Expect tests to FAIL initially
+          suggestions, and a card in Explore, adds none. Each was seen failing against a rule that lets it through
+        - `renderWithRoutes` takes history entries with a state
 
-    - [ ] **3.1.c Implement - tests should now PASS**
-        - The film's and the person's page each provide their name to the links inside them, and each part of the page
-          its place. A link reads both, records the step as it is pressed, and carries a mark by which a landing finds
-          it. Outside those pages there is nothing to read, so every other link stays as it is
-        - A card has one link, the poster, which `MovieCardTitle` draws. It reads them itself, so `MovieCard`'s
-          hand-written comparison needs no new prop. The link already has an `onClick`, which closes the title and must
-          still run
-        - `TextLink`, through `PersonName`, does the same
-        - Run `card-title`, `back-to-results`, `search-suggestions` and `movie-detail`, each as `e2e/<name>.spec.ts`
+    - [x] **3.1.c Implement - tests should now PASS**
+        - `useBackStepLink` reads the page's name and the link's place from two contexts the pages provide, records the
+          step as the link is pressed, and gives the marks a landing finds it by. Outside those pages it gives nothing,
+          so every other link stays as it is
+        - `PersonName` and `MovieCardTitle` use it. The card's press still closes its title first
+        - `card-title`, `back-to-results`, `search-suggestions` and `movie-detail` pass
 
 - [ ] **3.2 "Back" leads through the steps, then to the collection — R25, R27, R28, R29, R30, R39**
 

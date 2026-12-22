@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { DetailPageState } from "@/components/layout/DetailPageState";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import { BackToCollectionLink } from "@/components/navigation";
+import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import type { PersonDetail } from "@/types/movie";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
@@ -29,7 +30,9 @@ export function PersonPage(props: PersonPageProps) {
         },
       }}
     >
-      <PersonPageContent {...props} />
+      <BackStepPageName value={props.person?.name}>
+        <PersonPageContent {...props} />
+      </BackStepPageName>
     </Box>
   );
 }

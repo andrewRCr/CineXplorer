@@ -4,6 +4,7 @@ import { useParams } from "react-router";
 import { DetailPageState } from "@/components/layout/DetailPageState";
 import { useDetailPageState } from "@/components/layout/useDetailPageState";
 import { FilmDetail } from "@/components/movie/detail/FilmDetail";
+import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { movieDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 
@@ -53,6 +54,8 @@ export default function MovieDetail() {
   }
 
   return (
-    <FilmDetail key={movie.tmdb_id} movie={movie} backLinkRef={backLinkRef} />
+    <BackStepPageName value={movie.title}>
+      <FilmDetail key={movie.tmdb_id} movie={movie} backLinkRef={backLinkRef} />
+    </BackStepPageName>
   );
 }

@@ -2,6 +2,7 @@ import { useId, useMemo } from "react";
 import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { CardGrid } from "@/components/movie/collection/shared/CardGrid";
+import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useConfirmedMovieRecords } from "@/hooks/movie/useUserMovieState";
 import { touchTarget } from "@/theme/touch-target";
@@ -120,7 +121,9 @@ export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
         )}
       </Flex>
       {visibleFilms.length > 0 ? (
-        <CardGrid movies={visibleFilms} underCard={underCard} />
+        <BackStepPlace value="films">
+          <CardGrid movies={visibleFilms} underCard={underCard} />
+        </BackStepPlace>
       ) : (
         <Text color="on-muted" fontSize="sm">
           No films to show.

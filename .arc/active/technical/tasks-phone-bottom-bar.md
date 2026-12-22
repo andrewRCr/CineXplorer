@@ -243,45 +243,26 @@ in Chromium with the drawer gone.
     - [x] **2.4.d `NavDrawer` is gone, with `direction` and `onNavigate` from `MainNavLinks`**
 
     - [x] **2.4.e Checks:** the five specs of 2.4.b pass in Chromium, the wide windows' cases unchanged
-- [ ] **2.5 Notices and back to top sit clear of the open bar — R25, R26, R31**
+- [x] **2.5 Notices and back to top sit clear of the open bar — R25, R26, R31**
 
     **Goal:** A notice covers neither bar unless the window leaves it no other place.
 
-    - [ ] **2.5.a Change the component tests**
-        - `noticePlacement.test.ts`: the pill counts at the top bar's rank. A notice gives up its gap before it covers
-          either bar, covers one before both, and covers a bar before the button or the controls; a pop-up that holds
-          the page makes both cost nothing
-        - `BackToTopButton.test.tsx`: with `data-scroll-lock` on the body, a jump to the page's top and back, as an
-          iPhone's dialogs make, neither hides the button nor changes what it reports, and a notice above it stays where
-          it is
-        - `BackToTopButton.test.tsx`: not shown below `lg` while the advanced filters are open; back as they close. It
-          reports that it shows, and reports that it doesn't at the page's top, with the filters open below `lg`, and as
-          its page closes
-        - Expect tests to FAIL initially
+    - [x] **2.5.a Component tests:** `noticePlacement.test.ts` has the pill at the top bar's rank and the order in which
+      a notice gives way; `BackToTopButton.test.tsx` has the held page's jump, the open filters, and what it reports
 
-    - [ ] **2.5.b Change the browser checks**
-        - `rating-selection.spec.ts`: `noticeFootInset` and `givenUp` take the new values below `lg`, the pill included
-        - `phone-width.spec.ts`: a routine notice, a priority notice and back to top where R25 and R26 put them; a
-          notice still up as back to top goes moves down to the bar, and one still up as the window crosses 1024px,
-          either way, takes the place for its new width. That one runs with no pop-up open and back to top not showing
-          on either side, since a change in either would place the notice again by itself; at 390×664, opening the
-          advanced filters takes back to top away, a press on Collapse closes them, and it returns
-        - Expect these to FAIL initially
+    - [x] **2.5.b Browser checks:** `rating-selection.spec.ts` counts the pill in `noticeFootInset` and `givenUp`;
+      `phone-width.spec.ts` has a routine notice above the bar and above back to top, its moves as back to top goes and
+      as the window crosses 1024px, a priority notice, and back to top around the advanced filters
 
-    - [ ] **2.5.c Implement - tests should now PASS**
-        - `NoticeRoom` gains the pill's top edge, `null` in a wide window, and `noticeBottom` a place just above it
-        - `Toaster` is mounted in `main.tsx`, outside the page frame, so the shell's context doesn't reach it. Its usual
-          places are CSS lengths built on `layout-bottom-bar-clearance`, so nothing measured can go stale. Only beside
-          the film page's pop-up does it read the bar's box, for the pill's top, each time the pop-up is measured, as it
-          is on every resize. `BackToTopButton` reports whether it shows to a second store in `noticePlacement.ts`,
-          beside the pop-up's and independent of it, and `Toaster` subscribes to that
-        - `useScrollState`, which only back to top uses, skips the frames while `data-scroll-lock` is on the body, as
-          `useFoldOnScroll` does
-        - Below `lg` a routine notice sits 12px above the pill, or 12px above back to top while that shows
-        - Back to top below `lg`: 48px square, 24px from the right, 12px above the pill
-        - Wide places, and priority notices everywhere, stay as they are
+    - [x] **2.5.c Implementation**
+        - `NoticeRoom` has the pill's top edge, `null` in a wide window. `Toaster` reads it from the bar's box, by the
+          `bottomBarId` that `useShell.ts` exports, only beside the film page's pop-up. Its usual places are CSS lengths
+          built on the clearance token
+        - `BackToTopButton` reports whether it shows to a second store in `noticePlacement.ts`. Below `lg` it is 48px
+          square, 12px above the pill, and not shown while the advanced filters are open
+        - `useScrollState` skips the frames while a dialog holds the page still
 
-    - [ ] **2.5.d Checks:** run `rating-selection.spec.ts` and `phone-width.spec.ts`
+    - [x] **2.5.d Checks:** `rating-selection` and `phone-width` pass in Chromium
 
 - [ ] **2.6 Check the two bars in a browser — R1 to R11, R22, R23, R25 to R28**
 

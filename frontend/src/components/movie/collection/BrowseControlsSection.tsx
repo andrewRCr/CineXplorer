@@ -130,7 +130,11 @@ const BrowseControlsSection = ({
       </CollapsibleSubNav>
 
       {/* back to top button - visible on scroll, expands sub-nav on click */}
-      <BackToTopButton threshold={FOLD_THRESHOLD} onScrollToTop={bringBack} />
+      <BackToTopButton
+        threshold={FOLD_THRESHOLD}
+        onScrollToTop={bringBack}
+        filtersOpen={isAdvancedPanelOpen}
+      />
 
       {/* note: top padding for sub-nav space is handled by MovieCollectionLayout */}
     </>

@@ -9,11 +9,14 @@
  * - smooth scroll animation to top
  * - callback prop for notifying parent components (e.g., sub-nav expand)
  * - accessible with aria-label and keyboard support
- * - fixed position in bottom-right corner with viewport padding.
+ * - fixed position in bottom-right corner with viewport padding, above a narrow window's floating bar
+ * - tells the notices whether it shows, so they can sit above it.
  */
 
-import { IconButton } from "@chakra-ui/react";
+import { useLayoutEffect } from "react";
+import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
+import { setBackToTopShown } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useScrollState } from "@/hooks/useScrollState";
 import { shellPart } from "@/theme/scroll-margin";
@@ -30,6 +33,11 @@ export interface BackToTopButtonProps {
    * use to expand CollapsibleSubNav or other scroll-aware components.
    */
   onScrollToTop?: () => void;
+
+  /**
+   * whether the advanced filters are open. a narrow window's button would lie over them, so it goes while they are.
+   */
+  filtersOpen?: boolean;
 }
 
 /**
@@ -50,8 +58,18 @@ export interface BackToTopButtonProps {
 export function BackToTopButton({
   threshold = 200,
   onScrollToTop,
+  filtersOpen = false,
 }: BackToTopButtonProps) {
   const { isPastThreshold } = useScrollState({ threshold });
+  const isNarrow = useBreakpointValue(
+    { base: true, lg: false },
+    { ssr: false },
+  );
+  const shown = isPastThreshold && !(isNarrow && filtersOpen);
+  useLayoutEffect(() => {
+    setBackToTopShown(shown);
+    return () => setBackToTopShown(false);
+  }, [shown]);
 
   const handleClick = () => {
     // notify parent before scrolling (e.g., to expand sub-nav)
@@ -64,10 +82,7 @@ export function BackToTopButton({
     });
   };
 
-  // don't render when not scrolled past threshold
-  if (!isPastThreshold) {
-    return null;
-  }
+  if (!shown) return null;
 
   return (
     <Tooltip content="Back to top" positioning={{ placement: "left" }}>
@@ -77,8 +92,12 @@ export function BackToTopButton({
         data-testid="back-to-top-button"
         onClick={handleClick}
         position="fixed"
-        bottom="6"
-        right="6"
+        bottom={{
+          base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + 12px)",
+          lg: "6",
+        }}
+        right="24px"
+        lgDown={{ boxSize: "12", minW: "12" }}
         zIndex="docked"
         size="lg"
         variant="solid"

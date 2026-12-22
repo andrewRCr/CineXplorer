@@ -12,8 +12,10 @@ import {
 import { useEffect, useState } from "react";
 import {
   noticeBottom,
+  useBackToTopShown,
   useNoticeObstacle,
 } from "@/components/core/noticePlacement";
+import { bottomBarId } from "@/components/layout/shell/useShell";
 
 /**
  * toast status types for styling and duration configuration
@@ -190,12 +192,24 @@ const renderToast = (toast: {
 
 /**
  * layout-aware offsets for toaster positioning.
- * uses CSS calc with layout tokens so toasts don't overlap navbar/footer.
+ * uses CSS calc with layout tokens so toasts don't overlap the navbar, or the footer's place in a wide window and the
+ * floating bar in a narrow one.
  */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
 const bottomOffset =
   "calc(var(--chakra-sizes-layout-footer) + var(--chakra-spacing-4))";
+
+/** the gap a narrow window's notices keep from the floating bar, or from back to top above it, in pixels */
+const narrowGap = 12;
+const aboveBottomBar = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${narrowGap}px)`;
+const aboveBackToTop = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * narrowGap}px + var(--chakra-sizes-12))`;
+
+/** the top edge of the floating bar in the window, or null where there is none */
+function bottomBarTop() {
+  const bar = document.getElementById(bottomBarId);
+  return bar?.getClientRects().length ? bar.getBoundingClientRect().top : null;
+}
 
 /** a length token's value in pixels, given in px or rem */
 function tokenPixels(name: string) {
@@ -243,33 +257,47 @@ function useToastsHeight(group: HTMLElement | null) {
 
 /**
  * default Toaster - renders bottom-right toasts.
- * positioned above footer using layout token.
+ * positioned above the footer's place, or a narrow window's floating bar, using layout tokens.
  * include this in your app layout.
  */
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();
+  const backToTopShown = useBackToTopShown();
   const [group, setGroup] = useState<HTMLDivElement | null>(null);
   const toasts = useToastsHeight(group);
-  // beside an open pop-up, toasts take the place that covers least of it, and of the navigation bar unless the
-  // pop-up already holds the page
-  const bottom = obstacle
-    ? `${noticeBottom(obstacle, {
-        bar: tokenPixels("--chakra-sizes-layout-navbar"),
-        foot:
-          tokenPixels("--chakra-sizes-layout-footer") +
-          tokenPixels("--chakra-spacing-4"),
-        gap: tokenPixels("--chakra-spacing-4"),
-        notices: toasts,
-      })}px`
-    : bottomOffset;
+  // beside an open pop-up, toasts take the place that covers least of it, and of the bars unless the pop-up already
+  // holds the page
+  const besidePopUp = (popUp: NonNullable<typeof obstacle>) => {
+    const pill = bottomBarTop();
+    return `${noticeBottom(popUp, {
+      bar: tokenPixels("--chakra-sizes-layout-navbar"),
+      pill,
+      foot:
+        pill === null
+          ? tokenPixels("--chakra-sizes-layout-footer") +
+            tokenPixels("--chakra-spacing-4")
+          : popUp.window - pill + narrowGap,
+      gap: tokenPixels("--chakra-spacing-4"),
+      notices: toasts,
+    })}px`;
+  };
   return (
     <Portal>
       <GroupToaster
         ref={setGroup}
         toaster={rawToaster}
         insetInline={{ mdDown: "4" }}
-        // override default bottom: 0 to account for footer height
-        style={{ bottom, top: "auto" }}
+        css={{
+          "--usual-bottom": {
+            base: backToTopShown ? aboveBackToTop : aboveBottomBar,
+            lg: bottomOffset,
+          },
+        }}
+        // override the default bottom: 0
+        style={{
+          bottom: obstacle ? besidePopUp(obstacle) : "var(--usual-bottom)",
+          top: "auto",
+        }}
       >
         {renderToast}
       </GroupToaster>

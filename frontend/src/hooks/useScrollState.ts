@@ -93,6 +93,8 @@ export function useScrollState(options?: UseScrollStateOptions): ScrollState {
         requestAnimationFrame(() => {
             rafPendingRef.current = false;
             if (!mountedRef.current) return;
+            // a dialog that holds the page still can move it to its top, and puts it back as it closes
+            if (document.body.hasAttribute("data-scroll-lock")) return;
 
             const currentScrollY = window.scrollY;
             const previousScrollY = directionChangePositionRef.current;

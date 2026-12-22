@@ -1,7 +1,8 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
+import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
-import { fullMovieDetail } from "./catalogue";
+import { fullMovieDetail, moviePage } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
@@ -856,4 +857,113 @@ test("the narrow top bar is see-through, and solid while search is open or less 
     await page.setViewportSize({ width: 1024, height: 800 });
     await session.send("Emulation.setEmulatedMedia", { features: [] });
     await expectSolid();
+});
+
+const footOf = async (part: Locator) => {
+    const { y, height } = await boxOf(part);
+    return Math.round(y + height);
+};
+const topOf = async (part: Locator) => Math.round((await boxOf(part)).y);
+
+test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    // the second page of films fails, which raises a notice
+    await page.route("**/api/movies/browse?*", (route) => {
+        const start = new URL(route.request().url()).searchParams.get(
+            "tmdb_page_start",
+        );
+        return start && start !== "1"
+            ? route.fulfill({ status: 500, json: { detail: "Unavailable" } })
+            : route.fulfill({
+                  json: { ...moviePage(1, 39, 7, 140), total_pages: 7 },
+              });
+    });
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    const notice = page.getByRole("status", { name: /^Server error/ });
+    await expect(async () => {
+        await scrollPageBy(page, 4000);
+        await expect(notice).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await expect(backToTop).toBeVisible();
+    const button = await boxOf(backToTop);
+    expect(button.width).toBe(48);
+    expect(button.height).toBe(48);
+    expect(await page.evaluate(() => document.body.clientWidth)).toBe(
+        button.x + button.width + 24,
+    );
+    const bar = await topOf(bottomBar(page));
+    expect(await footOf(backToTop)).toBe(bar - 12);
+    await expect.poll(() => footOf(notice)).toBe(button.y - 12);
+
+    // the same notice moves down to the bar as back to top goes
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(backToTop).toBeHidden();
+    await expect.poll(() => footOf(notice)).toBe(bar - 12);
+
+    // and to each width's own place as the window crosses between them
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect.poll(() => footOf(notice)).toBe(800 - 80);
+    await page.setViewportSize({ width: 1023, height: 800 });
+    await expect.poll(() => footOf(notice)).toBe(bar - 12);
+});
+
+test("a priority notice sits below the top bar", async ({ page }) => {
+    test.skip(target.name !== "local", "the account response is made up");
+    const reply = gate();
+    const requested = gate();
+    await page.route("**/api/verify-email/", async (route) => {
+        requested.release();
+        await reply.wait;
+        await route.fulfill({ json: { email: "reader@example.com" } });
+    });
+    await page.goto("/login?verify=fixture-key");
+    await page.getByRole("button", { name: "Complete Verification" }).click();
+    try {
+        await requested.wait;
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toBeHidden();
+        await page
+            .getByRole("contentinfo")
+            .getByRole("link", { name: "Privacy Policy" })
+            .click();
+        await expect(page).toHaveURL(/\/privacy$/);
+    } finally {
+        reply.release();
+    }
+    const notice = page.getByRole("status", { name: /^Email verified/ });
+    await expect(notice).toBeVisible();
+    await expect.poll(() => topOf(notice)).toBe(65 + 16);
+});
+
+test("back to top goes while the advanced filters are open, and returns as they close", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scrollPageBy(page, 900);
+    // the scroll up brings the filter bar back
+    await scrollPageBy(page, -20);
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    await expect(backToTop).toBeVisible();
+    const advanced = page.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    await advanced.click();
+    await expect(backToTop).toBeHidden();
+    await scanPage(page, info);
+    await page.getByRole("button", { name: /^Collapse/ }).click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect(backToTop).toBeVisible();
 });

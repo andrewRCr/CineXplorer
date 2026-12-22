@@ -14,3 +14,6 @@ export const ShellContext = createContext<Shell>({
 
 /** the state the bars around the page share with what they surround */
 export const useShell = () => useContext(ShellContext);
+
+/** finds the floating bar from outside the page frame, where the shell's context doesn't reach */
+export const bottomBarId = "bottom-bar";

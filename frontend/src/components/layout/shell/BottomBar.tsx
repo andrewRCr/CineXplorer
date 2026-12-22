@@ -16,6 +16,7 @@ import { Link, matchPath, useLocation } from "react-router";
 import { ROUTES } from "@/constants/routes";
 import { barSurface } from "@/theme/bar-surface";
 import { catalogWindow } from "@/utilities/catalogWindow";
+import { bottomBarId } from "./useShell";
 
 interface Page {
   name: string;
@@ -80,6 +81,7 @@ export function BottomBar() {
   return (
     <Flex
       as="nav"
+      id={bottomBarId}
       aria-label="Main"
       position="fixed"
       zIndex="bottom-bar"

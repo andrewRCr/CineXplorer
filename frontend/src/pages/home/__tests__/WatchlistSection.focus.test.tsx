@@ -327,7 +327,7 @@ it.each(
 function refuseReads() {
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      HttpResponse.json({ detail: "Please retry later" }, { status: 429 }),
+      HttpResponse.json({ detail: "Internal server error" }, { status: 500 }),
     ),
   );
 }

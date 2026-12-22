@@ -48,9 +48,12 @@ async function openVisibleCard(page: Page) {
         opened,
         "A fully visible movie card can be opened without moving the saved position",
     ).toBe(true);
-    await expect(
-        page.getByRole("heading", { name: /^Movie \d+$/, exact: true }),
-    ).toBeVisible();
+    const heading = page.getByRole("heading", {
+        name: /^Movie \d+$/,
+        exact: true,
+    });
+    await expect(heading).toBeVisible();
+    return heading.innerText();
 }
 
 /** reloads the film's page, so the results start over from their first page, then goes back to them */
@@ -164,8 +167,11 @@ test("Back to Results returns past the first page after reloading detail", async
         )
         .toBeGreaterThan(position + 2 * pitch);
     await scrollAndSave(page, position);
-    await openVisibleCard(page);
+    const title = await openVisibleCard(page);
     // after the reload only the first page loads; the return follows the later pages in
     await reloadAndReturn(page);
     await expectScrolledTo(page, position);
+    await expect(
+        page.getByRole("article", { name: title, exact: true }),
+    ).toBeInViewport();
 });

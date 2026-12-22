@@ -1065,6 +1065,7 @@ async function mockNextUpMembership(
             json: mockMovieSave(record, item.user_movie_data),
         });
     });
+    return from[index];
 }
 
 test.describe("Next Up card actions", () => {
@@ -1355,18 +1356,18 @@ test.describe("film search on a touch screen", () => {
         page,
     }, info) => {
         const film = longOrder[13];
-        await mockNextUpMembership(page, 13, film, true);
+        const stored = await mockNextUpMembership(page, 13, film, true);
         await page.route("**/api/movies/search?*", (route) => {
-            const query = new URL(route.request().url()).searchParams.get(
-                "query",
-            );
+            const params = new URL(route.request().url()).searchParams;
+            if (params.has("tmdb_page_start")) return route.fallback();
             return route.fulfill({
                 json: createMockMoviePage(
-                    query === film.title
+                    params.get("query") === film.title
                         ? [
                               createMockCatalogueFilm({
                                   tmdb_id: film.id,
                                   title: film.title,
+                                  user_movie_data: stored.user_movie_data,
                               }),
                           ]
                         : [],
@@ -1383,6 +1384,7 @@ test.describe("film search on a touch screen", () => {
         const choice = page.getByRole("listbox", { name }).getByRole("option", {
             name: new RegExp(film.title),
         });
+        await expect(choice).toHaveAccessibleName(/\bOn your watchlist$/);
         await saveFromPage(page, film, () => choice.tap());
         await expectNoFocusRing(button);
         await page.keyboard.press("ArrowDown");

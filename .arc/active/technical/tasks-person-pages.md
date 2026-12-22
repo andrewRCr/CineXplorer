@@ -513,8 +513,10 @@ person with everything and for one with a single film, the 200-film grid drawing
         - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md`. All three still say the
           people lists take focus and scroll with Right Arrow
 
-    - [ ] **4.6.c Read the privacy policy, the terms and Home's signed-out note against what was built**
-        - Any other statement that no longer holds stops the task and goes to the Owner
+    - [x] **4.6.c Read the privacy policy, the terms and Home's signed-out note against what was built**
+        - The policy, as 3.5 left it, and Home's note hold. Section 6 of the terms put every biography under TMDB's
+          terms, so it now says a biography marked as Wikipedia's is under the license named beside it (R37, amended),
+          its test first. `legal-pages.spec.ts` passes
 
 - [ ] **4.7 A browser shows the whole page at every width — R1, R2, R4, R5, R16, R19, R40**
 
@@ -565,9 +567,9 @@ person with everything and for one with a single film, the 200-film grid drawing
   criteria 1 to 15)
     - Criterion 16 stays open for 5.2, as the PRD groups it; it doesn't stop this task
     - Before criterion 15 is checked, ADR-069 and ADR-070 are set to `Accepted`, ADR-060's Status line is changed, and
-      the privacy policy gets that day as its effective date
+      the privacy policy and the terms get that day as their effective date
     - From here the closing workflow goes on at `archive-completed.md` § 1b. If the merge falls on a later day, the last
-      commit before it corrects the policy's date
+      commit before it corrects both dates
 
 - [ ] **5.2 Prove criterion 16 on staging** (after the merge; load `archive-completed.md` § 9)
 

@@ -434,6 +434,9 @@ again at once, and any other when it is next opened. Marking a film asks for not
 - One sentence beside that list says that reopening a closed tab, or restoring the browser's last session, can bring
   back what is kept until the tab closes. It holds for the items already there as well as this one.
 
+The terms of service gain, in section 6: "Some biographies come from Wikipedia. Those are marked, and the license named
+beside them applies instead." They get the same effective date.
+
 The policy and the terms are read against the finished work before it merges, for anything else it made untrue.
 
 ### Tests and documents
@@ -699,3 +702,9 @@ doesn't wait for it.
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- 2026-12-21: R37 adds a sentence to the terms of service. Reading them against the finished page showed that section 6
+  puts all film information under TMDB's terms, which don't govern a biography Wikipedia licenses. Wording only, with no
+  ADR.

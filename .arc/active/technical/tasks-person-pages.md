@@ -590,65 +590,87 @@ its evidence recorded before the work is archived.
 
 ### Implemented
 
-- [ ] 1. **Which films.** Server tests over made-up credits show each row of R10's table, a film with only a producer's
+- [x] 1. **Which films.** Server tests over made-up credits show each row of R10's table, a film with only a producer's
   credit left out, an adult and a softcore film left out, a film with no votes kept, R12's three cases each with a near
   miss that stays ("Selfridge", "The Archivist", "Self" in a drama), a documentary kept for its director when their part
   as themselves is dropped, and one entry for a film with three credits. (R10 to R13)
-- [ ] 2. **Best known.** Server tests show a film the person directed ahead of one with more votes and a small part in
+    - _Met:_ `test_person_films.py`, a test for each row and case, with the near misses kept.
+- [x] 2. **Best known.** Server tests show a film the person directed ahead of one with more votes and a small part in
   it, an upcoming film and an uncredited part absent from the row and present in the grid, a film with a part billed
   first and another billed tenth counted whole, one whose first-billed part is uncredited counted a quarter by its
   credited tenth, a film with no votes last in the row, no row at 12 films and one at 13, and the header's roles with a
   minor one left out, a tie settled, and a person whose films have no votes. (R14, R15)
-- [ ] 3. **The Wikipedia credit.** Server tests show every form in R9's table, its variants, a text with two credits, a
+    - _Met:_ `test_person_films.py`, from the directed film ahead of the more voted small part to the header of a person
+      whose films have no votes.
+- [x] 3. **The Wikipedia credit.** Server tests show every form in R9's table, its variants, a text with two credits, a
   version 3.0 license, and a biography with no credit returned unchanged. (R9)
-- [ ] 4. **The read.** Tests show one TMDB request for a person, each of R34's statuses with no TMDB text in it, 429
+    - _Met:_ `test_wikipedia_credit.py`; the draft's 258 credited biographies all lose their credit, and the other 474
+      are unchanged.
+- [x] 4. **The read.** Tests show one TMDB request for a person, each of R34's statuses with no TMDB text in it, 429
   with `Retry-After` past the limit on a counter no other read shares, and a visitor's marks on their own read and not
   on another user's or a signed-out one. Component tests show an open page asking again when the visitor signs in or
   out, one opened after that showing none of the marks of whoever was there before, and marking a film asking for
   nothing. (R33 to R36)
-- [ ] 5. **Every name opens its page.** In `movie-detail.spec.ts`, each name in the credit line, the band and both rows
+    - _Met:_ `test_person_detail.py`, `test_person_limits.py`, `test_upstream_failures.py`, `PersonDetail.test.tsx` and
+      `PersonFilms.test.tsx`.
+- [x] 5. **Every name opens its page.** In `movie-detail.spec.ts`, each name in the credit line, the band and both rows
   is a link to that person's page, each person in a row is one Tab stop with a whole focus ring, and the lines show the
   same names and counts as before. (R21 to R23, R41)
-- [ ] 6. **The rows' focus.** At 1280px, an arrow reached by Tab that goes out of reach hands focus to the first person
+    - _Met:_ `movie-detail.spec.ts` in Chromium, and its Tab stop and ring case in WebKit and Firefox too;
+      `person-page.spec.ts` presses a name in each place.
+- [x] 6. **The rows' focus.** At 1280px, an arrow reached by Tab that goes out of reach hands focus to the first person
   wholly in view, and the row doesn't move. Narrowing to 390px does the same. (R24)
-- [ ] 7. **The page.** At 1280px, 800px, 390px and 360px the person's page shows its sections in R2's order and is no
+    - _Met:_ `movie-detail.spec.ts`, at the row's end and on narrowing.
+- [x] 7. **The page.** At 1280px, 800px, 390px and 360px the person's page shows its sections in R2's order and is no
   wider than the window. Every film is a card in the grid, with the visitor's marks. With one film, no photo and no
   biography it has no empty label, row or gap, and with no films it says "No films to show." The scans pass in both
   color modes with no baseline entry. (R1 to R7, R16, R40)
-- [ ] 8. **The biography.** Tests show it cut at four lines with no link in it, and whole with a link at the first dated
+    - _Met:_ `person-page.spec.ts` at the four widths, with both scans; `PersonFilms.test.tsx` for no films.
+      `axe-baseline.ts` gains the route's name and no entry.
+- [x] 8. **The biography.** Tests show it cut at four lines with no link in it, and whole with a link at the first dated
   mention of a film the page shows, none for a film it doesn't, the very year chosen over the next, and none where two
   fit. (R7, R8)
-- [ ] 9. **The filter.** Tests show a role filtering the grid with no request, its address kept through a refresh, an
+    - _Met:_ `Biography.test.tsx`, `biographyLinks.test.ts`, and the four lines measured in `person-page.spec.ts`.
+- [x] 9. **The filter.** Tests show a role filtering the grid with no request, its address kept through a refresh, an
   unknown value showing every film, the browser's Back leaving the page, the role in no link to a film, a person or a
   collection but the "Back" that returns to it, and, after signing in from the page partway through a walk, the role
   still chosen and no steps left. Captions match R18 in each case. (R17, R18)
-- [ ] 10. **The count.** Tests show "Seen 1 of 3" become "Seen 2 of 3" as a film is marked in the grid, follow the
+    - _Met:_ `PersonFilms.test.tsx`, `filmCaption.test.ts`, `PersonDetail.walk.test.tsx` and `stepLinks.test.tsx`.
+- [x] 10. **The count.** Tests show "Seen 1 of 3" become "Seen 2 of 3" as a film is marked in the grid, follow the
   filter, leave out an upcoming film, agree with the cards where an earlier save in the tab and a later read differ,
   stay as it was while a pressed mark's save is held and when it fails, with the card's Watched button on at once and
   off again after the failure, change along with that button once a logged viewing is saved, and not show when signed
   out. (R20)
-- [ ] 11. **The grid.** With 200 films at 390px, the page holds fewer than 40 film cards in the grid at any time. Every
+    - _Met:_ `PersonFilms.count.test.tsx`. Looked at in a browser as well, signed in: a film marked and unmarked at
+      1280px, and the count's place at 390px.
+- [x] 11. **The grid.** With 200 films at 390px, the page holds fewer than 40 film cards in the grid at any time. Every
   row in view is drawn after the biography opens with the page scrolled, and after a role is chosen. Choosing a crew
   role that has every film, and then All again, leaves 20px between rows each time, and changes the page's height to
   match. Explore's grid tests pass unchanged. (R18, R19)
-- [ ] 12. **Speed.** In the comparison R40 describes, the median of three runs with 600 films is within 100 ms of that
+    - _Met:_ `person-page.spec.ts` and `CardGrid.test.tsx`; Explore's grid suites have no change in this work.
+- [x] 12. **Speed.** In the comparison R40 describes, the median of three runs with 600 films is within 100 ms of that
   with 30, both from the read's reply to the first films drawn and from a press on a role to its films drawn. (Goal 8,
   R19)
-- [ ] 13. **Back.** In a browser spec, a walk from a filtered Explore to a film, a person, a second film, and back by
+    - _Met:_ 4.8: the medians are 6 ms and 10 ms apart.
+- [x] 13. **Back.** In a browser spec, a walk from a filtered Explore to a film, a person, a second film, and back by
   "Back" each time returns to the person at the poster pressed and to the first film at the name pressed, each within
   2px of its old height and with focus, then to Explore with its filters and position. It does so from "Known for", the
   grid, an opened biography, the credit line and the cast row, and from a person's page filtered to a role. It passes in
   Chromium, and once each in WebKit and Firefox. (R25 to R31)
-- [ ] 14. **Back's edges.** Tests show a refresh in the middle of a walk keeping the steps and opening at the top, a new
+    - _Met:_ `back-steps.spec.ts`, whole in Chromium, WebKit and Firefox.
+- [x] 14. **Back's edges.** Tests show a refresh in the middle of a walk keeping the steps and opening at the top, a new
   tab with no steps leading to the collection, a link gone from a narrower page giving way to another to the same
   person, a turned phone landing with the link wholly in view, a biography link landing clear of the top bar, Shift+Tab
   up a person's page leaving each control clear of it where the window has room, an image that fails after landing
   causing no second landing, "Back" leading the same way from the loading and error states, and no landing once a
   visitor has moved focus, to the loading state's back link or to the footer. (R1, R3, R27, R29 to R32)
-- [ ] 15. **The documents.** The two ADRs are among the numbered ADRs, ADR-060's Status names ADR-069, the privacy
+    - _Met:_ `back-steps.spec.ts`, `MovieDetail.landing.test.tsx` and `PersonDetail.landing.test.tsx`.
+- [x] 15. **The documents.** The two ADRs are among the numbered ADRs, ADR-060's Status names ADR-069, the privacy
   policy counts person pages, lists the steps with any search text in them, says what reopening a closed tab or
   restoring the last session can bring back, and has a new effective date, and R42's documents describe what merged.
   (R37, R42)
+    - _Met:_ ADR-069 and ADR-070 accepted, ADR-060's Status names ADR-069, the policy and the terms dated December 22,
+      2026, and R42's documents read against the code.
 
 ### Proven live
 

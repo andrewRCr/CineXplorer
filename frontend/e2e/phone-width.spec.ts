@@ -1002,6 +1002,8 @@ for (const signedIn of [false, true])
                 new RegExp(`\\b${colorScheme}\\b`),
             );
             await scanPage(page, info);
+            await foldShell(page);
+            await scanPage(page, info);
         }
     });
 

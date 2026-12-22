@@ -409,13 +409,14 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
     - A search for "drawer", "phone menu", "Open menu" and "subnav-advanced" finds only the advanced filters' drawer,
       the film page's and cards' menus, and Chakra's own drawer
 
-- [ ] **3.8 Check the folding shell in a browser — R12 to R21, R24 to R26, R29**
+- [x] **3.8 Check the folding shell in a browser — R12 to R21, R24 to R26, R29**
 
     **Goal:** Every behavior R29 lists has a passing case, and the shell adds no accessibility failure open or folded.
 
-    - Run all of `phone-width.spec.ts` in Chromium, with scans of the shell open and folded and no new baseline entry.
-      Compare its cases with R29's list line by line; one that is missing is written before this closes
-    - Record here what ran, on which commit, and the result
+    - R29's list was read against the cases line by line, and each line has one. The scan in both color modes, signed
+      in and signed out, now takes in the folded shell. No baseline entry was added
+    - All 48 cases of `phone-width.spec.ts` pass in Chromium on this commit's code, as do the 52 of
+      `tracking-journey`, `rating-selection`, `filter-row`, `filter-drawer` and `field-text`
 
 ### **Phase 4:** The shell works on real phones
 

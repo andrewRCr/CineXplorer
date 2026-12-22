@@ -2,6 +2,7 @@ import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { moviePage, type MoviePage } from "./catalogue";
 import { boxOf } from "./page-geometry";
+import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 
 // long enough to wrap Search's heading over several lines at 320px, which puts the grid's first row far down the page
@@ -124,12 +125,10 @@ test.describe("a phone", () => {
         });
         await expect(first).toBeVisible();
         await scanPage(page, info);
-        const bar = await boxOf(page.getByRole("banner"));
+        const { top } = await pageRoom(page);
         const card = await boxOf(first);
-        // 8px of the first row left showing below the sticky bar
-        const position = Math.round(
-            card.y + card.height - (bar.y + bar.height) - 8,
-        );
+        // leave 8px of the first row below where the open bar ends
+        const position = Math.round(card.y + card.height - top - 8);
         await page.evaluate((y) => window.scrollTo(0, y), position);
         await expect
             .poll(() => page.evaluate(() => window.scrollY))

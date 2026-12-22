@@ -45,7 +45,10 @@ for (const [link, path, prompt, back] of [
 }
 
 async function alertLayout(page: Page, alert: Locator) {
-    const [box, usernameLabel, passwordLabel, username, password, banner] =
+    const viewport = page.viewportSize();
+    const room =
+        viewport && viewport.width < 1024 ? await pageRoom(page) : undefined;
+    const [box, usernameLabel, passwordLabel, username, password, barFoot] =
         await Promise.all([
             alert.boundingBox(),
             page
@@ -59,23 +62,25 @@ async function alertLayout(page: Page, alert: Locator) {
                 .getByLabel("Username or Email Address", { exact: true })
                 .boundingBox(),
             page.getByLabel("Password", { exact: true }).boundingBox(),
-            page.getByRole("banner").boundingBox(),
+            room?.top ??
+                page
+                    .getByRole("banner")
+                    .boundingBox()
+                    .then((banner) => banner && banner.y + banner.height),
         ]);
-    const viewport = page.viewportSize();
     if (
         !box ||
         !usernameLabel ||
         !passwordLabel ||
         !username ||
         !password ||
-        !banner ||
+        barFoot === null ||
         !viewport
     ) {
         throw new Error(
             "Sign-in alert, labels and fields must have visible bounds",
         );
     }
-    const room = viewport.width < 1024 ? await pageRoom(page) : undefined;
     return {
         box,
         usernameLabel,
@@ -87,7 +92,7 @@ async function alertLayout(page: Page, alert: Locator) {
         beforeFields:
             box.y + box.height <=
             Math.min(usernameLabel.y, passwordLabel.y, username.y, password.y),
-        belowBanner: box.y >= banner.y + banner.height,
+        belowBanner: box.y >= barFoot,
         noHorizontalOverflow: await page.evaluate(
             () =>
                 document.documentElement.scrollWidth <=

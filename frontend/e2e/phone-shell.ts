@@ -62,3 +62,42 @@ export async function expectInRoom(
 export function bottomBar(page: Page) {
     return page.getByRole("navigation", { name: "Main", exact: true });
 }
+
+/** the one button a phone's bars fold to as the page scrolls down */
+export function foldedButton(page: Page) {
+    return bottomBar(page).getByRole("button", {
+        name: "Show navigation",
+        exact: true,
+    });
+}
+
+/** brings folded bars back as a visitor does, by a press of the folded button; does nothing while they are open */
+export async function openShell(page: Page) {
+    // a fold follows its scroll by a frame, so let one that is due happen first
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => resolve()),
+                ),
+            ),
+    );
+    const button = foldedButton(page);
+    if ((await button.count()) === 0) return;
+    await button.click();
+    await expect(button).toHaveCount(0);
+    await settledShell(page);
+}
+
+/** waits until the bars have finished moving */
+export async function settledShell(page: Page) {
+    await page.evaluate(() =>
+        Promise.allSettled(
+            [...document.querySelectorAll("header, nav")].flatMap((bar) =>
+                bar
+                    .getAnimations({ subtree: true })
+                    .map((animation) => animation.finished),
+            ),
+        ),
+    );
+}

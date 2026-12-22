@@ -281,28 +281,30 @@ and script.
 _Exit criterion:_ `phone-width.spec.ts`' folding cases pass in Chromium: folding and each way of opening, everything
 that keeps the shell open, hidden controls out of reach, and the advanced filters closed without a filter changed.
 
-- [ ] **3.1 Narrow specs open the shell before they use it — R30**
+- [x] **3.1 Narrow specs open the shell before they use it — R30**
 
     **Goal:** No spec relies on a bar that a scroll has taken away.
 
-    **Note:** This comes before the fold, so no spec breaks as the fold lands. One step in `phone-shell.ts` brings the
-    bars back as a visitor would: a press on the folded button where there is one, and nothing where there isn't. Specs
-    pass with it now and are run again in 3.2.
+    **Note:** This comes before the fold, so no spec breaks as the fold lands. `openShell` in `phone-shell.ts` brings
+    the bars back as a visitor would: a press on the folded button where there is one, and nothing where there isn't.
 
-    - [ ] **3.1.a The film page, Log and the shell's own: `movie-detail`, `rating-selection`, `field-text`,
-      `film-picker`, `tracking-journey` and `phone-width`**
-        - Write the step. Read each spec for a use of the top bar, the filter row, the bottom bar's links or the
-          header's measured box after a scroll past 200px, and use the step or the height token there.
-          `tracking-journey`'s touch run navigates by the links throughout, after presses on the film's page too. In
-          `phone-width`, that takes in the cases Phase 2 added: Log with the page scrolled, the bar's links, and back to
-          top's and the notices' open places, which only a scroll down reaches
+    - [x] **3.1.a The film page, Log and the shell's own**
+        - `tracking-journey`: its touch run opens the shell before each press on the bottom bar or Log
+        - `phone-width`: the routine notice's case, which only a scroll down reaches, opens the shell before it
+          measures the open places
+        - `movie-detail`, `rating-selection`, `field-text` and `film-picker`: nothing. They use the bars near the
+          page's top or in a tablet's window, and measure them by height
 
-    - [ ] **3.1.b Cards and Home:** 2.2.b's specs, read as 3.1.a
+    - [x] **3.1.b Cards and Home**
+        - `browse`: the 320px Search case places the page by the bar's height, not the header's measured box
+        - `card-menu-scroll`, `card-sizes`, `card-title`, `card-touch`, `home-watchlist` and `home-watchlist-panel`:
+          nothing
 
-    - [ ] **3.1.c Lists and the rest:** 2.2.c's specs, read as 3.1.a
+    - [x] **3.1.c Lists and the rest**
+        - `sign-in`: the alert's room above it comes from the bar's height, not the header's measured box
+        - `legal-pages`, `library`, `list-order`, `page-width` and `search-suggestions`: nothing
 
-    - [ ] **3.1.d Checks:** run the 19 specs above together in Chromium. List here what each needed, "nothing" included.
-      A failure is fixed in the group its spec belongs to
+    - [x] **3.1.d Checks:** the 19 specs pass in Chromium with the shell folding, in four runs
 
 - [ ] **3.2 A scroll folds the bars to one button, and focus is never left on what it hides — R12 to R14, R18, R19, R21,
   R31**

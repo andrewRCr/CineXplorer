@@ -11,6 +11,7 @@ import { expectThreePeopleAndPart } from "./people-rows";
 import {
     bottomBar,
     expectInRoom,
+    openShell,
     pageRoom,
     scrollIntoRoom,
 } from "./phone-shell";
@@ -892,6 +893,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
         await expect(notice).toBeVisible({ timeout: 1000 });
     }).toPass();
     await expect(backToTop).toBeVisible();
+    await openShell(page);
     const button = await boxOf(backToTop);
     expect(button.width).toBe(48);
     expect(button.height).toBe(48);

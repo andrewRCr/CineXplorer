@@ -2,7 +2,7 @@ import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
 import { ancestor, menuOpened } from "./page-geometry";
-import { bottomBar, scrollIntoRoom } from "./phone-shell";
+import { bottomBar, openShell, scrollIntoRoom } from "./phone-shell";
 import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
@@ -33,6 +33,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 exact: true,
             });
             const navigate = async (name: string) => {
+                if (mode === "touch") await openShell(page);
                 const links = mode === "touch" ? bottomBar(page) : banner;
                 await input.activate(
                     links.getByRole("link", { name, exact: true }),
@@ -342,6 +343,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 panel.getByRole("button", { name: "Watchlist", exact: true }),
             ).toHaveAttribute("aria-pressed", "true");
             if (mode === "touch") await closeFilmControls();
+            if (mode === "touch") await openShell(page);
             await input.activate(openLog);
             await fillLog(10, "Second browser viewing", true);
             await expect(openLog).toBeFocused();

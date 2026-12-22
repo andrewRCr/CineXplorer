@@ -533,7 +533,9 @@ test("pages Home's desktop row by whole cards and leaves the whole list ring whe
         boxOf(list.getByRole("article", { name: "Card 2", exact: true })),
     ]);
     expect(arrow.y + arrow.height / 2).toBeCloseTo(row.y + row.height / 2, 0);
-    expect(arrow.x + arrow.width).toBeLessThan(row.x + row.width);
+    const nextInset = row.x + row.width - (arrow.x + arrow.width);
+    expect(nextInset).toBeGreaterThan(0);
+    expect(nextInset).toBeLessThan(arrow.width / 2);
     const stride = second.x - first.x;
     const cardsAcross = Math.round(row.width / stride);
     await next.click();
@@ -547,6 +549,7 @@ test("pages Home's desktop row by whole cards and leaves the whole list ring whe
         .toBeLessThanOrEqual(1);
     await expect(previous).toBeVisible();
     await expect(next).toBeVisible();
+    expect((await boxOf(previous)).x - row.x).toBeCloseTo(nextInset, 0);
 
     // reach Next by keyboard: Firefox rings the list only when the arrow it takes focus from had a ring
     await previous.focus();
@@ -570,6 +573,44 @@ test("pages Home's desktop row by whole cards and leaves the whole list ring whe
     expect(ring.left).toBeGreaterThanOrEqual(0);
     expect(ring.right).toBeLessThanOrEqual(1280);
     await scanPage(page, info);
+});
+
+test("keeps a quick second click on an arrow that has just gone from opening the film beneath", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const films = Array.from({ length: 8 }, (_, index) => ({
+        ...watchlistFilm(`Card ${index + 1}`, false, id + index),
+        backdrop_path: null,
+    }));
+    await supplyWatchlist(page, () => films);
+    await signIn(page, info);
+    const next = page
+        .getByRole("region", { name: "Your watchlist", exact: true })
+        .getByRole("button", { name: "Next films", exact: true });
+    await expect(next).toBeVisible();
+    const { x, y, width, height } = await boxOf(next);
+    const clickThere = () => page.mouse.click(x + width / 2, y + height / 2);
+    // hold the moment after the arrow goes, however slow the browser is to take the next click
+    await page.evaluate(() => {
+        document.addEventListener("transitionrun", ({ target }) => {
+            if (target instanceof Element)
+                for (const animation of target.getAnimations())
+                    animation.pause();
+        });
+    });
+    await clickThere();
+    await expect(next).toHaveCount(0);
+    await clickThere();
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.evaluate(() => {
+        for (const animation of document.getAnimations())
+            if (animation.playState === "paused") animation.finish();
+    });
+    await clickThere();
+    await expect(page).toHaveURL(/\/movie\/\d+/);
 });
 
 test("keeps the first Home poster's full focus ring inside its row", async ({

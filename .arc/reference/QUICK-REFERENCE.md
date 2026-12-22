@@ -276,8 +276,9 @@ selection by width and density, a focused poster's whole focus ring in Home's ro
 focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
 film gaining its still, and Home's greeting or hidden heading shown as it takes keyboard focus. The narrow row stays
 on its last page after scrolling to the end and resizing. At 1280px, arrows appear on edges with more films, page by
-whole cards, and hand focus to the list with its full ring when Next reaches the end. `home-watchlist-panel.spec.ts`
-checks panel sizing, including after a resize across 1024px, whole genres and long titles.
+whole cards, hand focus to the list with its full ring when Next reaches the end, and keep a quick second click there
+from opening the film beneath. `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize across
+1024px, whole genres and long titles.
 `movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a

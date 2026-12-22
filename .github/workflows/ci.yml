@@ -125,8 +125,11 @@ jobs:
           git diff --exit-code -I '^[[:space:]]*(#|--hash=)' -- backend/requirements/
 
       - name: Audit the dependency locks
+        # CVE-2026-137940 has no fixed Pillow release yet. it needs ImageMath, which the backend never uses.
+        # remove the exemption with the update to the release that fixes it.
         run: |
           .venv-backend/bin/pip-audit --require-hashes --disable-pip \
+            --ignore-vuln CVE-2026-137940 \
             -r backend/requirements/req.prod.txt -r backend/requirements/req.dev.txt
 
       - name: Run backend lint

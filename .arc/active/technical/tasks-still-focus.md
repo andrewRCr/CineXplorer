@@ -347,6 +347,8 @@ puts it, before and after a resize, and the backend's tests show every way a fil
     - From here the closing workflow goes on at `archive-completed.md` § 1b. 4.2 runs inside it before § 8's merge, and
       4.3 at § 9
     - ADR-064 is set to `Accepted`, and ADR-060's and ADR-062's Status lines changed, before criterion 11 is checked
+    - CI's package audit exempts CVE-2026-137940, published during this task: no Pillow release fixes it, and it needs
+      `ImageMath`, which the backend never uses (the Owner, 2026-12-22)
 
 - [ ] **4.2 Prove criteria 12 and 13 on staging** (before the merge)
 

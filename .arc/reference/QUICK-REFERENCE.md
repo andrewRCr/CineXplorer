@@ -171,7 +171,7 @@ docker compose -f infrastructure/docker-compose.yml build backend
 # Sync the host venv with the development lock
 uv pip sync backend/requirements/req.dev.txt --python .venv-backend/bin/python --require-hashes
 
-# Check the locks for known vulnerabilities (CI runs the same)
+# Check the locks for known vulnerabilities (CI runs the same, less the exemptions ci.yml explains)
 .venv-backend/bin/pip-audit --require-hashes --disable-pip -r backend/requirements/req.prod.txt -r backend/requirements/req.dev.txt
 ```
 

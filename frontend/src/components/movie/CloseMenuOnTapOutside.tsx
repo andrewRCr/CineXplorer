@@ -2,9 +2,9 @@ import { useEffect, useEffectEvent, type RefObject } from "react";
 import { useMenuContext } from "@chakra-ui/react";
 
 /**
- * placed inside a menu, closes it by a tap outside it, and keeps that tap from whatever is under the finger: by itself
- * the menu closes and the tap goes on to press the link or button there as well. a finger that scrolls or swipes is
- * left alone. focus returns to the menu's button.
+ * placed inside a menu, closes it by a finger's tap outside it, and keeps that tap from whatever is under the finger:
+ * by itself the menu closes and the tap goes on to press the link or button there as well. a finger that scrolls or
+ * swipes is left alone, and so is a mouse. focus returns to the menu's button.
  */
 export function CloseMenuOnTapOutside({
   content,
@@ -16,19 +16,24 @@ export function CloseMenuOnTapOutside({
 
   useEffect(() => {
     if (!open) return;
-    const isOutside = ({ target }: Event) =>
-      target instanceof Node && !content.current?.contains(target);
-    // left uncancelled, so the finger can still scroll the page or a row
-    const onPointerDown = (event: Event) => {
-      if (isOutside(event)) event.stopPropagation();
+    let isTap = false;
+    const onPointerDown = (event: PointerEvent) => {
+      const { target, pointerType } = event;
+      isTap =
+        pointerType !== "mouse" &&
+        target instanceof Node &&
+        !content.current?.contains(target);
+      // left uncancelled, so the finger can still scroll the page or a row
+      if (isTap) event.stopPropagation();
     };
-    const onPress = (event: Event) => {
-      if (!isOutside(event)) return;
+    // the mouse events a browser sends after a tap. a cancelled mousedown moves no focus
+    const onPress = (event: MouseEvent) => {
+      if (!isTap) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.type === "click") close();
     };
-    // on the way down, before anything on the page hears of it. a cancelled mousedown moves no focus
+    // on the way down, before anything on the page hears of it
     const capture = { capture: true };
     window.addEventListener("pointerdown", onPointerDown, capture);
     window.addEventListener("mousedown", onPress, capture);

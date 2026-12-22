@@ -38,6 +38,12 @@ import type {
   UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 
+import {
+  ActionCircle,
+  CloseMenuAfterMark,
+  MarkBadge,
+  type PressedMark,
+} from "./MarkFeedback";
 import { markIcons } from "./markIcons";
 import { isWatchedLocked, WATCHED_LOCK_EXPLANATION } from "./watchedLock";
 
@@ -56,6 +62,11 @@ const touchRowItem = {
   width: "auto",
   px: "2",
   textStyle: "xs",
+  transition: "transform 120ms",
+  _active: { transform: "scale(0.9)" },
+  _motionReduce: { transition: "none", _active: { transform: "none" } },
+  // a mark just pressed shows its change in place of the highlight
+  "&[data-pressed]": { bg: "transparent", color: "on-popover" },
 } as const;
 
 export type MovieCardListControl =
@@ -136,6 +147,9 @@ export function MovieCardActions({
   const menu = useRef<HTMLDivElement>(null);
   const descriptionId = useId();
   const [showWatchedLock, setShowWatchedLock] = useState(false);
+  const presses = useRef(0);
+  const [pressed, setPressed] = useState<PressedMark | null>(null);
+  const [badge, setBadge] = useState<PressedMark | null>(null);
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
   const { open } = useEntryDialog();
@@ -187,9 +201,21 @@ export function MovieCardActions({
       <Menu.Root
         unmountOnExit
         onOpenChange={({ open }) => {
-          if (!open) setShowWatchedLock(false);
+          if (open) return;
+          setShowWatchedLock(false);
+          if (!pressed) return;
+          setPressed(null);
+          setBadge(pressed);
         }}
       >
+        {badge && (
+          <MarkBadge
+            key={badge.press}
+            mark={badge}
+            onDone={() => setBadge(null)}
+          />
+        )}
+        <CloseMenuAfterMark press={pressed?.press} />
         <CloseMenuOnScroll trigger={trigger} />
         <CloseMenuOnTapOutside content={menu} />
         <Menu.Trigger asChild>
@@ -254,8 +280,8 @@ export function MovieCardActions({
                       aria-describedby={
                         isLocked && showWatchedLock ? descriptionId : undefined
                       }
-                      // a locked mark changes nothing, and says why in the menu
-                      closeOnSelect={!isLocked}
+                      data-pressed={pressed?.field === field ? "" : undefined}
+                      closeOnSelect={false}
                       css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
                       onCheckedChange={(checked) => {
@@ -264,10 +290,22 @@ export function MovieCardActions({
                           announce(WATCHED_LOCK_EXPLANATION);
                         } else {
                           press(field, checked);
+                          presses.current += 1;
+                          setPressed({
+                            field,
+                            on: checked,
+                            press: presses.current,
+                          });
                         }
                       }}
                     >
-                      <Icon />
+                      <ActionCircle
+                        key={pressed?.field === field ? pressed.press : 0}
+                        isOn={state[field]}
+                        isPressed={pressed?.field === field}
+                      >
+                        <Icon />
+                      </ActionCircle>
                       <Text>{name}</Text>
                     </Menu.CheckboxItem>
                   );
@@ -279,7 +317,9 @@ export function MovieCardActions({
                   aria-label="Review or log"
                   onSelect={() => review(trigger.current)}
                 >
-                  <LuPenLine />
+                  <ActionCircle>
+                    <LuPenLine />
+                  </ActionCircle>
                   <Text>Log</Text>
                 </Menu.Item>
               </HStack>

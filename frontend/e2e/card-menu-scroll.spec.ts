@@ -121,6 +121,71 @@ test("a card's open menu closes once its row is swiped, with focus on its button
     await scanPage(page, info);
 });
 
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`a mark shows in the menu, which closes, and then on the poster, with ${reducedMotion === "reduce" ? "reduced" : "full"} motion`, async ({
+        page,
+        browserName,
+    }, info) => {
+        await page.emulateMedia({ reducedMotion });
+        const trigger = await openWatchlist(page, info);
+        // the save is held, so no notice can say what the press did
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        await page.route("**/api/user-movie-data/*", async (route) => {
+            if (route.request().method() !== "PATCH") return route.fallback();
+            await held;
+            await route.abort();
+        });
+        const menu = await openMenu(page, trigger, browserName);
+        const like = menu.getByRole("menuitemcheckbox", { name: "Like" });
+        await expect(like).not.toBeChecked();
+        // by the finger's own events where WebKit's tap sends no click
+        if (browserName === "webkit") await like.click();
+        else await like.tap();
+        await expect(like).toBeChecked();
+        await expect(menu).toBeHidden();
+        await expect.poll(() => hasFocus(trigger)).toBe(true);
+        const badge = page
+            .getByRole("article", { name: "Next Up film", exact: true })
+            .getByText("Liked", { exact: true })
+            .locator("..");
+        await expect(badge).toBeVisible();
+        const poster = page
+            .getByRole("article", { name: "Next Up film", exact: true })
+            .getByRole("link", { name: "Next Up film", exact: true });
+        const [badgeBox, posterBox] = [await boxOf(badge), await boxOf(poster)];
+        expect(badgeBox.x + badgeBox.width / 2).toBeCloseTo(
+            posterBox.x + posterBox.width / 2,
+            0,
+        );
+        expect(badgeBox.x).toBeGreaterThanOrEqual(posterBox.x);
+        expect(
+            await badge.evaluate((element) => element.getAnimations().length),
+        ).toBe(reducedMotion === "reduce" ? 0 : 1);
+        await expect(badge).toBeHidden();
+        release();
+    });
+
+test("the keyboard's place in a card's menu shows, on a mark that is on too", async ({
+    page,
+}, info) => {
+    const trigger = await openWatchlist(page, info);
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("menu");
+    await menuOpened(menu);
+    for (const name of ["Watched", "Like", "Watchlist"]) {
+        const item = menu.getByRole("menuitemcheckbox", { name });
+        if (name !== "Watched") await page.keyboard.press("ArrowDown");
+        await expect(item).toHaveAttribute("data-highlighted", "");
+        await expect(item).not.toHaveCSS(
+            "background-color",
+            "rgba(0, 0, 0, 0)",
+        );
+    }
+    await scanPage(page, info);
+});
+
 test("a tap outside a card's open menu only closes it, whatever is under the finger", async ({
     page,
     browserName,

@@ -1,0 +1,122 @@
+import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { Box, Text, useMenuContext } from "@chakra-ui/react";
+import { announce } from "@/lib/announcer";
+import { markIcons } from "./markIcons";
+
+/** long enough to see the mark fill in, and to press another */
+const SHOWN_IN_MENU_MS = 500;
+const SHOWN_ON_POSTER_MS = 1100;
+
+const marks = {
+  user_watched: { icons: markIcons.watched, on: "Watched", off: "Not watched" },
+  user_liked: { icons: markIcons.liked, on: "Liked", off: "Like removed" },
+  user_on_watchlist: {
+    icons: markIcons.watchlist,
+    on: "On watchlist",
+    off: "Off watchlist",
+  },
+} as const;
+
+export interface PressedMark {
+  field: keyof typeof marks;
+  on: boolean;
+  /** tells one press from the next */
+  press: number;
+}
+
+/** placed inside a menu, closes it once a pressed mark has shown there. another press starts the wait again */
+export function CloseMenuAfterMark({ press }: { press: number | undefined }) {
+  const { setOpen } = useMenuContext();
+  const close = useEffectEvent(() => setOpen(false));
+  useEffect(() => {
+    if (press === undefined) return;
+    const timer = setTimeout(close, SHOWN_IN_MENU_MS);
+    return () => clearTimeout(timer);
+  }, [press]);
+  return null;
+}
+
+/** the round place an action's icon has in the touch menu, gold behind a mark that is on */
+export function ActionCircle({
+  isOn = false,
+  isPressed = false,
+  children,
+}: {
+  isOn?: boolean;
+  /** just pressed: the icon grows into place */
+  isPressed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Box
+      display="grid"
+      placeItems="center"
+      boxSize="32px"
+      borderRadius="full"
+      fontSize="18px"
+      bg={isOn ? "imdb-gold/28" : "foreground/6"}
+      color={isOn ? "imdb-gold" : "on-popover"}
+      animation={isPressed ? "mark-pop 280ms ease-out" : undefined}
+      _motionReduce={{ animation: "none" }}
+      css={{
+        // gold is lost on the highlight, whose own text color the icon takes
+        "[data-highlighted]:not([data-pressed]) > &": {
+          bg: "transparent",
+          color: "inherit",
+        },
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+/** says on a film's poster what a press in its menu did, for a moment, and tells screen readers the same */
+export function MarkBadge({
+  mark,
+  onDone,
+}: {
+  mark: PressedMark;
+  onDone: () => void;
+}) {
+  const words = marks[mark.field][mark.on ? "on" : "off"];
+  const done = useEffectEvent(onDone);
+  useEffect(() => announce(words), [words]);
+  useEffect(() => {
+    const timer = setTimeout(done, SHOWN_ON_POSTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const Icon = marks[mark.field].icons[mark.on ? "on" : "off"];
+  return (
+    <Box
+      // the bright gold on a dark badge, whatever the page's mode
+      className="dark"
+      aria-hidden="true"
+      position="absolute"
+      left="50%"
+      top="50%"
+      transform="translate(-50%, -50%)"
+      // over what the card gives its controls, which take presses
+      css={{ "&&": { pointerEvents: "none" } }}
+      display="grid"
+      justifyItems="center"
+      gap="1"
+      maxW="calc(100% - 1rem)"
+      px="3"
+      py="2.5"
+      borderRadius="xl"
+      textAlign="center"
+      bg="backdrop"
+      color="on-backdrop"
+      animation={`mark-badge ${SHOWN_ON_POSTER_MS}ms ease-out both`}
+      _motionReduce={{ animation: "none" }}
+    >
+      <Box color={mark.on ? "imdb-gold" : "inherit"} fontSize="32px">
+        <Icon />
+      </Box>
+      <Text textStyle="xs" fontWeight="semibold">
+        {words}
+      </Text>
+    </Box>
+  );
+}

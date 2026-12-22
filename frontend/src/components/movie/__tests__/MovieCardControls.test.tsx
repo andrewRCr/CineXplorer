@@ -504,12 +504,18 @@ it("walks the touch menu by arrow key in reading order", async () => {
 });
 
 it.each([
-  ["Watched", "user_watched", RiEyeLine, RiEyeFill],
-  ["Like", "user_liked", RiHeart3Line, RiHeart3Fill],
-  ["Watchlist", "user_on_watchlist", RiBookmarkLine, RiBookmarkFill],
+  ["Watched", "user_watched", RiEyeLine, RiEyeFill, "Watched"],
+  ["Like", "user_liked", RiHeart3Line, RiHeart3Fill, "Liked"],
+  [
+    "Watchlist",
+    "user_on_watchlist",
+    RiBookmarkLine,
+    RiBookmarkFill,
+    "On watchlist",
+  ],
 ] as const)(
-  "closes the touch menu as %s is pressed, and shows it filled the next time",
-  async (name, field, Outline, Filled) => {
+  "fills %s in the touch menu, then closes the menu and says so on the poster",
+  async (name, field, Outline, Filled, words) => {
     hoverDevice(false);
     const requests: unknown[] = [];
     server.use(
@@ -528,6 +534,7 @@ it.each([
     );
     render(
       <Harness>
+        <LiveAnnouncer />
         <MovieCard
           movie={createMockMovieListItem({
             tmdb_id: 550,
@@ -556,11 +563,24 @@ it.each([
         },
       ]),
     );
+    expect(
+      within(menu).getByRole("menuitemcheckbox", { name, checked: true }),
+    ).toContainHTML(renderToStaticMarkup(<Filled />));
+    expect(menu).toBeVisible();
     await waitFor(() => expect(menu).not.toBeInTheDocument());
     const trigger = screen.getByRole("button", {
       name: "Actions for Test Movie",
     });
     await waitFor(() => expect(trigger).toHaveFocus());
+    const card = screen.getByRole("article", { name: "Test Movie" });
+    expect(within(card).getByText(words)).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "" })).toHaveTextContent(words),
+    );
+    await waitFor(
+      () => expect(within(card).queryByText(words)).not.toBeInTheDocument(),
+      { timeout: 2000 },
+    );
     await user.click(trigger);
     expect(
       within(await screen.findByRole("menu")).getByRole("menuitemcheckbox", {
@@ -570,6 +590,60 @@ it.each([
     ).toContainHTML(renderToStaticMarkup(<Filled />));
   },
 );
+
+it("keeps the touch menu for a second mark, and says the last one on the poster", async () => {
+  hoverDevice(false);
+  let record = createMockUserMovieData({ tmdb_id: 550, user_watched: true });
+  const requests: unknown[] = [];
+  server.use(
+    http.patch<never, Partial<typeof record>>(
+      `${apiBaseUrl}/user-movie-data/550`,
+      async ({ request }) => {
+        const { user_watched, user_liked } = await request.json();
+        requests.push({ user_watched, user_liked });
+        const before = record;
+        record = {
+          ...record,
+          user_watched: user_watched ?? record.user_watched,
+          user_liked: user_liked ?? record.user_liked,
+        };
+        return HttpResponse.json(mockMovieSave(record, before));
+      },
+    ),
+  );
+  render(
+    <Harness>
+      <MovieCard
+        movie={createMockMovieListItem({
+          tmdb_id: 550,
+          user_movie_data: record,
+        })}
+      />
+    </Harness>,
+  );
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for Test Movie" }),
+  );
+  const menu = await screen.findByRole("menu");
+  const mark = (name: string) =>
+    within(menu).getByRole("menuitemcheckbox", { name });
+  await user.click(mark("Like"));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await user.click(mark("Watched"));
+  // past the first mark's wait, within the second's
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(menu).toBeVisible();
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  const card = screen.getByRole("article", { name: "Test Movie" });
+  expect(within(card).getByText("Not watched")).toBeVisible();
+  expect(within(card).queryByText("Liked")).not.toBeInTheDocument();
+  await waitFor(() => expect(requests).toHaveLength(2));
+  expect(requests).toEqual([
+    { user_liked: true, user_watched: undefined },
+    { user_watched: false, user_liked: undefined },
+  ]);
+});
 
 it("closes the touch menu by a tap outside it, which presses nothing under it", async () => {
   hoverDevice(false);
@@ -605,9 +679,16 @@ it("closes the touch menu by a tap outside it, which presses nothing under it", 
   expect(pressed).not.toHaveBeenCalled();
   expect(window.location.hash).toBe("");
 
-  // with the menu closed the same tap works
-  await tap(screen.getByRole("button", { name: "Under the finger" }));
+  // a mouse's click goes on to what it presses, and so does a tap once the menu is closed
+  const button = screen.getByRole("button", { name: "Under the finger" });
+  await user.click(trigger);
+  const menu = await screen.findByRole("menu");
+  await waitFor(() => expect(menu).toHaveFocus());
+  await user.click(button);
   expect(pressed).toHaveBeenCalledTimes(3);
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await tap(button);
+  expect(pressed).toHaveBeenCalledTimes(6);
 });
 
 it("reveals the Watched lock reason only after pressing it", async () => {

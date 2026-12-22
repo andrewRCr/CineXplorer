@@ -154,15 +154,15 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 await menuOpened(touchMenu);
                 for (const mark of ["Watched", "Like", "Watchlist"]) {
                     await cardAction(mark);
-                    await expect(touchMenu).toBeHidden();
-                    await input.activate(touchTrigger);
-                    await menuOpened(touchMenu);
                     await expect(
                         touchMenu.getByRole("menuitemcheckbox", {
                             name: mark,
                             exact: true,
                         }),
                     ).toBeChecked();
+                    await expect(touchMenu).toBeHidden();
+                    await input.activate(touchTrigger);
+                    await menuOpened(touchMenu);
                 }
             } else {
                 await cardAction("Watchlist");

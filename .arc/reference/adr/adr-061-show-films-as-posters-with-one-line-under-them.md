@@ -3,7 +3,7 @@
 ## Status
 
 Accepted (2026-12-16); Superseded in part by
-[ADR-074](adr-074-close-a-cards-touch-menu-after-any-choice.md) (marks keeping the touch menu open)
+[ADR-074](adr-074-show-a-mark-then-close-a-cards-touch-menu.md) (marks keeping the touch menu open)
 
 ## Context
 

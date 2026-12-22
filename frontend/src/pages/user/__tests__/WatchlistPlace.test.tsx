@@ -300,7 +300,7 @@ it.each([
 ])(
   "keeps a cut card's field in the row when $by on its badge ends an edit that moves its film",
   async ({ keys }) => {
-    answerLibrary();
+    const { reads } = answerLibrary();
     const { width, stride, rowScroll } = supplyRowGeometry(true);
     renderWatchlist(width, stride);
     const user = userEvent.setup();
@@ -321,6 +321,8 @@ it.each([
       expect(rowScroll).toHaveBeenCalled();
       expect(list.scrollLeft).toBe(0);
     });
+    // wait for the save's read before the next test installs its own handlers
+    await waitFor(() => expect(reads.placed).toBe(2));
   },
 );
 

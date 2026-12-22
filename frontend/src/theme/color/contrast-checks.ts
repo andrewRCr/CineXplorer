@@ -83,6 +83,22 @@ const semanticPairs: TokenPair[] = [
         backdrop: ["#ffffff"],
         threshold: "ui",
     },
+    // the badge a mark shows on its poster, which has the dark mode's gold in either mode
+    {
+        fg: "imdb-gold",
+        bg: "backdrop",
+        backdrop: ["#ffffff"],
+        threshold: "ui",
+        mode: "dark",
+    },
+    // the touch menu's icons in their circles: a mark that is on, and the rest
+    {
+        fg: "imdb-gold",
+        bg: "imdb-gold/28",
+        backdrop: ["popover"],
+        threshold: "ui",
+    },
+    { fg: "on-popover", bg: "foreground/6", backdrop: ["popover"] },
 
     // button pattern tokens
     { fg: "on-button-subtle", bg: "button-subtle" },

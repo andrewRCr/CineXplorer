@@ -359,7 +359,7 @@ it("refetches loaded pages in order after a save without reading ahead during th
     await act(async () => {
       await entered.wait;
     });
-    expect(menu).toBeVisible();
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
     await scrollLibrary(2 * estimatedPageHeight - 600);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 200));

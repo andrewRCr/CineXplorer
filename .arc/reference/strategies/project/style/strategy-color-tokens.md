@@ -74,7 +74,7 @@ CineXplorer uses Material Design 3's `on-*` naming convention for foreground tok
 - `on-badge` - Text on neutral badge backgrounds
 - `on-muted` - Deemphasized text on standard backgrounds
 - `on-popover` - Text on popover/tooltip backgrounds
-- `on-backdrop` - Dots on the card's touch menu button over a poster, paired with `backdrop`
+- `on-backdrop` - Dots on the card's touch menu button and the mark's badge over a poster, paired with `backdrop`
 - `on-brand` / `on-brandSecondary` / `on-brandTertiary` - Text on brand backgrounds
 
 ### Removed Aliases
@@ -391,7 +391,8 @@ All semantic tokens must meet WCAG accessibility guidelines for contrast and vis
     - Icons and graphical elements
 
 The card's touch menu dots use white `on-backdrop` over `backdrop`, a 70% black overlay. The contrast check composites
-the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case.
+the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case. The
+badge a mark shows on its poster has the same colors, and its gold icon is held to 3:1 the same way.
 
 **WCAG AAA (Aspirational):**
 
@@ -524,6 +525,7 @@ Fast lookup cheat sheet for common token choices.
 | Film page TMDB score     | `border-subtle-01` or `badge` / `on-badge`               | `<MovieUserScore score={6.2} voteCount={4} presentation="detailed" />`   |
 | Rating stars, card mark  | `imdb-gold`                                              | `<RatingStars rating={8} />` (four earned gold stars)                    |
 | Card touch menu dots     | `on-backdrop` on `backdrop`                              | `<Box bg="backdrop" color="on-backdrop"><LuEllipsis /></Box>`            |
+| Card touch menu actions  | `imdb-gold` on `imdb-gold/28`, or `on-popover`           | `<ActionCircle isOn><RiHeart3Fill /></ActionCircle>`                     |
 | Genre tag                | `badge` / `on-badge`                                     | `<Badge variant="neutral">Action</Badge>`                                |
 | Secondary text           | `on-muted`                                               | `<Text color="on-muted">`                                                |
 | Border                   | `border-strong-01`                                       | `<Card borderColor="border-strong-01">`                                  |

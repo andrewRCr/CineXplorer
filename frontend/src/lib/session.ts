@@ -61,6 +61,14 @@ export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);
 }
+/** show this tab signed out at once, with no renewal, session read or save outliving it; the caller clears its tokens */
+export function clearSession(client: QueryClient) {
+    invalidateAuthSession();
+    // cancellation retires the read synchronously before this write
+    void client.cancelQueries({ queryKey: sessionKey });
+    client.setQueryData(sessionKey, null);
+    void changeOfUser(client);
+}
 
 type UserProfile = components["schemas"]["UserProfileSchema"];
 export const ALLAUTH_SESSION_URL = `${siteOrigin}/_allauth/browser/v1/auth/session`;
@@ -189,6 +197,11 @@ export async function readSession(
         } else if (!firstRead?.providerReturn) {
             const user = await checkOAuthSession(signal);
             assertCurrent();
+            // a tab already showing a user keeps them until the provider answers
+            if (user === undefined && client.getQueryData(sessionKey))
+                throw new RetryableSessionReadError(
+                    new Error("The provider session is unavailable"),
+                );
             return user ?? null;
         }
         if (firstRead?.requireConfirmedProviderSignOut && provider !== null) {

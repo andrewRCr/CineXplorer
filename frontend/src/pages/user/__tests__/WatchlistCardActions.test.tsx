@@ -351,11 +351,7 @@ it.each([
       );
     } else await user.keyboard("{Enter}");
     await waitFor(() => expect(held.started).toBe(true));
-    if (action === "the Watchlist menu mark") {
-      expect(screen.getByRole("menu")).toHaveFocus();
-    } else {
-      await waitFor(() => expect(pressed).toHaveFocus());
-    }
+    await waitFor(() => expect(pressed).toHaveFocus());
     held.response.release();
 
     expect(

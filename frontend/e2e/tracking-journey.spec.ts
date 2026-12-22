@@ -160,6 +160,9 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                             exact: true,
                         }),
                     ).toBeChecked();
+                    await expect(touchMenu).toBeHidden();
+                    await input.activate(touchTrigger);
+                    await menuOpened(touchMenu);
                 }
             } else {
                 await cardAction("Watchlist");

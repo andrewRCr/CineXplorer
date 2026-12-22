@@ -9,8 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { Box, chakra, Heading, HStack, IconButton } from "@chakra-ui/react";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { Box, chakra, Heading, HStack } from "@chakra-ui/react";
 import type { OrderedMovieList } from "@/services/userMovieDataService";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
@@ -23,14 +22,14 @@ import {
   GAP,
   MIN_CARD_WIDTH,
 } from "@/components/movie/collection/shared/gridConstants";
-import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
+import { PosterRowArrows } from "@/components/movie/sections/PosterRowArrows";
+import { usePosterListRef } from "@/components/movie/sections/usePosterListRef";
 import {
   posterFocusSpace,
   usePosterScroll,
 } from "@/components/movie/sections/usePosterScroll";
 import { useDragOrder } from "@/hooks/movie/useDragOrder";
 import { useListMove } from "@/hooks/movie/useListMove";
-import { useRowArrowFocus } from "@/hooks/movie/useRowArrowFocus";
 import {
   hideableFocusRing,
   hideFocusRing,
@@ -291,21 +290,9 @@ export function OrderedMovieRow({
   const editNextUpPlaces = list === "next_up";
   const headingId = useId();
   const { desktop, layout } = useRowCardLayout();
-  const {
-    ref: scrollRef,
-    atStart,
-    atEnd,
-    previous,
-    next,
-    reveal,
-  } = usePosterScroll(layout);
-  const listRef = useRef<HTMLUListElement>(null);
-  const arrowFocus = useRowArrowFocus({
-    desktop,
-    atStart,
-    atEnd,
-    target: listRef,
-  });
+  const scroll = usePosterScroll(layout);
+  const { reveal } = scroll;
+  const { listRef, attachList } = usePosterListRef(scroll.ref);
   const handledReveal = useRef<typeof revealFilm>(null);
   useLayoutEffect(() => {
     if (!revealFilm || handledReveal.current === revealFilm) return;
@@ -324,17 +311,6 @@ export function OrderedMovieRow({
       current = false;
     };
   }, [films, reveal, revealFilm]);
-  const attachList = useCallback(
-    (list: HTMLUListElement | null) => {
-      listRef.current = list;
-      const detachScroll = scrollRef(list);
-      return () => {
-        detachScroll?.();
-        listRef.current = null;
-      };
-    },
-    [scrollRef],
-  );
   const keepFocusVisible = useCallback(
     (control: HTMLElement, index: number) => {
       const port = listRef.current?.getBoundingClientRect();
@@ -347,7 +323,7 @@ export function OrderedMovieRow({
         reveal(index, () => document.activeElement === control);
       }
     },
-    [reveal],
+    [listRef, reveal],
   );
   const { measured, isWhole, focusProps } = useMovieListVisibility(
     films,
@@ -364,29 +340,7 @@ export function OrderedMovieRow({
     itemIds,
   });
   const filmRow = (
-    <Box position="relative" isolation="isolate">
-      {desktop && (
-        <IconButton
-          aria-label="Previous films"
-          {...rowArrowProps(atStart)}
-          {...arrowFocus.previous}
-          insetInlineStart={2}
-          onClick={previous}
-        >
-          <LuChevronLeft />
-        </IconButton>
-      )}
-      {desktop && (
-        <IconButton
-          aria-label="Next films"
-          {...rowArrowProps(atEnd)}
-          {...arrowFocus.next}
-          insetInlineEnd={2}
-          onClick={next}
-        >
-          <LuChevronRight />
-        </IconButton>
-      )}
+    <PosterRowArrows desktop={desktop} scroll={scroll} listRef={listRef}>
       <Box
         as="ul"
         role="list"
@@ -428,7 +382,7 @@ export function OrderedMovieRow({
           />
         ))}
       </Box>
-    </Box>
+    </PosterRowArrows>
   );
   return (
     <Box as="section" aria-labelledby={headingId}>

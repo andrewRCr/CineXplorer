@@ -1,7 +1,9 @@
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { FilmSection, type FilmQuery } from "./FilmSection";
-import { PosterScroller, PosterScrollButtons } from "./PosterScroller";
+import { PosterRowArrows } from "./PosterRowArrows";
+import { PosterScroller } from "./PosterScroller";
+import { usePosterListRef } from "./usePosterListRef";
 import { usePosterScroll } from "./usePosterScroll";
 
 export function PosterRowSection<Key extends QueryKey>({
@@ -15,15 +17,15 @@ export function PosterRowSection<Key extends QueryKey>({
 }) {
   const result = useQuery(query);
   const films = result.data?.results ?? [];
-  const { layout } = useRowCardLayout();
+  const { desktop, layout } = useRowCardLayout();
   const scroll = usePosterScroll(layout);
+  const { listRef, attachList } = usePosterListRef(scroll.ref);
   return (
     <FilmSection
       title={title}
       seeAll={seeAll}
       result={result}
       films={films}
-      controls={<PosterScrollButtons scroll={scroll} />}
       placeholder={
         <PosterScroller
           films={[]}
@@ -33,7 +35,14 @@ export function PosterRowSection<Key extends QueryKey>({
         />
       }
     >
-      <PosterScroller films={films} listRef={scroll.ref} source="home" />
+      <PosterRowArrows desktop={desktop} scroll={scroll} listRef={listRef}>
+        <PosterScroller
+          films={films}
+          listRef={attachList}
+          listLabel={title}
+          source="home"
+        />
+      </PosterRowArrows>
     </FilmSection>
   );
 }

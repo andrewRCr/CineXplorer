@@ -1,5 +1,6 @@
 """the nightly run keeps cards fresh, drops old still aims and finds missing ones"""
 
+import logging
 from collections.abc import Callable
 from datetime import timedelta
 from io import StringIO
@@ -332,6 +333,26 @@ def test_the_count_is_of_distinct_listed_stills_left_without_a_record() -> None:
 
     assert stills.requested == ["/shared.jpg", "/still_333.jpg"]
     assert "Listed stills without a record: 1" in output.getvalue()
+
+
+def test_both_totals_follow_the_stills_log_lines() -> None:
+    # as in the maintenance journal, which keeps only the last lines of a failed run
+    output = StringIO()
+    log = logging.getLogger("cinexplorer.movie")
+    handler = logging.StreamHandler(output)
+    list_films(111, 222)
+    stills = photographs(111)
+    stills.images["/still_222.jpg"] = b"not an image"
+
+    log.addHandler(handler)
+    try:
+        call_command(Command(configured_stub(111, 222), StillAimService(stills)), stdout=output)
+    finally:
+        log.removeHandler(handler)
+
+    lines = output.getvalue().splitlines()
+    assert any("Still aim failed | tmdb_id=222" in line for line in lines)
+    assert lines[-2:] == ["Refreshed: 2; failed: 0", "Listed stills without a record: 1"]
 
 
 def test_a_failed_search_for_missing_stills_leaves_the_stale_report_to_run(

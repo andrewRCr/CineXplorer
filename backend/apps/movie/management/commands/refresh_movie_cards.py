@@ -51,11 +51,15 @@ class Command(BaseCommand):
         started = time.monotonic()
         # first, so that neither a failing card nor the stale report can keep an old record
         StillAim.objects.filter(created_at__lt=timezone.now() - AIM_LIFE).delete()
-        self._refresh_cards(started)
-        self.stdout.write(f"Listed stills without a record: {self._find_aims(started)}")
+        cards = self._refresh_cards(started)
+        unaimed = self._find_aims(started)
+        # after the stills' log lines, since maintenance keeps only the end of a failed run
+        self.stdout.write(cards)
+        self.stdout.write(f"Listed stills without a record: {unaimed}")
         self._report_stale_cards()
 
-    def _refresh_cards(self, started: float) -> None:
+    def _refresh_cards(self, started: float) -> str:
+        """refresh the oldest cards while time remains, and return the totals to print"""
         refreshed = failed = 0
         movie_ids = Movie.objects.order_by(
             F("refreshed_at").asc(nulls_first=True), "tmdb_id"
@@ -77,7 +81,7 @@ class Command(BaseCommand):
             except DomainError:
                 failed += 1
                 logger.exception("Movie card refresh failed for TMDB ID %d", tmdb_id)
-        self.stdout.write(f"Refreshed: {refreshed}; failed: {failed}")
+        return f"Refreshed: {refreshed}; failed: {failed}"
 
     def _find_aims(self, started: float) -> int | str:
         """detect listed films' stills that have no record, and count those left without one"""

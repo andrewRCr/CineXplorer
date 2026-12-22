@@ -349,6 +349,10 @@ puts it, before and after a resize, and the backend's tests show every way a fil
     - ADR-064 is set to `Accepted`, and ADR-060's and ADR-062's Status lines changed, before criterion 11 is checked
     - CI's package audit exempts CVE-2026-137940, published during this task: no Pillow release fixes it, and it needs
       `ImageMath`, which the backend never uses (the Owner, 2026-12-22)
+    - An independent review of the criteria and the code found nothing major. Two of its three minor findings are fixed:
+      the slow-download test now fails without the shared deadline, and the nightly run prints its card totals after the
+      stills' log lines, so that a failed run's last 20 lines keep them. The third is won't fix: a waiting detection can
+      take the lock up to a retry, about 10 ms, past its second
 
 - [ ] **4.2 Prove criteria 12 and 13 on staging** (before the merge)
 

@@ -737,16 +737,17 @@ operations shell, test public health with backend stopped and then with db stopp
 each; confirm outage and recovery emails. Stop/check/start commands always select the production Compose inputs.
 
 Maintenance cleans expired refresh tokens and sessions, then runs `refresh_movie_cards` before its success ping.
-The refresh's output is retained in the maintenance journal on every run, and the failure heartbeat includes its last
-20 lines. It runs in four steps:
+The maintenance journal keeps the refresh's whole output when it succeeds. When it fails, the journal and the failure
+heartbeat get only its last 20 lines, which hold the totals of steps 2 and 3 and the films step 4 names. It runs in four
+steps:
 
 1. **Delete old still aims.** A still aim is where the subject of a film's still is, which places the still on the film
    page and Home. Records more than four months old go first, so the site stays inside TMDB's six-month limit on
    caching. If the delete fails, the run ends there with the database's error and refreshes no cards. Settle the
    database problem and run maintenance again within two months.
 2. **Refresh the cards.** It visits never-refreshed cards first, then the oldest, one TMDB details request at a time, for
-   up to 20 minutes. Successful rows get new card fields and refresh timestamps; failed rows remain unchanged. It prints
-   refreshed/failed counts.
+   up to 20 minutes. Successful rows get new card fields and refresh timestamps; failed rows remain unchanged. Its
+   refreshed/failed counts are printed after step 3.
 3. **Find missing still aims,** for films on anyone's watchlist, while at least five seconds of the 20 minutes remain. It
    then prints `Listed stills without a record:` and how many are left. A count that stays above zero for several nights
    means that the cards are using all the time or that the images' downloads are failing, which the log shows as `Still

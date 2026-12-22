@@ -13,10 +13,9 @@
  *
  * @example
  * ```tsx
- * const { isPastThreshold, direction } = useScrollState();
- * const isCollapsed = isPastThreshold && direction === 'down';
+ * const { folded } = useFoldOnScroll({ enabled: true, isHeld });
  *
- * <CollapsibleSubNav isCollapsed={isCollapsed}>
+ * <CollapsibleSubNav isCollapsed={folded}>
  *   <QuickBrowseBar />
  * </CollapsibleSubNav>
  * ```
@@ -46,8 +45,7 @@ export interface CollapsibleSubNavProps {
 /** test ID for component identification in tests */
 const SUB_NAV_TEST_ID = "collapsible-sub-nav";
 
-/** transition duration for collapse/expand animation */
-const TRANSITION_DURATION = "250ms";
+const NAVBAR_HEIGHT = "var(--chakra-sizes-layout-navbar)";
 
 /**
  * z-index: BELOW navbar so sub-nav slides "under" navbar when collapsing.
@@ -109,7 +107,7 @@ export function CollapsibleSubNav({
       inert={isCollapsed}
       // positioning: fixed below navbar, full width
       position="fixed"
-      top="var(--chakra-sizes-layout-navbar)"
+      top={NAVBAR_HEIGHT}
       left={0}
       right={0}
       width="100%"
@@ -119,9 +117,20 @@ export function CollapsibleSubNav({
       borderBottomWidth="1px"
       borderColor="border-strong-01"
       boxShadow="sm"
-      // animation: slide up/down
-      transform={isCollapsed ? "translateY(-100%)" : "translateY(0%)"}
-      transition={`transform ${TRANSITION_DURATION} ease-out`}
+      // animation: slide up/down. below `lg` it goes past the navbar and out of the window; from `lg` it hides behind
+      // the navbar
+      transform={
+        isCollapsed
+          ? {
+              base: `translateY(calc(-100% - ${NAVBAR_HEIGHT}))`,
+              lg: "translateY(-100%)",
+            }
+          : "translateY(0%)"
+      }
+      transitionProperty="transform"
+      transitionDuration="240ms"
+      transitionTimingFunction="cubic-bezier(0.2, 0, 0, 1)"
+      _motionReduce={{ transition: "none" }}
       // performance optimization for animations
       style={{ willChange: "transform" }}
     >
@@ -142,6 +151,7 @@ export function CollapsibleSubNav({
           overflow="hidden"
           bg="layer-01"
           transition={`max-height 220ms ease, opacity 160ms ease`}
+          _motionReduce={{ transition: "none" }}
         >
           {/* centered separator between QuickBrowseBar and drawer content */}
           <Flex justify="center" px={4} pt={1}>

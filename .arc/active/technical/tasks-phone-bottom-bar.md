@@ -40,45 +40,37 @@ under today's navigation, ready for the shell to use.
 _Exit criterion:_ on Explore at 390px, the first film starts below the open advanced filters, a control reached by Tab
 rests below the filter bar, and `filter-row.spec.ts`, `filter-drawer.spec.ts` and `back-to-results.spec.ts` pass.
 
-- [ ] **1.1 One scroll rule folds and opens the filter bar — R14, R16, R17, R21, R31**
+- [x] **1.1 One scroll rule folds and opens the filter bar — R14, R16, R17, R21, R31**
 
     **Goal:** The filter bar hides and returns by a rule any other part of the page can use, and no longer returns by
     itself when closing the filters shortens the page at its end.
 
-    - [ ] **1.1.a Write tests for the rule in `frontend/src/hooks/__tests__/useFoldOnScroll.test.ts`**
-        - Folds moving down at 200px or more; not above it
-        - A turn counts after 15px back from the furthest point; under 15px changes nothing
-        - Opens on a turn upward, and whenever the page is less than 200px from its top
-        - Held, it stays open; once `open()` is called, by a press or as a hold ends, it folds only after 15px more
-        - A move up that ends within 1px of the page's end isn't a turn, and the next scroll is measured from there; one
-          that ends less than 200px from the top still opens
-        - With `data-scroll-lock` on the body, a jump to the top and back changes nothing
-        - Expect tests to FAIL initially
+    - [x] **1.1.a Write tests for the rule in `frontend/src/hooks/__tests__/useFoldOnScroll.test.ts`**
+        - 17 cases: folding at 200px, the 15px turn, the top 200px, a hold and what follows it, `open()`, a page that
+          shortens at its end, a page a dialog holds still, and `enabled` turned off and on
+        - Written as one batch with 1.1.b, since the rule is one implementation
 
-    - [ ] **1.1.b Change the filter bar's tests**
-        - `CollapsibleSubNav.test.tsx`: motion of 240 ms `cubic-bezier(0.2, 0, 0, 1)`, and today's `-100%` in jsdom's
-          1024px window
-        - `BrowseControlsSection.test.tsx`: a list that closes leaves the row open for 15px more; keyboard focus that
-          leaves the row doesn't add that wait, as today
-        - `filter-row.spec.ts`: at 1280px, at the end of a list that still scrolls past 200px once shortened, closing
-          the filters by a scroll down leaves the filter bar hidden; at 390px a hidden filter bar is wholly above the
-          window; with reduced motion the bar hides, and the open filters close, with no animation
-        - Expect tests to FAIL initially
+    - [x] **1.1.b Change the filter bar's tests**
+        - `CollapsibleSubNav.test.tsx`: the slide's property and curve. jsdom doesn't compute a transition's duration,
+          so `filter-row.spec.ts` checks the 240 ms
+        - `BrowseControlsSection.test.tsx`: a list that closes leaves the row for 15px more; keyboard focus that leaves
+          the row doesn't add that wait
+        - `filter-row.spec.ts`: at 1280px, closing the filters at the end of a list leaves the filter bar hidden; at
+          390px a hidden filter bar is wholly above the window; with reduced motion the bar and its open filters go with
+          no transition
 
-    - [ ] **1.1.c Implement `useFoldOnScroll` in `frontend/src/hooks/useFoldOnScroll.ts`**
-        - Move the rule out of `BrowseControlsSection`'s scroll effect; its shape is under Implementation Notes
-        - Read the position once per scrolled frame, as today
+    - [x] **1.1.c Implement `useFoldOnScroll` in `frontend/src/hooks/useFoldOnScroll.ts`**
+        - The rule moved out of `BrowseControlsSection`'s scroll effect, with R16's and R17's additions; it reads the
+          position once per scrolled frame, as before
 
-    - [ ] **1.1.d Use it in `BrowseControlsSection`, and restyle `CollapsibleSubNav`'s motion - tests should now PASS**
-        - `isRowHeld` stays the filter bar's hold; its `MutationObserver` calls `open()` as a list opens and as it
-          closes
-        - The advanced filters still close on a scroll down past 200px, held row or not (`onScrollDown`)
-        - Back to top calls `open()`
+    - [x] **1.1.d Use it in `BrowseControlsSection`, and restyle `CollapsibleSubNav`'s motion - tests should now PASS**
+        - `isRowHeld` stays the filter bar's hold; the `MutationObserver` calls `open()` as a list opens and as it
+          closes, and keyboard focus arriving in the row calls it too, as it brought the row back before
+        - The advanced filters still close on a scroll down past 200px, held row or not; back to top calls `open()`
         - Below `lg` the hidden position clears the top bar's height as well as the filter bar's own
-        - With reduced motion nothing here animates: neither the bar's slide nor the open filters' own height and
-          opacity, which move the page once its padding follows them (1.2)
+        - With reduced motion neither the slide nor the open filters' height and opacity animate
 
-    - [ ] **1.1.e Checks:** run `filter-row.spec.ts` and `filter-drawer.spec.ts`
+    - [x] **1.1.e Checks:** `filter-row.spec.ts` and `filter-drawer.spec.ts` pass in Chromium
 
 - [ ] **1.2 The page's room for the filter bar is its measured height — R24, R31**
 

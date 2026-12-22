@@ -128,14 +128,19 @@ describe("CollapsibleSubNav", () => {
       expect(screen.getByText("Still Here")).toBeInTheDocument();
     });
 
-    it("has smooth transition for collapse animation", () => {
+    it("slides on the shell's curve", () => {
       renderSubNav();
 
-      const subNav = screen.getByTestId(SUB_NAV_TEST_ID);
-
-      // should have transition property for smooth animation
-      const style = window.getComputedStyle(subNav);
-      expect(style.transition).toBeTruthy();
+      const style = window.getComputedStyle(
+        screen.getByTestId(SUB_NAV_TEST_ID),
+      );
+      expect({
+        property: style.transitionProperty,
+        curve: style.transitionTimingFunction,
+      }).toEqual({
+        property: "transform",
+        curve: "cubic-bezier(0.2, 0, 0, 1)",
+      });
     });
   });
 

@@ -1103,6 +1103,24 @@ confirmation-notice baseline can therefore be listed as unmatched.
 Keep the tier small and its run under five minutes. Backend and frontend integration tests cover detailed error and
 boundary cases; a failure is diagnosed and corrected rather than retried.
 
+#### Reproducing browser timing failures
+
+Use the slowest runner that reproduces the timing failure. Keep the browser, fixtures, runner and throttle the
+same for both runs. In a temporary copy of a Chromium spec, apply 6× CPU throttling after sign-in and before the
+steps that expose the failure.
+
+```ts
+const session = await page.context().newCDPSession(page);
+await session.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+```
+
+Reproduce the same failure before the fix and show the spec passing after it. Record the runner, run IDs,
+and number of failures and passes. Remove the temporary copy before committing and run the final spec at normal speed.
+
+For the notice sweep, the Mac runner passed 21 checks (run `1a6d0d6f`). On the Windows desktop runner under WSL,
+the sweep failed 7 of 10 times in `3d11af33` and 10 of 10 times in `11164fd3` at 6× throttling. After the fix, all
+10 throttled repeats and all five normal-speed repeats passed on the desktop runner in `b0b7ebd5`.
+
 ---
 
 ## References

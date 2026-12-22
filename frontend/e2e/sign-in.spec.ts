@@ -1,6 +1,7 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
+import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 import type { Locator, Page } from "@playwright/test";
 
@@ -74,11 +75,15 @@ async function alertLayout(page: Page, alert: Locator) {
             "Sign-in alert, labels and fields must have visible bounds",
         );
     }
+    const room = viewport.width < 1024 ? await pageRoom(page) : undefined;
     return {
         box,
         usernameLabel,
         passwordLabel,
-        withinViewport: box.x >= 0 && box.x + box.width <= viewport.width,
+        withinViewport:
+            box.x >= 0 &&
+            box.x + box.width <= viewport.width &&
+            (!room || (box.y >= room.top && box.y + box.height <= room.bottom)),
         beforeFields:
             box.y + box.height <=
             Math.min(usernameLabel.y, passwordLabel.y, username.y, password.y),

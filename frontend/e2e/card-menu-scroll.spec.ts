@@ -3,6 +3,7 @@ import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { boxOf, hasFocus, menuOpened } from "./page-geometry";
+import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 import {
     serveWatchlistCards,
@@ -165,7 +166,10 @@ test("a finger scrolls the page on past the menu it closes", async ({
     const session = await page.context().newCDPSession(page);
     const box = await boxOf(menu);
     const x = box.x + box.width / 2;
-    const from = box.y + box.height + 60;
+    const room = await pageRoom(page);
+    const menuBottom = box.y + box.height;
+    const from = Math.min(menuBottom + 60, room.bottom - 1);
+    expect(from).toBeGreaterThan(Math.max(menuBottom, room.top));
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
         session.send("Input.dispatchTouchEvent", {
             type,

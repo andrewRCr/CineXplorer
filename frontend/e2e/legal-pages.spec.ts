@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
+import { pageRoom } from "./phone-shell";
 import { barsFoot, withRing } from "./settled-focus";
 import { target } from "./target";
 import { color } from "./tracking-input";
@@ -112,6 +113,16 @@ for (const width of [360, 1280]) {
         );
         expect(ring.left).toBeGreaterThanOrEqual(0);
         expect(ring.right).toBeLessThanOrEqual(pageWidth);
+        if (width === 360) {
+            // the table is taller than the room between the bars, so part of it shows there
+            await expect
+                .poll(async () => {
+                    const { top, bottom } = await withRing(table);
+                    const room = await pageRoom(page);
+                    return top < room.bottom && bottom > room.top;
+                })
+                .toBe(true);
+        }
     });
 }
 

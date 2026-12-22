@@ -5,6 +5,7 @@ import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { submitLogin } from "./login";
 import { ancestor, pageWidth } from "./page-geometry";
+import { expectInRoom } from "./phone-shell";
 import { target } from "./target";
 
 const exploreCount = 18;
@@ -129,12 +130,12 @@ test.describe("card sizes", () => {
                     expect(second.right).toBeLessThanOrEqual(390);
                     expect(second.left - first.right).toBeCloseTo(16, 1);
                     if (path === "/browse") {
-                        await expect(
-                            grid.getByRole("article").nth(0),
-                        ).toBeInViewport({ ratio: 1 });
-                        await expect(
-                            grid.getByRole("article").nth(1),
-                        ).toBeInViewport({ ratio: 1 });
+                        for (const index of [0, 1])
+                            await expectInRoom(
+                                page,
+                                grid.getByRole("article").nth(index),
+                                "the first row shows whole between the bars",
+                            );
                     }
                 });
             }

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { pageRoom } from "./phone-shell";
 
 /** where a control sits in the window, with the focus ring it draws outside itself */
 export function withRing(locator: Locator) {
@@ -23,24 +24,12 @@ export function withRing(locator: Locator) {
     });
 }
 
-/**
- * how far down the window the bars at its top reach while they are open: the sticky bar's height, and on a catalogue page
- * the filter bar's too. neither is read from where the bar is drawn, which a scroll can change.
- */
-export function barsFoot(page: Page) {
-    return page.evaluate(() => {
-        const style = getComputedStyle(document.documentElement);
-        const topBar = parseFloat(
-            style.getPropertyValue("--chakra-sizes-layout-navbar"),
-        );
-        const filters = document.querySelector<HTMLElement>(
-            'nav[aria-label="Film filters"]',
-        );
-        return topBar + (filters?.offsetHeight ?? 0);
-    });
+/** how far down the window the bars at its top reach while they are open */
+export async function barsFoot(page: Page) {
+    return (await pageRoom(page)).top;
 }
 
-/** waits for a focused control to hold still, wholly in the window and below the bars, its ring and all */
+/** waits for a focused control to hold still between the bars and wholly in the window, its ring and all */
 export async function expectSettledBelowTheBar(
     page: Page,
     control: Locator,
@@ -52,11 +41,15 @@ export async function expectSettledBelowTheBar(
         .poll(
             async () => {
                 const box = await withRing(control);
-                const foot = await barsFoot(page);
+                const room = await pageRoom(page);
                 const reading = JSON.stringify(box);
                 const still = reading === previous;
                 previous = reading;
-                return still && box.top >= foot && box.bottom <= height;
+                return (
+                    still &&
+                    box.top >= room.top &&
+                    box.bottom <= Math.min(height, room.bottom)
+                );
             },
             { message },
         )

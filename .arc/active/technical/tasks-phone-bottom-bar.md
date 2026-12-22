@@ -159,36 +159,38 @@ in Chromium with the drawer gone.
           and reduced transparency isn't asked for. The style engine adds the `-webkit-` form
         - `npm run verify-contrast` passes
 
-- [ ] **2.2 Narrow specs measure against the room the bars leave — R30**
+- [x] **2.2 Narrow specs measure against the room the bars leave — R30**
 
     **Goal:** No spec passes by treating what the floating bar will cover as visible or pressable.
 
     **Note:** This comes before the bar, so no spec breaks as the bar lands. One helper in `frontend/e2e/phone-shell.ts`
-    gives the page's room: from the top bar's height token to the floating bar's top edge, or to the window's foot while
-    there is no bar. Specs pass with it now and are run again in 2.3.
+    gives the page's room (`pageRoom`): from the foot of the top bar and any filter bar, by their heights, to the
+    floating bar's top edge, or to the window's foot while there is no bar.
 
-    - [ ] **2.2.a The film page, notices and Log: `movie-detail`, `rating-selection`, `field-text`, `film-picker`,
+    - [x] **2.2.a The film page, notices and Log: `movie-detail`, `rating-selection`, `field-text`, `film-picker`,
       `tracking-journey`, and `phone-width`'s film page button**
-        - Write the helper. `expectSettledBelowTheBar` uses it at the foot in a narrow window. In Firefox,
-          `card-layout.spec.ts` keeps its allowance for a poster
-        - `movie-detail.spec.ts`: at 390×844 the "Mark, rate or log" button ends by 764px, with the film cut to one
-          director for that check only
-        - `expectInsideViewport` keeps the window's edges, since it also checks the film controls sheet, which covers
-          the bar, and the top bar. The film page's button gets its own check against the helper's room, scrolled to
-          where it can be clear. `tracking-journey`'s touch run presses the same button
+        - `expectSettledBelowTheBar` takes both ends of the room from the helper, so `rating-selection` follows it
+        - `movie-detail`: at 390×844 the "Mark, rate or log" button ends by 764px, in its own case with the film cut to
+          one director. "Read more" and the crew list show whole in the room
+        - `phone-width` and `tracking-journey`'s touch run scroll the film page's button into the room before they press
+          it (`scrollIntoRoom`). `expectInsideViewport` keeps the window's edges
+        - `field-text` and `film-picker`: nothing
 
-    - [ ] **2.2.b Cards and Home: `browse`, `card-menu-scroll`, `card-sizes`, `card-title`, `card-touch`,
+    - [x] **2.2.b Cards and Home: `browse`, `card-menu-scroll`, `card-sizes`, `card-title`, `card-touch`,
       `home-watchlist` and `home-watchlist-panel`**
-        - Read each for a check that one of the page's own controls clears the window's foot, or a press on one near it,
-          and use the helper there. Menus, tooltips and other pop-ups can lie over the bar, so checks on them keep the
-          window's edges, as for the long titles' menu in `card-touch` and tooltip in `card-title`
+        - `card-menu-scroll`: the swipe below the open menu starts inside the room
+        - `card-sizes`: Explore's first row shows whole between the bars at 390px
+        - `card-touch`: presses by coordinates on the cards' own controls are checked against the room; its menus keep the
+          window's edges
+        - The others: nothing. Their window checks run in a wide window, or are of a pop-up or of what is drawn
 
-    - [ ] **2.2.c Lists and the rest: `legal-pages`, `library`, `list-order`, `page-width`, `search-suggestions` and
+    - [x] **2.2.c Lists and the rest: `legal-pages`, `library`, `list-order`, `page-width`, `search-suggestions` and
       `sign-in`**
-        - As 2.2.b
+        - `legal-pages`: at 360px part of the focused cookie table is in the room, which it is taller than
+        - `sign-in`: the alert and the verification message below `lg` fit the room
+        - The others: nothing
 
-    - [ ] **2.2.d Checks:** run the 19 specs above together in Chromium. List here what each needed, "nothing" included.
-      A failure is fixed in the group its spec belongs to
+    - [x] **2.2.d Checks:** the 19 specs above pass in Chromium
 
 - [ ] **2.3 A floating bar holds the five pages — R1 to R4, R22, R23, R27, R28, R31**
 

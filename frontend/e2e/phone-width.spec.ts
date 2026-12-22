@@ -6,6 +6,7 @@ import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { expectThreePeopleAndPart } from "./people-rows";
+import { scrollIntoRoom } from "./phone-shell";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
 
@@ -30,8 +31,11 @@ test("film detail fits a 360px phone and passes its accessibility scan", async (
         name: "Mark, rate or log",
         exact: true,
     });
-    await button.scrollIntoViewIfNeeded();
-    await expectInsideViewport(button);
+    await scrollIntoRoom(
+        page,
+        button,
+        "The controls button scrolls clear of the bars",
+    );
     const { pageWidth, bodyWidth } = await page.evaluate(() => ({
         pageWidth: document.documentElement.scrollWidth,
         bodyWidth: document.body.clientWidth,

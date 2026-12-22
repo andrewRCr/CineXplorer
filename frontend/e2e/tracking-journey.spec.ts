@@ -2,6 +2,7 @@ import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
 import { ancestor, menuOpened } from "./page-geometry";
+import { scrollIntoRoom } from "./phone-shell";
 import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
@@ -311,12 +312,17 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     exact: true,
                 },
             );
-            const openFilmControls = () =>
-                input.activate(
-                    page.getByRole("button", {
-                        name: /^(Your film:|Mark, rate or log$)/,
-                    }),
+            const openFilmControls = async () => {
+                const button = page.getByRole("button", {
+                    name: /^(Your film:|Mark, rate or log$)/,
+                });
+                await scrollIntoRoom(
+                    page,
+                    button,
+                    "The controls button scrolls clear of the bars",
                 );
+                await input.activate(button);
+            };
             const closeFilmControls = () =>
                 input.activate(
                     panel.getByRole("button", { name: "Close", exact: true }),

@@ -61,11 +61,9 @@ export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);
 }
-/** sign this tab out at once, before the server is asked; no renewal, session read or save of the user's outlives it */
+/** show this tab signed out at once, with no renewal, session read or save outliving it; the caller clears its tokens */
 export function clearSession(client: QueryClient) {
-    // invalidate queued and in-flight renewal before clearing the session
     invalidateAuthSession();
-    clearAuthTokens();
     // cancellation retires the read synchronously before this write
     void client.cancelQueries({ queryKey: sessionKey });
     client.setQueryData(sessionKey, null);
@@ -199,6 +197,11 @@ export async function readSession(
         } else if (!firstRead?.providerReturn) {
             const user = await checkOAuthSession(signal);
             assertCurrent();
+            // a tab already showing a user keeps them until the provider answers
+            if (user === undefined && client.getQueryData(sessionKey))
+                throw new RetryableSessionReadError(
+                    new Error("The provider session is unavailable"),
+                );
             return user ?? null;
         }
         if (firstRead?.requireConfirmedProviderSignOut && provider !== null) {

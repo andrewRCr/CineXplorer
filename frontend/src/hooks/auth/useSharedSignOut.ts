@@ -5,9 +5,11 @@ import {
     changeOfUser,
     clearSession,
     getChangeCount,
-    sessionKey,
+    resetUserQueries,
 } from "@/lib/session";
+import { holdRequests } from "@/services/apiClient";
 import logger from "@/services/logger";
+import { clearTabTokens } from "@/utilities/tokenUtils";
 import { isRecord } from "@/utilities/typeGuards";
 
 export const signOutChannel = "cinexplorer-sign-out";
@@ -21,9 +23,10 @@ export type SignOutMessage =
  *
  * carries a sign-out to the site's other open tabs in the same browser, and acts on theirs. nothing is stored.
  *
- * a tab showing the user who signed out clears at once. when the server has answered, each tab that may hold a user's
- * data reads its session again: a provider's cookie works until then, so a list read in between can still carry the
- * user's marks, and someone else's sign-in may have ended with this one.
+ * a tab showing the user who signed out clears at once, and its new requests wait until the server has answered: a
+ * provider's cookie works until then, so an earlier read would bring the user's marks back. every tab then reads its
+ * lists and session again, since one showing someone else, or nobody, may have read its lists with the sign-in that
+ * just ended.
  *
  * returns the function a sign-out tells the other tabs with. the sending tab doesn't hear its own messages.
  */
@@ -32,26 +35,24 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
     const channel = useRef<BroadcastChannel | null>(null);
 
     useEffect(() => {
-        if (typeof BroadcastChannel === "undefined") return;
-        // the change of user this tab last made for another tab's sign-out
-        let clearedAt: number | null = null;
+        const { queryKey } = sessionQuery();
+        let releaseRequests = () => {};
 
         const readSessionAgain = async () => {
-            const { queryKey } = sessionQuery();
-            const before = client.getQueryData(queryKey);
-            // a tab signed out on its own has nothing to clear, and this read would cancel a sign-in under way
-            if (before === null && clearedAt !== getChangeCount()) return;
             const change = getChangeCount();
             try {
-                await client.cancelQueries({ queryKey: sessionKey });
+                // a first read under way may be a sign-in's own, or a return from a provider, so it finishes first
+                if (client.getQueryData(queryKey) === undefined)
+                    await client.fetchQuery(sessionQuery());
+                if (change !== getChangeCount()) return;
+                const before = client.getQueryData(queryKey);
                 const after = await client.fetchQuery({
                     ...sessionQuery(),
                     staleTime: 0,
                 });
                 // a sign-in or sign-out made here meanwhile has done its own clearing
                 if (change !== getChangeCount()) return;
-                if (before === null || after?.id !== before?.id)
-                    void changeOfUser(client);
+                if (after?.id !== before?.id) void changeOfUser(client);
             } catch (error) {
                 logger.debug("[useSharedSignOut] Session read replaced", {
                     error,
@@ -59,28 +60,38 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
             }
         };
 
-        const opened = new BroadcastChannel(signOutChannel);
-        opened.onmessage = ({ data }: MessageEvent<unknown>) => {
+        const receive = ({ data }: MessageEvent<unknown>) => {
             if (!isRecord(data)) return;
             if (data.type === "settled") {
+                releaseRequests();
+                void resetUserQueries(client);
                 void readSessionAgain();
             } else if (data.type === "signed-out") {
-                const user = client.getQueryData(sessionQuery().queryKey);
+                const user = client.getQueryData(queryKey);
                 if (!user || (user.id ?? null) !== data.user) return;
+                releaseRequests();
+                releaseRequests = holdRequests();
+                // the tab that signed out has cleared the shared tokens, and a newer sign-in may have stored its own
+                clearTabTokens();
                 clearSession(client);
-                clearedAt = getChangeCount();
             }
         };
-        channel.current = opened;
+
         // a page the browser holds in memory misses these messages, so one that Back restores reads its session again
         const restored = (event: PageTransitionEvent) => {
             if (event.persisted) void readSessionAgain();
         };
         window.addEventListener("pageshow", restored);
+
+        if (typeof BroadcastChannel !== "undefined") {
+            channel.current = new BroadcastChannel(signOutChannel);
+            channel.current.onmessage = receive;
+        }
         return () => {
             window.removeEventListener("pageshow", restored);
+            channel.current?.close();
             channel.current = null;
-            opened.close();
+            releaseRequests();
         };
     }, [client]);
 

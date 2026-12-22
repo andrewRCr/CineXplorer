@@ -266,6 +266,7 @@ export function useAuth(): AuthStateProps {
 
         const user = client.getQueryData(sessionQuery().queryKey);
 
+        clearAuthTokens();
         clearSession(client);
         tellOtherTabs({ type: "signed-out", user: user?.id ?? null });
         void navigate(ROUTES.LOGIN);

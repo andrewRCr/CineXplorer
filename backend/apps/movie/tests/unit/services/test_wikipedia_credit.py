@@ -66,6 +66,12 @@ LICENSE = "licensed under CC-BY-SA, full list of contributors on Wikipedia"
             '"Odd Ada" Marlow',
             id="own-quotes",
         ),
+        pytest.param(
+            f"Description above from the Wikipedia article Ada Marlow, {LICENSE}\xa0.",
+            "Ada Marlow",
+            id="blank-before-period",
+        ),
+        pytest.param("From Wikipedia .", None, id="alone-blank-before-period"),
         pytest.param("Description above from the Wikipedia.", None, id="names-nothing"),
         pytest.param('Source: Article "Ada Marlow" from Wikipedia', "Ada Marlow", id="source"),
         pytest.param(
@@ -107,6 +113,7 @@ def test_closing_credit_comes_out_and_names_its_article(
         "From Wikipedia ",
         "From Wikipedia\n\n",
         "From Wikipedia: ",
+        "From Wikipedia\u200b: ",
         "From Wikipedia, the free encyclopedia\n",
         "From Wikipedia, the free encyclopedia. ",
         "\u200b From Wikipedia, the free encyclopedia:\xa0\n\u200b",
@@ -153,6 +160,8 @@ def test_two_credits_that_name_no_article_both_come_out() -> None:
     [
         "Description above from the Wikipedia article Ada Marlow, licensed under CC-BY-SA 3.0, "
         "full list of contributors on Wikipedia.",
+        "Description above from the Wikipedia article Ada Marlow, licensed under CC-BY-SA 3.0, "
+        "full list of contributors on Wikipedia\u200b .",
         'Source: Article "Ada Marlow" from Wikipedia in English, licensed under CC-BY-SA 3.0.',
     ],
 )

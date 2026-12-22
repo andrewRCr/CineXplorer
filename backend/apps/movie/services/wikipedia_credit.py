@@ -12,10 +12,10 @@ from typing import Literal, NamedTuple
 
 # spaces, no-break ones included, and the zero-width characters TMDB's text can hold
 _BLANK = r"[\s\u200b-\u200d\u2060\ufeff]"
-_WIKIPEDIA = r"Wikipedia(?:, the free encyclopedia)?[.:]?"
+_WIKIPEDIA = rf"Wikipedia(?:, the free encyclopedia)?(?:{_BLANK}*[.:])?"
 
 _DESCRIPTION_START = re.compile(r"Description above (?:is )?from the Wikipedia")
-_DESCRIPTION_END = re.compile(rf"(?:^|Wikipedia)[.:]?{_BLANK}*$")
+_DESCRIPTION_END = re.compile(rf"(?:^|Wikipedia)(?:{_BLANK}*[.:])?{_BLANK}*$")
 _SOURCE = re.compile(
     rf"Source: Article [\"“](?P<article>.+)[\"”] from Wikipedia(?P<rest>.*){_BLANK}*$"
 )

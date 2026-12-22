@@ -29,6 +29,7 @@ import { Tooltip } from "@/components/core/chakra/tooltip";
 import { announce } from "@/lib/announcer";
 import { noteCardTooltipShown } from "./cardTitleTiming";
 import { CloseMenuOnScroll } from "./CloseMenuOnScroll";
+import { CloseMenuOnTapOutside } from "./CloseMenuOnTapOutside";
 import { holdUnlessMoved } from "./pointerRest";
 import type { MovieListItem } from "@/types/movie";
 import type {
@@ -132,6 +133,7 @@ export function MovieCardActions({
 }: MovieCardActionsProps) {
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const descriptionId = useId();
   const [showWatchedLock, setShowWatchedLock] = useState(false);
   const locked = isWatchedLocked(state);
@@ -189,6 +191,7 @@ export function MovieCardActions({
         }}
       >
         <CloseMenuOnScroll trigger={trigger} />
+        <CloseMenuOnTapOutside content={menu} />
         <Menu.Trigger asChild>
           <IconButton
             ref={trigger}
@@ -222,7 +225,10 @@ export function MovieCardActions({
         </Menu.Trigger>
         <Portal>
           <Menu.Positioner>
-            <Menu.Content maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))">
+            <Menu.Content
+              ref={menu}
+              maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))"
+            >
               <Box px="2" py="1" overflowWrap="anywhere">
                 <Text fontWeight="semibold">{movie.title}</Text>
                 {year && (
@@ -248,7 +254,8 @@ export function MovieCardActions({
                       aria-describedby={
                         isLocked && showWatchedLock ? descriptionId : undefined
                       }
-                      closeOnSelect={false}
+                      // a locked mark changes nothing, and says why in the menu
+                      closeOnSelect={!isLocked}
                       css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
                       onCheckedChange={(checked) => {

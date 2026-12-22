@@ -121,6 +121,48 @@ test("a card's open menu closes once its row is swiped, with focus on its button
     await scanPage(page, info);
 });
 
+test("a tap outside a card's open menu only closes it, whatever is under the finger", async ({
+    page,
+    browserName,
+}, info) => {
+    const trigger = await openWatchlist(page, info);
+    const address = page.url();
+    const wordmark = page
+        .getByRole("banner")
+        .getByRole("link", { name: "CineXplorer", exact: true });
+    const poster = page
+        .getByRole("link", { name: "Next Up film", exact: true })
+        .first();
+    for (const under of [poster, wordmark]) {
+        const menu = await openMenu(page, trigger, browserName);
+        const box = await boxOf(under);
+        const menuBox = await boxOf(menu);
+        // a place on it that the menu leaves clear
+        const place = [
+            { x: box.x + 6, y: box.y + box.height - 6 },
+            { x: box.x + 6, y: box.y + 6 },
+        ].find(
+            ({ x, y }) =>
+                x < menuBox.x ||
+                x > menuBox.x + menuBox.width ||
+                y < menuBox.y ||
+                y > menuBox.y + menuBox.height,
+        );
+        if (!place) throw new Error("The menu covers what is to be tapped");
+        await page.touchscreen.tap(place.x, place.y);
+        await expect(menu).toBeHidden();
+        await expect.poll(() => hasFocus(trigger)).toBe(true);
+        await page.waitForTimeout(200);
+        expect(page.url()).toBe(address);
+        await scanPage(page, info);
+    }
+
+    // the same tap with the menu closed follows the link
+    const box = await boxOf(poster);
+    await page.touchscreen.tap(box.x + 6, box.y + box.height - 6);
+    await expect(page).not.toHaveURL(address);
+});
+
 test("a card's open menu stays through its own scroll and the window's resize", async ({
     page,
     browserName,

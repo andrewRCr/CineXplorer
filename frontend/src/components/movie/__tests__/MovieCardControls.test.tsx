@@ -508,7 +508,7 @@ it.each([
   ["Like", "user_liked", RiHeart3Line, RiHeart3Fill],
   ["Watchlist", "user_on_watchlist", RiBookmarkLine, RiBookmarkFill],
 ] as const)(
-  "fills %s and keeps the touch menu open after saving",
+  "closes the touch menu as %s is pressed, and shows it filled the next time",
   async (name, field, Outline, Filled) => {
     hoverDevice(false);
     const requests: unknown[] = [];
@@ -556,12 +556,59 @@ it.each([
         },
       ]),
     );
-    expect(menu).toBeVisible();
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    const trigger = screen.getByRole("button", {
+      name: "Actions for Test Movie",
+    });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await user.click(trigger);
     expect(
-      within(menu).getByRole("menuitemcheckbox", { name, checked: true }),
+      within(await screen.findByRole("menu")).getByRole("menuitemcheckbox", {
+        name,
+        checked: true,
+      }),
     ).toContainHTML(renderToStaticMarkup(<Filled />));
   },
 );
+
+it("closes the touch menu by a tap outside it, which presses nothing under it", async () => {
+  hoverDevice(false);
+  const pressed = vi.fn();
+  render(
+    <Harness>
+      <MovieCard movie={createMockMovieListItem({ tmdb_id: 550 })} />
+      <button onPointerDown={pressed} onMouseDown={pressed} onClick={pressed}>
+        Under the finger
+      </button>
+      <input aria-label="A field under the finger" onFocus={pressed} />
+      <a href="#elsewhere">A link under the finger</a>
+    </Harness>,
+  );
+  const user = userEvent.setup();
+  const tap = (target: HTMLElement) =>
+    user.pointer([{ keys: "[TouchA]", target }]);
+  const trigger = await screen.findByRole("button", {
+    name: "Actions for Test Movie",
+  });
+  for (const under of [
+    screen.getByRole("button", { name: "Under the finger" }),
+    screen.getByRole("textbox", { name: "A field under the finger" }),
+    screen.getByRole("link", { name: "A link under the finger" }),
+  ]) {
+    await user.click(trigger);
+    const menu = await screen.findByRole("menu");
+    await waitFor(() => expect(menu).toHaveFocus());
+    await tap(under);
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  }
+  expect(pressed).not.toHaveBeenCalled();
+  expect(window.location.hash).toBe("");
+
+  // with the menu closed the same tap works
+  await tap(screen.getByRole("button", { name: "Under the finger" }));
+  expect(pressed).toHaveBeenCalledTimes(3);
+});
 
 it("reveals the Watched lock reason only after pressing it", async () => {
   hoverDevice(false);

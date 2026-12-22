@@ -804,6 +804,8 @@ test("the top bar's controls are full touch targets that stay on small and enlar
     await expect(
         banner.getByRole("button", { name: target.username, exact: true }),
     ).toBeVisible();
+    // the press on Login left the page scrolled, and Home goes back to that place as it fills, which folds the bars
+    await page.goto("/");
     const signedIn = ["Search films", "Log a film", target.username];
     await expectSizes(["CineXplorer", ...signedIn], signedIn);
 
@@ -1179,7 +1181,7 @@ test("a window that becomes a phone's, or stops being one, has its bars open", a
     expect(await footOf(filterBar(page))).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 800, height: 390 });
     await expectShellOpen(page);
-    expect(await topOf(filterBar(page))).toBe(65);
+    await expect.poll(() => topOf(filterBar(page))).toBe(65);
 
     await foldShell(page, 100);
     await foldedButton(page).focus();

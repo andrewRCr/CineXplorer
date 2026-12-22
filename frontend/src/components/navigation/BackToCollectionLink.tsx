@@ -1,7 +1,9 @@
 /**
- * BackToCollectionLink - navigation link for returning to movie/person collections
+ * BackToCollectionLink - navigation link for returning the way the visitor came
  *
- * provides a consistent "Back to Results" link, styled as a button, that:
+ * provides a consistent "Back to ..." link, styled as a button, that:
+ * - leads through the films and people behind the page, last first, each with the link to land on, then to the
+ *   collection the address names
  * - shows the arrow and the place it returns to ("Results") from `lg`, and the arrow alone in a round button below it,
  *   while its accessible name is always the full label
  * - preserves filter parameters from the original collection view
@@ -22,11 +24,12 @@
  */
 
 import type { Ref } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Box, Button, defineStyle } from "@chakra-ui/react";
 import { ROUTES } from "@/constants/routes";
 import { touchTarget } from "@/theme/touch-target";
 import { LuArrowLeft } from "react-icons/lu";
+import { readBackState, type BackState } from "./backSteps";
 
 export interface BackToCollectionLinkProps {
   /**
@@ -119,7 +122,15 @@ export function BackToCollectionLink({
   mb = 4,
   ref,
 }: BackToCollectionLinkProps) {
-  const backUrl = buildBackUrl(searchParams);
+  const { steps } = readBackState(useLocation().state);
+  const lastStep = steps.at(-1);
+  const backUrl = lastStep?.address ?? buildBackUrl(searchParams);
+  const state: BackState | { restoreScroll: true } = lastStep
+    ? {
+        steps: steps.slice(0, -1),
+        landing: { link: lastStep.link, top: lastStep.top },
+      }
+    : { restoreScroll: true };
   const labels: Record<string, string> = {
     home: "Back to Home",
     watchlist: "Back to Watchlist",
@@ -128,10 +139,11 @@ export function BackToCollectionLink({
   };
   const from = searchParams.get("from") ?? "";
   // only the map's own names: an address can carry any word, an inherited property's name among them
-  const text =
-    label ??
-    (Object.hasOwn(labels, from) ? labels[from] : undefined) ??
-    "Back to Results";
+  const text = lastStep
+    ? LABEL_PREFIX + lastStep.name
+    : (label ??
+      (Object.hasOwn(labels, from) ? labels[from] : undefined) ??
+      "Back to Results");
   // the place alone ("Results"), shown beside the arrow from `lg`
   const place = text.startsWith(LABEL_PREFIX)
     ? text.slice(LABEL_PREFIX.length)
@@ -143,12 +155,12 @@ export function BackToCollectionLink({
         <Link
           ref={ref}
           to={backUrl}
-          state={{ restoreScroll: true }}
+          state={state}
           style={{ textDecoration: "none" }}
           aria-label={text}
         >
           <LuArrowLeft data-testid="back-to-results-icon" />
-          <Box as="span" hideBelow="lg">
+          <Box as="span" hideBelow="lg" maxW="layout-back-link-label" truncate>
             {place}
           </Box>
         </Link>

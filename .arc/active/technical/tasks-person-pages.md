@@ -282,23 +282,22 @@ was.
         - `PersonName` and `MovieCardTitle` use it. The card's press still closes its title first
         - `card-title`, `back-to-results`, `search-suggestions` and `movie-detail` pass
 
-- [ ] **3.2 "Back" leads through the steps, then to the collection — R25, R27, R28, R29, R30, R39**
+- [x] **3.2 "Back" leads through the steps, then to the collection — R25, R27, R28, R29, R30, R39**
 
     **Goal:** From any state of either page, "Back" names and opens the page the visitor came through, and a visit with
     no steps works as it does today.
 
-    - [ ] **3.2.a Write tests in `BackToCollectionLink.test.tsx`**
+    - [x] **3.2.a Write tests in `BackToCollectionLink.test.tsx`**
         - "Back to {name}" for the last step, opening its address with the steps before it and the landing; then the one
           before; then the collection the address names, with `restoreScroll`
-        - No steps: every label and address as today. A state it can't read counts as none
+        - A state it can't read counts as none, and the tests of a visit with no steps pass unedited
         - The same from the loading, not-found and error states of both pages
-        - From `lg` a long name is cut, and the accessible name is whole at every width
-        - Expect tests to FAIL initially
+        - From `lg` a long name is cut, and the accessible name is whole. 3.6 measures it in a browser
 
-    - [ ] **3.2.b Implement - tests should now PASS**
+    - [x] **3.2.b Implement - tests should now PASS**
         - The link reads the navigation state itself, so `DetailPageState`, `FilmDetail` and the person's page pass
-          nothing new. From `lg` the place's name is at most 320px wide, with an ellipsis
-        - Run `back-to-results` and `movie-detail`, each as `e2e/<name>.spec.ts`
+          nothing new. From `lg` the place's name is at most 320px wide (`layout-back-link-label`), with an ellipsis
+        - `back-to-results` and `movie-detail` pass
 
 - [ ] **3.3 A film's page lands on the name that was pressed — R30, R31, R32, R39**
 

@@ -703,17 +703,22 @@ async function expectSurface(bar: Locator, { filter, fill }: typeof solid) {
     await expect(bar).toHaveCSS("background-color", fill);
 }
 
-test("the bars are see-through, and the top one solid while search is open", async ({
+test("the bars are see-through, and the top one solid at the page's top and while search is open", async ({
     page,
 }) => {
-    await page.goto("/login");
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
     const banner = page.getByRole("banner");
     await expectSurface(bottomBar(page), seeThrough);
+    await expectSurface(banner, solid);
+    await scrollPageBy(page, 20);
     await expectSurface(banner, seeThrough);
     await banner.getByRole("button", { name: "Search films" }).click();
     await expectSurface(banner, solid);
     await banner.getByRole("button", { name: "Close search" }).click();
     await expectSurface(banner, seeThrough);
+    await scrollPageBy(page, -20);
+    await expectSurface(banner, solid);
 });
 
 test("the bars are solid where less transparency is asked for, and the wide one always", async ({
@@ -721,7 +726,9 @@ test("the bars are solid where less transparency is asked for, and the wide one 
     browserName,
 }) => {
     test.skip(browserName !== "chromium", "the setting is made by DevTools");
-    await page.goto("/login");
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scrollPageBy(page, 20);
     const banner = page.getByRole("banner");
     await expectSurface(banner, seeThrough);
     const session = await page.context().newCDPSession(page);

@@ -134,8 +134,9 @@ CineXplorer uses IBM Carbon's layer-based elevation philosophy (see ADR-006). Al
 Use `barSurface` from `frontend/src/theme/bar-surface.ts` on the narrow top bar and the floating bottom bar,
 including its folded button. It pairs `bar-surface` (the palette and mode's translucent `layer-01`) with
 `blur(18px) saturate(1.5)`. It falls back to solid `layer-01` when backdrop filtering is unavailable or reduced
-transparency is requested. Use solid `layer-01` for the top bar while inline search is open so the field border
-has a solid background. The filter bar also uses solid `layer-01`.
+transparency is requested. Use solid `layer-01` for the top bar while the page is at its top (`useIsPageAtTop`), so
+Safari's status area matches it, and while inline search is open, so the field border has a solid background. The
+filter bar also uses solid `layer-01`.
 
 **Overlay surfaces:**
 

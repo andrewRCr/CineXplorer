@@ -13,7 +13,8 @@ export const FOLD_THRESHOLD = 200;
 const TURN_DISTANCE = 15;
 
 /** a dialog that holds the page still pins it on iPhones, which reads as a jump to the top and back */
-const isPageHeldStill = () => document.body.hasAttribute("data-scroll-lock");
+export const isPageHeldStill = () =>
+    document.body.hasAttribute("data-scroll-lock");
 
 const isAtPageEnd = (y: number) =>
     y >= document.documentElement.scrollHeight - window.innerHeight - 1;

@@ -118,7 +118,8 @@ behind it with its saturation raised by half (`blur(18px) saturate(1.5)`).
   | Material Design 3 | 72% | 82% |
 
 - It is solid `layer-01` where the browser has no `backdrop-filter`, where the visitor asks for reduced transparency
-  (`prefers-reduced-transparency`), and on the top bar while phone search is open (R11).
+  (`prefers-reduced-transparency`), and on the top bar while phone search is open (R11) and while the page is at its
+  top, where nothing is behind the bar to show through. The top bar turns see-through as soon as the page scrolls.
 - The pill has a 1px `border-strong-01` border and a shadow. The top bar has a 1px `border-subtle-01` bottom edge and a
   softer shadow.
 - The filter bar keeps its solid surface.
@@ -512,7 +513,8 @@ it back.
 - If folding gets in a screen reader's way, D9's decision against a setting reopens.
 - If a browser scrolling a tapped filter field clear of the keyboard folds the shell, and so closes the filters, a
   field in the filter bar keeps the shell open while it has focus.
-- If Safari matches the status area to a solid top bar but not to the blurred one, the top bar is solid in Safari.
+- If Safari matches the status area to a solid top bar but not to the blurred one, the top bar is solid while the page
+  is at its top (R5), and the small difference while it is scrolled stands.
   WebKit bug 319479, still open, reports this with `viewport-fit=cover`, which the site doesn't set.
 - If Safari leaves a control behind a bar when focus reaches it by Tab, `keepFocusInView` brings it out, as it does on
   the film page. In Chromium and in Playwright's WebKit, a control reached by Tab in either direction stops at the
@@ -626,6 +628,9 @@ state they share and what has to clear them don't work apart.
 - **D27: Home opens at its top on each visit** (R34), over the shell telling the browser's return to an earlier place
   from a visitor's scroll, which would leave Home open partway down with its bars showing, and over one rule for every
   page, which the lists that restore their own place would have to be left out of. _ADR:_ `none`, tactical.
+- **D28: the top bar solid at the page's top, in every browser** (R5), over solid in Safari alone, which would lose the
+  blur there while posters pass behind the bar, and over see-through throughout, which leaves a strip of another color
+  above it on the first screen of every page. _ADR:_ ADR-068 for the surface.
 
 **ADR this work delivers:** ADR-068, "Navigate phones and tablets from a bottom bar that folds". It supersedes in part:
 
@@ -697,6 +702,8 @@ state they share and what has to clear them don't work apart.
     at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
 23. **The hand check, with no keyboard on the iPhone.** R33's list is done on an iPhone, by touch and with VoiceOver, and
     on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
+24. **The top bar at the page's top.** At 360×800 the top bar is solid at the page's top, see-through once the page has
+    scrolled, and solid again back at the top. The bottom bar is see-through throughout. (R5)
 
 ### Proven live
 
@@ -728,3 +735,7 @@ None.
   stays `none`.
 - **2026-12-22,** on the Owner's word: the iPhone's hand check drops what needs a keyboard, since none is to hand (R33,
   § 6). Criterion 23 replaces 16. No decision changes.
+- **2026-12-22,** from the iPhone check, on the Owner's word after trying it there: the top bar is solid while the page
+  is at its top (R5, D28, criterion 24). Safari paints the area behind the clock one flat color, which matches the solid
+  bar exactly and the see-through one only nearly. § 6 had the bar solid in Safari throughout; this keeps the blur once
+  the page scrolls. D28 is recorded in ADR-068. The criteria before 24 are unchanged.

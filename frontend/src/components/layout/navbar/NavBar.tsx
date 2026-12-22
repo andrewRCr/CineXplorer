@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Box, Container } from "@chakra-ui/react";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import { foldingPart, useShell } from "@/components/layout/shell/useShell";
+import { useIsPageAtTop } from "@/hooks/useIsPageAtTop";
 import { barSurface } from "@/theme/bar-surface";
 import { shellMotion } from "@/theme/shell-motion";
 import PhoneNavBar from "./PhoneNavBar";
@@ -16,6 +17,7 @@ declare global {
 export default function NavBar() {
   const preloadDismissed = useRef(false);
   const { isFolded, isOutOfReach, isSearchOpen } = useShell();
+  const isAtTop = useIsPageAtTop();
   useEffect(() => {
     if (!preloadDismissed.current) {
       preloadDismissed.current = true;
@@ -37,9 +39,10 @@ export default function NavBar() {
       borderBottomWidth="1px"
       borderBottomStyle="solid"
       borderColor={{ base: "border-subtle-01", lg: "border-strong-01" }}
-      // the search field's border reads only against the solid bar
+      // solid at the page's top, with nothing behind it to blur, so Safari can match the status area above to it. solid
+      // too while search is open, since the field's border reads only against the solid bar
       css={{
-        ...(isSearchOpen ? {} : { lgDown: barSurface }),
+        ...(isAtTop || isSearchOpen ? {} : { lgDown: barSurface }),
         transitionProperty: "transform",
         ...shellMotion,
       }}

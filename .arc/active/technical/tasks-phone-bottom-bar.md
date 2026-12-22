@@ -499,7 +499,8 @@ settled.
       stay. As a typed value applies, the list changes and the page goes to its top, as it did before this work. That is
       captured with the phone layout of the filters
     - **Note 4:** Safari matches the status area to the solid bar exactly. While the bar is see-through the two differ
-      slightly, since the area takes one flat color
+      slightly, since the area takes one flat color. With 4.2.d's remedy they match at the page's top, and the Owner
+      accepts the difference while it is scrolled
     - **Note 5:** VoiceOver's outline goes from the screen as the page scrolls, which the Owner accepts. The folded button,
       its press and the way on to the next page all work
 
@@ -532,6 +533,8 @@ settled.
           amendment; criteria 21 and 22). The filter bar on tablets and wide screens keeps 200px
             - Two specs met the bars folded: `phone-width` opens them before it presses Log, and `list-order` checks its
               skip link in a tablet's window, whose bars stay
+        - [x] **The top bar is solid at the page's top,** so Safari's status area matches it there (PRD amendment;
+          criterion 24). `useIsPageAtTop` reads the page's place, and keeps its answer while a dialog holds the page
         - [x] **Two specs that failed now and then:** `filter-row` scrolled before the page knew its window was a phone's.
           In `phone-width`, a click that Log's fading backdrop blocked was tried again by Playwright, which scrolled the
           page to its top first. Each fails every time with its cause forced, and passes every time with the fix
@@ -679,6 +682,8 @@ settled.
   not at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
 - [ ] 23. **The hand check, with no keyboard on the iPhone.** R33's list is done on an iPhone, by touch and with
   VoiceOver, and on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
+- [ ] 24. **The top bar at the page's top.** At 360×800 the top bar is solid at the page's top, see-through once the page
+  has scrolled, and solid again back at the top. The bottom bar is see-through throughout. (R5)
 
 ### Proven live
 

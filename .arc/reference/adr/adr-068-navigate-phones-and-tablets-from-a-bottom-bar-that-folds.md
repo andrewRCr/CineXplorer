@@ -41,7 +41,9 @@ Use the same frosted `layer-01` surface for both narrow bars, with opacity set f
 surface loses the floating effect. One opacity high enough for every palette would make the surface nearly solid
 everywhere. Using the foreground color for the current icon would let more of the page through but lose the accent.
 Contrast checks cover the icons, focus rings, wordmark and Sign in over black, over white and on the solid surface.
-Use solid `layer-01` when the browser cannot blur the backdrop or the visitor asks for reduced transparency.
+Use solid `layer-01` when the browser cannot blur the backdrop or the visitor asks for reduced transparency. The top
+bar is also solid while the page is at its top. Nothing is behind it there, and Safari paints the area above the bar one
+flat color, which matches only a solid bar.
 
 Search films still replaces the row with the focused field and Close search. Closing it returns focus to Search
 films. Close search uses the row's round-ended touch controls, 48px at default text size when there is room. The

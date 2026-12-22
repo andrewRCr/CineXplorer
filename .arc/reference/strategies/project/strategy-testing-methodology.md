@@ -947,9 +947,9 @@ fail the still request. The local film cases cover these behaviors:
 - At 1280px, the still reserves its area before loading and reaches the body's edges. The poster aligns with
   the wordmark and overlaps the still. The panel sits under the poster, the credit line between the title and the year,
   and the facts to the right of the overview, level with the tagline. The credit line and the lines between rules show
-  whole names as text. The longest crew name wraps in full, and each people list takes focus and scrolls with Right
-  Arrow. The panel's three marks are tiles of one width with room inside them, and Review or log keeps its mouse height.
-  The spec scans in dark and light modes and checks that the band grows at 1600px and 2560px.
+  whole names as links. The longest crew name wraps in full. The panel's three marks are tiles of one width with room
+  inside them, and Review or log keeps its mouse height. The spec scans in dark and light modes and checks that the band
+  grows at 1600px and 2560px.
 - A failed desktop still disappears and leaves the back link first, above the poster.
 - At 1280px and 390px the focused back link's ring rests on a halo of the page's colour and stands out from it at
   3:1, in both colour modes at 1280px. At 1.5× device scale the poster loads `w342`, and at 2× `w500`. Narrowing the
@@ -958,10 +958,11 @@ fail the still request. The local film cases cover these behaviors:
   has scrolled under the bar; either way the focused control settles below the bar, its focus ring wholly in the
   window, as every check of settled focus reads it.
 - Focus that a new arrangement moves stays in view: More on TMDB settles below the bar as a 390×844 window turns to
-  844×390, and narrowing from 1280px with a crew arrow reached by Tab hands focus to the crew list, which settles in
-  view and scrolls with Right Arrow. At 390×720, Tab and Enter on Read more leave Show less focused in view, its ring
-  drawn and whole. The cast list at 1280px and the crew list at 390px draw the ring token's 2px focus ring 2px clear,
-  inside the window.
+  844×390. A people row's arrow reached by Tab that goes out of reach, at the row's end or on narrowing from 1280px to
+  390px, hands focus to the first person wholly in view, and the row stays where it was. At 390×720, Tab and Enter on
+  Read more leave Show less focused in view, its ring drawn and whole.
+- At 1280px and 390px each person in the cast and crew rows is one link and one Tab stop, brought into view with a whole
+  focus ring as it takes focus.
 - At 390px with a 3× device scale, the 180px band crops the `w1280` still behind the round back link and
   overlapping poster. Genres wrap within the title block and the director credit sits under the title.
   Read more expands the overview and Show less returns it to four lines. The spec checks touch target sizes,
@@ -985,6 +986,30 @@ fail the still request. The local film cases cover these behaviors:
   check that "Written and directed by" wraps with the first name whole when the label or count makes the line
   too wide. The separate writers' line is omitted.
 
+`person-page.spec.ts` and `back-steps.spec.ts` serve their people from `person-catalogue.ts`, which works out each
+person's films, roles and best-known films from the films' own casts and crews by the server's rules. Both skip staging.
+
+- `person-page.spec.ts` goes from Explore to a film, by a name in the credit line, the credits band and each people row
+  to that person's page, and by a poster to another film, scanning each page: at 1280px by mouse and by keyboard, and at
+  390px, where the band isn't shown, by touch.
+- At 1280px, 800px, 390px and 360px, a person with every part of the page and one with a single film, no photo and no
+  biography show their sections in order, the page no wider than the window, with no empty label, row or gap. Axe scans
+  both color modes at 1280px and 390px.
+- The cut biography is four of its lines tall and holds no link; opened, it is taller and does.
+- A grid of 200 films at 390px holds fewer than 40 cards and draws every row in view: at the top, in the middle once the
+  biography has opened, and after a role is chosen. Taking the line under each card away and putting it back leaves 20px
+  between rows and changes the page's height to match.
+- `back-steps.spec.ts` walks from a filtered, scrolled Explore to a film, a person by the credit line, a second film deep
+  in the grid and a second person beyond the cast row's first view, then back: at 1280px by mouse and by keyboard, and at
+  390px by touch. Each "Back" lands on the link pressed, focused and within 2px of its old height, and the last returns
+  to Explore with its filters and position. Separate cases return to a film beyond the first view of "Known for", one in
+  an opened biography and one in a filtered grid, and return from the loading and error states.
+- A refresh keeps the steps and opens at the top, a new tab leads to the collection, and the browser's own Back opens at
+  the top. A phone turned on its side lands with the link in the room there is, and a name in the credits band gives way
+  to the same person in the cast row at 390px. Shift+Tab up a person's page leaves each control below the bar, and a long
+  "Back" label is cut at 320px with its accessible name whole. Run this spec once each in WebKit and Firefox before
+  merge.
+
 The 360px film case in `phone-width.spec.ts` runs on both targets, opening the full fixture with stand-in images
 locally and the first Browse film on staging. It checks page width against the body, keeps the button and sheet
 controls inside the viewport, and scans the page and open sheet with axe. A separate local case uses phone
@@ -1003,7 +1028,8 @@ emulation at 360px to check for three whole cast entries and part of a fourth. W
   Login setup may wait for one reported Retry-After window after a 429, recording that retry without clearing cache
   or changing the throttle.
 - **`staging`**: live catalogue data and an existing verified, non-staff account. Registration, the saved-film
-  journey, the film artwork and scroll navigation cases in `movie-detail.spec.ts`, and the cast scrollbar case in
+  journey, `person-page.spec.ts`, `back-steps.spec.ts`, the film artwork and scroll navigation cases in
+  `movie-detail.spec.ts`, and the cast scrollbar case in
   `page-width.spec.ts` are skipped. The cast scrollbar case is the only case in that spec that skips staging.
   The Back to Results reload scenario supplies its own browse/detail fixtures in both targets to control page height.
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB.

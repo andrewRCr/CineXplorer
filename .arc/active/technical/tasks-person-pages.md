@@ -475,7 +475,7 @@ person with everything and for one with a single film, the 200-film grid drawing
         - `useConfirmedMovieRecords` gives the confirmed records in the order `useUserMovieState` applies them on a
           card, so the last for a film counts, and the read's mark where there is none
 
-- [ ] **4.6 ADR-069 and the documents say what was built — R42**
+- [x] **4.6 ADR-069 and the documents say what was built — R42**
 
     **Goal:** Someone new can learn from the repository why a film is or isn't on a person's page, and which parts of it
     other pages share.
@@ -493,9 +493,9 @@ person with everything and for one with a single film, the 200-film grid drawing
         - `strategy-data-quality.md` has what a person's credits add to the rules, and the new files.
           `strategy-pagination.md` has `CardGrid`, with the measuring and row height it has now
 
-    - [ ] **4.6.d Update the three accounts of browser coverage** (with 4.7, once the specs they describe exist)
-        - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md`. All three still say the
-          people lists take focus and scroll with Right Arrow
+    - [x] **4.6.d Update the three accounts of browser coverage**
+        - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` describe the two new
+          specs, and say each person in the cast and crew rows takes focus where they said the lists did
 
     - [x] **4.6.c Read the privacy policy, the terms and Home's signed-out note against what was built**
         - The policy, as 3.5 left it, and Home's note hold. Section 6 of the terms put every biography under TMDB's

@@ -2,6 +2,8 @@ import { useId, useMemo } from "react";
 import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { CardGrid } from "@/components/movie/collection/shared/CardGrid";
+import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useConfirmedMovieRecords } from "@/hooks/movie/useUserMovieState";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieListItem, PersonDetail } from "@/types/movie";
 import { filmCaption, hasFilmCaptions } from "./filmCaption";
@@ -12,6 +14,7 @@ const roleOrder = Object.keys(personRoleNames);
 
 export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
   const headingId = useId();
+  const auth = useAuthContext();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -112,6 +115,9 @@ export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
             ))}
           </Flex>
         )}
+        {auth?.status === "authenticated" && (
+          <SeenFilmCount films={visibleFilms} />
+        )}
       </Flex>
       {visibleFilms.length > 0 ? (
         <CardGrid movies={visibleFilms} underCard={underCard} />
@@ -121,5 +127,32 @@ export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
         </Text>
       )}
     </Box>
+  );
+}
+
+function SeenFilmCount({ films }: { films: PersonDetail["films"] }) {
+  const records = useConfirmedMovieRecords();
+  const { seen, total } = useMemo(() => {
+    const watched = new Map<number, boolean>();
+    // cards apply confirmed records in cache order, so the last one for each film wins
+    for (const record of records) {
+      if (record) watched.set(record.tmdb_id, record.user_watched);
+    }
+    let seen = 0;
+    let total = 0;
+    for (const film of films) {
+      if (!film.released) continue;
+      total++;
+      if (watched.get(film.tmdb_id) ?? film.user_movie_data?.user_watched)
+        seen++;
+    }
+    return { seen, total };
+  }, [films, records]);
+
+  if (total === 0) return null;
+  return (
+    <Text ms="auto" color="on-muted" fontSize="sm" whiteSpace="nowrap">
+      Seen {seen} of {total}
+    </Text>
   );
 }

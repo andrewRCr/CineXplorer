@@ -491,20 +491,18 @@ person with everything and for one with a single film, the 200-film grid drawing
           offers Director and Actor, and choosing Actor narrows the grid and leaves "Known for" with the same films, in
           the same order, with the same lines
 
-- [ ] **4.5 A signed-in visitor reads how many of the films they have seen — R20, R36, R39**
+- [x] **4.5 A signed-in visitor reads how many of the films they have seen — R20, R36, R39**
 
     **Goal:** The count never disagrees with the cards below it, except while a save is on its way.
 
-    - [ ] **4.5.a Write tests in `PersonFilms.count.test.tsx`**
-        - "Seen 1 of 3" becomes "Seen 2 of 3" once a mark is saved, with no request for the person. It follows the
-          filter, and leaves out an upcoming film
-        - An earlier save in the tab wins over a later read, as on the card. While a save is held, the card's Watched
-          button is on and the count unchanged; after it fails, both are as they were. A logged viewing changes both
-          once saved
-        - Nothing when signed out, or when the filter leaves no released film
-        - Expect tests to FAIL initially
+    - [x] **4.5.a Write tests in `PersonFilms.count.test.tsx`**
+        - The count changes once a mark or a logged viewing is saved, with no request for the person; stays while a save
+          is held and after it fails; follows the filter; and leaves out an upcoming film
+        - An earlier save in the tab wins over a later read, on the card and in the count
+        - Nothing when signed out, or when the filter leaves no released film; both were seen failing against a count
+          that always shows
 
-    - [ ] **4.5.b Implement - tests should now PASS**
+    - [x] **4.5.b Implement - tests should now PASS**
         - `useConfirmedMovieRecords` gives the confirmed records in the order `useUserMovieState` applies them on a
           card, so the last for a film counts, and the read's mark where there is none
 

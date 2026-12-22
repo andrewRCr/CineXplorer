@@ -274,9 +274,10 @@ opening the film.
 spacing and total grid height after a resize. `home-watchlist.spec.ts` serves a stand-in still and checks image
 selection by width and density, a focused poster's whole focus ring in Home's row, Log's focus returned in view, and
 focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a late reorder and a first
-film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus, and the row kept on its
-last page as the window widens or narrows; `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize
-across 1024px, whole genres and long titles.
+film gaining its still, and Home's greeting or hidden heading shown as it takes keyboard focus. The narrow row stays
+on its last page after scrolling to the end and resizing. At 1280px, arrows appear on edges with more films, page by
+whole cards, and hand focus to the list with its full ring when Next reaches the end. `home-watchlist-panel.spec.ts`
+checks panel sizing, including after a resize across 1024px, whole genres and long titles.
 `movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a

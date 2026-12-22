@@ -242,8 +242,9 @@ The project checks backend behavior, frontend components, and complete browser j
   the selected still by viewport and pixel density, a focused poster's whole focus ring in Home's row, Log's focus
   returned in view, and focus Home moves, keeps or returns clear of the header after a lost lead, a failed read, a
   late reorder and a first film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus,
-  and the row
-  kept on its last page as the window widens or narrows;
+  and the narrow row staying on its last page after scrolling to the end and resizing. At 1280px, it checks that
+  arrows appear on edges with more films, page by whole cards, and pass keyboard focus to the list with its full
+  ring when Next reaches the end.
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
   Navigation/catalogue scenarios use 1280×800;

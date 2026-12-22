@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { it, expect, onTestFinished } from "vitest";
+import { it, expect, onTestFinished, vi } from "vitest";
 import {
   act,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -185,6 +186,41 @@ function markWatched(id: number, saved: () => void | Promise<void>) {
     }),
   );
 }
+
+it("hands arrow focus to the named watchlist row and still moves film focus after a removal", async () => {
+  mockViewport(768, 800, false);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(720);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1640);
+  vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
+    this: HTMLElement,
+    options: ScrollToOptions | number = {},
+  ) {
+    if (typeof options === "object") this.scrollLeft = options.left ?? 0;
+    fireEvent.scroll(this);
+  });
+  const films = Array.from({ length: 9 }, (_, index) => movie(index + 1));
+  const home = visitHomeWatchlist(films);
+  markWatched(8, () =>
+    home.setFilms(films.filter((film) => film.tmdb_id !== 8)),
+  );
+  const region = await homeWatchlist();
+  const list = await within(region).findByRole("list");
+  const next = { name: "Next films" };
+  within(region).getByRole("button", next).focus();
+  await home.user.keyboard("{Enter}{Enter}");
+  expect(list).toHaveFocus();
+  expect(list).toHaveAccessibleName("Your watchlist");
+  expect(within(region).queryByRole("button", next)).not.toBeInTheDocument();
+  expect(
+    within(region).getByRole("button", { name: "Previous films" }),
+  ).toBeVisible();
+
+  const watched = (id: number) =>
+    within(rowCard(region, id)).getByRole("button", { name: "Watched" });
+  watched(8).focus();
+  await home.user.keyboard("{Enter}");
+  await waitFor(() => expect(watched(9)).toHaveFocus());
+});
 
 it.each(removalCases)(
   "focuses $destination after marking a film watched",

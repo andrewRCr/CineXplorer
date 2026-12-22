@@ -2,8 +2,10 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
+    createMockCatalogueFilm,
     createMockMoviePage,
     createMockMovieListItem,
+    mockReleaseDate,
 } from "@tests/mocks/movieData";
 
 export const homeFilm = createMockMovieListItem({
@@ -26,17 +28,23 @@ export function homeHandlers() {
             }),
         ),
         http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-            HttpResponse.json(createMockMoviePage([homeFilm])),
+            HttpResponse.json(
+                createMockMoviePage([
+                    createMockCatalogueFilm({
+                        tmdb_id: homeFilm.tmdb_id,
+                        title: homeFilm.title,
+                    }),
+                ]),
+            ),
         ),
         http.get(`${apiBaseUrl}/movies/upcoming`, () =>
             HttpResponse.json(
                 createMockMoviePage([
-                    {
-                        ...homeFilm,
+                    createMockCatalogueFilm({
                         tmdb_id: 948,
                         title: "Opening soon",
-                        release_date: "2026-11-20",
-                    },
+                        release_date: mockReleaseDate(7),
+                    }),
                 ]),
             ),
         ),

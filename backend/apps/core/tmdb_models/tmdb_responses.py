@@ -10,9 +10,10 @@ them to our application schemas (MovieDetailSchema, MovieListItemSchema, etc.).
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class TMDBGenre(BaseModel):
@@ -85,6 +86,56 @@ class TMDBMovieBase(BaseModel):
     original_language: str | None = None
     original_title: str | None = None
     genre_ids: list[int] = []
+
+
+class _TMDBPersonMovieCredit(TMDBMovieBase):
+    model_config = ConfigDict(strict=True)
+
+    softcore: bool | None = None
+
+    @field_validator("genre_ids", mode="before")
+    @classmethod
+    def normalize_null_genres(cls, value: object) -> object:
+        return [] if value is None else value
+
+
+class TMDBPersonCastCredit(_TMDBPersonMovieCredit):
+    character: str | None = None
+    order: int | None = None
+
+
+class TMDBPersonCrewCredit(_TMDBPersonMovieCredit):
+    job: str | None = None
+
+
+class TMDBPersonMovieCredits(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    cast: list[TMDBPersonCastCredit]
+    crew: list[TMDBPersonCrewCredit]
+
+
+class TMDBPersonDetail(BaseModel):
+    """TMDB person details with appended film credits"""
+
+    model_config = ConfigDict(strict=True)
+
+    id: int | None = None
+    name: str
+    profile_path: str | None = None
+    biography: str | None = None
+    birthday: date | None = None
+    deathday: date | None = None
+    place_of_birth: str | None = None
+    adult: bool | None = None
+    movie_credits: TMDBPersonMovieCredits
+
+    @field_validator("birthday", "deathday", mode="before")
+    @classmethod
+    def parse_person_date(cls, value: object) -> object:
+        if isinstance(value, str):
+            return date.fromisoformat(value) if value else None
+        return value
 
 
 class TMDBSpokenLanguage(BaseModel):

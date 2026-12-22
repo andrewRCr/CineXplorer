@@ -60,40 +60,22 @@ and the visitor's marks, and the generated types carry the reply.
         - Checked over the draft's saved biographies: it takes out all 258 credits, with the articles and licenses the
           draft counted, and changes none of the other 474
 
-- [ ] **1.2 A person's credits become their films — R10, R11, R12, R13, R38**
+- [x] **1.2 A person's credits become their films — R10, R11, R12, R13, R38**
 
     **Goal:** The films, roles and characters a visitor sees are the ones the PRD's rules choose, each with a test at
     its edge.
 
-    - [ ] **1.2.a Write tests in `backend/apps/movie/tests/unit/services/test_person_films.py`**
-        - R10: each TMDB job in the table gives its role; a producer's or a "Thanks" credit alone gives no film
-        - R11: a film without a poster, overview, genre or valid year is left out, as is one on the blacklist, and one
-          whose genres TMDB sends as null, with the person's other films kept; one with no votes stays; one flagged
-          `adult` or `softcore` in any of its credits is left out
-        - R12: as oneself in a documentary, a TV movie and a music film, by each word, by the person's own name and with
-          each separator; "Selfridge" and "Self" in a drama stay. "Archive footage", "archival sound" and "material de
-          archivo" go in any film; "The Archivist" and "archives" stay. A blank character goes in a documentary and
-          stays elsewhere. A documentary the person also directed stays, for that role alone
-        - R13: one entry for a film with three credits, its roles in the table's order and its characters in TMDB's;
-          blank and repeated characters skipped; "Himself - Host" reads "Self - Host"; newest first, then votes, then
-          the lower ID, with upcoming films first
-        - The blacklist is read from the database, so these tests use it (`pytest.mark.django_db`)
-        - Expect tests to FAIL initially
+    - [x] **1.2.a Write tests in `backend/apps/movie/tests/unit/services/test_person_films.py`**
+        - Every rule in R10 to R13 with a near miss that stays, over made-up credits and a real blacklist row, and which
+          replies R34 accepts and refuses
 
-    - [ ] **1.2.b Implement - tests should now PASS**
-        - TMDB's shapes go in `backend/apps/core/tmdb_models/tmdb_responses.py`, beside the film's: a person, and an
-          acting and a crew credit, each a `TMDBMovieBase` with its own fields. R34 lets everything but a credit's ID
-          and title be missing or null. `TMDBMovieBase.genre_ids` refuses null, and `apply_data_quality_filters`
-          validates each film as a list item before its rules run, so a credit turns null genres into an empty list as
-          it is read, and the rules then drop the film. A wrong type still fails the read
-        - The rules go in `backend/apps/movie/services/person_films.py`, as pure functions but for the quality filters.
-          `apply_data_quality_filters(..., min_vote_count=None)` keeps no field but a list item's, so roles and
-          characters are joined back to its films by ID
-        - Each film also keeps, for 1.3, the credits that counted for it: each one's role, its billing order (`order`,
-          or none) and whether its character says "uncredited". They stay inside the service, and the reply carries only
-          roles, characters and `released`
-        - "Today" is passed in, as a UTC date
-        - A comment here and one on `crewJobs` in `filmCredits.ts` each name the other
+    - [x] **1.2.b Implement - tests should now PASS**
+        - `TMDBPersonDetail` and its credit models read the reply strictly, so a value of the wrong type fails it, and
+          null genres become an empty list
+        - `build_person_films` in `backend/apps/movie/services/person_films.py` gives each film its list item, roles,
+          characters and `released`, and keeps the credits that counted for 1.3. "Today" is passed in
+        - A comment there and one on `crewJobs` in `filmCredits.ts` name each other
+        - Checked over the draft's 1,113 saved people: the same 38,517 films and roles as the draft's own count
 
 - [ ] **1.3 The films' votes choose the best known and the header's roles — R14, R15, R38**
 

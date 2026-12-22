@@ -419,3 +419,77 @@ test("a long Back label is cut to 320px and keeps its full accessible name", asy
         await text.evaluate((element) => element.scrollWidth),
     ).toBeGreaterThan(320);
 });
+
+test("Back lands on a film beyond the first view in Known for", async ({
+    page,
+}, info) => {
+    await page.setViewportSize(phone);
+    await page.goto(`/person/${star.id}`);
+    await expect(heading(page, star.name)).toBeVisible();
+    await scanPage(page, info);
+    const known = region(page, "Known for");
+    const poster = link(known, "Movie 1002");
+    await expect(poster).toBeVisible();
+    const port = await boxOf(known.getByRole("list"));
+    expect((await boxOf(poster)).x).toBeGreaterThan(port.x + port.width);
+    const top = await pressAtHeight(page, poster, "mouse");
+    await expect(heading(page, "Movie 1002")).toBeVisible();
+    await scanPage(page, info);
+
+    await back(page, star.name).click();
+    await expect(heading(page, star.name)).toBeVisible();
+    await expectLanding(poster, "known-for", 1002, top);
+});
+
+test("Back reopens the biography and lands on its film link clear of the bar", async ({
+    page,
+}) => {
+    await page.setViewportSize(phone);
+    await page.goto(`/person/${star.id}`);
+    await expect(heading(page, star.name)).toBeVisible();
+    await page.getByRole("button", { name: "Read more", exact: true }).click();
+    const title = link(page.getByRole("paragraph"), firstFilm.title);
+    const top = await pressAtHeight(page, title, "mouse");
+    await expect(heading(page, firstFilm.title)).toBeVisible();
+
+    await back(page, star.name).click();
+    await expect(heading(page, star.name)).toBeVisible();
+    await expect(
+        page.getByRole("button", { name: "Show less", exact: true }),
+    ).toBeVisible();
+    await expectLanding(title, "biography", firstFilm.tmdb_id, top);
+    await expectSettledBelowTheBar(
+        page,
+        title,
+        phone.height,
+        "The biography link clears the bar",
+    );
+});
+
+test("Back preserves the role and lands in the filtered film grid", async ({
+    page,
+}, info) => {
+    await page.setViewportSize(phone);
+    await page.goto(`/person/${star.id}`);
+    await expect(heading(page, star.name)).toBeVisible();
+    const films = region(page, "Films");
+    const role = films
+        .getByRole("group", { name: "Role", exact: true })
+        .getByRole("button", { name: "Director (5)", exact: true });
+    await role.click();
+    await expect(role).toHaveAttribute("aria-pressed", "true");
+    await scanPage(page, info);
+    const poster = link(films, "Movie 1005");
+    const top = await pressAtHeight(page, poster, "mouse");
+    await expect(heading(page, "Movie 1005")).toBeVisible();
+    await scanPage(page, info);
+    await expect(page).toHaveURL((url) => !url.searchParams.has("role"));
+
+    await back(page, star.name).click();
+    await expect(heading(page, star.name)).toBeVisible();
+    await expect(page).toHaveURL(
+        (url) => url.searchParams.get("role") === "director",
+    );
+    await expect(role).toHaveAttribute("aria-pressed", "true");
+    await expectLanding(poster, "films", 1005, top);
+});

@@ -502,21 +502,21 @@ person with everything and for one with a single film, the 200-film grid drawing
           terms, so it now says a biography marked as Wikipedia's is under the license named beside it (R37, amended),
           its test first. `legal-pages.spec.ts` passes
 
-- [ ] **4.7 A browser shows the whole page at every width — R1, R2, R4, R5, R16, R19, R40**
+- [x] **4.7 A browser shows the whole page at every width — R1, R2, R4, R5, R16, R19, R40**
 
     **Goal:** The page reads as finished for the fullest person and the emptiest, and a long list never shows a blank
     row.
 
-    - [ ] **4.7.a Extend `person-page.spec.ts`**
+    - [x] **4.7.a Extend `person-page.spec.ts`**
         - A person with everything and one with a single film at 1280px, 800px, 390px and 360px: the sections in R2's
-          order, the page no wider than the window, and no empty label, row or gap. Scans in both color modes at 1280px
-          and 390px
-        - The cut biography is four of its lines tall, and taller once opened, at 1280px and 390px
-        - 200 films at 390px: fewer than 40 cards in the grid at the top, in the middle after the biography opens, and
-          after a role is chosen, with every row in view drawn. Choosing the crew role every film has, and then All,
-          leaves 20px between rows each time and changes the page's height to match
+          order, their sizes and gaps, and the page no wider than the window. Scans in both color modes at 1280px and
+          390px
+        - The cut biography is four of its lines tall with no link in it, and taller with its link once opened
+        - 200 films at 390px: fewer than 40 cards with every row in view drawn, at the top, in the middle after the
+          biography opens, and after a role is chosen. The crew role every film has, and then All, leave 20px between
+          rows and change the page's height by 20px a row
 
-    - [ ] **4.7.b Extend `back-steps.spec.ts`**
+    - [x] **4.7.b Extend `back-steps.spec.ts`**
         - Returns to a film in "Known for" beyond its first view, one in an opened biography, clear of the top bar, and
           one in a grid filtered to a role
 

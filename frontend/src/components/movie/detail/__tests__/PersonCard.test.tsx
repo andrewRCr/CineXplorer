@@ -74,6 +74,7 @@ it("includes all crew groups under the name inside one link", () => {
     exact: true,
   });
   expect(detail).toBeVisible();
+  expect(within(link).getByRole("paragraph", { hidden: true })).toBe(detail);
   expect(getPersonName(crewMember.name)).toAppearBefore(detail);
 });
 
@@ -84,7 +85,7 @@ it.each([" \t", null, undefined])("omits the detail line for %j", (detail) => {
 
   expect(getPersonName(castMember.name)).toBeVisible();
   expect(
-    screen.queryByText(castMember.character, { exact: true }),
+    screen.queryByRole("paragraph", { hidden: true }),
   ).not.toBeInTheDocument();
 });
 

@@ -22,6 +22,7 @@ import { movieDetailQuery } from "@/lib/queries";
 import MovieDetail from "@/pages/movie/MovieDetail";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
+import { rowOffsetsAtFocus } from "@tests/helpers/rowOffsetsAtFocus";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { mockViewport } from "@tests/helpers/viewport";
 import { createMockMovieDetail } from "@tests/mocks/movieData";
@@ -214,6 +215,7 @@ it.each([
   "focuses the $place link at its earlier height",
   async ({ place, person, region }) => {
     if (!person) throw new Error("Expected a credit fixture");
+    const offsets = rowOffsetsAtFocus();
     show(landing(place, person.id), true);
     await heading();
     const link = region
@@ -227,6 +229,8 @@ it.each([
       const row = within(screen.getByRole("region", { name: region }));
       const list = row.getByRole("list");
       expect(list.scrollLeft).toBeGreaterThan(0);
+      // the row is in place before focus arrives, and stays there
+      expect(offsets).toEqual([list.scrollLeft]);
       const item = row.getAllByRole("listitem")[place === "cast" ? 7 : 8];
       expect(item?.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
       expect(item?.getBoundingClientRect().right).toBeLessThanOrEqual(384);

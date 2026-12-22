@@ -7,12 +7,12 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { Link, Outlet, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { ROUTES } from "@/constants/routes";
 import { queryClient } from "@/lib/queryClient";
 import { changeOfUser, sessionKey } from "@/lib/session";
 import PersonDetail from "@/pages/person/PersonDetail";
-import type { components } from "@/types/api";
 import { setupAppTest, startAt } from "@tests/helpers/app-test";
 import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
 import { act, screen, within } from "@tests/helpers/test-renderer";
@@ -66,27 +66,29 @@ function show(initialRoute = address, controls = false) {
   renderWithRoute(
     "*",
     <QueryClientProvider client={client}>
-      <Routes>
-        <Route
-          element={
-            <>
-              <Outlet />
-              {controls && (
-                <>
-                  <Link to={address}>Open Ada</Link>
-                  <Link to={`/person/${second.id}`}>Open Emil</Link>
-                  <Link to={`${address}?from=browse`}>
-                    Open Ada from Browse
-                  </Link>
-                  <SessionControls />
-                </>
-              )}
-            </>
-          }
-        >
-          <Route path={ROUTES.PERSON_DETAIL} element={<PersonDetail />} />
-        </Route>
-      </Routes>
+      <AuthContextProvider>
+        <Routes>
+          <Route
+            element={
+              <>
+                <Outlet />
+                {controls && (
+                  <>
+                    <Link to={address}>Open Ada</Link>
+                    <Link to={`/person/${second.id}`}>Open Emil</Link>
+                    <Link to={`${address}?from=browse`}>
+                      Open Ada from Browse
+                    </Link>
+                    <SessionControls />
+                  </>
+                )}
+              </>
+            }
+          >
+            <Route path={ROUTES.PERSON_DETAIL} element={<PersonDetail />} />
+          </Route>
+        </Routes>
+      </AuthContextProvider>
     </QueryClientProvider>,
     { initialRoute },
   );
@@ -310,6 +312,7 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
     roles: ["actor"],
     characters: [],
     released: true,
+    user_movie_data: null,
   };
   const signedInFilm = {
     ...film,
@@ -339,13 +342,8 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
     }),
   );
   const user = userEvent.setup();
-  const client = show(address, true);
-  const emilMarks = () =>
-    client.getQueryData<components["schemas"]["PersonDetailSchema"]>([
-      "people",
-      "detail",
-      second.id,
-    ])?.films[0]?.user_movie_data;
+  show(address, true);
+  const watched = { name: "Watched", pressed: true };
   try {
     await heading(person.name);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -354,7 +352,8 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
 
     await user.click(screen.getByRole("link", { name: "Open Emil" }));
     await heading(second.name);
-    expect(emilMarks()?.user_watched).toBe(true);
+    expect(screen.getByRole("button", watched)).toBeInTheDocument();
+    expect(screen.getByText("Seen 1 of 1")).toBeVisible();
     await user.click(screen.getByRole("link", { name: "Open Ada" }));
     await heading("Ada Marlow, signed in");
     await user.click(screen.getByRole("button", { name: "Sign out" }));
@@ -366,13 +365,16 @@ it("rereads the open person on sign-in and sign-out and clears another person's 
     expect(
       screen.queryByRole("heading", { level: 1, name: second.name }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", watched)).not.toBeInTheDocument();
     expect(
       screen.getByRole("status", { name: "Loading person" }),
     ).toBeVisible();
     act(() => releaseGuest.release());
     await heading(second.name);
     expect(emilReads).toBe(2);
-    expect(emilMarks()).toBeUndefined();
+    expect(screen.getByRole("article", { name: film.title })).toBeVisible();
+    expect(screen.queryByRole("button", watched)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Seen /)).not.toBeInTheDocument();
   } finally {
     act(() => releaseGuest.release());
   }

@@ -9,6 +9,7 @@ import PersonDetail from "@/pages/person/PersonDetail";
 import type { PersonDetail as PersonRecord } from "@/types/movie";
 import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
+import { rowOffsetsAtFocus } from "@tests/helpers/rowOffsetsAtFocus";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { mockViewport } from "@tests/helpers/viewport";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
@@ -224,14 +225,19 @@ it("brings a film beyond the first view of the poster row wholly into view at on
     ),
   );
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(374);
-  const scrollTo = vi
-    .spyOn(HTMLElement.prototype, "scrollTo")
-    .mockImplementation(function (
-      this: HTMLElement,
-      options?: number | ScrollToOptions,
-    ) {
-      if (typeof options === "object") this.scrollLeft = options.left ?? 0;
-    });
+  vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
+    this: HTMLElement,
+    options?: number | ScrollToOptions,
+  ) {
+    if (typeof options !== "object") return;
+    const move = () => {
+      this.scrollLeft = options.left ?? 0;
+    };
+    // an animated scroll is still under way when the call returns
+    if (options.behavior === "instant") move();
+    else setTimeout(move, 100);
+  });
+  const offsets = rowOffsetsAtFocus();
   show("known-for", 8);
 
   const row = within(await screen.findByRole("region", { name: "Known for" }));
@@ -243,11 +249,12 @@ it("brings a film beyond the first view of the poster row wholly into view at on
   );
   const left = 7 * (cardWidth + 16);
   expect(cardWidth).toBeGreaterThan(0);
-  expect(list.scrollLeft).toBeLessThanOrEqual(left);
-  expect(list.scrollLeft + list.clientWidth).toBeGreaterThanOrEqual(
-    left + cardWidth,
-  );
-  expect(scrollTo).toHaveBeenLastCalledWith(
-    expect.objectContaining({ behavior: "instant" }),
-  );
+  expect(offsets).toHaveLength(1);
+  const [offset = 0] = offsets;
+  expect(offset).toBeLessThanOrEqual(left);
+  expect(offset + list.clientWidth).toBeGreaterThanOrEqual(left + cardWidth);
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  });
+  expect(list.scrollLeft).toBe(offset);
 });

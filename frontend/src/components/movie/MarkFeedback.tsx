@@ -35,7 +35,7 @@ export interface PressedMark {
 
 /**
  * placed inside a menu, closes it once a pressed mark has shown there. another press starts the wait again, and so does
- * a finger on the menu as it lifts: its own press comes only after that
+ * the last finger on the menu as it lifts: its own press comes only after that
  */
 export function CloseMenuAfterMark({
   press,
@@ -49,16 +49,15 @@ export function CloseMenuAfterMark({
   useEffect(() => {
     if (press === undefined) return;
     let timer = setTimeout(close, SHOWN_IN_MENU_MS);
-    let isHeld = false;
-    const onPointerDown = ({ target }: PointerEvent) => {
+    const fingers = new Set<number>();
+    const onPointerDown = ({ target, pointerId }: PointerEvent) => {
       if (!(target instanceof Node) || !content.current?.contains(target))
         return;
-      isHeld = true;
+      fingers.add(pointerId);
       clearTimeout(timer);
     };
-    const onRelease = () => {
-      if (!isHeld) return;
-      isHeld = false;
+    const onRelease = ({ pointerId }: PointerEvent) => {
+      if (!fingers.delete(pointerId) || fingers.size) return;
       timer = setTimeout(close, SHOWN_IN_MENU_MS);
     };
     const listening = new AbortController();
@@ -110,8 +109,8 @@ export function ActionCircle({
 }
 
 /**
- * says on a film's poster what a press in its menu did, for a moment, and tells screen readers the same. a mark that
- * didn't stay, as when its save fails, is taken back from both
+ * says on a film's poster what a press in its menu did, for a moment, and tells screen readers the same. it goes
+ * at once if the mark didn't stay, as when its save fails, and leaves the error notice to say so
  */
 export function MarkBadge({
   mark,
@@ -125,8 +124,8 @@ export function MarkBadge({
   const words = marks[mark.field][mark.on ? "on" : "off"];
   const done = useEffectEvent(onDone);
   useEffect(() => {
-    announce(isUndone ? "" : words);
     if (isUndone) done();
+    else announce(words);
   }, [isUndone, words]);
   useEffect(() => {
     const timer = setTimeout(done, SHOWN_ON_POSTER_MS);

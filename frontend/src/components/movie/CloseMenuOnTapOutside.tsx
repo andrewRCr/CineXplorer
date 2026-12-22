@@ -28,6 +28,7 @@ export function CloseMenuOnTapOutside({
     const listening = new AbortController();
     const endTap = () => {
       clearTimeout(clickWait);
+      clickWait = undefined;
       tap = null;
       if (!isOpen) listening.abort();
     };
@@ -52,6 +53,10 @@ export function CloseMenuOnTapOutside({
       clickWait = setTimeout(endTap, CLICK_WAIT_MS);
       if (isOpen && drift <= TAP_DRIFT_PX) close();
     };
+    // once the finger has lifted, a key's own click is no part of the tap
+    const onKeyDown = () => {
+      if (clickWait !== undefined) endTap();
+    };
     // the mouse events a browser sends after a tap. a cancelled mousedown moves no focus
     const onPress = (event: MouseEvent) => {
       if (!tap) return;
@@ -66,7 +71,7 @@ export function CloseMenuOnTapOutside({
     window.addEventListener("pointerdown", onPointerDown, early);
     window.addEventListener("pointerup", onPointerUp, early);
     window.addEventListener("pointercancel", endTap, early);
-    window.addEventListener("keydown", endTap, early);
+    window.addEventListener("keydown", onKeyDown, early);
     window.addEventListener("mousedown", onPress, early);
     window.addEventListener("click", onPress, early);
     return () => {

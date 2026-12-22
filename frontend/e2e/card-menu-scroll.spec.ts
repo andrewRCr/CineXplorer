@@ -246,6 +246,7 @@ for (const [what, under] of [
                 { x: box.x + box.width / 2, y: box.y + box.height / 2 },
             ],
         });
+        await page.keyboard.press("Shift");
         await page.waitForTimeout(250);
         await session.send("Input.dispatchTouchEvent", {
             type: "touchEnd",

@@ -152,8 +152,8 @@ it("takes a mark off the poster as its save fails", async () => {
     { timeout: 600 },
   );
   await screen.findByText("Failed to save changes");
-  // which takes the words back from the live region
-  expect(announced.at(-1)).toBe("");
+  // the error speaks for itself. clearing the live region could take a newer message with it
+  expect(announced).toEqual(["Liked"]);
 });
 
 it("keeps a finger's tap from a link outside it when the touch menu closes before the finger lifts", async () => {
@@ -173,6 +173,36 @@ it("keeps a finger's tap from a link outside it when the touch menu closes befor
   expect(followed).not.toHaveBeenCalled();
   await user.pointer([{ keys: "[TouchA]", target }]);
   expect(followed).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a finger's tap from a link outside the touch menu through a key pressed meanwhile", async () => {
+  const followed = vi.fn();
+  const { user, menu } = await openTouchMenu({
+    beside: (
+      <a href="#elsewhere" onClick={followed}>
+        Outside
+      </a>
+    ),
+  });
+  const target = screen.getByRole("link", { name: "Outside", hidden: true });
+  await user.pointer([{ keys: "[TouchA>]", target }]);
+  await user.keyboard("{Shift}");
+  await user.pointer([{ keys: "[/TouchA]", target }]);
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  expect(followed).not.toHaveBeenCalled();
+});
+
+it("waits for every finger to leave the touch menu before it closes", async () => {
+  const { user, menu, mark } = await openTouchMenu();
+  await user.click(mark("Like"));
+  const [first, second] = [mark("Watchlist"), mark("Watched")];
+  fireEvent.pointerDown(first, { pointerId: 11, pointerType: "touch" });
+  fireEvent.pointerDown(second, { pointerId: 12, pointerType: "touch" });
+  fireEvent.pointerUp(second, { pointerId: 12, pointerType: "touch" });
+  await pause(700);
+  expect(menu).toBeVisible();
+  fireEvent.pointerUp(first, { pointerId: 11, pointerType: "touch" });
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
 });
 
 it("waits for a finger on a second mark before the touch menu closes", async () => {
@@ -224,8 +254,11 @@ it("keeps a finger's tap from a link when its card leaves the page before the fi
 it("closes the touch menu once a finger slides off a mark without pressing it", async () => {
   const { user, menu, mark, saved } = await openTouchMenu();
   await user.click(mark("Like"));
-  await user.pointer([{ keys: "[TouchA>]", target: mark("Watchlist") }]);
-  fireEvent.pointerCancel(mark("Watchlist"));
+  const finger = { pointerId: 11, pointerType: "touch" };
+  fireEvent.pointerDown(mark("Watchlist"), finger);
+  await pause(700);
+  expect(menu).toBeVisible();
+  fireEvent.pointerCancel(mark("Watchlist"), finger);
   await waitFor(() => expect(menu).not.toBeInTheDocument());
   expect(saved).toEqual(["Like"]);
 });

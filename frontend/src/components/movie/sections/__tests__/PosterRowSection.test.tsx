@@ -135,7 +135,10 @@ it("retries only its failed read and keeps failures out of the global toast", as
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       ++reads === 1
-        ? HttpResponse.json({ detail: "Internal server error" }, { status: 500 })
+        ? HttpResponse.json(
+            { detail: "Internal server error" },
+            { status: 500 },
+          )
         : HttpResponse.json(
             createMockMoviePage([
               createMockCatalogueFilm({ title: "Recovered" }),

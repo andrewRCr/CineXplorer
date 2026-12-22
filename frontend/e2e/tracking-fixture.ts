@@ -93,8 +93,7 @@ export const test = base.extend<{ tracking: TrackingFilm }>({
                 const path = new URL(request.url()).pathname;
                 if (
                     request.method() !== "GET" ||
-                    (path !== browsePath &&
-                        path !== `/api/movies/${film.id}`)
+                    (path !== browsePath && path !== `/api/movies/${film.id}`)
                 ) {
                     await route.fallback();
                     return;

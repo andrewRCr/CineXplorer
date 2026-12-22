@@ -70,7 +70,9 @@ async function holdSignIn(page: Page, address: string, previous?: string) {
             const empty = createMockMoviePage([]);
             const { page, total_pages, total_results, results } = empty;
             return route.fulfill({
-                json: /\/entries\/?$/.test(new URL(route.request().url()).pathname)
+                json: /\/entries\/?$/.test(
+                    new URL(route.request().url()).pathname,
+                )
                     ? { page, total_pages, total_results, results }
                     : empty,
             });

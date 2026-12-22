@@ -82,6 +82,8 @@ LICENSE = "licensed under CC-BY-SA, full list of contributors on Wikipedia"
         pytest.param("From Wikipedia, the free encyclopedia.", None, id="from-encyclopedia"),
         pytest.param("Wikipedia", None, id="alone"),
         pytest.param("[biography (excerpted) from Wikipedia]", None, id="bracketed"),
+        pytest.param("[biography from Wikipedia].", None, id="bracketed-period"),
+        pytest.param("[biography from Wikipedia]:", None, id="bracketed-colon"),
     ],
 )
 @pytest.mark.parametrize(
@@ -155,6 +157,15 @@ def test_older_license_is_kept_where_the_credit_names_it(credit: str) -> None:
     assert split_wikipedia_credit(f"{TEXT}\n\n{credit}") == (
         TEXT,
         WikipediaCredit("Ada Marlow", "3.0"),
+    )
+
+
+def test_older_license_is_kept_where_a_bracketed_credit_names_it() -> None:
+    text = f"{TEXT} Her film Marlow 4.0 came last."
+
+    assert split_wikipedia_credit(f"{text} [CC BY-SA 3.0, from Wikipedia]") == (
+        text,
+        WikipediaCredit(None, "3.0"),
     )
 
 

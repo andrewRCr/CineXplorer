@@ -23,7 +23,7 @@ _OPENING = re.compile(rf"^{_BLANK}*From {_WIKIPEDIA}(?={_BLANK}|$)")
 # a closing credit that names nothing: a bracketed note, or the words alone after the end of a
 # sentence or a line
 _CLOSING = re.compile(
-    r"(?:\[[^\[\]]*from Wikipedia\]"
+    r"(?:\[(?P<note>[^\[\]]*from Wikipedia)\][.:]?"
     rf"|(?P<text>^|\n|[.!?][\"”\u2019')\]]*){_BLANK}*(?:From )?{_WIKIPEDIA}){_BLANK}*$"
 )
 
@@ -73,7 +73,7 @@ def _find_closing_credit(text: str) -> tuple[int, WikipediaCredit] | None:
         )
     if closing := _CLOSING.search(text):
         end = closing.end("text") if closing["text"] is not None else closing.start()
-        return end, WikipediaCredit(None, "4.0")
+        return end, WikipediaCredit(None, _read_license(closing["note"] or ""))
     return None
 
 

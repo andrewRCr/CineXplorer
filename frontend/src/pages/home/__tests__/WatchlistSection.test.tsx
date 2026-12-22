@@ -294,7 +294,12 @@ it("updates the leading film and removes saved films through real card saves", a
     ),
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       HttpResponse.json(
-        createMockMoviePage([movie(2, { saved: false }), movie(1)]),
+        createMockMoviePage(
+          [movie(2, { saved: false }), movie(1)].map(
+            ({ tmdb_id, title, user_movie_data }) =>
+              createMockCatalogueFilm({ tmdb_id, title, user_movie_data }),
+          ),
+        ),
       ),
     ),
     http.patch(

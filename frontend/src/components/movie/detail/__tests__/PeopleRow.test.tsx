@@ -217,6 +217,12 @@ function watchObservers() {
   };
 }
 
+it("keeps its scrolling list out of the Tab order, which Firefox would add it to", () => {
+  render(<PeopleRow title="Cast" label="cast" people={people} />);
+
+  expect(screen.getByRole("list")).toHaveAttribute("tabindex", "-1");
+});
+
 it("lets go of the list's observers each time the list goes, and watches the next one", () => {
   mockViewport(1280, 800);
   const { watching, watchingList } = watchObservers();

@@ -97,6 +97,8 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           as="ul"
           role="list"
           aria-labelledby={headingId}
+          // Firefox makes a scrolling list a Tab stop, and each person in this one already is
+          tabIndex={-1}
           ref={listRef}
           display="flex"
           gap={`${gap}px`}

@@ -212,7 +212,8 @@ line, its credits band and each people row to that person's page, whose grid ope
           focus, and the hand-on at the row's end and on narrowing to 390px with the row's position unchanged
 
     - [x] **2.6.b Implement - tests should now PASS**
-        - `PersonCard` is one `PersonName`, underlined on hover and keyboard focus
+        - `PersonCard` is one `PersonName`, underlined on hover and keyboard focus. The list is taken out of the Tab
+          order by name, since Firefox adds any scrolling list to it (found by 3.6)
         - `useRowItemFocus`, beside `usePosterScroll`, waits until the row stops, focuses without moving it, and brings
           the link clear of the top bar where the window has moved. It takes how to find the link in an item (4.3)
         - `movie-detail.spec.ts`, `page-width.spec.ts` and `phone-width.spec.ts` pass

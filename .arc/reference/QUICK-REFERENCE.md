@@ -307,14 +307,14 @@ and `w500` at 2×, and narrowing from 1280px to 390px leaves the focused control
 widening, or by Escape from a menu under the bar, rests below the bar, its ring whole. Focus on More on TMDB
 settles below the bar as a 390×844 window turns to 844×390, Show less and its ring stay in view after Tab and Enter
 on Read more at 390×720, and a people row's arrow that goes out of reach, at the row's end or on narrowing from 1280px,
-hands focus to the first person wholly in view. At 1280px
-the full film's directors and its writers are too long for one line together, and an overlong pair of each shows its
-first name and +1.
+hands focus to the first person wholly in view. A press on someone at a row's edge opens them, and a quick second click
+where an arrow has just gone does nothing. At 1280px the full film's directors and its writers are too long for one line
+together, and an overlong pair of each shows its first name and +1.
 `person-page.spec.ts` goes from Explore to a film, by a name in each place to that person and on to another film, by
 mouse, keyboard and touch. It checks the person's page at 1280px, 800px, 390px and 360px, full and nearly empty, its
-biography, and a grid of 200 films. `back-steps.spec.ts` checks that "Back" lands on the link pressed at each step of a
-walk between films and people, within 2px of its old height and focused, then returns to Explore as it was. Run it once
-each in WebKit and Firefox before merge. Both skip staging.
+biography, "Known for" by keyboard and mouse, and a grid of 200 films. `back-steps.spec.ts` checks that "Back" lands on
+the link pressed at each step of a walk between films and people, within 2px of its old height and focused, then returns
+to Explore as it was. Run it once each in WebKit and Firefox before merge. Both skip staging.
 At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
 first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row

@@ -174,7 +174,8 @@ The backend uses a layered architecture with class-based services for all busine
 **Key services** (see `strategy-service-layer.md` for complete inventory):
 
 - `MovieService` - TMDB integration (discovery, search, details)
-- `PeopleService` - People search, and a person's details with every film they acted in or had a main crew job on
+- `PeopleService` - People search, and a person's details with the films their acting and main crew credits bring in
+  (`strategy-data-quality.md`, "A Person's Credits")
 - `UserMovieDataService` - Partial movie-state saves and database-served Library pages
 - `UserMovieEntryService` - Private viewing and review history, with writes serialized on the film record
 - `AuthenticationService` - Security-critical auth operations
@@ -295,18 +296,20 @@ The project checks backend behavior, frontend components, and complete browser j
   Escape from a menu scrolled under the bar, rests below the bar, its ring whole. Focus on More on TMDB settles below
   the bar as a 390×844 window turns to 844×390, and Show less and its ring stay in view after Tab and Enter on Read
   more at 390×720. A people row's arrow that goes out of reach, at the row's end or on narrowing from 1280px, hands
-  focus to the first person wholly in view without moving the row. At 1280px the full
+  focus to the first person wholly in view without moving the row. A mouse press on someone at a row's edge leaves the row
+  still, and a quick second click where an arrow has just gone does nothing. At 1280px the full
   film's directors and its writers are too long for one line together, and an overlong pair of each shows its first
   name and +1.
   `person-page.spec.ts` goes from Explore to a film, by a name in each place on it to that person's page, and on to
-  another film, by mouse and keyboard at 1280px and touch at 390px. It checks the page's order, sizes and fit at
-  1280px, 800px, 390px and 360px for a person with everything and one with a single film, scans both color modes at
-  1280px and 390px, opens the four-line biography, and scrolls and filters a grid of 200 films that never holds 40
-  cards. `back-steps.spec.ts` walks from filtered Explore through a film, a person, a second film and a second person,
-  then checks that each "Back" lands on the link pressed, within 2px of its old height and focused, and that the last
-  returns to Explore as it was. It covers a film in "Known for", an opened biography and a filtered grid, and a
-  refresh, a new tab, the browser's own Back, a turned phone, a link gone at a narrower width, Shift+Tab up the page and
-  a long label. It also runs once each in WebKit and Firefox before merge.
+  another film, by mouse and keyboard at 1280px and touch at 390px. It checks the page's order, sizes and fit at 1280px,
+  800px, 390px and 360px for a person with everything and one with a single film, scans both color modes at 1280px and
+  390px, opens the four-line biography, and scrolls and filters a grid of 200 films that never holds 40 cards. In "Known
+  for" it checks Tab, presses, a second click on an arrow and a narrowing window. `back-steps.spec.ts` walks from
+  filtered Explore through a film, a person, a second film and a second person, then checks that each "Back" lands on
+  the link pressed, within 2px of its old height and focused, below a long biography too, and that the last returns to
+  Explore as it was. It covers a film in "Known for", an opened biography and a filtered grid, and a refresh, a new tab,
+  the browser's own Back, a turned phone, a link gone at a narrower width, Shift+Tab up the page and a long label. It
+  also runs once each in WebKit and Firefox before merge.
   At 360px, `phone-width.spec.ts` checks that the page fits its body and the button and sheet controls fit the
   viewport. It scans the page and open sheet, using the full fixture locally and the first Browse film on staging.
   A separate local phone case checks for three whole cast entries and part of a fourth.

@@ -1,13 +1,14 @@
 """PeopleService - TMDB people integration service.
 
 this service provides people-related operations with dependency injection pattern,
-encapsulating TMDB API interactions for discovering popular people and searching
-for actors, directors, and other film industry professionals.
+encapsulating TMDB API interactions for discovering popular people, searching for
+actors, directors, and other film industry professionals, and reading one person
+with their films.
 
 architecture:
 - constructor injection of TMDBApiClient for testability
 - methods return Pydantic schemas for type safety
-- error handling via HttpError for API layer consistency.
+- failures raise the domain exceptions that the API layer maps to responses.
 """
 
 from __future__ import annotations
@@ -38,8 +39,8 @@ class PeopleService(BaseTMDBService):
     """service for TMDB people operations with dependency injection.
 
     this service handles people-related TMDB API interactions, providing
-    methods for discovering popular people and searching for actors, directors,
-    and other film industry professionals by name.
+    methods for discovering popular people, searching for actors, directors,
+    and other film industry professionals by name, and reading a person's page.
 
     inherits from BaseTMDBService for common DI pattern and logging.
 
@@ -65,7 +66,7 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with popular people
 
         Raises:
-            HttpError: if API error or data processing fails
+            UpstreamError: if the API fails or its data can't be read
 
         Example:
             service = PeopleService()
@@ -91,7 +92,7 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with person search results
 
         Raises:
-            HttpError: if API error or data processing fails
+            UpstreamError: if the API fails or its data can't be read
 
         Example:
             service = PeopleService()

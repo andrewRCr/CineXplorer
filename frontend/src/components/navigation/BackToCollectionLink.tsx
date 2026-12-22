@@ -12,8 +12,9 @@
  * - returns films opened from Home directly to Home
  *
  * the `restoreScroll: true` state enables VirtualizedMovieGrid to restore
- * the user's scroll position when navigating back, while page refreshes
- * (which clear location state) correctly reset to top.
+ * the user's scroll position when navigating back. location state outlives
+ * a page refresh, so the page that uses the signal clears it, and a refresh
+ * opens at the top. the steps stay, so "Back" still leads through them.
  *
  * @example
  * ```tsx

@@ -56,9 +56,10 @@ film of that name. The browser adds the links as it draws the page, and nothing 
 display.
 
 **A biography from Wikipedia says so in the app's own words,** linking the article and the license. TMDB leaves its
-credit at the end of the text, out of sight while the text is cut, in several forms. The server recognizes them, since
-they are a rule about TMDB's data. Where the credit names no article the link is a search for the person, which can
-open the wrong page. The links that leave the site are small and muted, at the right of "Read more".
+credit in the text, in several forms: mostly at the end, out of sight while the text is cut, and at times at the start.
+The server recognizes them, since they are a rule about TMDB's data. Where the credit names no article the link is a
+search for the person, which can open the wrong page. The links that leave the site are small and muted, at the right of
+"Read more".
 
 **Every name on the film page is a link, in its text's own color with a fine underline.** Names plain until hover tell a
 phone nothing, and the app's gold would outweigh the overview. In the cast and crew rows the photo over a name is the

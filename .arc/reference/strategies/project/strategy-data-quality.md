@@ -326,17 +326,19 @@ Located in `person_films.py`. A person's page shows the films in TMDB's `movie_c
 | Rule              | What it leaves out                                                                              |
 |-------------------|-------------------------------------------------------------------------------------------------|
 | Counted work      | Crew jobs other than director, writer, cinematographer, editor and composer                     |
-| Adult films       | A film flagged `adult` or `softcore` on any of the person's credits, since a person's credits   |
-|                   | can't ask TMDB to leave them out                                                                |
-| Parts as oneself  | "Self", "Himself", "Herself" or the person's own name, in a documentary, TV movie or music film |
+| Adult films       | A film flagged `adult` or `softcore` on any of the person's credits, whatever else they did on  |
+|                   | it, since a person's credits can't ask TMDB to leave them out                                   |
+| Parts as oneself  | "Self", "Himself", "Herself", "Themself", "Themselves" or the person's own name, in a           |
+|                   | documentary, TV movie or music film                                                             |
 | Reused recordings | A character with a word starting "archiv", but for "Archivist" and "Archives"                   |
 | Unnamed parts     | An acting credit with no character, in a documentary                                            |
 
-A rule drops the credit, and a film stays for any other credit that counts. The jobs behind each role are listed twice
-and change together: `_CREW_ROLES` here, and `crewJobs` in `filmCredits.ts` for the film page.
+The adult rule drops the film. Every other rule drops the credit, and the film stays for any other that counts. The jobs
+behind each role are listed twice and change together: `_CREW_ROLES` here, and `crewJobs` in `filmCredits.ts` for the
+film page.
 
-`wikipedia_credit.py` takes TMDB's credit to Wikipedia off the end of a biography, in every form TMDB uses, and gives
-the article and license for the page to name.
+`wikipedia_credit.py` takes TMDB's credit to Wikipedia off the end or the start of a biography, in every form TMDB
+uses, and gives the article and license for the page to name.
 
 ---
 

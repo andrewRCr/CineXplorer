@@ -300,17 +300,17 @@ TanStack Query automatically sets `hasNextPage` based on `getNextPageParam`:
 
 ### Infinite Scroll Pattern
 
-VirtualizedMovieGrid uses Intersection Observer to trigger `fetchNextPage()` when user scrolls near bottom:
+`CardGrid` reports the last row it draws, and VirtualizedMovieGrid fetches the next page once that is one of the last
+two:
 
 ```typescript
-const observer = new IntersectionObserver(
-    (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-            fetchNextPage();
-        }
-    },
-    { threshold: 0.1, rootMargin: "100px" }
-);
+useEffect(() => {
+    if (!hasNextPage || isFetching || isFetchingNextPage || isError || rowCount === 0) return;
+    if (lastRowIndex < rowCount - 2) return;
+
+    const timer = setTimeout(() => void fetchNextPage(), FETCH_DEBOUNCE);
+    return () => clearTimeout(timer);
+}, [lastRowIndex, rowCount, hasNextPage, isFetching, isFetchingNextPage, isError, fetchNextPage]);
 ```
 
 ---
@@ -341,9 +341,9 @@ const virtualizer = useWindowVirtualizer({
     scrollMargin,  // the grid's distance from the top of the page
 });
 
-// Only render visible rows
+// Only render visible rows. A row's start counts from the top of the page, and its box from the top of the grid
 {virtualizer.getVirtualItems().map((virtualRow) => (
-    <GridRow key={virtualRow.key} style={{ transform: `translateY(${virtualRow.start}px)` }}>
+    <GridRow key={virtualRow.key} style={{ transform: `translateY(${virtualRow.start - scrollMargin}px)` }}>
         {/* Render movies for this row */}
     </GridRow>
 ))}

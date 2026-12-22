@@ -450,7 +450,7 @@ person with everything and for one with a single film, the 200-film grid drawing
     - [ ] **4.3.c Land in the row, its test in `PersonDetail.landing.test.tsx` first** (after 3.3)
         - The film is brought wholly into view at once
 
-- [ ] **4.4 A person with several roles has a filter — R17, R18, R19, R28, R39**
+- [x] **4.4 A person with several roles has a filter — R17, R18, R19, R28, R39**
 
     **Goal:** A visitor sees only what someone directed, can send that view to another person, and takes it nowhere
     else.
@@ -469,9 +469,10 @@ person with everything and for one with a single film, the 200-film grid drawing
         - The buttons are `touchTarget`s. When wide they share the heading's line; on a phone they have the line under
           it
 
-    - [ ] **4.4.c Add the tests that need the steps (3.2) and "Known for" (4.3)**
-        - The "Back" that returns to the page has the role. After signing in from the page partway through a walk, the
-          role is chosen and there are no steps
+    - [x] **4.4.c Add the tests that need the steps (3.2) and "Known for" (4.3)**
+        - `PersonDetail.walk.test.tsx`, over the whole app: the "Back" that returns to the page has the role and the steps
+          before it; after signing in from the page partway through a walk, the role is chosen and there are no steps.
+          Both were seen failing with the state dropped as a role is chosen. `startAt` takes a navigation state
         - `PersonDetail.test.tsx` has a director with one small acting part: "Director" alone in the header, both roles
           in the filter, and "Known for" unchanged when Actor is chosen (added with 4.3)
 

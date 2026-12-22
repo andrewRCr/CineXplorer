@@ -1,6 +1,14 @@
 import { Box, Link, Stack } from "@chakra-ui/react";
+import { useSearchParams } from "react-router";
+import { TextLink } from "@/components/common";
 import { CollapsibleText } from "@/components/core/CollapsibleText";
+import {
+  BackStepPlace,
+  useBackStepLink,
+} from "@/components/navigation/useBackStepLink";
+import { detailLinkQuery } from "@/lib/detailLinkQuery";
 import type { PersonDetail } from "@/types/movie";
+import { biographyLinks } from "./biographyLinks";
 
 interface CreditLinkProps {
   href: string;
@@ -56,8 +64,46 @@ function WikipediaCredit({
   );
 }
 
+function FilmTitle({ id, title }: { id: number; title: string }) {
+  const [searchParams] = useSearchParams();
+  const to = `/movie/${id}${detailLinkQuery(searchParams)}`;
+  const stepLink = useBackStepLink(to, id);
+  return (
+    <TextLink
+      to={to}
+      {...stepLink}
+      color="inherit"
+      display="inline"
+      _hover={{ color: "inherit" }}
+    >
+      {title}
+    </TextLink>
+  );
+}
+
+function LinkedBiography({
+  biography,
+  films,
+}: Pick<PersonDetail, "biography" | "films">) {
+  return (
+    <BackStepPlace value="biography">
+      {biographyLinks(biography, films).map((part) =>
+        part.type === "film" ? (
+          <FilmTitle
+            key={part.film.tmdb_id}
+            id={part.film.tmdb_id}
+            title={part.text}
+          />
+        ) : (
+          part.text
+        ),
+      )}
+    </BackStepPlace>
+  );
+}
+
 export function Biography({ person }: { person: PersonDetail }) {
-  const { biography, id, name, wikipedia } = person;
+  const { biography, films, id, name, wikipedia } = person;
   const tmdb = (
     <CreditLink
       href={`https://www.themoviedb.org/person/${id}`}
@@ -74,6 +120,7 @@ export function Biography({ person }: { person: PersonDetail }) {
     <Stack gap="2" overflowWrap="anywhere">
       <CollapsibleText
         text={biography}
+        linkedText={<LinkedBiography biography={biography} films={films} />}
         preserveLineBreaks
         actions={
           <Box ms="auto" textAlign="end" fontSize="sm" color="on-muted">

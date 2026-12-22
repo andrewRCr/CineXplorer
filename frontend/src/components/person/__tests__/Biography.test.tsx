@@ -1,8 +1,13 @@
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@tests/helpers/test-renderer";
+import { useLocation } from "react-router";
+import { render, screen, within } from "@tests/helpers/test-renderer";
+import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
+import { createMockMovieListItem } from "@tests/mocks/movieData";
 import { person } from "@tests/mocks/personData";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PersonHeader } from "@/components/person/PersonHeader";
+import { PersonPage } from "@/components/person/PersonPage";
+import type { PersonDetail } from "@/types/movie";
 
 const biography =
   "Ada Marlow made films about lighthouses.\n\nHer first film was shot on an island.";
@@ -177,4 +182,96 @@ it("shows only the TMDB link below the facts when the credited biography is empt
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(screen.queryByText("·")).not.toBeInTheDocument();
   expect(screen.getByText(/^Died /)).toAppearBefore(tmdbLink());
+});
+
+describe("film titles in the text", () => {
+  const film: PersonDetail["films"][number] = {
+    ...createMockMovieListItem({
+      tmdb_id: 42,
+      title: "High Water",
+      release_date: "2015-06-01",
+    }),
+    roles: ["director"],
+    characters: [],
+    released: true,
+  };
+  const named = {
+    ...person,
+    biography: "She made High Water (2015).\n\nLow Tide (2012) came first.",
+    films: [film],
+  };
+  const text = () => screen.getByText(/^She made/);
+  const filmLink = () => within(text()).queryByRole("link");
+
+  it("links a title only while the text is whole", async () => {
+    const user = userEvent.setup();
+    render(<PersonHeader person={named} />);
+
+    expect(filmLink()).not.toBeInTheDocument();
+    await user.click(readMore());
+    expect(within(text()).getAllByRole("link")).toEqual([
+      screen.getByRole("link", { name: film.title }),
+    ]);
+    expect(text().textContent).toBe(named.biography);
+    await user.click(showLess());
+    expect(filmLink()).not.toBeInTheDocument();
+  });
+
+  it("links a title in a text short enough not to be cut", () => {
+    scrollHeight = 2 * lineHeight;
+    render(<PersonHeader person={named} />);
+
+    expect(filmLink()).toHaveAccessibleName(film.title);
+  });
+
+  it("adds one step for a pressed title, and leaves the page's own query out of its address", async () => {
+    scrollHeight = 2 * lineHeight;
+    const pathname = `/person/${person.id}`;
+    const query = "?from=browse&genres=28";
+    const search = `${query}&role=director&page=4&tmdb_page_start=7`;
+    function Destination() {
+      const { pathname, search, state } = useLocation();
+      return <output>{JSON.stringify([pathname + search, state])}</output>;
+    }
+    renderWithRoutes(
+      [
+        {
+          path: pathname,
+          element: (
+            <PersonPage
+              person={named}
+              isPending={false}
+              error={null}
+              backLinkRef={null}
+            />
+          ),
+        },
+        { path: "/movie/:id", element: <Destination /> },
+      ],
+      { initialEntries: [pathname + search] },
+    );
+    const link = filmLink();
+    if (!link) throw new Error("Expected a film link in the biography");
+    vi.spyOn(link, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 312.5, 80, 20),
+    );
+
+    await userEvent.setup().click(link);
+
+    expect(
+      JSON.parse(screen.getByRole("status").textContent ?? "null"),
+    ).toEqual([
+      `/movie/42${query}`,
+      {
+        steps: [
+          {
+            address: pathname + search,
+            name: person.name,
+            link: { place: "biography", id: 42 },
+            top: 312.5,
+          },
+        ],
+      },
+    ]);
+  });
 });

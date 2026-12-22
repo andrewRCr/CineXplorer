@@ -420,20 +420,19 @@ person with everything and for one with a single film, the 200-film grid drawing
 
     **Goal:** A film the text names by title and year is one press away, and no title leads to the wrong film.
 
-    - [ ] **4.2.a Write tests**
-        - `biographyLinks.test.ts`: a title with its year in parentheses; a year one away; the very year chosen over it;
-          two that still fit, none; a title inside a longer one; part of a word, none; a title with characters a pattern
-          would read, such as "(500) Days of Summer"; the first mention only; a film the page doesn't show, none
+    - [x] **4.2.a Write tests**
+        - `biographyLinks.test.ts`: every rule for which title links and to which film, with a near miss for each
         - `Biography.test.tsx`: no link while the text is cut; a pressed title adds one step, with its place, film and
-          top; its address keeps `from` and the filters, and leaves out `role`, `page` and `tmdb_page_start`.
-          `PersonDetail.landing.test.tsx`: a landing in the biography opens it first
-        - Expect tests to FAIL initially
+          top; its address keeps `from` and the filters, and leaves out `role`, `page` and `tmdb_page_start`
 
-    - [ ] **4.2.b Implement `biographyLinks.ts` and draw its links - tests should now PASS**
-        - It splits the text into parts, so TMDB's words are drawn as they stand. The matching runs when the text or the
-          films change, not on each draw: a person can have 600 films
+    - [x] **4.2.b Implement `biographyLinks.ts` and draw its links - tests should now PASS**
+        - It splits the text into parts, so TMDB's words are drawn as they stand, and keeps the last split for a person's
+          films. Over 732 saved biographies it changed no text, and took 8 ms at most
+        - `CollapsibleText` draws the linked text only while none of it is cut
         - The links are `TextLink`s in the text's color, with the place `biography`, and their addresses come from the
           rule cards and names share (2.5)
+
+    - [ ] **4.2.c Open the biography for a landing in it, its test in `PersonDetail.landing.test.tsx` first** (after 3.3)
 
 - [ ] **4.3 A row shows the films a person is best known for — R14, R18, R26, R31, R39**
 

@@ -14,6 +14,8 @@ const COLLAPSED_LINES = 4;
 
 interface CollapsibleTextProps {
   text: string;
+  /** the same words with links among them, drawn only while none are cut off, so no link takes focus out of sight */
+  linkedText?: ReactNode;
   preserveLineBreaks?: boolean;
   /** what shares the button's line under the text */
   actions?: ReactNode;
@@ -22,6 +24,7 @@ interface CollapsibleTextProps {
 /** a text cut at four lines, with a button to open it only when there is more */
 export function CollapsibleText({
   text,
+  linkedText,
   preserveLineBreaks,
   actions,
 }: CollapsibleTextProps) {
@@ -86,7 +89,7 @@ export function CollapsibleText({
         lineClamp={expanded ? undefined : COLLAPSED_LINES}
         whiteSpace={preserveLineBreaks ? "pre-wrap" : undefined}
       >
-        {text}
+        {linkedText && (expanded || !overflows) ? linkedText : text}
       </Text>
       {actions ? (
         <Flex w="full" wrap="wrap" gapX="3" gapY="1" align="center">

@@ -1,19 +1,45 @@
-import { createContext, useContext } from "react";
+import { createContext, createRef, useContext, type RefObject } from "react";
 
 interface Shell {
     /** the filter bar's height as drawn, its open filters and border included, or zero on a page without one (px) */
     filterBarHeight: number;
     setFilterBarHeight: (height: number) => void;
+    /** whether the window is a phone's, where the bars fold to one button as the page scrolls down */
+    isPhone: boolean;
+    /** whether the bars are folded, or on their way to it */
+    isFolded: boolean;
+    /** whether what a fold hides is out of reach: from just after focus has left it until it starts to show again */
+    isOutOfReach: boolean;
+    /** whether the folded button is there, so that focus can move to it, or from it, before the other goes */
+    isButtonShown: boolean;
+    /** opens the bars at once; they then fold only after 15px more */
+    open: () => void;
+    /** opens them for a press of the folded button, whose focus goes on to the current page's link */
+    openFromButton: () => void;
+    foldedButton: RefObject<HTMLButtonElement | null>;
+    /** the link focus goes to as the folded button goes: the current page's, or Home's */
+    returnLink: RefObject<HTMLAnchorElement | null>;
 }
 
-/** without a provider, a shell with no filter bar, so a part of the page can be drawn on its own */
+/** without a provider, an open shell with no filter bar, so a part of the page can be drawn on its own */
 export const ShellContext = createContext<Shell>({
     filterBarHeight: 0,
     setFilterBarHeight: () => {},
+    isPhone: false,
+    isFolded: false,
+    isOutOfReach: false,
+    isButtonShown: false,
+    open: () => {},
+    openFromButton: () => {},
+    foldedButton: createRef(),
+    returnLink: createRef(),
 });
 
 /** the state the bars around the page share with what they surround */
 export const useShell = () => useContext(ShellContext);
+
+/** marks a part that a fold hides, so focus inside it can be found and moved first */
+export const foldingPart = { "data-folds": "" };
 
 /** finds the floating bar from outside the page frame, where the shell's context doesn't reach */
 export const bottomBarId = "bottom-bar";

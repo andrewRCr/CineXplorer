@@ -1,0 +1,302 @@
+import { useState } from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
+import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
+import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
+import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import { TestProviders } from "@tests/helpers/test-providers";
+import { mockViewport } from "@tests/helpers/viewport";
+import NavBar from "../../navbar/NavBar";
+import { BottomBar } from "../BottomBar";
+import { ShellProvider } from "../ShellProvider";
+
+const phone = [390, 844] as const;
+const tablet = [800, 1024] as const;
+
+function Address() {
+  return <output aria-label="Address">{useLocation().pathname}</output>;
+}
+
+function Filters() {
+  const [open, setOpen] = useState(false);
+  return (
+    <BrowseControlsSection
+      showControls
+      isAdvancedPanelOpen={open}
+      browseParams={DEFAULT_BROWSE_PARAMS}
+      onBrowseParamsChange={vi.fn()}
+      onToggleAdvancedPanel={() => setOpen((value) => !value)}
+      onSetAdvancedPanelOpen={setOpen}
+    />
+  );
+}
+
+/**
+ * the page frame with its three bars around a page. jsdom answers every style's media query as a 1024px window, so the
+ * bottom bar is drawn without the box that hides it there.
+ */
+function renderShell(
+  [width, height]: readonly [number, number],
+  entry = "/browse",
+) {
+  const viewport = mockViewport(width, height);
+  render(
+    <TestProviders>
+      <MemoryRouter initialEntries={[entry]}>
+        <AuthContextProvider>
+          <EntryDialogHost>
+            <ShellProvider>
+              <NavBar />
+              <Filters />
+              <button>On the page</button>
+              <Address />
+              <BottomBar />
+            </ShellProvider>
+          </EntryDialogHost>
+        </AuthContextProvider>
+      </MemoryRouter>
+    </TestProviders>,
+  );
+  return viewport;
+}
+
+/** moves the page as one scrolled frame, as a browser reports it */
+async function scrollTo(y: number) {
+  vi.stubGlobal("scrollY", y);
+  await act(async () => {
+    window.dispatchEvent(new Event("scroll"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+}
+
+const foldedButton = () =>
+  screen.queryByRole("button", { name: "Show navigation" });
+const topBar = () => screen.getByRole("banner", { hidden: true });
+const filterBar = () => screen.getByTestId("collapsible-sub-nav");
+// the wide row's, which is the one jsdom draws
+const wordmark = () => screen.getByRole("link", { name: "CineXplorer" });
+const bottomLink = (name: string) => {
+  const found = screen
+    .getAllByRole("link", { name, hidden: true })
+    .find((each) => screen.getByTestId("bottom-bar-links").contains(each));
+  if (!found) throw new Error(`Missing ${name}`);
+  return found;
+};
+const hidesParts = () => [
+  topBar(),
+  filterBar(),
+  screen.getByTestId("bottom-bar-links"),
+];
+
+function expectFolded() {
+  expect(foldedButton()).toBeInTheDocument();
+  for (const part of hidesParts()) expect(part).toHaveAttribute("inert");
+}
+function expectOpen() {
+  expect(foldedButton()).not.toBeInTheDocument();
+  for (const part of hidesParts()) expect(part).not.toHaveAttribute("inert");
+}
+
+beforeEach(() => {
+  clearBrowserAuth();
+  authHandlers();
+  vi.stubGlobal("scrollY", 0);
+  vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
+    5000,
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("where the shell folds", () => {
+  it.each([
+    ["a phone", 390, 844],
+    ["a phone on its side", 844, 390],
+    ["a window just narrower than a tablet's", 767, 1024],
+    ["a window just shorter than a tablet's", 1023, 479],
+  ])("folds on %s as the page scrolls down", async (_, width, height) => {
+    renderShell([width, height]);
+    expectOpen();
+    await scrollTo(150);
+    expectOpen();
+    await scrollTo(260);
+    expectFolded();
+    await scrollTo(240);
+    expectOpen();
+  });
+
+  it.each([
+    ["a tablet", 768, 1024],
+    ["a tablet's shortest window", 1023, 480],
+    ["a wide window", 1024, 400],
+  ])(
+    "stays open on %s, where the filter bar hides by itself",
+    async (_, width, height) => {
+      renderShell([width, height]);
+      await scrollTo(400);
+      expect(foldedButton()).not.toBeInTheDocument();
+      expect(topBar()).not.toHaveAttribute("inert");
+      expect(screen.getByTestId("bottom-bar-links")).not.toHaveAttribute(
+        "inert",
+      );
+      expect(filterBar()).toHaveAttribute("inert");
+    },
+  );
+});
+
+describe("the folded button", () => {
+  it("says that the navigation is closed, and opens nothing as focus rests on it", async () => {
+    renderShell(phone);
+    await scrollTo(400);
+    const button = foldedButton();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    act(() => button?.focus());
+    expect(button).toHaveFocus();
+    expectFolded();
+  });
+
+  it.each([
+    ["/browse", "Explore"],
+    ["/library", "Library"],
+    ["/movie/550", null],
+  ])("shows at %s the icon of %s", async (entry, name) => {
+    renderShell(phone, entry);
+    const drawing = (within: Element | null) =>
+      // the icons have no role or name
+      // eslint-disable-next-line testing-library/no-node-access
+      within?.querySelector("path")?.getAttribute("d");
+    const icons = ["Home", "Explore", "Watchlist", "Library", "History"].map(
+      (page) => [page, drawing(bottomLink(page))],
+    );
+    await scrollTo(400);
+    const shown = drawing(foldedButton());
+    expect(shown).toBeTruthy();
+    expect(icons.find(([, icon]) => icon === shown)?.[0] ?? null).toBe(name);
+  });
+
+  it.each(["pointer", "{Enter}", " "])(
+    "opens the shell by %s and focuses the page's own link, following none",
+    async (press) => {
+      const user = userEvent.setup();
+      renderShell(phone, "/library");
+      await scrollTo(400);
+      const button = foldedButton();
+      if (!button) throw new Error("The shell folds");
+      if (press === "pointer") await user.click(button);
+      else {
+        act(() => button.focus());
+        await user.keyboard(press);
+      }
+      expectOpen();
+      expect(bottomLink("Library")).toHaveFocus();
+      expect(screen.getByLabelText("Address")).toHaveTextContent("/library");
+    },
+  );
+
+  it("focuses the link for a press that leaves the button without focus, as Safari's does", async () => {
+    renderShell(phone);
+    await scrollTo(400);
+    const button = foldedButton();
+    if (!button) throw new Error("The shell folds");
+    fireEvent.click(button);
+    expect(bottomLink("Explore")).toHaveFocus();
+  });
+
+  it("focuses Home's link where the bar holds no current page", async () => {
+    const user = userEvent.setup();
+    renderShell(phone, "/movie/550");
+    await scrollTo(400);
+    await user.click(foldedButton() ?? document.body);
+    expect(bottomLink("Home")).toHaveFocus();
+    expect(screen.getByLabelText("Address")).toHaveTextContent("/movie/550");
+  });
+
+  it("stays pressed open until the page moves 15px further down", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await scrollTo(400);
+    await user.click(foldedButton() ?? document.body);
+    await scrollTo(414);
+    expectOpen();
+    await scrollTo(416);
+    expectFolded();
+  });
+
+  it("hands its focus to the page's link as a scroll opens the shell", async () => {
+    renderShell(phone);
+    await scrollTo(400);
+    act(() => foldedButton()?.focus());
+    await scrollTo(380);
+    expectOpen();
+    expect(bottomLink("Explore")).toHaveFocus();
+  });
+
+  it("leaves focus on the page as a scroll opens the shell", async () => {
+    renderShell(phone);
+    const onPage = screen.getByRole("button", { name: "On the page" });
+    act(() => onPage.focus());
+    await scrollTo(400);
+    expect(onPage).toHaveFocus();
+    await scrollTo(380);
+    expectOpen();
+    expect(onPage).toHaveFocus();
+  });
+});
+
+it.each([
+  ["the top bar", wordmark],
+  ["the filter bar", () => screen.getByRole("combobox", { name: "Genre" })],
+  ["the bottom bar", () => bottomLink("History")],
+])(
+  "moves focus from %s to the folded button before it hides, without scrolling",
+  async (_, control) => {
+    renderShell(phone);
+    const from = control();
+    act(() => from.focus());
+    expect(from).toHaveFocus();
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    const hiddenAsFocusMoved: boolean[] = [];
+    const onFocusIn = () => {
+      hiddenAsFocusMoved.push(
+        hidesParts().some((part) => part.hasAttribute("inert")),
+      );
+    };
+    document.addEventListener("focusin", onFocusIn);
+    try {
+      await scrollTo(400);
+    } finally {
+      document.removeEventListener("focusin", onFocusIn);
+    }
+    expect(foldedButton()).toHaveFocus();
+    expect(hiddenAsFocusMoved).toEqual([false]);
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    expectFolded();
+  },
+);
+
+describe("a window that changes size", () => {
+  it("opens the shell as it becomes a tablet's, and moves the button's focus to a link", async () => {
+    const viewport = renderShell(phone);
+    await scrollTo(400);
+    act(() => foldedButton()?.focus());
+    viewport.resize(...tablet);
+    expectOpen();
+    expect(bottomLink("Explore")).toHaveFocus();
+  });
+
+  it("starts open as it becomes a phone's, a hidden filter bar included", async () => {
+    const viewport = renderShell(tablet);
+    await scrollTo(400);
+    expect(filterBar()).toHaveAttribute("inert");
+    viewport.resize(800, 390);
+    expectOpen();
+    await scrollTo(420);
+    expectFolded();
+  });
+});

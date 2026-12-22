@@ -306,47 +306,32 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
 
     - [x] **3.1.d Checks:** the 19 specs pass in Chromium with the shell folding, in four runs
 
-- [ ] **3.2 A scroll folds the bars to one button, and focus is never left on what it hides — R12 to R14, R18, R19, R21,
-  R31**
+- [x] **3.2 A scroll folds the bars to one button, and focus is never left on what it hides — R12 to R14, R18, R19,
+  R21, R31**
 
     **Goal:** Wherever focus is as the shell folds or opens, it ends on something the visitor can see.
 
-    - [ ] **3.2.a Write component tests in `frontend/src/components/layout/shell/__tests__/ShellProvider.test.tsx`**
-        - Render the shell's parts without the boxes that hide them from `lg` (Implementation Notes).
-          `tests/helpers/viewport.ts` learns `min-height`: today it answers `false` to it, so a phone on its side can't
-          be tested
-        - Folds below 768px wide, and below 1024px wide when under 480px tall; not on a tablet or a wide window
-        - Folded, the links, the top bar and the filter bar are `inert`; focus inside any of them is on the folded
-          button before they are
-        - The button is there only while folded, named "Show navigation", with `aria-expanded="false"` and the page's
-          filled icon, or the neutral one; focus resting on it opens nothing
-        - A press, by pointer, Enter or Space, opens the shell and focuses the page's own link, or Home's, following
-          neither; a scroll that opens it does the same only if the button had focus
-        - A window that becomes a tablet's opens the shell and moves the button's focus to a link; one that becomes a
-          phone's starts open, a hidden filter bar included
-        - Expect tests to FAIL initially
+    - [x] **3.2.a Component tests, `frontend/src/components/layout/shell/__tests__/ShellProvider.test.tsx`:** the real
+      top bar, filter bar and bottom bar together. Where the shell folds, what a fold puts out of reach, where focus
+      goes each way, the folded button, and a window that changes size. `tests/helpers/viewport.ts` answers
+      `min-height`
 
-    - [ ] **3.2.b Write the browser checks in `phone-width.spec.ts`**
-        - Folding at 360×800 and 844×390, not at 800×1024. The folded button is 12px from the screen's left in both, and
-          the top bar is out of the window
-        - Opening by a scroll up, the page's top and the button, each bringing the top bar back. After a press on the
-          button, focus is on the page's own link, or Home's on a film's page
-        - Tab passing over the hidden parts, a script's `focus()` on one leaving focus alone; focus in the filter row
-          moving to the button; focus entering the top bar without the page scrolling; no animation with reduced motion
-        - A window from 800×1024 to 800×390 with the filter bar away, and a folded one back to 800×1024, both end open
-        - Expect these to FAIL initially
+    - [x] **3.2.b Browser checks in `phone-width.spec.ts`:** folding and each way back at 360×800 and 844×390, none at
+      800×1024, Tab and a script's `focus()` around the hidden parts, focus moving from each bar without a scroll, one
+      motion for all of them and none with reduced motion, and the two changes of window
 
-    - [ ] **3.2.c Give the shell its state and draw the fold - tests should now PASS**
-        - `ShellProvider` runs `useFoldOnScroll` on a phone and gives `folded`, `phone` and `open()`
-        - On a phone the filter bar and the top bar follow `folded`; elsewhere the filter bar keeps its own use of the
-          hook, reset as the window becomes a phone's
-        - Render the button, focus it, then set `inert`, all before the browser paints. Every one of these focus moves
-          passes `preventScroll`
-        - The pill's left end moves to 12px from the screen's left as it narrows to a circle of its own height, and its
-          links fade; the top bar slides out of the window; the filter bar goes with it. All take the filter bar's 240
-          ms and curve, and change at once with reduced motion
+    - [x] **3.2.c The shell's state and the fold**
+        - `ShellProvider` runs `useFoldOnScroll` on a phone. A fold and an opening each take two renders before the
+          browser paints: in the first the button and the parts a fold hides can all take focus, which moves; the
+          second hides the one or the others
+        - `data-folds` marks what a fold hides. Every focus move passes `preventScroll`, and a press is remembered,
+          since Safari doesn't focus a pressed button
+        - On a phone the filter bar follows the shell, and elsewhere it keeps its own use of the hook
+        - `shell-motion.ts` holds the one motion: 240 ms and the filter bar's curve, none with reduced motion. The top
+          bar and filter bar go 8px further than their height, so their shadows go too
+        - The folded button's icon fades in as the links fade out, so the page's icon isn't drawn twice
 
-    - [ ] **3.2.d Checks:** run `phone-width.spec.ts`, and 3.1's specs again now that the shell folds
+    - [x] **3.2.d Checks:** `phone-width` and 3.1's specs pass in Chromium
 
 - [ ] **3.3 Search, the account menu and the filters' lists keep the shell open — R15, R16, R31**
 

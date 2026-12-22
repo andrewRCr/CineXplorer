@@ -25,6 +25,8 @@ import { Box, Flex, Separator } from "@chakra-ui/react";
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { shellPart } from "@/theme/scroll-margin";
+import { shellMotion } from "@/theme/shell-motion";
+import { foldingPart } from "./shell/useShell";
 
 export interface CollapsibleSubNavProps {
   /** content to render inside the sub-nav (typically QuickBrowseBar) */
@@ -32,6 +34,9 @@ export interface CollapsibleSubNavProps {
 
   /** whether the sub-nav is collapsed (slid up off-screen) */
   isCollapsed: boolean;
+
+  /** whether its controls are out of reach; while it is collapsed, unless told otherwise */
+  isOutOfReach?: boolean;
 
   /** optional drawer content that appears directly beneath the sub-nav */
   drawerContent?: ReactNode;
@@ -63,6 +68,7 @@ const DRAWER_TEST_ID = "collapsible-sub-nav-drawer";
 export function CollapsibleSubNav({
   children,
   isCollapsed,
+  isOutOfReach = isCollapsed,
   drawerContent,
   isDrawerOpen = false,
   onHeightChange,
@@ -89,12 +95,13 @@ export function CollapsibleSubNav({
   return (
     <Box
       {...shellPart}
+      {...foldingPart}
       ref={containerRef}
       as="nav"
       data-testid={SUB_NAV_TEST_ID}
       aria-label="Film filters"
-      aria-hidden={isCollapsed}
-      inert={isCollapsed}
+      aria-hidden={isOutOfReach}
+      inert={isOutOfReach}
       // positioning: fixed below navbar, full width
       position="fixed"
       top={NAVBAR_HEIGHT}
@@ -107,20 +114,17 @@ export function CollapsibleSubNav({
       borderBottomWidth="1px"
       borderColor="border-strong-01"
       boxShadow="sm"
-      // animation: slide up/down. below `lg` it goes past the navbar and out of the window; from `lg` it hides behind
-      // the navbar
+      // animation: slide up/down. below `lg` it goes past the navbar and out of the window, its shadow too; from `lg`
+      // it hides behind the navbar
       transform={
         isCollapsed
           ? {
-              base: `translateY(calc(-100% - ${NAVBAR_HEIGHT}))`,
+              base: `translateY(calc(-100% - ${NAVBAR_HEIGHT} - 8px))`,
               lg: "translateY(-100%)",
             }
           : "translateY(0%)"
       }
-      transitionProperty="transform"
-      transitionDuration="240ms"
-      transitionTimingFunction="cubic-bezier(0.2, 0, 0, 1)"
-      _motionReduce={{ transition: "none" }}
+      css={{ transitionProperty: "transform", ...shellMotion }}
       // performance optimization for animations
       style={{ willChange: "transform" }}
     >

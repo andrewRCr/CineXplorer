@@ -11,9 +11,11 @@ import { expectThreePeopleAndPart } from "./people-rows";
 import {
     bottomBar,
     expectInRoom,
+    foldedButton,
     openShell,
     pageRoom,
     scrollIntoRoom,
+    settledShell,
 } from "./phone-shell";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
@@ -601,6 +603,7 @@ for (const { width, height, text, side } of [
                 `${size}px`,
             );
         }, text);
+        await settledShell(page);
         if (side !== null) expect((await boxOf(bottomBar(page))).x).toBe(side);
         for (const { name } of pages) {
             const box = await boxOf(pageLink(page, name));
@@ -986,3 +989,201 @@ for (const signedIn of [false, true])
             await scanPage(page, info);
         }
     });
+
+const filterBar = (page: Page) =>
+    page.locator('nav[aria-label="Film filters"]');
+
+/** scrolls down until the bars fold, and lets them finish */
+async function foldShell(page: Page, by = 600) {
+    await scrollPageBy(page, by);
+    await expect(foldedButton(page)).toBeVisible();
+    await settledShell(page);
+}
+
+async function expectShellOpen(page: Page) {
+    await expect(foldedButton(page)).toHaveCount(0);
+    await settledShell(page);
+    expect(await topOf(page.locator("header"))).toBe(0);
+    await expect(pageLink(page, "Home")).toBeVisible();
+}
+
+async function openExplore(page: Page) {
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+}
+
+for (const { width, height } of [
+    { width: 360, height: 800 },
+    { width: 844, height: 390 },
+]) {
+    test(`the bars fold to one button at ${width}×${height} as the page scrolls down, and open again`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height });
+        await openExplore(page);
+        await scrollPageBy(page, 150);
+        await expectShellOpen(page);
+        await foldShell(page);
+        const button = foldedButton(page);
+        const bar = await boxOf(bottomBar(page));
+        expect(bar).toEqual({ x: 12, y: height - 72, width: 60, height: 60 });
+        for (const part of [page.locator("header"), filterBar(page)])
+            expect(await footOf(part)).toBeLessThanOrEqual(0);
+        await scanPage(page, info);
+
+        // a scroll up
+        await scrollPageBy(page, -20);
+        await expectShellOpen(page);
+
+        // a press, which leaves focus on the page's own link and follows nothing
+        await foldShell(page, 100);
+        const place = await readScroll(page);
+        await button.click();
+        await expectShellOpen(page);
+        await expect(pageLink(page, "Explore")).toBeFocused();
+        expect(await readScroll(page)).toBe(place);
+        expect(pathOf(page)).toBe("/browse");
+
+        // the page's top
+        await foldShell(page, 100);
+        await page.evaluate(() =>
+            window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        await expectShellOpen(page);
+    });
+}
+
+test("the folded button leads to Home's link on a film's page", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the film is served locally");
+    await serveFilmImages(page);
+    await page.goto(`/movie/${fullMovieDetail(1).tmdb_id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await foldShell(page);
+    await foldedButton(page).click();
+    await expect(pageLink(page, "Home")).toBeFocused();
+    expect(pathOf(page)).toBe(`/movie/${fullMovieDetail(1).tmdb_id}`);
+});
+
+test("a tablet's bars stay open as the page scrolls down", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 1024 });
+    await openExplore(page);
+    await scrollPageBy(page, 600);
+    await settledShell(page);
+    expect(await footOf(filterBar(page))).toBeLessThanOrEqual(0);
+    await expectShellOpen(page);
+});
+
+test("nothing the fold hides can take focus", async ({ page }) => {
+    await openExplore(page);
+    await foldShell(page);
+    const button = foldedButton(page);
+    // Shift+Tab from the button goes to the footer, past the links before it, and Tab leaves the page's end
+    await button.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator("footer").locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+
+    for (const hidden of [
+        page.locator("header a").first(),
+        filterBar(page).locator('[role="combobox"]').first(),
+        bottomBar(page).locator("a").first(),
+    ]) {
+        await hidden.evaluate((control: HTMLElement) => control.focus());
+        await expect(button).toBeFocused();
+    }
+
+    // from the page's start, the first stop is in the page itself
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
+        document.body.tabIndex = -1;
+        document.body.focus({ preventScroll: true });
+        document.body.removeAttribute("tabindex");
+    });
+    await page.keyboard.press("Tab");
+    expect(
+        await page
+            .locator(":focus")
+            .evaluate((element) => element.closest("header, nav") === null),
+    ).toBe(true);
+});
+
+test("focus in a bar moves to the folded button as it folds, and the page stays where the scroll left it", async ({
+    page,
+}) => {
+    await openExplore(page);
+    await page.keyboard.press("Tab");
+    for (const control of [
+        filterBar(page).getByRole("combobox", { name: "Genre", exact: true }),
+        page.getByRole("banner").getByRole("link", { name: "CineXplorer" }),
+        pageLink(page, "Library"),
+    ]) {
+        await control.focus();
+        await expect(control).toBeFocused();
+        const from = await readScroll(page);
+        await foldShell(page);
+        await expect(foldedButton(page)).toBeFocused();
+        expect(await readScroll(page)).toBe(from + 600);
+        await page.evaluate(() =>
+            window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        await expectShellOpen(page);
+        await expect(pageLink(page, "Explore")).toBeFocused();
+    }
+});
+
+test("the bars fold and open together, and at once with reduced motion", async ({
+    page,
+}) => {
+    await openExplore(page);
+    const moving = () =>
+        page.evaluate(() =>
+            [...document.querySelectorAll("header, nav")].flatMap((bar) =>
+                bar
+                    .getAnimations({ subtree: true })
+                    .filter((animation) => animation.playState === "running")
+                    .map((animation) =>
+                        Number(animation.effect?.getTiming().duration),
+                    ),
+            ),
+        );
+    await scrollPageBy(page, 600);
+    // the page's icon crosses over from its link to the button, so it never shows twice
+    const opacity = (part: Locator) =>
+        part.evaluate((element) => Number(getComputedStyle(element).opacity));
+    const icon = foldedButton(page).locator("div");
+    expect(await opacity(icon)).toBeLessThan(1);
+    const durations = await moving();
+    expect(durations.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(durations)).toEqual(new Set([240]));
+    await settledShell(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await scrollPageBy(page, -20);
+    expect(await moving()).toEqual([]);
+    await expectShellOpen(page);
+    await scrollPageBy(page, 200);
+    expect(await moving()).toEqual([]);
+    expect((await boxOf(bottomBar(page))).width).toBe(60);
+});
+
+test("a window that becomes a phone's, or stops being one, has its bars open", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 800, height: 1024 });
+    await openExplore(page);
+    await scrollPageBy(page, 600);
+    await settledShell(page);
+    expect(await footOf(filterBar(page))).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 800, height: 390 });
+    await expectShellOpen(page);
+    expect(await topOf(filterBar(page))).toBe(65);
+
+    await foldShell(page, 100);
+    await foldedButton(page).focus();
+    await page.setViewportSize({ width: 800, height: 1024 });
+    await expectShellOpen(page);
+    await expect(pageLink(page, "Explore")).toBeFocused();
+});

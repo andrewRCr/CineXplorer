@@ -49,7 +49,7 @@ const BrowseControlsSection = ({
   onSetAdvancedPanelOpen,
   source,
 }: BrowseControlsSectionProps) => {
-  const { setFilterBarHeight } = useShell();
+  const shell = useShell();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const panelRef = filterPanelRef ?? localPanelRef;
@@ -65,11 +65,14 @@ const BrowseControlsSection = ({
   };
 
   // no timer or focus change slides the row away by itself: only a scroll down does
-  const { folded: isSubNavCollapsed, open: bringBack } = useFoldOnScroll({
-    enabled: showControls,
+  const row = useFoldOnScroll({
+    // on a phone the row folds with the rest of the shell
+    enabled: showControls && !shell.isPhone,
     isHeld: () => isRowHeld(rowRef.current),
     onScrollDown: closeAdvancedPanel,
   });
+  const isSubNavCollapsed = shell.isPhone ? shell.isFolded : row.folded;
+  const bringBack = shell.isPhone ? shell.open : row.open;
 
   // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the
   // row slides away never stays open in a row out of reach. a list closing keeps the row a little longer, so the
@@ -104,6 +107,7 @@ const BrowseControlsSection = ({
       {/* collapsible sub-nav with QuickBrowseBar */}
       <CollapsibleSubNav
         isCollapsed={isSubNavCollapsed}
+        isOutOfReach={shell.isPhone ? shell.isOutOfReach : isSubNavCollapsed}
         drawerContent={
           <AdvancedFiltersPanel
             ref={panelRef}
@@ -115,7 +119,7 @@ const BrowseControlsSection = ({
           />
         }
         isDrawerOpen={isAdvancedPanelOpen}
-        onHeightChange={setFilterBarHeight}
+        onHeightChange={shell.setFilterBarHeight}
       >
         <Box ref={rowRef} display="contents">
           <QuickBrowseBar

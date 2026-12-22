@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Box, Container } from "@chakra-ui/react";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { foldingPart, useShell } from "@/components/layout/shell/useShell";
 import { barSurface } from "@/theme/bar-surface";
+import { shellMotion } from "@/theme/shell-motion";
 import PhoneNavBar from "./PhoneNavBar";
 import WideNavBar from "./WideNavBar";
 
@@ -13,6 +15,7 @@ declare global {
 
 export default function NavBar() {
   const preloadDismissed = useRef(false);
+  const { isFolded, isOutOfReach } = useShell();
   const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
   useEffect(() => {
     if (!preloadDismissed.current) {
@@ -22,7 +25,9 @@ export default function NavBar() {
   }, []);
   return (
     <Box
+      {...foldingPart}
       as="header"
+      inert={isOutOfReach}
       w="100%"
       h="layout-navbar"
       bg="layer-01"
@@ -34,7 +39,13 @@ export default function NavBar() {
       borderBottomStyle="solid"
       borderColor={{ base: "border-subtle-01", lg: "border-strong-01" }}
       // the search field's border reads only against the solid bar
-      css={phoneSearchOpen ? undefined : { lgDown: barSurface }}
+      css={{
+        ...(phoneSearchOpen ? {} : { lgDown: barSurface }),
+        transitionProperty: "transform",
+        ...shellMotion,
+      }}
+      // folded, it goes out of the window at the top, its shadow too
+      transform={isFolded ? "translateY(calc(-100% - 8px))" : undefined}
     >
       <Container {...pageContainerProps} h="100%">
         <Box display={{ base: "block", lg: "none" }} h="100%">

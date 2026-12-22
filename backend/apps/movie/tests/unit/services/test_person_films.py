@@ -5,7 +5,13 @@ from pydantic import ValidationError
 
 from apps.core.tmdb_models.tmdb_responses import TMDBPersonDetail
 from apps.movie.models import BlacklistedMovie
-from apps.movie.services.person_films import PersonFilm, PersonRole, build_person_films
+from apps.movie.services.person_films import (
+    PersonFilm,
+    PersonRole,
+    build_person_films,
+    header_roles,
+    known_for_ids,
+)
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie
 
 TODAY = date(2026, 5, 10)
@@ -292,3 +298,206 @@ def test_person_rejects_missing_required_data_and_wrong_types(
         )
 
     assert [item["loc"] for item in error.value.errors()] == [location]
+
+
+def upcoming_cast(count: int) -> list[dict[str, object]]:
+    return [movie(tmdb_id, release_date="2027-01-01") for tmdb_id in range(100, 100 + count)]
+
+
+def released_fillers(count: int) -> list[dict[str, object]]:
+    return [
+        movie(tmdb_id, release_date="1990-01-01", vote_count=1, order=0)
+        for tmdb_id in range(100, 100 + count)
+    ]
+
+
+@pytest.mark.django_db
+def test_known_for_puts_a_directing_credit_ahead_of_a_more_voted_small_part() -> None:
+    result = films(
+        cast=[movie(2, vote_count=180, order=15), *released_fillers(11)],
+        crew=[movie(1, vote_count=50, job="Director")],
+    )
+
+    assert known_for_ids(result)[:2] == [1, 2]
+
+
+@pytest.mark.django_db
+def test_known_for_counts_fifth_billing_whole_and_lower_or_missing_billing_a_quarter() -> None:
+    result = films(
+        cast=[
+            movie(1, vote_count=100, order=4),
+            movie(2, vote_count=120, order=5),
+            movie(3, vote_count=140),
+            *released_fillers(9),
+        ],
+        crew=[movie(4, vote_count=60, job="Editor")],
+    )
+
+    assert known_for_ids(result)[:4] == [1, 4, 3, 2]
+
+
+@pytest.mark.django_db
+def test_known_for_uses_only_the_best_credited_part_on_each_film() -> None:
+    result = films(
+        cast=[
+            movie(1, vote_count=80, order=0, character="Pilot"),
+            movie(1, vote_count=80, order=9, character="Guard"),
+            movie(2, vote_count=100, order=0, character="Pilot (UnCrEdItEd)"),
+            movie(2, vote_count=100, order=9, character="Guard"),
+            *released_fillers(9),
+        ],
+        crew=[
+            movie(3, vote_count=50, job="Director"),
+            movie(4, vote_count=90, job="Director"),
+        ],
+    )
+
+    assert known_for_ids(result)[:4] == [4, 1, 3, 2]
+
+
+@pytest.mark.django_db
+def test_upcoming_and_uncredited_films_stay_in_the_grid_and_leave_the_known_for_row() -> None:
+    result = films(
+        cast=[
+            movie(1, release_date=TODAY.isoformat(), order=1),
+            movie(2, release_date="2027-01-01", vote_count=500, order=1),
+            movie(3, vote_count=600, order=0, character="Pilot (UNCREDITED)"),
+            *upcoming_cast(10),
+        ]
+    )
+
+    assert known_for_ids(result) == [1]
+    assert {1, 2, 3}.issubset(film_ids(result))
+
+
+@pytest.mark.django_db
+def test_known_for_breaks_scoring_ties_by_date_then_id_and_puts_zero_votes_last() -> None:
+    result = films(
+        cast=[
+            movie(3, release_date="2022-01-01", vote_count=80, order=9),
+            movie(4, release_date="2024-01-01", vote_count=None),
+            *upcoming_cast(9),
+        ],
+        crew=[
+            movie(1, release_date="2020-01-01", vote_count=20, job="Director"),
+            movie(2, release_date="2022-01-01", vote_count=20, job="Director"),
+        ],
+    )
+
+    assert [tmdb_id for tmdb_id in known_for_ids(result) if tmdb_id < 100] == [2, 3, 1, 4]
+
+
+@pytest.mark.django_db
+def test_known_for_shows_at_most_ten_films() -> None:
+    result = films(cast=released_fillers(13))
+
+    assert known_for_ids(result) == list(range(100, 110))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("upcoming", "expected"), [(11, []), (12, [1])])
+def test_known_for_starts_after_twelve_films_including_upcoming_films(
+    upcoming: int, expected: list[int]
+) -> None:
+    result = films(cast=[movie(1, order=0), *upcoming_cast(upcoming)])
+
+    assert known_for_ids(result) == expected
+
+
+@pytest.mark.django_db
+def test_known_for_is_empty_when_no_visible_film_has_an_eligible_credit() -> None:
+    result = films(
+        cast=[
+            movie(1, order=0, character="Pilot (uncredited)"),
+            *upcoming_cast(12),
+        ]
+    )
+
+    assert known_for_ids(result) == []
+
+
+@pytest.mark.django_db
+def test_header_counts_each_role_once_per_film_at_its_own_credit_weight() -> None:
+    result = films(
+        cast=[
+            movie(1, vote_count=100, order=5, character="Pilot"),
+            movie(1, vote_count=100, order=10, character="Guard"),
+        ],
+        crew=[
+            movie(1, vote_count=100, job="Director"),
+            movie(1, vote_count=100, job="Director"),
+            movie(2, vote_count=30, job="Writer"),
+        ],
+    )
+
+    assert header_roles(result) == ["director", "writer", "actor"]
+
+
+@pytest.mark.django_db
+def test_header_counts_upcoming_films_and_uncredited_parts() -> None:
+    result = films(
+        cast=[
+            movie(1, vote_count=100, order=0, character="Pilot (uncredited)"),
+            movie(1, vote_count=100, order=9, character="Guard"),
+        ],
+        crew=[movie(2, release_date="2027-01-01", vote_count=90, job="Director")],
+    )
+
+    assert header_roles(result) == ["actor", "director"]
+
+
+@pytest.mark.django_db
+def test_header_keeps_a_role_at_a_fifth_and_omits_a_role_just_below_it() -> None:
+    result = films(
+        cast=[movie(3, vote_count=79, order=5)],
+        crew=[
+            movie(1, vote_count=100, job="Director"),
+            movie(2, vote_count=20, job="Writer"),
+        ],
+    )
+
+    assert header_roles(result) == ["director", "writer"]
+
+
+@pytest.mark.django_db
+def test_header_shows_at_most_three_roles() -> None:
+    result = films(
+        crew=[
+            movie(1, vote_count=100, job="Director"),
+            movie(2, vote_count=90, job="Writer"),
+            movie(3, vote_count=80, job="Editor"),
+            movie(4, vote_count=70, job="Composer"),
+        ]
+    )
+
+    assert header_roles(result) == ["director", "writer", "editor"]
+
+
+@pytest.mark.django_db
+def test_header_breaks_vote_ties_by_film_count_then_role_order() -> None:
+    result = films(
+        cast=[movie(1, vote_count=100, order=4)],
+        crew=[
+            movie(2, vote_count=100, job="Director"),
+            movie(3, vote_count=50, job="Writer"),
+            movie(4, vote_count=50, job="Screenplay"),
+            movie(5, vote_count=50, job="Editor"),
+            movie(6, vote_count=50, job="Editor"),
+        ],
+    )
+
+    assert header_roles(result) == ["writer", "editor", "actor"]
+
+
+@pytest.mark.django_db
+def test_header_has_roles_even_when_the_films_have_no_votes() -> None:
+    result = films(
+        cast=[movie(1, vote_count=0)],
+        crew=[
+            movie(2, vote_count=None, job="Director"),
+            movie(3, vote_count=None, job="Writer"),
+            movie(4, vote_count=0, job="Screenplay"),
+        ],
+    )
+
+    assert header_roles(result) == ["writer", "actor", "director"]

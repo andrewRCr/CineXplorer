@@ -77,24 +77,17 @@ and the visitor's marks, and the generated types carry the reply.
         - A comment there and one on `crewJobs` in `filmCredits.ts` name each other
         - Checked over the draft's 1,113 saved people: the same 38,517 films and roles as the draft's own count
 
-- [ ] **1.3 The films' votes choose the best known and the header's roles — R14, R15, R38**
+- [x] **1.3 The films' votes choose the best known and the header's roles — R14, R15, R38**
 
     **Goal:** The row leads with the films a reader would name, and the header with the work the person is known for,
     whichever way their votes fall.
 
-    - [ ] **1.3.a Add tests to `test_person_films.py`**
-        - R14: a film they directed ahead of one with more votes and a small part; `order` 4 counted whole and 5 a
-          quarter, and a missing `order` a quarter; a film with one part billed first and another billed tenth counted
-          whole; of a first-billed uncredited part and a credited tenth, the tenth decides; an upcoming film and an
-          uncredited part left out here and still among the films; a film with no votes last; ties by date, then ID; ten
-          at most; none at 12 films and a row at 13; no row where nothing is left for it
-        - R15: a small part in a film they also directed adds a quarter as acting; uncredited parts and upcoming films
-          count; a role at just under a fifth of the first left out and one at a fifth kept; three at most; ties by
-          number of films, then the table's order; a person whose films have no votes still has roles
-        - Expect tests to FAIL initially
+    - [x] **1.3.a Add tests to `test_person_films.py`**
+        - Every rule and tie in R14 and R15
 
-    - [ ] **1.3.b Implement in `person_films.py` - tests should now PASS**
-        - Both weigh a credit in one place, so the quarter can't differ between them
+    - [x] **1.3.b Implement in `person_films.py` - tests should now PASS**
+        - `known_for_ids` and `header_roles` weigh a credit in one place, in whole quarter-votes, so a tie is exact
+        - Over the saved people, both agree with the draft's count but where films or roles tie, which R14 and R15 settle
 
 - [ ] **1.4 The read answers with the person, their films and the visitor's marks — R33, R34, R35, R38**
 

@@ -1,6 +1,10 @@
+"""choose the films a person's page shows from their credits, and what they are best known for"""
+
 from __future__ import annotations
 
 import re
+from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
@@ -44,6 +48,8 @@ _ARCHIVE_EXCEPTIONS = {"archivist", "archives"}
 
 @dataclass(frozen=True)
 class _Credit:
+    """one credit that counted, as far as scoring needs it"""
+
     role: PersonRole
     order: int | None = None
     uncredited: bool = False
@@ -51,11 +57,13 @@ class _Credit:
 
 @dataclass(frozen=True)
 class PersonFilm:
+    """a film on the person's page, with every role and character they had in it"""
+
     movie: MovieListItemSchema
     roles: tuple[PersonRole, ...]
     characters: tuple[str, ...]
     released: bool
-    _credits: tuple[_Credit, ...]
+    credits: tuple[_Credit, ...]
 
 
 @dataclass
@@ -132,7 +140,7 @@ def _to_person_film(movie: MovieListItemSchema, group: _FilmCredits, today: date
         roles=tuple(role for role in _ROLE_ORDER if role in credited_roles),
         characters=tuple(group.characters.values()),
         released=movie.release_date is not None and movie.release_date <= today,
-        _credits=tuple(group.credits),
+        credits=tuple(group.credits),
     )
 
 
@@ -148,3 +156,58 @@ def build_person_films(person: TMDBPersonDetail, *, today: date) -> list[PersonF
     )
     movies.sort(key=lambda movie: (-_release_day(movie), -(movie.vote_count or 0), movie.tmdb_id))
     return [_to_person_film(movie, groups[movie.tmdb_id], today) for movie in movies]
+
+
+def _weighted_votes(vote_count: int | None, credit: _Credit) -> int:
+    """score in quarter-votes so totals and ties use exact integers"""
+    full_weight = credit.role != "actor" or (credit.order is not None and 0 <= credit.order < 5)
+    return (vote_count or 0) * (4 if full_weight else 1)
+
+
+def known_for_ids(films: Sequence[PersonFilm]) -> list[int]:
+    """rank released films using each film's best credited role"""
+    if len(films) <= 12:
+        return []
+
+    ranked: list[tuple[int, int, int]] = []
+    for film in films:
+        if not film.released:
+            continue
+
+        movie = film.movie
+        score = max(
+            (
+                _weighted_votes(movie.vote_count, credit)
+                for credit in film.credits
+                if not credit.uncredited
+            ),
+            default=None,
+        )
+        if score is not None:
+            ranked.append((-score, -_release_day(movie), movie.tmdb_id))
+
+    ranked.sort()
+    return [tmdb_id for _, _, tmdb_id in ranked[:10]]
+
+
+def header_roles(films: Sequence[PersonFilm]) -> list[PersonRole]:
+    """rank roles using each role's best credit on every film"""
+    votes_by_role: Counter[PersonRole] = Counter()
+    films_by_role: Counter[PersonRole] = Counter()
+    for film in films:
+        best_by_role: dict[PersonRole, int] = {}
+        for credit in film.credits:
+            score = _weighted_votes(film.movie.vote_count, credit)
+            best_by_role[credit.role] = max(score, best_by_role.get(credit.role, score))
+
+        votes_by_role.update(best_by_role)
+        films_by_role.update(best_by_role.keys())
+
+    roles: list[PersonRole] = [role for role in _ROLE_ORDER if role in films_by_role]
+    if not roles:
+        return []
+
+    # the stable sort keeps display order when both totals tie
+    roles.sort(key=lambda role: (-votes_by_role[role], -films_by_role[role]))
+    lead_score = votes_by_role[roles[0]]
+    return [role for role in roles[:3] if votes_by_role[role] * 5 >= lead_score]

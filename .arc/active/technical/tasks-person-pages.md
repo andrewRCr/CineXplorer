@@ -423,7 +423,7 @@ person with everything and for one with a single film, the 200-film grid drawing
         - `CollapsibleText`'s ref opens a cut text and draws its links at once, for the landing hook to find. A text that
           needs no opening is left as it is
 
-- [ ] **4.3 A row shows the films a person is best known for — R14, R18, R26, R31, R39**
+- [x] **4.3 A row shows the films a person is best known for — R14, R18, R26, R31, R39**
 
     **Goal:** Someone with a long career is recognized at a glance, and Home's rows are as they were.
 
@@ -441,8 +441,9 @@ person with everything and for one with a single film, the 200-film grid drawing
         - The row and the grid share the line's look (`FilmCreditLine`). Focus uses 2.6's hook
         - `home-watchlist` and `home-watchlist-panel`, whose rows are `PosterScroller`'s, pass
 
-    - [ ] **4.3.c Land in the row, its test in `PersonDetail.landing.test.tsx` first** (after 3.3)
-        - The film is brought wholly into view at once
+    - [x] **4.3.c Land in the row, with its test in `PersonDetail.landing.test.tsx`**
+        - The film is brought wholly into view at once, by the move 3.3 gives every row. The test was seen failing with
+          that move disconnected
 
 - [x] **4.4 A person with several roles has a filter — R17, R18, R19, R28, R39**
 

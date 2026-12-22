@@ -213,3 +213,41 @@ it.each([
     }
   },
 );
+
+it("brings a film beyond the first view of the poster row wholly into view at once", async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/people/${person.id}`, () =>
+      HttpResponse.json({
+        ...profile,
+        known_for: films.slice(0, 10).map((film) => film.tmdb_id),
+      }),
+    ),
+  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(374);
+  const scrollTo = vi
+    .spyOn(HTMLElement.prototype, "scrollTo")
+    .mockImplementation(function (
+      this: HTMLElement,
+      options?: number | ScrollToOptions,
+    ) {
+      if (typeof options === "object") this.scrollLeft = options.left ?? 0;
+    });
+  show("known-for", 8);
+
+  const row = within(await screen.findByRole("region", { name: "Known for" }));
+  const poster = row.getByRole("link", { name: "Film 8" });
+  await waitFor(() => expect(poster).toHaveFocus());
+  const list = row.getByRole("list");
+  const cardWidth = Number.parseFloat(
+    list.style.getPropertyValue("--poster-card-width"),
+  );
+  const left = 7 * (cardWidth + 16);
+  expect(cardWidth).toBeGreaterThan(0);
+  expect(list.scrollLeft).toBeLessThanOrEqual(left);
+  expect(list.scrollLeft + list.clientWidth).toBeGreaterThanOrEqual(
+    left + cardWidth,
+  );
+  expect(scrollTo).toHaveBeenLastCalledWith(
+    expect.objectContaining({ behavior: "instant" }),
+  );
+});

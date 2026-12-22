@@ -430,17 +430,12 @@ settled.
 
     **Goal:** The iPhone and the emulator load the branch with real posters, without holding staging.
 
-    - [ ] **4.1.a Publish this worktree's browsable stack on the host's private network, at its IP address**
-        - Use an uncommitted Compose override and a copy of the Caddyfile: the published port, and that address in Caddy
-          with a certificate Caddy issues for it (`tls internal`, `default_sni`). The development certificate names only
-          host names, so it can't serve here; leave its other use, between Caddy and the backend, as it is. Each device
-          accepts Caddy's
-        - Every origin that names `localhost` takes the address: `FRONTEND_URL`, `CSRF_TRUSTED_ORIGINS`,
-          `CORS_ALLOWED_ORIGINS`, `VITE_BASE_URL` and `VITE_BASE_API_URL`
-        - `DJANGO_ALLOWED_HOSTS` replaces the default hosts, so it repeats them (`_development_hosts` in `settings.py`)
-          and adds the bare address. Without `localhost` the backend's health check fails and Caddy never starts
-        - A host name would be refused: Vite's development server answers IP addresses and `localhost` names unless told
-          otherwise
+    - [x] **4.1.a This worktree's browsable stack answers on the host's private network, at its IP address**
+        - An uncommitted Compose override and Caddyfile copy publish it there on a port of its own, with a certificate
+          Caddy issues for the address. Every origin that names `localhost` takes the address, and
+          `DJANGO_ALLOWED_HOSTS` repeats the default hosts beside it
+        - The page, its scripts, the API and the sign-in check answered there, with TMDB's films. It is taken down
+          until the hand check, since the host is short of memory
 
     - [ ] **4.1.b Set up Android's emulator on the development machine, without a screen**
         - Installing Android's tools there needs the Owner's yes first. Use a Google Play image. The agent taps, types
@@ -448,11 +443,35 @@ settled.
         - Before the rest, try the emulator, Chrome and TalkBack. TalkBack may have to come from the Play Store, which
           takes the Owner's sign-in. If one of them won't work there, use the Owner's laptop, by the Owner's hand
 
-    - [ ] **4.1.c Write R33's two lists out as a table to fill in**
-        - Name the two filter fields, and each place that moves focus with `preventScroll`. Search the source for those
-          again then. Today they are `FilmPanel`, `PeopleRow` (an arrow that goes out of reach), `AdvancedFiltersPanel`
-          (Collapse), `OrderedMovieRow`, `OrderedListPicker`, `MovieListSkipLink`, `useMovieListVisibility` (a row that
-          moves), `LegalDocument`, `FilmPageContent` and `HalfStarRatingItem` (a star pressed), and the shell's own
+    - [x] **4.1.c R33's two lists, as a table to fill in**
+        - The two kinds of filter field are the advanced filters' release years and rating range
+        - The places that move focus with `preventScroll` were searched for again. The last two arrive with `main`
+
+    | Check                                                                              | iPhone    | Android   |
+    | ---------------------------------------------------------------------------------- | --------- | --------- |
+    | Both bars as the browser's toolbars come and go                                    |           |           |
+    | Both bars over a bright poster and over a dark one                                 |           | not asked |
+    | The status area's color, with the top bar blurred and then solid (search open)     |           | not asked |
+    | The keyboard in a year field, with the page scrolled                               |           |           |
+    | The keyboard in a rating field, with the page scrolled                             |           |           |
+    | The gesture area at the screen's foot                                              | not asked |           |
+    | Log closing with the page scrolled: the page's place, and focus on Log             |           |           |
+    | Page zoom, and a long page's scrolling                                             |           | not asked |
+    | Screen reader: where its cursor goes as the shell folds under it                   |           |           |
+    | Screen reader: whether folding gets in the way of reaching the pages               |           |           |
+    | Keyboard: Tab past both bars                                                       |           | not asked |
+    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  |           |           |
+    | Focus move: a star is pressed in the rating                                        |           |           |
+    | Focus move: the film page's pop-up opens, and the window turns with focus in it    |           |           |
+    | Focus move: a people row's arrow goes out of reach                                 |           |           |
+    | Focus move: Collapse closes the advanced filters                                   |           |           |
+    | Focus move: Next Up's skip link                                                    |           |           |
+    | Focus move: an ordered list's add field opens, and a film is chosen in it          |           |           |
+    | Focus move: an ordered list's place field opens and closes, and its row moves      |           |           |
+    | Focus move: a personal page's last film goes, and its heading takes focus          |           |           |
+    | Focus move: a legal page's section link, and arriving at the page                  |           |           |
+    | Focus move: a film section's Retry goes, and its heading takes focus (with `main`) |           |           |
+    | Focus move: a film row's arrow goes out of reach (with `main`)                     |           |           |
 
 - [ ] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
 

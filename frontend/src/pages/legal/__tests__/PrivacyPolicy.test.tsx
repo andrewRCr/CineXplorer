@@ -30,7 +30,7 @@ it("describes keeping suggested films for an hour under scrambled text without a
 it("discloses film request counts by signed-in account or signed-out IP address", () => {
   renderPolicy();
   expect(policyItem("Abuse limits.")).toHaveTextContent(
-    "counts requests for film suggestions, searches and film lists (browse, now playing and upcoming) by account when you're signed in and by IP address when you're signed out.",
+    "counts requests for film suggestions, searches, film lists (browse, now playing and upcoming) and person pages by account when you're signed in and by IP address when you're signed out.",
   );
 });
 
@@ -157,6 +157,24 @@ function listItems() {
     .getAllByRole("listitem")
     .map((item) => item.textContent?.replace(/\s+/g, " ") ?? "");
 }
+
+it("lists the way a visitor came through films and people among what the browser keeps", () => {
+  renderPolicy();
+
+  expect(listItems()).toContainEqual(
+    expect.stringMatching(
+      /^the films and people you came through and your place on each, including any search text in those pages' addresses, until you close the tab;$/,
+    ),
+  );
+});
+
+it("says a reopened tab or a restored session can bring back what is kept until the tab closes", () => {
+  renderPolicy();
+
+  expect(screen.getByRole("main")).toHaveTextContent(
+    "Reopening a closed tab, or restoring your browser's last session, can bring back what is kept until you close the tab.",
+  );
+});
 
 it("lists Next Up and Favorites, their order and a film's last number in each", () => {
   renderPolicy();

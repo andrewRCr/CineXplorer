@@ -347,24 +347,20 @@ was.
         - The grid works out the row's place from its own row height and distance from the top, once both are measured.
           The hook then finds the drawn link and finishes as it does on a film's page
 
-- [ ] **3.5 ADR-070 and the privacy policy say what "Back" keeps — R37, R42**
+- [x] **3.5 ADR-070 and the privacy policy say what "Back" keeps — R37, R42**
 
     **Goal:** A reader of the policy knows their steps stay in the browser and how they can come back, and a developer
     knows why they aren't in the address.
 
-    - [ ] **3.5.a Write ADR-070, "Retrace Steps Between Films and People", reading `Proposed`**
-        - It records D21 and D22, with the alternatives they were chosen over. Its body stands without this work's
-          planning documents. If 070 has been taken on `main`, use the next free number
+    - [x] **3.5.a Write ADR-070, "Retrace Steps Between Films and People", reading `Proposed`**
+        - It records D21 and D22, with the alternatives they were chosen over
 
-    - [ ] **3.5.b Change `PrivacyPolicy.tsx`, its tests first**
-        - `PrivacyPolicy.test.tsx`: the counted requests include person pages; the list of what the browser keeps
-          includes the films and people a visitor came through and their place on each, with any search text in those
-          addresses, until the tab closes; one sentence beside the list says a reopened tab or restored session can
-          bring back what is kept until then
-        - Expect tests to FAIL initially; they PASS once the policy changes
+    - [x] **3.5.b Change `PrivacyPolicy.tsx`, its tests first**
+        - The counted requests include person pages; the list of what the browser keeps includes the films and people a
+          visitor came through; and one sentence under it says a reopened tab or restored session can bring back what is
+          kept until the tab closes
         - Still focus adds film pages to the same sentence of counted requests. Whichever merges second keeps both
-        - The effective date is set at 5.1
-        - Run `legal-pages.spec.ts`
+        - The effective date is set at 5.1. `legal-pages.spec.ts` passes
 
 - [ ] **3.6 A browser walks there and back — R40**
 

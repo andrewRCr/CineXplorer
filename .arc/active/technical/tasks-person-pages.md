@@ -202,35 +202,26 @@ line, its credits band and each people row to that person's page, whose grid ope
         - The six roles' names sit in one map from the read's values, which 2.4's lines and 4.4's buttons also use
         - Sizes are R4's and R5's; the biography's place in the arrangement is kept for 4.1
 
-- [ ] **2.3 Explore's grid draws its rows through a part the person's page can share — R19, R39**
+- [x] **2.3 Explore's grid draws its rows through a part the person's page can share — R19, R39**
 
     **Goal:** One piece of code decides which rows are drawn and where, Explore looks and pages as before, and a caller
     can put a line under each card.
 
-    - [ ] **2.3.a Write tests in `frontend/src/components/movie/collection/shared/__tests__/CardGrid.test.tsx`**
-        - With 200 films, only the rows near the window are drawn, at the top and further down
-        - A 20px line under each card adds 20px to every row. Taking it away and bringing it back moves every row, with
-          the number of rows unchanged
-        - The rows in view are drawn after something above the grid grows
-        - `measuredCollectionGeometry` puts every element at the page's top and reports sizes only for rows. These tests
-          need it to place the grid lower and to tell the grid when the page above it changes height, so it learns both.
-          Its defaults stay as they are, for the grids' and the Library's suites that use it
-        - Expect tests to FAIL initially
+    - [x] **2.3.a Write tests in `frontend/src/components/movie/collection/shared/__tests__/CardGrid.test.tsx`**
+        - With 200 films: only the rows near the window, at the top and further down; a 20px line under each card added
+          and taken away; and the rows in view after something above the grid grows. The last two were seen failing
+          without the rule each covers
+        - `measuredCollectionGeometry` can place the grid lower and report the page's new height. Its defaults are
+          unchanged
 
-    - [ ] **2.3.b Implement `CardGrid.tsx` and use it in `VirtualizedMovieGrid` - tests should now PASS**
-        - It takes the films, the `source` and `query` its cards pass on, what to draw under each card and that part's
-          height, what to show while the films load, and an offset to start at. It reports the number of rows and the
-          last one drawn
-        - Explore's own hooks depend on both ways: `useScrollPersistence` waits until the width is measured and there
-          are rows, and gives the offset the rows start at; paging watches the last row drawn. Report from a layout
-          effect, so a return still lands before the first paint
-        - The measured container stays mounted while the films load, as today
-        - The distance from the top is measured again when the page's height changes, not only the grid's own root
-        - `virtualizer.measure()` runs when a row's height changes, not only the width
-        - `VirtualizedMovieGrid.test.tsx` and `.paging.test.tsx` pass with no change to what they assert
-        - Explore's specs run with this change: `node scripts/stack-check.mjs e2e` with `card-sizes`, `back-to-results`,
-          `refused-page-paging`, `filter-row`, `filter-drawer`, `card-layout`, `card-placeholder`, `card-title` and
-          `browse`, which checks Search's grid under a tall heading, each as `e2e/<name>.spec.ts`
+    - [x] **2.3.b Implement `CardGrid.tsx` and use it in `VirtualizedMovieGrid` - tests should now PASS**
+        - It takes the films, `source`, `query`, `underCard` (its height and what to draw), `loading` and
+          `initialOffset`, and reports its rows through `onRowsChange` from a layout effect, which paging and the return
+          to a saved position read
+        - It watches the page's body, so a change above it measures its distance from the top again
+        - Explore's two grid suites pass unedited, and so do the nine browser specs that cover it: `card-sizes`,
+          `back-to-results`, `refused-page-paging`, `filter-row`, `filter-drawer`, `card-layout`, `card-placeholder`,
+          `card-title` and `browse`
 
 - [ ] **2.4 Every film shows in the grid, with a line for what the person did — R16, R18, R19, R39**
 

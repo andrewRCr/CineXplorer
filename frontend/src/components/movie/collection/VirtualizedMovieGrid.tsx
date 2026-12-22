@@ -1,25 +1,19 @@
 import { virtualizedMoviesKey } from "@/lib/queries";
-import { useEffect, useLayoutEffect, useRef, useMemo, useState } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { Text, Box, Spinner } from "@chakra-ui/react";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import MovieCard from "@/components/movie/MovieCard";
-import { cardLayout } from "@/components/movie/cardLayout";
-import { useMeasuredWidth } from "@/components/movie/collection/shared/useMeasuredWidth";
-import CatalogWindowTabs from "./CatalogWindowTabs";
-import { GridHeader } from "./GridHeader";
 import {
-  CARD_TEXT_HEIGHT,
-  GAP,
-  ROW_GAP,
+  CardGrid,
   GridErrorState,
   GridEmptyState,
   GridSkeletonLoader,
-} from "./shared";
+  type CardGridRows,
+} from "@/components/movie/collection/shared";
 import { useInfiniteMovies } from "@/hooks/movie/useInfiniteMovies";
 import { useMovieCollectionContext } from "@/hooks/movie/useMovieCollectionContext";
 import { useInfiniteResultsText } from "@/hooks/movie/useResultsText";
 import { useScrollPersistence } from "@/hooks/movie/useScrollPersistence";
-import { type MovieListItem } from "@/types/movie";
+import CatalogWindowTabs from "./CatalogWindowTabs";
+import { GridHeader } from "./GridHeader";
 
 // ============================================================================
 // virtualization-specific constants
@@ -84,40 +78,10 @@ const VirtualizedMovieGrid = () => {
     },
   });
 
-  // --------------------------------------------------------------------------
-  // responsive card layout
-  // --------------------------------------------------------------------------
-
-  const { ref: containerRef, width: containerWidth } =
-    useMeasuredWidth<HTMLDivElement>();
-
-  // the grid's distance from the top of the page, so each row mounts while any of it shows
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const grid = containerRef.current;
-    if (!root || !grid) return;
-    const measure = () =>
-      setScrollMargin(grid.getBoundingClientRect().top + window.scrollY);
-    measure();
-    // the heading above the grid can change height while the grid keeps its size
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [containerRef]);
-
-  // --------------------------------------------------------------------------
-  // row calculation
-  // --------------------------------------------------------------------------
-
-  const { count: columnCount, cardWidth } = cardLayout(
-    containerWidth ?? 0,
-    "grid",
-  );
+  const [rows, setRows] = useState<CardGridRows | null>(null);
   const hasMovies = movies.length > 0;
-  const rowCount =
-    containerWidth === null ? 0 : Math.ceil(movies.length / columnCount);
+  const rowCount = rows?.rowCount ?? 0;
+  const lastRowIndex = rows?.lastRowIndex ?? 0;
 
   // --------------------------------------------------------------------------
   // scroll position persistence
@@ -127,32 +91,13 @@ const VirtualizedMovieGrid = () => {
     source: source ?? "discover",
     browseParams: browseParams ?? {},
     query,
-    isLoading: isLoading || containerWidth === null,
-    hasContent: rowCount > 0,
+    isLoading: isLoading || rows === null,
+    hasContent: hasMovies && rowCount > 0,
     isError: isError && !hasMovies,
     loadedCount: movies.length,
     // a refused page ends a pending return without resetting the current position
     hasMore: hasNextPage && !isError,
   });
-
-  // --------------------------------------------------------------------------
-  // window virtualizer
-  // --------------------------------------------------------------------------
-
-  const virtualizer = useWindowVirtualizer({
-    count: rowCount,
-    estimateSize: () => cardWidth * 1.5 + CARD_TEXT_HEIGHT,
-    gap: ROW_GAP,
-    initialOffset,
-    scrollMargin,
-  });
-
-  // width can change the row height even when the row count stays the same
-  useLayoutEffect(() => {
-    virtualizer.measure();
-  }, [containerWidth, virtualizer]);
-
-  const virtualItems = virtualizer.getVirtualItems();
 
   // --------------------------------------------------------------------------
   // infinite scroll (near-bottom detection)
@@ -166,8 +111,7 @@ const VirtualizedMovieGrid = () => {
     if (rowCount === 0) return;
 
     // check if we're near the bottom (within last 2 rows)
-    const lastVisibleIndex = virtualItems[virtualItems.length - 1]?.index ?? 0;
-    const nearBottom = lastVisibleIndex >= rowCount - 2;
+    const nearBottom = lastRowIndex >= rowCount - 2;
 
     if (nearBottom) {
       if (fetchTimeoutRef.current) {
@@ -184,7 +128,7 @@ const VirtualizedMovieGrid = () => {
       }
     };
   }, [
-    virtualItems,
+    lastRowIndex,
     rowCount,
     hasNextPage,
     isFetching,
@@ -227,7 +171,7 @@ const VirtualizedMovieGrid = () => {
   // --------------------------------------------------------------------------
 
   return (
-    <Box ref={rootRef}>
+    <Box>
       {/* grid header - includes title when PageHeader is not rendered */}
       <GridHeader
         title={!renderPageHeader ? normalizedTitle : undefined}
@@ -244,56 +188,14 @@ const VirtualizedMovieGrid = () => {
       {/* empty state */}
       {isEmpty && !isError && <GridEmptyState />}
 
-      {/* grid container - always mounted for ResizeObserver stability */}
-      <Box ref={containerRef}>
-        {/* loading skeletons (initial load) */}
-        {isLoading && <GridSkeletonLoader />}
-
-        {/* virtualized movie grid */}
-        {!isLoading && hasMovies && (
-          <>
-            {/* virtualizer container - height matches total content */}
-            <Box
-              position="relative"
-              width="100%"
-              height={`${virtualizer.getTotalSize()}px`}
-            >
-              {/* render only visible rows */}
-              {virtualItems.map((virtualRow) => {
-                const rowStartIndex = virtualRow.index * columnCount;
-                const rowMovies = movies.slice(
-                  rowStartIndex,
-                  rowStartIndex + columnCount,
-                );
-
-                return (
-                  <Box
-                    key={virtualRow.index}
-                    position="absolute"
-                    top={0}
-                    left={0}
-                    width="100%"
-                    transform={`translateY(${virtualRow.start - scrollMargin}px)`}
-                    display="grid"
-                    gridTemplateColumns={`repeat(${columnCount}, ${cardWidth}px)`}
-                    columnGap={`${GAP}px`}
-                    justifyContent="start"
-                  >
-                    {rowMovies.map((movie: MovieListItem) => (
-                      <MovieCard
-                        key={movie.tmdb_id}
-                        movie={movie}
-                        source={source}
-                        query={query}
-                      />
-                    ))}
-                  </Box>
-                );
-              })}
-            </Box>
-          </>
-        )}
-      </Box>
+      <CardGrid
+        movies={movies}
+        source={source}
+        query={query}
+        loading={isLoading ? <GridSkeletonLoader /> : undefined}
+        initialOffset={initialOffset}
+        onRowsChange={setRows}
+      />
 
       {hasMovies && errorState}
 

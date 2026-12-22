@@ -1,6 +1,8 @@
 import type { PersonDetail } from "@/types/movie";
 import { personRoleNames, type PersonRole } from "./personRoleNames";
 
+export const filmCaptionHeight = 20;
+
 type FilmCredit = Pick<PersonDetail["films"][number], "roles" | "characters">;
 
 /** whether the person's cards have a line: with one crew role alone, every line would say the same word */

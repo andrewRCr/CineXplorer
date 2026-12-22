@@ -7,10 +7,10 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useConfirmedMovieRecords } from "@/hooks/movie/useUserMovieState";
 import { touchTarget } from "@/theme/touch-target";
 import type { MovieListItem, PersonDetail } from "@/types/movie";
-import { filmCaption, hasFilmCaptions } from "./filmCaption";
+import { FilmCreditLine } from "./FilmCreditLine";
+import { filmCaption, filmCaptionHeight, hasFilmCaptions } from "./filmCaption";
 import { personRoleNames, type PersonRole } from "./personRoleNames";
 
-const captionHeight = 20;
 const roleOrder = Object.keys(personRoleNames);
 
 export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
@@ -46,21 +46,14 @@ export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
   );
   const underCard = hasFilmCaptions(roles, role)
     ? {
-        height: captionHeight,
+        height: filmCaptionHeight,
         render: ({ tmdb_id }: MovieListItem) => {
           const film = filmsById.get(tmdb_id);
-          const caption = film ? filmCaption(roles, film, role) : null;
-          return caption ? (
-            <Text
-              color="on-muted"
-              fontFamily="body"
-              fontSize="13px"
-              lineHeight={`${captionHeight}px`}
-              truncate
-            >
-              {caption}
-            </Text>
-          ) : null;
+          return (
+            <FilmCreditLine
+              label={film ? filmCaption(roles, film, role) : null}
+            />
+          );
         },
       }
     : undefined;

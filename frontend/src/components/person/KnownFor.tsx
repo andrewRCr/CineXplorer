@@ -1,0 +1,102 @@
+import { useCallback, useId, useMemo, useRef } from "react";
+import { Box, Heading, IconButton } from "@chakra-ui/react";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { PosterScroller } from "@/components/movie/sections/PosterScroller";
+import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
+import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import { useRowArrowFocus } from "@/components/movie/sections/useRowArrowFocus";
+import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
+import { BackStepPlace } from "@/components/navigation/useBackStepLink";
+import type { PersonDetail } from "@/types/movie";
+import { FilmCreditLine } from "./FilmCreditLine";
+import { filmCaption, filmCaptionHeight, hasFilmCaptions } from "./filmCaption";
+
+function posterLink(item: Element) {
+  return item.querySelector<HTMLAnchorElement>("a[data-card-title]");
+}
+
+export function KnownFor({ person }: { person: PersonDetail }) {
+  const headingId = useId();
+  const { desktop, layout } = useRowCardLayout();
+  const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
+  const list = useRef<HTMLUListElement>(null);
+  const listRef = useCallback(
+    (element: HTMLUListElement | null) => {
+      list.current = element;
+      const detach = ref(element);
+      return () => {
+        detach?.();
+        list.current = null;
+      };
+    },
+    [ref],
+  );
+  const arrowFocus = useRowArrowFocus(list, posterLink);
+  const { films, known_for: rankedIds } = person;
+  const { rankedFilms, byId, roles } = useMemo(() => {
+    const byId = new Map(films.map((film) => [film.tmdb_id, film]));
+    return {
+      byId,
+      roles: new Set(films.flatMap((film) => film.roles)),
+      rankedFilms: rankedIds.flatMap((id) => byId.get(id) ?? []),
+    };
+  }, [films, rankedIds]);
+
+  if (!rankedFilms.length) return null;
+  const hasCaptions = hasFilmCaptions(roles);
+  const arrowTop = hasCaptions
+    ? `calc(50% - ${filmCaptionHeight / 2}px)`
+    : "50%";
+
+  return (
+    <Box as="section" aria-labelledby={headingId} mt={{ base: "7", md: "9" }}>
+      <Heading as="h2" id={headingId} size="md" mb="3">
+        Known for
+      </Heading>
+      <Box position="relative" isolation="isolate">
+        {desktop && (
+          <>
+            <IconButton
+              aria-label="Previous films"
+              {...rowArrowProps(atStart)}
+              {...arrowFocus}
+              top={arrowTop}
+              insetInlineStart="2"
+              onClick={previous}
+            >
+              <LuChevronLeft />
+            </IconButton>
+            <IconButton
+              aria-label="Next films"
+              {...rowArrowProps(atEnd)}
+              {...arrowFocus}
+              top={arrowTop}
+              insetInlineEnd="2"
+              onClick={next}
+            >
+              <LuChevronRight />
+            </IconButton>
+          </>
+        )}
+        <BackStepPlace value="known-for">
+          <PosterScroller
+            films={rankedFilms}
+            listRef={listRef}
+            underCard={
+              hasCaptions
+                ? ({ tmdb_id }) => {
+                    const film = byId.get(tmdb_id);
+                    return (
+                      <FilmCreditLine
+                        label={film ? filmCaption(roles, film) : null}
+                      />
+                    );
+                  }
+                : undefined
+            }
+          />
+        </BackStepPlace>
+      </Box>
+    </Box>
+  );
+}

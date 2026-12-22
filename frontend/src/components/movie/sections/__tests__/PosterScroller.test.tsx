@@ -14,6 +14,7 @@ import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
 import { homeWindowQuery } from "@/lib/queries";
+import { PosterScroller } from "@/components/movie/sections/PosterScroller";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 
 afterEach(() => {
@@ -270,3 +271,30 @@ it.each([
     expect(next).toBeDisabled();
   },
 );
+
+it("draws the supplied line beneath each card", () => {
+  const films = [
+    createMockMovieListItem({ tmdb_id: 12, title: "Salt March" }),
+    createMockMovieListItem({ tmdb_id: 13, title: "Fog Bell" }),
+  ];
+
+  render(
+    <PosterScroller
+      films={films}
+      listRef={null}
+      underCard={(film) => <span>Credit for {film.title}</span>}
+    />,
+  );
+
+  const items = screen.getAllByRole("listitem");
+  for (const [index, film] of films.entries()) {
+    const element = items[index];
+    if (!element) throw new Error(`Missing item for ${film.title}`);
+    const item = within(element);
+    const card = item.getByRole("article", { name: film.title });
+    const line = item.getByText(`Credit for ${film.title}`);
+    expect(card).not.toContainElement(line);
+    expect(card).toAppearBefore(line);
+    expect(line).toBeVisible();
+  }
+});

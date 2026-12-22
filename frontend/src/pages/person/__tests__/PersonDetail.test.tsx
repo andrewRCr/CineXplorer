@@ -15,8 +15,9 @@ import PersonDetail from "@/pages/person/PersonDetail";
 import type { components } from "@/types/api";
 import { setupAppTest, startAt } from "@tests/helpers/app-test";
 import { authHandlers, clearBrowserAuth, profile } from "@tests/helpers/auth";
-import { act, screen } from "@tests/helpers/test-renderer";
+import { act, screen, within } from "@tests/helpers/test-renderer";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
+import { mockViewport } from "@tests/helpers/viewport";
 import { gate } from "@tests/helpers/web-locks";
 import {
   createMockMovieListItem,
@@ -112,6 +113,88 @@ describe("public route", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toEqual([name]);
     expect(screen.getByRole("link", back)).toBeVisible();
   });
+});
+
+it("keeps a director's best-known films and their lines when filtering for one small acting part", async () => {
+  mockViewport(1280, 900, false);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(374);
+  const ranked = [3, 2, 1, 4, 5, 6, 7, 8, 9, 10];
+  const films = Array.from({ length: 12 }, (_, index) => {
+    const id = index + 1;
+    const rank = ranked.indexOf(id);
+    return {
+      ...createMockMovieListItem({
+        tmdb_id: id,
+        title: `Directed Film ${id}`,
+        vote_count: rank < 0 ? 100 : 300 - rank,
+      }),
+      roles: ["director"],
+      characters: [],
+      released: true,
+    };
+  });
+  server.use(
+    http.get(`${peopleUrl}/${person.id}`, () =>
+      HttpResponse.json({
+        ...person,
+        roles: ["director"],
+        known_for: ranked,
+        films: [
+          {
+            ...createMockMovieListItem({
+              tmdb_id: 13,
+              title: "Harbor Lights",
+              vote_count: 40,
+            }),
+            roles: ["actor"],
+            characters: ["Passerby"],
+            released: true,
+          },
+          ...films,
+        ],
+      }),
+    ),
+  );
+  show();
+  await heading(person.name);
+
+  const gridSection = screen.getByRole("region", { name: "Films" });
+  const grid = within(gridSection);
+  const rowSection = screen.getByRole("region", { name: "Known for" });
+  const row = within(rowSection);
+  const headerRoles = screen
+    .getAllByText("Director")
+    .filter(
+      (label) => !rowSection.contains(label) && !gridSection.contains(label),
+    );
+  expect(headerRoles).toHaveLength(1);
+  expect(screen.queryByText("Director, Actor")).not.toBeInTheDocument();
+  expect(grid.getByRole("button", { name: "Director (12)" })).toBeVisible();
+
+  function expectRankedFilmsAndLines() {
+    const items = row.getAllByRole("listitem");
+    expect(items).toHaveLength(ranked.length);
+    for (const [index, id] of ranked.entries()) {
+      const element = items[index];
+      if (!element) throw new Error(`Missing item for Directed Film ${id}`);
+      const item = within(element);
+      expect(
+        item.getByRole("link", { name: `Directed Film ${id}` }),
+      ).toBeVisible();
+      expect(item.getByText("Director")).toBeVisible();
+    }
+  }
+
+  expectRankedFilmsAndLines();
+  await userEvent
+    .setup()
+    .click(grid.getByRole("button", { name: "Actor (1)" }));
+
+  expect(grid.getAllByRole("article")).toEqual([
+    grid.getByRole("article", { name: "Harbor Lights" }),
+  ]);
+  expect(grid.getByText("Passerby")).toBeVisible();
+  expectRankedFilmsAndLines();
 });
 
 it("shows the spinner with a back link while reading the person", () => {

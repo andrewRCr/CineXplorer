@@ -8,6 +8,7 @@ import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import type { PersonDetail } from "@/types/movie";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
+import { KnownFor } from "./KnownFor";
 import { PersonHeader } from "./PersonHeader";
 import { PersonFilms } from "./PersonFilms";
 
@@ -73,6 +74,7 @@ function PersonPageContent({
     <Container {...pageContainerProps} py={4}>
       <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
       <PersonHeader person={person} />
+      <KnownFor person={person} />
       <PersonFilms films={person.films} />
     </Container>
   );

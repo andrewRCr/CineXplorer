@@ -433,22 +433,22 @@ person with everything and for one with a single film, the 200-film grid drawing
 
     **Goal:** Someone with a long career is recognized at a glance, and Home's rows are as they were.
 
-    - [ ] **4.3.a Write tests in `frontend/src/components/person/__tests__/KnownFor.test.tsx`**
-        - The read's films in its order under an `h2` "Known for"; no section when there are none
-        - Each film's line; none for a person whose only role is a crew one. Arrows from `md` with films on that side,
-          and none on a phone
+    - [x] **4.3.a Write tests in `frontend/src/components/person/__tests__/KnownFor.test.tsx`**
+        - The read's films in its order under an `h2` "Known for", each with its line; no section when there are none,
+          and no line for a person whose only role is a crew one
+        - Arrows from `md` with films on that side, and none on a phone. An arrow going out of reach passes focus to the
+          first film wholly in view
         - A pressed film adds one step whose place is the row, not the grid, which holds the same film
-        - An arrow going out of reach passes focus to the first film wholly in view
-        - `PosterScroller.test.tsx` passes unchanged, and gains a case for a line under each card
-        - `PersonDetail.landing.test.tsx`: a landing in the row brings the film wholly into view at once
-        - Expect tests to FAIL initially
+        - `PosterScroller.test.tsx` passes unedited, and gains a case for a line under each card
 
-    - [ ] **4.3.b Implement `KnownFor.tsx` - tests should now PASS**
+    - [x] **4.3.b Implement `KnownFor.tsx` - tests should now PASS**
         - `PosterScroller` gains what to draw under each card, and nothing else. The arrows are `rowArrowProps` with
           `useRowCardLayout`, as in `OrderedMovieRow`, but sit half-way down the card and not the card with its line
-        - Focus uses 2.6's hook. The place is `known-for`
-        - Run `home-watchlist` and `home-watchlist-panel`, whose rows are `PosterScroller`'s, each as
-          `e2e/<name>.spec.ts`
+        - The row and the grid share the line's look (`FilmCreditLine`). Focus uses 2.6's hook
+        - `home-watchlist` and `home-watchlist-panel`, whose rows are `PosterScroller`'s, pass
+
+    - [ ] **4.3.c Land in the row, its test in `PersonDetail.landing.test.tsx` first** (after 3.3)
+        - The film is brought wholly into view at once
 
 - [ ] **4.4 A person with several roles has a filter — R17, R18, R19, R28, R39**
 
@@ -472,10 +472,8 @@ person with everything and for one with a single film, the 200-film grid drawing
     - [ ] **4.4.c Add the tests that need the steps (3.2) and "Known for" (4.3)**
         - The "Back" that returns to the page has the role. After signing in from the page partway through a walk, the
           role is chosen and there are no steps
-        - `PersonDetail.test.tsx`: a director with one small acting part, under a fifth of the directing, and a "Known
-          for" row that holds released films they directed, reads "Director" alone in the header. The filter still
-          offers Director and Actor, and choosing Actor narrows the grid and leaves "Known for" with the same films, in
-          the same order, with the same lines
+        - `PersonDetail.test.tsx` has a director with one small acting part: "Director" alone in the header, both roles
+          in the filter, and "Known for" unchanged when Actor is chosen (added with 4.3)
 
 - [x] **4.5 A signed-in visitor reads how many of the films they have seen — R20, R36, R39**
 

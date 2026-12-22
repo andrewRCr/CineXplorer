@@ -1,6 +1,6 @@
 import { Box, Flex, IconButton, Skeleton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { MovieListItem } from "@/types/movie";
 import MovieCard from "@/components/movie/MovieCard";
 import {
@@ -25,6 +25,7 @@ export function PosterScroller({
   filmFocusProps,
   prepareLogReturnFocus,
   loading = false,
+  underCard,
 }: {
   films: MovieListItem[];
   listRef: Ref<HTMLUListElement>;
@@ -34,6 +35,7 @@ export function PosterScroller({
   filmFocusProps?: (id: number) => MovieListItemFocusProps;
   prepareLogReturnFocus?: PrepareCardLogReturnFocus;
   loading?: boolean;
+  underCard?: (movie: MovieListItem) => ReactNode;
 }) {
   const list = (
     <Box
@@ -82,6 +84,7 @@ export function PosterScroller({
                 source={source}
                 leftOutMarks={leftOutMarks}
               />
+              {underCard?.(movie)}
             </Box>
           ))}
     </Box>

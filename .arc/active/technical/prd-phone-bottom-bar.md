@@ -42,7 +42,8 @@ stated here.
 
 1. On a phone or a tablet, each of the five pages is one tap from the open bar when nothing covers it, and the current
    one is marked.
-2. Signed in, Log is one tap from the top bar's usual row.
+2. Signed in, Log is one tap from the top bar's usual row. While the account menu is open, the first tap outside it, on
+   a page's link or on Log, only closes it (R15).
 3. While a visitor scrolls down a phone's page, one round button is all the navigation that covers it, and one press or
    a scroll up brings everything back.
 4. Nothing a fold hides can take focus, a tap or a screen reader's cursor, and a fold never leaves focus on something
@@ -89,8 +90,9 @@ with the page's address, and `Login` goes on to it (`returnPathFrom`). On a deto
 while the sign-in check is still running. The wide bar still shows a signed-out visitor Explore alone.
 
 **R3.** The bar shows in every narrow window, on every page that has the site's header, sign-in, register and forgot
-password included. From `lg` the wide bar shows, unchanged. CSS switches between them, as it switches the two top rows
-today (`NavBar`). `NavDrawer` goes, with the parts of `MainNavLinks` only it uses (`direction`, `onNavigate`).
+password included. From `lg` the wide bar shows, unchanged but for how its account menu closes (R15). CSS switches
+between them, as it switches the two top rows today (`NavBar`). `NavDrawer` goes, with the parts of `MainNavLinks` only
+it uses (`direction`, `onNavigate`).
 
 **R4.** The pill's shape:
 
@@ -197,9 +199,10 @@ fold and open the shell the same way.
 advanced filters' Language list and genre picker. It also stays open while a year or rating field in the advanced
 filters has focus.
 
-- The account menu closes once the page has scrolled 8px, as a film card's menu does, at every width. The shell waits
-  for it: it stays open until the menu has closed and its button has focus again, and then folds as R16 says. A finger's
-  tap outside the menu closes it and does nothing else. A mouse's click outside closes it and goes on to what it
+- The account menu closes once the page has moved 8px from where the menu opened, at every width. `CloseMenuOnScroll`
+  owns that distance, and a film card's menu uses it too. The shell waits for the menu: it stays open until the menu has
+  closed and its button has focus again, and then folds as R16 says. A finger's tap outside the menu closes it and does
+  nothing else (`CloseMenuOnTapOutside`, shared the same way). A mouse's click outside closes it and goes on to what it
   presses, as before.
 
 - Each list, menu and picker already marks the button that opens it with `aria-expanded`. The shell reads that, as the
@@ -273,10 +276,12 @@ and 12px above its foot, plus the safe-area inset.
 - Folding closes them, as scrolling down does today. In order: every edit in their year and rating fields not yet
   applied is dropped (`discardUnappliedEdits`, on `AdvancedFiltersPanelHandle`); focus moves to the folded button
   (R18); the filters close; the filter bar hides.
-- So after a fold no filter has changed, the shell stays folded (R17), and the fields show what they showed before the
-  edit when the filters are opened again. The order matters because a year or rating field left with an unfinished or
-  out-of-range value corrects it and applies it at once (`YearSelector`, `RatingSelector`), and applying a filter can
-  reopen the panel and send the list to its top.
+- A year or rating field holds a phone's shell while it has focus (R15), so what a fold there can drop is an edit still
+  waiting to apply once focus has left. A field left with an unfinished or out-of-range value corrects it and applies it
+  as focus leaves (`YearSelector`, `RatingSelector`), before any fold.
+- So a fold itself changes no filter, the shell stays folded (R17), and the fields show what they showed before the
+  dropped edit when the filters are opened again. The order matters because applying a filter after the fold can reopen
+  the panel and send the list to its top.
 - On a phone an open Language list or genre picker keeps the filters open with the shell (R15).
 - On tablets and wide screens the filters close on a scroll down as they do today.
 
@@ -316,8 +321,8 @@ The limits:
   never leaves it entirely hidden (WCAG 2.4.11). Which part shows is the browser's choice.
 - Where open advanced filters leave 16px or less between the filter bar and the pill, a control behind them can be
   entirely hidden, as it can be today. The Advanced filters button closes them and leaves the shell open. A scroll down
-  past R14's distance, while nothing in R15's list is open, closes them and on a phone folds the shell, which leaves the
-  folded button (R19).
+  past R14's distance, while nothing R15 names holds the shell, a focused year or rating field included, closes them and
+  on a phone folds the shell, which leaves the folded button (R19).
 - Firefox leaves a focused control where it is while most of it shows, so part of it can stay under a bar: 15px of a
   48px control, as measured. It scrolls to one that is mostly hidden.
 
@@ -367,17 +372,22 @@ neither moves nor hides it.
 
 **R34.** Home opens at its top, at every width, each time a visitor comes to it: from sign-in, a link, the bar or a
 redirect. The browser's Back and Forward leave the page where they leave it today, and so does a press of Home's own
-link while on Home, as Explore's does. The site's own "Back to Home" link is a link like the others.
+link while on Home, as Explore's does while no filter is set. The site's own "Back to Home" link is a link like the
+others.
 
-- The other four pages open at their top already. Home keeps the place the page before it was scrolled to: its first
-  screen is shorter than the page it takes over from, so the browser stops at its end, then goes back to the earlier
-  place as the films load. R14 then folds the bars.
-- `phone-width.spec.ts` checks it at 360×640, from sign-in and from the bar's Home link on a film's page scrolled down.
-  A component test covers a visit, a press of Home's own link, and Back.
+- The other four pages open at their top already, with one exception, which this work leaves alone: an empty Watchlist
+  or Library that a visitor comes back to from a scrolled page can open at its end, where the window is too short for
+  it, as on a phone on its side. Home keeps the place the page before it was scrolled to: its first screen is shorter
+  than the page it takes over from, so the browser stops at its end, then goes back to the earlier place as the films
+  load. R14 then folds the bars.
+- `phone-bottom-bar.spec.ts` checks it at 360×640, from sign-in and from the bar's Home link on a film's page scrolled
+  down, in each frame from the first that Home draws. A component test covers a visit, a press of Home's own link, and
+  Back.
 
 ### Tests and documents
 
-**R29.** `phone-width.spec.ts` checks the shell at 360×800, in Chromium:
+**R29.** The phone shell's specs, `phone-width.spec.ts` and the five split from it, check the shell at 360×800, in
+Chromium:
 
 - Both bars fit, signed out and signed in; each link, its name and its current mark; a signed-out press on Watchlist
   leading to sign-in and, after signing in, back.
@@ -390,8 +400,8 @@ link while on Home, as Explore's does. The site's own "Back to Home" link is a l
   keyboard focus too.
 - At the end of a list, folding with the advanced filters open leaves the shell folded, and the grid draws every row in
   view.
-- Folding during an edit in a year field and in a rating field, one valid and one not, changes no filter, leaves the
-  shell folded past the edit's 500 ms wait, and shows the earlier values when the filters open again.
+- A year field and a rating field each keep the shell and the filters open while a visitor types in them. The edit
+  applies, and the shell folds once focus has left.
 - Tab and Shift+Tab bring a control that fits between the bars clear of both with its ring. In a short window, one too
   tall for the room is partly in it. Focus entering the top bar doesn't scroll the page.
 - At the page's end the footer's last line is clear of the pill. A routine notice, a priority notice and the
@@ -431,9 +441,9 @@ link while on Home, as Explore's does. The site's own "Back to Home" link is a l
 
 **R31.** Component tests cover the shared scroll rule (R14, R16, R17), each thing that keeps the shell open (R15), the
 folded button's press, icon and focus (R19), the hidden and covered parts carrying `inert` (R18), the order of a fold
-(R20), the bar's links signed in and out, Log's return of focus (R10), the notices' places with both bars (R25), and
-the filter bar's reported height and hidden position. `NavDrawer.test.tsx` goes, and the drawer's parts of
-`PhoneNavBar.test.tsx` and `NavBar.test.tsx`.
+(R20) and the waiting edit it drops, the bar's links signed in and out, Log's return of focus (R10), the notices' places
+with both bars (R25), and the filter bar's reported height and hidden position. `NavDrawer.test.tsx` goes, and the
+drawer's parts of `PhoneNavBar.test.tsx` and `NavBar.test.tsx`.
 
 **R32.** Documents that describe the drawer, the phone row or the values this changes are updated: the layout tokens
 strategy (the phone row, its open and closed state, the layers, the removed estimate); the color tokens strategy
@@ -443,11 +453,12 @@ strategy (the phone row, its open and closed state, the layers, the removed esti
 
 **R33.** A hand check before merge, on a build of the branch:
 
-- **On an iPhone,** in Safari: both bars as Safari's toolbars come and go, over a bright and a dark poster; with the
-  top bar blurred and then solid, whether Safari colors the status area to match it; the keyboard, with the page
-  scrolled, in the advanced filters' year and rating fields; Log closing with the page scrolled; the places that move
-  focus without scrolling (`preventScroll`), near either bar; page zoom; a long page's scrolling; and with VoiceOver,
-  where its cursor goes when the shell folds from under it and whether folding gets in the way of reaching the pages.
+- **On an iPhone,** in Safari: both bars as Safari's toolbars come and go, over a bright and a dark poster; with the top
+  bar blurred and then solid, whether Safari colors the status area to match it; the keyboard, with the page scrolled,
+  in the advanced filters' year and rating fields; Log closing with the page scrolled; the places that move focus
+  without scrolling (`preventScroll`), near either bar, but for two that § 6 names; page zoom; a long page's scrolling;
+  and with VoiceOver, where its cursor goes when the shell folds from under it and whether folding gets in the way of
+  reaching the pages.
 - **On Android's emulator,** with a Google Play image, in Chrome: its toolbar, the keyboard in the same fields, the
   gesture area, Log closing with the page scrolled, the places that move focus without scrolling, near either bar, and
   the same questions with TalkBack.
@@ -526,10 +537,12 @@ it back.
   scroll margin. Firefox does as R23's third limit says.
 
 **Accepted without a check.** No keyboard is to hand for the iPhone, so Tab past both bars was tried only in Chromium
-and in Playwright's WebKit, as above. No real Android phone is available, so how smoothly one scrolls under two blurred
-bars is unknown; Firefox on Android has had slow scrolling with them (Mozilla bug 1732817). The solid surface is there
-to fall back to. Whether visitors read the five icons as the pages they stand for is untested; each link has its page's
-name.
+and in Playwright's WebKit, as above. Two focus moves came with `main` after the iPhone's check and were tried on
+Android's emulator alone: a film section's Retry going, and a film row's arrow going out of reach. Film rows show arrows
+from 768px, wider than an iPhone's window in Safari on its side, and a heading taking focus as another part goes, as
+Retry's does, passed there. No real Android phone is available, so how smoothly one scrolls under two blurred bars is
+unknown; Firefox on Android has had slow scrolling with them (Mozilla bug 1732817). The solid surface is there to fall
+back to. Whether visitors read the five icons as the pages they stand for is untested; each link has its page's name.
 
 **No stored state.** The shell's state is in memory, so the privacy policy doesn't change.
 
@@ -570,9 +583,10 @@ state they share and what has to clear them don't work apart.
   its hidden position. _ADR:_ ADR-068.
 - **D8: what a fold hides is `inert`, with the button as the way back** (R15, R18, R19), over hiding it from sight only
   and opening the shell when focus lands on it, which needs to know what moved focus, and a page can't always see that.
-  A phone's filter bar therefore no longer stays for keyboard focus, as it does on `main`: there, nothing else brings
-  it back. A fold first drops the filters' unapplied edits (R20), over letting a field correct and apply an unfinished
-  value as focus leaves, which could reopen the filters and send the list to its top. _ADR:_ ADR-068.
+  A phone's filter bar therefore no longer stays for keyboard focus, as it does on `main`, where nothing else brings it
+  back, except in a year or rating field, whose on-screen keyboard makes the page scroll (R15). A fold first drops an
+  edit still waiting to apply (R20), over letting it apply afterwards, which could reopen the filters and send the list
+  to its top. _ADR:_ ADR-068.
 - **D9: no setting to keep the bar open** (§ 5), since the full bar is one press away and a stored choice adds a
   browser-storage key the privacy policy would have to describe. _ADR:_ ADR-068.
 - **D10: folding on phones only, a phone on its side included** (R13, R19), over folding on tablets, which have the
@@ -637,9 +651,11 @@ state they share and what has to clear them don't work apart.
   blur there while posters pass behind the bar, and over see-through throughout, which leaves a strip of another color
   above it on the first screen of every page. _ADR:_ ADR-068 for the surface.
 - **D29: the account menu closes on a scroll** (R15), over holding the shell open around it, which leaves the menu over
-  a page the visitor has moved on to. It holds one choice and nothing typed, so closing it loses nothing, and the site's
-  other menu, a film card's, closes the same way. The filters' lists stay, since they are part of the filter bar and
-  scroll themselves. _ADR:_ ADR-068 for what holds the bars open.
+  a page the visitor has moved on to. It holds one choice and nothing typed, so closing it loses nothing, and a film
+  card's menu closes the same way. The filters' lists stay, since they are part of the filter bar and scroll themselves.
+  A finger's tap outside only closes the menu, over letting the tap go on to what is under it: a tap is how a touch
+  visitor puts a menu away, and one meant for that would open a page. That costs a second tap when the bar's link was
+  what they wanted. _ADR:_ ADR-068 for both.
 
 **ADR this work delivers:** ADR-068, "Navigate phones and tablets from a bottom bar that folds". It supersedes in part:
 
@@ -655,8 +671,8 @@ state they share and what has to clear them don't work apart.
 1. **One tap to each page.** At 360×800, signed in and signed out, each of the five links is on the screen, at least
    48px by 48px, and opens its page, or signed out, sign-in and then that page for the personal ones. The page's own
    link has `aria-current="page"`, and none has it on a film's page. (R1 to R4)
-2. **The drawer is gone.** No Open menu button at any width, and no `NavDrawer` in the code. From 1024px the wide bar's
-   specs pass unchanged. (R3)
+2. `[~]` _Replaced by criterion 26 (amendment of 2026-12-22, independent review)._ **The drawer is gone.** No Open menu
+   button at any width, and no `NavDrawer` in the code. From 1024px the wide bar's specs pass unchanged. (R3)
 3. **Log.** Signed in, one press on the top bar's Log opens the dialog, and closing it returns focus there, with the
    page scrolled too. Signed out there is no Log. (R7, R10)
 4. `[~]` _Replaced by criterion 19 (amendment of 2026-12-22, filter fields)._ **Folding.** At 360×800, a scroll down
@@ -715,6 +731,9 @@ state they share and what has to clear them don't work apart.
     scrolled, and solid again back at the top. The bottom bar is see-through throughout. (R5)
 25. **The account menu.** At 360×800 a scroll closes the open account menu, focus returns to its button, and the bars
     stay for 15px more. A finger's tap outside it closes it and follows no link under the finger. (R15, R16)
+26. **The drawer is gone, and the wide bar kept.** No Open menu button at any width, and no `NavDrawer` in the code.
+    From 1024px the wide bar's specs pass, changed only to wait until the account menu has opened before they press in
+    it. (R3, R15)
 
 ### Proven live
 
@@ -754,3 +773,9 @@ None.
   place of the menu holding the shell open, and so does a finger's tap outside it, which then does nothing else (R15,
   R29, D29, criterion 25). D29 is recorded in ADR-068. Criterion 21 stands, with the account menu no longer among the
   things R15 lists.
+- **2026-12-22,** from an independent review of the amendments above, on the Owner's approval of each correction. None
+  changes how the site behaves. R20, R23, R29 and D8 now follow from a focused field holding the shell. Goal 2, R3, R15
+  and D29 say what the account menu does at every width, and to a tap outside it. R34 says where another page can open
+  away from its top. R33 and § 6 name two focus moves not checked on an iPhone. Criterion 26 replaces 2, since two of
+  the wide bar's specs now wait for that menu. The phone spec had grown to 1,588 lines and is now six (R29, D26). D29's
+  tap is recorded in ADR-068, and no other disposition changes.

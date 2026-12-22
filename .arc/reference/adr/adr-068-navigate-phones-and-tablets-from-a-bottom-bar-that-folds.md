@@ -55,11 +55,12 @@ with it. Keeping the bars open would cover more of the page. Hiding them outrigh
 Keeping the top bar or the filter bar pinned would still take room along the top edge. The button sits 12px from the
 left. Putting it at the open pill's left edge would bring it toward the middle on a wider phone. Scrolling back up or
 near the top opens the bars, as do Show navigation and Back to top. Search and open filter lists and pickers hold the
-bars open. So does a year or rating field while it has focus: a phone's browser scrolls the page to show the field
-above its keyboard, which would close the filters around it. The account menu closes on a scroll instead, since it
-would be left over a page the visitor has moved on to, and the bars wait for its button to take focus back. One press
-restores navigation, so a keep-open setting would add a stored preference and a privacy policy entry for a choice the
-button already offers in place.
+bars open. So does a year or rating field while it has focus: a phone's browser scrolls the page to show the field above
+its keyboard, which would close the filters around it. The account menu closes on a scroll instead, since it would be
+left over a page the visitor has moved on to, and the bars wait for its button to take focus back. A finger's tap
+outside that menu only closes it, at every width, so a tap meant to put the menu away doesn't also open what is under
+it. A mouse click goes on to what it presses. One press restores navigation, so a keep-open setting would add a stored
+preference and a privacy policy entry for a choice the button already offers in place.
 
 The pill narrows into the button as its links fade. All three bars move together and change at once with reduced
 motion.
@@ -68,11 +69,11 @@ Treat a narrow window as a phone below 48rem wide or below 30rem tall, so a phon
 has room for both navigation bars. Its filter bar can hide on its own. Entering or leaving phone size clears the
 fold. Starting a newly phone-sized shell folded because the filter bar was hidden could move focus without a scroll.
 
-Move focus inside a folding bar to Show navigation before making the hidden controls `inert`. A visual hide would
-leave them in the tab order. Opening on hidden focus would depend on knowing what moved it, which the page cannot
-always tell. Pressing Show navigation restores focus to the current link or to Home, without scrolling or following
-a link. A fold discards unapplied year and rating edits before moving focus and closing advanced filters. Otherwise
-a field could apply an edit as focus leaves, reopen the filters and send the list to its top.
+Move focus inside a folding bar to Show navigation before making the hidden controls `inert`. A visual hide would leave
+them in the tab order. Opening on hidden focus would depend on knowing what moved it, which the page cannot always tell.
+Pressing Show navigation restores focus to the current link or to Home, without scrolling or following a link. A fold
+discards a year or rating edit still waiting to apply before moving focus and closing advanced filters. Otherwise the
+edit could apply after the fold, reopen the filters and send the list to its top.
 
 On a phone, the links also become `inert` while open advanced filters extend over the pill. Covered links could
 otherwise take focus unseen. Closing the filters when a link receives focus would come too late to keep a field
@@ -97,12 +98,14 @@ down beside Show navigation. A stationary button would hang above it when the ba
 - Six Chromium specs, named `phone-*.spec.ts`, start at 360×800 and check signed-in and signed-out fit, link names and
   current marks, sign-in and return to the personal pages, inline search, the account menu and Log's focus return,
   including after resizing. They check folding and reopening, the controls that hold the bars open, focus leaving or
-  skipping hidden and covered controls, and folding with advanced filters or unapplied edits. They check visible grid
-  rows, space for focused content and the footer, notice and Back to top placement, reduced motion and transparency, and
-  fit and behavior at small widths, larger text sizes, in landscape and at tablet widths.
+  skipping hidden and covered controls, and folding with advanced filters open. They check visible grid rows, space for
+  focused content and the footer, notice and Back to top placement, reduced motion and transparency, and fit and
+  behavior at small widths, larger text sizes, in landscape and at tablet widths.
 
 ### Negative
 
+- While the account menu is open, a touch visitor's first tap on a page's link closes the menu, and a second opens the
+  page.
 - Icon-only links rely on recognizable shapes for sighted visitors. A folded bar takes a press or a scroll to
   bring every destination back.
 - Open filters can leave too little space to show a tall control in full. The page reserves the open bars' room

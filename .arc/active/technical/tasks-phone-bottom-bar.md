@@ -25,7 +25,8 @@ bar, both folding to one button as a phone's page scrolls down.
 ### Won't Do
 
 - Lay Explore's filters out for a phone, or change the film page's layout
-- Change the wide bar, the wordmark's design, the notices' wording or their places in a wide window
+- Change the wide bar (except how its account menu closes), the wordmark's design, the notices' wording or their places
+  in a wide window
 - Add a page, an account menu item or a setting to keep the bar open
 
 ---
@@ -488,7 +489,8 @@ settled.
     - **Android, in general:** a tapped filter field doesn't fold the shell, since Chrome moves its view and not the
       page. The people row and Next Up have arrows only with the phone turned
     - **iPhone, in general:** "dropped" marks a row that needs a keyboard, which isn't to hand (PRD amendment). The rows
-      checked while Safari drew the bars solid, or that note 3 cut short, were gone through again
+      checked while Safari drew the bars solid, or that note 3 cut short, were gone through again. The two rows marked
+      "(with `main`)" came after its check, and are accepted without one (PRD amendment)
     - **Note 1:** with TalkBack's cursor on one of the bar's links, a two-finger scroll that folds the shell drops the
       cursor to the whole page. The next swipes read the page from its start, and the one that reaches its heading
       scrolls it back to the top. With the cursor on a film, folding changes nothing
@@ -559,6 +561,7 @@ settled.
     - ADR-068 is set `Accepted` with its date
     - `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts` and `card-placeholder.spec.ts` run once each in
       WebKit and Firefox, as `strategy-testing-methodology.md` asks before a merge
+    - The phone shell's six specs (`phone-*.spec.ts`) run once each in WebKit and Firefox too, on the final code
     - `node scripts/worktree.mjs overlap` runs before the merge on
       `frontend/src/components/movie/collection/VirtualizedMovieGrid.tsx`,
       `frontend/src/components/movie/collection/MovieCollectionLayout.tsx`,
@@ -583,10 +586,11 @@ settled.
   a filter bar, so the shell can't look for one once. As it mounts, the filter bar hands over its element (3.3), and how
   to drop the filters' edits and close them (3.4). As it unmounts, its height returns to zero, the shell stops observing
   it, and whatever it held open no longer counts
-- **What holds the shell is named, not found.** It reads R15's seven and nothing else: phone search as `PhoneNavBar`
-  reports it, the narrow row's account button, and the filter bar's five inside the registered element. It observes the
-  narrow row, which stays, and never a button: phone search takes the account button away and brings back a new one, and
-  so does sign-in resolving. Each read finds the buttons there are
+- **What holds the shell is named, not found.** It reads what R15 names and nothing else: phone search as `PhoneNavBar`
+  reports it, the filter bar's five lists and a year or rating field with focus, inside the registered element, and the
+  narrow row's account button, only until a scroll has closed its menu. It observes the narrow row, which stays, and
+  never a button: phone search takes the account button away and brings back a new one, and so does sign-in resolving.
+  Each read finds the buttons there are
 - **Back to top reports whether it shows** to a store in `noticePlacement.ts`, and clears it as it hides or unmounts
   (2.5). `Toaster` is the one reader
 - **Two size tokens place the pill,** as ADR-007 has it for layout: `layout-bottom-bar`, its height (`3rem` and 12px),
@@ -640,8 +644,8 @@ settled.
 - [ ] 1. **One tap to each page.** At 360×800, signed in and signed out, each of the five links is on the screen, at
   least 48px by 48px, and opens its page, or signed out, sign-in and then that page for the personal ones. The page's
   own link has `aria-current="page"`, and none has it on a film's page. (R1 to R4)
-- [ ] 2. **The drawer is gone.** No Open menu button at any width, and no `NavDrawer` in the code. From 1024px the wide
-  bar's specs pass unchanged. (R3)
+- [~] 2. _Replaced by criterion 26 (PRD amendment of 2026-12-22, independent review)._ **The drawer is gone.** No Open
+  menu button at any width, and no `NavDrawer` in the code. From 1024px the wide bar's specs pass unchanged. (R3)
 - [ ] 3. **Log.** Signed in, one press on the top bar's Log opens the dialog, and closing it returns focus there, with
   the page scrolled too. Signed out there is no Log. (R7, R10)
 - [~] 4. _Replaced by criterion 19 (PRD amendment of 2026-12-22, filter fields)._ **Folding.** At 360×800, a scroll down
@@ -700,6 +704,9 @@ settled.
   has scrolled, and solid again back at the top. The bottom bar is see-through throughout. (R5)
 - [ ] 25. **The account menu.** At 360×800 a scroll closes the open account menu, focus returns to its button, and the
   bars stay for 15px more. A finger's tap outside it closes it and follows no link under the finger. (R15, R16)
+- [ ] 26. **The drawer is gone, and the wide bar kept.** No Open menu button at any width, and no `NavDrawer` in the
+  code. From 1024px the wide bar's specs pass, changed only to wait until the account menu has opened before they press
+  in it. (R3, R15)
 
 ### Proven live
 

@@ -319,12 +319,12 @@ return isMobile ? <MobileView /> : <DesktopView />;
 
 ### When useBreakpointValue IS Acceptable
 
-Use it for interaction behavior that depends on a breakpoint. CSS switches the top bar's two rows and shows the
-floating bar below `lg`. Inline search has its own state. The page frame shares one fold state across the top,
-bottom and filter bars below `lg` when the window is narrower than `md` or shorter than 30rem. Scrolling down
-at least 64px from the top folds them to a Show navigation button, unless search or a filter list or picker is open. A
-scroll closes the account menu. Scrolling up, returning near the top or pressing the button opens them. At tablet and
-wide sizes the filter bar can still collapse independently.
+Use it for interaction behavior that depends on a breakpoint. CSS switches the top bar's two rows and shows the floating
+bar below `lg`. Inline search has its own state. The page frame shares one fold state across the top, bottom and filter
+bars below `lg` when the window is narrower than `md` or shorter than 30rem. Scrolling down at least 64px from the top
+folds them to a Show navigation button, unless search or a filter list or picker is open, or a year or rating filter's
+field has focus. A scroll closes the account menu. Scrolling up, returning near the top or pressing the button opens
+them. At tablet and wide sizes the filter bar can still collapse independently.
 
 ---
 

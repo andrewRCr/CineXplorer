@@ -1,9 +1,6 @@
 import { useState } from "react";
-import { useMutationState, type UseQueryResult } from "@tanstack/react-query";
-import {
-    movieWritesKey,
-    type MovieWriteVariables,
-} from "@/hooks/movie/movieWriteOptions";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useFinishedMovieWrites } from "@/hooks/movie/useUserMovieState";
 import type { MovieListItem, MovieListResponse } from "@/types/movie";
 
 const noFilms: MovieListItem[] = [];
@@ -34,41 +31,32 @@ function holdInPlace(
 
 /**
  * Home's watchlist as it stands during one visit. it sits above the page's other films, so a mark on one of those would
- * grow or shrink it and move the page under the visitor's finger, and not every browser makes up for that. a film whose
- * last save came from `below` therefore keeps its place, or stays out, until the next visit. every other change shows
- * once the list has been read again.
+ * grow or shrink it and move the page under the visitor's finger, and not every browser makes up for that. a film that
+ * such a mark put on the watchlist or took off it therefore stays out, or keeps its place, until the next visit or until
+ * it is marked somewhere other than `below`. every other change shows once the list has been read again.
  */
 export function useSteadyWatchlist(
     { data, dataUpdatedAt }: UseQueryResult<MovieListResponse>,
     below: symbol,
 ) {
-    const writes = useMutationState({
-        filters: { mutationKey: movieWritesKey },
-        select: ({ options, state }) => {
-            const variables = state.variables as
-                MovieWriteVariables | undefined;
-            return {
-                film: Number(options.mutationKey?.[movieWritesKey.length]),
-                hasFailed: state.status === "error",
-                submittedAt: state.submittedAt,
-                origin:
-                    variables?.kind === "save" ? variables.origin : undefined,
-            };
-        },
-    });
+    const writes = useFinishedMovieWrites();
     const held = new Set<number>();
-    for (const { film, hasFailed, submittedAt, origin } of writes) {
-        if (hasFailed) continue;
+    for (const { film, origin, hasChangedWatchlist, submittedAt } of writes) {
+        if (origin === below) {
+            if (hasChangedWatchlist) held.add(film);
+        }
         // a list read before the save can't answer it, so the film stays as it is until the next read
-        if (origin === below || dataUpdatedAt < submittedAt) held.add(film);
+        else if (dataUpdatedAt < submittedAt) held.add(film);
         else held.delete(film);
     }
 
-    const read = data?.results ?? noFilms;
+    // until the list has been read there is nothing to keep still
+    const read = data && (data.results ?? noFilms);
     const [shown, setShown] = useState(read);
-    const films = holdInPlace(shown, read, held);
+    if (!read) return noFilms;
+    const films = shown ? holdInPlace(shown, read, held) : read;
     const isSame =
-        films.length === shown.length &&
+        films.length === shown?.length &&
         films.every((film, index) => film === shown[index]);
     if (isSame) return shown;
     setShown(films);

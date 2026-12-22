@@ -197,6 +197,30 @@ export function useConfirmedMovieRecords() {
     });
 }
 
+/** each finished write of a film, oldest first, with where on the page it was made */
+export function useFinishedMovieWrites() {
+    return useMutationState({
+        filters: { mutationKey: movieWritesKey, status: "success" },
+        select: (mutation) => {
+            const write = movieWriteState(mutation);
+            const { variables, data, submittedAt } = write;
+            return {
+                film: Number(
+                    mutation.options.mutationKey?.[movieWritesKey.length],
+                ),
+                origin:
+                    variables?.kind === "save" ? variables.origin : undefined,
+                hasChangedWatchlist:
+                    !!data &&
+                    "before" in data &&
+                    data.before.user_on_watchlist !==
+                        confirmedMovieRecord(write)?.user_on_watchlist,
+                submittedAt,
+            };
+        },
+    });
+}
+
 const saveVariables = (
     changes: UserMovieDataPatchSchema,
     press?: true,

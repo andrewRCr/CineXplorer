@@ -33,27 +33,34 @@ function LastRead() {
   const ids = data?.results?.map(({ tmdb_id }) => tmdb_id).join(" ");
   return (
     <output data-testid="last-read">
-      {isFetching ? "reading" : isError ? "failed" : `films ${ids}`}
+      {isFetching ? "reading" : isError ? "failed" : `films ${ids}`.trim()}
     </output>
   );
 }
 
 /** Home with these films on the watchlist, and Films 1 to 3 in theaters further down */
-async function visitHome(ids: number[]) {
+async function visitHome(
+  ids: number[],
+  { watched = [] as number[], failReads = false } = {},
+) {
   homeHandlers();
   const site = {
     ids,
     /** films rated in another tab */
     rated: [] as number[],
-    failReads: false,
+    failReads,
+    /** how often the watchlist has been read */
+    reads: 0,
+    watched: new Set(watched),
     failSaves: false,
     /** holds a film's save until its gate opens */
     held: new Map<number, Promise<void>>(),
   };
   const isSaved = (id: number) => site.ids.includes(id);
   server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      site.failReads
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () => {
+      site.reads += 1;
+      return site.failReads
         ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
         : HttpResponse.json(
             createMockMoviePage(
@@ -62,13 +69,13 @@ async function visitHome(ids: number[]) {
                 user_movie_data: createMockUserMovieData({
                   tmdb_id: id,
                   user_on_watchlist: true,
-                  user_watched: site.rated.includes(id),
+                  user_watched: site.watched.has(id) || site.rated.includes(id),
                   user_rating: site.rated.includes(id) ? 8 : null,
                 }),
               })),
             ),
-          ),
-    ),
+          );
+    }),
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       HttpResponse.json(
         createMockMoviePage(
@@ -76,12 +83,27 @@ async function visitHome(ids: number[]) {
             createMockCatalogueFilm({
               tmdb_id: id,
               title: `Film ${id}`,
-              user_movie_data: movie(id, { saved: isSaved(id) })
-                .user_movie_data,
+              user_movie_data: createMockUserMovieData({
+                tmdb_id: id,
+                user_on_watchlist: isSaved(id),
+                user_watched: site.watched.has(id),
+              }),
             }),
           ),
         ),
       ),
+    ),
+    http.get<{ id: string }>(
+      `${apiBaseUrl}/user-movie-data/:id/entries`,
+      ({ params }) =>
+        HttpResponse.json({
+          record: createMockUserMovieData({
+            tmdb_id: Number(params.id),
+            user_on_watchlist: isSaved(Number(params.id)),
+            user_watched: site.watched.has(Number(params.id)),
+          }),
+          entries: [],
+        }),
     ),
     http.patch<{ id: string }, UserMovieDataPatchSchema>(
       `${apiBaseUrl}/user-movie-data/:id`,
@@ -92,8 +114,14 @@ async function visitHome(ids: number[]) {
         if (site.failSaves)
           return HttpResponse.json({ detail: "Not saved" }, { status: 400 });
         const wasSaved = isSaved(id);
+        const wasWatched = site.watched.has(id);
+        // a Like marks a film watched, and a film leaves the watchlist as it is first marked watched
+        const watched =
+          changes.user_watched ?? (wasWatched || changes.user_liked === true);
         const saved =
-          changes.user_on_watchlist ?? (wasSaved && !changes.user_watched);
+          changes.user_on_watchlist ?? (wasSaved && (wasWatched || !watched));
+        if (watched) site.watched.add(id);
+        else site.watched.delete(id);
         const others = site.ids.filter((other) => other !== id);
         if (saved !== wasSaved) site.ids = saved ? [id, ...others] : others;
         return HttpResponse.json(
@@ -101,7 +129,7 @@ async function visitHome(ids: number[]) {
             createMockUserMovieData({
               tmdb_id: id,
               user_on_watchlist: saved,
-              user_watched: changes.user_watched ?? false,
+              user_watched: watched,
               user_liked: changes.user_liked ?? false,
             }),
             { user_on_watchlist: wasSaved },
@@ -155,7 +183,7 @@ async function visitHome(ids: number[]) {
     },
     lastRead: (text: string) =>
       waitFor(() =>
-        expect(screen.getByTestId("last-read")).toHaveTextContent(text),
+        expect(screen.getByTestId("last-read").textContent).toBe(text),
       ),
     undo: async () =>
       user.click(await screen.findByRole("button", { name: "Undo" })),
@@ -237,7 +265,7 @@ it("lets a film go on Undo once a later visit has shown it", async () => {
 });
 
 it("keeps its last film when that is taken off further down, even after it was used there, and is gone on the next visit", async () => {
-  const home = await visitHome([1]);
+  const home = await visitHome([1], { watched: [1] });
   await home.press(inWatchlist, 1, "Like");
   await waitFor(() =>
     expect(home.control(inWatchlist, 1, "Like")).toHaveAttribute(
@@ -333,4 +361,52 @@ it("stays away while its first film is added further down, until the next visit"
   expect(home.watchlist()).toEqual([]);
   await home.comeBack();
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 2"]));
+});
+
+it("holds nothing for a mark further down that leaves the watchlist as it was", async () => {
+  const home = await visitHome([1, 3], { watched: [1] });
+  await home.press(furtherDown, 1, "Like");
+  await waitFor(() => expect(home.site.reads).toBe(2));
+  await home.lastRead("films 1 3");
+  // taken off in another tab, which the next read shows
+  home.site.ids = [3];
+  await home.press(furtherDown, 2);
+  await home.lastRead("films 2 3");
+  expect(home.watchlist()).toEqual(["Film 3"]);
+});
+
+it("lets a film go that is marked there, whatever is saved for it further down meanwhile", async () => {
+  const home = await visitHome([1, 3]);
+  const release = holdSaves(home, 1);
+  await home.press(inWatchlist, 1, "Watched");
+  await home.press(furtherDown, 1, "Like");
+  release();
+  await waitFor(() => expect(home.watchlist()).toEqual(["Film 3"]));
+  await waitFor(() => expect(home.site.reads).toBe(3));
+  await home.lastRead("films 3");
+  expect(home.watchlist()).toEqual(["Film 3"]);
+});
+
+it("keeps a film taken off further down while putting it back there is unfinished, and if it fails", async () => {
+  const home = await visitHome([1, 3]);
+  await home.press(furtherDown, 1);
+  await home.lastRead("films 3");
+  const release = holdSaves(home, 1);
+  await home.press(inWatchlist, 1);
+  await home.press(furtherDown, 2);
+  await home.lastRead("films 2 3");
+  expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
+  home.site.failSaves = true;
+  release();
+  await screen.findByText("Failed to update watchlist");
+  expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
+});
+
+it("shows the whole list once it can be read, after marks further down while it couldn't", async () => {
+  const home = await visitHome([1, 3], { watched: [1], failReads: true });
+  expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+  home.site.failReads = false;
+  await home.press(furtherDown, 1, "Like");
+  await home.lastRead("films 1 3");
+  expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
 });

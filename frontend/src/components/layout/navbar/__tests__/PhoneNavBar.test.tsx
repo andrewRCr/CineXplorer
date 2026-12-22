@@ -1,12 +1,21 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, expect, it } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import { setAuthTokens } from "@/utilities/tokenUtils";
 import { TestProviders } from "@tests/helpers/test-providers";
-import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  profile,
+  token,
+} from "@tests/helpers/auth";
+import { waitForFocusWithin } from "@tests/helpers/focus";
+import { gate } from "@tests/helpers/web-locks";
 import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import PhoneNavBar from "../PhoneNavBar";
@@ -30,8 +39,10 @@ function renderPhone() {
     <TestProviders>
       <MemoryRouter>
         <AuthContextProvider>
-          <PhoneNavBar />
-          <Location />
+          <EntryDialogHost>
+            <PhoneNavBar />
+            <Location />
+          </EntryDialogHost>
         </AuthContextProvider>
       </MemoryRouter>
     </TestProviders>,
@@ -42,12 +53,65 @@ beforeEach(() => {
   authHandlers();
 });
 
-it("shows the menu, wordmark, search button and account control", async () => {
+/** the row's links and buttons by name, in order */
+const controls = () =>
+  [...screen.getAllByRole("link"), ...screen.getAllByRole("button")]
+    .sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    )
+    .map(
+      (control) => control.getAttribute("aria-label") ?? control.textContent,
+    );
+
+it("holds the wordmark, search, Log and the account signed in", async () => {
+  setAuthTokens(token());
   renderPhone();
-  expect(screen.getByRole("button", { name: "Open menu" })).toBeVisible();
-  expect(screen.getByRole("link", { name: "CineXplorer" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Search films" })).toBeVisible();
-  expect(await screen.findByRole("link", { name: "Sign in" })).toBeVisible();
+  await screen.findByRole("button", { name: profile.username });
+  expect(controls()).toEqual([
+    "CineXplorer",
+    "Search films",
+    "Log a film",
+    profile.username,
+  ]);
+});
+
+it("holds the wordmark, search and Sign in signed out", async () => {
+  renderPhone();
+  await screen.findByRole("link", { name: "Sign in" });
+  expect(controls()).toEqual(["CineXplorer", "Search films", "Sign in"]);
+});
+
+it("offers no Log while the sign-in check runs", async () => {
+  const held = gate();
+  server.use(
+    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, async () => {
+      await held.wait;
+      return HttpResponse.json({ status: 401 }, { status: 401 });
+    }),
+  );
+  renderPhone();
+  try {
+    expect(controls()).toEqual(["CineXplorer", "Search films"]);
+  } finally {
+    held.release();
+  }
+  await screen.findByRole("link", { name: "Sign in" });
+});
+
+it("opens Log from its button and takes focus back as the dialog closes", async () => {
+  setAuthTokens(token());
+  const user = userEvent.setup();
+  renderPhone();
+  const log = await screen.findByRole("button", { name: "Log a film" });
+  await user.click(log);
+  const dialog = await screen.findByRole("dialog", { name: "Review or log" });
+  await waitForFocusWithin(dialog);
+  expect(within(dialog).getByRole("combobox", { name: "Film" })).toBeVisible();
+  expect(
+    within(dialog).getByRole("switch", { name: "Watched on" }),
+  ).toBeChecked();
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(log).toHaveFocus());
 });
 
 it("replaces the row with a focused search field and excludes its other controls from Tab", async () => {
@@ -58,9 +122,6 @@ it("replaces the row with a focused search field and excludes its other controls
   const input = screen.getByRole("combobox", { name: "Search films" });
   expect(input).toHaveFocus();
   expect(screen.getByRole("button", { name: "Close search" })).toBeVisible();
-  expect(
-    screen.queryByRole("button", { name: "Open menu" }),
-  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Search films" }),
   ).not.toBeInTheDocument();
@@ -93,7 +154,7 @@ it.each(["Escape", "close button"])(
     else await user.click(screen.getByRole("button", { name: "Close search" }));
     expect(input).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Search films" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Open menu" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "CineXplorer" })).toBeVisible();
   },
 );
 

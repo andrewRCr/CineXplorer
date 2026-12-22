@@ -217,45 +217,32 @@ in Chromium with the drawer gone.
           drops to `base`. `LayoutDebug` shows the level, the filter bar's 9 and the pill's two sizes
 
     - [x] **2.3.d Checks:** `phone-width`, `card-layout` and 2.2's specs pass in Chromium with the bar in place
-- [ ] **2.4 The narrow top bar holds search, Log and the account, and the drawer goes — R3, R5, R7 to R11, R31**
+- [x] **2.4 The narrow top bar holds search, Log and the account, and the drawer goes — R3, R5, R7 to R11, R31**
 
     **Goal:** Signed in, Log is one tap from the top bar and takes focus back when its dialog closes.
 
-    - [ ] **2.4.a Change the component tests**
-        - `PhoneNavBar.test.tsx`: wordmark, Search films, Log and account signed in; no Log signed out or while the
-          check runs; Close search returns focus to Search films
-        - `NavBar.test.tsx`: Log's focus returns to whichever bar's Log shows after a resize, and to the search field
-          while phone search is open
-        - Delete `NavDrawer.test.tsx`, and the drawer's cases in the two files above
-        - Expect tests to FAIL initially
+    - [x] **2.4.a Component tests:** `PhoneNavBar.test.tsx` has the row signed in, signed out and while sign-in is
+      checked, and Close search's focus; `NavBar.test.tsx` has Log's focus after a resize, phone search included.
+      `NavDrawer.test.tsx` and the drawer's cases are gone
 
-    - [ ] **2.4.b Change the browser checks**
-        - `phone-width.spec.ts`: the drawer's steps go; both bars fit signed out and in; Log opens the dialog and takes
-          focus back, with the page scrolled too; opened at 1280px and closed at 360px, and the other way round, focus
-          is on the Log that shows, or in the search field where phone search was left open; the top bar's controls at
-          320px, at 20px and 24px text, and at a 640px window
-        - The top bar is see-through, and solid with reduced transparency and while search is open
-        - `field-text.spec.ts`, `film-picker.spec.ts` and `tracking-journey.spec.ts` use Log; the last's touch run
-          navigates by the bar and expects focus back on Log
-        - `search-suggestions.spec.ts` at 360×800: suggestions with titles long enough to wrap run past the bar's top
-          edge, and `paintsAt` finds them on top where the two meet. The catalogue's own eight end well above it
-        - Expect these to FAIL initially, all but the last, which today's layers may already pass
+    - [x] **2.4.b Browser checks**
+        - `phone-width.spec.ts`: both bars signed out and in, Log's focus across 1024px, the controls' sizes on small
+          screens and with large text, and the top bar's surface, solid while search is open
+        - `field-text`, `film-picker` and `tracking-journey` use Log, and the last's touch run moves by the bottom bar
+        - `search-suggestions`: suggestions long enough to reach the bottom bar are drawn over it
 
-    - [ ] **2.4.c Rebuild the row, without the drawer's button - tests should now PASS**
-        - `RiSearchLine`; Log as `LuPen` at 22px, named "Log a film", opening `useLogDialog("phone")`;
-          `logFocusIds.phone` names the new button
-        - The bar's own controls, Close search and the Sign in link included, are round-ended, at least 48px each way
-          and never taller than the bar, with a highlight only on hover, press or focus. The search field keeps its own
-          look, its 36px Search button included. "Sign in" ends at least 16px from the bar's edge
-        - Below `lg`: 2.1's surface, a `border-subtle-01` edge and a softer shadow; solid while phone search is open.
-          From `lg` the bar keeps today's look
-        - Where the row would overflow, the wordmark's text drops out of sight and stays its name; then controls narrow,
-          never below 24px. Letting the text wrap out of a one-line clip does this without a measured breakpoint
+    - [x] **2.4.c The row: wordmark, Search films, Log and the account or Sign in**
+        - `barControl.ts` holds the bar's round-ended controls, 48px each way and never taller than the bar
+        - Below `lg` the bar is see-through with a `border-subtle-01` edge, and solid while phone search is open. From
+          `lg` it is unchanged
+        - Where the row would overflow, the wordmark's text wraps out of a one-line clip and stays its name, then the
+          controls narrow, never below 24px. The search field sits in a box that can shrink, so Close search keeps its
+          size
+        - `useLogDialog` gives focus to the first that shows: the Log pressed, the other bar's, then the search field
 
-    - [ ] **2.4.d Remove `NavDrawer`, which nothing opens now, and `direction` and `onNavigate` from `MainNavLinks`**
+    - [x] **2.4.d `NavDrawer` is gone, with `direction` and `onNavigate` from `MainNavLinks`**
 
-    - [ ] **2.4.e Checks:** run the five specs of 2.4.b, the wide windows' cases in them unchanged
-
+    - [x] **2.4.e Checks:** the five specs of 2.4.b pass in Chromium, the wide windows' cases unchanged
 - [ ] **2.5 Notices and back to top sit clear of the open bar — R25, R26, R31**
 
     **Goal:** A notice covers neither bar unless the window leaves it no other place.

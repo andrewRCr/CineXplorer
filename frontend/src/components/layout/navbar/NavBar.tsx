@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, Container } from "@chakra-ui/react";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import { barSurface } from "@/theme/bar-surface";
 import PhoneNavBar from "./PhoneNavBar";
 import WideNavBar from "./WideNavBar";
 
@@ -12,6 +13,7 @@ declare global {
 
 export default function NavBar() {
   const preloadDismissed = useRef(false);
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
   useEffect(() => {
     if (!preloadDismissed.current) {
       preloadDismissed.current = true;
@@ -26,15 +28,17 @@ export default function NavBar() {
       bg="layer-01"
       position="sticky"
       top="0"
-      boxShadow="base"
+      boxShadow={{ base: "shadow-sm", lg: "base" }}
       zIndex="navbar"
       borderBottomWidth="1px"
       borderBottomStyle="solid"
-      borderColor="border-strong-01"
+      borderColor={{ base: "border-subtle-01", lg: "border-strong-01" }}
+      // the search field's border reads only against the solid bar
+      css={phoneSearchOpen ? undefined : { lgDown: barSurface }}
     >
       <Container {...pageContainerProps} h="100%">
         <Box display={{ base: "block", lg: "none" }} h="100%">
-          <PhoneNavBar />
+          <PhoneNavBar onSearchOpenChange={setPhoneSearchOpen} />
         </Box>
         <Box display={{ base: "none", lg: "block" }} h="100%">
           <WideNavBar />

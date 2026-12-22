@@ -38,9 +38,15 @@ const optionStyle = defineStyle({
 interface SearchFieldProps {
   onSubmit?: () => void;
   autoFocus?: boolean;
+  /** the text field's own id */
+  id?: string;
 }
 
-export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
+export default function SearchField({
+  onSubmit,
+  autoFocus,
+  id,
+}: SearchFieldProps) {
   const [query, setQuery] = useState("");
   const [wantsSuggestions, setWantsSuggestions] = useState(false);
   const [highlight, setHighlight] = useState<Suggestion | null>(null);
@@ -56,7 +62,8 @@ export default function SearchField({ onSubmit, autoFocus }: SearchFieldProps) {
   if (highlight !== null && (!open || highlightedIndex === -1)) {
     setHighlight(null);
   }
-  const inputId = useId();
+  const ownId = useId();
+  const inputId = id ?? ownId;
   const listId = `${inputId}-suggestions`;
   const optionId = (suggestion: Suggestion) => `${listId}-${suggestion}`;
   const activeOptionId =

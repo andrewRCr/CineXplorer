@@ -11,6 +11,7 @@ import {
 import { Link, useLocation } from "react-router";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
+import { barControl, barIconControl } from "./barControl";
 
 export default function AccountControl() {
   const layout = useBreakpointValue(
@@ -26,7 +27,9 @@ export default function AccountControl() {
         asChild
         color="foreground"
         whiteSpace="nowrap"
-        px={{ base: "2", lg: "0" }}
+        px={{ base: "3", lg: "0" }}
+        justifyContent="center"
+        css={barControl}
         _focusVisible={{
           outlineWidth: "2px",
           outlineStyle: "solid",
@@ -47,7 +50,8 @@ export default function AccountControl() {
       <Menu.Trigger asChild>
         <Button
           size="sm"
-          bg="layer-01"
+          bg={{ base: "transparent", lg: "layer-01" }}
+          css={barIconControl}
           color="foreground"
           aria-label={user?.username}
           _hover={{ bg: "layer-hover-01" }}

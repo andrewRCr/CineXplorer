@@ -1,17 +1,17 @@
 import { useMatch } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
-import type { EntryDialogOptions } from "@/contexts/EntryDialogContext";
 import { movieDetailQuery } from "@/lib/queries";
 import type { MovieDetail } from "@/types/movie";
 
-export const logFocusIds = { wide: "wide-nav-log", phone: "phone-nav-menu" };
+export const logFocusIds = {
+    wide: "wide-nav-log",
+    phone: "phone-nav-log",
+    phoneSearch: "phone-nav-search",
+};
 
 /** read the film page's current query state only when Log is pressed */
-export function useLogDialog(
-    control: keyof typeof logFocusIds,
-    returnFocus?: EntryDialogOptions["returnFocus"],
-) {
+export function useLogDialog(control: "wide" | "phone") {
     const match = useMatch("/movie/:id");
     const client = useQueryClient();
     const { open } = useEntryDialog();
@@ -33,20 +33,17 @@ export function useLogDialog(
                 : undefined,
             dateOn: true,
             filmChangeable: true,
-            returnFocus,
             returnFocusAfterSignIn: () => {
-                const opener = document.getElementById(logFocusIds[control]);
-                const other = document.getElementById(
-                    logFocusIds[control === "wide" ? "phone" : "wide"],
-                );
+                const byId = (name: keyof typeof logFocusIds) =>
+                    document.getElementById(logFocusIds[name]);
+                const opener = byId(control);
                 // both bars stay mounted, but a resize can hide the opening control
-                if (
-                    !opener?.getClientRects().length &&
-                    other?.getClientRects().length
-                ) {
-                    return other;
-                }
-                return opener;
+                const showing = [
+                    opener,
+                    byId(control === "wide" ? "phone" : "wide"),
+                    byId("phoneSearch"),
+                ].find((target) => target?.getClientRects().length);
+                return showing ?? opener;
             },
         });
     };

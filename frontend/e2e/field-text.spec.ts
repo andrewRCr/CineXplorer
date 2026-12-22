@@ -55,9 +55,6 @@ async function openLog(page: Page, phone: boolean) {
     const banner = page.getByRole("banner");
     if (phone) {
         await banner
-            .getByRole("button", { name: "Open menu", exact: true })
-            .click();
-        await page
             .getByRole("button", { name: "Log a film", exact: true })
             .click();
     } else

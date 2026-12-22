@@ -109,13 +109,20 @@ async function expectBarFits(page: Page, signedIn: boolean) {
         ),
     }));
     expect(dimensions.height).toBe(dimensions.token);
+    const log = banner.getByRole("button", { name: "Log a film", exact: true });
+    if (!signedIn) await expect(log).toHaveCount(0);
     for (const control of [
-        banner.getByRole("button", { name: "Open menu", exact: true }),
         banner.getByRole("link", { name: "CineXplorer", exact: true }),
         banner.getByRole("button", { name: "Search films", exact: true }),
-        signedIn
-            ? banner.getByRole("button", { name: target.username, exact: true })
-            : banner.getByRole("link", { name: "Sign in", exact: true }),
+        ...(signedIn
+            ? [
+                  log,
+                  banner.getByRole("button", {
+                      name: target.username,
+                      exact: true,
+                  }),
+              ]
+            : [banner.getByRole("link", { name: "Sign in", exact: true })]),
     ])
         await expectInsideViewport(control);
 }
@@ -158,7 +165,7 @@ async function expectWideBarFits(page: Page) {
     ).toBe(true);
 }
 
-test("phone navigation fits and opens the drawer, search and account menu", async ({
+test("phone navigation fits and opens search and the account menu", async ({
     page,
 }, info) => {
     await page.goto("/login");
@@ -182,10 +189,6 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
     ).toBeVisible();
     await expectBarFits(page, true);
     const banner = page.getByRole("banner");
-    const wordmark = banner.getByRole("link", {
-        name: "CineXplorer",
-        exact: true,
-    });
     const account = banner.getByRole("button", {
         name: target.username,
         exact: true,
@@ -193,35 +196,11 @@ test("phone navigation fits and opens the drawer, search and account menu", asyn
     await expect(account).toHaveText("", { useInnerText: true });
     await scanPage(page, info);
 
-    const menuButton = banner.getByRole("button", {
-        name: "Open menu",
-        exact: true,
-    });
-    await menuButton.click();
-    const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
-    for (const name of ["Explore", "Watchlist", "Library", "History"])
-        await expect(
-            drawer.getByRole("link", { name, exact: true }),
-        ).toBeVisible();
-
-    await expect(drawer).toHaveCSS("opacity", "1");
-    await scanPage(page, info);
-    await page.keyboard.press("Escape");
-    await expect(drawer).toBeHidden();
-    await expect(menuButton).toBeFocused();
-    await menuButton.click();
     await page.setViewportSize({ width: 1024, height: 800 });
-    await expect(drawer).toBeHidden();
     await expectWideBarFits(page);
-    await page.keyboard.press("Tab");
-    await expect(wordmark).toBeFocused();
+    await expect(bottomBar(page)).toHaveCount(1);
     await banner.getByRole("link", { name: "Explore", exact: true }).click();
-    await page.setViewportSize({ width: 1023, height: 800 });
-    await expect(drawer).toBeHidden();
     await page.setViewportSize({ width: 360, height: 800 });
-    await menuButton.click();
-    await drawer.getByRole("link", { name: "Explore", exact: true }).click();
-    await expect(drawer).toBeHidden();
     await expect(page).toHaveURL(new URL("/browse", target.baseURL).href);
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
     await scanPage(page, info);
@@ -678,4 +657,203 @@ test("the bottom bar is see-through, and solid where less transparency is asked 
     });
     await expect(bar).toHaveCSS("backdrop-filter", "none");
     await expect(bar).toHaveCSS("background-color", /^rgb\(/);
+});
+
+async function signInToHome(page: Page, info: TestInfo) {
+    await page.goto("/login");
+    await submitSignIn(page, info);
+    await expect(
+        page
+            .getByRole("banner")
+            .getByRole("button", { name: target.username, exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => pathOf(page)).toBe("/");
+}
+
+test("Log opens from the top bar and gives focus back to what shows as it closes", async ({
+    page,
+}, info) => {
+    await signInToHome(page, info);
+    const banner = page.getByRole("banner");
+    const phoneLog = banner.getByRole("button", {
+        name: "Log a film",
+        exact: true,
+    });
+    const wideLog = banner.getByRole("button", { name: "Log", exact: true });
+    const dialog = page.getByRole("dialog", {
+        name: "Review or log",
+        exact: true,
+    });
+    const openAndClose = async (
+        opener: Locator,
+        closed: Locator,
+        width?: number,
+    ) => {
+        await opener.click();
+        await expect(
+            dialog.getByRole("combobox", { name: "Film", exact: true }),
+        ).toBeVisible();
+        if (width) await page.setViewportSize({ width, height: 800 });
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        await expect(dialog).toBeHidden();
+        await expect(closed).toBeFocused();
+    };
+
+    await openAndClose(phoneLog, phoneLog);
+    await scrollPageBy(page, 150);
+    const place = await readScroll(page);
+    expect(place).toBeGreaterThan(0);
+    await openAndClose(phoneLog, phoneLog);
+    expect(await readScroll(page)).toBe(place);
+
+    await openAndClose(phoneLog, wideLog, 1280);
+    await openAndClose(wideLog, phoneLog, 360);
+
+    // phone search stays open through a wide window
+    await banner
+        .getByRole("button", { name: "Search films", exact: true })
+        .click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const search = banner.getByRole("combobox", {
+        name: "Search films",
+        exact: true,
+    });
+    await openAndClose(wideLog, search, 360);
+    await expect(phoneLog).toHaveCount(0);
+});
+
+async function expectTopBarHolds(page: Page, names: string[]) {
+    const banner = page.getByRole("banner");
+    const width = page.viewportSize()?.width ?? 0;
+    const { height } = await boxOf(banner);
+    let end = 0;
+    for (const name of names) {
+        const control = banner
+            .getByRole("button", { name, exact: true })
+            .or(banner.getByRole("link", { name, exact: true }));
+        await expect(control).toBeVisible();
+        const box = await boxOf(control);
+        expect(
+            box.x,
+            `${name} starts after the control before it`,
+        ).toBeGreaterThanOrEqual(end);
+        end = box.x + box.width;
+        expect(end, `${name} ends on the screen`).toBeLessThanOrEqual(width);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(height);
+        expect(box.width, `${name} is wide enough`).toBeGreaterThanOrEqual(24);
+        expect(box.height, `${name} is tall enough`).toBeGreaterThanOrEqual(24);
+    }
+}
+
+test("the top bar's controls are full touch targets that stay on small and enlarged screens", async ({
+    page,
+}, info) => {
+    await page.goto("/login");
+    const banner = page.getByRole("banner");
+    const sizes = [
+        { width: 320, height: 640, text: 16 },
+        { width: 320, height: 640, text: 20 },
+        { width: 320, height: 640, text: 24 },
+        { width: 640, height: 400, text: 16 },
+    ];
+    const expectSizes = async (names: string[], shared: string[]) => {
+        for (const { width, height, text } of sizes) {
+            await page.setViewportSize({ width, height });
+            await page.evaluate((size) => {
+                document.documentElement.style.fontSize = `${size}px`;
+            }, text);
+            // the buttons take a moment to reach their new size
+            await expect(() => expectTopBarHolds(page, names)).toPass({
+                timeout: 5000,
+            });
+            if (text === 16)
+                for (const name of shared) {
+                    const box = await boxOf(
+                        banner
+                            .getByRole("button", { name, exact: true })
+                            .or(
+                                banner.getByRole("link", { name, exact: true }),
+                            ),
+                    );
+                    expect(box.width, name).toBeGreaterThanOrEqual(48);
+                    expect(box.height, name).toBeGreaterThanOrEqual(48);
+                }
+            await scanPage(page, info);
+        }
+        await page.evaluate(() => {
+            document.documentElement.style.fontSize = "";
+        });
+    };
+
+    await expect(banner.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expectSizes(
+        ["CineXplorer", "Search films", "Sign in"],
+        ["Search films", "Sign in"],
+    );
+    await banner.getByRole("button", { name: "Search films" }).click();
+    await expectSizes(["Search", "Close search"], ["Close search"]);
+    await banner.getByRole("button", { name: "Close search" }).click();
+
+    await submitSignIn(page, info);
+    await expect(
+        banner.getByRole("button", { name: target.username, exact: true }),
+    ).toBeVisible();
+    const signedIn = ["Search films", "Log a film", target.username];
+    await expectSizes(["CineXplorer", ...signedIn], signedIn);
+
+    // the wordmark's text goes before any control narrows, and stays the link's name
+    const home = banner.getByRole("link", { name: "CineXplorer", exact: true });
+    const wordmark = home.getByText("CineXplorer", { exact: true });
+    const textShows = async () => {
+        const text = await boxOf(wordmark);
+        const link = await boxOf(home);
+        return text.y < link.y + link.height;
+    };
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await textShows()).toBe(true);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = "24px";
+    });
+    expect(await textShows()).toBe(false);
+    expect(
+        (await boxOf(banner.getByRole("button", { name: "Log a film" }))).width,
+    ).toBeGreaterThanOrEqual(48);
+});
+
+test("the narrow top bar is see-through, and solid while search is open or less transparency is asked for", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== "chromium", "the setting is made by DevTools");
+    await page.goto("/login");
+    const banner = page.getByRole("banner");
+    const expectSeeThrough = async () => {
+        await expect(banner).toHaveCSS(
+            "backdrop-filter",
+            "blur(18px) saturate(1.5)",
+        );
+        await expect(banner).toHaveCSS(
+            "background-color",
+            /^rgba\(.+, 0\.\d+\)$/,
+        );
+    };
+    const expectSolid = async () => {
+        await expect(banner).toHaveCSS("backdrop-filter", "none");
+        await expect(banner).toHaveCSS("background-color", /^rgb\(/);
+    };
+    await expectSeeThrough();
+    await banner.getByRole("button", { name: "Search films" }).click();
+    await expectSolid();
+    await banner.getByRole("button", { name: "Close search" }).click();
+    await expectSeeThrough();
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    });
+    await expectSolid();
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await session.send("Emulation.setEmulatedMedia", { features: [] });
+    await expectSolid();
 });

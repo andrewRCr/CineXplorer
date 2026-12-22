@@ -153,23 +153,16 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
   ).toBeInTheDocument();
   await screen.findByRole("article", { name: "Theater read 1" });
   expect(screen.queryByText("Server error")).not.toBeInTheDocument();
-  await userEvent
-    .setup()
-    .click(within(region).getByRole("button", { name: "Retry" }));
-  expect(
-    await within(region).findByRole("status", {
-      name: "Loading Most anticipated",
-    }),
-  ).toBeInTheDocument();
+  const button = within(region).getByRole("button", { name: "Retry" });
+  await userEvent.setup().click(button);
+  await waitFor(() => expect(button).toHaveAttribute("aria-disabled", "true"));
   expect(
     screen.getByRole("article", { name: "Theater read 1" }),
   ).toBeInTheDocument();
-  expect(
-    within(region).queryByText("Couldn't load these films."),
-  ).not.toBeInTheDocument();
+  expect(within(region).getByText("Couldn't load these films.")).toBeVisible();
   retry.release();
   await within(region).findByRole("link", { name: /Recovered opening/ });
-  expect(within(region).queryByRole("status")).not.toBeInTheDocument();
+  expect(button).not.toBeInTheDocument();
   expect(
     screen.getByRole("article", { name: "Theater read 1" }),
   ).toBeInTheDocument();

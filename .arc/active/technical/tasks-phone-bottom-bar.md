@@ -504,7 +504,7 @@ settled.
     - **Note 5:** VoiceOver's outline goes from the screen as the page scrolls, which the Owner accepts. The folded button,
       its press and the way on to the next page all work
 
-- [ ] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
+- [x] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
 
     **Goal:** What only a phone can show is known before the merge, and the questions § 6 leaves open have answers.
 
@@ -547,9 +547,10 @@ settled.
           The other focused a control on a bar still sliding in, which WebKit scrolls the page to reach. With the bars
           given time to settle it passes 12 times in 12, against 2 in 12
         - The film card's touch menu, which the check found wanting too, and Home's watchlist growing under a visitor's
-          finger predate this work, so each has its own pull request
+          finger predate this work, so each has its own pull request. The card menu's has merged, and `main` with it is
+          in this branch
 
-    - [ ] **4.2.e Take the override and the emulator down, and start the stack again as it was**
+    - [x] **4.2.e Take the override and the emulator down, and start the stack again as it was**
 
 ### **Phase 5:** Verification
 

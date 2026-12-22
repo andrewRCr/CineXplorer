@@ -118,6 +118,7 @@ export function FilmDetail({ movie, backLinkRef }: FilmDetailProps) {
         <FilmDetailStill
           path={stillPath}
           height={stillHeight}
+          aim={movie.backdrop_aim}
           sources={stillSources}
           onError={() => setFailedStill(movie.backdrop_path ?? null)}
         />

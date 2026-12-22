@@ -32,7 +32,6 @@ export type FilmQuery<Key extends QueryKey> = UseQueryOptions<
 interface FilmSectionProps<TData> {
   title: string;
   seeAll?: string;
-  controls?: ReactNode;
   placeholder?: ReactNode;
   result: Pick<
     UseQueryResult<TData>,
@@ -47,7 +46,6 @@ interface FilmSectionProps<TData> {
 export function FilmSection<TData>({
   title,
   seeAll,
-  controls,
   placeholder,
   result,
   films,
@@ -97,14 +95,11 @@ export function FilmSection<TData>({
         >
           {title}
         </Heading>
-        <Flex align="center" gap={3}>
-          {seeAll && (
-            <Link asChild color="tertiary">
-              <RouterLink to={seeAll}>See all</RouterLink>
-            </Link>
-          )}
-          {!result.isPending && !showError && films.length > 0 && controls}
-        </Flex>
+        {seeAll && (
+          <Link asChild color="tertiary">
+            <RouterLink to={seeAll}>See all</RouterLink>
+          </Link>
+        )}
       </Flex>
       {result.isPending && !showError ? (
         <Box role="status" aria-label={`Loading ${title}`}>

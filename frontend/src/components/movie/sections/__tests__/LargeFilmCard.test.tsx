@@ -28,6 +28,46 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("places the card's still by the film's aim before it loads", () => {
+  const width = 390;
+  const height = 260;
+  const aim = { x: 0.5, y: 0.5, aspect: 2 };
+  render(
+    <LargeFilmCard
+      artworkPath="/still.jpg"
+      onArtworkError={() => {}}
+      film={createMockMovieListItem({ backdrop_aim: aim })}
+    />,
+  );
+
+  const image = screen.getByAltText("");
+  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
+  const picture = image.parentElement;
+  if (!picture) throw new Error("Expected the still's picture");
+  picture.style.width = `${width}px`;
+  picture.style.height = `${height}px`;
+
+  const scaledWidth = height * aim.aspect;
+  const left = Math.max(
+    width - scaledWidth,
+    Math.min(0, width / 2 - aim.x * scaledWidth),
+  );
+  expect(getComputedStyle(image).objectPosition).toBe(`${left}px 0px`);
+});
+
+it("keeps the card's default crop without an aim", () => {
+  render(
+    <LargeFilmCard
+      artworkPath="/still.jpg"
+      onArtworkError={() => {}}
+      film={createMockMovieListItem({ backdrop_aim: null })}
+    />,
+  );
+  expect(getComputedStyle(screen.getByAltText("")).objectPosition).toBe(
+    "50% 28%",
+  );
+});
+
 it.each([
   { nextUp: true, label: "Next up" },
   { nextUp: false, label: "Latest addition" },

@@ -12,10 +12,9 @@ import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
 import { FilmSection } from "@/components/movie/sections/FilmSection";
 import { LargeFilmCard } from "@/components/movie/sections/LargeFilmCard";
-import {
-  PosterScroller,
-  PosterScrollButtons,
-} from "@/components/movie/sections/PosterScroller";
+import { PosterRowArrows } from "@/components/movie/sections/PosterRowArrows";
+import { PosterScroller } from "@/components/movie/sections/PosterScroller";
+import { usePosterListRef } from "@/components/movie/sections/usePosterListRef";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import {
   describeMovieListControl,
@@ -83,10 +82,10 @@ export function WatchlistSection({
     null,
   );
   const rowFilms = backdropPath ? rest : films;
-  const { layout } = useRowCardLayout();
+  const { desktop, layout } = useRowCardLayout();
   const scroll = usePosterScroll(layout);
+  const { listRef, attachList } = usePosterListRef(scroll.ref);
   const largeCard = useRef<HTMLDivElement>(null);
-  const row = useRef<HTMLDivElement>(null);
   const order = useRef<WatchlistOrder>({ ids: [], lead: undefined });
   const focused = useRef<(FilmFocusTarget & { element: HTMLElement }) | null>(
     null,
@@ -101,7 +100,7 @@ export function WatchlistSection({
         return (
           largeCard.current?.querySelector<HTMLAnchorElement>("a[href]") ?? null
         );
-      const item = row.current?.querySelector(
+      const item = listRef.current?.querySelector(
         `[data-movie-list-id="${target.id}"]`,
       );
       if (!item) return null;
@@ -109,7 +108,7 @@ export function WatchlistSection({
         ? (matchingMovieListControl(item, target.control) ?? null)
         : item.querySelector<HTMLAnchorElement>("a[href]");
     },
-    [headingRef],
+    [headingRef, listRef],
   );
 
   useLayoutEffect(() => {
@@ -208,9 +207,10 @@ export function WatchlistSection({
     [focusElement],
   );
 
+  const title = "Your watchlist";
   return (
     <FilmSection
-      title="Your watchlist"
+      title={title}
       seeAll="/watchlist"
       result={result}
       films={films}
@@ -222,11 +222,6 @@ export function WatchlistSection({
           count={scroll.count}
           loading
         />
-      }
-      controls={
-        rowFilms.length > 0 ? (
-          <PosterScrollButtons scroll={scroll} />
-        ) : undefined
       }
     >
       {first && backdropPath && (
@@ -241,15 +236,18 @@ export function WatchlistSection({
         </Box>
       )}
       {rowFilms.length > 0 && (
-        <Box ref={row} mt={backdropPath ? 4 : undefined}>
-          <PosterScroller
-            films={rowFilms}
-            source="home"
-            listRef={scroll.ref}
-            leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
-            filmFocusProps={filmFocusProps}
-            prepareLogReturnFocus={prepareLogReturnFocus}
-          />
+        <Box mt={backdropPath ? 4 : undefined}>
+          <PosterRowArrows desktop={desktop} scroll={scroll} listRef={listRef}>
+            <PosterScroller
+              films={rowFilms}
+              source="home"
+              listRef={attachList}
+              listLabel={title}
+              leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
+              filmFocusProps={filmFocusProps}
+              prepareLogReturnFocus={prepareLogReturnFocus}
+            />
+          </PosterRowArrows>
         </Box>
       )}
     </FilmSection>

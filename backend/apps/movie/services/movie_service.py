@@ -34,6 +34,7 @@ from ..schemas import (
     GenreSchema,
     MovieDetailSchema,
     MovieListResponseSchema,
+    StillAimSchema,
 )
 from .api_boundary import BrowseServiceParams, SearchServiceParams
 from .base_service import BaseTMDBService
@@ -41,6 +42,7 @@ from .data_quality.filters import filter_non_visual_content
 from .data_quality.policy import VoteCountPolicy
 from .deduplication_tracker import DeduplicationTracker
 from .pipelines.paginated import fetch_with_filters_and_buffer
+from .still_aim_service import StillAimService
 from .tmdb_api_boundary.query_params import build_tmdb_params
 from .tmdb_api_boundary.response_factories import (
     create_featured_movie_from_tmdb,
@@ -78,10 +80,14 @@ class MovieService(BaseTMDBService):
     def __init__(
         self,
         tmdb_client: TMDBApiClient | None = None,
+        still_aim_service: StillAimService | None = None,
         choose_film: Callable[[Sequence[FeaturedFilm]], FeaturedFilm] = random.choice,
         featured_films: Sequence[FeaturedFilm] = FEATURED_FILMS,
     ) -> None:
         super().__init__(tmdb_client)
+        self._still_aim_service = (
+            still_aim_service if still_aim_service is not None else StillAimService()
+        )
         self._choose_film = choose_film
         self._featured_films = featured_films
 
@@ -411,6 +417,8 @@ class MovieService(BaseTMDBService):
     def get_movie_by_id(self, tmdb_id: int) -> MovieDetailSchema:
         """retrieves movie details and credits from TMDB by movie ID
 
+        a still with no stored aim is downloaded and searched before this returns.
+
         Args:
             tmdb_id: TMDB movie ID
 
@@ -461,6 +469,9 @@ class MovieService(BaseTMDBService):
             card = movie_card_fields(info_result)
             now = timezone.now()
             stored_movie.update(**card, refreshed_at=now, updated_at=now)
+        detail.backdrop_aim = StillAimSchema.from_record(
+            self._still_aim_service.aim_for(detail.backdrop_path, tmdb_id)
+        )
         return detail
 
     # ========================================================================

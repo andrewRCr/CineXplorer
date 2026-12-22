@@ -1,9 +1,11 @@
+import { gate } from "../tests/helpers/web-locks";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { boxOf, placeholderText, textLines } from "./page-geometry";
 import { placeholderTitles } from "./placeholder-titles";
 import { target } from "./target";
+import { signInForWatchlist, watchlistCard } from "./watchlist-cards-fixture";
 
 // the title fits by measuring, so it stays whole at the browser's usual default text and at twice that
 for (const defaultText of [16, 32]) {
@@ -12,28 +14,30 @@ for (const defaultText of [16, 32]) {
     }, info) => {
         test.skip(
             target.name !== "local",
-            "Controlled titles use local catalogue fixtures",
+            "Controlled titles use a local Watchlist",
         );
-        await page.addInitScript((size) => {
-            document.addEventListener(
-                "DOMContentLoaded",
-                () => {
-                    document.documentElement.style.fontSize = `${size}px`;
-                },
-                { once: true },
-            );
-        }, defaultText);
-        const catalogue = moviePage(1, placeholderTitles.length, null);
-        if (!catalogue.results)
-            throw new Error("Card catalogue must contain its fixtures");
-        catalogue.results = catalogue.results.map((film, index) => ({
-            ...film,
-            title: placeholderTitles[index] ?? film.title,
-        }));
-        await page.route("**/api/movies/browse**", (route) =>
-            route.fulfill({ json: catalogue }),
+        const textSizeSet = gate();
+        const films = placeholderTitles.map((title, index) =>
+            watchlistCard(title, index + 1),
         );
-        await page.goto("/browse");
+        await page.route("**/api/user-movie-data/movies?*", async (route) => {
+            const nextUp =
+                new URL(route.request().url()).searchParams.get("next_up") ===
+                "true";
+            await textSizeSet.wait;
+            return route.fulfill({
+                json: createMockMoviePage(nextUp ? [] : films),
+            });
+        });
+        try {
+            await signInForWatchlist(page, info);
+            await page.mouse.move(0, 0);
+            await page.evaluate((size) => {
+                document.documentElement.style.fontSize = `${size}px`;
+            }, defaultText);
+        } finally {
+            textSizeSet.release();
+        }
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
         const overflowing = [];

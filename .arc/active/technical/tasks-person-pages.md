@@ -213,7 +213,7 @@ line, its credits band and each people row to that person's page, whose grid ope
 
     - [x] **2.6.b Implement - tests should now PASS**
         - `PersonCard` is one `PersonName`, underlined on hover and keyboard focus
-        - `useRowArrowFocus`, beside `usePosterScroll`, waits until the row stops, focuses without moving it, and brings
+        - `useRowItemFocus`, beside `usePosterScroll`, waits until the row stops, focuses without moving it, and brings
           the link clear of the top bar where the window has moved. It takes how to find the link in an item (4.3)
         - `movie-detail.spec.ts`, `page-width.spec.ts` and `phone-width.spec.ts` pass
 

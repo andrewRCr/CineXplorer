@@ -171,7 +171,7 @@ it("shows a bookmark for an unrated, unliked film wanted again in the unfiltered
   server.use(
     readGrid((params) => {
       if (params.has("liked") || params.has("rated"))
-        return HttpResponse.json(filmPage([]));
+        return HttpResponse.json(filmPage([], 1, 0));
       return HttpResponse.json({
         ...filmPage([1]),
         results: [

@@ -46,9 +46,10 @@ test("stops automatically requesting a refused page without any input", async ({
     await serveBrowse(page, async (route, cursor) => {
         if (cursor === 1) {
             await route.fulfill({
-                json: { ...moviePage(1, 3, 7, 140), total_pages: 7 },
+                json: moviePage(1, 3, 7, 140),
             });
         } else {
+            expect(cursor).toBe(7);
             refused += 1;
             await refusePage(route);
         }
@@ -78,18 +79,20 @@ test("keeps a deep scroll position and puts Retry below the loaded films", async
     const refusalReady = new Promise<void>((resolve) => {
         releaseRefusal = resolve;
     });
+    // a request without a cursor starts over; every later one asks for the page the response before it advertised
+    let advertised = 1;
     await serveBrowse(page, async (route, cursor) => {
-        if (cursor <= 5) {
+        if (cursor === 1) advertised = 1;
+        expect(cursor).toBe(advertised);
+        if (cursor < 7) {
+            advertised = cursor + 2;
             await route.fulfill({
-                json: {
-                    ...moviePage(
-                        ((cursor - 1) / 2) * pageSize + 1,
-                        pageSize,
-                        cursor + 2,
-                        160,
-                    ),
-                    total_pages: 8,
-                },
+                json: moviePage(
+                    ((cursor - 1) / 2) * pageSize + 1,
+                    pageSize,
+                    cursor + 2,
+                    160,
+                ),
             });
         } else {
             refused += 1;

@@ -13,8 +13,10 @@ import { server } from "@tests/mocks/server";
 import { gate } from "@tests/helpers/web-locks";
 import { mockViewport } from "@tests/helpers/viewport";
 import {
+  createMockCatalogueFilm,
   createMockMoviePage,
   createMockUserMovieData,
+  mockReleaseDate,
   mockEntryCreate,
   mockMovieSave,
 } from "@tests/mocks/movieData";
@@ -43,7 +45,26 @@ function visitHomeWatchlist(
       return HttpResponse.json(createMockMoviePage(films));
     }),
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json(createMockMoviePage([movie(1)])),
+      HttpResponse.json(
+        createMockMoviePage([
+          createMockCatalogueFilm({
+            title: "Film 1",
+            user_movie_data:
+              films.find((film) => film.tmdb_id === 1)?.user_movie_data ?? null,
+          }),
+        ]),
+      ),
+    ),
+    http.get(`${apiBaseUrl}/movies/upcoming`, () =>
+      HttpResponse.json(
+        createMockMoviePage([
+          createMockCatalogueFilm({
+            tmdb_id: 948,
+            title: "Opening soon",
+            release_date: mockReleaseDate(7),
+          }),
+        ]),
+      ),
     ),
   );
   const client = new QueryClient({
@@ -306,7 +327,7 @@ it.each(
 function refuseReads() {
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      HttpResponse.json({ detail: "Please retry later" }, { status: 429 }),
+      HttpResponse.json({ detail: "Internal server error" }, { status: 500 }),
     ),
   );
 }

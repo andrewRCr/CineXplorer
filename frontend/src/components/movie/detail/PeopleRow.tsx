@@ -11,8 +11,8 @@ import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import {
   isWholeRowItemVisible,
-  useRowArrowFocus,
-} from "@/components/movie/sections/useRowArrowFocus";
+  useRowItemFocus,
+} from "@/components/movie/sections/useRowItemFocus";
 import type { FilmCredits } from "./filmCredits";
 import { peopleRowGap, peopleRowLayout } from "./peopleRowLayout";
 import { PersonCard } from "./PersonCard";
@@ -56,7 +56,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
     },
     [ref],
   );
-  const arrowFocus = useRowArrowFocus(list, personLink);
+  const arrowFocus = useRowItemFocus(list, personLink);
 
   if (!people.length) return null;
 

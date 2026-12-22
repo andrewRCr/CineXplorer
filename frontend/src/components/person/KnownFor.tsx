@@ -4,7 +4,7 @@ import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { PosterScroller } from "@/components/movie/sections/PosterScroller";
 import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
-import { useRowArrowFocus } from "@/components/movie/sections/useRowArrowFocus";
+import { useRowItemFocus } from "@/components/movie/sections/useRowItemFocus";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import type { PersonDetail } from "@/types/movie";
@@ -31,7 +31,7 @@ export function KnownFor({ person }: { person: PersonDetail }) {
     },
     [ref],
   );
-  const arrowFocus = useRowArrowFocus(list, posterLink);
+  const arrowFocus = useRowItemFocus(list, posterLink);
   const { films, known_for: rankedIds } = person;
   const { rankedFilms, byId, roles } = useMemo(() => {
     const byId = new Map(films.map((film) => [film.tmdb_id, film]));

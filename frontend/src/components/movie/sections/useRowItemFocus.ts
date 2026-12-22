@@ -36,7 +36,7 @@ function revealInWindow(link: HTMLAnchorElement) {
  * the first item wholly in view, once the row has stopped moving, and without moving the row. it does nothing when the
  * visitor has put focus elsewhere. the handlers it returns go on each arrow.
  */
-export function useRowArrowFocus(
+export function useRowItemFocus(
     listRef: RefObject<HTMLUListElement | null>,
     findLink: (item: Element) => HTMLAnchorElement | null,
 ) {

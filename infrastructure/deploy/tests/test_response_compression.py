@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -29,6 +30,44 @@ class Handler(BaseHTTPRequestHandler):
 
 ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
 """
+# readers take only the start of their replies until all have one open, as slow connections would
+SLOW_READERS = """
+import hashlib
+import json
+import socket
+import sys
+import time
+from http.client import HTTPConnection
+
+host, path = sys.argv[1:]
+deadline = time.monotonic() + 10
+while True:
+    try:
+        socket.create_connection((host, 80), timeout=1).close()
+        break
+    except OSError:
+        if time.monotonic() > deadline:
+            raise
+        time.sleep(0.1)
+connections = []
+for _ in range(128):
+    connection = HTTPConnection(host)
+    connection.sock = socket.socket()
+    connection.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    connection.sock.settimeout(5)
+    connection.sock.connect((host, 80))
+    connections.append(connection)
+for connection in connections:
+    connection.request("GET", path, headers={"Host": "127.0.0.1", "Accept-Encoding": "zstd, gzip"})
+time.sleep(2)
+replies = []
+for connection in connections:
+    connection.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
+    reply = connection.getresponse()
+    body = hashlib.sha256(reply.read()).hexdigest()
+    replies.append((reply.status, reply.getheader("Content-Encoding"), body))
+print(json.dumps([len(replies), sorted(set(replies))]))
+"""
 
 
 def docker(*args: str) -> str:
@@ -39,13 +78,38 @@ def docker(*args: str) -> str:
     ).strip()
 
 
+def start_web(name: str, network: str) -> None:
+    """start the production web image within its memory limit, with no swap to hide an overrun"""
+    docker(
+        "run",
+        "-d",
+        "--memory=128m",
+        "--memory-swap=128m",
+        "--cpus=1",
+        "--name",
+        name,
+        "--network",
+        network,
+        "-p",
+        "127.0.0.1::80",
+        "-e",
+        "SITE_ADDRESS=http://127.0.0.1",
+        "-e",
+        "ADMIN_BASIC_AUTH_USER=test",
+        "-e",
+        "ADMIN_BASIC_AUTH_HASH=$2a$14$GXTj40eeuC4B6i.mhp1NyuXZaouruJEVh8oy62tl3oMskipzHzhWa",
+        os.environ.get("WEB_IMAGE", "cinexplorer-web:ci"),
+    )
+
+
 class ResponseCompressionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         name = f"cinexplorer-compression-{uuid4().hex[:12]}"
         web = f"{name}-web"
         backend = f"{name}-backend"
-        docker("network", "create", name)
+        # packets the size the internet carries: larger ones let whole replies wait in send buffers
+        docker("network", "create", "--opt", "com.docker.network.driver.mtu=1500", name)
         cls.addClassCleanup(docker, "network", "rm", name)
         docker(
             "run",
@@ -65,28 +129,10 @@ class ResponseCompressionTests(unittest.TestCase):
             "-c",
             BACKEND_SERVER,
         )
-        cls.addClassCleanup(docker, "stop", backend)
-        docker(
-            "run",
-            "-d",
-            "--rm",
-            "--memory=128m",
-            "--cpus=1",
-            "--name",
-            web,
-            "--network",
-            name,
-            "-p",
-            "127.0.0.1::80",
-            "-e",
-            "SITE_ADDRESS=http://127.0.0.1",
-            "-e",
-            "ADMIN_BASIC_AUTH_USER=test",
-            "-e",
-            "ADMIN_BASIC_AUTH_HASH=$2a$14$GXTj40eeuC4B6i.mhp1NyuXZaouruJEVh8oy62tl3oMskipzHzhWa",
-            os.environ.get("WEB_IMAGE", "cinexplorer-web:ci"),
-        )
-        cls.addClassCleanup(docker, "stop", web)
+        cls.addClassCleanup(docker, "rm", "-f", backend)
+        cls.addClassCleanup(docker, "rm", "-f", web)
+        start_web(web, name)
+        cls.network = name
         cls.port = int(docker("port", web, "80/tcp").rsplit(":", 1)[1])
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
@@ -127,6 +173,45 @@ class ResponseCompressionTests(unittest.TestCase):
         assert status == 200
         self.assert_compressed("/", page)
         self.assert_compressed(script_path, javascript)
+
+    def test_many_visitors_can_load_the_largest_script_at_once(self) -> None:
+        page = self.get("/")[2]
+        scripts = set(re.findall(rb'"(/assets/[^"]+\.js)"', page))
+        path = max(
+            (script.decode() for script in scripts), key=lambda script: len(self.get(script)[2])
+        )
+        expected = [200, "zstd", hashlib.sha256(self.get(path, encoding="zstd")[2]).hexdigest()]
+        web = f"{self.network}-busy"
+        self.addCleanup(docker, "rm", "-f", web)
+        start_web(web, self.network)
+        executable = shutil.which("docker")
+        assert executable is not None
+        readers = subprocess.run(  # noqa: S603 — repository-owned Docker invocation
+            [
+                executable,
+                "run",
+                "--rm",
+                "--network",
+                self.network,
+                "--entrypoint",
+                "python",
+                os.environ.get("BACKEND_IMAGE", "cinexplorer-backend:ci"),
+                "-c",
+                SLOW_READERS,
+                web,
+                path,
+            ],
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=60,
+        )
+        state = docker(
+            "inspect", "-f", "{{.State.Status}}, out of memory: {{.State.OOMKilled}}", web
+        )
+        assert state == "running, out of memory: false", f"the web server is {state}"
+        assert readers.returncode == 0, readers.stderr
+        assert json.loads(readers.stdout) == [128, [expected]]
 
     def test_catalog_and_personal_lists_can_be_compressed(self) -> None:
         for path in (

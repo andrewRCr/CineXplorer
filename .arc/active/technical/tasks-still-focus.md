@@ -309,8 +309,8 @@ puts it, before and after a resize, and the backend's tests show every way a fil
     - `frontend/e2e/still-placement.spec.ts`, on the `local` target only: the band at 390px, 800px, 1280px and 1920px,
       and the large card at 390px, where it crops the sides, and 1280px. The errand it waited for merged as #353, and
       `main` was merged in first
-    - The stand-in still carries a magenta mark at the aim, 45% across and 36% down. The spec finds the mark's middle in a
-      screenshot, within a pixel of the place it works out from D9's arithmetic, before and after a resize. The card's
+    - The stand-in still carries a magenta mark at the aim, 45% across and 36% down. The spec finds the mark's middle in
+      a screenshot, within a pixel of the place it works out from D9's arithmetic, before and after a resize. The card's
       first resize also changes the axis it crops
     - With the aim disconnected in `FilmDetailStill` and `LargeFilmCard`, all six cases fail, 7 to 62 pixels off
     - TECHNICAL-OVERVIEW, QUICK-REFERENCE and the testing strategy describe the spec (moved here from 3.6.b, since the
@@ -330,13 +330,14 @@ puts it, before and after a resize, and the backend's tests show every way a fil
           nightly jobs and restore steps. The accounts of the placement spec moved to 3.5, which writes it
         - The privacy policy and the terms, read again whole against what was built, still hold beyond 2.5's change
 
-- [ ] **3.7 Check that both frames are aimed, end to end — D7, D8, D9**
+- [x] **3.7 Check that both frames are aimed, end to end — D7, D8, D9**
 
     **Goal:** The segment's exit criterion is shown to hold, with what ran recorded.
 
-    - `node scripts/stack-check.mjs e2e` with `still-placement`, `movie-detail`, `home-watchlist`,
-      `home-watchlist-panel` and `legal-pages`, each as `e2e/<name>.spec.ts`
-    - `node scripts/stack-check.mjs backend apps/core apps/movie apps/user_movie_data`
+    - `still-placement`, `movie-detail`, `home-watchlist`, `home-watchlist-panel` and `legal-pages` in one
+      `stack-check e2e` run: 79 passed
+    - `stack-check backend apps/core apps/movie apps/user_movie_data`: 1,962 passed
+    - Both ran on 3.5's commit, after `main` was merged in. The whole frontend suite passed on that merge (4,927)
 
 ### **Phase 4:** Verification
 

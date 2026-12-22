@@ -11,6 +11,9 @@ tier's spec list. Explore becomes the catalog entrance; Watchlist and Library ar
 
 Superseded in part by ADR-067 (the Profile item in the account menu).
 
+Superseded in part by ADR-068 (the narrow row's contents, the drawer and its phone spec checks, the accent underline
+in narrow windows, and Home having no navigation entry of its own).
+
 ## Context
 
 The two-row navigation bar and sidebar gave Browse, Now Playing and Upcoming separate entries even though they

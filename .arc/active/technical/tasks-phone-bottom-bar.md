@@ -391,16 +391,12 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
 
     - [x] **3.5.d Checks:** `phone-width`, `rating-selection` and `tracking-journey` pass in Chromium
 
-- [ ] **3.6 ADR-068 records the shell — R32**
+- [x] **3.6 ADR-068 records the shell — R32**
 
     **Goal:** A later reader finds why the shell is built this way without the planning documents.
 
-    - Write "Navigate phones and tablets from a bottom bar that folds" from `adr-template.md`, reading `Proposed`. The
-      number is reserved. Cover D1 to D10, D13, D16, D17, D19, D20's covered links, D23 and D24, and what D26 has the
-      phone spec cover
-    - Status lines: ADR-044 (the narrow row's contents, the drawer and its spec checks, the accent underline in narrow
-      windows, Home having no entry), ADR-048 (the drawer's "Log a film") and ADR-056 (the phone menu's links) are each
-      superseded in part by ADR-068
+    - `adr-068-navigate-phones-and-tablets-from-a-bottom-bar-that-folds.md`, reading `Proposed`
+    - ADR-044, ADR-048 and ADR-056 each say what ADR-068 supersedes in them
 
 - [ ] **3.7 The documents describe the new shell — R32**
 

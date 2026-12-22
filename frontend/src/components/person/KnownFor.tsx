@@ -18,7 +18,9 @@ function posterLink(item: Element) {
 export function KnownFor({ person }: { person: PersonDetail }) {
   const headingId = useId();
   const { desktop, layout } = useRowCardLayout();
-  const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
+  const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout, {
+    keepsFocusInView: true,
+  });
   const list = useRef<HTMLUListElement>(null);
   const listRef = useCallback(
     (element: HTMLUListElement | null) => {

@@ -42,8 +42,10 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
     (width: number) => peopleRowLayout(width - gap, desktop),
     [desktop, gap],
   );
-  const { ref, atStart, atEnd, previous, next, reveal } =
-    usePosterScroll(layout);
+  const { ref, atStart, atEnd, previous, next, reveal } = usePosterScroll(
+    layout,
+    { keepsFocusInView: true },
+  );
   const list = useRef<HTMLUListElement | null>(null);
   const listRef = useCallback(
     (element: HTMLUListElement) => {

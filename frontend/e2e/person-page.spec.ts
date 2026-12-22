@@ -408,6 +408,28 @@ async function gridLayout(cards: Locator, caption: number) {
     };
 }
 
+test("a film that has focus stays in the view of Known for as the window narrows", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openProfile(page, complete);
+    const list = section(page, "Known for").getByRole("list");
+    const item = list.getByRole("listitem").nth(5);
+    const poster = item.getByRole("link").first();
+    await poster.focus();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect
+        .poll(async () => {
+            const [port, card] = await Promise.all([boxOf(list), boxOf(item)]);
+            return (
+                card.x >= port.x - 0.5 &&
+                card.x + card.width <= port.x + port.width + 0.5
+            );
+        })
+        .toBe(true);
+    await expect(poster).toBeFocused();
+});
+
 type GridLayout = Awaited<ReturnType<typeof gridLayout>>;
 
 async function expectDrawnRows(page: Page, cards: Locator, layout: GridLayout) {

@@ -1074,6 +1074,35 @@ test.describe("film artwork", () => {
         }
     });
 
+    test("a person who has focus stays in the row's view as the window narrows", async ({
+        page,
+    }) => {
+        await serveFilmImages(page);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await openFilm(page);
+        for (const name of ["Cast", "Crew"] as const) {
+            await page.setViewportSize({ width: 1280, height: 800 });
+            const list = peopleList(page, name);
+            const link = list.getByRole("link").nth(6);
+            await link.focus();
+            expect(await rowOffset(list)).toBe(0);
+            await page.setViewportSize({ width: 390, height: 800 });
+            await expect
+                .poll(async () => {
+                    const [port, card] = await Promise.all([
+                        bounds(list),
+                        bounds(link),
+                    ]);
+                    return (
+                        card.left >= port.left - 0.5 &&
+                        card.right <= port.right + 0.5
+                    );
+                })
+                .toBe(true);
+            await expect(link).toBeFocused();
+        }
+    });
+
     test("desktop reserves and grows the still behind the poster", async ({
         page,
     }, info) => {

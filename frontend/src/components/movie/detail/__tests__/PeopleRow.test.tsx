@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -18,9 +19,16 @@ const people = Array.from({ length: 14 }, (_, index) => ({
   detail: "Detective",
 }));
 
-function supplyRowGeometry(viewport: number, width: number, fullWidth: number) {
+function supplyRowGeometry(
+  viewport: number,
+  width: number | (() => number),
+  fullWidth: number,
+) {
+  const readWidth = typeof width === "number" ? () => width : width;
   mockViewport(viewport, 800);
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+    readWidth,
+  );
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
     fullWidth,
   );
@@ -28,7 +36,7 @@ function supplyRowGeometry(viewport: number, width: number, fullWidth: number) {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
       if (this instanceof HTMLUListElement)
-        return new DOMRect(0, 0, width, 150);
+        return new DOMRect(0, 0, readWidth(), 150);
       if (this instanceof HTMLLIElement) {
         // the geometry stub positions each card by its list's scroll offset
         // eslint-disable-next-line testing-library/no-node-access
@@ -172,6 +180,40 @@ it("moves focus to the first whole person when the focused arrow leaves below md
     expect(screen.getByRole("link", { name: "Person 1" })).toHaveFocus(),
   );
   expect(screen.getByRole("list")).toHaveProperty("scrollLeft", 0);
+});
+
+it.each([
+  { case: "brings the person who has focus along", scrolled: 0, first: 4 },
+  { case: "stays where the visitor scrolled to", scrolled: 1024, first: 11 },
+])("$case when the row narrows", ({ scrolled, first }) => {
+  let width = 768;
+  let resize = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class implements ResizeObserver {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+      constructor(callback: ResizeObserverCallback) {
+        resize = () => callback([], this);
+      }
+    },
+  );
+  supplyRowGeometry(768, () => width, 1792);
+  render(<PeopleRow title="Crew" label="crew" people={people} />);
+  const list = screen.getByRole("list");
+  const link = screen.getByRole("link", { name: "Person 5" });
+  act(() => link.focus());
+  list.scrollLeft = scrolled;
+  fireEvent.scroll(list);
+
+  // six people across become three
+  width = 392;
+  act(resize);
+
+  const stride = (376 - 2 * 16) / 3 + 16;
+  expect(list.scrollLeft).toBeCloseTo(first * stride);
+  expect(link).toHaveFocus();
 });
 
 /** records what each resize and child-list observer watches, and the scroll handlers each element holds */

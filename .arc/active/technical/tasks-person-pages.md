@@ -363,12 +363,12 @@ was.
     - Explore is filtered by genre. A filter by year opens the advanced drawer over the first posters, where nobody
       could press them
 
-- [ ] **3.7 Check the walk in a browser — R25, R31, R40**
+- [x] **3.7 Check the walk in a browser — R25, R31, R40**
 
     **Goal:** The segment's exit criterion is shown to hold, with what ran recorded.
 
-    - `node scripts/stack-check.mjs e2e` with `back-steps`, `person-page`, `movie-detail`, `back-to-results`, `browse`,
-      `library` and `legal-pages`, each as `e2e/<name>.spec.ts`
+    - `back-steps`, `person-page`, `movie-detail`, `back-to-results`, `browse`, `library` and `legal-pages` passed in
+      Chromium, in one run with 4.9's: 116 tests over eleven specs
 
 ### **Phase 4:** The rest of the person's page
 

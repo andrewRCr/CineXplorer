@@ -484,6 +484,51 @@ test("the bottom bar opens each page, by way of sign-in for the personal ones", 
     await scanPage(page, info);
 });
 
+test("Home opens at its top with the bars open, from sign-in and from a page scrolled down", async ({
+    page,
+}, info) => {
+    // the furthest down the page has been since Home came, so a jump that comes and goes is seen too
+    const furthest = () =>
+        page.evaluate(async () => {
+            let y = window.scrollY;
+            const note = () => {
+                y = Math.max(y, window.scrollY);
+            };
+            window.addEventListener("scroll", note);
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            window.removeEventListener("scroll", note);
+            return y;
+        });
+    const expectAtTop = async () => {
+        await expect(
+            page.getByRole("heading", { name: "Popular in theaters" }),
+        ).toBeVisible();
+        expect(await furthest()).toBe(0);
+        await expect(foldedButton(page)).toHaveCount(0);
+    };
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto("/login");
+    await page
+        .getByRole("button", { name: "Login", exact: true })
+        .evaluate((login) => login.scrollIntoView({ block: "start" }));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await submitSignIn(page, info);
+    await expect.poll(() => pathOf(page)).toBe("/");
+    await expectAtTop();
+
+    await page.goto("/movie/1");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() =>
+        window.scrollBy({ top: 700, behavior: "instant" }),
+    );
+    await openShell(page);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await bottomBar(page)
+        .getByRole("link", { name: "Home", exact: true })
+        .click();
+    await expectAtTop();
+});
+
 test("no page is current in the bottom bar on a film's page", async ({
     page,
 }) => {
@@ -804,8 +849,6 @@ test("the top bar's controls are full touch targets that stay on small and enlar
     await expect(
         banner.getByRole("button", { name: target.username, exact: true }),
     ).toBeVisible();
-    // the press on Login left the page scrolled, and Home goes back to that place as it fills, which folds the bars
-    await page.goto("/");
     const signedIn = ["Search films", "Log a film", target.username];
     await expectSizes(["CineXplorer", ...signedIn], signedIn);
 

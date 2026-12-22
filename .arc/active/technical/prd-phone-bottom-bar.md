@@ -354,6 +354,18 @@ neither moves nor hides it.
   dialogs and notices. So filters taller than a short screen cover the pill, not the pill their controls. The pill's
   level is a semantic token beside the others (`z-index.ts`). The back-to-top button keeps its level, above the pill.
 
+### Where Home opens
+
+**R34.** Home opens at its top, at every width, each time a visitor comes to it: from sign-in, a link, the bar or a
+redirect. The browser's Back and Forward leave the page where they leave it today, and so does a press of Home's own
+link while on Home, as Explore's does. The site's own "Back to Home" link is a link like the others.
+
+- The other four pages open at their top already. Home keeps the place the page before it was scrolled to: its first
+  screen is shorter than the page it takes over from, so the browser stops at its end, then goes back to the earlier
+  place as the films load. R14 then folds the bars.
+- `phone-width.spec.ts` checks it at 360×640, from sign-in and from the bar's Home link on a film's page scrolled down.
+  A component test covers a visit, a press of Home's own link, and Back.
+
 ### Tests and documents
 
 **R29.** `phone-width.spec.ts` checks the shell at 360×800, in Chromium:
@@ -605,6 +617,9 @@ state they share and what has to clear them don't work apart.
   the keyboard opens. _ADR:_ `none`; it meets none of the criteria.
 - **D26: the tests** (R29 to R31). _ADR:_ ADR-068 for what the phone spec covers, which ADR-044 set; otherwise `none`,
   since the rest follows the testing strategy as it stands.
+- **D27: Home opens at its top on each visit** (R34), over the shell telling the browser's return to an earlier place
+  from a visitor's scroll, which would leave Home open partway down with its bars showing, and over one rule for every
+  page, which the lists that restore their own place would have to be left out of. _ADR:_ `none`, tactical.
 
 **ADR this work delivers:** ADR-068, "Navigate phones and tablets from a bottom bar that folds". It supersedes in part:
 
@@ -656,6 +671,9 @@ state they share and what has to clear them don't work apart.
     menu. It leaves out the ADRs and the archive, which keep their text. (R32)
 16. **The hand check.** R33's list is done on an iPhone and on Android's emulator, each result is recorded, and
     anything § 6 says it changes is settled. (R33)
+18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press of the
+    bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its films
+    load. (R34)
 
 ### Proven live
 
@@ -666,3 +684,11 @@ state they share and what has to clear them don't work apart.
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-22,** during implementation, on the Owner's approval: R34, D27 and criterion 18 have Home open at its top
+  on each visit. The bar's room in the footer (R22) makes the first screen of Home taller than a phone's window, which
+  lets the browser go back to the sign-in page's place after signing in, and that folds the bars. Home reached by a
+  link from a scrolled page kept that page's place before this work too, and the bar's Home link makes that a common
+  way in. D27's disposition is `none`, tactical. The numbered criteria before it are unchanged.

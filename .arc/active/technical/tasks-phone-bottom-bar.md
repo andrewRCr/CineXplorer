@@ -418,6 +418,19 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
     - All 48 cases of `phone-width.spec.ts` pass in Chromium on this commit's code, as do the 52 of
       `tracking-journey`, `rating-selection`, `filter-row`, `filter-drawer` and `field-text`
 
+- [x] **3.9 Home opens at its top on each visit — R34**
+
+    **Goal:** A visitor who comes to Home, by the bar or from sign-in, starts at its top with the bars open.
+
+    - [x] **3.9.a Tests:** `Home.test.tsx` has a new visit, a press of Home's own link while on it, and the browser's
+      Back. `phone-width.spec.ts` has Home reached from a scrolled sign-in page and from a scrolled film's page, at
+      360×640, watched for a second as its films load. The top bar's sizes are measured straight after a sign-in again
+
+    - [x] **3.9.b `Home` scrolls to its top as it mounts, unless the browser's Back or Forward brought it**
+
+    - [x] **3.9.c Checks:** `phone-width`, `sign-in`, `home-watchlist` and `home-watchlist-panel` pass in Chromium. The
+      new case fails without the change, where Home is found 167px down
+
 ### **Phase 4:** The shell works on real phones
 
 _Mode:_ `slice` — closes on the bars used in Safari on an iPhone and in Chrome on Android's emulator, by touch, by
@@ -434,8 +447,7 @@ settled.
         - An uncommitted Compose override and Caddyfile copy publish it there on a port of its own, with a certificate
           Caddy issues for the address. Every origin that names `localhost` takes the address, and
           `DJANGO_ALLOWED_HOSTS` repeats the default hosts beside it
-        - The page, its scripts, the API and the sign-in check answered there, with TMDB's films. It is taken down
-          until the hand check, since the host is short of memory
+        - The page, its scripts, the API and the sign-in check answered there, with TMDB's films
 
     - [ ] **4.1.b Set up Android's emulator on the development machine, without a screen**
         - Installing Android's tools there needs the Owner's yes first. Use a Google Play image. The agent taps, types
@@ -615,6 +627,9 @@ settled.
   the phone menu. It leaves out the ADRs and the archive, which keep their text. (R32)
 - [ ] 16. **The hand check.** R33's list is done on an iPhone and on Android's emulator, each result is recorded, and
   anything § 6 says it changes is settled. (R33)
+- [ ] 18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press
+  of the bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its
+  films load. (R34)
 
 ### Proven live
 

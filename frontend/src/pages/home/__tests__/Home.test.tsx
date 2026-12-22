@@ -90,6 +90,9 @@ it("composes signed-out Home in order with named sections and no card actions", 
   ).toEqual(["/browse/now-playing", "/browse/upcoming"]);
   const row = screen.getByRole("region", { name: "Popular in theaters" });
   expect(
+    await within(row).findByRole("img", { name: homeFilm.title }),
+  ).toHaveAttribute("src", "https://image.tmdb.org/t/p/w342/test-poster.jpg");
+  expect(
     within(row).queryByRole("group", { name: /^Your actions for / }),
   ).not.toBeInTheDocument();
   expect(

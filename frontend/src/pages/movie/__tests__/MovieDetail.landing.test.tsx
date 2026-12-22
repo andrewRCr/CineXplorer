@@ -310,6 +310,24 @@ it.each(["back link", "footer"])(
   },
 );
 
+it("doesn't land when the visitor moves focus and then clicks away while loading", async () => {
+  const release = holdFilm();
+  const user = userEvent.setup();
+  show(landing("directors", ada.id));
+  await user.tab();
+  expect(back()).toHaveFocus();
+  await user.click(document.body);
+  expect(document.body).toHaveFocus();
+  window.scrollTo(0, 360);
+
+  release();
+  await heading();
+  await afterLayout();
+
+  expect(document.body).toHaveFocus();
+  expect(window.scrollY).toBe(360);
+});
+
 it("leaves the page where the visitor scrolls after landing, through image failure and a second address", async () => {
   const user = userEvent.setup();
   show(landing("directors", ada.id), true);

@@ -63,8 +63,18 @@ export function useDetailLanding(
         setArrival({ id, key: location.key, landing });
     }
 
+    // focus can be back on the body by the time the page is ready, so its moves are watched as they happen
+    const focusMovedFor = useRef<typeof arrival | null>(null);
     useLayoutEffect(() => {
-        if (!arrival.landing) window.scrollTo(0, 0);
+        if (!arrival.landing) {
+            window.scrollTo(0, 0);
+            return;
+        }
+        const recordMove = () => {
+            focusMovedFor.current = arrival;
+        };
+        document.addEventListener("focusin", recordMove);
+        return () => document.removeEventListener("focusin", recordMove);
     }, [arrival]);
 
     const consumed = useRef<string | null>(null);
@@ -93,7 +103,9 @@ export function useDetailLanding(
             top,
         } = target;
         const bestLink = () => findLink(id, place) ?? findLink(id);
-        const focusStayed = () => document.activeElement === document.body;
+        const focusStayed = () =>
+            focusMovedFor.current !== arrival &&
+            document.activeElement === document.body;
         // an out-of-window height can leave the target row undrawn
         const rowTop = Math.max(0, Math.min(top, window.innerHeight - 1));
         let frame: number;

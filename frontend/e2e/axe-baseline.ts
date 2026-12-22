@@ -7,6 +7,7 @@ export interface BaselineEntry {
         | "/browse/"
         | "/browse/upcoming"
         | "/movie/:id"
+        | "/person/:id"
         | "/search"
         | "/watchlist"
         | "/library"

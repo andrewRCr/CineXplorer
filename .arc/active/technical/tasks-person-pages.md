@@ -217,30 +217,24 @@ line, its credits band and each people row to that person's page, whose grid ope
           the link clear of the top bar where the window has moved. It takes how to find the link in an item (4.3)
         - `movie-detail.spec.ts`, `page-width.spec.ts` and `phone-width.spec.ts` pass
 
-- [ ] **2.7 The browser specs meet a made-up person — R40**
+- [x] **2.7 The browser specs meet a made-up person — R40**
 
     **Goal:** Later specs have people whose data the server could have sent, and the page is scanned from its first day.
 
-    - **Waits for the inbox errand "Make the browser specs' catalogue fixtures match what the server sends".** It lands
-      first, and `main` is merged in before this task. If it is still open when this task comes up, stop and ask the
-      Owner
+    - [x] **2.7.a Serve people in `frontend/e2e/`**
+        - `person-catalogue.ts` has everyone `fullMovieDetail` names, under the same names, and `catalogueResponse`
+          answers `/api/people/{id}` from it. Each person's films, roles and "Known for" are worked out from the films'
+          own casts and crews by the server's rules, so a person and the film they lead to agree
+        - Three people for the specs to come: Imani Cole, with every part of the page and ten films in "Known for";
+          Maximiliano Fernández de la Fuente Villalobos, who directed 200 films and has a part in one; and Nell Voss,
+          with one film and no photo or biography
+        - `film-images.ts` serves `h632`. `scanPage` names the route `/person/:id`, which has no baseline entry
 
-    - [ ] **2.7.a Serve people in `frontend/e2e/`**
-        - A new `person-catalogue.ts`, which `catalogueResponse` answers `/api/people/{id}` from: everyone
-          `fullMovieDetail` names, under the same names; a person with every part of the page, whose biography is longer
-          than four lines at 1280px, names one of their films with its year and has a Wikipedia credit, and whose "Known
-          for" holds ten films, more than one view; one with a single film, no photo and no biography; one with 200
-          films, all with one crew role and one with a part as well, and a biography longer than four lines at 390px
-        - Every film has a poster, a genre, an overview, a date and no runtime, as the read sends them, and leads to a
-          film the catalogue serves under the same title
-        - `film-images.ts` serves `h632`. `scanPage` in `axe.ts` names the route `/person/:id`, and `axe-baseline.ts`
-          allows it with no entry
-
-    - [ ] **2.7.b Write `person-page.spec.ts`: from Explore to a film, by a name in each place to that person, and by a
+    - [x] **2.7.b Write `person-page.spec.ts`: from Explore to a film, by a name in each place to that person, and by a
       poster to another film**
-        - At 1280px with a mouse and the keyboard, and at 390px by touch, where the band isn't shown. In the rows, one
-          press is on a cast member's character and one on a crew member's job. It scans each page reached, and skips
-          staging, since its people are the catalogue's
+        - At 1280px with a mouse and the keyboard, and at 390px by touch, where the band isn't shown. A press in the
+          rows is on the character or the job. It scans each page reached, and skips staging
+        - Seen failing with each name's address changed
 
 - [ ] **2.8 Check the way from a film to a person in a browser — R21, R40, R41**
 

@@ -277,13 +277,21 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
       within(firstDialog).getByRole("textbox", { name: "Review" }),
     );
     await user.tab({ shift: true });
-    expect(within(stars).getByRole("radio", { name: "1 stars" })).toHaveFocus();
-    for (let step = 1; step <= 7; step += 1) {
+    expect(within(stars).getByRole("radio", { name: "1 star" })).toHaveFocus();
+    for (const name of [
+      "0.5 stars",
+      "1 star",
+      "1.5 stars",
+      "2 stars",
+      "2.5 stars",
+      "3 stars",
+      "3.5 stars",
+    ]) {
       await user.keyboard("{ArrowRight}");
       await waitFor(() =>
         expect(
           within(stars).getByRole("radio", { checked: true }),
-        ).toHaveAccessibleName(`${step / 2} stars`),
+        ).toHaveAccessibleName(name),
       );
     }
     expect(

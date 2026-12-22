@@ -387,7 +387,7 @@ it("hands focus to the first star when Clear goes from the keyboard, saving only
   await user.keyboard("{Enter}");
   await saved(null);
   await waitFor(() => expect(clear).not.toBeInTheDocument());
-  expect(within(group()).getAllByRole("radio")[0]).toHaveFocus();
+  expect(within(group()).getByRole("radio", { name: "1 star" })).toHaveFocus();
   // a save the handoff started would follow within the keyboard's 500ms
   await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
   await saved(null);

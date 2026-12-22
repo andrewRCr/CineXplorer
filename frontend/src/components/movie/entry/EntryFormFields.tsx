@@ -11,6 +11,7 @@ import {
   Textarea,
 } from "@chakra-ui/react";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
+import { ratingTranslations } from "@/components/movie/ratingTranslations";
 import type { FormValues } from "./entryFormValues";
 
 interface EntryFormFieldsProps {
@@ -110,6 +111,7 @@ export function EntryFormFields({
             <RatingGroup.Root
               allowHalf
               count={5}
+              translations={ratingTranslations}
               value={(field.value ?? 0) / 2}
               disabled={inert}
               onValueChange={({ value }) =>

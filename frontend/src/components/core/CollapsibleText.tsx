@@ -109,7 +109,8 @@ export function CollapsibleText({
         ref={textRef}
         w="full"
         lineHeight="moderate"
-        lineClamp={expanded ? undefined : COLLAPSED_LINES}
+        // the cut also hides what reaches outside the text, such as a link's focus ring
+        lineClamp={overflows && !expanded ? COLLAPSED_LINES : undefined}
         whiteSpace={preserveLineBreaks ? "pre-wrap" : undefined}
       >
         {linkedText && (expanded || !overflows) ? linkedText : text}

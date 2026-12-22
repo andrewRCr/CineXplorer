@@ -217,11 +217,21 @@ describe("film titles in the text", () => {
     expect(filmLink()).not.toBeInTheDocument();
   });
 
-  it("links a title in a text short enough not to be cut", () => {
-    scrollHeight = 2 * lineHeight;
-    render(<PersonHeader person={named} />);
+  it("links a title in a short text, without the cut that would clip its focus ring", () => {
+    const cut = (text: HTMLElement) =>
+      getComputedStyle(text).getPropertyValue("-webkit-line-clamp");
+    const { rerender } = render(<PersonHeader person={named} />);
+    expect(cut(screen.getByText(new RegExp(film.title)))).toBe("4");
 
+    scrollHeight = 2 * lineHeight;
+    rerender(
+      <PersonHeader
+        person={{ ...named, biography: `${named.biography} She died there.` }}
+      />,
+    );
     expect(filmLink()).toHaveAccessibleName(film.title);
+    // the paragraph around the link holds the rest of the text
+    expect(cut(screen.getByText(/She died there/))).not.toBe("4");
   });
 
   it("adds one step for a pressed title, and leaves the page's own query out of its address", async () => {

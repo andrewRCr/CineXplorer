@@ -528,7 +528,8 @@ person with everything and for one with a single film, the 200-film grid drawing
       a processor slowed four times. Their newest films, roles and "Known for" were the same, and the role timed leaves
       out the eight newest films
     - It ran on desktop-wsl in Chromium 156.0.8078.4, on a development stack, after one uncounted visit, the two people
-      taking turns. The machine was free before and after, and reserved for this run alone while it lasted
+      taking turns. The run (`0433d4f9`) waited for another job there to end, then held every slot on the machine until
+      it finished, and the machine was free after it
     - **Opened:** from the end of the read's reply to the first frame with the newest film in "Films". 600 films: 638,
       590 and 558 ms, median 590. 30 films: 554, 596 and 647 ms, median 596
     - **Filtered:** from the press on the role to the first frame with that role's newest film in "Films". 600 films:

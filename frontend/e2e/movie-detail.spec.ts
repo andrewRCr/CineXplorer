@@ -352,6 +352,7 @@ async function expectCreditLine(
     names: string[],
     count?: number,
     wraps = false,
+    { cast, crew }: Pick<typeof film, "cast" | "crew"> = film,
 ) {
     const line = creditLine(scope, label);
     await expect(line).toHaveText(
@@ -360,8 +361,12 @@ async function expectCreditLine(
     await expect(line.getByRole("link")).toHaveCount(names.length);
     for (const name of names) {
         const link = creditPerson(line, name);
+        const person = [...(cast ?? []), ...(crew ?? [])].find(
+            (credit) => credit.name === name,
+        );
+        if (!person) throw new Error(`Expected ${name} in the film's credits`);
         await expect(link).toBeVisible();
-        await expect(link).toHaveAttribute("href", /^\/person\/\d+$/);
+        await expect(link).toHaveAttribute("href", `/person/${person.id}`);
     }
     const counts = line.getByText(/^\s*\+\d+$/);
     if (count === undefined) {
@@ -1711,18 +1716,17 @@ test.describe("film artwork", () => {
             ({ job }) =>
                 !["Director", "Writer", "Screenplay"].includes(job ?? ""),
         );
+        const served = {
+            ...film,
+            crew: [
+                { id: 901, name: longName, job: "Director" },
+                { id: 902, name: "Ana Ruiz", job: "Writer" },
+                { id: 903, name: "Bo Li", job: "Screenplay" },
+                ...otherCrew,
+            ],
+        };
         await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
-            route.fulfill({
-                json: {
-                    ...film,
-                    crew: [
-                        { id: 901, name: longName, job: "Director" },
-                        { id: 902, name: "Ana Ruiz", job: "Writer" },
-                        { id: 903, name: "Bo Li", job: "Screenplay" },
-                        ...otherCrew,
-                    ],
-                },
-            }),
+            route.fulfill({ json: served }),
         );
         for (const width of [1024, 1280]) {
             await page.setViewportSize({ width, height: 800 });
@@ -1736,11 +1740,17 @@ test.describe("film artwork", () => {
                 [longName],
                 undefined,
                 width === 1024,
+                served,
             );
-            await expectCreditLine(page, band, "Written by", [
-                "Ana Ruiz",
-                "Bo Li",
-            ]);
+            await expectCreditLine(
+                page,
+                band,
+                "Written by",
+                ["Ana Ruiz", "Bo Li"],
+                undefined,
+                false,
+                served,
+            );
             await expectCreditLine(page, band, "Starring", starNames);
         }
     });
@@ -1834,25 +1844,24 @@ test.describe("film artwork", () => {
             ({ job }) =>
                 !["Director", "Writer", "Screenplay"].includes(job ?? ""),
         );
+        const served = {
+            ...film,
+            crew: [
+                ...directors.map((name, index) => ({
+                    id: 901 + index,
+                    name,
+                    job: "Director",
+                })),
+                ...writers.map((name, index) => ({
+                    id: 911 + index,
+                    name,
+                    job: "Writer",
+                })),
+                ...otherCrew,
+            ],
+        };
         await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
-            route.fulfill({
-                json: {
-                    ...film,
-                    crew: [
-                        ...directors.map((name, index) => ({
-                            id: 901 + index,
-                            name,
-                            job: "Director",
-                        })),
-                        ...writers.map((name, index) => ({
-                            id: 911 + index,
-                            name,
-                            job: "Writer",
-                        })),
-                        ...otherCrew,
-                    ],
-                },
-            }),
+            route.fulfill({ json: served }),
         );
         const { still, poster } = await openFilm(page);
         await waitForArtwork(page, still, poster);
@@ -1862,6 +1871,8 @@ test.describe("film artwork", () => {
             "Directed by",
             directors.slice(0, 1),
             1,
+            false,
+            served,
         );
         await expectCreditLine(
             page,
@@ -1869,6 +1880,8 @@ test.describe("film artwork", () => {
             "Written by",
             writers.slice(0, 1),
             1,
+            false,
+            served,
         );
     });
 
@@ -1891,22 +1904,21 @@ test.describe("film artwork", () => {
                 ({ job }) =>
                     !["Director", "Writer", "Screenplay"].includes(job ?? ""),
             );
+            const served = {
+                ...film,
+                crew: [
+                    ...names.flatMap((name, index) =>
+                        ["Director", "Screenplay"].map((job) => ({
+                            id: 901 + index,
+                            name,
+                            job,
+                        })),
+                    ),
+                    ...otherCrew,
+                ],
+            };
             await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
-                route.fulfill({
-                    json: {
-                        ...film,
-                        crew: [
-                            ...names.flatMap((name, index) =>
-                                ["Director", "Screenplay"].map((job) => ({
-                                    id: 901 + index,
-                                    name,
-                                    job,
-                                })),
-                            ),
-                            ...otherCrew,
-                        ],
-                    },
-                }),
+                route.fulfill({ json: served }),
             );
             await serveFilmImages(page);
             const { still, poster } = await openFilm(page);
@@ -1943,6 +1955,7 @@ test.describe("film artwork", () => {
                 names.slice(0, 1),
                 names.length === 2 ? 1 : undefined,
                 true,
+                served,
             );
             const band = creditsBand(page);
             await expect(creditLine(band, "Written by")).toHaveCount(0);

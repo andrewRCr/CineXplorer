@@ -192,9 +192,8 @@ const renderToast = (toast: {
 };
 
 /**
- * layout-aware offsets for toaster positioning.
- * uses CSS calc with layout tokens so toasts don't overlap the navbar, or the footer's place in a wide window and the
- * floating bar in a narrow one.
+ * layout-aware offsets reserve the top bar's place for priority notices and the footer's place for wide routine
+ * notices
  */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
@@ -243,9 +242,8 @@ function useToastsHeight(group: HTMLElement | null) {
 }
 
 /**
- * default Toaster - renders bottom-right toasts.
- * positioned above the footer's place, or a narrow window's floating bar, using layout tokens.
- * include this in your app layout.
+ * routine notices sit above the footer's place at wide widths. in a narrow window they clear the open position
+ * of the floating bar or, when visible, back to top. an open film pop-up can override this placement.
  */
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();
@@ -293,9 +291,7 @@ export const Toaster = () => {
 };
 
 /**
- * priority Toaster - renders top-right toasts.
- * positioned below navbar using layout token.
- * include this in your app layout alongside the default Toaster.
+ * priority notices sit below the top bar's open position, even when it is folded
  */
 export const PriorityToaster = () => {
   return (
@@ -303,7 +299,7 @@ export const PriorityToaster = () => {
       <ChakraToaster
         toaster={rawPriorityToaster}
         insetInline={{ mdDown: "4" }}
-        // override default top: 0 to account for navbar height
+        // keep the top bar's clearance while the shell folds
         style={{ top: topOffset, bottom: "auto" }}
       >
         {renderToast}

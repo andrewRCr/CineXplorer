@@ -83,15 +83,16 @@ The frontend is a single-page application (SPA) built with React.
 - **UI Components**: The UI is built using **Chakra UI v3**. This provides a rich set of accessible and composable components.
 - **Theme System**: CineXplorer uses a complete theme system combining unified semantic tokens and Chakra UI v3 recipes.
   CineXplorer's own palette, Marquee, is the default beside four adapted design systems (GitHub Primer,
-  GitLab Pajamas, IBM Carbon, Material Design 3). The adapter layer (ADR-005) provides ~67 unified tokens
-  (layer elevation, border hierarchy, interaction states, status colors,
-  button patterns). Recipes codify component patterns (buttons, alerts, badges, forms) with automatic state handling
+  GitLab Pajamas, IBM Carbon, Material Design 3). The adapter layer (ADR-005) defines 71 unified roles, seven
+  optional, covering layer elevation, the floating bars' surface, borders, interaction states, status colors and
+  button patterns. Recipes codify component patterns (buttons, alerts, badges, forms) with automatic state handling
   and WCAG compliance. All components use semantic tokens exclusively
   (no hardcoded colors). See [Color Token System](../strategies/project/style/strategy-color-tokens.md) and
   [Component Styling Strategy](../strategies/project/style/strategy-component-styling.md) for implementation patterns.
 - **Routing**: `react-router-dom v7` is used for all client-side routing. `/watchlist`, `/library` and `/history` are
-  separate signed-in pages. The signed-in bar and phone menu link to Explore, Watchlist, Library and History
-  (ADR-056).
+  separate signed-in pages. The wide bar links to Explore and adds the three personal pages when signed in.
+  Below `lg`, the floating bar links to Home, Explore, Watchlist, Library and History. A signed-out visit to a
+  personal page goes through sign-in and returns to that page.
 - **State Management**: Global state, such as the user's authentication status, is managed using React's built-in
   Context API (`AuthContext`). Component-level state is managed with standard React hooks (`useState`, `useReducer`).
   A more complex, unified state management system is in place for the movie filter controls, handling shared state
@@ -201,8 +202,8 @@ The project checks backend behavior, frontend components, and complete browser j
 - **Structure**: `frontend/e2e/`, configured by `frontend/playwright.config.ts`
 - **Coverage**: Journeys cover sign-up to the verification notice, sign-in/sign-out, browse pagination,
   Search's first row kept drawn while any of it shows under a long query at 320px (local only),
-  filtered movie detail, Back to Results scroll restoration after reloading detail, and the phone shell's drawer,
-  search and account menu, plus `library.spec.ts` for the signed-in Watchlist, Library and History. `background.spec.ts`
+  filtered movie detail, Back to Results scroll restoration after reloading detail, and the phone shell's top and
+  bottom bars, plus `library.spec.ts` for the signed-in Watchlist, Library and History. `background.spec.ts`
   checks the page background in the first frame before React loads, the
   CSS fallback with JavaScript disabled, and mode and palette changes, scanning the pages it renders.
   `list-order.spec.ts` covers adding and ordering films in Next Up and Favorites, reversing a mark, and the saved
@@ -217,12 +218,12 @@ The project checks backend behavior, frontend components, and complete browser j
   then on with the controls across a breakpoint, settling below the bar. Under a long title, an 800×300 menu opened
   from the keyboard shows the focused Watched and its ring inside it, and Review or log closed by Escape after
   narrowing from 1280px to 390px returns focus to the controls button below the bar.
-  At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
-  and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
-  button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
-  readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what
-  notices keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title,
-  where the phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
+  At 800px a notice from a menu open low follows just above the menu and its button as the page scrolls. From a
+  menu open high it rests 12px above the open bottom bar, with Undo in reach. At 800×460, 844×390 (also under a
+  long title) and 800×300, ten readings during scroll check that a notice gives up its gap before covering either
+  bar at its open position, covers one bar before both, and covers the menu's opener before its controls. At
+  390×205 under a long title, the modal sheet gives bar overlap no penalty and its stars take a press
+  while a notice shows at the window's top.
   `card-layout.spec.ts` checks the poster and
   single metadata line at 194px and 138px, hover and reduced-motion feedback, pointer targets, the poster, place badge
   and list action clear of the header as Tab reaches them on a card it half covers, the place badge's focus halo and a
@@ -247,7 +248,10 @@ The project checks backend behavior, frontend components, and complete browser j
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
   Navigation/catalogue scenarios use 1280×800;
-  `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
+  `phone-width.spec.ts` starts at 360×800, signed out and signed in. It covers the bottom links and current mark,
+  sign-in return, search, the account menu, Log and its focus return, folding and focus transfer, unapplied filter
+  edits, content and footer clearance, notices and back to top. It also checks landscape and tablet behavior and
+  enlarged text. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
   width and by touch at 360×800, with the list's placement, caret, focus and scrolling checked at desktop width.

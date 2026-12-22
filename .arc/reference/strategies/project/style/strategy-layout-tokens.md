@@ -44,6 +44,7 @@ Base values for layout dimensions. Non-responsive, single source of truth.
 export const layoutFoundations = {
   sizes: {
     "footer-height": { value: "64px" },          // Approximate
+    "subnav-quick-bar-height": { value: "52px" }, // Minimum
   },
 };
 ```
@@ -53,12 +54,19 @@ export const layoutFoundations = {
 ### Layer 2: Semantic Tokens (`semantic-tokens.ts`)
 
 Semantic dimensions identify a structural role. The one-row bar is 65px, including its border, at every
-breakpoint; the footer references its approximate foundation height.
+breakpoint. The floating bar's height is one 3rem touch target plus 12px. Its clearance also includes the 12px
+lift and bottom safe-area inset. Footer padding and page scroll margins reserve this clearance at narrow widths,
+with the shell open or folded.
 
 ```typescript
 export const layoutSemanticTokens = {
   sizes: {
     "layout-navbar": { value: "65px" },
+    "layout-bottom-bar": { value: "calc(3rem + 12px)" },
+    "layout-bottom-bar-clearance": {
+      value: "calc(3rem + 24px + env(safe-area-inset-bottom, 0px))",
+    },
+    "layout-subnav": { value: "{sizes.subnav-quick-bar-height}" },
     "layout-footer": {
       value: "{sizes.footer-height}",            // Same all breakpoints
     },
@@ -67,6 +75,9 @@ export const layoutSemanticTokens = {
 ```
 
 **Purpose:** Share structural dimensions across components, using foundation references where appropriate.
+
+Catalogue pages reserve at least `layout-subnav` (52px). The filter bar's measured height, including its border
+and any open advanced filters, sets the padding above the list and contributes to its top scroll margin.
 
 ### Layer 3: Z-Index Scale (`z-index.ts`)
 
@@ -78,6 +89,7 @@ export const zIndexScale = {
   "theme-debug": 5,
   "layout-debug": 5,
   footer: 6,
+  "bottom-bar": 8,      // Floating navigation
   navbar: 10,
   dropdown: 9999,
 };
@@ -126,9 +138,9 @@ Need a dimension value?
 - Multiple components reference navbar height for sticky positioning
 - The bar and sticky controls use the same navbar height
 
-The bar uses one `layout-navbar` value (65px). Below `lg` (1024px), its phone row holds a menu drawer and a search
-button; at `lg` and wider, the wide row shows the main links and search field directly. The content uses the full
-container width at every breakpoint.
+The top bar uses one `layout-navbar` value (65px). Below `lg` (1024px), its narrow row shows the wordmark, Search
+films, Log when signed in, and the account control or Sign in. Inline search takes over that row while open. The
+floating bottom bar holds the main links. From `lg`, the wide row shows the links and search field directly.
 
 ### Chakra Spacing Scale (Use When...)
 
@@ -267,14 +279,15 @@ return isMobile ? <MobileView /> : <DesktopView />;
 ```tsx
 // ✅ Two components with opposing display props
 <>
-  {/* Mobile Layout */}
+  {/* Narrow layout */}
   <HStack display={{ base: 'flex', lg: 'none' }}>
-    <HamburgerIcon />
-    <Logo />
-    <UserMenu />
+    <Wordmark />
+    <SearchFilmsButton />
+    {signedIn && <LogButton />}
+    <AccountControl />
   </HStack>
 
-  {/* Desktop Layout */}
+  {/* Wide layout */}
   <HStack display={{ base: 'none', lg: 'flex' }}>
     <Logo />
     <SearchBar />
@@ -286,7 +299,7 @@ return isMobile ? <MobileView /> : <DesktopView />;
 **Real example from NavBar:**
 
 ```tsx
-// Both rows share one breakpoint and the same bar height.
+// CSS switches the rows; the enclosing header follows the shell's fold state.
 <Box display={{ base: "block", lg: "none" }} h="100%"><PhoneNavBar /></Box>
 <Box display={{ base: "none", lg: "block" }} h="100%"><WideNavBar /></Box>
 ```
@@ -306,8 +319,12 @@ return isMobile ? <MobileView /> : <DesktopView />;
 
 ### When useBreakpointValue IS Acceptable
 
-Use it for interaction behavior that depends on a breakpoint, rather than for visibility. The bar's two row wrappers
-use CSS; its drawer and inline search use explicit open/closed state.
+Use it for interaction behavior that depends on a breakpoint. CSS switches the top bar's two rows and shows the
+floating bar below `lg`. Inline search has its own state. The page frame shares one fold state across the top,
+bottom and filter bars below `lg` when the window is narrower than `md` or shorter than 30rem. Scrolling down
+at least 200px from the top folds them to a Show navigation button, unless search, the account menu or a filter
+list or picker is open. Scrolling up, returning near the top or pressing the button opens them. At tablet and wide
+sizes the filter bar can still collapse independently.
 
 ---
 
@@ -322,7 +339,9 @@ base (1)          ← Content and cards
 theme-debug (5)   ← Theme debug tools
 layout-debug (5)  ← Layout debug tools
 footer (6)        ← Footer
-navbar (10)       ← Top bar
+bottom-bar (8)    ← Floating navigation
+filter bar (9)    ← Filters can cover the floating bar in a short window
+navbar (10)       ← Top bar and search suggestions
 dropdown (9999)   ← Overlays above the structural layout
 ```
 
@@ -340,9 +359,8 @@ dropdown (9999)   ← Overlays above the structural layout
 
 **Structural layers (cross-component stacking):**
 
-- **MUST use semantic tokens:** navbar, footer, dropdown
-- Affects multiple components, creates stacking order for app layout
-- Values typically 10+
+- **Use semantic tokens:** footer, bottom-bar, navbar, dropdown
+- The filter bar sits between bottom-bar and navbar. Back to top uses `docked`, above the floating bar.
 - Examples: NavBar above Footer, Modal above content, Tooltip above everything
 
 ```tsx
@@ -531,7 +549,10 @@ Navigate to `/dev/layout-debug` (dev mode only - link in Footer).
 Pattern: layout-{element}
 Examples:
   layout-navbar
+  layout-bottom-bar
+  layout-bottom-bar-clearance
   layout-footer
+  layout-subnav
 ```
 
 ### Access Cheat Sheet
@@ -570,6 +591,7 @@ getComputedStyle(document.documentElement)
 ```tsx
 zIndex="base"      // 1 - Content
 zIndex="footer"    // 6 - Footer
+zIndex="bottom-bar" // 8 - Floating navigation
 zIndex="navbar"    // 10 - NavBar
 zIndex="dropdown"  // 9999 - Menus, tooltips, modals
 ```

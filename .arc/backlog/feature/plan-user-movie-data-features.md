@@ -420,8 +420,8 @@ because it's more complex and benefits from having established patterns for:
 
 **What It Is:**
 
-A private timeline at `/history`, newest first by day. The signed-in bar and phone menu link to Explore, Watchlist,
-Library and History.
+A private timeline at `/history`, newest first by day. History is linked from the wide bar when signed in and
+from the floating bottom bar at narrow widths. Signed-out visitors return to History after signing in.
 
 - every viewing and review, as logged;
 - the visitor's own changes outside logging (added to the watchlist, marked watched, liked, rated), each film once

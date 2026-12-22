@@ -398,19 +398,16 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
     - `adr-068-navigate-phones-and-tablets-from-a-bottom-bar-that-folds.md`, reading `Proposed`
     - ADR-044, ADR-048 and ADR-056 each say what ADR-068 supersedes in them
 
-- [ ] **3.7 The documents describe the new shell — R32**
+- [x] **3.7 The documents describe the new shell — R32**
 
     **Goal:** No current document outside the ADRs and the archive still describes the drawer or the phone menu.
 
-    - `strategy-layout-tokens.md`: the phone row and its state, both examples that show it, the pill's two size tokens,
-      the layers, the removed estimate
-    - `strategy-color-tokens.md`: `bar-surface`, its token counts, and the bars' exceptions to the 48px minimum
-    - `strategy-component-styling.md`: when to use `bar-surface`, beside the other surfaces, and its solid form
-    - `strategy-testing-methodology.md`, `QUICK-REFERENCE.md` and `TECHNICAL-OVERVIEW.md`: what the phone spec covers,
-      where notices belong in `rating-selection.spec.ts`, the token count and the phone menu's links
-    - `plan-user-movie-data-features.md`: History's links
-    - The comments that describe the old shell: `BackToTopButton`, `CollapsibleSubNav`, `z-index.ts`, `toaster.tsx`
-    - Search the current documents for "drawer", "phone menu", "Open menu" and "subnav-advanced", and read each match
+    - `strategy-layout-tokens.md`, `strategy-color-tokens.md`, `strategy-component-styling.md`,
+      `strategy-testing-methodology.md`, `QUICK-REFERENCE.md`, `TECHNICAL-OVERVIEW.md` and
+      `plan-user-movie-data-features.md`. The token count is now 71, seven of them optional, counted from `types.ts`
+    - Comments in `BackToTopButton`, `CollapsibleSubNav`, `z-index.ts` and `toaster.tsx`
+    - A search for "drawer", "phone menu", "Open menu" and "subnav-advanced" finds only the advanced filters' drawer,
+      the film page's and cards' menus, and Chakra's own drawer
 
 - [ ] **3.8 Check the folding shell in a browser — R12 to R21, R24 to R26, R29**
 

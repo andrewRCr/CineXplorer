@@ -64,6 +64,7 @@ What am I styling?
 ├─ Surface/container? → [Building Surfaces](#building-surfaces)
 │  ├─ Page background: bg="background"
 │  ├─ Card/panel (1st elevation): bg="layer-01"
+│  ├─ Narrow navigation bars: css={barSurface}
 │  ├─ Modal/dialog (2nd elevation): bg="layer-02"
 │  └─ Dropdown over modal (3rd elevation): bg="layer-03"
 │
@@ -127,6 +128,14 @@ CineXplorer uses IBM Carbon's layer-based elevation philosophy (see ADR-006). Al
   </Menu.Content>
 </Menu>
 ```
+
+**Floating navigation surfaces:**
+
+Use `barSurface` from `frontend/src/theme/bar-surface.ts` on the narrow top bar and the floating bottom bar,
+including its folded button. It pairs `bar-surface` (the palette and mode's translucent `layer-01`) with
+`blur(18px) saturate(1.5)`. It falls back to solid `layer-01` when backdrop filtering is unavailable or reduced
+transparency is requested. Use solid `layer-01` for the top bar while inline search is open so the field border
+has a solid background. The filter bar also uses solid `layer-01`.
 
 **Overlay surfaces:**
 

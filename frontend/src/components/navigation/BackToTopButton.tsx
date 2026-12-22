@@ -1,17 +1,7 @@
 /**
- * BackToTopButton - A floating action button for returning to top of page
- *
- * appears after scrolling past a threshold and smoothly scrolls to top when clicked.
- * integrates with CollapsibleSubNav via callback to expand sub-navigation on scroll.
- *
- * features:
- * - uses useScrollState hook for visibility control
- * - smooth scroll animation to top
- * - callback prop for notifying parent components (e.g., sub-nav expand)
- * - accessible with aria-label and keyboard support
- * - fixed position in bottom-right corner with viewport padding, above a narrow window's floating bar, and level
- *   with the button that a phone's bar folds to
- * - tells the notices whether it shows, so they can sit above it.
+ * appears after scrolling past a threshold and smoothly scrolls to the top when pressed. in a narrow window it sits
+ * above the open bottom bar, or level with the folded navigation button, and hides while the advanced filters are open.
+ * it tells routine notices when it shows, so they can clear its open position.
  */
 
 import { useLayoutEffect } from "react";
@@ -38,8 +28,7 @@ export interface BackToTopButtonProps {
   threshold?: number;
 
   /**
-   * callback fired when button is clicked (before scroll starts).
-   * use to expand CollapsibleSubNav or other scroll-aware components.
+   * callback to reopen the shell or filter bar before scrolling starts
    */
   onScrollToTop?: () => void;
 
@@ -57,11 +46,8 @@ export interface BackToTopButtonProps {
  * // Basic usage
  * <BackToTopButton />
  *
- * // With callback for sub-nav expansion
- * <BackToTopButton
- *   onScrollToTop={() => setSubNavCollapsed(false)}
- *   threshold={300}
- * />
+ * // reopen the shell or filter bar before moving the page
+ * <BackToTopButton onScrollToTop={bringBack} threshold={300} />
  * ```
  */
 export function BackToTopButton({
@@ -82,7 +68,7 @@ export function BackToTopButton({
   }, [shown]);
 
   const handleClick = () => {
-    // notify parent before scrolling (e.g., to expand sub-nav)
+    // let the caller reopen the bars before moving the page
     onScrollToTop?.();
 
     // smooth scroll to top

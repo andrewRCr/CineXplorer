@@ -1,21 +1,23 @@
 /**
- * CollapsibleSubNav - a fixed sub-navigation bar below the navbar
- *
- * sits directly below the main navbar and collapses/expands based on scroll
- * state. used for QuickBrowseBar on list-view pages (browse, upcoming, search).
+ * sits directly below the top bar on catalogue pages. on phones it folds with the shell, and at other widths
+ * it can collapse independently.
  *
  * features:
  * - fixed position below navbar using layout-navbar CSS variable
  * - smooth slide animation for collapse/expand
  * - full viewport width
- * - proper z-index layering (below navbar, above content)
+ * - layers above the floating bar and below the top bar
  * - accessibility support (aria-hidden and inert when collapsed)
  *
  * @example
  * ```tsx
- * const { folded } = useFoldOnScroll({ enabled: true, isHeld });
+ * const shell = useShell();
+ * const { folded } = useFoldOnScroll({ enabled: !shell.isPhone, isHeld });
  *
- * <CollapsibleSubNav isCollapsed={folded}>
+ * <CollapsibleSubNav
+ *   isCollapsed={shell.isPhone ? shell.isFolded : folded}
+ *   isOutOfReach={shell.isPhone ? shell.isOutOfReach : folded}
+ * >
  *   <QuickBrowseBar />
  * </CollapsibleSubNav>
  * ```
@@ -57,10 +59,7 @@ const SUB_NAV_TEST_ID = "collapsible-sub-nav";
 
 const NAVBAR_HEIGHT = "var(--chakra-sizes-layout-navbar)";
 
-/**
- * z-index: BELOW navbar so sub-nav slides "under" navbar when collapsing.
- * navbar uses zIndex="navbar" (10), so we use 9 to ensure navbar covers us.
- */
+/** above the floating bar so the advanced filters stay reachable, below the top bar and its suggestions */
 const Z_INDEX = 9;
 
 const CONTENT_MAX_WIDTH = "1200px";
@@ -119,7 +118,7 @@ export function CollapsibleSubNav({
       right={0}
       width="100%"
       zIndex={Z_INDEX}
-      // styling: match navbar appearance
+      // keep the filter bar solid
       bg="layer-01"
       borderBottomWidth="1px"
       borderColor="border-strong-01"

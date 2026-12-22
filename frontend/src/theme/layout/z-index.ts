@@ -10,7 +10,7 @@
  * - footer (6): footer above content
  * - bottom-bar (8): a narrow window's floating bar, above the page and its footer
  * - the filter bar (9): over the bottom bar, so that in a short window it is the filters that stay in reach
- * - navbar (10): primary navigation, always on top of content
+ * - navbar (10): top bar and its search suggestions
  * - dropdown (9999): overlays, modals, tooltips (must appear above everything).
  */
 
@@ -36,8 +36,7 @@ export const zIndexSemanticTokens = {
 
         /**
          * footer z-index
-         * used for: application footer
-         * appears above content but below navbar
+         * used for: the application footer, below the floating bar
          */
         footer: { value: 6 },
 
@@ -50,8 +49,7 @@ export const zIndexSemanticTokens = {
 
         /**
          * navbar z-index
-         * used for: primary navigation bar
-         * always visible above content
+         * used for: the top bar and its search suggestions, above both the floating bar and the filter bar
          */
         navbar: { value: 10 },
 

@@ -861,8 +861,8 @@ import { createMockUser } from '@/test/helpers/mocks';
 
 The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, Search's first row kept
 drawn while any of it shows under a long query at 320px (local only), filtered movie detail,
-Back to Results after reloading detail, the phone shell's drawer, search and account menu, the signed-in Watchlist,
-Library and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
+Back to Results after reloading detail, the phone shell's top and bottom bars, the signed-in Watchlist, Library
+and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
 `search-suggestions.spec.ts`.
 `list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
 reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
@@ -870,7 +870,12 @@ row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
-and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.
+and account scenarios use 1280×800. `phone-width.spec.ts` starts at 360×800, signed out and signed in. It checks
+the five bottom links, current-page marks and return after sign-in, inline search, the account menu, and Log's
+focus return. It covers folding and reopening, which controls hold the shell open, focus transfer and inert bars,
+discarding unapplied filter edits, and grid rendering after a fold. It checks focus and footer clearance, notice
+and back-to-top placement, and links covered by advanced filters. The spec also exercises landscape phones,
+tablet resizing, reduced motion and transparency, and 320px widths with enlarged text.
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
 opens the film controls sheet to change Watchlist and again to verify the mark on return.
@@ -884,11 +889,12 @@ it settles below the bar. Under a long title, an
 800×300 menu opened from the keyboard shows the focused Watched and its ring inside it, and Review or log opened from the
 1280px panel and closed by Escape after narrowing to 390px returns focus to the controls button below the bar.
 At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
-and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
-button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
-readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what notices
-keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title, where the
-phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
+and leaves the stars free to press. From a menu open high it rests 12px above the open bottom bar and its Undo
+takes a press. At 800×460, 844×390 (also under a long title) and 800×300, ten readings during scroll compare the
+observed placement with the best available one, allowing for pixel rounding. Notices protect the menu first,
+then its opener, then the open positions of the two bars (one overlap before two), then the gap from the menu and
+opener. At 390×205 under a long title, the modal sheet gives bar overlap no penalty, and its
+stars take a press while a notice shows at the window's top.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.

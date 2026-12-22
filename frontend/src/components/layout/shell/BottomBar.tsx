@@ -18,7 +18,8 @@ import { ROUTES } from "@/constants/routes";
 import { barSurface } from "@/theme/bar-surface";
 import { shellFadeIn, shellMotion } from "@/theme/shell-motion";
 import { catalogWindow } from "@/utilities/catalogWindow";
-import { bottomBarId, foldingPart, useShell } from "./useShell";
+import { bottomBarId } from "./bottomBarPlace";
+import { foldingPart, useShell } from "./useShell";
 
 interface Page {
   name: string;
@@ -91,7 +92,7 @@ export function BottomBar() {
   const { pathname } = useLocation();
   const {
     isFolded,
-    isOutOfReach,
+    areLinksOutOfReach,
     isButtonShown,
     openFromButton,
     foldedButton,
@@ -123,7 +124,7 @@ export function BottomBar() {
       <Flex
         {...foldingPart}
         data-testid="bottom-bar-links"
-        inert={isOutOfReach}
+        inert={areLinksOutOfReach}
         h="100%"
         p={`calc(${room} - 1px)`}
         borderRadius="full"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
 import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
@@ -65,6 +65,19 @@ const BrowseControlsSection = ({
     }
   };
 
+  // what a fold of the whole shell needs of the filters, kept current without handing the bar over again
+  const { setFiltersOpen } = shell;
+  const closeFilters = useRef(() => {});
+  useLayoutEffect(() => {
+    closeFilters.current = () => {
+      if (isAdvancedPanelOpen) onSetAdvancedPanelOpen?.(false);
+    };
+  }, [isAdvancedPanelOpen, onSetAdvancedPanelOpen]);
+  useLayoutEffect(() => {
+    setFiltersOpen(showControls && isAdvancedPanelOpen);
+    return () => setFiltersOpen(false);
+  }, [setFiltersOpen, showControls, isAdvancedPanelOpen]);
+
   // no timer or focus change slides the row away by itself: only a scroll down does
   const row = useFoldOnScroll({
     // on a phone the row folds with the rest of the shell
@@ -121,7 +134,15 @@ const BrowseControlsSection = ({
         }
         isDrawerOpen={isAdvancedPanelOpen}
         onHeightChange={shell.setFilterBarHeight}
-        onElement={shell.setFilterBar}
+        onElement={(element) =>
+          shell.setFilterBar(
+            element && {
+              element,
+              discardEdits: () => panelRef.current?.discardUnappliedEdits(),
+              closeFilters: () => closeFilters.current(),
+            },
+          )
+        }
       >
         <Box ref={rowRef} display="contents">
           <QuickBrowseBar

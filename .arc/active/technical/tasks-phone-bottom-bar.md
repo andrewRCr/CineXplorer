@@ -353,38 +353,25 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
 
     - [x] **3.3.d Checks:** `phone-width` and `filter-row` pass in Chromium
 
-- [ ] **3.4 A fold closes the advanced filters without applying an edit — R17, R18, R20, R31**
+- [x] **3.4 A fold closes the advanced filters without applying an edit — R17, R18, R20, R31**
 
     **Goal:** Scrolling away mid-edit changes no filter, and the shell stays folded afterwards.
 
-    - [ ] **3.4.a Write component tests**
-        - The order: edits dropped, focus on the folded button, filters closed, filter bar hidden
-        - With a year or rating edit pending, valid or not, a fold leaves the address alone past 500 ms, and the fields
-          show their earlier values, not empty ones, when the filters open again
-        - The links are `inert` while the open filters reach below the pill's top edge on a phone, and return as the
-          filters start to close or the window grows. On a tablet they never are
-        - Expect tests to FAIL initially
+    - [x] **3.4.a Component tests in `ShellProvider.test.tsx`:** the order of a fold, year and rating edits, valid and
+      not, changing nothing past 500 ms, and the links under open filters on a phone, a taller phone and a tablet
 
-    - [ ] **3.4.b Write the browser checks in `phone-width.spec.ts`**
-        - At the end of a list, a fold with the filters open stays folded and every row in view is drawn. With reduced
-          motion the bars, the filters and the films are all in their final places at once
-        - An edit in a year field and in a rating field, one valid and one not: past 500 ms the shell is still folded,
-          the address is the same and no film request carries a changed filter. The catalogue answers alike whatever the
-          filters, so its films would show nothing. Opened again, the filters show the values from before the edit. Each
-          field starts with a value already applied and different from the edit, since an empty one can't tell a
-          restored field from a cleared one
-        - At 375×553 with the filters opened by the address, Shift+Tab from the page's start passes over the links, and
-          closing the filters by their button brings them back; at 390×664 the links take focus with the filters open
-        - Expect these to FAIL initially
+    - [x] **3.4.b Browser checks in `phone-width.spec.ts`:** a fold at the end of a list with the filters open, with
+      and without reduced motion; an edit in each kind of field; and at 375×553 and 390×664 the links under the
+      filters
 
-    - [ ] **3.4.c Implement - tests should now PASS**
-        - The filter bar's registration gains how to drop the filters' edits and how to close them; the shell calls
-          these in R20's order from the hook's `onFold`
-        - Whether the links are covered comes from the top bar's height, `filterBarHeight` and the bar's own top edge,
-          read again when the filter bar's height or the window changes
+    - [x] **3.4.c Implementation**
+        - The filter bar's registration carries how to drop edits and how to close the filters. The shell drops the
+          edits in `onFold`, moves focus, closes the filters, then hides the bar
+        - The links are covered when `filterBarHeight` is more than the room between the top bar's height token and
+          the pill's top edge, read again as either or the window changes. `bottomBarPlace.ts` reads that edge for the
+          shell and the notices, and `tokenPixels` is shared by both
 
-    - [ ] **3.4.d Checks:** run `phone-width.spec.ts`, and `filter-drawer.spec.ts` and `filter-row.spec.ts`, since the
-      panel's close now has two callers
+    - [x] **3.4.d Checks:** `phone-width`, `filter-drawer` and `filter-row` pass in Chromium
 
 - [ ] **3.5 Back to top, Log and notices behave around a folded shell — R10, R25, R26, R31**
 

@@ -5,18 +5,21 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import { Box, useMediaQuery } from "@chakra-ui/react";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
+import { tokenPixels } from "@/utilities/tokenPixels";
 import {
   hasOpenList,
   hasOpenMenu,
   isAccountButton,
   isFilterList,
 } from "./holds";
-import { ShellContext } from "./useShell";
+import { bottomBarTop } from "./bottomBarPlace";
+import { ShellContext, type FilterBar } from "./useShell";
 
 /** narrower than `md`, or narrower than `lg` and too short for a tablet, as a phone on its side is */
 function useIsPhone() {
@@ -25,6 +28,18 @@ function useIsPhone() {
     { ssr: false },
   );
   return !wide && !(tablet && tall);
+}
+
+/** the room between the top bar and the floating bar's top edge (px), read again as the window changes */
+function readRoom() {
+  const pill = bottomBarTop();
+  return pill === null
+    ? null
+    : pill - tokenPixels("--chakra-sizes-layout-navbar");
+}
+function subscribeToWindow(changed: () => void) {
+  window.addEventListener("resize", changed);
+  return () => window.removeEventListener("resize", changed);
 }
 
 /**
@@ -37,11 +52,15 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const isPhone = useIsPhone();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
-  const [filterBar, setFilterBar] = useState<HTMLElement | null>(null);
+  const [filterBar, setFilterBar] = useState<FilterBar | null>(null);
+  const [areFiltersOpen, setFiltersOpen] = useState(false);
+  const filterBarElement = filterBar?.element ?? null;
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
     isHeld: () =>
-      isSearchOpen || hasOpenMenu(narrowRow) || hasOpenList(filterBar),
+      isSearchOpen || hasOpenMenu(narrowRow) || hasOpenList(filterBarElement),
+    // before focus moves: a year or rating field that focus leaves with an edit in it applies that edit
+    onFold: () => filterBar?.discardEdits(),
   });
 
   // one of these that opens as the bars fold brings them back at once, so it never stays open out of reach. one that
@@ -60,14 +79,14 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         changes.some(
           ({ target }) =>
             target instanceof Element &&
-            (filterBar?.contains(target)
+            (filterBarElement?.contains(target)
               ? isFilterList(target)
               : isAccountButton(target)),
         )
       )
         open();
     });
-    for (const bar of [narrowRow, filterBar])
+    for (const bar of [narrowRow, filterBarElement])
       if (bar)
         observer.observe(bar, {
           subtree: true,
@@ -75,7 +94,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
           attributeFilter: ["aria-expanded"],
         });
     return () => observer.disconnect();
-  }, [isPhone, narrowRow, filterBar, open]);
+  }, [isPhone, narrowRow, filterBarElement, open]);
 
   // a fold and an opening each take two renders before the browser paints: in the first, the folded button and the
   // parts a fold hides can all take focus, which moves to where it belongs; the second hides the one or the others
@@ -90,6 +109,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     if (folded) {
       if (frame.current?.contains(focused) && focused?.closest("[data-folds]"))
         foldedButton.current?.focus({ preventScroll: true });
+      filterBar?.closeFilters();
     } else {
       // a press doesn't focus a button in every browser
       if (pressed.current || focused === foldedButton.current)
@@ -99,12 +119,17 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     // the second render has to follow the focus move and still come before the paint
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSettled(folded);
-  }, [folded, settled]);
+  }, [folded, settled, filterBar]);
 
   const openFromButton = useCallback(() => {
     pressed.current = true;
     open();
   }, [open]);
+
+  // filters taller than a short window's room lie over the bottom bar, whose links would take focus unseen
+  const room = useSyncExternalStore(subscribeToWindow, readRoom);
+  const areLinksCovered =
+    isPhone && areFiltersOpen && room !== null && filterBarHeight > room;
 
   const shell = useMemo(
     () => ({
@@ -113,6 +138,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       isPhone,
       isFolded: folded,
       isOutOfReach: folded && settled,
+      areLinksOutOfReach: (folded && settled) || areLinksCovered,
       isButtonShown: folded || settled,
       open,
       openFromButton,
@@ -120,6 +146,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       setSearchOpen,
       setNarrowRow,
       setFilterBar,
+      setFiltersOpen,
       foldedButton,
       returnLink,
     }),
@@ -132,6 +159,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       openFromButton,
       isSearchOpen,
       setSearchOpen,
+      areLinksCovered,
     ],
   );
   return (

@@ -1299,3 +1299,169 @@ test("suggestions left open in a wide window don't stop a phone's bars folding",
         await expect(foldedButton(page)).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 5000 });
 });
+
+test("a fold at the end of a list closes the advanced filters and stays folded, with every row drawn", async ({
+    page,
+}, info) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    await openExplore(page);
+    const advanced = filterBar(page).getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+        includeHidden: true,
+    });
+    const toEnd = () =>
+        page.evaluate(() =>
+            window.scrollTo({
+                top: document.documentElement.scrollHeight,
+                behavior: "instant",
+            }),
+        );
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await toEnd();
+        await expect(foldedButton(page)).toBeVisible();
+        await foldedButton(page).click();
+        await expectShellOpen(page);
+        await advanced.click();
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+        await settledShell(page);
+        await scrollPageBy(page, -40);
+        await scrollPageBy(page, 40);
+        await toEnd();
+        await expect(foldedButton(page)).toBeVisible();
+        await expect(advanced).toHaveAttribute("aria-expanded", "false");
+        if (reducedMotion === "reduce") {
+            // nothing is still on its way
+            const places = () =>
+                page.evaluate(() =>
+                    [...document.querySelectorAll("header, nav, article")].map(
+                        (part) => part.getBoundingClientRect().top,
+                    ),
+                );
+            const at = await places();
+            await scrollPageBy(page, 0);
+            expect(await places()).toEqual(at);
+        }
+        // the page's pull up as it shortens is no scroll of the visitor's
+        await settledShell(page);
+        await page.waitForTimeout(400);
+        await expect(foldedButton(page)).toBeVisible();
+        const { tops, foot } = await page.evaluate(() => ({
+            tops: [...document.querySelectorAll("article")]
+                .map((film) => film.getBoundingClientRect())
+                .filter(({ bottom, top }) => bottom > 0 && top < innerHeight)
+                .map(({ top }) => Math.round(top)),
+            foot: innerHeight,
+        }));
+        const rows = [...new Set(tops)].sort((a, b) => a - b);
+        const [firstRow = Infinity, secondRow = Infinity] = rows;
+        expect(rows.length).toBeGreaterThan(1);
+        // drawn from the window's top: no row fits above the first
+        expect(firstRow).toBeLessThan(secondRow - firstRow);
+        expect(firstRow).toBeLessThan(foot);
+    }
+    await scanPage(page, info);
+});
+
+for (const { name, field, applied, edit } of [
+    { name: "a finished year", field: 0, applied: "1980", edit: "1995" },
+    { name: "an unfinished year", field: 0, applied: "1980", edit: "20" },
+    { name: "a rating", field: 2, applied: "6", edit: "7" },
+    { name: "a rating out of range", field: 2, applied: "6", edit: "42" },
+]) {
+    test(`a fold during an edit to ${name} changes no filter`, async ({
+        page,
+    }) => {
+        test.skip(target.name !== "local", "the requests are read locally");
+        await page.goto(
+            "/browse?minYear=1980&maxYear=2010&minRating=6&maxRating=9",
+        );
+        await expect(page.getByRole("article").first()).toBeVisible();
+        const advanced = filterBar(page).getByRole("button", {
+            name: "Advanced filters",
+            exact: true,
+        });
+        const fields = filterBar(page).getByRole("spinbutton");
+        if ((await advanced.getAttribute("aria-expanded")) === "false")
+            await advanced.click();
+        const edited = fields.nth(field);
+        await expect(edited).toHaveValue(applied);
+        const address = page.url();
+        await edited.fill(edit);
+        const filtersOf = (url: string) => {
+            const query = new URL(url).searchParams;
+            for (const key of [...query.keys()])
+                if (/page|cursor|session/i.test(key)) query.delete(key);
+            query.sort();
+            return query.toString();
+        };
+        const asked = new Set<string>();
+        page.on("request", (request) => {
+            if (new URL(request.url()).pathname === "/api/movies/browse")
+                asked.add(filtersOf(request.url()));
+        });
+        await foldShell(page);
+        await page.waitForTimeout(800);
+        await expect(foldedButton(page)).toBeVisible();
+        expect(page.url()).toBe(address);
+        for (const query of asked) {
+            expect(query).toContain(applied);
+            expect(query).not.toContain(edit === "20" ? "=20&" : `=${edit}`);
+        }
+
+        await foldedButton(page).click();
+        await advanced.click();
+        await expect(edited).toHaveValue(applied);
+    });
+}
+
+test("open filters that cover the bottom bar put its links out of reach until they close", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 553 });
+    await page.goto("/browse?minYear=1980");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    const advanced = filterBar(page).getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    const lastLink = pageLink(page, "History");
+    const focusLink = () =>
+        bottomBar(page)
+            .locator("a")
+            .last()
+            .evaluate((element: HTMLElement) => {
+                element.focus({ preventScroll: true });
+                return element === document.activeElement;
+            });
+    await expect.poll(focusLink).toBe(false);
+    // back from the page's start, past the links
+    await page.evaluate(() => {
+        document.body.tabIndex = -1;
+        document.body.focus({ preventScroll: true });
+        document.body.removeAttribute("tabindex");
+    });
+    // it can leave the page before it comes round to the page's end
+    const atPagesEnd = page.locator("footer :focus, #bottom-bar :focus");
+    await expect(async () => {
+        await page.keyboard.press("Shift+Tab");
+        await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
+    }).toPass({ timeout: 5000 });
+    await expect(page.locator("footer :focus")).toHaveCount(1);
+
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    if ((await advanced.getAttribute("aria-expanded")) === "true")
+        await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect(lastLink).toBeVisible();
+    expect(await focusLink()).toBe(true);
+
+    // a window with room for both leaves them alone
+    await page.setViewportSize({ width: 390, height: 664 });
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    await settledShell(page);
+    expect(await focusLink()).toBe(true);
+});

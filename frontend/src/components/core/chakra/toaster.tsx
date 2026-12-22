@@ -15,7 +15,8 @@ import {
   useBackToTopShown,
   useNoticeObstacle,
 } from "@/components/core/noticePlacement";
-import { bottomBarId } from "@/components/layout/shell/useShell";
+import { bottomBarTop } from "@/components/layout/shell/bottomBarPlace";
+import { tokenPixels } from "@/utilities/tokenPixels";
 
 /**
  * toast status types for styling and duration configuration
@@ -204,20 +205,6 @@ const bottomOffset =
 const narrowGap = 12;
 const aboveBottomBar = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${narrowGap}px)`;
 const aboveBackToTop = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * narrowGap}px + var(--chakra-sizes-12))`;
-
-/** the top edge of the floating bar in the window, or null where there is none */
-function bottomBarTop() {
-  const bar = document.getElementById(bottomBarId);
-  return bar?.getClientRects().length ? bar.getBoundingClientRect().top : null;
-}
-
-/** a length token's value in pixels, given in px or rem */
-function tokenPixels(name: string) {
-  const style = getComputedStyle(document.documentElement);
-  const value = style.getPropertyValue(name).trim();
-  const size = parseFloat(value) || 0;
-  return value.endsWith("rem") ? size * parseFloat(style.fontSize) : size;
-}
 
 /**
  * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which the

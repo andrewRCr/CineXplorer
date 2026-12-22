@@ -37,7 +37,19 @@ function Address() {
   return <output aria-label="Address">{useLocation().pathname}</output>;
 }
 
+/** jsdom gives nothing a box, so what is drawn is said. only the list's length is read */
+const drawn = [new DOMRect()] as unknown as DOMRectList;
+
 const changeFilters = vi.fn();
+const applied = {
+  ...DEFAULT_BROWSE_PARAMS,
+  minYear: "1990",
+  maxYear: "2010",
+  minRating: "6",
+  maxRating: "9",
+};
+
+let browseParams = DEFAULT_BROWSE_PARAMS;
 
 function Filters() {
   const [open, setOpen] = useState(false);
@@ -45,7 +57,7 @@ function Filters() {
     <BrowseControlsSection
       showControls
       isAdvancedPanelOpen={open}
-      browseParams={DEFAULT_BROWSE_PARAMS}
+      browseParams={browseParams}
       onBrowseParamsChange={changeFilters}
       onToggleAdvancedPanel={() => setOpen((value) => !value)}
       onSetAdvancedPanelOpen={setOpen}
@@ -99,7 +111,7 @@ async function scrollTo(y: number) {
 }
 
 const foldedButton = () =>
-  screen.queryByRole("button", { name: "Show navigation" });
+  screen.queryByRole("button", { name: "Show navigation", hidden: true });
 const topBar = () => screen.getByRole("banner", { hidden: true });
 const filterBar = () => screen.getByTestId("collapsible-sub-nav");
 // the wide row's, which is the one jsdom draws
@@ -130,6 +142,7 @@ beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
   changeFilters.mockClear();
+  browseParams = DEFAULT_BROWSE_PARAMS;
   vi.stubGlobal("scrollY", 0);
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
     5000,
@@ -507,4 +520,127 @@ describe("what keeps the shell open", () => {
       expectOpen();
     },
   );
+});
+
+describe("a fold with the advanced filters open", () => {
+  beforeEach(() => {
+    browseParams = applied;
+  });
+  const advanced = () =>
+    screen.getByRole("button", { name: "Advanced filters", hidden: true });
+  const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
+  const fields = () =>
+    screen.getAllByRole<HTMLInputElement>("spinbutton", { hidden: true });
+  const field = (index: number) => {
+    const found = fields()[index];
+    if (!found) throw new Error(`Missing field ${index}`);
+    return found;
+  };
+
+  it("drops the edits, moves focus to the folded button, closes the filters, then hides the bar", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(advanced());
+    await user.clear(field(0));
+    await user.type(field(0), "20");
+    const asFocusMoved: object[] = [];
+    const onFocusIn = () =>
+      asFocusMoved.push({
+        year: field(0).value,
+        onButton: foldedButton()?.matches(":focus"),
+        filtersOpen: !drawer().hasAttribute("inert"),
+        barInReach: !filterBar().hasAttribute("inert"),
+      });
+    document.addEventListener("focusin", onFocusIn);
+    try {
+      await scrollTo(400);
+    } finally {
+      document.removeEventListener("focusin", onFocusIn);
+    }
+    expect(asFocusMoved).toEqual([
+      { year: "1990", onButton: true, filtersOpen: true, barInReach: true },
+    ]);
+    expect(drawer()).toHaveAttribute("inert");
+    expectFolded();
+  });
+
+  it.each([
+    ["a finished year", 0, "1995"],
+    ["an unfinished year", 0, "20"],
+    ["a rating", 2, "7"],
+    ["a rating out of range", 3, "42"],
+  ])("changes no filter for %s", async (_, index, edit) => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(advanced());
+    const before = field(index).value;
+    await user.clear(field(index));
+    await user.type(field(index), edit);
+    changeFilters.mockClear();
+    await scrollTo(400);
+    // past the wait after which a field applies what was typed
+    await act(() => new Promise((resolve) => setTimeout(resolve, 650)));
+    expect(changeFilters).not.toHaveBeenCalled();
+    expectFolded();
+
+    await user.click(foldedButton() ?? document.body);
+    await user.click(advanced());
+    expect(drawer()).not.toHaveAttribute("inert");
+    expect(field(index)).toHaveValue(Number(before));
+  });
+});
+
+describe("the bottom bar's links under open filters", () => {
+  const advanced = () =>
+    screen.getByRole("button", { name: "Advanced filters", hidden: true });
+  const links = () => screen.getByTestId("bottom-bar-links");
+
+  /** jsdom lays nothing out, so the open filters' height and the bottom bar's place are given */
+  function layOut(windowHeight: () => number) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.id === "bottom-bar")
+          return new DOMRect(12, windowHeight() - 72, 366, 60);
+        if (this.dataset.testid === "collapsible-sub-nav")
+          return new DOMRect(0, 65, 390, 500);
+        return new DOMRect();
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(drawn);
+    document.documentElement.style.setProperty(
+      "--chakra-sizes-layout-navbar",
+      "65px",
+    );
+  }
+
+  it.each([
+    ["a phone", 375, 553, true],
+    ["a phone tall enough for both", 390, 664, false],
+    ["a tablet", 768, 553, false],
+  ])("on %s", async (_, width, height, covered) => {
+    layOut(() => height);
+    const user = userEvent.setup();
+    renderShell([width, height]);
+    expect(links()).not.toHaveAttribute("inert");
+    await user.click(advanced());
+    if (covered) expect(links()).toHaveAttribute("inert");
+    else expect(links()).not.toHaveAttribute("inert");
+    // the filters' height takes a moment to follow, and the links don't wait for it
+    await user.click(advanced());
+    expect(links()).not.toHaveAttribute("inert");
+  });
+
+  it("come back as the window grows", async () => {
+    let height = 553;
+    layOut(() => height);
+    const user = userEvent.setup();
+    renderShell([375, height]);
+    await user.click(advanced());
+    expect(links()).toHaveAttribute("inert");
+    height = 700;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(links()).not.toHaveAttribute("inert");
+  });
 });

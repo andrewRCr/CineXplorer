@@ -111,6 +111,7 @@ def test_person_reply_includes_their_films_and_wikipedia_credit(
                 "title": "The Glass Orchard",
                 "poster_path": "/orchard.jpg",
                 "backdrop_path": "/orchard-wide.jpg",
+                "backdrop_aim": None,
                 "release_date": "2020-11-10",
                 "vote_average": 7.5,
                 "vote_count": 100,

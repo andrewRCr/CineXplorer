@@ -61,8 +61,9 @@ export interface BackToCollectionLinkProps {
  * params to exclude when building the back URL query string.
  * - `from`: encoded in the route path, not query string
  * - `page`, `tmdb_page_start`: pagination params not used in infinite scroll
+ * - `role`: a person's page's own filter
  */
-const EXCLUDED_PARAMS = new Set(["from", "page", "tmdb_page_start"]);
+const EXCLUDED_PARAMS = new Set(["from", "page", "tmdb_page_start", "role"]);
 
 /**
  * the touch target's 48px minimum, and below `lg` a round button with no inline padding, so the arrow alone fills it

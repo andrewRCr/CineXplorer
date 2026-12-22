@@ -342,7 +342,7 @@ function creditLine(scope: Page | Locator, label: string) {
 }
 
 function creditPerson(line: Locator, name: string) {
-    return line.getByText(name, { exact: true });
+    return line.getByRole("link", { name, exact: true });
 }
 
 async function expectCreditLine(
@@ -357,9 +357,12 @@ async function expectCreditLine(
     await expect(line).toHaveText(
         `${label} ${names.join(", ")}${count === undefined ? "" : ` +${count}`}`,
     );
-    await expect(line.getByRole("link")).toHaveCount(0);
-    for (const name of names)
-        await expect(creditPerson(line, name)).toBeVisible();
+    await expect(line.getByRole("link")).toHaveCount(names.length);
+    for (const name of names) {
+        const link = creditPerson(line, name);
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute("href", /^\/person\/\d+$/);
+    }
     const counts = line.getByText(/^\s*\+\d+$/);
     if (count === undefined) {
         await expect(counts).toHaveCount(0);

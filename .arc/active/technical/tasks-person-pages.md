@@ -214,28 +214,23 @@ line, its credits band and each people row to that person's page, whose grid ope
         - The line is 20px tall in the card line's small `on-muted` text, cut with an ellipsis. Where a person's films
           have no line, the grid is told so and its rows are the card's height
 
-- [ ] **2.5 Names in the credit lines are links — R21, R22, R28, R39, R41**
+- [x] **2.5 Names in the credit lines are links — R21, R22, R28, R39, R41**
 
     **Goal:** Each director, writer and star opens their page, and the lines show the same names and counts as before.
 
-    - [ ] **2.5.a Write tests**
-        - `PersonName.test.tsx` and `FilmCreditLines.test.tsx`: each name is a link to `/person/{id}`; the comma is
-          outside it; no mark for leaving the site; the color is the text's own. The tests that a name is plain text go
-        - `MovieDetail.glance.test.tsx` and `MovieDetail.credits.test.tsx`: the credit line's and the band's names are
-          links to their pages, which Tab reaches, and the rows' names are still text. Their check that no link leads to
-          a person goes: `.not.toHaveAttribute` with a pattern compares it as a value, so it could never fail
-        - The address carries the page's query without `role`, `page` or `tmdb_page_start`. `MovieCard.test.tsx` and
-          `BackToCollectionLink.test.tsx`: neither passes `role` on
-        - Expect tests to FAIL initially
+    - [x] **2.5.a Write tests**
+        - `PersonName.test.tsx`, `FilmCreditLines.test.tsx`, `MovieDetail.glance.test.tsx` and
+          `MovieDetail.credits.test.tsx`: names in the credit line and band are links to their pages, in the text's color,
+          with the comma outside, and the rows' names are still text. The tests that a name is plain text are gone, with
+          the check that no link leads to a person, which could never fail
+        - `PersonName.test.tsx`, `MovieCard.test.tsx` and `BackToCollectionLink.test.tsx`: no address passes on `role`
 
-    - [ ] **2.5.b Implement - tests should now PASS**
-        - `PersonName` is a `TextLink` with its color set, as in `HistoryEntryRow`. `PersonCard` draws its name with it
-          today, and writes the name as plain text until 2.6, so no list holds links while it still takes focus itself
-        - The rule for the query comes out of `MovieCard`'s `queryString` into one function that cards and names share,
-          and gains `role`; `EXCLUDED_PARAMS` in `BackToCollectionLink` gains it too
-        - `movie-detail.spec.ts`: names in the credit line and band are found as links, and its checks of which names
-          fit and how many are counted pass unchanged. Run it here, with `back-to-results.spec.ts`, since the cards'
-          addresses now come from the shared rule
+    - [x] **2.5.b Implement - tests should now PASS**
+        - `PersonName` is a `TextLink` with its color set. `PersonCard` writes the name as plain text until 2.6
+        - Cards and names share `detailLinkQuery` (`lib/detailLinkQuery.ts`), which leaves out `role`, `page` and
+          `tmdb_page_start`
+        - `movie-detail.spec.ts` finds the names as links, with its checks of which names fit unchanged. It and
+          `back-to-results.spec.ts` pass
 
 - [ ] **2.6 Each person in the cast and crew rows is one link, and the rows hand on focus — R21, R23, R24, R39, R41**
 

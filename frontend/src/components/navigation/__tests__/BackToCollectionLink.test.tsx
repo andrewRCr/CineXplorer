@@ -174,6 +174,18 @@ describe("BackToCollectionLink", () => {
       expect(href).toContain("minYear=2020");
     });
 
+    it("excludes the person role from the collection address", () => {
+      const searchParams = createSearchParams({
+        from: "browse",
+        genres: "28",
+        role: "cast",
+      });
+
+      render(<BackToCollectionLink searchParams={searchParams} />);
+
+      expect(getLinkHref()).toBe("/browse?genres=28");
+    });
+
     it("excludes from param from query string", () => {
       const searchParams = createSearchParams({
         from: "browse",

@@ -746,6 +746,10 @@ test("Log opens from the top bar and gives focus back to what shows as it closes
         if (width) await page.setViewportSize({ width, height: 800 });
         await dialog.getByRole("button", { name: "Cancel" }).click();
         await expect(dialog).toBeHidden();
+        // it fades after the dialog, and a click it blocks is tried again after scrolling the page to its top
+        await expect(
+            page.locator('[data-scope="dialog"][data-part="backdrop"]'),
+        ).toBeHidden();
         await expect(closed).toBeFocused();
     };
 

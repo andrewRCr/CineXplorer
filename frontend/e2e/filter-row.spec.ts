@@ -342,6 +342,9 @@ test("at 390px wide a hidden filter row is wholly above the window", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 800 });
+    // loaded at this width, since a window that becomes a phone's brings the row back wherever the page is by then
+    await page.reload();
+    await expect(control(page, "button", "Advanced filters")).toBeVisible();
     await jumpTo(page, 600);
     await expect(filterRow(page)).toHaveAttribute("inert");
     await expect(filterRow(page)).toHaveCSS("transition-duration", "0.24s");

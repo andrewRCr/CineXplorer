@@ -3,7 +3,9 @@ import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { filmStill, serveFilmImages } from "./film-images";
+import { centerInWindow } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
+import { expectSecondClickIgnored } from "./row-arrows";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { test, expect } from "./fixtures";
 import { color, tabTo } from "./tracking-input";
@@ -1073,6 +1075,50 @@ test.describe("film artwork", () => {
             }
         }
     });
+
+    for (const name of ["Cast", "Crew"]) {
+        test(`a press on a ${name} member at the row's edge opens that person`, async ({
+            page,
+        }) => {
+            await serveFilmImages(page);
+            await page.setViewportSize({ width: 390, height: 800 });
+            await openFilm(page);
+            const list = peopleList(page, name);
+            await centerInWindow(list);
+            const links = list.getByRole("link");
+            const port = await bounds(list);
+            let index = 0;
+            while ((await bounds(links.nth(index))).right <= port.right)
+                index++;
+            const edge = links.nth(index);
+            const card = await bounds(edge);
+            expect(card.left).toBeLessThan(port.right - 10);
+            const address = await edge.getAttribute("href");
+            const before = await rowOffset(list);
+
+            await page.mouse.move((card.left + port.right) / 2, card.top + 40);
+            await page.mouse.down();
+            await expect(edge).toBeFocused();
+            await page.waitForTimeout(500);
+            expect(await rowOffset(list)).toBe(before);
+            await page.mouse.up();
+            await expect(page).toHaveURL(new RegExp(`${address}$`));
+        });
+
+        test(`a quick second click on a ${name} arrow that has just gone leaves the page as it is`, async ({
+            page,
+        }) => {
+            await serveFilmImages(page);
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await openFilm(page);
+            await expectSecondClickIgnored(
+                page,
+                page.getByRole("region", { name, exact: true }),
+                name.toLowerCase(),
+            );
+        });
+    }
 
     test("a person who has focus stays in the row's view as the window narrows", async ({
         page,

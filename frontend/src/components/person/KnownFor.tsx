@@ -2,7 +2,10 @@ import { useCallback, useId, useMemo, useRef, type FocusEvent } from "react";
 import { Box, Heading, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { PosterScroller } from "@/components/movie/sections/PosterScroller";
-import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
+import {
+  rowArrowPlace,
+  rowArrowProps,
+} from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import {
   isWholeRowItemVisible,
@@ -78,32 +81,37 @@ export function KnownFor({ person }: { person: PersonDetail }) {
       <Box position="relative" isolation="isolate" onFocus={revealFocused}>
         {desktop && (
           <>
-            <IconButton
-              aria-label="Previous films"
-              {...rowArrowProps(atStart)}
-              {...arrowFocus}
+            <Box
+              {...rowArrowPlace(atStart)}
               top={arrowTop}
               insetInlineStart="2"
-              onClick={previous}
             >
-              <LuChevronLeft />
-            </IconButton>
-            <IconButton
-              aria-label="Next films"
-              {...rowArrowProps(atEnd)}
-              {...arrowFocus}
-              top={arrowTop}
-              insetInlineEnd="2"
-              onClick={next}
-            >
-              <LuChevronRight />
-            </IconButton>
+              <IconButton
+                aria-label="Previous films"
+                {...rowArrowProps(atStart)}
+                {...arrowFocus}
+                onClick={previous}
+              >
+                <LuChevronLeft />
+              </IconButton>
+            </Box>
+            <Box {...rowArrowPlace(atEnd)} top={arrowTop} insetInlineEnd="2">
+              <IconButton
+                aria-label="Next films"
+                {...rowArrowProps(atEnd)}
+                {...arrowFocus}
+                onClick={next}
+              >
+                <LuChevronRight />
+              </IconButton>
+            </Box>
           </>
         )}
         <BackStepPlace value="known-for">
           <PosterScroller
             films={rankedFilms}
             listRef={listRef}
+            listLabel="Known for"
             underCard={
               hasCaptions
                 ? ({ tmdb_id }) => {

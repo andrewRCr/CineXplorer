@@ -59,6 +59,16 @@ it("shows the films in the read's ranked order under a level-two heading", () =>
   );
 });
 
+it("names its list and keeps it out of the Tab order", () => {
+  render(<KnownFor person={career} />);
+
+  // Firefox makes a scrolling list a Tab stop of its own
+  expect(row().getByRole("list", { name: "Known for" })).toHaveAttribute(
+    "tabindex",
+    "-1",
+  );
+});
+
 it("leaves out the section when the read picks no films", () => {
   render(
     <KnownFor

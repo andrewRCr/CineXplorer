@@ -382,11 +382,6 @@ test("Shift+Tab up a biography keeps every control below the bar", async ({
     ];
     for (const control of path) {
         await page.keyboard.press("Shift+Tab");
-        // Firefox makes a scrolling list a Tab stop of its own
-        const onList = await known
-            .getByRole("list")
-            .evaluate((element) => element === document.activeElement);
-        if (onList) await page.keyboard.press("Shift+Tab");
         await expect(control).toBeFocused();
         await expectSettledBelowTheBar(
             page,

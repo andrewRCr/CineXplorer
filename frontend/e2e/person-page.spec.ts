@@ -10,6 +10,7 @@ import {
     revealGridPoster,
     scrollExtent,
 } from "./page-geometry";
+import { expectSecondClickIgnored } from "./row-arrows";
 import { target } from "./target";
 import { controls } from "./tracking-input";
 
@@ -431,6 +432,15 @@ test("a film that has focus stays in the view of Known for as the window narrows
     await page.setViewportSize({ width: 390, height: 800 });
     await expect.poll(wholeInRow(list, item)).toBe(true);
     await expect(poster).toBeFocused();
+});
+
+test("a quick second click on an arrow that has just gone leaves the page as it is", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openProfile(page, complete);
+    await expectSecondClickIgnored(page, section(page, "Known for"), "films");
 });
 
 test("Tab brings each film in Known for wholly into view on a phone, and a press leaves the row still", async ({

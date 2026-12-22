@@ -7,7 +7,10 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
-import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
+import {
+  rowArrowPlace,
+  rowArrowProps,
+} from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
 import {
   isWholeRowItemVisible,
@@ -73,26 +76,30 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
       <Box position="relative" isolation="isolate">
         {desktop && (
           <>
-            <IconButton
-              aria-label={`Previous ${label}`}
-              {...rowArrowProps(atStart)}
-              {...arrowFocus}
+            <Box
+              {...rowArrowPlace(atStart)}
               top={arrowTop}
               insetInlineStart="2"
-              onClick={previous}
             >
-              <LuChevronLeft />
-            </IconButton>
-            <IconButton
-              aria-label={`Next ${label}`}
-              {...rowArrowProps(atEnd)}
-              {...arrowFocus}
-              top={arrowTop}
-              insetInlineEnd="2"
-              onClick={next}
-            >
-              <LuChevronRight />
-            </IconButton>
+              <IconButton
+                aria-label={`Previous ${label}`}
+                {...rowArrowProps(atStart)}
+                {...arrowFocus}
+                onClick={previous}
+              >
+                <LuChevronLeft />
+              </IconButton>
+            </Box>
+            <Box {...rowArrowPlace(atEnd)} top={arrowTop} insetInlineEnd="2">
+              <IconButton
+                aria-label={`Next ${label}`}
+                {...rowArrowProps(atEnd)}
+                {...arrowFocus}
+                onClick={next}
+              >
+                <LuChevronRight />
+              </IconButton>
+            </Box>
           </>
         )}
         <Box
@@ -125,6 +132,8 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
                 const row = list.current;
                 if (
                   row &&
+                  // a press on someone at the row's edge would move them from under the pointer
+                  target.matches(":focus-visible") &&
                   !isWholeRowItemVisible(
                     currentTarget,
                     row.getBoundingClientRect(),

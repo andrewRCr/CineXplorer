@@ -163,6 +163,11 @@ it("leaves focus where the visitor put it when the row reaches its end after the
       screen.queryByRole("button", { name: "Next crew" }),
     ).not.toBeInTheDocument(),
   );
+  // focus moves only once the row has been still for two frames
+  await act(async () => {
+    for (let frame = 0; frame < 6; frame++)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
   expect(document.body).toHaveFocus();
 });
 

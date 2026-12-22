@@ -264,14 +264,14 @@ in Chromium with the drawer gone.
 
     - [x] **2.5.d Checks:** `rating-selection` and `phone-width` pass in Chromium
 
-- [ ] **2.6 Check the two bars in a browser — R1 to R11, R22, R23, R25 to R28**
+- [x] **2.6 Check the two bars in a browser — R1 to R11, R22, R23, R25 to R28**
 
-    **Goal:** From the two bars a visitor reaches every page, search, and the account or Sign in, and Log when signed in
-    but not signed out; neither bar adds an accessibility failure.
+    **Goal:** From the two bars a visitor reaches every page, search, and the account or Sign in, and Log when signed
+    in but not signed out; neither bar adds an accessibility failure.
 
-    - Run the exit criterion's four specs in Chromium. Scan both bars with `scanPage`, signed in and out, in both color
-      modes, with no new baseline entry
-    - Record here what ran, on which commit, and the result
+    - `phone-width`, `tracking-journey`, `film-picker` and `field-text` pass in Chromium on this task's commit: 37 of
+      37
+    - `phone-width` now scans both bars in both color modes, signed in and signed out. No baseline entry was added
 
 ### **Phase 3:** The shell folds as a phone's page scrolls
 

@@ -967,3 +967,20 @@ test("back to top goes while the advanced filters are open, and returns as they 
     await expect(advanced).toHaveAttribute("aria-expanded", "false");
     await expect(backToTop).toBeVisible();
 });
+
+for (const signedIn of [false, true])
+    test(`the bars pass an accessibility scan in both color modes, ${signedIn ? "signed in" : "signed out"}`, async ({
+        page,
+    }, info) => {
+        test.slow();
+        if (signedIn) await signInToHome(page, info);
+        for (const colorScheme of ["dark", "light"] as const) {
+            await page.emulateMedia({ colorScheme });
+            await page.goto("/browse");
+            await expect(page.getByRole("article").first()).toBeVisible();
+            await expect(page.locator("html")).toHaveClass(
+                new RegExp(`\\b${colorScheme}\\b`),
+            );
+            await scanPage(page, info);
+        }
+    });

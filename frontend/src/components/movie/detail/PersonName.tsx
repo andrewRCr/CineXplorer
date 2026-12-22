@@ -7,9 +7,19 @@ import type { Person } from "./filmCredits";
 
 interface PersonNameProps extends Pick<
   JsxStyleProps,
-  "display" | "fontWeight"
+  | "borderRadius"
+  | "css"
+  | "display"
+  | "fontWeight"
+  | "h"
+  | "scrollMarginInline"
+  | "textDecoration"
+  | "_focus"
+  | "_focusVisible"
+  | "_hover"
 > {
   person: Person;
+  "aria-describedby"?: string;
   children?: ReactNode;
 }
 

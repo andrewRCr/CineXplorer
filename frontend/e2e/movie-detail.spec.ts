@@ -516,22 +516,43 @@ async function expectWholeCrewName(page: Page) {
         .toBe(true);
 }
 
-async function expectKeyboardScrollsPeopleRows(page: Page) {
-    for (const name of ["Cast", "Crew"]) {
-        const list = page
-            .getByRole("region", { name, exact: true })
-            .getByRole("list", { name, exact: true });
-        const scrollLeft = () => list.evaluate((element) => element.scrollLeft);
-        await list.focus();
-        await expect(list).toBeFocused();
-        const before = await scrollLeft();
-        await page.keyboard.press("ArrowRight");
-        await expect
-            .poll(scrollLeft, {
-                message: `ArrowRight scrolls the ${name} list`,
-            })
-            .toBeGreaterThan(before);
-    }
+function peopleList(page: Page, name: string) {
+    return page
+        .getByRole("region", { name, exact: true })
+        .getByRole("list", { name, exact: true });
+}
+
+function rowOffset(list: Locator) {
+    return list.evaluate((element) => element.scrollLeft);
+}
+
+async function expectWholePersonRing(list: Locator, person: Locator) {
+    await expect(person).toHaveCSS("outline-style", "solid");
+    await expect(person).toHaveCSS("outline-width", "2px");
+    await expect(person).toHaveCSS("outline-offset", "2px");
+    await expect(person).toHaveCSS(
+        "outline-color",
+        await color(person, "ring"),
+    );
+    const name = await person.getAttribute("href");
+    await expect
+        .poll(
+            async () => {
+                const [port, ring] = await Promise.all([
+                    bounds(list),
+                    withRing(person),
+                ]);
+                return Math.max(
+                    0,
+                    port.left - ring.left,
+                    ring.right - port.right,
+                    port.top - ring.top,
+                    ring.bottom - port.bottom,
+                );
+            },
+            { message: `The whole focus ring for ${name} fits inside the row` },
+        )
+        .toBeLessThanOrEqual(0.5);
 }
 
 async function expectCastSnaps(page: Page) {
@@ -932,83 +953,119 @@ test.describe("film artwork", () => {
         );
     });
 
-    test("focus narrowing hands from a row's arrow to its list settles in view, and the list scrolls", async ({
-        page,
-    }) => {
-        await page.setViewportSize({ width: 1280, height: 680 });
-        await serveFilmImages(page);
-        await openFilm(page);
-        const crew = page.getByRole("region", { name: "Crew", exact: true });
-        const next = crew.getByRole("button", { name: "Next crew" });
-        // reach the arrow by Tab from the page's top, which scrolls only as far as each stop needs
-        for (
-            let presses = 0;
-            presses < 40 &&
-            !(await next.evaluate(
-                (element) => element === document.activeElement,
-            ));
-            presses += 1
-        )
-            await page.keyboard.press("Tab");
-        await expect(next).toBeFocused();
-
-        await page.setViewportSize({ width: 390, height: 680 });
-        const list = crew.getByRole("list", { name: "Crew", exact: true });
-        await expect(list).toBeFocused();
-        await expectSettledBelowTheBar(
+    for (const end of [true, false]) {
+        const cause = end ? "at its end" : "on narrowing to 390px";
+        test(`a row's arrow hands focus to the first whole person ${cause}`, async ({
             page,
-            list,
-            680,
-            "The focused crew list settles in view",
-        );
-        const scrollLeft = () => list.evaluate((element) => element.scrollLeft);
-        const before = await scrollLeft();
-        await page.keyboard.press("ArrowRight");
-        await expect
-            .poll(scrollLeft, { message: "ArrowRight scrolls the crew list" })
-            .toBeGreaterThan(before);
-        await expect(list).toBeInViewport({ ratio: 1 });
-    });
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 680 });
+            await serveFilmImages(page);
+            await openFilm(page);
+            const crew = page.getByRole("region", {
+                name: "Crew",
+                exact: true,
+            });
+            const next = crew.getByRole("button", { name: "Next crew" });
+            const list = peopleList(page, "Crew");
+            await tabTo(page, next);
 
-    test("the people lists' focus ring is 2px wide, 2px clear of them, and inside the page", async ({
+            const targetOffset = end
+                ? await list.evaluate(
+                      (row) => row.scrollWidth - row.clientWidth,
+                  )
+                : await rowOffset(list);
+            if (end) {
+                await page.keyboard.press("Enter");
+            } else {
+                await page.setViewportSize({ width: 390, height: 680 });
+            }
+            await expect(next).toHaveCount(0);
+            await expect
+                .poll(async () =>
+                    Math.abs((await rowOffset(list)) - targetOffset),
+                )
+                .toBeLessThanOrEqual(1);
+
+            const port = await bounds(list);
+            const first = await list.getByRole("listitem").evaluateAll(
+                (items, { left, right }) =>
+                    items.findIndex((item) => {
+                        const box = item.getBoundingClientRect();
+                        return (
+                            box.left >= left - 0.5 && box.right <= right + 0.5
+                        );
+                    }),
+                port,
+            );
+            expect(first).toBeGreaterThanOrEqual(0);
+            const person = list
+                .getByRole("listitem")
+                .nth(first)
+                .getByRole("link");
+            await expect(person).toBeFocused();
+            await expectSettledBelowTheBar(
+                page,
+                person,
+                680,
+                "The focused person settles in view",
+            );
+            await expectWholePersonRing(list, person);
+            expect(
+                Math.abs((await rowOffset(list)) - targetOffset),
+            ).toBeLessThanOrEqual(1);
+        });
+    }
+
+    test("each cast and crew member is one Tab stop with a whole ring", async ({
         page,
     }) => {
         await serveFilmImages(page);
-        for (const { width, name } of [
-            { width: 1280, name: "Cast" },
-            { width: 390, name: "Crew" },
-        ]) {
+        for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 800 });
             await openFilm(page);
-            const list = page
-                .getByRole("region", { name, exact: true })
-                .getByRole("list", { name, exact: true });
-            await list.focus();
-            await expect(list).toHaveCSS("outline-style", "solid");
-            await expect(list).toHaveCSS("outline-width", "2px");
-            await expect(list).toHaveCSS("outline-offset", "2px");
-            await expect(list).toHaveCSS(
-                "outline-color",
-                await color(list, "ring"),
-            );
-            const ring = {
-                ...(await withRing(list)),
-                page: await page.evaluate(
-                    () => document.documentElement.clientWidth,
-                ),
-            };
-            expect
-                .soft(
-                    ring.left,
-                    `The ${name} ring clears the window's left edge`,
-                )
-                .toBeGreaterThanOrEqual(0);
-            expect
-                .soft(
-                    ring.right,
-                    `The ${name} ring clears the window's right edge`,
-                )
-                .toBeLessThanOrEqual(ring.page);
+            for (const [name, people] of [
+                ["Cast", film.cast ?? []],
+                ["Crew", film.crew ?? []],
+            ] as const) {
+                const list = peopleList(page, name);
+                const items = list.getByRole("listitem");
+                await expect(items).toHaveCount(people.length);
+                await expect(list.getByRole("link")).toHaveCount(people.length);
+                let revealed = false;
+                for (const [index, person] of people.entries()) {
+                    const link = items
+                        .nth(index)
+                        .getByRole("link", { name: person.name, exact: true });
+                    await expect(link).toHaveAttribute(
+                        "href",
+                        `/person/${person.id}`,
+                    );
+                    const [port, card] = await Promise.all([
+                        bounds(list),
+                        bounds(link),
+                    ]);
+                    const wasClipped = card.right > port.right;
+                    const before = await rowOffset(list);
+                    if (index === 0) {
+                        await tabTo(page, link);
+                    } else {
+                        await page.keyboard.press("Tab");
+                    }
+                    await expect(link).toBeFocused();
+                    await expectWholePersonRing(list, link);
+                    if (wasClipped) {
+                        expect(await rowOffset(list)).toBeGreaterThan(before);
+                        revealed = true;
+                    }
+                }
+                expect(revealed).toBe(true);
+                await page.keyboard.press("Tab");
+                expect(
+                    await list.evaluate((element) =>
+                        element.contains(document.activeElement),
+                    ),
+                ).toBe(false);
+            }
         }
     });
 
@@ -1156,7 +1213,6 @@ test.describe("film artwork", () => {
             )
             .toBeGreaterThanOrEqual(24);
         await expectWholeCrewName(page);
-        await expectKeyboardScrollsPeopleRows(page);
         await expectWordmarkAlignment(frame, 1280);
         await scanPage(page, info);
         await page

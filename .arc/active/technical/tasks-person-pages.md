@@ -214,32 +214,23 @@ line, its credits band and each people row to that person's page, whose grid ope
         - `movie-detail.spec.ts` finds the names as links, with its checks of which names fit unchanged. It and
           `back-to-results.spec.ts` pass
 
-- [ ] **2.6 Each person in the cast and crew rows is one link, and the rows hand on focus — R21, R23, R24, R39, R41**
+- [x] **2.6 Each person in the cast and crew rows is one link, and the rows hand on focus — R21, R23, R24, R39, R41**
 
     **Goal:** A press anywhere on a person opens their page, the keyboard meets each person once, and no arrow leaves
     focus lost or moves the row under the visitor.
 
-    - [ ] **2.6.a Write tests in `PersonCard.test.tsx` and `PeopleRow.test.tsx`**
-        - One link for each person, named by the name alone, with a photo, with initials, and with a character or a crew
-          member's jobs under it, which are inside the link
-        - The list is no Tab stop. An arrow at the row's end, and one lost on narrowing below `md`, passes focus to the
-          first person wholly in view; nothing is passed on when the visitor has moved focus
-        - `MovieDetail.credits.test.tsx` and `MovieDetail.glance.test.tsx` find the cast and crew as links to their
-          pages
-        - The tests that the list takes focus go
-        - `movie-detail.spec.ts`: `expectKeyboardScrollsPeopleRows`, the lists' focus ring and the arrow that hands
-          focus to its list give way to each person one link to their page and one Tab stop with a whole ring, a person
-          off the row's edge brought into view by focus, and an arrow reached by Tab handing focus to the first person
-          wholly in view at its end and on narrowing to 390px, with the row's position unchanged
-        - Expect tests to FAIL initially
+    - [x] **2.6.a Write tests in `PersonCard.test.tsx` and `PeopleRow.test.tsx`**
+        - One link for each person, named by the name alone, with the character or jobs inside it as its description; the
+          list is no Tab stop; and both of an arrow's hand-ons, with none once the visitor has moved focus
+        - `MovieDetail.credits.test.tsx` and `MovieDetail.glance.test.tsx` find the cast and crew as links
+        - `movie-detail.spec.ts`: one whole ring and one Tab stop each, a person off the row's edge brought into view by
+          focus, and the hand-on at the row's end and on narrowing to 390px with the row's position unchanged
 
-    - [ ] **2.6.b Implement - tests should now PASS**
-        - `PersonCard` uses `PersonName` again: it wraps the photo and the name, and its press area covers the card. The
-          underline shows on hover and keyboard focus
-        - The arrows' hand-on of focus moves out of `PeopleRow` into a hook beside `usePosterScroll`, which 4.3 uses
-          too. It waits until the row has stopped moving and focuses without scrolling. The hook takes how to find the
-          link in an item
-        - Run `movie-detail.spec.ts` with `page-width.spec.ts` and `phone-width.spec.ts`, which also read the cast row
+    - [x] **2.6.b Implement - tests should now PASS**
+        - `PersonCard` is one `PersonName`, underlined on hover and keyboard focus
+        - `useRowArrowFocus`, beside `usePosterScroll`, waits until the row stops, focuses without moving it, and brings
+          the link clear of the top bar where the window has moved. It takes how to find the link in an item (4.3)
+        - `movie-detail.spec.ts`, `page-width.spec.ts` and `phone-width.spec.ts` pass
 
 - [ ] **2.7 The browser specs meet a made-up person — R40**
 

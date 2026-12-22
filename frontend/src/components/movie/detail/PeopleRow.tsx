@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useRef,
-  type FocusEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useId, useRef, type ReactNode } from "react";
 import {
   Box,
   Heading,
@@ -16,6 +9,10 @@ import {
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
+import {
+  isWholeRowItemVisible,
+  useRowArrowFocus,
+} from "@/components/movie/sections/useRowArrowFocus";
 import type { FilmCredits } from "./filmCredits";
 import { peopleRowGap, peopleRowLayout } from "./peopleRowLayout";
 import { PersonCard } from "./PersonCard";
@@ -31,6 +28,10 @@ interface PeopleRowProps {
 
 const arrowTop = "calc(48px + {spacing.2})";
 
+function personLink(item: Element) {
+  return item.querySelector<HTMLAnchorElement>("a[href]");
+}
+
 export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
   const headingId = useId();
   const desktop =
@@ -41,7 +42,8 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
     (width: number) => peopleRowLayout(width - gap, desktop),
     [desktop, gap],
   );
-  const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout);
+  const { ref, atStart, atEnd, previous, next, reveal } =
+    usePosterScroll(layout);
   const list = useRef<HTMLUListElement | null>(null);
   const listRef = useCallback(
     (element: HTMLUListElement) => {
@@ -54,29 +56,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
     },
     [ref],
   );
-  const previousArrow = useRef<HTMLButtonElement>(null);
-  const nextArrow = useRef<HTMLButtonElement>(null);
-  const focusedArrow = useRef<"previous" | "next" | null>(null);
-
-  // an arrow holding focus that goes out of reach, at its edge or below `md`, hands focus to the list
-  useLayoutEffect(() => {
-    const arrow = focusedArrow.current;
-    if (!arrow) return;
-    const gone = !desktop || (arrow === "previous" ? atStart : atEnd);
-    if (!gone) return;
-    const focused = document.activeElement;
-    const element = arrow === "previous" ? previousArrow : nextArrow;
-    if (focused === element.current || !focused || focused === document.body) {
-      focusedArrow.current = null;
-      list.current?.focus({ preventScroll: true });
-    }
-  }, [desktop, atStart, atEnd]);
-  // an arrow that leaves focus while still in reach was left by the visitor; one going out of reach stays to hand on
-  const keepLostFocus = (event: FocusEvent<HTMLButtonElement>) => {
-    const arrow = event.currentTarget;
-    if (event.relatedTarget || (arrow.isConnected && !arrow.inert))
-      focusedArrow.current = null;
-  };
+  const arrowFocus = useRowArrowFocus(list, personLink);
 
   if (!people.length) return null;
 
@@ -94,11 +74,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
             <IconButton
               aria-label={`Previous ${label}`}
               {...rowArrowProps(atStart)}
-              onFocus={() => {
-                focusedArrow.current = "previous";
-              }}
-              onBlur={keepLostFocus}
-              ref={previousArrow}
+              {...arrowFocus}
               top={arrowTop}
               insetInlineStart="2"
               onClick={previous}
@@ -108,11 +84,7 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
             <IconButton
               aria-label={`Next ${label}`}
               {...rowArrowProps(atEnd)}
-              onFocus={() => {
-                focusedArrow.current = "next";
-              }}
-              onBlur={keepLostFocus}
-              ref={nextArrow}
+              {...arrowFocus}
               top={arrowTop}
               insetInlineEnd="2"
               onClick={next}
@@ -125,9 +97,6 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           as="ul"
           role="list"
           aria-labelledby={headingId}
-          tabIndex={0}
-          focusVisibleRing="outside"
-          focusRingColor="ring"
           ref={listRef}
           display="flex"
           gap={`${gap}px`}
@@ -141,13 +110,25 @@ export function PeopleRow({ title, label, people, action }: PeopleRowProps) {
           py="2"
           px={`${inlinePadding}px`}
         >
-          {people.map((person) => (
+          {people.map((person, index) => (
             <Box
               as="li"
               key={person.id}
               w="var(--poster-card-width, 100%)"
               flexShrink={0}
               scrollSnapAlign="start"
+              onFocus={({ currentTarget, target }) => {
+                const row = list.current;
+                if (
+                  row &&
+                  !isWholeRowItemVisible(
+                    currentTarget,
+                    row.getBoundingClientRect(),
+                  )
+                ) {
+                  reveal(index, () => document.activeElement === target);
+                }
+              }}
             >
               <PersonCard person={person} detail={person.detail} />
             </Box>

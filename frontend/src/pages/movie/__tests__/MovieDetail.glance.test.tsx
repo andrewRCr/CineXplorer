@@ -48,7 +48,7 @@ it.each([
   { width: 800, band: true },
   { width: 1280, band: true },
 ])(
-  "links the directing credit and available band and shows names in the rows at $width px",
+  "links the directing credit, available band and both rows at $width px",
   async ({ width, band }) => {
     await show(width, { cast, crew });
 
@@ -69,24 +69,27 @@ it.each([
     ] as const) {
       const row = within(screen.getByRole("region", { name: rowName }));
       for (const { id, name } of people) {
-        const rowName = row.getByText(name, { exact: true });
-        expect(rowName).toBeVisible();
+        const rowLink = row.getByRole("link", { name });
+        expect(rowLink).toBeVisible();
+        expect(rowLink).toHaveAttribute("href", `/person/${id}`);
+        const rowName = within(rowLink).getByText(name, { exact: true });
+        credited.push(rowLink);
         const creditNames = screen
           .getAllByText(name, { exact: true })
           .filter((element) => element !== rowName);
         expect(creditNames).toHaveLength(creditIds.includes(id) ? 1 : 0);
         if (creditIds.includes(id)) {
-          const link = screen.getByRole("link", { name });
+          const link = screen
+            .getAllByRole("link", { name })
+            .find((link) => link !== rowLink);
+          const creditName = creditNames[0];
+          if (!link || !creditName)
+            throw new Error(`Missing the credit link for ${name}`);
           expect(link).toHaveAttribute("href", `/person/${id}`);
-          expect(link).toBe(creditNames[0]);
+          expect(link).toContainElement(creditName);
           credited.push(link);
         }
       }
-    }
-
-    for (const name of ["Cast", "Crew"]) {
-      const list = screen.getByRole("list", { name });
-      expect(within(list).queryByRole("link")).not.toBeInTheDocument();
     }
 
     // Tab reaches each credit and the film's external link

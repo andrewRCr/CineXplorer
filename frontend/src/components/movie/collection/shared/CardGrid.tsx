@@ -1,4 +1,10 @@
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Box } from "@chakra-ui/react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import MovieCard from "@/components/movie/MovieCard";
@@ -13,7 +19,13 @@ export interface CardGridRows {
   lastRowIndex: number | undefined;
 }
 
+export interface CardGridHandle {
+  /** move an existing film's row once the grid has measured its position and size */
+  scrollToFilm(id: number, top: number): boolean;
+}
+
 interface CardGridProps {
+  ref?: Ref<CardGridHandle>;
   movies: readonly MovieListItem[];
   source?: string;
   query?: string;
@@ -32,6 +44,7 @@ interface CardGridProps {
  * whatever it shows, so its width stays known.
  */
 export function CardGrid({
+  ref: handle,
   movies,
   source,
   query,
@@ -41,12 +54,13 @@ export function CardGrid({
   onRowsChange,
 }: CardGridProps) {
   const { ref, width } = useMeasuredWidth<HTMLDivElement>();
-  const [scrollMargin, setScrollMargin] = useState(0);
+  const [gridTop, setGridTop] = useState<number | null>(null);
+  const scrollMargin = gridTop ?? 0;
   useLayoutEffect(() => {
     const grid = ref.current;
     if (!grid) return;
     const measure = () =>
-      setScrollMargin(grid.getBoundingClientRect().top + window.scrollY);
+      setGridTop(grid.getBoundingClientRect().top + window.scrollY);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
@@ -63,7 +77,7 @@ export function CardGrid({
     count: rowCount,
     estimateSize: () => rowHeight,
     gap: ROW_GAP,
-    initialOffset,
+    ...(initialOffset === undefined ? {} : { initialOffset }),
     scrollMargin,
   });
 
@@ -71,6 +85,25 @@ export function CardGrid({
   useLayoutEffect(() => {
     virtualizer.measure();
   }, [rowHeight, virtualizer]);
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      scrollToFilm(id, top) {
+        if (width === null || gridTop === null || loading != null) return false;
+        const index = movies.findIndex((film) => film.tmdb_id === id);
+        if (index < 0) return false;
+
+        const row = Math.floor(index / columns);
+        window.scrollTo({
+          top: gridTop + row * (rowHeight + ROW_GAP) - top,
+          behavior: "instant",
+        });
+        return true;
+      },
+    }),
+    [columns, gridTop, loading, movies, rowHeight, width],
+  );
 
   const rows = virtualizer.getVirtualItems();
   const lastRowIndex = rows.at(-1)?.index;

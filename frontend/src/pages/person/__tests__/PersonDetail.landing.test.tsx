@@ -1,0 +1,162 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import type { BackState, StepPlace } from "@/components/navigation/backSteps";
+import { apiBaseUrl } from "@/config/baseUrls";
+import PersonDetail from "@/pages/person/PersonDetail";
+import type { PersonDetail as PersonRecord } from "@/types/movie";
+import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
+import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
+import { mockViewport } from "@tests/helpers/viewport";
+import { createMockMovieListItem } from "@tests/mocks/movieData";
+import { person } from "@tests/mocks/personData";
+import { server } from "@tests/mocks/server";
+
+const films: PersonRecord["films"] = Array.from(
+  { length: 200 },
+  (_, index) => ({
+    ...createMockMovieListItem({
+      tmdb_id: index + 1,
+      title: `Film ${index + 1}`,
+    }),
+    roles: ["director"],
+    characters: [],
+    released: true,
+  }),
+);
+const profile = {
+  ...person,
+  films,
+  roles: ["director"],
+} satisfies PersonRecord;
+const gridTop = 600;
+const savedTop = 110;
+const steps: BackState["steps"] = [
+  {
+    address: "/movie/210",
+    name: "Low Tide",
+    link: { place: "cast", id: person.id },
+    top: 170,
+  },
+];
+
+function show(place: StepPlace, id: number) {
+  const state: BackState = {
+    steps,
+    landing: { link: { place, id }, top: savedTop },
+  };
+  renderWithRoute(
+    "/person/:id",
+    <AuthContextProvider>
+      <PersonDetail />
+    </AuthContextProvider>,
+    {
+      initialEntries: [{ pathname: `/person/${person.id}`, state }],
+      reactStrictMode: true,
+    },
+  );
+}
+
+beforeEach(() => {
+  clearBrowserAuth();
+  authHandlers();
+  mockViewport(390, 400, true);
+  vi.stubGlobal("innerHeight", 400);
+  vi.stubGlobal("scrollY", 0);
+  vi.stubGlobal("pageYOffset", 0);
+  const geometry = measuredCollectionGeometry();
+  geometry.resizePageAboveGrid(gridTop);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(374);
+
+  // a poster's height and the grid row's transform give its window bounds
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      let top = gridTop - window.scrollY;
+      if (
+        this instanceof HTMLAnchorElement &&
+        this.dataset.stepPlace === "films"
+      ) {
+        /* eslint-disable testing-library/no-node-access -- the row supplies the poster position */
+        for (
+          let parent = this.parentElement;
+          parent;
+          parent = parent.parentElement
+        ) {
+          const shift = /translateY\(([\d.]+)px\)/.exec(
+            getComputedStyle(parent).transform,
+          );
+          if (shift) {
+            top += Number(shift[1]);
+            break;
+          }
+        }
+        /* eslint-enable testing-library/no-node-access */
+        return new DOMRect(0, top, 179, 268.5);
+      }
+      return new DOMRect(0, top, 374, 0);
+    },
+  );
+  server.use(
+    http.get(`${apiBaseUrl}/people/${person.id}`, () =>
+      HttpResponse.json(profile),
+    ),
+  );
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it.each([
+  { place: "films", scenario: "the film's own grid link" },
+  {
+    place: "known-for",
+    scenario: "a grid link after its poster-row link is gone",
+  },
+] as const)(
+  "draws and focuses $scenario in the last row out of 200 films",
+  async ({ place }) => {
+    show(place, 199);
+
+    const grid = within(await screen.findByRole("region", { name: "Films" }));
+    const poster = await grid.findByRole("link", { name: "Film 199" });
+    await waitFor(() => expect(poster).toHaveFocus());
+    expect(poster.getBoundingClientRect().top).toBe(savedTop);
+    expect(
+      grid.queryByRole("link", { name: "Film 1" }),
+    ).not.toBeInTheDocument();
+    expect(grid.getAllByRole("article").length).toBeLessThan(40);
+  },
+);
+
+it("keeps the visitor's place while the focused loading link hands focus to the page", async () => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/people/${person.id}`, async () => {
+      await held;
+      return HttpResponse.json(profile);
+    }),
+  );
+  show("films", 199);
+  await userEvent.setup().tab();
+  expect(screen.getByRole("link", { name: "Back to Low Tide" })).toHaveFocus();
+  window.scrollTo(0, 350);
+
+  release();
+  await screen.findByRole("heading", { name: person.name, level: 1 });
+  await act(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+  });
+
+  expect(screen.getByRole("link", { name: "Back to Low Tide" })).toHaveFocus();
+  expect(window.scrollY).toBe(350);
+});

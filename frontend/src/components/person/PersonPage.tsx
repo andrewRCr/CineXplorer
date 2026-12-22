@@ -3,6 +3,7 @@ import { Box, Container, Heading, Spinner, Text } from "@chakra-ui/react";
 import { useSearchParams } from "react-router";
 import { DetailPageState } from "@/components/layout/DetailPageState";
 import { pageContainerProps } from "@/components/layout/pageContainer";
+import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
 import { BackToCollectionLink } from "@/components/navigation";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
@@ -17,6 +18,7 @@ interface PersonPageProps {
   error: Error | null;
   isPending: boolean;
   backLinkRef: Ref<HTMLAnchorElement>;
+  filmGridRef?: Ref<CardGridHandle>;
 }
 
 export function PersonPage(props: PersonPageProps) {
@@ -43,6 +45,7 @@ function PersonPageContent({
   error,
   isPending,
   backLinkRef,
+  filmGridRef,
 }: PersonPageProps) {
   const [searchParams] = useSearchParams();
   if (isPending) {
@@ -75,7 +78,7 @@ function PersonPageContent({
       <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
       <PersonHeader person={person} />
       <KnownFor person={person} />
-      <PersonFilms films={person.films} />
+      <PersonFilms films={person.films} gridRef={filmGridRef} />
     </Container>
   );
 }

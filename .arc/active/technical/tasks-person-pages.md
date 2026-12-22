@@ -321,20 +321,23 @@ was.
         - `usePosterScroll` gives each row a move with no animation; `reveal` keeps its glide for its callers
         - `movie-detail`, `home-watchlist` and `list-order` pass
 
-- [ ] **3.4 A person's page lands on the film that was pressed in its grid — R19, R31, R32, R39**
+- [x] **3.4 A person's page lands on the film that was pressed in its grid — R19, R31, R32, R39**
 
     **Goal:** A film far down a long list is drawn, at its old height and in focus, though its row wasn't drawn when the
     page opened.
 
-    - [ ] **3.4.a Write tests in `CardGrid.test.tsx` and `PersonDetail.landing.test.tsx`**
+    - [x] **3.4.a Write tests in `CardGrid.test.tsx` and `PersonDetail.landing.test.tsx`**
         - `CardGrid` brings the row of a given film to a given height in the window, and draws it
-        - The page lands on a film in the last rows of 200, with focus on its poster, and on the first other link to a
-          film whose own link is gone
-        - Expect tests to FAIL initially
+        - The page lands on a film in the last rows of 200, with focus on its poster, also when the film's own link was
+          in a row that has gone
 
-    - [ ] **3.4.b Implement - tests should now PASS**
-        - The grid works out the row's place from its own row height and distance from the top, once both are measured.
-          The hook then finds the drawn link and finishes as it does on a film's page
+    - [x] **3.4.b Implement - tests should now PASS**
+        - `CardGrid`'s ref has one method, `scrollToFilm`, which works out the row's place from its own row height and
+          distance from the top once both are measured
+        - The person's page gives the landing hook a way to draw a link that isn't drawn yet. The hook then finds the link
+          and finishes as it does on a film's page
+        - Focus passed between the states' back links no longer scrolls the page
+        - `movie-detail`, `browse` and `back-to-results` pass
 
 - [x] **3.5 ADR-070 and the privacy policy say what "Back" keeps — R37, R42**
 

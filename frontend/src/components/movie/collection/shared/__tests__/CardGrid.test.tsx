@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, assert, beforeEach, expect, it, vi } from "vitest";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { renderWithRoute } from "@tests/helpers/test-renderer-with-routes";
 import { createMockMovieListItem } from "@tests/mocks/movieData";
-import { CardGrid } from "@/components/movie/collection/shared/CardGrid";
+import {
+  CardGrid,
+  type CardGridHandle,
+} from "@/components/movie/collection/shared/CardGrid";
 
 const movies = Array.from({ length: 200 }, (_, index) =>
   createMockMovieListItem({ tmdb_id: index + 1, title: `Film ${index + 1}` }),
@@ -121,4 +124,31 @@ it("draws the rows in view after the page above a scrolled grid grows", async ()
   expect(screen.getByRole("article", movie(51))).toBeVisible();
   expect(screen.getByRole("article", movie(54))).toBeVisible();
   expect(screen.queryByRole("article", movie(61))).not.toBeInTheDocument();
+});
+
+function GridWithReturn() {
+  const grid = useRef<CardGridHandle>(null);
+  return (
+    <>
+      <button onClick={() => grid.current?.scrollToFilm(199, 110)}>
+        Return to Film 199
+      </button>
+      <CardGrid ref={grid} movies={movies} underCard={underCard} />
+    </>
+  );
+}
+
+it("places an undrawn film's row at the requested height using the current grid measurements", async () => {
+  const user = userEvent.setup();
+  renderWithRoute("/", <GridWithReturn />);
+  await act(async () => geometry.resizePageAboveGrid(gridTop + 120));
+  expect(screen.queryByRole("link", movie(199))).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Return to Film 199" }));
+
+  expect(await screen.findByRole("link", movie(199))).toBeVisible();
+  expect(window.scrollY).toBe(
+    gridTop + 120 + 99 * (stride + underCard.height) - 110,
+  );
+  expect(screen.queryByRole("link", movie(1))).not.toBeInTheDocument();
 });

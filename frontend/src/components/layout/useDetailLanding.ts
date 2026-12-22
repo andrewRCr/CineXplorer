@@ -1,15 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { movePosterRowToLink } from "@/components/movie/sections/usePosterScroll";
-import { readBackState, type Landing } from "@/components/navigation/backSteps";
+import {
+    readBackState,
+    type StepPlace,
+} from "@/components/navigation/backSteps";
 
-function land({ link: { id, place }, top }: Landing) {
+/** draws a link the page hasn't drawn yet, and says whether it could. `top` is where in the window the link belongs */
+export type PrepareLanding = (
+    place: StepPlace,
+    id: number,
+    top: number,
+) => boolean;
+
+function findLink(id: number, place?: StepPlace) {
     // only detail-page links that record a step carry these marks
-    const links = `a[data-step-id="${id}"][data-step-place]`;
-    const link =
-        document.querySelector<HTMLAnchorElement>(
-            `${links}[data-step-place="${place}"]`,
-        ) ?? document.querySelector<HTMLAnchorElement>(links);
+    return document.querySelector<HTMLAnchorElement>(
+        `a[data-step-id="${id}"]${place ? `[data-step-place="${place}"]` : "[data-step-place]"}`,
+    );
+}
+
+function land(link: HTMLAnchorElement | null, top: number) {
     if (!link) {
         window.scrollTo(0, 0);
         return;
@@ -32,7 +43,11 @@ function land({ link: { id, place }, top }: Landing) {
 }
 
 /** spend the incoming landing once, after the detail page's first layout has settled */
-export function useDetailLanding(id: number, ready: boolean) {
+export function useDetailLanding(
+    id: number,
+    ready: boolean,
+    prepare?: PrepareLanding,
+) {
     const location = useLocation();
     const navigate = useNavigate();
     const { landing, steps } = readBackState(location.state);
@@ -73,11 +88,45 @@ export function useDetailLanding(id: number, ready: boolean) {
     useEffect(() => {
         const target = arrival.landing;
         if (!ready || !target || finished.current === arrival) return;
-        // credit lines can remove names in successive layout effects before the first frame
-        const frame = requestAnimationFrame(() => {
+        const {
+            link: { id, place },
+            top,
+        } = target;
+        const bestLink = () => findLink(id, place) ?? findLink(id);
+        const focusStayed = () => document.activeElement === document.body;
+        // an out-of-window height can leave the target row undrawn
+        const rowTop = Math.max(0, Math.min(top, window.innerHeight - 1));
+        let frame: number;
+
+        const finish = () => {
             finished.current = arrival;
-            if (document.activeElement === document.body) land(target);
+            if (focusStayed()) land(bestLink(), top);
+        };
+        const tryFallback = () => {
+            if (
+                focusStayed() &&
+                place !== "films" &&
+                !bestLink() &&
+                prepare?.("films", id, rowTop)
+            ) {
+                frame = requestAnimationFrame(finish);
+            } else {
+                finish();
+            }
+        };
+        // credit lines can remove names in successive layout effects before the first frame
+        frame = requestAnimationFrame(() => {
+            if (
+                focusStayed() &&
+                !findLink(id, place) &&
+                prepare?.(place, id, rowTop)
+            ) {
+                // the grid virtualizer draws the row when it sees the scroll before the next frame
+                frame = requestAnimationFrame(tryFallback);
+            } else {
+                tryFallback();
+            }
         });
         return () => cancelAnimationFrame(frame);
-    }, [arrival, ready]);
+    }, [arrival, prepare, ready]);
 }

@@ -1,7 +1,10 @@
-import { useId, useMemo } from "react";
+import { useId, useMemo, type Ref } from "react";
 import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { CardGrid } from "@/components/movie/collection/shared/CardGrid";
+import {
+  CardGrid,
+  type CardGridHandle,
+} from "@/components/movie/collection/shared/CardGrid";
 import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useConfirmedMovieRecords } from "@/hooks/movie/useUserMovieState";
@@ -13,7 +16,13 @@ import { personRoleNames, type PersonRole } from "./personRoleNames";
 
 const roleOrder = Object.keys(personRoleNames);
 
-export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
+export function PersonFilms({
+  films,
+  gridRef,
+}: {
+  films: PersonDetail["films"];
+  gridRef?: Ref<CardGridHandle>;
+}) {
   const headingId = useId();
   const auth = useAuthContext();
   const location = useLocation();
@@ -115,7 +124,7 @@ export function PersonFilms({ films }: { films: PersonDetail["films"] }) {
       </Flex>
       {visibleFilms.length > 0 ? (
         <BackStepPlace value="films">
-          <CardGrid movies={visibleFilms} underCard={underCard} />
+          <CardGrid ref={gridRef} movies={visibleFilms} underCard={underCard} />
         </BackStepPlace>
       ) : (
         <Text color="on-muted" fontSize="sm">

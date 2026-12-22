@@ -24,6 +24,24 @@ export const createMockMovieListItem = (
     ...overrides,
 });
 
+export function mockReleaseDate(days = 0) {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+export function createMockCatalogueFilm(
+    overrides: Partial<MovieListItem> = {},
+): MovieListItem {
+    return createMockMovieListItem({
+        backdrop_path: null,
+        release_date: mockReleaseDate(),
+        user_movie_data: null,
+        ...overrides,
+        runtime: 0,
+    });
+}
+
 type MovieSuggestion = components["schemas"]["MovieSuggestionSchema"];
 
 export const createMockMovieSuggestion = (

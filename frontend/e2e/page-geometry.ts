@@ -176,8 +176,16 @@ export async function compositeOpacity(element: Locator, stop?: Locator) {
     }, boundary);
 }
 
+async function expectOpaqueText(element: Locator) {
+    await expect(element).toBeVisible();
+    await expect
+        .poll(() => compositeOpacity(element), { message: "Text opacity" })
+        .toBe(1);
+}
+
 /** the box of each line of a found element's text */
 export async function textLines(element: Locator): Promise<TextLine[]> {
+    await expectOpaqueText(element);
     return element.evaluate((target) => {
         const lines = [];
         const range = document.createRange();
@@ -201,6 +209,7 @@ export async function textLines(element: Locator): Promise<TextLine[]> {
 
 /** the box of each visible letter of a found element's text */
 export async function letters(element: Locator): Promise<Letter[]> {
+    await expectOpaqueText(element);
     return element.evaluate((target) => {
         const found = [];
         const range = document.createRange();

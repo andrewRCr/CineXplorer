@@ -2,9 +2,15 @@ import { execFileSync } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { components } from "@/types/api";
+import {
+    createMockCatalogueFilm,
+    createMockMoviePage,
+} from "../tests/mocks/movieData";
 import { movieDetail } from "./catalogue";
 import { test as base, expect } from "./fixtures";
 import { target } from "./target";
+
+const browsePath = "/api/movies/browse";
 
 type TrackingFilm = {
     id: number;
@@ -87,8 +93,7 @@ export const test = base.extend<{ tracking: TrackingFilm }>({
                 const path = new URL(request.url()).pathname;
                 if (
                     request.method() !== "GET" ||
-                    (path !== "/api/movies/browse" &&
-                        path !== `/api/movies/${film.id}`)
+                    (path !== browsePath && path !== `/api/movies/${film.id}`)
                 ) {
                     await route.fallback();
                     return;
@@ -107,22 +112,20 @@ export const test = base.extend<{ tracking: TrackingFilm }>({
                     expect([200, 404]).toContain(response.status());
                     if (response.ok()) record = await response.json();
                 }
-                const detail = {
-                    ...movieDetail(film.id),
+                const fields = {
                     title: film.title,
                     user_movie_data: record,
                 };
                 await route.fulfill({
                     json:
-                        path === "/api/movies/browse"
-                            ? {
-                                  page: 1,
-                                  total_pages: 1,
-                                  total_results: 1,
-                                  next_tmdb_page_start: null,
-                                  results: [detail],
-                              }
-                            : detail,
+                        path === browsePath
+                            ? createMockMoviePage([
+                                  createMockCatalogueFilm({
+                                      tmdb_id: film.id,
+                                      ...fields,
+                                  }),
+                              ])
+                            : { ...movieDetail(film.id), ...fields },
                 });
             });
             await use(film);

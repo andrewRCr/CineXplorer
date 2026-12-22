@@ -1,20 +1,24 @@
 import type { components } from "@/types/api";
+import { mockReleaseDate } from "../tests/mocks/movieData";
 
 export type MoviePage = components["schemas"]["MovieListResponseSchema"];
 type Movie = components["schemas"]["MovieListItemSchema"];
 type Detail = components["schemas"]["MovieDetailSchema"];
+
+const tmdbPageSize = 20;
 
 function movie(id: number): Movie {
     const variant = (id - 1) % 4;
     return {
         tmdb_id: id,
         title: `Movie ${id}`,
-        poster_path: null,
+        poster_path: `/poster-${id}.jpg`,
+        backdrop_path: null,
         release_date: "1981-01-01",
-        vote_average: [8, 6, 4, 0][variant],
-        vote_count: variant === 3 ? 0 : 20,
-        runtime: 100,
-        genre_ids: [],
+        vote_average: [8, 6, 4, 2][variant],
+        vote_count: 20,
+        runtime: 0,
+        genre_ids: [18],
         overview: `A synthetic story for Movie ${id}.`,
         user_movie_data: null,
     };
@@ -23,23 +27,26 @@ function movie(id: number): Movie {
 export function moviePage(
     start: number,
     count: number,
-    next: number | null,
-    total = count,
-): MoviePage {
+    next: number | null = null,
+    // a buffered response over 20 films starts with a TMDB page that lost at least one film
+    total = count > tmdbPageSize ? count + 1 : count,
+) {
     return {
         page: 1,
-        total_pages: next === null ? 1 : 2,
+        total_pages: Math.ceil(total / tmdbPageSize),
         total_results: total,
         results: Array.from({ length: count }, (_, index) =>
             movie(start + index),
         ),
         next_tmdb_page_start: next,
-    };
+    } satisfies MoviePage;
 }
 
 export function movieDetail(id: number): Detail {
     return {
         ...movie(id),
+        runtime: 100,
+        genre_ids: [],
         genres: [],
         production_companies: [],
         cast: [],
@@ -143,30 +150,69 @@ function homeCatalogueResponse(url: URL): object | undefined {
             mirrored: false,
             directors: [],
         } satisfies components["schemas"]["FeaturedMovieSchema"];
-    if (url.pathname === "/api/movies/now-playing")
-        return moviePage(1, 20, null);
-    if (url.pathname === "/api/movies/upcoming") {
-        const response = moviePage(21, 20, null);
+    if (
+        url.pathname === "/api/movies/now-playing" ||
+        url.pathname === "/api/movies/upcoming"
+    ) {
+        if (url.searchParams.has("tmdb_page_start")) return undefined;
+        const upcoming = url.pathname.endsWith("/upcoming");
+        const response = moviePage(upcoming ? 21 : 1, tmdbPageSize);
         return {
             ...response,
-            results: response.results?.map((film, index) => {
-                const date = new Date();
-                date.setUTCDate(
-                    date.getUTCDate() + 7 + Math.floor(index / 5) * 7,
-                );
-                return {
-                    ...film,
-                    release_date: date.toISOString().slice(0, 10),
-                };
-            }),
+            results: response.results.map((film, index) => ({
+                ...film,
+                release_date: mockReleaseDate(
+                    upcoming ? 7 + Math.floor(index / 5) * 7 : 0,
+                ),
+            })),
         };
     }
 }
 
-export function catalogueResponse(url: URL): object | undefined {
+function paginatedCatalogue(pageResponse: (page: number) => MoviePage) {
+    let next: number | null = null;
+    return (url: URL) => {
+        const cursors = url.searchParams.getAll("tmdb_page_start");
+        let page = 1;
+        if (cursors.length) {
+            if (
+                cursors.length !== 1 ||
+                next === null ||
+                cursors[0] !== String(next)
+            )
+                return undefined;
+            page = next;
+        }
+        const response = pageResponse(page);
+        next = response.next_tmdb_page_start ?? null;
+        return response;
+    };
+}
+
+export function createCatalogueResponse() {
+    const browse = paginatedCatalogue((page) =>
+        page === 1 ? moviePage(1, 39, 3, 80) : moviePage(40, 39, null, 80),
+    );
+    return (url: URL) => catalogueResponse(url, browse);
+}
+
+function catalogueResponse(
+    url: URL,
+    browse: (url: URL) => MoviePage | undefined,
+): object | undefined {
     const home = homeCatalogueResponse(url);
     if (home) return home;
-    if (url.pathname === "/api/movies/search") return moviePage(1, 39, null);
+    if (url.pathname === "/api/movies/search") {
+        if (url.searchParams.has("tmdb_page_start")) return undefined;
+        const response = moviePage(1, 39);
+        return {
+            ...response,
+            // search can return films with too few votes for a scored badge
+            results: response.results.map((film, index) =>
+                index % 4 === 3 ? { ...film, vote_count: 5 } : film,
+            ),
+        };
+    }
     if (url.pathname === "/api/movies/suggestions") {
         const directors = [
             ["Lana Wachowski", "Lilly Wachowski"],
@@ -186,11 +232,7 @@ export function catalogueResponse(url: URL): object | undefined {
             directors: names,
         })) satisfies components["schemas"]["MovieSuggestionSchema"][];
     }
-    if (url.pathname === "/api/movies/browse") {
-        const cursor = url.searchParams.get("tmdb_page_start");
-        if (!cursor) return moviePage(1, 39, 2, 78);
-        if (cursor === "2") return moviePage(40, 39, null, 78);
-    }
+    if (url.pathname === "/api/movies/browse") return browse(url);
     const detail = /^\/api\/movies\/(\d+)$/.exec(url.pathname);
     if (detail) return fullMovieDetail(Number(detail[1]));
     if (url.pathname === "/api/genres") {
@@ -224,7 +266,7 @@ export function catalogueResponse(url: URL): object | undefined {
 async function routeRestoreCatalogue(
     page: import("@playwright/test").Page,
     baseURL: string,
-    browse: (url: URL) => Promise<MoviePage>,
+    browse: (url: URL) => Promise<MoviePage | undefined>,
 ): Promise<void> {
     const siteOrigin = new URL(baseURL).origin;
     await page.route("**/api/movies/**", async (route) => {
@@ -235,7 +277,14 @@ async function routeRestoreCatalogue(
             return;
         }
         if (url.pathname === "/api/movies/browse") {
-            await route.fulfill({ json: await browse(url) });
+            const response = await browse(url);
+            if (!response) {
+                await route.abort();
+                throw new Error(
+                    `Unexpected restore catalogue cursor: ${url.searchParams.getAll("tmdb_page_start").join(", ")}`,
+                );
+            }
+            await route.fulfill({ json: response });
         } else if (/^\/api\/movies\/\d+$/.test(url.pathname)) {
             const id = Number(url.pathname.split("/").at(-1));
             await route.fulfill({ json: movieDetail(id) });
@@ -252,7 +301,8 @@ export async function useRestoreCatalogue(
     firstResponseReady: Promise<void>,
 ): Promise<void> {
     let initial = true;
-    await routeRestoreCatalogue(page, baseURL, async () => {
+    await routeRestoreCatalogue(page, baseURL, async (url) => {
+        if (url.searchParams.has("tmdb_page_start")) return undefined;
         // the first visit measures the loading grid while the response is held
         if (initial) {
             initial = false;
@@ -261,11 +311,11 @@ export async function useRestoreCatalogue(
             // on return the shorter loading grid must have time to mount
             await new Promise((resolve) => setTimeout(resolve, 400));
         }
-        return moviePage(1, 39, null);
+        return moviePage(1, 39);
     });
 }
 
-export const deepRestorePageSize = 20;
+export const deepRestorePageSize = tmdbPageSize;
 
 /** several pages of 20 films, so a position can sit past the first page */
 export async function useDeepRestoreCatalogue(
@@ -273,12 +323,14 @@ export async function useDeepRestoreCatalogue(
     baseURL: string,
     total = 120,
 ): Promise<void> {
-    await routeRestoreCatalogue(page, baseURL, async (url) => {
-        const start = Number(url.searchParams.get("tmdb_page_start") ?? "1");
+    const totalPages = Math.ceil(total / deepRestorePageSize);
+    const browse = paginatedCatalogue((tmdbPage) => {
+        const start = (tmdbPage - 1) * deepRestorePageSize + 1;
         const count = Math.min(deepRestorePageSize, total - start + 1);
-        const next = start + count <= total ? start + count : null;
+        const next = tmdbPage < totalPages ? tmdbPage + 1 : null;
         return moviePage(start, count, next, total);
     });
+    await routeRestoreCatalogue(page, baseURL, async (url) => browse(url));
 }
 
 /** Home's color-mode checks use the same deterministic reads on every target */

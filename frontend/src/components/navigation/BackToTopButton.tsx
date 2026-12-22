@@ -9,7 +9,8 @@
  * - smooth scroll animation to top
  * - callback prop for notifying parent components (e.g., sub-nav expand)
  * - accessible with aria-label and keyboard support
- * - fixed position in bottom-right corner with viewport padding, above a narrow window's floating bar
+ * - fixed position in bottom-right corner with viewport padding, above a narrow window's floating bar, and level
+ *   with the button that a phone's bar folds to
  * - tells the notices whether it shows, so they can sit above it.
  */
 
@@ -18,8 +19,16 @@ import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
 import { setBackToTopShown } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { useShell } from "@/components/layout/shell/useShell";
 import { useScrollState } from "@/hooks/useScrollState";
 import { shellPart } from "@/theme/scroll-margin";
+import { shellMotion } from "@/theme/shell-motion";
+
+const aboveOpenBar =
+  "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + 12px)";
+// centered on the folded button's line: down by half the bar's height, and half its own 3rem
+const besideFoldedBar =
+  "calc(var(--chakra-sizes-layout-bottom-bar-clearance) - var(--chakra-sizes-layout-bottom-bar) / 2 - 1.5rem)";
 
 export interface BackToTopButtonProps {
   /**
@@ -60,6 +69,7 @@ export function BackToTopButton({
   onScrollToTop,
   filtersOpen = false,
 }: BackToTopButtonProps) {
+  const { isFolded } = useShell();
   const { isPastThreshold } = useScrollState({ threshold });
   const isNarrow = useBreakpointValue(
     { base: true, lg: false },
@@ -92,12 +102,16 @@ export function BackToTopButton({
         data-testid="back-to-top-button"
         onClick={handleClick}
         position="fixed"
-        bottom={{
-          base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + 12px)",
-          lg: "6",
-        }}
+        bottom={{ base: isFolded ? besideFoldedBar : aboveOpenBar, lg: "6" }}
         right="24px"
-        lgDown={{ boxSize: "12", minW: "12" }}
+        css={{
+          lgDown: {
+            boxSize: "12",
+            minW: "12",
+            transitionProperty: "bottom, background-color",
+            ...shellMotion,
+          },
+        }}
         zIndex="docked"
         size="lg"
         variant="solid"

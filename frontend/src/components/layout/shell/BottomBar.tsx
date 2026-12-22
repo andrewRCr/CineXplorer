@@ -18,7 +18,7 @@ import { ROUTES } from "@/constants/routes";
 import { barSurface } from "@/theme/bar-surface";
 import { shellFadeIn, shellMotion } from "@/theme/shell-motion";
 import { catalogWindow } from "@/utilities/catalogWindow";
-import { bottomBarId } from "./bottomBarPlace";
+import { bottomBarId, foldedButtonId } from "./bottomBarPlace";
 import { foldingPart, useShell } from "./useShell";
 
 interface Page {
@@ -176,6 +176,7 @@ export function BottomBar() {
       {isButtonShown && (
         <chakra.button
           ref={foldedButton}
+          id={foldedButtonId}
           type="button"
           aria-label="Show navigation"
           aria-expanded={false}

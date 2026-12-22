@@ -373,25 +373,23 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
 
     - [x] **3.4.d Checks:** `phone-width`, `filter-drawer` and `filter-row` pass in Chromium
 
-- [ ] **3.5 Back to top, Log and notices behave around a folded shell — R10, R25, R26, R31**
+- [x] **3.5 Back to top, Log and notices behave around a folded shell — R10, R25, R26, R31**
 
     **Goal:** Folding leaves nothing hanging where the pill was, and Log's focus always has somewhere to go.
 
-    - [ ] **3.5.a Write component tests**
-        - Folded, back to top follows the shell, with the fold's motion and timing
-        - A routine notice, a priority one and one beside the film page's menu don't move with a fold
-        - Log closing while the shell is folded focuses the folded button. `useLogDialog` asks today whether a button
-          has a box, and an `inert` one still has, so "shows" now also means outside `[inert]`
-        - Expect tests to FAIL initially
+    - [x] **3.5.a Component tests in `ShellProvider.test.tsx`:** back to top opens the bars without waiting for the
+      page to move, and Log gives focus to the folded button. What a fold leaves still or moves is drawn, so the
+      browser checks have it
 
-    - [ ] **3.5.b Write the browser checks in `phone-width.spec.ts`**
-        - 2.5.b's places again with the shell folded, back to top centered on the folded button's line; a press on back
-          to top opens the shell
-        - Expect these to FAIL initially
+    - [x] **3.5.b Browser checks in `phone-width.spec.ts`:** a routine and a priority notice stay as the bars fold and
+      open, and back to top drops to the folded button's line with the fold's motion, and opens the bars when pressed
 
-    - [ ] **3.5.c Implement - tests should now PASS**
+    - [x] **3.5.c Implementation**
+        - Below `lg` back to top follows the shell, centered on the folded button
+        - Notices need no change: their places are built on the open bar's tokens
+        - `useLogDialog` passes over a control inside `[inert]`, and tries the folded button last
 
-    - [ ] **3.5.d Checks:** run `phone-width.spec.ts`, `rating-selection.spec.ts` and `tracking-journey.spec.ts`
+    - [x] **3.5.d Checks:** `phone-width`, `rating-selection` and `tracking-journey` pass in Chromium
 
 - [ ] **3.6 ADR-068 records the shell — R32**
 

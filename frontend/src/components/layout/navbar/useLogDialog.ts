@@ -1,5 +1,6 @@
 import { useMatch } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { foldedButtonId } from "@/components/layout/shell/bottomBarPlace";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import { movieDetailQuery } from "@/lib/queries";
 import type { MovieDetail } from "@/types/movie";
@@ -37,12 +38,17 @@ export function useLogDialog(control: "wide" | "phone") {
                 const byId = (name: keyof typeof logFocusIds) =>
                     document.getElementById(logFocusIds[name]);
                 const opener = byId(control);
-                // both bars stay mounted, but a resize can hide the opening control
+                // both bars stay mounted, but a resize can hide the opening control, and a fold puts it out of reach
                 const showing = [
                     opener,
                     byId(control === "wide" ? "phone" : "wide"),
                     byId("phoneSearch"),
-                ].find((target) => target?.getClientRects().length);
+                    document.getElementById(foldedButtonId),
+                ].find(
+                    (target) =>
+                        target?.getClientRects().length &&
+                        !target.closest("[inert]"),
+                );
                 return showing ?? opener;
             },
         });

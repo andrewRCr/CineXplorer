@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -642,5 +643,39 @@ describe("the bottom bar's links under open filters", () => {
       window.dispatchEvent(new Event("resize"));
     });
     expect(links()).not.toHaveAttribute("inert");
+  });
+});
+
+describe("around a folded shell", () => {
+  it("back to top opens the bars without waiting for the page to move", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("scrollTo", vi.fn());
+    renderShell(phone);
+    await scrollTo(400);
+    expectFolded();
+    await user.click(screen.getByRole("button", { name: "Scroll to top" }));
+    expectOpen();
+  });
+
+  it("Log gives focus to the folded button as it closes", async () => {
+    const user = userEvent.setup();
+    setAuthTokens(token());
+    renderShell(phone);
+    const log = await screen.findByRole("button", {
+      name: "Log a film",
+      hidden: true,
+    });
+    await user.click(log);
+    const dialog = await screen.findByRole("dialog", { name: "Review or log" });
+    // the page is let go a moment before the dialog closes, and moves
+    document.body.removeAttribute("data-scroll-lock");
+    await scrollTo(400);
+    expectFolded();
+    vi.spyOn(log, "getClientRects").mockReturnValue(drawn);
+    const button = foldedButton();
+    if (!button) throw new Error("The shell folds");
+    vi.spyOn(button, "getClientRects").mockReturnValue(drawn);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(foldedButton()).toHaveFocus());
   });
 });

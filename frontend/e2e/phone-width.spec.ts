@@ -909,6 +909,15 @@ test("a routine notice sits above the bottom bar, and above back to top while th
     expect(await footOf(backToTop)).toBe(bar - 12);
     await expect.poll(() => footOf(notice)).toBe(button.y - 12);
 
+    // the bars fold and open under the notice, which stays, and only back to top follows them
+    await scrollPageBy(page, -900);
+    await foldShell(page);
+    await expect.poll(() => footOf(backToTop)).toBe(800 - 12 - 6);
+    expect(await footOf(notice)).toBe(button.y - 12);
+    await openShell(page);
+    await expect.poll(() => footOf(backToTop)).toBe(bar - 12);
+    expect(await footOf(notice)).toBe(button.y - 12);
+
     // the same notice moves down to the bar as back to top goes
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(backToTop).toBeHidden();
@@ -921,7 +930,9 @@ test("a routine notice sits above the bottom bar, and above back to top while th
     await expect.poll(() => footOf(notice)).toBe(bar - 12);
 });
 
-test("a priority notice sits below the top bar", async ({ page }) => {
+test("a priority notice sits below the top bar, and stays there as the bar goes", async ({
+    page,
+}) => {
     test.skip(target.name !== "local", "the account response is made up");
     const reply = gate();
     const requested = gate();
@@ -947,6 +958,8 @@ test("a priority notice sits below the top bar", async ({ page }) => {
     const notice = page.getByRole("status", { name: /^Email verified/ });
     await expect(notice).toBeVisible();
     await expect.poll(() => topOf(notice)).toBe(65 + 16);
+    await foldShell(page);
+    expect(await topOf(notice)).toBe(65 + 16);
 });
 
 test("back to top goes while the advanced filters are open, and returns as they close", async ({
@@ -1464,4 +1477,48 @@ test("open filters that cover the bottom bar put its links out of reach until th
     await expect(advanced).toHaveAttribute("aria-expanded", "true");
     await settledShell(page);
     expect(await focusLink()).toBe(true);
+});
+
+test("back to top moves with the fold, and brings the bars back as it is pressed", async ({
+    page,
+}) => {
+    await openExplore(page);
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    await foldShell(page);
+    const button = await boxOf(backToTop);
+    const folded = await boxOf(foldedButton(page));
+    expect(button).toMatchObject({ width: 48, height: 48 });
+    expect(button.y + button.height / 2).toBe(folded.y + folded.height / 2);
+
+    const motion = () =>
+        backToTop.evaluate((control) =>
+            control
+                .getAnimations()
+                .map((animation) => [
+                    animation instanceof CSSTransition &&
+                        animation.transitionProperty,
+                    animation.effect?.getTiming().duration,
+                    animation.effect?.getTiming().easing,
+                ]),
+        );
+    await scrollPageBy(page, -20);
+    expect(await motion()).toEqual([
+        ["bottom", 240, "cubic-bezier(0.2, 0, 0, 1)"],
+    ]);
+    await expect
+        .poll(() => footOf(backToTop))
+        .toBe((await topOf(bottomBar(page))) - 12);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await scrollPageBy(page, 200);
+    expect(await motion()).toEqual([]);
+    expect((await boxOf(backToTop)).y).toBe(button.y);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await backToTop.click();
+    await expect(foldedButton(page)).toHaveCount(0);
+    await expect.poll(() => readScroll(page)).toBe(0);
+    await expectShellOpen(page);
 });

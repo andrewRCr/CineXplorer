@@ -381,6 +381,8 @@ test("focus entering the top bar or the filter bar leaves the page where it is",
     await scrollPageBy(page, -20);
     const filters = page.getByRole("navigation", { name: "Film filters" });
     await expect(filters).toBeVisible();
+    // WebKit scrolls the page to reach a control on a bar that is still sliding in
+    await settledShell(page);
     const place = await readScroll(page);
     for (const control of [
         page
@@ -629,12 +631,11 @@ test("a poster too tall for the room between the bars is partly in it as Tab rea
 });
 
 // a browser's text size and its zoom both leave less room for the same bar
-for (const { width, height, text, side } of [
-    { width: 320, height: 640, text: 16, side: 12 },
-    // the bar gives up its room at the sides before its links narrow
-    { width: 320, height: 640, text: 20, side: 0 },
-    { width: 320, height: 640, text: 24, side: 0 },
-    { width: 640, height: 400, text: 16, side: null },
+for (const { width, height, text } of [
+    { width: 320, height: 640, text: 16 },
+    { width: 320, height: 640, text: 20 },
+    { width: 320, height: 640, text: 24 },
+    { width: 640, height: 400, text: 16 },
 ]) {
     test(`the bottom bar's links stay on the screen at ${width}px wide with ${text}px text`, async ({
         page,
@@ -649,7 +650,15 @@ for (const { width, height, text, side } of [
             );
         }, text);
         await settledShell(page);
-        if (side !== null) expect((await boxOf(bottomBar(page))).x).toBe(side);
+        if (width === 320) {
+            // the bar gives up its 12px at the sides before its five 3rem links narrow. the top bar has the room both
+            // have, which leaves out what some browsers keep for a scrollbar
+            const { width: room } = await boxOf(page.getByRole("banner"));
+            const spare = (room - (5 * 3 * text + 12)) / 2;
+            expect((await boxOf(bottomBar(page))).x).toBe(
+                Math.min(12, Math.max(0, spare)),
+            );
+        }
         for (const { name } of pages) {
             const box = await boxOf(pageLink(page, name));
             expect(box.x).toBeGreaterThanOrEqual(0);

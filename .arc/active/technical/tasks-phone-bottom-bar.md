@@ -518,7 +518,7 @@ settled.
         - The Owner accepted the recording as it is. The page can't tell where TalkBack's cursor is, and losing it takes
           a scroll with the cursor left on the bar
 
-    - [ ] **4.2.d Settle what the results change**
+    - [x] **4.2.d Settle what the results change**
         - Four can change the work (§ 6): folding in a screen reader's way, a tapped filter field folding the shell,
           Safari matching only a solid top bar, and Safari leaving a control behind a bar. The first reopens D9, so it
           goes to the PRD as an amendment. The others have their remedy in § 6; each lands as a revision of the task it
@@ -543,6 +543,11 @@ settled.
         - [x] **Two specs that failed now and then:** `filter-row` scrolled before the page knew its window was a phone's.
           In `phone-width`, a click that Log's fading backdrop blocked was tried again by Playwright, which scrolled the
           page to its top first. Each fails every time with its cause forced, and passes every time with the fix
+        - [x] **Two of `phone-width`'s cases failed in WebKit:** one took a scrollbar's width for granted at 20px text.
+          The other focused a control on a bar still sliding in, which WebKit scrolls the page to reach. With the bars
+          given time to settle it passes 12 times in 12, against 2 in 12
+        - The film card's touch menu, which the check found wanting too, and Home's watchlist growing under a visitor's
+          finger predate this work, so each has its own pull request
 
     - [ ] **4.2.e Take the override and the emulator down, and start the stack again as it was**
 

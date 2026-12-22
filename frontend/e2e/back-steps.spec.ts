@@ -78,12 +78,22 @@ async function pressBack(page: Page, name: string, mode: InputMode) {
     } else await controls(page, mode).activate(control);
 }
 
-async function pressAtHeight(page: Page, control: Locator, mode: InputMode) {
+/** press a link `below` px under the middle of the window, or over it, and give its height there */
+async function pressAtHeight(
+    page: Page,
+    control: Locator,
+    mode: InputMode,
+    below = 70,
+) {
     if (mode === "keyboard") await tabTo(page, control);
     else await control.scrollIntoViewIfNeeded();
     await centerInWindow(control);
+    await page.evaluate((distance) => window.scrollBy(0, -distance), below);
     await expect(control).toBeInViewport({ ratio: 1 });
-    const top = (await boxOf(control)).y;
+    const { y: top, height } = await boxOf(control);
+    const middle = await page.evaluate(() => window.innerHeight / 2);
+    // a landing that only centers the link must not pass
+    expect(Math.abs(top + height / 2 - middle)).toBeGreaterThan(30);
     await controls(page, mode).activate(control);
     return top;
 }
@@ -155,6 +165,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 page,
                 directorLink(page),
                 mode,
+                -50,
             );
             await expect(heading(page, director.name)).toBeVisible();
             if (mode !== "keyboard") await scanPage(page, info);
@@ -163,7 +174,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             const deepPoster = link(grid, secondFilm.title);
             await bringDeepPosterNear(page, deepPoster);
             if (mode === "keyboard") await link(grid, firstFilm.title).focus();
-            const posterTop = await pressAtHeight(page, deepPoster, mode);
+            const posterTop = await pressAtHeight(page, deepPoster, mode, -60);
             await expect(heading(page, secondFilm.title)).toBeVisible();
             if (mode !== "keyboard") await scanPage(page, info);
 
@@ -175,7 +186,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             expect((await boxOf(castLink)).x).toBeGreaterThan(
                 castPort.x + castPort.width,
             );
-            const castTop = await pressAtHeight(page, castLink, mode);
+            const castTop = await pressAtHeight(page, castLink, mode, 90);
             await expect(heading(page, castmate.name)).toBeVisible();
             if (mode !== "keyboard") await scanPage(page, info);
 
@@ -289,7 +300,7 @@ for (const state of ["loading", "error"] as const) {
         try {
             await openFirstFilm(page);
             const credit = directorLink(page);
-            const top = await pressAtHeight(page, credit, "mouse");
+            const top = await pressAtHeight(page, credit, "mouse", -50);
             if (state === "loading") {
                 await expect(
                     page.getByRole("status", { name: "Loading person" }),

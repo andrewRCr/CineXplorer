@@ -564,7 +564,8 @@ test("the 200-film grid draws the visible rows and resizes when captions change"
     ).toBeVisible();
     await expect(firstPoster).toBeVisible();
     const expanded = await gridLayout(cards, 20);
-    expect(expanded.top).toBeGreaterThan(collapsed.top);
+    // rows drawn past the window's edges hide a smaller move from the check
+    expect(expanded.top - collapsed.top).toBeGreaterThan(2 * expanded.pitch);
     const allExtent = await scrollExtent(page);
     await showMiddleRows(page, cards, expanded);
 

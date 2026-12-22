@@ -41,7 +41,9 @@ export function CollapsibleText({
   const textId = useId();
   const textRef = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const [overflows, setOverflows] = useState(false);
+  // unknown until the text is measured, and cut until then, so nothing below it is placed by the full text
+  const [fits, setFits] = useState<boolean>();
+  const overflows = fits === false;
   const stopReveal = useRef<() => void>(null);
   useEffect(() => () => stopReveal.current?.(), []);
 
@@ -52,8 +54,8 @@ export function CollapsibleText({
     const measure = () => {
       const lineHeight = parseFloat(getComputedStyle(paragraph).lineHeight);
       // scrollHeight rounds to whole pixels, even when line height is fractional
-      setOverflows(
-        paragraph.scrollHeight > Math.round(COLLAPSED_LINES * lineHeight),
+      setFits(
+        paragraph.scrollHeight <= Math.round(COLLAPSED_LINES * lineHeight),
       );
     };
     measure();
@@ -110,7 +112,7 @@ export function CollapsibleText({
         w="full"
         lineHeight="moderate"
         // the cut also hides what reaches outside the text, such as a link's focus ring
-        lineClamp={overflows && !expanded ? COLLAPSED_LINES : undefined}
+        lineClamp={fits || expanded ? undefined : COLLAPSED_LINES}
         whiteSpace={preserveLineBreaks ? "pre-wrap" : undefined}
       >
         {linkedText && (expanded || !overflows) ? linkedText : text}

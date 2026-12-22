@@ -1,4 +1,9 @@
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Box, Text, useMenuContext } from "@chakra-ui/react";
 import { announce } from "@/lib/announcer";
 import { markIcons } from "./markIcons";
@@ -22,17 +27,50 @@ export interface PressedMark {
   on: boolean;
   /** tells one press from the next */
   press: number;
+  /** whether the film's state has it yet */
+  isInEffect: boolean;
+  /** pressed from a keyboard, whose highlight stays on the mark to show its place */
+  byKeyboard: boolean;
 }
 
-/** placed inside a menu, closes it once a pressed mark has shown there. another press starts the wait again */
-export function CloseMenuAfterMark({ press }: { press: number | undefined }) {
+/**
+ * placed inside a menu, closes it once a pressed mark has shown there. another press starts the wait again, and so does
+ * a finger on the menu as it lifts: its own press comes only after that
+ */
+export function CloseMenuAfterMark({
+  press,
+  content,
+}: {
+  press: number | undefined;
+  content: RefObject<HTMLElement | null>;
+}) {
   const { setOpen } = useMenuContext();
   const close = useEffectEvent(() => setOpen(false));
   useEffect(() => {
     if (press === undefined) return;
-    const timer = setTimeout(close, SHOWN_IN_MENU_MS);
-    return () => clearTimeout(timer);
-  }, [press]);
+    let timer = setTimeout(close, SHOWN_IN_MENU_MS);
+    let isHeld = false;
+    const onPointerDown = ({ target }: PointerEvent) => {
+      if (!(target instanceof Node) || !content.current?.contains(target))
+        return;
+      isHeld = true;
+      clearTimeout(timer);
+    };
+    const onRelease = () => {
+      if (!isHeld) return;
+      isHeld = false;
+      timer = setTimeout(close, SHOWN_IN_MENU_MS);
+    };
+    const listening = new AbortController();
+    const { signal } = listening;
+    window.addEventListener("pointerdown", onPointerDown, { signal });
+    window.addEventListener("pointerup", onRelease, { signal });
+    window.addEventListener("pointercancel", onRelease, { signal });
+    return () => {
+      clearTimeout(timer);
+      listening.abort();
+    };
+  }, [press, content]);
   return null;
 }
 
@@ -71,21 +109,30 @@ export function ActionCircle({
   );
 }
 
-/** says on a film's poster what a press in its menu did, for a moment, and tells screen readers the same */
+/**
+ * says on a film's poster what a press in its menu did, for a moment, and tells screen readers the same. a mark that
+ * didn't stay, as when its save fails, is taken back from both
+ */
 export function MarkBadge({
   mark,
+  isUndone,
   onDone,
 }: {
   mark: PressedMark;
+  isUndone: boolean;
   onDone: () => void;
 }) {
   const words = marks[mark.field][mark.on ? "on" : "off"];
   const done = useEffectEvent(onDone);
-  useEffect(() => announce(words), [words]);
+  useEffect(() => {
+    announce(isUndone ? "" : words);
+    if (isUndone) done();
+  }, [isUndone, words]);
   useEffect(() => {
     const timer = setTimeout(done, SHOWN_ON_POSTER_MS);
     return () => clearTimeout(timer);
   }, []);
+  if (isUndone) return null;
   const Icon = marks[mark.field].icons[mark.on ? "on" : "off"];
   return (
     <Box

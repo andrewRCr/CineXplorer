@@ -148,8 +148,14 @@ export function MovieCardActions({
   const descriptionId = useId();
   const [showWatchedLock, setShowWatchedLock] = useState(false);
   const presses = useRef(0);
+  const byKeyboard = useRef(false);
   const [pressed, setPressed] = useState<PressedMark | null>(null);
   const [badge, setBadge] = useState<PressedMark | null>(null);
+  // the film's state takes a press on a moment later. one it then drops, as when its save fails, is forgotten, so the
+  // menu stays open and the poster says nothing of it
+  const isInEffect = !!pressed && state[pressed.field] === pressed.on;
+  if (pressed && pressed.isInEffect !== isInEffect)
+    setPressed(isInEffect ? { ...pressed, isInEffect } : null);
   const locked = isWatchedLocked(state);
   const auth = useAuthContext();
   const { open } = useEntryDialog();
@@ -212,10 +218,15 @@ export function MovieCardActions({
           <MarkBadge
             key={badge.press}
             mark={badge}
+            isUndone={state[badge.field] !== badge.on}
             onDone={() => setBadge(null)}
           />
         )}
-        <CloseMenuAfterMark press={pressed?.press} />
+        <CloseMenuAfterMark
+          // a lock's explanation stays until the visitor has read it
+          press={showWatchedLock ? undefined : pressed?.press}
+          content={menu}
+        />
         <CloseMenuOnScroll trigger={trigger} />
         <CloseMenuOnTapOutside content={menu} />
         <Menu.Trigger asChild>
@@ -253,6 +264,9 @@ export function MovieCardActions({
           <Menu.Positioner>
             <Menu.Content
               ref={menu}
+              _motionReduce={{ animation: "none" }}
+              onKeyDownCapture={() => (byKeyboard.current = true)}
+              onPointerDownCapture={() => (byKeyboard.current = false)}
               maxW="min(var(--chakra-sizes-xs), calc(100vw - 1rem), var(--available-width, 100vw))"
             >
               <Box px="2" py="1" overflowWrap="anywhere">
@@ -280,7 +294,11 @@ export function MovieCardActions({
                       aria-describedby={
                         isLocked && showWatchedLock ? descriptionId : undefined
                       }
-                      data-pressed={pressed?.field === field ? "" : undefined}
+                      data-pressed={
+                        pressed?.field === field && !pressed.byKeyboard
+                          ? ""
+                          : undefined
+                      }
                       closeOnSelect={false}
                       css={{ "&[data-type]": { ps: "2" } }}
                       _disabled={{ opacity: 1 }}
@@ -290,11 +308,14 @@ export function MovieCardActions({
                           announce(WATCHED_LOCK_EXPLANATION);
                         } else {
                           press(field, checked);
+                          setShowWatchedLock(false);
                           presses.current += 1;
                           setPressed({
                             field,
                             on: checked,
                             press: presses.current,
+                            isInEffect: false,
+                            byKeyboard: byKeyboard.current,
                           });
                         }
                       }}

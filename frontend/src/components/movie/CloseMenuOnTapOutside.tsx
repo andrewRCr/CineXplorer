@@ -1,6 +1,11 @@
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import { useMenuContext } from "@chakra-ui/react";
 
+/** how far a finger drifts and still taps */
+const TAP_DRIFT_PX = 10;
+/** how long after a finger lifts its click can come. a disabled button sends none */
+const CLICK_WAIT_MS = 500;
+
 /**
  * placed inside a menu, closes it by a finger's tap outside it, and keeps that tap from whatever is under the finger:
  * by itself the menu closes and the tap goes on to press the link or button there as well. a finger that scrolls or
@@ -16,32 +21,57 @@ export function CloseMenuOnTapOutside({
 
   useEffect(() => {
     if (!open) return;
-    let isTap = false;
+    let isOpen = true;
+    // where the tap in hand began. it lasts until its click, even if the menu closes or its card leaves before then
+    let tap: { x: number; y: number } | null = null;
+    let clickWait: ReturnType<typeof setTimeout> | undefined;
+    const listening = new AbortController();
+    const endTap = () => {
+      clearTimeout(clickWait);
+      tap = null;
+      if (!isOpen) listening.abort();
+    };
     const onPointerDown = (event: PointerEvent) => {
-      const { target, pointerType } = event;
-      isTap =
-        pointerType !== "mouse" &&
-        target instanceof Node &&
-        !content.current?.contains(target);
+      endTap();
+      const { target, pointerType, clientX, clientY } = event;
+      if (
+        !isOpen ||
+        pointerType === "mouse" ||
+        !(target instanceof Node) ||
+        content.current?.contains(target)
+      )
+        return;
+      tap = { x: clientX, y: clientY };
       // left uncancelled, so the finger can still scroll the page or a row
-      if (isTap) event.stopPropagation();
+      event.stopPropagation();
+    };
+    const onPointerUp = ({ clientX, clientY }: PointerEvent) => {
+      if (!tap) return;
+      const drift = Math.hypot(clientX - tap.x, clientY - tap.y);
+      clearTimeout(clickWait);
+      clickWait = setTimeout(endTap, CLICK_WAIT_MS);
+      if (isOpen && drift <= TAP_DRIFT_PX) close();
     };
     // the mouse events a browser sends after a tap. a cancelled mousedown moves no focus
     const onPress = (event: MouseEvent) => {
-      if (!isTap) return;
+      if (!tap) return;
       event.preventDefault();
       event.stopPropagation();
-      if (event.type === "click") close();
+      if (event.type !== "click") return;
+      if (isOpen) close();
+      endTap();
     };
     // on the way down, before anything on the page hears of it
-    const capture = { capture: true };
-    window.addEventListener("pointerdown", onPointerDown, capture);
-    window.addEventListener("mousedown", onPress, capture);
-    window.addEventListener("click", onPress, capture);
+    const early = { capture: true, signal: listening.signal };
+    window.addEventListener("pointerdown", onPointerDown, early);
+    window.addEventListener("pointerup", onPointerUp, early);
+    window.addEventListener("pointercancel", endTap, early);
+    window.addEventListener("keydown", endTap, early);
+    window.addEventListener("mousedown", onPress, early);
+    window.addEventListener("click", onPress, early);
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown, capture);
-      window.removeEventListener("mousedown", onPress, capture);
-      window.removeEventListener("click", onPress, capture);
+      isOpen = false;
+      if (!tap) listening.abort();
     };
   }, [open, content]);
 

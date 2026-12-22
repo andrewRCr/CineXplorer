@@ -33,18 +33,23 @@ the page has already heard the same click. So the tap also followed the link or 
 ## Decision
 
 A pressed mark shows its new state in the touch menu, and the menu closes by itself half a second later. Another press
-in that time counts too, and starts the wait again. Focus returns to the menu's button. A badge then shows the last
-mark, with its icon and a word or two, over the middle of the film's poster for about a second, and screen readers hear
-the same words. With reduced motion the menu and the badge come and go at the same times with no animation.
+in that time counts too, and starts the wait again. A finger on the menu holds the wait until it lifts, so a press that
+began in time isn't lost. Focus returns to the menu's button. A badge then shows the last mark, with its icon and a word
+or two, over the middle of the film's poster for about a second, and screen readers hear the same words. With reduced
+motion the menu and the badge come and go at the same times with no animation.
+
+A mark whose save fails is taken back wherever it shows. The menu stays open if it hasn't closed yet, a badge already on
+the poster goes, and the error notice says what happened.
 
 In the menu each action's icon sits in a circle, gold for a mark that is on, and an action under a finger shrinks a
 little.
 
 Log and the list action close the menu at once, as before. A locked Watched mark changes nothing, and its explanation
-shows in the menu, which stays open for it.
+shows in the menu, which stays open for it, even just after another mark.
 
-A tap outside the open menu closes it and does nothing else. The menu takes that tap before the page hears of it. A
-scroll or a swipe that starts outside goes on as before, and closes the menu once the page or the row has moved.
+A tap outside the open menu closes it and does nothing else. The menu takes that tap before the page hears of it, to its
+end, even if the menu closes by itself while the finger is down. A scroll or a swipe that starts outside goes on as
+before, and closes the menu once the page or the row has moved.
 
 This supersedes in part ADR-061: marks no longer keep the menu open. The rest of its touch menu stands.
 

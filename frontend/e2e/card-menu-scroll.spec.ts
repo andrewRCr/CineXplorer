@@ -137,6 +137,11 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
             await route.abort();
         });
         const menu = await openMenu(page, trigger, browserName);
+        const menuAnimation = await menu.evaluate(
+            (element) => getComputedStyle(element).animationName,
+        );
+        if (reducedMotion === "reduce") expect(menuAnimation).toBe("none");
+        else expect(menuAnimation).not.toBe("none");
         const like = menu.getByRole("menuitemcheckbox", { name: "Like" });
         await expect(like).not.toBeChecked();
         // by the finger's own events where WebKit's tap sends no click
@@ -184,7 +189,78 @@ test("the keyboard's place in a card's menu shows, on a mark that is on too", as
         );
     }
     await scanPage(page, info);
+
+    // the save is held, so the mark stays as it was pressed
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/user-movie-data/*", async (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        await held;
+        await route.abort();
+    });
+    const background = (item: Locator) =>
+        item.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const like = menu.getByRole("menuitemcheckbox", { name: "Like" });
+    await page.keyboard.press("ArrowUp");
+    await expect(like).toHaveAttribute("data-highlighted", "");
+    const highlight = await background(like);
+    await page.keyboard.press("Enter");
+    await expect(like).toBeChecked();
+    expect(await background(like)).toBe(highlight);
+    await expect(menu).toBeHidden();
+    release();
 });
+
+for (const [what, under] of [
+    ["presses a second mark", "Watchlist"],
+    ["follows no link outside it", "CineXplorer"],
+] as const)
+    test(`a finger down as a card's menu is about to close ${what}`, async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(browserName !== "chromium", "Holds a finger in Chromium");
+        const trigger = await openWatchlist(page, info);
+        const address = page.url();
+        // a save is never answered, so a mark stays as it was pressed
+        await page.route("**/api/user-movie-data/*", (route) =>
+            route.request().method() === "PATCH" ? undefined : route.fallback(),
+        );
+        const menu = await openMenu(page, trigger, browserName);
+        const mark = (name: string) =>
+            menu.getByRole("menuitemcheckbox", { name });
+        const target =
+            under === "Watchlist"
+                ? mark(under)
+                : page
+                      .getByRole("banner")
+                      .getByRole("link", { name: under, exact: true });
+        const wasOn = await mark("Watchlist").isChecked();
+        const box = await boxOf(target);
+        const session = await page.context().newCDPSession(page);
+        await mark("Like").tap();
+        await page.waitForTimeout(380);
+        await session.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [
+                { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+            ],
+        });
+        await page.waitForTimeout(250);
+        await session.send("Input.dispatchTouchEvent", {
+            type: "touchEnd",
+            touchPoints: [],
+        });
+        if (under === "Watchlist") {
+            await expect(mark("Watchlist")).toBeChecked({ checked: !wasOn });
+            await expect(menu).toBeHidden();
+        } else {
+            await expect(menu).toBeHidden();
+            await page.waitForTimeout(300);
+        }
+        expect(page.url()).toBe(address);
+        await expect.poll(() => hasFocus(trigger)).toBe(true);
+    });
 
 test("a tap outside a card's open menu only closes it, whatever is under the finger", async ({
     page,

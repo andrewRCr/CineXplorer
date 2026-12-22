@@ -4,7 +4,8 @@
 **Created:** 2026-12-21
 **Branch:** `technical/still-focus`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
+**Completed:** 2026-12-22
 
 ## Overview
 
@@ -323,7 +324,7 @@ puts it, before and after a resize, and the backend's tests show every way a fil
 
     - [x] **3.6.a Write ADR-064, "Aim film stills at the faces in them, found on the server", reading `Proposed`**
         - It records D1 to D10 as the PRD's § 5 disposes them, quotes TMDB's three clauses with the reading, and gives
-          the network files' licence reading. ADR-060's and ADR-062's Status lines change when it is accepted, at 4.1
+          the network files' licence reading. ADR-060's and ADR-062's Status lines changed when it was accepted, at 4.1
 
     - [x] **3.6.b Update the documents**
         - TECHNICAL-OVERVIEW, the type safety strategy's stubs, the service-layer strategy, and the deploy README's
@@ -341,7 +342,7 @@ puts it, before and after a resize, and the backend's tests show every way a fil
 
 ### **Phase 4:** Verification
 
-- [ ] **4.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for
+- [x] **4.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for
   criteria 1 to 11 and 18)
     - Criteria 12 and 13 stay open for 4.2, and 14 to 17 for 4.3, as the PRD groups them; none of them stops this task
     - From here the closing workflow goes on at `archive-completed.md` § 1b. 4.2 runs inside it before § 8's merge, and
@@ -353,6 +354,8 @@ puts it, before and after a resize, and the backend's tests show every way a fil
       the slow-download test now fails without the shared deadline, and the nightly run prints its card totals after the
       stills' log lines, so that a failed run's last 20 lines keep them. The third is won't fix: a waiting detection can
       take the lock up to a retry, about 10 ms, past its second
+    - The full local run passed: 266 browser tests before those fixes, and after them and a merge of `main` the backend's
+      2,316 tests and the frontend's 4,927
 
 - [ ] **4.2 Prove criteria 12 and 13 on staging** (before the merge)
 

@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-15); Supersedes ADR-048 in part (the film page's panel in view when signed out)
+Accepted (2026-12-15); Supersedes ADR-048 in part (the film page's panel in view when signed out); Superseded in part
+by ADR-069 (people shown as text, and the people lists taking focus)
 
 ## Context
 

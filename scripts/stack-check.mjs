@@ -396,7 +396,9 @@ async function tearDown(project, env, engine, { owner, always = false, keepFolde
     const covered = (id) => named.some((image) => image.id.startsWith(id) || id.startsWith(image.id));
     const images = words([...labelled.ids.filter((id) => !covered(id)), ...named.map((image) => image.ref)].join(" "));
     if (images.length) {
-        const removed = await run("docker", ["image", "rm", ...images], { env });
+        // podman prunes untagged parents by default, even when another build is about to reuse one
+        const noPrune = engine === "podman" ? ["--no-prune"] : [];
+        const removed = await run("docker", ["image", "rm", ...noPrune, ...images], { env });
         if (removed.status !== 0) problems.push(`images: ${lastLine(removed.output)}`);
     }
     problems.unshift(...earlierProblems);

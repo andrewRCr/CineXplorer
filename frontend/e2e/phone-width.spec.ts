@@ -692,21 +692,47 @@ test.describe("on a phone's screen, with no scrollbar beside the page", () => {
     });
 });
 
-test("the bottom bar is see-through, and solid where less transparency is asked for", async ({
+const seeThrough = {
+    filter: "blur(18px) saturate(1.5)",
+    fill: /^rgba\(.+, 0\.\d+\)$/,
+};
+const solid = { filter: "none", fill: /^rgb\(/ };
+
+async function expectSurface(bar: Locator, { filter, fill }: typeof solid) {
+    await expect(bar).toHaveCSS("backdrop-filter", filter);
+    await expect(bar).toHaveCSS("background-color", fill);
+}
+
+test("the bars are see-through, and the top one solid while search is open", async ({
+    page,
+}) => {
+    await page.goto("/login");
+    const banner = page.getByRole("banner");
+    await expectSurface(bottomBar(page), seeThrough);
+    await expectSurface(banner, seeThrough);
+    await banner.getByRole("button", { name: "Search films" }).click();
+    await expectSurface(banner, solid);
+    await banner.getByRole("button", { name: "Close search" }).click();
+    await expectSurface(banner, seeThrough);
+});
+
+test("the bars are solid where less transparency is asked for, and the wide one always", async ({
     page,
     browserName,
 }) => {
     test.skip(browserName !== "chromium", "the setting is made by DevTools");
     await page.goto("/login");
-    const bar = bottomBar(page);
-    await expect(bar).toHaveCSS("backdrop-filter", "blur(18px) saturate(1.5)");
-    await expect(bar).toHaveCSS("background-color", /^rgba\(.+, 0\.\d+\)$/);
+    const banner = page.getByRole("banner");
+    await expectSurface(banner, seeThrough);
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
     });
-    await expect(bar).toHaveCSS("backdrop-filter", "none");
-    await expect(bar).toHaveCSS("background-color", /^rgb\(/);
+    await expectSurface(bottomBar(page), solid);
+    await expectSurface(banner, solid);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await session.send("Emulation.setEmulatedMedia", { features: [] });
+    await expectSurface(banner, solid);
 });
 
 async function signInToHome(page: Page, info: TestInfo) {
@@ -874,42 +900,6 @@ test("the top bar's controls are full touch targets that stay on small and enlar
     expect(
         (await boxOf(banner.getByRole("button", { name: "Log a film" }))).width,
     ).toBeGreaterThanOrEqual(48);
-});
-
-test("the narrow top bar is see-through, and solid while search is open or less transparency is asked for", async ({
-    page,
-    browserName,
-}) => {
-    test.skip(browserName !== "chromium", "the setting is made by DevTools");
-    await page.goto("/login");
-    const banner = page.getByRole("banner");
-    const expectSeeThrough = async () => {
-        await expect(banner).toHaveCSS(
-            "backdrop-filter",
-            "blur(18px) saturate(1.5)",
-        );
-        await expect(banner).toHaveCSS(
-            "background-color",
-            /^rgba\(.+, 0\.\d+\)$/,
-        );
-    };
-    const expectSolid = async () => {
-        await expect(banner).toHaveCSS("backdrop-filter", "none");
-        await expect(banner).toHaveCSS("background-color", /^rgb\(/);
-    };
-    await expectSeeThrough();
-    await banner.getByRole("button", { name: "Search films" }).click();
-    await expectSolid();
-    await banner.getByRole("button", { name: "Close search" }).click();
-    await expectSeeThrough();
-    const session = await page.context().newCDPSession(page);
-    await session.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
-    });
-    await expectSolid();
-    await page.setViewportSize({ width: 1024, height: 800 });
-    await session.send("Emulation.setEmulatedMedia", { features: [] });
-    await expectSolid();
 });
 
 const footOf = async (part: Locator) => {

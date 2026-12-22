@@ -8,11 +8,13 @@ const frost = "blur(18px) saturate(1.5)";
  */
 export const barSurface: SystemStyleObject = {
     bg: "layer-01",
-    "@supports (backdrop-filter: blur(0)) or (-webkit-backdrop-filter: blur(0))":
-        {
-            "@media not (prefers-reduced-transparency: reduce)": {
-                bg: "bar-surface",
-                backdropFilter: frost,
-            },
+    "@supports (backdrop-filter: blur(0))": {
+        bg: "bar-surface",
+        backdropFilter: frost,
+        // asked this way round because Safari doesn't know the setting, and a query for its absence never matches there
+        "@media (prefers-reduced-transparency: reduce)": {
+            bg: "layer-01",
+            backdropFilter: "none",
         },
+    },
 };

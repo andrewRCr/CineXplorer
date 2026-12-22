@@ -3,12 +3,14 @@ import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
 import {
+    ancestor,
     boxOf,
     letters,
     markSelectionOnNextClick,
     overlaps,
     paintedBoxes,
     placeholderText,
+    underPointer,
 } from "./page-geometry";
 import { longestTitle, placeholderTitles } from "./placeholder-titles";
 import { target } from "./target";
@@ -127,6 +129,32 @@ test.describe("touch targets", () => {
         ).toBeVisible();
         await expect(watched).toHaveAccessibleDescription(explanation);
         await scanPage(page, info);
+    });
+
+    test("shows no hover look on a card left hovered on a touch screen", async ({
+        page,
+    }, info) => {
+        test.skip(
+            target.name !== "local",
+            "Controlled card geometry uses local catalogue fixtures",
+        );
+        await serveWatchlistCards(page);
+        await signInForWatchlist(page, info);
+        const poster = page
+            .getByRole("article", { name: "Pool film", exact: true })
+            .getByRole("img", { name: "Pool film", exact: true });
+        // iOS leaves what was last tapped hovered; an emulated tap doesn't, so a mouse sets the same state
+        await poster.hover();
+        expect(await underPointer(poster)).toBe(true);
+        expect(
+            await page.evaluate(() => matchMedia("(hover: none)").matches),
+        ).toBe(true);
+        await expect(ancestor(poster)).toHaveCSS("transform", "none");
+        expect(
+            await ancestor(poster, 2).evaluate(
+                (frame) => getComputedStyle(frame, "::after").content,
+            ),
+        ).toBe("none");
     });
 
     test("fits the long-title touch menu and its action row on a 320px phone", async ({

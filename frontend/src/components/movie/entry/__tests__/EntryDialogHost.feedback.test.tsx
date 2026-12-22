@@ -426,6 +426,7 @@ it.each([false, true])(
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     const toast = await screen.findByRole("status", { name: "Entry updated" });
+    await waitFor(() => expect(toast).toBeVisible());
     expect(edits).toEqual([expect.objectContaining({ liked: false })]);
     const note = within(toast).queryByText("Also removed from Favorites.");
     if (favoriteBeforeEdit) expect(note).toBeVisible();
@@ -530,6 +531,7 @@ it.each(["refused", "lost"] as const)(
     const failed = await screen.findByRole("status", {
       name: "Failed to save entry",
     });
+    await waitFor(() => expect(failed).toBeVisible());
     await waitFor(() => expect(logged).not.toBeInTheDocument());
     await logEntry(user);
     expect(events).toEqual([

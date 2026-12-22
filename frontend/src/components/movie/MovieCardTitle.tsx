@@ -19,8 +19,6 @@ import {
 } from "./cardTitleTiming";
 import { pointerMoved } from "./pointerRest";
 
-// the library adds half the arrow's height to this gutter
-const TITLE_GUTTER_PX = 8;
 // how long the pointer may take to cross from the poster to its title, or back
 const LEAVE_MS = 150;
 // what opens a tooltip of its own on focus: the library's triggers, and the cards' posters
@@ -205,30 +203,15 @@ export function MovieCardTitle({
         placement: "top",
         flip: true,
         overlap: true,
-        gutter: TITLE_GUTTER_PX,
       }}
       contentProps={{
         fontSize: "xs",
         maxW: "min(18rem, calc(100vw - 1rem))",
-        position: "relative",
         // the library leaves pointer events off a tooltip it doesn't track; the card tracks the pointer on its title
         style: { pointerEvents: "auto" },
         // the shared tooltip style also scales; the title fades by opacity alone
         _open: { animationName: "fade-in", animationDuration: "200ms" },
         _closed: { animationName: "fade-out", animationDuration: "200ms" },
-        // the bridge covers the gutter and half the shared arrow size, with a pixel for placement rounding
-        _after: {
-          content: '""',
-          position: "absolute",
-          insetInline: "0",
-          height: `calc(${TITLE_GUTTER_PX}px + var(--arrow-size) / 2 + 1px)`,
-        },
-        css: {
-          "--arrow-size": "sizes.2",
-          '& > [data-part="arrow"]': { "--arrow-size": "inherit" },
-          '&[data-side="top"]::after': { top: "100%" },
-          '&[data-side="bottom"]::after': { bottom: "100%" },
-        },
         onPointerEnter(event: PointerEvent<HTMLDivElement>) {
           // a title fading out holds no pointer
           if (event.pointerType === "touch" || !open) return;

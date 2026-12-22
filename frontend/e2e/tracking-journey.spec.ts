@@ -1,7 +1,7 @@
 import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
-import { ancestor } from "./page-geometry";
+import { ancestor, menuOpened } from "./page-geometry";
 import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
@@ -151,6 +151,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 await expect(
                     touchMenu.getByText(tracking.title, { exact: true }),
                 ).toBeVisible();
+                await menuOpened(touchMenu);
                 for (const mark of ["Watched", "Like", "Watchlist"]) {
                     await cardAction(mark);
                     await expect(

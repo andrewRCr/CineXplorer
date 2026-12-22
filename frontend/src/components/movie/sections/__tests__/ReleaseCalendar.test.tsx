@@ -225,8 +225,9 @@ it("shows opening weeks, dates, first genres, posters and Home links", async () 
   expect(within(first).queryByText("Action")).not.toBeInTheDocument();
   expect(within(second).getByText("Action")).toBeVisible();
   expect(within(second).queryByText("Drama")).not.toBeInTheDocument();
-  expect(
-    within(first).getByRole("img", { name: "Opening 0" }),
-  ).toHaveAttribute("src", "https://image.tmdb.org/t/p/w342/opening-0.jpg");
+  expect(within(first).getByRole("img", { name: "Opening 0" })).toHaveAttribute(
+    "src",
+    "https://image.tmdb.org/t/p/w342/opening-0.jpg",
+  );
   expect(within(region).getByText("and 3 more")).toBeInTheDocument();
 });

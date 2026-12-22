@@ -77,6 +77,12 @@ const Footer = () => {
             TMDB.
           </Text>
         </Box>
+        <Text fontSize="sm" color="on-muted" fontWeight="light">
+          Logo image by{" "}
+          <TextLink to="https://icons8.com" color="on-muted">
+            Icons8
+          </TextLink>
+        </Text>
       </VStack>
     </Box>
   );

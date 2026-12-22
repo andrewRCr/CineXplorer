@@ -181,6 +181,7 @@ frontend/
     ├── card-sizes.spec.ts
     ├── home-watchlist.spec.ts
     ├── home-watchlist-panel.spec.ts
+    ├── still-placement.spec.ts
     ├── page-width.spec.ts
     ├── search-suggestions.spec.ts
     ├── fixtures.ts
@@ -214,6 +215,7 @@ frontend/
 - Real sign-up to the check-your-email notice, and sign-in/sign-out through session cookies
 - Browse pagination, movie detail with preserved filters, and Back to Results after a reload
 - Browser layout and scroll restoration across the frontend, API, and database
+- Where a film's still is painted in the film page's band and Home's large card, read from a screenshot
 - The phone shell at 360×800, and the page background's first frame, JavaScript-off fallback and mode and palette
   changes
 - Finding and opening a film from the bar's suggestions, by keyboard at desktop width and by touch at 360×800

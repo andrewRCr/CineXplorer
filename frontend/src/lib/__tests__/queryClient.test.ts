@@ -24,6 +24,7 @@ describe("query retries", () => {
         ["500", 3],
         ["404", 1],
         ["401", 1],
+        ["429", 1],
         ["cancelled", 1],
         ["other", 1],
     ] as const)("sends a %s read %i times", async (failure, expected) => {

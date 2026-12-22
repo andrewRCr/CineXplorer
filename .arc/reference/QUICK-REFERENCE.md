@@ -171,7 +171,7 @@ docker compose -f infrastructure/docker-compose.yml build backend
 # Sync the host venv with the development lock
 uv pip sync backend/requirements/req.dev.txt --python .venv-backend/bin/python --require-hashes
 
-# Check the locks for known vulnerabilities (CI runs the same)
+# Check the locks for known vulnerabilities (CI runs the same, less the exemptions ci.yml explains)
 .venv-backend/bin/pip-audit --require-hashes --disable-pip -r backend/requirements/req.prod.txt -r backend/requirements/req.dev.txt
 ```
 
@@ -279,6 +279,9 @@ on its last page after scrolling to the end and resizing. At 1280px, arrows appe
 whole cards, hand focus to the list with its full ring when Next reaches the end, and keep a quick second click there
 from opening the film beneath. `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize across
 1024px, whole genres and long titles.
+The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
+screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
+after a resize.
 `movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a

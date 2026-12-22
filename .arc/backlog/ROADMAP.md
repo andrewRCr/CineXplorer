@@ -170,7 +170,8 @@ Everything in Stage 4 above.
 Each goes back in, in this order, as progress shows room:
 
 1. Similar movies on the detail page
-2. Person pages (until then, names are text, and the film links to its full cast and crew on TMDB)
+2. Person pages: in progress (`technical/person-pages`), built as ready, and launch doesn't wait for it (until it
+   merges, names are text, and the film links to its full cast and crew on TMDB)
 3. Password feedback on the sign-up form
 4. Search-page filters
 5. Error reporting

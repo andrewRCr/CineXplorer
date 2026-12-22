@@ -4,7 +4,7 @@
 **Created:** 2026-12-21
 **Branch:** `technical/person-pages`
 **Base Branch:** `main`
-**Status:** Pending
+**Status:** In Progress
 
 ## Overview
 

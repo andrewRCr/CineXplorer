@@ -333,36 +333,25 @@ that keeps the shell open, hidden controls out of reach, and the advanced filter
 
     - [x] **3.2.d Checks:** `phone-width` and 3.1's specs pass in Chromium
 
-- [ ] **3.3 Search, the account menu and the filters' lists keep the shell open — R15, R16, R31**
+- [x] **3.3 Search, the account menu and the filters' lists keep the shell open — R15, R16, R31**
 
     **Goal:** Nothing a visitor has open is taken away by a scroll, and closing it leaves its button in view.
 
-    - [ ] **3.3.a Write component tests in `ShellProvider.test.tsx`**
-        - Each of phone search, the account menu, Genre, Year, Sort, the Language list and the genre picker keeps it
-          open. Nothing else marked `aria-expanded` does: not the Advanced filters button, nor anything in the wide
-          bar's hidden row, its account button and its search field with suggestions left open included
-        - The Language list and genre picker count only while the advanced filters are open
-        - One that opens mid-fold opens the shell; once it closes, the shell folds after 15px more
-        - All of this still holds for a filter bar that mounts later: Home, Explore, a film, then Explore again without
-          a reload. A page left with a list open holds nothing
-        - The account menu still holds once its button has been replaced: after phone search opens and closes, and after
-          sign-in resolves
-        - Keyboard focus in the filter row holds nothing on a phone
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Component tests in `ShellProvider.test.tsx`:** each of the seven holds the shell, and for 15px more
+      once it closes; the Advanced filters button, a list in closed filters, the wide bar's hidden row and keyboard
+      focus don't. A filter bar that mounts later, a page left with a list open, and an account button that was
+      replaced
 
-    - [ ] **3.3.b Write the browser checks in `phone-width.spec.ts`**
-        - Each of the seven keeps the shell open through a scroll; a control one of them returns focus to late, after a
-          fold, doesn't take it
-        - Suggestions left open in a wide window that then becomes a phone's don't stop a fold
-        - Expect these to FAIL initially
+    - [x] **3.3.b Browser checks in `phone-width.spec.ts`:** each of the seven through a scroll, focus given back
+      after a fold, and suggestions left open in a wide window
 
-    - [ ] **3.3.c Read what is open - tests should now PASS**
-        - The filter bar registers its element with the shell as it mounts, and leaves as it unmounts (Implementation
-          Notes). The shell observes `aria-expanded` there and across the narrow row, and looks the seven up by name
-          each time. `PhoneNavBar` tells the shell when its search is open
+    - [x] **3.3.c What is open**
+        - `holds.ts` names the filter bar's lists and the account button, and finds them anew at each read
+        - The filter bar and the narrow row hand the shell their elements, and the shell observes `aria-expanded` in
+          both. `PhoneNavBar` tells it about search
         - Back to top calls the shell's `open()` before the page starts to move
 
-    - [ ] **3.3.d Checks:** run `phone-width.spec.ts` and `filter-row.spec.ts`
+    - [x] **3.3.d Checks:** `phone-width` and `filter-row` pass in Chromium
 
 - [ ] **3.4 A fold closes the advanced filters without applying an edit — R17, R18, R20, R31**
 

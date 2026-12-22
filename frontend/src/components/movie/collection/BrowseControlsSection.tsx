@@ -50,6 +50,7 @@ const BrowseControlsSection = ({
   source,
 }: BrowseControlsSectionProps) => {
   const shell = useShell();
+  const { isPhone } = shell;
   const rowRef = useRef<HTMLDivElement | null>(null);
   const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const panelRef = filterPanelRef ?? localPanelRef;
@@ -67,19 +68,19 @@ const BrowseControlsSection = ({
   // no timer or focus change slides the row away by itself: only a scroll down does
   const row = useFoldOnScroll({
     // on a phone the row folds with the rest of the shell
-    enabled: showControls && !shell.isPhone,
+    enabled: showControls && !isPhone,
     isHeld: () => isRowHeld(rowRef.current),
     onScrollDown: closeAdvancedPanel,
   });
-  const isSubNavCollapsed = shell.isPhone ? shell.isFolded : row.folded;
-  const bringBack = shell.isPhone ? shell.open : row.open;
+  const isSubNavCollapsed = isPhone ? shell.isFolded : row.folded;
+  const bringBack = isPhone ? shell.open : row.open;
 
-  // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the
-  // row slides away never stays open in a row out of reach. a list closing keeps the row a little longer, so the
-  // button that focus returns to still shows.
+  // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the row
+  // slides away never stays open in a row out of reach. a list closing keeps the row a little longer, so the button that
+  // focus returns to still shows. on a phone the shell sees to its lists.
   useEffect(() => {
     const row = rowRef.current;
-    if (!row) return;
+    if (!row || isPhone) return;
     const observer = new MutationObserver((changes) => {
       const isList = ({ target }: MutationRecord) =>
         target instanceof Element && target.matches('[role="combobox"]');
@@ -98,7 +99,7 @@ const BrowseControlsSection = ({
       observer.disconnect();
       row.removeEventListener("focusin", onFocusIn);
     };
-  }, [showControls, bringBack]);
+  }, [showControls, isPhone, bringBack]);
 
   if (!showControls) return null;
 
@@ -107,7 +108,7 @@ const BrowseControlsSection = ({
       {/* collapsible sub-nav with QuickBrowseBar */}
       <CollapsibleSubNav
         isCollapsed={isSubNavCollapsed}
-        isOutOfReach={shell.isPhone ? shell.isOutOfReach : isSubNavCollapsed}
+        isOutOfReach={isPhone ? shell.isOutOfReach : isSubNavCollapsed}
         drawerContent={
           <AdvancedFiltersPanel
             ref={panelRef}
@@ -120,6 +121,7 @@ const BrowseControlsSection = ({
         }
         isDrawerOpen={isAdvancedPanelOpen}
         onHeightChange={shell.setFilterBarHeight}
+        onElement={shell.setFilterBar}
       >
         <Box ref={rowRef} display="contents">
           <QuickBrowseBar

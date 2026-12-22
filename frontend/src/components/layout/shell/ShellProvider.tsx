@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,6 +10,12 @@ import {
 } from "react";
 import { Box, useMediaQuery } from "@chakra-ui/react";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
+import {
+  hasOpenList,
+  hasOpenMenu,
+  isAccountButton,
+  isFilterList,
+} from "./holds";
 import { ShellContext } from "./useShell";
 
 /** narrower than `md`, or narrower than `lg` and too short for a tablet, as a phone on its side is */
@@ -28,10 +35,47 @@ function useIsPhone() {
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [filterBarHeight, setFilterBarHeight] = useState(0);
   const isPhone = useIsPhone();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
+  const [filterBar, setFilterBar] = useState<HTMLElement | null>(null);
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
-    isHeld: () => false,
+    isHeld: () =>
+      isSearchOpen || hasOpenMenu(narrowRow) || hasOpenList(filterBar),
   });
+
+  // one of these that opens as the bars fold brings them back at once, so it never stays open out of reach. one that
+  // closes keeps them a little longer, so the control that focus returns to still shows.
+  const setSearchOpen = useCallback(
+    (next: boolean) => {
+      setIsSearchOpen(next);
+      open();
+    },
+    [open],
+  );
+  useEffect(() => {
+    if (!isPhone) return;
+    const observer = new MutationObserver((changes) => {
+      if (
+        changes.some(
+          ({ target }) =>
+            target instanceof Element &&
+            (filterBar?.contains(target)
+              ? isFilterList(target)
+              : isAccountButton(target)),
+        )
+      )
+        open();
+    });
+    for (const bar of [narrowRow, filterBar])
+      if (bar)
+        observer.observe(bar, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["aria-expanded"],
+        });
+    return () => observer.disconnect();
+  }, [isPhone, narrowRow, filterBar, open]);
 
   // a fold and an opening each take two renders before the browser paints: in the first, the folded button and the
   // parts a fold hides can all take focus, which moves to where it belongs; the second hides the one or the others
@@ -72,10 +116,23 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       isButtonShown: folded || settled,
       open,
       openFromButton,
+      isSearchOpen,
+      setSearchOpen,
+      setNarrowRow,
+      setFilterBar,
       foldedButton,
       returnLink,
     }),
-    [filterBarHeight, isPhone, folded, settled, open, openFromButton],
+    [
+      filterBarHeight,
+      isPhone,
+      folded,
+      settled,
+      open,
+      openFromButton,
+      isSearchOpen,
+      setSearchOpen,
+    ],
   );
   return (
     <ShellContext value={shell}>

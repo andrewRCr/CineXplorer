@@ -16,6 +16,13 @@ interface Shell {
     open: () => void;
     /** opens them for a press of the folded button, whose focus goes on to the current page's link */
     openFromButton: () => void;
+    /** whether the search field has taken the narrow top bar's row, which keeps the bars open */
+    isSearchOpen: boolean;
+    setSearchOpen: (open: boolean) => void;
+    /** the narrow top bar's row hands itself over, and null as it goes: its account menu keeps the bars open */
+    setNarrowRow: (row: HTMLElement | null) => void;
+    /** a page's filter bar hands itself over, and null as it goes: its lists keep the bars open */
+    setFilterBar: (bar: HTMLElement | null) => void;
     foldedButton: RefObject<HTMLButtonElement | null>;
     /** the link focus goes to as the folded button goes: the current page's, or Home's */
     returnLink: RefObject<HTMLAnchorElement | null>;
@@ -31,6 +38,10 @@ export const ShellContext = createContext<Shell>({
     isButtonShown: false,
     open: () => {},
     openFromButton: () => {},
+    isSearchOpen: false,
+    setSearchOpen: () => {},
+    setNarrowRow: () => {},
+    setFilterBar: () => {},
     foldedButton: createRef(),
     returnLink: createRef(),
 });

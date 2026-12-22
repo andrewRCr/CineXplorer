@@ -26,6 +26,7 @@ import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { shellPart } from "@/theme/scroll-margin";
 import { shellMotion } from "@/theme/shell-motion";
+import { filterDrawer } from "./shell/holds";
 import { foldingPart } from "./shell/useShell";
 
 export interface CollapsibleSubNavProps {
@@ -46,6 +47,9 @@ export interface CollapsibleSubNavProps {
 
   /** called with the bar's drawn height, its open drawer and border included, on mount and as it changes, then with 0 */
   onHeightChange?: (height: number) => void;
+
+  /** called with the bar's own element as it mounts, then with null */
+  onElement?: (bar: HTMLElement | null) => void;
 }
 
 /** test ID for component identification in tests */
@@ -72,6 +76,7 @@ export function CollapsibleSubNav({
   drawerContent,
   isDrawerOpen = false,
   onHeightChange,
+  onElement,
 }: CollapsibleSubNavProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -79,16 +84,21 @@ export function CollapsibleSubNav({
   const reportHeight = useEffectEvent((height: number) =>
     onHeightChange?.(height),
   );
+  const reportElement = useEffectEvent((bar: HTMLElement | null) =>
+    onElement?.(bar),
+  );
   useLayoutEffect(() => {
     const bar = containerRef.current;
     if (!bar) return;
     const measure = () => reportHeight(bar.getBoundingClientRect().height);
     measure();
+    reportElement(bar);
     const observer = new ResizeObserver(measure);
     observer.observe(bar, { box: "border-box" });
     return () => {
       observer.disconnect();
       reportHeight(0);
+      reportElement(null);
     };
   }, []);
 
@@ -136,6 +146,7 @@ export function CollapsibleSubNav({
 
       {drawerContent ? (
         <Box
+          {...filterDrawer}
           data-testid={DRAWER_TEST_ID}
           aria-hidden={!isDrawerOpen}
           inert={!isDrawerOpen}

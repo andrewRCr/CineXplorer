@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Box, Container } from "@chakra-ui/react";
 import { pageContainerProps } from "@/components/layout/pageContainer";
 import { foldingPart, useShell } from "@/components/layout/shell/useShell";
@@ -15,8 +15,7 @@ declare global {
 
 export default function NavBar() {
   const preloadDismissed = useRef(false);
-  const { isFolded, isOutOfReach } = useShell();
-  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
+  const { isFolded, isOutOfReach, isSearchOpen } = useShell();
   useEffect(() => {
     if (!preloadDismissed.current) {
       preloadDismissed.current = true;
@@ -40,7 +39,7 @@ export default function NavBar() {
       borderColor={{ base: "border-subtle-01", lg: "border-strong-01" }}
       // the search field's border reads only against the solid bar
       css={{
-        ...(phoneSearchOpen ? {} : { lgDown: barSurface }),
+        ...(isSearchOpen ? {} : { lgDown: barSurface }),
         transitionProperty: "transform",
         ...shellMotion,
       }}
@@ -49,7 +48,7 @@ export default function NavBar() {
     >
       <Container {...pageContainerProps} h="100%">
         <Box display={{ base: "block", lg: "none" }} h="100%">
-          <PhoneNavBar onSearchOpenChange={setPhoneSearchOpen} />
+          <PhoneNavBar />
         </Box>
         <Box display={{ base: "none", lg: "block" }} h="100%">
           <WideNavBar />

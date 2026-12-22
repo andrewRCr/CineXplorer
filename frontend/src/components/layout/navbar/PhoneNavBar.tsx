@@ -4,18 +4,15 @@ import { FiX } from "react-icons/fi";
 import { LuPen } from "react-icons/lu";
 import { RiSearchLine } from "react-icons/ri";
 import useAuthContext from "@/hooks/auth/useAuthContext";
+import { useShell } from "@/components/layout/shell/useShell";
 import { barIconControl } from "./barControl";
 import Wordmark from "./Wordmark";
 import SearchField from "./SearchField";
 import AccountControl from "./AccountControl";
 import { logFocusIds, useLogDialog } from "./useLogDialog";
 
-interface PhoneNavBarProps {
-  /** told as the search field takes the row's place, and as it gives it back */
-  onSearchOpenChange?: (open: boolean) => void;
-}
-
-export default function PhoneNavBar({ onSearchOpenChange }: PhoneNavBarProps) {
+export default function PhoneNavBar() {
+  const { setNarrowRow, setSearchOpen: tellShell } = useShell();
   const auth = useAuthContext();
   const openLog = useLogDialog("phone");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -27,10 +24,11 @@ export default function PhoneNavBar({ onSearchOpenChange }: PhoneNavBarProps) {
   }, [searchOpen]);
   const changeSearch = (open: boolean) => {
     setSearchOpen(open);
-    onSearchOpenChange?.(open);
+    tellShell(open);
   };
   return (
     <HStack
+      ref={setNarrowRow}
       w="100%"
       h="100%"
       gap="1"

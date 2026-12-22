@@ -1189,3 +1189,113 @@ test("a window that becomes a phone's, or stops being one, has its bars open", a
     await expectShellOpen(page);
     await expect(pageLink(page, "Explore")).toBeFocused();
 });
+
+test("what a visitor has open keeps the bars open, and closing it leaves its button in view", async ({
+    page,
+}, info) => {
+    test.slow();
+    await signInToHome(page, info);
+    await openExplore(page);
+    const banner = page.getByRole("banner");
+    const filters = filterBar(page);
+    const advanced = filters.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    const account = banner.getByRole("button", {
+        name: target.username,
+        exact: true,
+    });
+    for (const { control, inFilters } of [
+        { control: account, inFilters: false },
+        ...["Genre", "Year", "Sort by"].map((name) => ({
+            control: filters.getByRole("combobox", { name, exact: true }),
+            inFilters: false,
+        })),
+        {
+            control: filters.getByRole("combobox", { name: "Language" }),
+            inFilters: true,
+        },
+        {
+            control: filters.getByRole("button", { name: "All genres" }),
+            inFilters: true,
+        },
+    ]) {
+        if (inFilters) await advanced.click();
+        await control.click();
+        await expect(control).toHaveAttribute("aria-expanded", "true");
+        await scrollPageBy(page, 600);
+        await expectShellOpen(page);
+        await page.keyboard.press("Escape");
+        await expect(control).toHaveAttribute("aria-expanded", "false");
+        await expect(control).toBeFocused();
+        expect(await topOf(control)).toBeGreaterThanOrEqual(0);
+        await scrollPageBy(page, 10);
+        await expectShellOpen(page);
+        await scrollPageBy(page, 10);
+        await expect(foldedButton(page)).toBeFocused();
+        await page.evaluate(() =>
+            window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        await expectShellOpen(page);
+        await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    }
+
+    await banner.getByRole("button", { name: "Search films" }).click();
+    await scrollPageBy(page, 600);
+    await expectShellOpen(page);
+    await banner.getByRole("button", { name: "Close search" }).click();
+    await expect(
+        banner.getByRole("button", { name: "Search films" }),
+    ).toBeFocused();
+    await foldShell(page, 20);
+    await expect(foldedButton(page)).toBeFocused();
+});
+
+test("a list that gives focus back after the bars have folded doesn't put it on what is hidden", async ({
+    page,
+}) => {
+    await openExplore(page);
+    // found by its place, which holds while the bar is hidden: Genre comes first
+    const genre = filterBar(page).locator('[role="combobox"]').first();
+    await genre.click();
+    await expect(genre).toHaveAttribute("aria-expanded", "true");
+    // closes the list and scrolls past the fold in the same frame, before the list gives focus back
+    await page.evaluate(async () => {
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+        for (let step = 0; step < 3; step += 1) {
+            window.scrollBy({ top: 300, behavior: "instant" });
+            await new Promise(requestAnimationFrame);
+        }
+    });
+    await expect(genre).toHaveAttribute("aria-expanded", "false");
+    await scrollPageBy(page, 100);
+    await expect(foldedButton(page)).toBeVisible();
+    expect(
+        await page
+            .locator("header, nav[aria-label='Film filters']")
+            .locator(":focus")
+            .count(),
+    ).toBe(0);
+});
+
+test("suggestions left open in a wide window don't stop a phone's bars folding", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the suggestions are served locally");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openExplore(page);
+    const search = page
+        .getByRole("banner")
+        .getByRole("combobox", { name: "Search films" });
+    await search.fill("movie");
+    await expect(search).toHaveAttribute("aria-expanded", "true");
+    await page.setViewportSize({ width: 360, height: 800 });
+    // the window starts open as it becomes a phone's, wherever the page is by then, and folds as it scrolls on
+    await expect(async () => {
+        await scrollPageBy(page, 100);
+        await expect(foldedButton(page)).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5000 });
+});

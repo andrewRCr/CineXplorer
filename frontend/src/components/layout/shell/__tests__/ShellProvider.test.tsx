@@ -1,13 +1,29 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
 import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
-import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
+import { http, HttpResponse } from "msw/http";
+import { apiBaseUrl } from "@/config/baseUrls";
+import { setAuthTokens } from "@/utilities/tokenUtils";
+import {
+  authHandlers,
+  clearBrowserAuth,
+  profile,
+  token,
+} from "@tests/helpers/auth";
+import { createMockMovieSuggestion } from "@tests/mocks/movieData";
+import { server } from "@tests/mocks/server";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { mockViewport } from "@tests/helpers/viewport";
 import NavBar from "../../navbar/NavBar";
@@ -21,6 +37,8 @@ function Address() {
   return <output aria-label="Address">{useLocation().pathname}</output>;
 }
 
+const changeFilters = vi.fn();
+
 function Filters() {
   const [open, setOpen] = useState(false);
   return (
@@ -28,7 +46,7 @@ function Filters() {
       showControls
       isAdvancedPanelOpen={open}
       browseParams={DEFAULT_BROWSE_PARAMS}
-      onBrowseParamsChange={vi.fn()}
+      onBrowseParamsChange={changeFilters}
       onToggleAdvancedPanel={() => setOpen((value) => !value)}
       onSetAdvancedPanelOpen={setOpen}
     />
@@ -51,7 +69,14 @@ function renderShell(
           <EntryDialogHost>
             <ShellProvider>
               <NavBar />
-              <Filters />
+              <Routes>
+                <Route path="/browse" element={<Filters />} />
+                <Route
+                  path="*"
+                  element={<Link to="/browse">To Explore</Link>}
+                />
+              </Routes>
+              <Link to="/">To Home</Link>
               <button>On the page</button>
               <Address />
               <BottomBar />
@@ -88,7 +113,7 @@ const bottomLink = (name: string) => {
 };
 const hidesParts = () => [
   topBar(),
-  filterBar(),
+  ...screen.queryAllByTestId("collapsible-sub-nav"),
   screen.getByTestId("bottom-bar-links"),
 ];
 
@@ -104,6 +129,7 @@ function expectOpen() {
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
+  changeFilters.mockClear();
   vi.stubGlobal("scrollY", 0);
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
     5000,
@@ -299,4 +325,186 @@ describe("a window that changes size", () => {
     await scrollTo(420);
     expectFolded();
   });
+});
+
+describe("what keeps the shell open", () => {
+  /** each control's button, the narrow row's before the wide one's */
+  const first = (role: "button" | "combobox", name: string) => {
+    const [control] = screen.getAllByRole(role, { name, hidden: true });
+    if (!control) throw new Error(`Missing ${name}`);
+    return control;
+  };
+  const advanced = () => first("button", "Advanced filters");
+  const accountButtons = () =>
+    screen.findAllByRole("button", { name: profile.username, hidden: true });
+
+  const holds: [string, () => HTMLElement, boolean][] = [
+    ["the account menu", () => first("button", profile.username), false],
+    ["Genre", () => first("combobox", "Genre"), false],
+    ["Year", () => first("combobox", "Year"), false],
+    ["Sort", () => first("combobox", "Sort by"), false],
+    ["the Language list", () => first("combobox", "Language"), true],
+    ["the genre picker", () => first("button", "All genres"), true],
+  ];
+
+  it.each(holds)(
+    "%s, and for 15px more once it closes",
+    async (_, control, inFilters) => {
+      const user = userEvent.setup();
+      setAuthTokens(token());
+      renderShell(phone);
+      await accountButtons();
+      if (inFilters) await user.click(advanced());
+      await user.click(control());
+      await waitFor(() =>
+        expect(control()).toHaveAttribute("aria-expanded", "true"),
+      );
+      await scrollTo(400);
+      expectOpen();
+      await user.click(control());
+      await waitFor(() =>
+        expect(control()).toHaveAttribute("aria-expanded", "false"),
+      );
+      await scrollTo(414);
+      expectOpen();
+      await scrollTo(416);
+      expectFolded();
+    },
+  );
+
+  it("phone search, and for 15px more once it closes", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(first("button", "Search films"));
+    await scrollTo(400);
+    expectOpen();
+    await user.click(first("button", "Close search"));
+    await scrollTo(414);
+    expectOpen();
+    await scrollTo(416);
+    expectFolded();
+  });
+
+  it("not the Advanced filters button, though it is marked open", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(advanced());
+    expect(advanced()).toHaveAttribute("aria-expanded", "true");
+    await scrollTo(400);
+    expectFolded();
+  });
+
+  it("not a Language list left marked open in filters that have closed", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(advanced());
+    await user.click(first("combobox", "Language"));
+    // the filters close under the open list
+    fireEvent.click(advanced());
+    first("combobox", "Language").setAttribute("aria-expanded", "true");
+    await scrollTo(400);
+    expectFolded();
+  });
+
+  it("nothing in the wide bar's hidden row", async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/movies/suggestions`, () =>
+        HttpResponse.json([createMockMovieSuggestion({ title: "Alien" })]),
+      ),
+    );
+    const user = userEvent.setup();
+    setAuthTokens(token());
+    renderShell(phone);
+    const [, wideAccount] = await accountButtons();
+    if (!wideAccount) throw new Error("Missing the wide bar's account button");
+    const wideSearch = first("combobox", "Search films");
+    await user.type(wideSearch, "al");
+    await waitFor(() =>
+      expect(wideSearch).toHaveAttribute("aria-expanded", "true"),
+    );
+    wideAccount.setAttribute("aria-expanded", "true");
+    act(() => screen.getByRole("button", { name: "On the page" }).focus());
+    wideSearch.setAttribute("aria-expanded", "true");
+    await scrollTo(400);
+    expectFolded();
+  });
+
+  it("not keyboard focus in the filter row", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    // the top bar's last stop, and on to the filter row's first
+    const signIn = await screen.findByRole("link", { name: "Sign in" });
+    act(() => signIn.focus());
+    await user.tab();
+    expect(first("combobox", "Genre")).toHaveFocus();
+    await scrollTo(400);
+    expectFolded();
+    expect(foldedButton()).toHaveFocus();
+  });
+
+  it("not keyboard focus that reaches the filter row before a pressed-open shell folds again", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    const signIn = await screen.findByRole("link", { name: "Sign in" });
+    await scrollTo(400);
+    await user.click(foldedButton() ?? document.body);
+    await scrollTo(410);
+    act(() => signIn.focus());
+    await user.tab();
+    expect(first("combobox", "Genre")).toHaveFocus();
+    await scrollTo(416);
+    expectFolded();
+  });
+
+  it("a list that opens as the bars fold brings them back", async () => {
+    renderShell(phone);
+    const genre = first("combobox", "Genre");
+    await scrollTo(400);
+    expectFolded();
+    fireEvent.click(genre);
+    await waitFor(() => expectOpen());
+    expect(genre).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("the lists of a filter bar that mounts later, and none on a page left with one open", async () => {
+    const user = userEvent.setup();
+    renderShell(phone, "/");
+    const openYear = async () => {
+      await user.click(first("combobox", "Year"));
+      await scrollTo(400);
+      expectOpen();
+    };
+    await user.click(screen.getByRole("link", { name: "To Explore" }));
+    await openYear();
+    await user.click(screen.getByRole("link", { name: "To Home" }));
+    await scrollTo(500);
+    expectFolded();
+    await scrollTo(0);
+    await user.click(screen.getByRole("link", { name: "To Explore" }));
+    await openYear();
+  });
+
+  it.each(["phone search has opened and closed", "sign-in has resolved"])(
+    "the account menu once %s, which replaces its button",
+    async (when) => {
+      const user = userEvent.setup();
+      setAuthTokens(token());
+      renderShell(phone);
+      await accountButtons();
+      if (when.startsWith("phone search")) {
+        await user.click(first("button", "Search films"));
+        await user.click(first("button", "Close search"));
+        await accountButtons();
+      }
+      await user.click(first("button", profile.username));
+      await waitFor(() =>
+        expect(first("button", profile.username)).toHaveAttribute(
+          "aria-expanded",
+          "true",
+        ),
+      );
+      await scrollTo(400);
+      expectOpen();
+    },
+  );
 });

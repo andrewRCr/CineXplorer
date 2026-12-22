@@ -2,6 +2,7 @@ import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
+import { revealGridPoster } from "./page-geometry";
 import { target } from "./target";
 import { controls } from "./tracking-input";
 
@@ -103,9 +104,24 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 ).toBeVisible();
                 await scanPage(page, info);
 
-                const personPoster = page
-                    .getByRole("region", { name: "Films", exact: true })
-                    .getByRole("link", { name: nextFilm.title, exact: true });
+                const grid = page.getByRole("region", {
+                    name: "Films",
+                    exact: true,
+                });
+                const personPoster = grid.getByRole("link", {
+                    name: nextFilm.title,
+                    exact: true,
+                });
+                if (place.person.id === director.id) {
+                    await revealGridPoster(page, grid, personPoster);
+                    if (mode === "keyboard")
+                        await grid
+                            .getByRole("link", {
+                                name: film.title,
+                                exact: true,
+                            })
+                            .focus();
+                }
                 await input.activate(personPoster);
                 await expect(page).toHaveURL(
                     (url) => url.pathname === `/movie/${nextFilm.tmdb_id}`,

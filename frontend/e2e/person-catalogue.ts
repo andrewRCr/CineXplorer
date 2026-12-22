@@ -174,11 +174,11 @@ export function createPersonCatalogue(
         ],
     ]);
 
-    function careerFilm(id: number, index: number): Detail {
+    function careerFilm(id: number, index: number, year = 1979): Detail {
         const month = String((index % 12) + 1).padStart(2, "0");
         return {
             ...movieDetail(id),
-            release_date: `${1979 - Math.floor(index / 12)}-${month}-01`,
+            release_date: `${year - Math.floor(index / 12)}-${month}-01`,
             vote_count: 20 + (index % 30),
             genre_ids: [18],
             genres: [{ id: 18, name: "Drama" }],
@@ -188,11 +188,16 @@ export function createPersonCatalogue(
     const extra = [
         ...Array.from({ length: 11 }, (_, index) => ({
             ...careerFilm(1001 + index, index),
+            // a title too long for the back link's label
+            ...(index === 10 && {
+                title: "The Improbable Voyage of the Lighthouse Keeper's Youngest Daughter",
+            }),
             cast: [{ ...star, character: "June" }],
             crew: index < 5 ? [starAsDirector] : [],
         })),
         ...Array.from({ length: 198 }, (_, index) => ({
-            ...careerFilm(2001 + index, index),
+            // the two films with full casts lie several rows into the director's grid
+            ...careerFilm(2001 + index, index, index < 28 ? 1984 : 1979),
             cast: index === 197 ? [directorAsActor] : [],
             crew: [director],
         })),

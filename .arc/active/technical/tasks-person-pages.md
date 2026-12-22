@@ -349,25 +349,19 @@ was.
         - Still focus adds film pages to the same sentence of counted requests. Whichever merges second keeps both
         - The effective date is set at 5.1. `legal-pages.spec.ts` passes
 
-- [ ] **3.6 A browser walks there and back — R40**
+- [x] **3.6 A browser walks there and back — R40**
 
     **Goal:** Real layout, scrolling and focus are held to the 2px the PRD asks for, not only their arithmetic.
 
-    - Write `frontend/e2e/back-steps.spec.ts`, on the local target
-    - From a filtered, scrolled Explore, once its position is saved and by a poster wholly in view, as
-      `back-to-results.spec.ts` leaves it, to a film, a person by the credit line, a second film by a poster deep in the
-      grid, a second person by a cast member off the row's first view, and back through each to Explore with its filters
-      and position. At 1280px by mouse and by keyboard, and at 390px by touch
-    - Each landing: the link's place, its height within 2px, and focus
-    - A refresh in the middle keeps the steps and opens at the top. A new tab has none and leads to the collection. The
-      browser's own Back opens at the top
-    - At 390×844 turned to 844×390, the link is wholly in view, or its top where it is taller than the room. A star
-      pressed in the band at 1280px, with the window at 390px before "Back", gives way to the same person in the cast
-      row
-    - Shift+Tab up a person's page leaves each control clear of the top bar where the window has room
-    - At 1280px, the name in a "Back" with a long label is no wider than 320px and ends in an ellipsis, and the link's
-      accessible name is whole (`page-geometry.ts`)
-    - It scans each page reached. Show the height check failing with the landing disconnected, then passing
+    - `frontend/e2e/back-steps.spec.ts`, on the local target: from a filtered, scrolled Explore to a film, a person by
+      the credit line, a second film deep in the grid and a second person off the cast row's first view, then back
+      through each. At 1280px by mouse and by keyboard, and at 390px by touch
+    - Each landing: the link's place, its height within 2px, and focus. With the landing disconnected, the height check
+      failed by 505px and 763px
+    - Cases of their own: a refresh, a new tab, the browser's own Back, the loading and error states, a turned phone, a
+      star from the band given way to the cast row, Shift+Tab up a person's page, and a label cut at 320px
+    - Explore is filtered by genre. A filter by year opens the advanced drawer over the first posters, where nobody
+      could press them
 
 - [ ] **3.7 Check the walk in a browser — R25, R31, R40**
 

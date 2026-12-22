@@ -30,6 +30,33 @@ export async function centerInWindow(element: Locator) {
     });
 }
 
+/** scroll the window by rows until a virtualized film poster is drawn */
+export async function revealGridPoster(
+    page: Page,
+    grid: Locator,
+    poster: Locator,
+) {
+    const firstCard = grid.getByRole("article").first();
+    await expect(firstCard).toBeVisible();
+    if (await poster.count()) return;
+
+    const height = (await boxOf(firstCard)).height;
+    await centerInWindow(firstCard);
+    await expect
+        .poll(
+            async () => {
+                if (await poster.count()) return true;
+                await page.evaluate(
+                    (distance) => window.scrollBy(0, distance),
+                    2 * height,
+                );
+                return false;
+            },
+            { intervals: [100] },
+        )
+        .toBe(true);
+}
+
 /** whether two boxes share any area */
 export function overlaps(a: Rect, b: Rect) {
     return (

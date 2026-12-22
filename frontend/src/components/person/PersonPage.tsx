@@ -7,6 +7,7 @@ import { BackToCollectionLink } from "@/components/navigation";
 import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import type { PersonDetail } from "@/types/movie";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
+import { PersonHeader } from "./PersonHeader";
 
 interface PersonPageProps {
   person: PersonDetail | undefined;
@@ -67,7 +68,7 @@ function PersonPageContent({
   return (
     <Container {...pageContainerProps} py={4}>
       <BackToCollectionLink searchParams={searchParams} ref={backLinkRef} />
-      <Heading as="h1">{person.name}</Heading>
+      <PersonHeader person={person} />
     </Container>
   );
 }

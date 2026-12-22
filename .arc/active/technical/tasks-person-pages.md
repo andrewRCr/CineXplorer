@@ -135,22 +135,17 @@ line, its credits band and each people row to that person's page, whose grid ope
           `components/person/PersonPage.tsx` draws the states and the page, with its scroll margins
         - An ID that isn't a whole number fails without a request
 
-- [ ] **2.2 The header says who the person is — R4, R5, R6, R39**
+- [x] **2.2 The header says who the person is — R4, R5, R6, R39**
 
     **Goal:** Whatever TMDB lacks for a person, the header shows what there is, with no empty label, line or gap.
 
-    - [ ] **2.2.a Write tests in `frontend/src/components/person/__tests__/PersonHeader.test.tsx`**
-        - The roles in order; "Born" with a date and place, a date alone and a place alone; "Died"; each fact's line
-          gone when it has nothing
-        - The photo at `h632`, named "Photo of {name}"; initials with no photo, after a failure, and the photo tried
-          again when its path changes
-        - Dates read as calendar dates in a time zone behind UTC
-        - Expect tests to FAIL initially
+    - [x] **2.2.a Write tests in `frontend/src/components/person/__tests__/PersonHeader.test.tsx`**
+        - The roles in order, each form of "Born", "Died", and each line's absence; the photo, the initials without one
+          or after a failure, and a new path tried again; dates read as calendar dates in a time zone behind UTC
 
-    - [ ] **2.2.b Implement `components/person/PersonHeader.tsx` - tests should now PASS**
-        - The initials' rule moves out of `PersonCard` to a file both use. Dates go through `calendarDate`
-        - The six roles' names sit in one map from the read's values, which 2.4's lines and 4.4's buttons also use
-        - Sizes are R4's and R5's; the biography's place in the arrangement is kept for 4.1
+    - [x] **2.2.b Implement `components/person/PersonHeader.tsx` - tests should now PASS**
+        - The initials' rule moved to `lib/getInitials.ts`, and the six roles' names sit in `personRoleNames.ts`. The
+          biography joins the header's grid in 4.1
 
 - [x] **2.3 Explore's grid draws its rows through a part the person's page can share — R19, R39**
 

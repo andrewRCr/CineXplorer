@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Box, Image, Stack, Text } from "@chakra-ui/react";
+import { getInitials } from "@/lib/getInitials";
 import type { FilmCredits, Person } from "./filmCredits";
 import { PersonName } from "./PersonName";
 
@@ -14,15 +15,6 @@ const portraitStyle = {
   mx: "auto",
   mb: "1",
 };
-
-function getInitials(name: string) {
-  const [first = "", ...otherWords] = name.trim().split(/\s+/);
-  const last = otherWords.at(-1) ?? "";
-  return [first, last]
-    .map((word) => Array.from(word)[0] ?? "")
-    .join("")
-    .toUpperCase();
-}
 
 export function PersonCard({ person, detail }: PersonCardProps) {
   const [failedProfilePath, setFailedProfilePath] = useState<string | null>(

@@ -299,38 +299,27 @@ was.
           nothing new. From `lg` the place's name is at most 320px wide (`layout-back-link-label`), with an ellipsis
         - `back-to-results` and `movie-detail` pass
 
-- [ ] **3.3 A film's page lands on the name that was pressed — R30, R31, R32, R39**
+- [x] **3.3 A film's page lands on the name that was pressed — R30, R31, R32, R39**
 
     **Goal:** Returning to a film puts the visitor's eyes and focus where they left them, once, and never takes focus
     from someone who has moved on.
 
-    - [ ] **3.3.a Write tests in `frontend/src/pages/movie/__tests__/MovieDetail.landing.test.tsx`**
-        - The landing leaves the state as the page opens, loaded or not, and the steps stay: a refresh opens at the top
-          with "Back" still leading on
-        - A name in each place gets focus at its height. A person in the cast or crew row is brought wholly into view at
-          once, with no glide
-        - The link is gone: the first other link to the same person takes its place; with none, the page opens at its
-          top
-        - Focus the visitor has put anywhere by then, the loading state's back link or the footer included, stays, and
-          the page doesn't move
-        - It happens once: a still or poster that fails afterwards moves nothing. A second address for the same film
-          still leaves the page where it is
-        - Expect tests to FAIL initially
+    - [x] **3.3.a Write tests in `frontend/src/pages/movie/__tests__/MovieDetail.landing.test.tsx`**
+        - The landing leaves the state as the page opens, loaded or not, and the steps stay
+        - A name in each place gets focus at its height, or just inside the window by its scroll margins. A person in the
+          cast or crew row is brought wholly into view at once
+        - The first other link to the same person stands in for one that is gone; with none, the page opens at its top
+        - Focus the visitor has put anywhere by then stays, and the page doesn't move. A poster that fails afterwards, or
+          a second address for the same film, moves nothing
 
-    - [ ] **3.3.b Implement a landing hook that both pages use - tests should now PASS**
-        - The page takes the landing out with a replace that keeps the steps. Do it in an effect, not a layout effect,
-          as `useScrollPersistence` does and for its reason, and hold the landing so StrictMode's second run doesn't
-          lose it
-        - A replace gives the location a new key, and `EntryDialogHost` closes its dialog on one, so the page replaces
-          only when there is a landing
-        - A credit line drops names after its first layout (`CreditLine`), so the page lands once those lines have
-          settled
-        - `usePosterScroll` gains a move with no animation; `reveal` keeps its glide for its callers
-        - Where the old height would leave the link out of view, it goes just inside, by the link's own scroll margins,
-          its top first when it is too tall. Focus is taken without scrolling
-        - It takes the place of the start at the top (2.1.b) only when there is a landing
-        - Run `movie-detail`, and `home-watchlist` and `list-order`, whose rows share `usePosterScroll`, each as
-          `e2e/<name>.spec.ts`
+    - [x] **3.3.b Implement a landing hook that both pages use - tests should now PASS**
+        - `useDetailLanding`, which `useDetailPageState` calls in place of its start at the top. An effect takes the
+          landing out with a replace that keeps the steps, and only when there is one, since a replace closes an entry
+          dialog
+        - It lands in the first frame after the page is ready, once the credit lines have dropped the names that don't
+          fit. It finds the link by the marks 3.1 gives it
+        - `usePosterScroll` gives each row a move with no animation; `reveal` keeps its glide for its callers
+        - `movie-detail`, `home-watchlist` and `list-order` pass
 
 - [ ] **3.4 A person's page lands on the film that was pressed in its grid — R19, R31, R32, R39**
 

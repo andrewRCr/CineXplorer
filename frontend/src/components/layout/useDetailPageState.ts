@@ -1,8 +1,9 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
+import { useDetailLanding } from "./useDetailLanding";
 
 /**
  * what a detail page keeps across its loading, error, not-found and finished states: it opens each film or person at
- * the top, and focus on one state's back link passes to the next state's, unless something else has taken focus since.
+ * the top, or at the link "Back" returns to, and focus on one state's back link passes to the next state's, unless something else has taken focus since.
  *
  * @returns the ref for each state's back link
  */
@@ -18,9 +19,7 @@ export function useDetailPageState(
         data: unknown;
     },
 ) {
-    useLayoutEffect(() => {
-        window.scrollTo(0, 0);
-    }, [id]);
+    useDetailLanding(id, !isPending);
 
     // the router merges refs without cleanups, so this hears null both when a link leaves and, on every render, when
     // the same link is bound again

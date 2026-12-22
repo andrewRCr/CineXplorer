@@ -27,6 +27,14 @@ function lastStart(element: HTMLUListElement, layout: CardLayout) {
     return Math.max(0, element.childElementCount - layout.count);
 }
 
+const rowMoves = new WeakMap<Element, (item: Element) => void>();
+
+/** bring the card containing a landing link into view in any poster row */
+export function movePosterRowToLink(link: HTMLAnchorElement) {
+    const item = link.closest("li");
+    if (item?.parentElement) rowMoves.get(item.parentElement)?.(item);
+}
+
 /** keep native scrolling aligned to whole cards as the viewport and films change */
 export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
     const list = useRef<HTMLUListElement | null>(null);
@@ -90,6 +98,25 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             layout.current = null;
             if (!element) return;
             measure();
+            rowMoves.set(element, (item) => {
+                const current = layout.current;
+                if (!current) return;
+                window.cancelAnimationFrame(revealFrame.current);
+                const index = Array.from(element.children).indexOf(item);
+                const left = index * current.stride;
+                const first = element.scrollLeft;
+                const visible =
+                    left >= first &&
+                    left + current.cardWidth <=
+                        first + rowContentWidth(element);
+                element.scrollTo({
+                    left: visible
+                        ? first
+                        : Math.min(index, lastStart(element, current)) *
+                          current.stride,
+                    behavior: "instant",
+                });
+            });
             const observer = new ResizeObserver(measure);
             observer.observe(element);
             const children = new MutationObserver(measure);
@@ -97,6 +124,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             element.addEventListener("scroll", measure, { passive: true });
             return () => {
                 window.cancelAnimationFrame(revealFrame.current);
+                rowMoves.delete(element);
                 observer.disconnect();
                 children.disconnect();
                 element.removeEventListener("scroll", measure);

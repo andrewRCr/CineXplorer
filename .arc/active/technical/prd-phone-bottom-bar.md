@@ -442,7 +442,6 @@ strategy (the phone row, its open and closed state, the layers, the removed esti
   scrolled, in the advanced filters' year and rating fields; Log closing with the page scrolled; the places that move
   focus without scrolling (`preventScroll`), near either bar; page zoom; a long page's scrolling; and with VoiceOver,
   where its cursor goes when the shell folds from under it and whether folding gets in the way of reaching the pages.
-  With a keyboard, Tab past both bars.
 - **On Android's emulator,** with a Google Play image, in Chrome: its toolbar, the keyboard in the same fields, the
   gesture area, Log closing with the page scrolled, the places that move focus without scrolling, near either bar, and
   the same questions with TalkBack.
@@ -519,9 +518,11 @@ it back.
   the film page. In Chromium and in Playwright's WebKit, a control reached by Tab in either direction stops at the
   scroll margin. Firefox does as R23's third limit says.
 
-**Accepted without a check.** No real Android phone is available, so how smoothly one scrolls under two blurred bars is
-unknown; Firefox on Android has had slow scrolling with them (Mozilla bug 1732817). The solid surface is there to fall
-back to. Whether visitors read the five icons as the pages they stand for is untested; each link has its page's name.
+**Accepted without a check.** No keyboard is to hand for the iPhone, so Tab past both bars was tried only in Chromium
+and in Playwright's WebKit, as above. No real Android phone is available, so how smoothly one scrolls under two blurred
+bars is unknown; Firefox on Android has had slow scrolling with them (Mozilla bug 1732817). The solid surface is there
+to fall back to. Whether visitors read the five icons as the pages they stand for is untested; each link has its page's
+name.
 
 **No stored state.** The shell's state is in memory, so the privacy policy doesn't change.
 
@@ -676,8 +677,8 @@ state they share and what has to clear them don't work apart.
 15. **Documents.** ADR-068 is accepted, and the status lines of ADR-044, ADR-048 and ADR-056 name what it replaces. A
     search of the current strategies and reference documents finds no passage still describing the drawer or the phone
     menu. It leaves out the ADRs and the archive, which keep their text. (R32)
-16. **The hand check.** R33's list is done on an iPhone and on Android's emulator, each result is recorded, and
-    anything § 6 says it changes is settled. (R33)
+16. `[~]` _Replaced by criterion 23 (amendment of 2026-12-22, no keyboard)._ **The hand check.** R33's list is done on
+    an iPhone and on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
 18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press of the
     bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its films
     load. (R34)
@@ -694,6 +695,8 @@ state they share and what has to clear them don't work apart.
     year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's top,
     back to top and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not
     at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
+23. **The hand check, with no keyboard on the iPhone.** R33's list is done on an iPhone, by touch and with VoiceOver, and
+    on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
 
 ### Proven live
 
@@ -723,3 +726,5 @@ None.
   advanced filters close with the bars, so on a phone they close that much sooner too. A film page's short scroll to
   "Mark, rate or log" can now fold the bars on the way (§ 6), so criteria 21 and 22 replace 19 and 17. D11's disposition
   stays `none`.
+- **2026-12-22,** on the Owner's word: the iPhone's hand check drops what needs a keyboard, since none is to hand (R33,
+  § 6). Criterion 23 replaces 16. No decision changes.

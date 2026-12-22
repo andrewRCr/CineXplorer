@@ -463,21 +463,21 @@ settled.
     | ---------------------------------------------------------------------------------- | --------- | --------- |
     | Both bars as the browser's toolbars come and go                                    | passes    | passes    |
     | Both bars over a bright poster and over a dark one                                 | passes    | not asked |
-    | The status area's color, with the top bar blurred and then solid (search open)     | ask       | not asked |
+    | The status area's color, with the top bar blurred and then solid (search open)     | note 4    | not asked |
     | The keyboard in a year field, with the page scrolled                               | passes    | passes    |
-    | The keyboard in a rating field, with the page scrolled                             | ask       | passes    |
+    | The keyboard in a rating field, with the page scrolled                             | note 3    | passes    |
     | The gesture area at the screen's foot                                              | not asked | passes    |
     | Log closing with the page scrolled: the page's place, and focus on Log             | passes    | passes    |
     | Page zoom, and a long page's scrolling                                             | passes    | not asked |
-    | Screen reader: where its cursor goes as the shell folds under it                   | ask       | note 1    |
-    | Screen reader: whether folding gets in the way of reaching the pages               | ask       | note 2    |
-    | Keyboard: Tab past both bars                                                       | no board  | not asked |
-    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  | ask       | passes    |
+    | Screen reader: where its cursor goes as the shell folds under it                   | note 5    | note 1    |
+    | Screen reader: whether folding gets in the way of reaching the pages               | passes    | note 2    |
+    | Keyboard: Tab past both bars                                                       | dropped   | not asked |
+    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  | passes    | passes    |
     | Focus move: a star is pressed in the rating                                        | passes    | passes    |
     | Focus move: the film page's pop-up opens, and the window turns with focus in it    | passes    | passes    |
     | Focus move: a people row's arrow goes out of reach                                 | passes    | passes    |
     | Focus move: Collapse closes the advanced filters                                   | passes    | passes    |
-    | Focus move: Next Up's skip link                                                    | no board  | passes    |
+    | Focus move: Next Up's skip link                                                    | dropped   | passes    |
     | Focus move: an ordered list's add field opens, and a film is chosen in it          | passes    | passes    |
     | Focus move: an ordered list's place field opens and closes, and its row moves      | passes    | passes    |
     | Focus move: a personal page's last film goes, and its heading takes focus          | passes    | passes    |
@@ -487,8 +487,8 @@ settled.
 
     - **Android, in general:** a tapped filter field doesn't fold the shell, since Chrome moves its view and not the
       page. The people row and Next Up have arrows only with the phone turned
-    - **iPhone, in general:** "ask" marks a result still to come, and "no board" a row that needs a keyboard, which isn't
-      to hand. The rows checked while Safari drew the bars solid, or that note 3 cut short, were gone through again
+    - **iPhone, in general:** "dropped" marks a row that needs a keyboard, which isn't to hand (PRD amendment). The rows
+      checked while Safari drew the bars solid, or that note 3 cut short, were gone through again
     - **Note 1:** with TalkBack's cursor on one of the bar's links, a two-finger scroll that folds the shell drops the
       cursor to the whole page. The next swipes read the page from its start, and the one that reaches its heading
       scrolls it back to the top. With the cursor on a film, folding changes nothing
@@ -496,13 +496,19 @@ settled.
       page's link, and a swipe and a double tap open the next page
     - **Note 3:** at first a tap in a year or rating field moved the page and closed the filters, from the page's top too.
       With 4.2.d's remedy Safari still moves the page, 232px from its top for a year field, and the bars and the filters
-      stay. That holds for a year field on the iPhone; a rating field, which has the same hold, is still to be tapped
+      stay. As a typed value applies, the list changes and the page goes to its top, as it did before this work. That is
+      captured with the phone layout of the filters
+    - **Note 4:** Safari matches the status area to the solid bar exactly. While the bar is see-through the two differ
+      slightly, since the area takes one flat color
+    - **Note 5:** VoiceOver's outline goes from the screen as the page scrolls, which the Owner accepts. The folded button,
+      its press and the way on to the next page all work
 
 - [ ] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
 
     **Goal:** What only a phone can show is known before the merge, and the questions § 6 leaves open have answers.
 
-    - [ ] **4.2.a The Owner goes through the iPhone's list,** with VoiceOver and a keyboard too. Record each result here
+    - [x] **4.2.a The Owner went through the iPhone's list,** with VoiceOver too, in three looks. The results are in 4.1.c's
+      table
 
     - [x] **4.2.b Android's list, on the emulator, with TalkBack recorded as the shell folds**
         - The last two rows ran once `main` was merged in
@@ -653,8 +659,8 @@ settled.
 - [ ] 15. **Documents.** ADR-068 is accepted, and the status lines of ADR-044, ADR-048 and ADR-056 name what it
   replaces. A search of the current strategies and reference documents finds no passage still describing the drawer or
   the phone menu. It leaves out the ADRs and the archive, which keep their text. (R32)
-- [ ] 16. **The hand check.** R33's list is done on an iPhone and on Android's emulator, each result is recorded, and
-  anything § 6 says it changes is settled. (R33)
+- [~] 16. _Replaced by criterion 23 (PRD amendment of 2026-12-22, no keyboard)._ **The hand check.** R33's list is done
+  on an iPhone and on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
 - [ ] 18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press
   of the bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its
   films load. (R34)
@@ -671,6 +677,8 @@ settled.
   for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's
   top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and
   not at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
+- [ ] 23. **The hand check, with no keyboard on the iPhone.** R33's list is done on an iPhone, by touch and with
+  VoiceOver, and on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
 
 ### Proven live
 

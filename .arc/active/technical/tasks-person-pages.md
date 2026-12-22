@@ -236,12 +236,12 @@ line, its credits band and each people row to that person's page, whose grid ope
           rows is on the character or the job. It scans each page reached, and skips staging
         - Seen failing with each name's address changed
 
-- [ ] **2.8 Check the way from a film to a person in a browser — R21, R40, R41**
+- [x] **2.8 Check the way from a film to a person in a browser — R21, R40, R41**
 
     **Goal:** The segment's exit criterion is shown to hold, with what ran recorded.
 
-    - `node scripts/stack-check.mjs e2e` with `person-page`, `movie-detail`, `page-width` and `phone-width`, each as
-      `e2e/<name>.spec.ts`
+    - `person-page`, `movie-detail`, `page-width` and `phone-width` passed together in Chromium: 41 tests, 11 of them
+      the walk from Explore through each name
 
 ### **Phase 3:** "Back" returns to the link that was pressed
 

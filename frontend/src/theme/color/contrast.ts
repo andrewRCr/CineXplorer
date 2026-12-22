@@ -1,6 +1,7 @@
 export type RGB = [number, number, number];
 
-function parseHex(value: unknown): RGB | undefined {
+/** the red, green and blue of a hex color */
+export function hexChannels(value: unknown): RGB | undefined {
     if (typeof value !== "string") return undefined;
     const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
     if (!match?.[1]) return undefined;
@@ -17,7 +18,7 @@ function parseHex(value: unknown): RGB | undefined {
 
 function parseColor(value: unknown): { rgb: RGB; opacity: number } | undefined {
     if (typeof value !== "string") return undefined;
-    const hex = parseHex(value);
+    const hex = hexChannels(value);
     if (hex) return { rgb: hex, opacity: 1 };
 
     const rgba =
@@ -36,7 +37,7 @@ export function resolveColorStack(
     layers: readonly string[],
     theme: object,
 ): RGB | undefined {
-    let background = parseHex(Reflect.get(theme, "background"));
+    let background = hexChannels(Reflect.get(theme, "background"));
     for (const layer of layers) {
         const match = /^([^/]+)(?:\/(\d+(?:\.\d+)?))?$/.exec(layer);
         if (!match?.[1]) return undefined;

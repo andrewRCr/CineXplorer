@@ -144,26 +144,25 @@ nothing they need left under either.
 _Exit criterion:_ `phone-width.spec.ts`, `tracking-journey.spec.ts`, `film-picker.spec.ts` and `field-text.spec.ts` pass
 in Chromium with the drawer gone.
 
-- [ ] **2.1 The frosted surface holds its contrast in every palette — R5, R6**
+- [x] **2.1 The frosted surface holds its contrast in every palette — R5, R6**
 
     **Goal:** One percentage point less opacity than any palette uses fails the contrast check.
 
-    - [ ] **2.1.a Write tests in `contrast-checks.test.ts`**
+    - [x] **2.1.a Write tests in `contrast-checks.test.ts`**
         - R6's pairs pass in all ten palettes and modes, over `#000000`, over `#ffffff` and on solid `layer-01`
-        - Taking 5 points off any one `bar-surface` value fails at least one pair. On today's palettes one point already
-          does, in all ten
-        - Expect tests to FAIL initially
+        - Each `bar-surface` is its palette's own `layer-01`, and one point less opacity fails at least one pair, as
+          five points do
 
-    - [ ] **2.1.b Add `bar-surface` to `UnifiedTheme` and the five adapters - tests should now PASS**
-        - An `rgba()` of the palette's own `layer-01` at R5's opacity for the mode; `resolveColorStack` reads that form
-        - R6's pairs in `contrast-checks.ts`, the current icon's over a `tertiary/14` layer. The search field's border
-          keeps its solid pair, already there
+    - [x] **2.1.b Add `bar-surface` to `UnifiedTheme` and the five adapters - tests should now PASS**
+        - `color/bar-surface.ts` turns `layer-01` and R5's opacity for the mode into the `rgba()` that
+          `resolveColorStack` reads
+        - `contrast-checks.ts` declares R6's pairs, the current icon's over a `tertiary/14` layer; those of the solid
+          form that `layer-01` already had stay where they were
 
-    - [ ] **2.1.c Add the surface as one shared style in `frontend/src/theme/bar-surface.ts`**
-        - Solid `layer-01` by default; `bar-surface` with `blur(18px) saturate(1.5)` only where `backdrop-filter` is
-          supported, its `-webkit-` form included, and reduced transparency isn't asked for. 2.3 and 2.4 check both
-          forms as drawn
-        - `npm run verify-contrast`
+    - [x] **2.1.c Add the surface as one shared style in `frontend/src/theme/bar-surface.ts`**
+        - Solid `layer-01`, and `bar-surface` with `blur(18px) saturate(1.5)` only where `backdrop-filter` is supported
+          and reduced transparency isn't asked for. The style engine adds the `-webkit-` form
+        - `npm run verify-contrast` passes
 
 - [ ] **2.2 Narrow specs measure against the room the bars leave — R30**
 

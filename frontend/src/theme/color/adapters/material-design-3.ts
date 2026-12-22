@@ -36,6 +36,7 @@ import {
     deriveBorderHierarchy,
     deriveInteractionStates,
 } from "../utils";
+import { barSurface } from "../bar-surface";
 import { fieldTokens } from "../fields";
 
 /**
@@ -261,6 +262,7 @@ export function createMaterialAdapter(mode: "light" | "dark"): UnifiedTheme {
         "layer-01": layer01,
         "layer-02": layer02,
         "layer-03": layer03,
+        "bar-surface": barSurface(layer01, mode === "dark" ? 72 : 82),
         popover,
         ...fieldTokens(mode, {
             background,

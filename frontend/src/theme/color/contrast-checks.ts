@@ -269,6 +269,37 @@ const focusIndicators: TokenPair[] = [
 ];
 
 /**
+ * category 6b: the bars that float over the page
+ *
+ * pattern: icons, text and focus rings on the see-through surface over the darkest and lightest page, and the current
+ * page's icon on its tint, there and on the solid form. The solid form's other pairs are layer-01's.
+ * source: Component Styling Strategy - Building Surfaces section
+ */
+const barSurfaces: TokenPair[] = [
+    ...["#000000", "#ffffff"].flatMap((under): TokenPair[] => [
+        { fg: "foreground", bg: "bar-surface", backdrop: [under] },
+        ...["on-muted", "tertiary", "ring"].map((fg): TokenPair => ({
+            fg,
+            bg: "bar-surface",
+            backdrop: [under],
+            threshold: "ui",
+        })),
+        {
+            fg: "tertiary",
+            bg: "tertiary/14",
+            backdrop: [under, "bar-surface"],
+            threshold: "ui",
+        },
+    ]),
+    {
+        fg: "tertiary",
+        bg: "tertiary/14",
+        backdrop: ["layer-01"],
+        threshold: "ui",
+    },
+];
+
+/**
  * category 7: alert/status titles and descriptions
  *
  * pattern: alert title and description text on translucent status backgrounds
@@ -378,6 +409,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...fieldsOnSurfaces,
     ...interactionStates,
     ...focusIndicators,
+    ...barSurfaces,
     ...alertDescriptions,
     ...movieSpecific,
     ...restyledElements,

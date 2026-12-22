@@ -124,6 +124,15 @@ export interface UnifiedTheme {
     "layer-03": string;
 
     /**
+     * the bars that float over the page: the bottom bar, and the top bar in a narrow window
+     *
+     * **mapping:** the palette's own layer-01, partly see-through. use it through the shared style in
+     * `bar-surface.ts`, which blurs what is behind it and falls back to solid layer-01.
+     * **text color:** use `foreground`; `on-muted`, `tertiary` and `ring` meet the 3:1 floor for icons and rings only
+     */
+    "bar-surface": string;
+
+    /**
      * overlay surfaces (tooltips, popovers, dropdowns).
      *
      * **mapping:** typically maps to layer-02 or layer-03 depending on elevation context.

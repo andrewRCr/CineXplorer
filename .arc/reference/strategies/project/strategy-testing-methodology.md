@@ -169,6 +169,11 @@ frontend/
     ├── movie-detail.spec.ts
     ├── back-to-results.spec.ts
     ├── phone-width.spec.ts
+    ├── phone-top-bar.spec.ts
+    ├── phone-bottom-bar.spec.ts
+    ├── phone-notices.spec.ts
+    ├── phone-fold.spec.ts
+    ├── phone-fold-holds.spec.ts
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
@@ -872,12 +877,21 @@ row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
-and account scenarios use 1280×800. `phone-width.spec.ts` starts at 360×800, signed out and signed in. It checks
-the five bottom links, current-page marks and return after sign-in, inline search, the account menu, and Log's
-focus return. It covers folding and reopening, which controls hold the shell open, a filter field being typed in
-among them, focus transfer and inert bars, and grid rendering after a fold. It checks focus and footer clearance, notice
-and back-to-top placement, and links covered by advanced filters. The spec also exercises landscape phones,
-tablet resizing, reduced motion and transparency, and 320px widths with enlarged text.
+and account scenarios use 1280×800. Six specs start at 360×800 and cover the phone shell; their shared steps are in
+`phone-shell.ts`:
+
+- `phone-width.spec.ts`: pages fit a phone, and their films, controls, focus and footer come clear of the bars
+- `phone-top-bar.spec.ts`: inline search, the account menu, and Log's focus return, across resizes too
+- `phone-bottom-bar.spec.ts`: the five links, current-page marks and return after sign-in, Home opening at its top, and
+  both bars' surfaces, reduced transparency included
+- `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded
+- `phone-fold.spec.ts`: folding and reopening, focus transfer and inert bars, grid rendering after a fold, links covered
+  by advanced filters, landscape phones, tablets and reduced motion
+- `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
+  closing on a scroll
+
+The top bar's and the bottom bar's also check 320px widths and enlarged text.
+
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
 opens the film controls sheet to change Watchlist and again to verify the mark on return.

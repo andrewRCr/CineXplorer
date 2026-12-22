@@ -277,3 +277,12 @@ export async function paintedBoxes(control: Locator): Promise<Rect[]> {
 export function dateSlots(scope: Locator) {
     return scope.getByTestId("film-date-slot");
 }
+
+/** a found element's bottom edge in the window, in whole pixels */
+export const footOf = async (part: Locator) => {
+    const { y, height } = await boxOf(part);
+    return Math.round(y + height);
+};
+
+/** a found element's top edge in the window, in whole pixels */
+export const topOf = async (part: Locator) => Math.round((await boxOf(part)).y);

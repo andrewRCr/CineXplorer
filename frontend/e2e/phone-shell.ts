@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+import { topOf } from "./page-geometry";
 
 /**
  * the room the open bars leave the page, in the window: from the foot of the bars at its top to the floating bar's top
@@ -100,4 +101,65 @@ export async function settledShell(page: Page) {
             ),
         ),
     );
+}
+
+/** the bottom bar's pages, in its order */
+export const pages = [
+    { name: "Home", path: "/" },
+    { name: "Explore", path: "/browse" },
+    { name: "Watchlist", path: "/watchlist" },
+    { name: "Library", path: "/library" },
+    { name: "History", path: "/history" },
+];
+
+/** a page's link in the bottom bar */
+export function pageLink(page: Page, name: string) {
+    return bottomBar(page).getByRole("link", { name, exact: true });
+}
+
+export const pathOf = (page: Page) => new URL(page.url()).pathname;
+
+export const filterBar = (page: Page) =>
+    page.locator('nav[aria-label="Film filters"]');
+
+export async function openExplore(page: Page) {
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+}
+
+/** moves the page at once, as one scroll of that distance, and lets it handle the scroll */
+export async function scrollPageBy(page: Page, by: number) {
+    await page.evaluate(async (top) => {
+        window.scrollBy({ top, behavior: "instant" });
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+    }, by);
+}
+
+export const readScroll = (page: Page) => page.evaluate(() => window.scrollY);
+
+/** scrolls down until the bars fold, and lets them finish */
+export async function foldShell(page: Page, by = 600) {
+    await scrollPageBy(page, by);
+    await expect(foldedButton(page)).toBeVisible();
+    await settledShell(page);
+}
+
+/** checks that the bars are open and in place, once they have finished moving */
+export async function expectShellOpen(page: Page) {
+    await expect(foldedButton(page)).toHaveCount(0);
+    await settledShell(page);
+    expect(await topOf(page.locator("header"))).toBe(0);
+    await expect(pageLink(page, "Home")).toBeVisible();
+}
+
+/** checks that a control is whole inside a 360×800 window */
+export async function expectInsideViewport(control: Locator) {
+    await expect(control).toBeVisible();
+    const box = await control.boundingBox();
+    if (!box) throw new Error("A visible control must have a box");
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    expect(box.y + box.height).toBeLessThanOrEqual(800);
 }

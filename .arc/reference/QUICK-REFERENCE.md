@@ -240,9 +240,11 @@ suggestions, signed out, by keyboard at desktop width and by touch at 360×800. 
 the tracking journey also scans the entry dialog, and rating checks scan the phone's film controls sheet. `scanPage`
 waits for finite motion inside dialogs and notification regions before its audit. `background.spec.ts` checks startup
 backgrounds, the CSS fallback without JavaScript, and mode and palette changes. At 360×800,
-`phone-width.spec.ts` checks the bottom bar's links, sign-in return and current mark, the top bar's search,
-account and Log controls, and folding with focus transfer. It checks filter edits, content and footer clearance,
-notices and back to top, with cases for landscape, tablets and enlarged text. Tracking journeys run at 1280px with mouse
+six specs check the phone shell. `phone-bottom-bar.spec.ts` has the links, sign-in return and current mark,
+`phone-top-bar.spec.ts` the search, account and Log controls, `phone-width.spec.ts` content and footer clearance, and
+`phone-notices.spec.ts` notices and back to top. `phone-fold.spec.ts` has folding with focus transfer, in landscape and
+on tablets too, and `phone-fold-holds.spec.ts` what keeps the bars open, a filter field in use included.
+Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
 click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
 cleared while the save is held, and by "Clear rating" from the keyboard, before any hover, with a mouse at 1280, 360

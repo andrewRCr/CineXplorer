@@ -623,6 +623,9 @@ settled.
   first, by taking out the narrow part it covers and putting it back
 - `phone-width.spec.ts` also runs on staging: a case that needs the test catalogue skips it, as its cast row does. Put
   shared steps in `frontend/e2e/phone-shell.ts`
+- After Phase 4 the phone shell's cases were split by what they check, with nothing dropped: `phone-width`,
+  `phone-top-bar`, `phone-bottom-bar`, `phone-notices`, `phone-fold` and `phone-fold-holds`. The tasks above name
+  `phone-width.spec.ts` for all six
 - Run one Playwright run at a time in this checkout, through `arc-offload node scripts/stack-check.mjs e2e <specs>`.
   WebKit and Firefox take `--browser=` straight after `e2e`
 - Each new spec case scans what it reaches with `scanPage`

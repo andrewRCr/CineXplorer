@@ -94,12 +94,12 @@ down beside Show navigation. A stationary button would hang above it when the ba
 ### Positive
 
 - The five destinations are one tap away when the bar is open, and the current destination is visible at a glance.
-- The Chromium spec `phone-width.spec.ts` starts at 360×800 and checks signed-in and signed-out fit, link names and
+- Six Chromium specs, named `phone-*.spec.ts`, start at 360×800 and check signed-in and signed-out fit, link names and
   current marks, sign-in and return to the personal pages, inline search, the account menu and Log's focus return,
-  including after resizing. It checks folding and reopening, the controls that hold the bars open, focus leaving or
-  skipping hidden and covered controls, and folding with advanced filters or unapplied edits. It checks visible grid
-  rows, space for focused content and the footer, notice and Back to top placement, reduced motion and transparency,
-  and fit and behavior at small widths, larger text sizes, in landscape and at tablet widths.
+  including after resizing. They check folding and reopening, the controls that hold the bars open, focus leaving or
+  skipping hidden and covered controls, and folding with advanced filters or unapplied edits. They check visible grid
+  rows, space for focused content and the footer, notice and Back to top placement, reduced motion and transparency, and
+  fit and behavior at small widths, larger text sizes, in landscape and at tablet widths.
 
 ### Negative
 

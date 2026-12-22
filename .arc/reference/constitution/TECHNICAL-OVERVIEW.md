@@ -258,10 +258,12 @@ The project checks backend behavior, frontend components, and complete browser j
   `still-placement.spec.ts` finds a mark painted at a still's aim, and checks that the film page and Home's large card
   each show it where the aim should land, before and after a resize.
   Navigation/catalogue scenarios use 1280×800;
-  `phone-width.spec.ts` starts at 360×800, signed out and signed in. It covers the bottom links and current mark,
-  sign-in return, search, the account menu, Log and its focus return, folding and focus transfer, unapplied filter
-  edits, content and footer clearance, notices and back to top. It also checks landscape and tablet behavior and
-  enlarged text. `legal-pages.spec.ts` checks the public legal pages
+  six specs start at 360×800, signed out and signed in. `phone-bottom-bar.spec.ts` covers the bottom links and current
+  mark, sign-in return and Home opening at its top; `phone-top-bar.spec.ts` search, the account menu, and Log and its
+  focus return; `phone-width.spec.ts` content and footer clearance; `phone-notices.spec.ts` notices and back to top;
+  `phone-fold.spec.ts` folding and focus transfer, in landscape and on tablets too; and `phone-fold-holds.spec.ts` what
+  keeps the bars open. Enlarged text is checked in the first two.
+  `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop
   width and by touch at 360×800, with the list's placement, caret, focus and scrolling checked at desktop width.

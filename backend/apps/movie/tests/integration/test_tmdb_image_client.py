@@ -217,7 +217,8 @@ def test_request_has_one_deadline(case: str) -> None:
     elif case == "trickled-headers":
         response = ImageResponse(headers=headers, body=image, header_byte_delay=0.085)
     elif case == "late-headers-then-trickle":
-        chunks = (*(bytes([byte]) for byte in image[:5]), image[5:])
+        # ends at 5.8 seconds, so a wait renewed by each byte runs past the allowance
+        chunks = (*(bytes([byte]) for byte in image[:20]), image[20:])
         response = ImageResponse(headers=headers, body=chunks, header_delay=2.4, body_delay=0.17)
     elif case == "stalled":
         response = ImageResponse(headers=headers, body=(image[:5], b""), body_delay=3.25)

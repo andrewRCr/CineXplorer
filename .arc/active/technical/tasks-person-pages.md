@@ -520,22 +520,20 @@ person with everything and for one with a single film, the 200-film grid drawing
         - Returns to a film in "Known for" beyond its first view, one in an opened biography, clear of the top bar, and
           one in a grid filtered to a role
 
-- [ ] **4.8 The page is as quick for 600 films as for 30 — R19, R40**
+- [x] **4.8 The page is as quick for 600 films as for 30 — R19, R40**
 
     **Goal:** The longest careers are shown to cost a phone no more to draw or filter than an ordinary one.
 
-    - By hand, and not in CI: a one-off `zz-measure-*.spec.ts`, not committed, serves two made-up people alike but for
-      600 and 30 films, at 390px on a processor slowed four times
-    - Their newest films, roles and "Known for" are the same. The role timed leaves out the films first on screen, so
-      the grid's first row changes when it is chosen
-    - Each run opens the page afresh. One time runs from the read's reply to the first frame in which "Films" shows its
-      first films; the other from the press on the role to the first frame in which "Films" shows that role's first
-      films. Both watch "Films" alone, since "Known for" holds some of the same films. Three runs each; the two medians
-      are within 100 ms of each other in both
-    - It runs on desktop-wsl, this project's timing machine, pinned with `--runner desktop-wsl` and with no other check
-      there: `arc-offload status` before and after shows it. The machine, browser version, what each time starts and
-      ends on, and every time are recorded here
-    - A miss stops the task and goes to the Owner
+    - A one-off spec, not committed, served two made-up people alike but for 600 and 30 films, at 390×844 with touch, on
+      a processor slowed four times. Their newest films, roles and "Known for" were the same, and the role timed leaves
+      out the eight newest films
+    - It ran on desktop-wsl in Chromium 156.0.8078.4, on a development stack, after one uncounted visit, the two people
+      taking turns. The machine was free before and after, and reserved for this run alone while it lasted
+    - **Opened:** from the end of the read's reply to the first frame with the newest film in "Films". 600 films: 638,
+      590 and 558 ms, median 590. 30 films: 554, 596 and 647 ms, median 596
+    - **Filtered:** from the press on the role to the first frame with that role's newest film in "Films". 600 films:
+      576, 603 and 583 ms, median 583. 30 films: 573, 578 and 544 ms, median 573
+    - The medians are 6 ms and 10 ms apart, within the 100 ms allowed
 
 - [ ] **4.9 Check the whole page in a browser — R1, R31, R40**
 

@@ -2,12 +2,14 @@ import tmdbLogo from "../../assets/tmdb_logo_alt_short.svg";
 import { Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { TextLink, ThemeSelector } from "@/components/common";
 import { ROUTES } from "@/constants/routes";
+import { clearOfTheBars } from "@/theme/scroll-margin";
 import { ColorModeButton } from "../core/chakra/color-mode";
 
 const Footer = () => {
   return (
     <Box
       as="footer"
+      css={clearOfTheBars}
       w="100%"
       bg="layer-01"
       py={2}

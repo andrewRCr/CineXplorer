@@ -11,7 +11,6 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { AuthStateProps } from "@/types/auth-state";
 import { WatchlistSection } from "./WatchlistSection";
 import { WhatsOn } from "./WhatsOn";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 type HomeSet = "visitor" | "nothing-saved";
 let greetedAt: number | undefined;
@@ -59,16 +58,7 @@ function SettledHome({
   return (
     <Container {...pageContainerProps}>
       {greet ? (
-        <Heading
-          as="h1"
-          ref={heading}
-          tabIndex={-1}
-          size="2xl"
-          pt={8}
-          mb={4}
-          scrollMarginTop={clearOfTheBar}
-          scrollMarginBottom={ringRoom}
-        >
+        <Heading as="h1" ref={heading} tabIndex={-1} size="2xl" pt={8} mb={4}>
           {set === "nothing-saved" ? "Welcome" : "Welcome back"}, {name}
         </Heading>
       ) : (
@@ -76,8 +66,6 @@ function SettledHome({
           as="h1"
           ref={heading}
           tabIndex={-1}
-          scrollMarginTop={clearOfTheBar}
-          scrollMarginBottom={ringRoom}
           css={shownOnKeyboardFocus}
         >
           Home

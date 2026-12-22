@@ -103,38 +103,33 @@ rests below the filter bar, and `filter-row.spec.ts`, `filter-drawer.spec.ts` an
     - [x] **1.2.d Checks:** `phone-width.spec.ts`, `back-to-results.spec.ts`, `refused-page-paging.spec.ts`,
       `card-sizes.spec.ts`, `filter-drawer.spec.ts` and `filter-row.spec.ts` pass in Chromium
 
-- [ ] **1.3 One rule keeps what is focused or scrolled to clear of the bars — R23, R30**
+- [x] **1.3 One rule keeps what is focused or scrolled to clear of the bars — R23, R30**
 
     **Goal:** No component sets its own margin for the bars, and controls on Explore stop below the filter bar.
 
-    - [ ] **1.3.a Change the browser checks**
-        - `expectSettledBelowTheBar` (`settled-focus.ts`) takes the top bar's foot from `--chakra-sizes-layout-navbar`,
-          not the header's box, and the filter bar's foot too where one is mounted
+    - [x] **1.3.a Change the browser checks**
+        - `expectSettledBelowTheBar` (`settled-focus.ts`) takes the bars' foot from `--chakra-sizes-layout-navbar` and
+          the filter bar's height where one is mounted (`barsFoot`), not from the header's box
         - `legal-pages.spec.ts` (`expectSectionBelowTopBar`): a heading rests at least 8px below the bar
         - `phone-width.spec.ts`: on Explore at 360×800, 390×680 and 800×680, Tab and Shift+Tab stop controls below the
-          filter bar, and focus entering the top bar or the filter bar leaves the page where it is
+          filter bar. Focus entering the top bar or the filter bar leaves the page where it is, and their controls have
+          no scroll margin: Chromium doesn't scroll to a fixed control, so the position alone can't show the filter bar
+          is left out
         - `library.spec.ts`: the options of an open "Sort by" list have no scroll margin, and its button has the page's
         - `rating-selection.spec.ts`' readings at 800×460, 844×390 and 800×300 take the token for the bar's foot
-        - Expect the Explore, 8px and "Sort by" cases to FAIL initially
 
-    - [ ] **1.3.b Add the rule to `frontend/src/theme/scroll-margin.ts`, and use it on `BaseLayout`'s content and on
+    - [x] **1.3.b Add the rule to `frontend/src/theme/scroll-margin.ts`, and use it on `BaseLayout`'s content and on
       `Footer` - checks should now PASS**
-        - It reaches every element inside (`& *`), since margins don't inherit: the top bar's height, 8px and
-          `--filter-bar-height` at the top; 8px at the foot
-        - Leave the shell out, so focus entering it never scrolls the page. The header is outside this content, but the
-          filter bar and back to top are drawn inside it: the rule has to skip them and what they hold
-        - Leave out every menu, list and tooltip attached to a control that the page draws inside itself, and what it
-          holds: anything in a Chakra positioner, such as the "Sort by" list (`LibrarySortSelect`), and the error
-          screen's tooltips (`ErrorBoundary`). The others are portalled. A layer that scrolls with the page takes the
-          margin, as the sign-up page's error message does (`FloatingAlertContainer`), so its Dismiss button rests clear
-          of the bar
-        - In the same step, take out the margins it replaces, some of which would outrank it (Implementation Notes):
-            - `clearOfTheBar` and `ringRoom` in `FilmDetail`, `MovieCard`, `FilmSection`, `WatchlistSection` and
-              `SignedInHome`; `FilmPanel`'s button and its wide tiles, whose pop-up tiles keep `ringRoom`
-            - `layout-navbar` margins in `Watchlist`, `LibraryFilms` and `LegalDocument`
+        - `clearOfTheBars` names every element inside: the top bar's height, `--filter-bar-height` and 8px at the top;
+          8px at the foot
+        - It leaves out the shell's parts drawn in the page (the filter bar and back to top, marked `data-shell`), and
+          anything in a Chakra positioner or a tooltip's content, with what they hold
+        - The margins it replaces are gone from `FilmDetail`, `MovieCard`, `FilmSection`, `WatchlistSection`,
+          `SignedInHome`, `FilmPanel`'s button and wide tiles, `Watchlist`, `LibraryFilms` and `LegalDocument`; the tiles
+          in `FilmPanel`'s pop-up keep `ringRoom`
 
-    - [ ] **1.3.c Checks:** run the specs that measure where focus rests: `movie-detail`, `rating-selection`,
-      `card-layout`, `card-title`, `home-watchlist`, `library`, `list-order`, `legal-pages` and `phone-width`
+    - [x] **1.3.c Checks:** `movie-detail`, `rating-selection`, `card-layout`, `card-title`, `home-watchlist`,
+      `library`, `list-order`, `legal-pages` and `phone-width` pass in Chromium
 
 ### **Phase 2:** The five pages are one tap away in a floating bar
 

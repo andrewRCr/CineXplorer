@@ -22,7 +22,7 @@ import type { MovieDetail } from "@/types/movie";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
+import { ringRoom } from "@/theme/scroll-margin";
 import { touchTarget } from "@/theme/touch-target";
 import { signInPathFor } from "@/utilities/returnPath";
 import {
@@ -140,10 +140,9 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   };
 
   // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are.
-  // focus brought into view in the panel clears the sticky bar; the pop-up sits over the bar, so its ring needs room.
+  // the pop-up sits over the page and scrolls inside itself, so focus brought into view there needs room for its ring.
   const tile = {
-    scrollMarginTop: desktop ? clearOfTheBar : ringRoom,
-    scrollMarginBottom: desktop ? undefined : ringRoom,
+    scrollMarginBlock: desktop ? undefined : ringRoom,
     h: "auto",
     px: "1",
     py: "2",
@@ -303,7 +302,6 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         id={triggerId}
         ref={placeRef}
         variant="outline"
-        scrollMarginTop={clearOfTheBar}
         css={touchTarget}
         aria-label={
           summary.length ? `Your film: ${summary.join(", ")}` : invitation

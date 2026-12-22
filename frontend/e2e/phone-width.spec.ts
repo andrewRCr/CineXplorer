@@ -6,6 +6,7 @@ import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { expectThreePeopleAndPart } from "./people-rows";
+import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
@@ -326,4 +327,79 @@ test("at 390px wide the first film starts below the open advanced filters", asyn
         .poll(async () => (await filterBar.boundingBox())?.height)
         .toBe(closedHeight);
     await expect.poll(room).toBeGreaterThanOrEqual(0);
+});
+
+/** moves the page at once, as one scroll of that distance, and lets it handle the scroll */
+async function scrollPageBy(page: Page, by: number) {
+    await page.evaluate(async (top) => {
+        window.scrollBy({ top, behavior: "instant" });
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+    }, by);
+}
+
+const readScroll = (page: Page) => page.evaluate(() => window.scrollY);
+
+for (const { width, height } of [
+    { width: 360, height: 800 },
+    { width: 390, height: 680 },
+    { width: 800, height: 680 },
+]) {
+    test(`Explore's controls stop below the filter bar as Tab reaches them at ${width}×${height}`, async ({
+        page,
+    }, info) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        await page.setViewportSize({ width, height });
+        await page.goto("/browse");
+        const films = page.getByRole("article");
+        await expect(films.first()).toBeVisible();
+        // start from a film low in the window, deep enough that the stops back stay among the films
+        await scrollPageBy(page, 2000);
+        const low = await films.evaluateAll(
+            (all) =>
+                all.findLastIndex(
+                    (film) =>
+                        film.getBoundingClientRect().top < window.innerHeight,
+                ) - 1,
+        );
+        await films.nth(low).getByRole("link").first().focus();
+        for (const key of ["Shift+Tab", "Tab"])
+            for (let stop = 0; stop < 12; stop += 1) {
+                await page.keyboard.press(key);
+                await expectSettledBelowTheBar(
+                    page,
+                    page.locator(":focus"),
+                    height,
+                    `stop ${stop + 1} by ${key} shows whole, below the filter bar`,
+                );
+            }
+        await scanPage(page, info);
+    });
+}
+
+test("focus entering the top bar or the filter bar leaves the page where it is", async ({
+    page,
+}) => {
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scrollPageBy(page, 900);
+    // the scroll up brings the filter bar back
+    await scrollPageBy(page, -20);
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    await expect(filters).toBeVisible();
+    const place = await readScroll(page);
+    for (const control of [
+        page
+            .getByRole("banner")
+            .getByRole("link", { name: "CineXplorer", exact: true }),
+        filters.getByRole("combobox", { name: "Genre", exact: true }),
+        filters.getByRole("combobox", { name: "Sort by", exact: true }),
+    ]) {
+        // no room to keep clear of the bars, being part of them
+        await expect(control).toHaveCSS("scroll-margin-top", "0px");
+        await control.focus();
+        await expect(control).toBeFocused();
+        await scrollPageBy(page, 0);
+        expect(await readScroll(page)).toBe(place);
+    }
 });

@@ -24,6 +24,7 @@
 import { Box, Flex, Separator } from "@chakra-ui/react";
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { shellPart } from "@/theme/scroll-margin";
 
 export interface CollapsibleSubNavProps {
   /** content to render inside the sub-nav (typically QuickBrowseBar) */
@@ -87,6 +88,7 @@ export function CollapsibleSubNav({
 
   return (
     <Box
+      {...shellPart}
       ref={containerRef}
       as="nav"
       data-testid={SUB_NAV_TEST_ID}

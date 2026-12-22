@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { Box } from "@chakra-ui/react";
 import GoogleLogo from "@/assets/GoogleLogo";
 import GitHubLogo from "@/assets/GitHubLogo";
+import { clearOfTheBars } from "@/theme/scroll-margin";
 import { signInRoute } from "@/utilities/returnPath";
 import ErrorBoundary from "@/components/core/ErrorBoundary";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
@@ -39,7 +40,13 @@ export default function BaseLayout() {
     <EntryDialogHost>
       <ShellProvider key={authPage ? "auth" : "app"}>
         <NavBar />
-        <Box flex="1" minW="0" display="flex" flexDirection="column">
+        <Box
+          flex="1"
+          minW="0"
+          display="flex"
+          flexDirection="column"
+          css={clearOfTheBars}
+        >
           <ErrorBoundary
             resetKey={`${location.pathname}${location.search}`}
             showErrorDetails={import.meta.env.MODE === "development"}

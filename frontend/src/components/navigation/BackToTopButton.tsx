@@ -16,6 +16,7 @@ import { IconButton } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
 import { Tooltip } from "@/components/core/chakra/tooltip";
 import { useScrollState } from "@/hooks/useScrollState";
+import { shellPart } from "@/theme/scroll-margin";
 
 export interface BackToTopButtonProps {
   /**
@@ -71,6 +72,7 @@ export function BackToTopButton({
   return (
     <Tooltip content="Back to top" positioning={{ placement: "left" }}>
       <IconButton
+        {...shellPart}
         aria-label="Scroll to top"
         data-testid="back-to-top-button"
         onClick={handleClick}

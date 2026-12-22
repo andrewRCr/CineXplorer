@@ -3,6 +3,7 @@ import { Box, Grid, Heading, Image, Stack, Text } from "@chakra-ui/react";
 import { calendarDate } from "@/components/movie/library/calendarDate";
 import { getInitials } from "@/lib/getInitials";
 import type { PersonDetail } from "@/types/movie";
+import { Biography } from "./Biography";
 import { personRoleNames } from "./personRoleNames";
 
 const dateOptions = {
@@ -24,6 +25,8 @@ export function PersonHeader({ person }: { person: PersonDetail }) {
     deathday,
   } = person;
   const portrait = path && path !== failedProfilePath;
+  const hasBiography = Boolean(person.biography.trim());
+  const biography = <Biography key={person.id} person={person} />;
   const born = [
     birthday && calendarDate(birthday, dateOptions),
     place?.trim() && `in ${place}`,
@@ -36,10 +39,13 @@ export function PersonHeader({ person }: { person: PersonDetail }) {
       templateColumns="auto minmax(0, 1fr)"
       columnGap={{ base: "4", md: portrait ? "8" : "6" }}
       alignItems={portrait ? "start" : "center"}
+      templateRows={portrait && hasBiography ? { md: "auto 1fr" } : undefined}
+      rowGap={hasBiography ? "4" : undefined}
     >
       {portrait ? (
         <Image
           w={{ base: "124px", md: "200px" }}
+          gridRow={hasBiography ? { md: "span 2" } : undefined}
           aspectRatio="2 / 3"
           borderRadius="md"
           objectFit="cover"
@@ -76,7 +82,17 @@ export function PersonHeader({ person }: { person: PersonDetail }) {
             Died {calendarDate(deathday, dateOptions)}
           </Text>
         )}
+        {!hasBiography && biography}
       </Stack>
+      {hasBiography && (
+        <Box
+          gridColumn={{ base: "1 / -1", md: portrait ? "2" : "1 / -1" }}
+          gridRow="2"
+          maxW={portrait ? "860px" : "980px"}
+        >
+          {biography}
+        </Box>
+      )}
     </Grid>
   );
 }

@@ -410,26 +410,19 @@ _Exit criterion:_ `person-page.spec.ts` and `back-steps.spec.ts` pass in Chromiu
 person with everything and for one with a single film, the 200-film grid drawing only its near rows, and returns to
 "Known for", an opened biography and a filtered grid.
 
-- [ ] **4.1 The biography opens and closes, with its credits under it — R2, R7, R9, R39**
+- [x] **4.1 The biography opens and closes, with its credits under it — R2, R7, R9, R39**
 
     **Goal:** A long text leaves the screen to the films until it is asked for, and a visitor can always see where it
     came from.
 
-    - [ ] **4.1.a Write tests in `frontend/src/components/person/__tests__/Biography.test.tsx`**
-        - Cut at four lines with "Read more", then "Show less"; no button for a text that fits; line breaks kept; cut
-          again on another person's page
-        - "From Wikipedia, CC BY-SA", cut or whole: the link to a named article, encoded; the search for the person's
-          name with none named; the license's address for each version; nothing with no credit
-        - "More on TMDB" after a "·", and alone under the facts with no biography. Each link opens a new tab with
-          `noopener noreferrer`, and its accessible name starts with its text and says what it opens in a new tab
-        - Expect tests to FAIL initially
+    - [x] **4.1.a Write tests in `frontend/src/components/person/__tests__/Biography.test.tsx`**
+        - The cut and the button, line breaks kept, and another person's text cut again; the credit's links with and
+          without a named article, for each license, cut or whole; and "More on TMDB" beside it, alone and with no
+          biography
 
-    - [ ] **4.1.b Implement `Biography.tsx` - tests should now PASS**
-        - `FilmOverview`'s measuring, button and hold on focus move into a part both use; `FilmOverview.test.tsx` and
-          `MovieDetail.overview.test.tsx` pass with no change
-        - `TmdbLink` is gold with a mark for leaving the site, and these links are small and `on-muted`, so they are
-          Chakra links of their own
-        - Run `movie-detail.spec.ts`
+    - [x] **4.1.b Implement `Biography.tsx` - tests should now PASS**
+        - `CollapsibleText` (`components/core/`) holds the measuring, the button and the hold on focus for
+          `FilmOverview` and the biography. The overview's suites pass unedited, and so does `movie-detail.spec.ts`
 
 - [ ] **4.2 Film titles in a whole biography are links — R8, R26, R31, R39**
 

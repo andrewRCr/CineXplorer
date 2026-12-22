@@ -54,11 +54,12 @@ On a phone, scrolling down folds the bottom bar to one Show navigation button an
 with it. Keeping the bars open would cover more of the page. Hiding them outright would leave no navigation in view.
 Keeping the top bar or the filter bar pinned would still take room along the top edge. The button sits 12px from the
 left. Putting it at the open pill's left edge would bring it toward the middle on a wider phone. Scrolling back up or
-near the top opens the bars, as do Show navigation and Back to top. Search, the account menu and open filter lists and
-pickers hold the bars open. So does a year or rating field while it has focus: a phone's browser scrolls the page to
-show the field above its keyboard, which would close the filters around it. One press restores navigation, so a
-keep-open setting would add a stored preference and a privacy policy entry for a choice the button already offers in
-place.
+near the top opens the bars, as do Show navigation and Back to top. Search and open filter lists and pickers hold the
+bars open. So does a year or rating field while it has focus: a phone's browser scrolls the page to show the field
+above its keyboard, which would close the filters around it. The account menu closes on a scroll instead, since it
+would be left over a page the visitor has moved on to, and the bars wait for its button to take focus back. One press
+restores navigation, so a keep-open setting would add a stored preference and a privacy policy entry for a choice the
+button already offers in place.
 
 The pill narrows into the button as its links fade. All three bars move together and change at once with reduced
 motion.

@@ -35,6 +35,9 @@ export const hasFocusedField = (filterBar: Element | null) =>
     isField(document.activeElement) &&
     !!filterBar?.contains(document.activeElement);
 
-/** whether the account menu is open from the narrow row's button, which phone search and sign-in each replace */
+/**
+ * whether the account menu is open from the narrow row's button, which phone search and sign-in each replace. a scroll
+ * closes it, and until it has, the bars wait for its button to take focus back
+ */
 export const hasOpenMenu = (narrowRow: Element | null) =>
     [...(narrowRow?.querySelectorAll(accountButton) ?? [])].some(isMarkedOpen);

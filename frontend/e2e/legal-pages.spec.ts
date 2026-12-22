@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
+import { pressSignOut } from "./login";
 import { pageRoom } from "./phone-shell";
 import { barsFoot, withRing } from "./settled-focus";
 import { target } from "./target";
@@ -520,7 +521,7 @@ test.describe("account actions completing on a legal page", () => {
         await expect(page).toHaveURL("/privacy");
         await scanPage(page, info);
         await account.click();
-        await page.getByRole("menuitem", { name: "Sign out" }).click();
+        await pressSignOut(page);
         try {
             await signOut.requested;
             await openLegalFooterLink(page, "Terms of Service");

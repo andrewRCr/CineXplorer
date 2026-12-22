@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   Avatar,
   Box,
@@ -9,6 +10,8 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
+import { CloseMenuOnScroll } from "@/components/movie/CloseMenuOnScroll";
+import { CloseMenuOnTapOutside } from "@/components/movie/CloseMenuOnTapOutside";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
 import { barControl, barIconControl } from "./barControl";
@@ -20,6 +23,8 @@ export default function AccountControl() {
   );
   const { status, user, logout } = useAuthContext() ?? {};
   const location = useLocation();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   if (status === "resolving") return <Box h="8" w="16" aria-hidden="true" />;
   if (status !== "authenticated")
     return (
@@ -47,8 +52,11 @@ export default function AccountControl() {
       key={layout}
       positioning={{ placement: "bottom-end", gutter: 8 }}
     >
+      <CloseMenuOnScroll trigger={trigger} />
+      <CloseMenuOnTapOutside content={menu} />
       <Menu.Trigger asChild>
         <Button
+          ref={trigger}
           size="sm"
           bg={{ base: "transparent", lg: "layer-01" }}
           css={barIconControl}
@@ -88,6 +96,7 @@ export default function AccountControl() {
       <Portal>
         <Menu.Positioner>
           <Menu.Content
+            ref={menu}
             bg="popover"
             color="on-popover"
             borderWidth="1px"

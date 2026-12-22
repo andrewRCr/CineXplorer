@@ -355,7 +355,6 @@ describe("what keeps the shell open", () => {
     screen.findAllByRole("button", { name: profile.username, hidden: true });
 
   const holds: [string, () => HTMLElement, boolean][] = [
-    ["the account menu", () => first("button", profile.username), false],
     ["Genre", () => first("combobox", "Genre"), false],
     ["Year", () => first("combobox", "Year"), false],
     ["Sort", () => first("combobox", "Sort by"), false],
@@ -387,6 +386,24 @@ describe("what keeps the shell open", () => {
       expectFolded();
     },
   );
+
+  it("the account menu only until the scroll has closed it, and for 15px more", async () => {
+    const user = userEvent.setup();
+    setAuthTokens(token());
+    renderShell(phone);
+    await accountButtons();
+    await user.click(first("button", profile.username));
+    const menu = await screen.findByRole("menu");
+    vi.stubGlobal("scrollY", 400);
+    // a page's scroll is the document's, and the menu reads it there
+    fireEvent.scroll(document);
+    await waitFor(() => expect(menu).not.toBeVisible());
+    expectOpen();
+    await scrollTo(414);
+    expectOpen();
+    await scrollTo(416);
+    expectFolded();
+  });
 
   it("phone search, and for 15px more once it closes", async () => {
     const user = userEvent.setup();

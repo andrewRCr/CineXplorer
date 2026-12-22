@@ -1,6 +1,6 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
-import { submitLogin } from "./login";
+import { pressSignOut, submitLogin } from "./login";
 import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 import type { Locator, Page } from "@playwright/test";
@@ -330,9 +330,7 @@ for (const rememberMe of [false, true]) {
                     new URL("/api/logout/", target.baseURL).href &&
                 response.request().method() === "POST",
         );
-        await page
-            .getByRole("menuitem", { name: "Sign out", exact: true })
-            .click();
+        await pressSignOut(page);
         const response = await logoutResponse;
         expect(response.ok(), `Logout returned HTTP ${response.status()}`).toBe(
             true,

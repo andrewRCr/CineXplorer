@@ -1,4 +1,4 @@
-import { MemoryRouter, useLocation } from "react-router";
+import { Link, MemoryRouter, useLocation } from "react-router";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
@@ -140,6 +140,33 @@ it("opens the Sign out menu and returns focus on Escape", async () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
   );
   expect(trigger).toHaveFocus();
+});
+
+it("closes the menu by a tap outside it, which follows no link under it", async () => {
+  const user = userEvent.setup();
+  setAuthTokens(token());
+  render(
+    <TestProviders system={styleSystem}>
+      <MemoryRouter initialEntries={["/browse"]}>
+        <AuthContextProvider>
+          <AccountControl />
+          <Link to="/history">Under the finger</Link>
+          <Location />
+        </AuthContextProvider>
+      </MemoryRouter>
+    </TestProviders>,
+  );
+  const trigger = await screen.findByRole("button", { name: profile.username });
+  await user.click(trigger);
+  const menu = await screen.findByRole("menu");
+  await waitFor(() => expect(menu).toHaveFocus());
+  const link = screen.getByText("Under the finger");
+  await user.pointer([{ keys: "[TouchA]", target: link }]);
+  await waitFor(() => expect(menu).not.toBeInTheDocument());
+  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(screen.getByRole("status")).toHaveTextContent("/browse");
+  await user.pointer([{ keys: "[TouchA]", target: link }]);
+  expect(screen.getByRole("status")).toHaveTextContent("/history");
 });
 
 it("posts sign out, closes the menu and lets sign-out choose Login", async () => {

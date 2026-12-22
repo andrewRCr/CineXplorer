@@ -29,7 +29,10 @@ interface Shell {
     /** whether the search field has taken the narrow top bar's row, which keeps the bars open */
     isSearchOpen: boolean;
     setSearchOpen: (open: boolean) => void;
-    /** the narrow top bar's row hands itself over, and null as it goes: its account menu keeps the bars open */
+    /**
+     * the narrow top bar's row hands itself over, and null as it goes: its account menu keeps the bars open until a
+     * scroll has closed it
+     */
     setNarrowRow: (row: HTMLElement | null) => void;
     /** a page's filter bar hands itself over, and null as it goes: its lists keep the bars open */
     setFilterBar: (bar: FilterBar | null) => void;

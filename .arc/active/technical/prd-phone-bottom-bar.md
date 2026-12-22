@@ -193,9 +193,14 @@ one piece of code that the shell and the filter bar both use:
 A list restoring its place (`useScrollPersistence`), a skip link and an anchor scroll the page as a visitor does, and
 fold and open the shell the same way.
 
-**R15.** It stays open while any of these is open: phone search, the account menu, the filter bar's Genre, Year and
-Sort lists, or the advanced filters' Language list and genre picker. It also stays open while a year or rating field in
-the advanced filters has focus.
+**R15.** It stays open while any of these is open: phone search, the filter bar's Genre, Year and Sort lists, or the
+advanced filters' Language list and genre picker. It also stays open while a year or rating field in the advanced
+filters has focus.
+
+- The account menu closes once the page has scrolled 8px, as a film card's menu does, at every width. The shell waits
+  for it: it stays open until the menu has closed and its button has focus again, and then folds as R16 says. A finger's
+  tap outside the menu closes it and does nothing else. A mouse's click outside closes it and goes on to what it
+  presses, as before.
 
 - Each list, menu and picker already marks the button that opens it with `aria-expanded`. The shell reads that, as the
   filter bar does for its own three lists today (`isRowHeld`). The Advanced filters button has the same attribute and
@@ -378,8 +383,8 @@ link while on Home, as Explore's does. The site's own "Back to Home" link is a l
   leading to sign-in and, after signing in, back.
 - Signed in, Log opens the dialog, and closing it returns focus to Log.
 - A scroll down folds the shell, the top bar out of the window with it, and a scroll up, the page's top and the folded
-  button each open it and bring the top bar back. Search, the account menu, each of the three lists, the Language list
-  and the genre picker keep it open.
+  button each open it and bring the top bar back. Search, each of the three lists, the Language list and the genre
+  picker keep it open. The account menu closes on a scroll, with focus on its button and the button in view.
 - While it is folded, Tab skips the hidden parts, and a hidden control can't take focus, even from a component
   returning it late. Focus inside the hidden parts moves to the folded button as the shell folds, from the filter row's
   keyboard focus too.
@@ -631,6 +636,10 @@ state they share and what has to clear them don't work apart.
 - **D28: the top bar solid at the page's top, in every browser** (R5), over solid in Safari alone, which would lose the
   blur there while posters pass behind the bar, and over see-through throughout, which leaves a strip of another color
   above it on the first screen of every page. _ADR:_ ADR-068 for the surface.
+- **D29: the account menu closes on a scroll** (R15), over holding the shell open around it, which leaves the menu over
+  a page the visitor has moved on to. It holds one choice and nothing typed, so closing it loses nothing, and the site's
+  other menu, a film card's, closes the same way. The filters' lists stay, since they are part of the filter bar and
+  scroll themselves. _ADR:_ ADR-068 for what holds the bars open.
 
 **ADR this work delivers:** ADR-068, "Navigate phones and tablets from a bottom bar that folds". It supersedes in part:
 
@@ -704,6 +713,8 @@ state they share and what has to clear them don't work apart.
     on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
 24. **The top bar at the page's top.** At 360×800 the top bar is solid at the page's top, see-through once the page has
     scrolled, and solid again back at the top. The bottom bar is see-through throughout. (R5)
+25. **The account menu.** At 360×800 a scroll closes the open account menu, focus returns to its button, and the bars
+    stay for 15px more. A finger's tap outside it closes it and follows no link under the finger. (R15, R16)
 
 ### Proven live
 
@@ -739,3 +750,7 @@ None.
   is at its top (R5, D28, criterion 24). Safari paints the area behind the clock one flat color, which matches the solid
   bar exactly and the see-through one only nearly. § 6 had the bar solid in Safari throughout; this keeps the blur once
   the page scrolls. D28 is recorded in ADR-068. The criteria before 24 are unchanged.
+- **2026-12-22,** from the iPhone check, on the Owner's word after trying it there: a scroll closes the account menu, in
+  place of the menu holding the shell open, and so does a finger's tap outside it, which then does nothing else (R15,
+  R29, D29, criterion 25). D29 is recorded in ADR-068. Criterion 21 stands, with the account menu no longer among the
+  things R15 lists.

@@ -5,7 +5,7 @@ import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail, moviePage } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
-import { submitLogin } from "./login";
+import { pressSignOut, submitLogin } from "./login";
 import { boxOf } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import {
@@ -265,7 +265,7 @@ test("phone navigation fits and opens search and the account menu", async ({
             "Sign out",
         ]);
     }
-    await accountMenu.getByRole("menuitem", { name: "Sign out" }).click();
+    await pressSignOut(page);
     await expect(banner.getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(accountMenu).toBeHidden();
 });
@@ -470,7 +470,7 @@ test("the bottom bar opens each page, by way of sign-in for the personal ones", 
         await expectBottomBar(page, name);
         if (name === "History") break;
         await account.click();
-        await page.getByRole("menuitem", { name: "Sign out" }).click();
+        await pressSignOut(page);
         await expect(
             page.getByRole("banner").getByRole("link", { name: "Sign in" }),
         ).toBeVisible();
@@ -1266,12 +1266,7 @@ test("what a visitor has open keeps the bars open, and closing it leaves its but
         name: "Advanced filters",
         exact: true,
     });
-    const account = banner.getByRole("button", {
-        name: target.username,
-        exact: true,
-    });
     for (const { control, inFilters } of [
-        { control: account, inFilters: false },
         ...["Genre", "Year", "Sort by"].map((name) => ({
             control: filters.getByRole("combobox", { name, exact: true }),
             inFilters: false,
@@ -1314,6 +1309,30 @@ test("what a visitor has open keeps the bars open, and closing it leaves its but
     ).toBeFocused();
     await foldShell(page, 20);
     await expect(foldedButton(page)).toBeFocused();
+});
+
+test("the account menu closes as the page scrolls, and its button stays in view a little longer", async ({
+    page,
+}, info) => {
+    await signInToHome(page, info);
+    await openExplore(page);
+    const account = page
+        .getByRole("banner")
+        .getByRole("button", { name: target.username, exact: true });
+    const menu = page.getByRole("menu");
+    await account.click();
+    await expect(menu).toBeVisible();
+    await scrollPageBy(page, 5);
+    await expect(menu).toBeVisible();
+    await scrollPageBy(page, 300);
+    await expect(menu).toBeHidden();
+    await expect(account).toBeFocused();
+    await expectShellOpen(page);
+    await scrollPageBy(page, 10);
+    await expectShellOpen(page);
+    await scrollPageBy(page, 10);
+    await expect(foldedButton(page)).toBeFocused();
+    await scanPage(page, info);
 });
 
 test("a list that gives focus back after the bars have folded doesn't put it on what is hidden", async ({

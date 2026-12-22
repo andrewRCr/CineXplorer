@@ -57,7 +57,7 @@ export function underPointer(element: Locator) {
 
 /**
  * waits until a menu has finished opening. Playwright scrolls the page to reach an item that is still moving, which a
- * finger never does, and a film card's menu closes as the page scrolls.
+ * finger never does, and a film card's menu and the account's close as the page scrolls.
  */
 export async function menuOpened(menu: Locator) {
     // the menu is first drawn above the window, before it is placed

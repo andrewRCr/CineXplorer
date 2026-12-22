@@ -22,7 +22,7 @@
  */
 
 import { Box, Flex, Separator } from "@chakra-ui/react";
-import { useEffect, useRef } from "react";
+import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 export interface CollapsibleSubNavProps {
@@ -38,7 +38,7 @@ export interface CollapsibleSubNavProps {
   /** controls visibility of the drawer content */
   isDrawerOpen?: boolean;
 
-  /** callback fired when the total height (nav + drawer) changes */
+  /** called with the bar's drawn height, its open drawer and border included, on mount and as it changes, then with 0 */
   onHeightChange?: (height: number) => void;
 }
 
@@ -67,34 +67,22 @@ export function CollapsibleSubNav({
   onHeightChange,
 }: CollapsibleSubNavProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const ResizeObserverImpl = useRef<typeof ResizeObserver | undefined>(
-    typeof ResizeObserver !== "undefined" ? ResizeObserver : undefined,
+
+  // measured before the first paint, so a list that restores its place finds the room above it right
+  const reportHeight = useEffectEvent((height: number) =>
+    onHeightChange?.(height),
   );
-
-  // use ref to avoid effect re-runs when callback identity changes
-  const onHeightChangeRef = useRef(onHeightChange);
-  useEffect(() => {
-    onHeightChangeRef.current = onHeightChange;
-  }, [onHeightChange]);
-
-  // report height changes (for spacing calculations in parent layouts)
-  useEffect(() => {
-    if (
-      !onHeightChangeRef.current ||
-      !containerRef.current ||
-      !ResizeObserverImpl.current
-    )
-      return;
-
-    const observer = new ResizeObserverImpl.current((entries) => {
-      const entry = entries[0];
-      if (entry?.contentRect?.height != null) {
-        onHeightChangeRef.current?.(entry.contentRect.height);
-      }
-    });
-
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
+  useLayoutEffect(() => {
+    const bar = containerRef.current;
+    if (!bar) return;
+    const measure = () => reportHeight(bar.getBoundingClientRect().height);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      reportHeight(0);
+    };
   }, []);
 
   return (

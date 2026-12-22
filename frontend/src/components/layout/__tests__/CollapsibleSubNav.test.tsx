@@ -14,7 +14,8 @@
  * - accessibility attributes
  */
 
-import { describe, it, expect } from "vitest";
+import { act } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@tests/helpers/test-renderer";
 import { CollapsibleSubNav } from "../CollapsibleSubNav";
 
@@ -270,6 +271,70 @@ describe("CollapsibleSubNav", () => {
       const nav = screen.getByRole("navigation");
 
       expect(nav).toHaveAccessibleName("Film filters");
+    });
+  });
+
+  describe("Height", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    /** give the bar a border box to measure, and a way to resize it as a browser reports it */
+    function barOfHeight(initial: number) {
+      let height = initial;
+      const observed = new Map<ResizeObserverCallback, Element>();
+      vi.stubGlobal(
+        "ResizeObserver",
+        class implements ResizeObserver {
+          constructor(private callback: ResizeObserverCallback) {}
+          observe(target: Element) {
+            observed.set(this.callback, target);
+          }
+          unobserve() {}
+          disconnect() {
+            observed.delete(this.callback);
+          }
+        },
+      );
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect",
+      ).mockImplementation(() => new DOMRect(0, 65, 1024, height));
+      return (next: number) => {
+        height = next;
+        act(() => {
+          for (const [callback, target] of observed) {
+            const size = { blockSize: next, inlineSize: 1024 };
+            callback(
+              [
+                {
+                  target,
+                  borderBoxSize: [size],
+                  // the bar's one border is 1px
+                  contentBoxSize: [{ ...size, blockSize: next - 1 }],
+                  devicePixelContentBoxSize: [size],
+                  contentRect: new DOMRect(0, 0, 1024, next - 1),
+                },
+              ],
+              {} as ResizeObserver,
+            );
+          }
+        });
+      };
+    }
+
+    it("reports its height with its border as it mounts, as it changes and as it goes", () => {
+      const resize = barOfHeight(49);
+      const heights: number[] = [];
+      const { unmount } = renderSubNav({
+        onHeightChange: (height) => heights.push(height),
+      });
+      expect(heights).toEqual([49]);
+      resize(499);
+      expect(heights).toEqual([49, 499]);
+      unmount();
+      expect(heights).toEqual([49, 499, 0]);
     });
   });
 

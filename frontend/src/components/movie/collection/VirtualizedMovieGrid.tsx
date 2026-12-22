@@ -104,6 +104,8 @@ const VirtualizedMovieGrid = () => {
     // the heading above the grid can change height while the grid keeps its size
     const observer = new ResizeObserver(measure);
     observer.observe(root);
+    // content above the grid can move it without resizing it, as the filter bar's room does
+    observer.observe(document.body);
     return () => observer.disconnect();
   }, [containerRef]);
 

@@ -50,10 +50,11 @@ const waitForFetchDebounce = () =>
 
 describe("VirtualizedMovieGrid", () => {
   let width: number;
+  let geometry: ReturnType<typeof measuredCollectionGeometry>;
 
   beforeEach(async () => {
     sessionStorage.clear();
-    measuredCollectionGeometry();
+    geometry = measuredCollectionGeometry();
     width = gridWidth;
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
       () => width,
@@ -109,6 +110,16 @@ describe("VirtualizedMovieGrid", () => {
     await scrollTo(1200);
     expect(screen.getByRole("article", movie(20))).toBeVisible();
     expect(screen.queryByRole("article", movie(1))).not.toBeInTheDocument();
+  });
+
+  it("draws every row in view after the page above the grid grows", async () => {
+    serveBrowse(() => firstPage);
+    renderGrid();
+    expect(await screen.findByRole("article", movie(1))).toBeVisible();
+
+    await act(async () => geometry.resizePageAboveGrid(600));
+    await scrollTo(600);
+    expect(screen.getByRole("article", movie(1))).toBeVisible();
   });
 
   it("renders one column when the container fits one card", async () => {

@@ -292,3 +292,38 @@ test("phone bar keeps the sign-in link's text clear of its right edge", async ({
     const room = bounds.x + bounds.width - textRight;
     expect(room).toBeGreaterThanOrEqual(16);
 });
+
+test("at 390px wide the first film starts below the open advanced filters", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/browse");
+    const film = page.getByRole("article").first();
+    await expect(film).toBeVisible();
+    const advanced = page.getByRole("button", {
+        name: "Advanced filters",
+        exact: true,
+    });
+    const filterBar = page.getByRole("navigation", { name: "Film filters" });
+    const room = async () => {
+        const filters = await filterBar.boundingBox();
+        const first = await film.boundingBox();
+        if (!filters || !first) throw new Error("Missing bounds");
+        return first.y - (filters.y + filters.height);
+    };
+    const closedHeight = (await filterBar.boundingBox())?.height ?? 0;
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    await expect
+        .poll(async () => (await filterBar.boundingBox())?.height)
+        .toBeGreaterThan(closedHeight + 200);
+    await expect.poll(room).toBeGreaterThanOrEqual(0);
+    await scanPage(page, info);
+
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect
+        .poll(async () => (await filterBar.boundingBox())?.height)
+        .toBe(closedHeight);
+    await expect.poll(room).toBeGreaterThanOrEqual(0);
+});

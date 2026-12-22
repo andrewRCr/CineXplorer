@@ -4,6 +4,7 @@ import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel
 import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
+import { useShell } from "@/components/layout/shell/useShell";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
 import { FOLD_THRESHOLD, useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import type { BrowseParams } from "@/types/browseTypes";
@@ -48,6 +49,7 @@ const BrowseControlsSection = ({
   onSetAdvancedPanelOpen,
   source,
 }: BrowseControlsSectionProps) => {
+  const { setFilterBarHeight } = useShell();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const panelRef = filterPanelRef ?? localPanelRef;
@@ -113,6 +115,7 @@ const BrowseControlsSection = ({
           />
         }
         isDrawerOpen={isAdvancedPanelOpen}
+        onHeightChange={setFilterBarHeight}
       >
         <Box ref={rowRef} display="contents">
           <QuickBrowseBar

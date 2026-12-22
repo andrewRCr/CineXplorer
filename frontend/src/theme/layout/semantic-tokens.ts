@@ -33,10 +33,7 @@ export const layoutSemanticTokens = {
         /**
          * sub-nav layout token (QuickBrowseBar height)
          * references foundation token - same on all breakpoints
-         * used for top offset on pages with browse controls
-         *
-         * when advanced drawer is open, add subnav-advanced-drawer-height:
-         * calc(var(--chakra-sizes-layout-subnav) + var(--chakra-sizes-subnav-advanced-drawer-height))
+         * the least room pages with browse controls leave for it; the bar's measured height takes over from there
          */
         "layout-subnav": {
             value: "{sizes.subnav-quick-bar-height}",

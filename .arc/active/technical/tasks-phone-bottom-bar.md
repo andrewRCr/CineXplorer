@@ -72,38 +72,36 @@ rests below the filter bar, and `filter-row.spec.ts`, `filter-drawer.spec.ts` an
 
     - [x] **1.1.e Checks:** `filter-row.spec.ts` and `filter-drawer.spec.ts` pass in Chromium
 
-- [ ] **1.2 The page's room for the filter bar is its measured height — R24, R31**
+- [x] **1.2 The page's room for the filter bar is its measured height — R24, R31**
 
     **Goal:** The first film starts below the filters at every width, open or closed, and every row in view is drawn.
 
-    **Note:** The pages for people also change `VirtualizedMovieGrid`. Look at `main` before starting: if they have
-    merged, merge `main` and use their measurement of the grid's distance from the top.
+    **Note:** The pages for people split Explore's grid into a shared `CardGrid`, built on their branch but not merged
+    when this was done. This uses its measurement (the grid's place is read again as the page's height changes) and its
+    copy of `measuredCollectionGeometry.ts`, so whichever merges second keeps the `CardGrid` version.
 
-    - [ ] **1.2.a Add the shell's context, holding the filter bar's height for now, and nothing setting it yet**
-        - `frontend/src/components/layout/shell/`: `ShellProvider`, used by `BaseLayout` around the frame, and
-          `useShell` (Implementation Notes)
+    - [x] **1.2.a Add the shell's context, holding the filter bar's height for now, and nothing setting it yet**
+        - `ShellProvider` draws `BaseLayout`'s keyed frame, and `useShell` reads its state; without a provider it
+          answers as a shell with no filter bar
         - The frame carries `--filter-bar-height`, `0px` while no filter bar is mounted
 
-    - [ ] **1.2.b Write tests**
-        - `CollapsibleSubNav.test.tsx`: `onHeightChange` reports the height with its border, on mount and on each change
-        - A new `MovieCollectionLayout.test.tsx`: the top padding is the reported height, never less than
-          `layout-subnav`; hiding the filter bar leaves it alone; leaving the page sets the shell's height back to zero
-        - `VirtualizedMovieGrid.test.tsx`, inside a `ShellProvider`: after the filter bar's height changes and moves the
-          grid down the page, a row the old measurement left out is drawn. `measuredCollectionGeometry` puts every
-          element at the page's top today, so it learns to place the grid. The grid's own size stays the same: a resize
-          would run today's observer and hide the fault
-        - `phone-width.spec.ts`: at 390px, opened advanced filters end above the first film
-        - Expect tests to FAIL initially
+    - [x] **1.2.b Write tests**
+        - `CollapsibleSubNav.test.tsx`: `onHeightChange` reports the height with its border on mount and on each change,
+          then zero as it goes
+        - `MovieCollectionLayout.test.tsx`: the top padding is the reported height, never less than `layout-subnav`;
+          hiding the filter bar leaves it alone; leaving the page sets the shell's height back to zero
+        - `VirtualizedMovieGrid.test.tsx`: after the page above the grid grows, a row the old measurement left out is
+          drawn, with the grid's own size unchanged. It moves the page itself, so it needs no `ShellProvider`
+        - `phone-width.spec.ts`: at 390px, the open advanced filters end above the first film
 
-    - [ ] **1.2.c Measure and use the height - tests should now PASS**
-        - `CollapsibleSubNav` measures its border box, first in a layout effect, so a list that restores its place finds
-          the right room on its first frame, then with its `ResizeObserver`
-        - `MovieCollectionLayout`'s padding follows it and loses its transition; the grid's measuring effect also runs
-          when the height changes
-        - Remove `subnav-advanced-drawer-height` from `foundations.ts` and its comment in `semantic-tokens.ts`
+    - [x] **1.2.c Measure and use the height - tests should now PASS**
+        - `CollapsibleSubNav` measures its border box in a layout effect, then with its `ResizeObserver`
+        - `MovieCollectionLayout`'s padding takes the larger of `layout-subnav` and `--filter-bar-height`, with no
+          transition of its own; the grid also measures its place when the page's height changes
+        - `subnav-advanced-drawer-height` is gone from `foundations.ts` and from the comment in `semantic-tokens.ts`
 
-    - [ ] **1.2.d Checks:** run `phone-width.spec.ts`, and `back-to-results.spec.ts`, `refused-page-paging.spec.ts`,
-      `card-sizes.spec.ts` and `filter-drawer.spec.ts`, which restore a place or depend on where rows sit
+    - [x] **1.2.d Checks:** `phone-width.spec.ts`, `back-to-results.spec.ts`, `refused-page-paging.spec.ts`,
+      `card-sizes.spec.ts`, `filter-drawer.spec.ts` and `filter-row.spec.ts` pass in Chromium
 
 - [ ] **1.3 One rule keeps what is focused or scrolled to clear of the bars — R23, R30**
 

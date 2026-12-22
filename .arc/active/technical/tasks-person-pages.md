@@ -168,21 +168,18 @@ line, its credits band and each people row to that person's page, whose grid ope
           `back-to-results`, `refused-page-paging`, `filter-row`, `filter-drawer`, `card-layout`, `card-placeholder`,
           `card-title` and `browse`
 
-- [ ] **2.4 Every film shows in the grid, with a line for what the person did — R16, R18, R19, R39**
+- [x] **2.4 Every film shows in the grid, with a line for what the person did — R16, R18, R19, R39**
 
     **Goal:** A visitor sees all of a person's films as the app's usual cards, can mark them in place, and reads each
     one's part without opening it.
 
-    - [ ] **2.4.a Write tests in `frontend/src/components/person/__tests__/`**
-        - `filmCaption.test.ts`: crew roles then characters; "Actor" for a part with no character when the person has
-          other roles; an empty line when acting is their only role; no line at all when their only role is a crew one
-        - `PersonFilms.test.tsx`: every film is a card under an `h2` "Films"; a mark pressed on a card shows there and
-          takes no film away; "No films to show." for a person with none
-        - Expect tests to FAIL initially
+    - [x] **2.4.a Write tests in `frontend/src/components/person/__tests__/`**
+        - `filmCaption.test.ts`: every form of the line, and none for a person whose only role is a crew one
+        - `PersonFilms.test.tsx`: every film a card under "Films", a mark that shows in place and takes no film away or
+          reads the person again, and "No films to show."
 
-    - [ ] **2.4.b Implement `filmCaption.ts` and `PersonFilms.tsx` - tests should now PASS**
-        - The line is 20px tall in the card line's small `on-muted` text, cut with an ellipsis. Where a person's films
-          have no line, the grid is told so and its rows are the card's height
+    - [x] **2.4.b Implement `filmCaption.ts` and `PersonFilms.tsx` - tests should now PASS**
+        - The lines go by the roles on all the person's films, since the header can leave a small one out
 
 - [x] **2.5 Names in the credit lines are links — R21, R22, R28, R39, R41**
 

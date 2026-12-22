@@ -56,7 +56,9 @@ export default function PhoneNavBar() {
               onSubmit={() => changeSearch(false)}
             />
           </Box>
+          {/* keyed, as Search below: sharing one element, each would show for a moment with the other's pressed tint */}
           <IconButton
+            key="close"
             aria-label="Close search"
             variant="ghost"
             color="foreground"
@@ -71,6 +73,7 @@ export default function PhoneNavBar() {
         <>
           <Wordmark />
           <IconButton
+            key="search"
             ref={searchButton}
             aria-label="Search films"
             variant="ghost"

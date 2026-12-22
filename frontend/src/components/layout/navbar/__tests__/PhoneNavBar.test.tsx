@@ -141,6 +141,18 @@ it("replaces the row with a focused search field and excludes its other controls
   expect(input).toHaveFocus();
 });
 
+it("gives search and its close button an element each, so neither is drawn with the other's pressed tint", async () => {
+  const user = userEvent.setup();
+  renderPhone();
+  await screen.findByRole("link", { name: "Sign in" });
+  const search = screen.getByRole("button", { name: "Search films" });
+  await user.click(search);
+  expect(search).not.toBeInTheDocument();
+  const close = screen.getByRole("button", { name: "Close search" });
+  await user.click(close);
+  expect(close).not.toBeInTheDocument();
+});
+
 it.each(["Escape", "close button"])(
   "returns focus to the search button after %s",
   async (method) => {

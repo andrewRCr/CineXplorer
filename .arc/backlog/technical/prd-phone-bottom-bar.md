@@ -515,7 +515,8 @@ state they share and what has to clear them don't work apart.
 ## 7. Design Considerations
 
 - **Tokens.** Colors, type and spacing come from semantic tokens in both color modes; the sizes this PRD names are the
-  exceptions. Two tokens are new: `bar-surface` (R5) and the pill's layer (R28).
+  exceptions. Four tokens are new: `bar-surface` (R5), the pill's layer (R28), and its height and its clearance (R4,
+  R22), which ADR-007 makes layout tokens, beside the top bar's.
 - **Touch targets.** 48px by 48px, the project's minimum, except where R4 and R9 let them narrow to 24px, where the top
   bar's height caps them (R8), and for the search field's own button (R11).
 - **Focus.** Every control on the bars has the app's focus ring, held to 3:1 (R6), but the search field, which shows

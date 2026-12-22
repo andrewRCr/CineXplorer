@@ -3,14 +3,8 @@
 **Type:** Technical
 **Form:** detailed · PRD
 **Class:** Heavy
-**Status:** Pending Dependencies
+**Status:** Ready for Implementation
 **Created:** 2026-12-18
-**Updated:** 2026-12-21
-
-**Related Work:**
-
-- ⏳ Depends on: Film cards - the card, the row and grid sizes and the card's focus margins this page is built from (§ 6)
-- ⏳ Depends on: Explore's paging after a refused page - a change to the same grid, which merges first (§ 6)
 
 ---
 
@@ -461,7 +455,7 @@ keeps its tests, with no change to what they assert.
 - The grid with 200 films, all of them with one crew role and one with a part as well: only the rows near the screen are
   drawn, at the top, in the middle after the biography opens, and after a role is chosen.
 - A comparison run by hand once before merge, and not in CI: two made-up people alike but for having 600 films and 30,
-  at 390px on a processor slowed four times.
+  at 390px on a processor slowed four times. It runs on desktop-wsl, the project's timing machine.
 - A walk from Explore to a film, a person, a second film and back through each to Explore, with pointer, keyboard and
   touch. It checks each landing's link, its height to within 2px, and focus. Run it once each in WebKit and Firefox
   before merge.
@@ -495,15 +489,14 @@ found as links. The tests of `PersonName`, `PersonCard`, `PeopleRow` and the fil
 
 ## 6. Technical Considerations
 
-**Film cards come first.** The card this page shows, its sizes and its controls are decided in ADR-061, whose change is
-complete and not yet on `main`. This work expects from it, under these names: `cardLayout` for a row's and a grid's
-sizes, `useRowCardLayout`, the card's fixed height of its width × 1.5 + 28px (`CARD_TEXT_HEIGHT`), and `clearOfTheBar`
-and `ringRoom` on a card's link. If a name differs once it merges, this work follows what merged.
+**Built on the film cards.** The card this page shows, its sizes and its controls are decided in ADR-061. This work uses,
+under these names: `cardLayout` for a row's and a grid's sizes, `useRowCardLayout`, the card's fixed height of its width
+× 1.5 + 28px (`CARD_TEXT_HEIGHT`), and `clearOfTheBar` and `ringRoom` on a card's link.
 
-**Two other changes touch Explore's grid** (`VirtualizedMovieGrid`):
+**Explore's grid** (`VirtualizedMovieGrid`):
 
-- One stops its automatic paging after the server refuses a page, and puts the error and its Retry at the grid's foot.
-  It merges first, and this work starts from a `main` that has it.
+- It stops its automatic paging after the server refuses a page, and puts the error and its Retry at the grid's foot.
+  That stays with Explore's part of the grid (R19).
 - The phone's bottom bar also needs the grid to measure its distance from the top again, for the filters above it.
   Whichever of the two is built second uses the first's. The bar also plans scroll margins for every page's content,
   clear of both bars. Once both have merged, those serve this page in place of R1's.
@@ -512,9 +505,8 @@ and `ringRoom` on a card's link. If a name differs once it merges, this work fol
 the other in a comment.
 
 **The size of a read.** For the people on 25 popular films, the films come to 15 KB at the median and 324 KB at most,
-before the roles and the visitor's marks. The site sends its replies uncompressed today (`Caddyfile.prod` has no
-`encode`, and Django's `MIDDLEWARE` nothing that compresses them), so on a slow connection the longest lists take longer
-to arrive.
+before the roles and the visitor's marks. Compressing replies is separate work. Without it, the longest lists take
+longer to arrive on a slow connection.
 
 **TMDB's terms** (§ 1.C) forbid derivatives of its content. Links in a biography are taken as allowed on the ground
 ADR-046 gives for mirroring a still: they are added only as the page is drawn, and nothing is stored. The one change to
@@ -525,8 +517,8 @@ its wording.
 **No new dependency.** The shared grid uses `@tanstack/react-virtual`, which Explore's grid already does.
 
 **Size.** About 4,100 to 5,700 changed lines with tests, as one pull request. The read, the page and the links are no
-use without each other. The grid's shared part could land first, and would change nothing a visitor sees. The work is
-built as soon as what it waits for has merged, and launch doesn't wait for it.
+use without each other. The grid's shared part could land first, and would change nothing a visitor sees. Launch
+doesn't wait for it.
 
 ## 7. Design Considerations
 

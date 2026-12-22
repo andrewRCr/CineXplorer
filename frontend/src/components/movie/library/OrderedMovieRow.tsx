@@ -393,7 +393,8 @@ export function OrderedMovieRow({
         ref={attachList}
         aria-labelledby={headingId}
         tabIndex={-1}
-        focusVisibleRing="inside"
+        focusVisibleRing="outside"
+        focusRingColor="ring"
         display="flex"
         gap={`${GAP}px`}
         overflowX="auto"

@@ -16,22 +16,38 @@ export function useRowArrowFocus({
     atEnd: boolean;
     target: RefObject<HTMLElement | null>;
 }) {
-    const previous = useRef<HTMLButtonElement>(null);
-    const next = useRef<HTMLButtonElement>(null);
-    const focusedArrow = useRef<"previous" | "next" | null>(null);
+    const focusedArrow = useRef<{
+        direction: "previous" | "next";
+        button: HTMLButtonElement;
+        target: HTMLElement;
+    } | null>(null);
 
-    // an arrow holding focus hands it to the target when it goes out of reach
+    // the target ref can change when the whole row is replaced, even when its edge flags stay the same
     useLayoutEffect(() => {
         const arrow = focusedArrow.current;
-        if (!arrow || (desktop && !(arrow === "previous" ? atStart : atEnd)))
-            return;
-        const active = document.activeElement;
-        const element = arrow === "previous" ? previous.current : next.current;
-        if (active === element || !active || active === document.body) {
+        if (!arrow) return;
+        if (arrow.target !== target.current) {
             focusedArrow.current = null;
-            target.current?.focus({ preventScroll: true });
+            return;
         }
-    }, [desktop, atStart, atEnd, target]);
+        const atEdge = arrow.direction === "previous" ? atStart : atEnd;
+        if (desktop && !atEdge) return;
+        focusedArrow.current = null;
+        const active = document.activeElement;
+        if (active === arrow.button || !active || active === document.body)
+            arrow.target.focus({ preventScroll: true });
+    });
+
+    const rememberFocus = (
+        direction: "previous" | "next",
+        event: FocusEvent<HTMLButtonElement>,
+    ) => {
+        focusedArrow.current = target.current && {
+            direction,
+            button: event.currentTarget,
+            target: target.current,
+        };
+    };
 
     // only keep tracking an arrow that the browser blurred because it went out of reach
     const onBlur = (event: FocusEvent<HTMLButtonElement>) => {
@@ -42,17 +58,13 @@ export function useRowArrowFocus({
 
     return {
         previous: {
-            ref: previous,
-            onFocus: () => {
-                focusedArrow.current = "previous";
-            },
+            onFocus: (event: FocusEvent<HTMLButtonElement>) =>
+                rememberFocus("previous", event),
             onBlur,
         },
         next: {
-            ref: next,
-            onFocus: () => {
-                focusedArrow.current = "next";
-            },
+            onFocus: (event: FocusEvent<HTMLButtonElement>) =>
+                rememberFocus("next", event),
             onBlur,
         },
     };

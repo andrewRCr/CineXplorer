@@ -34,6 +34,12 @@ test("keeps focus during a section retry and hands it to the heading on success"
         await page.keyboard.press("Enter");
         await expect(retry).toHaveAttribute("aria-disabled", "true");
         await expect(retry).toBeFocused();
+        await retry.evaluate(async (button) => {
+            await Promise.all(
+                button.getAnimations().map((animation) => animation.finished),
+            );
+        });
+        await expect(retry).toHaveCSS("opacity", "1");
         await expect(
             section.getByText("Couldn't load these films."),
         ).toBeVisible();

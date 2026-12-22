@@ -131,6 +131,41 @@ it("leaves focus on the page after a blank click before an arrow reaches its edg
   expect(document.body).toHaveFocus();
 });
 
+it.each(["next_up", "favorites"] as const)(
+  "leaves focus alone when an emptied %s row fills again",
+  async (list) => {
+    supplyRowGeometry(768, 720, 9 * 184 - 16);
+    function row(ids: number[]) {
+      return (
+        <>
+          <OrderedMovieRow
+            list={list}
+            title={list === "next_up" ? "Next Up" : "Favorites"}
+            films={films(ids)}
+            source="library"
+          />
+          <button type="button">Continue</button>
+        </>
+      );
+    }
+    const { rerender } = render(row([1, 2, 3, 4, 5, 6, 7, 8, 9]));
+    const user = userEvent.setup();
+    await user.tab();
+    expect(
+      await screen.findByRole("button", { name: "Next films" }),
+    ).toHaveFocus();
+    rerender(row([]));
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
+    await user.click(document.body);
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(720);
+    rerender(row([10]));
+    expect(screen.getByRole("list")).toBeVisible();
+    expect(document.body).toHaveFocus();
+  },
+);
+
 it.each([
   { space: 138, description: "fits one card alone" },
   { space: 120, description: "keeps the card at 138px" },

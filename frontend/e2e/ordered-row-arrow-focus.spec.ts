@@ -39,6 +39,8 @@ test("hands keyboard focus to the Next Up list when its arrow reaches the end", 
 
     await expect(next).toHaveCount(0);
     await expect(list).toBeFocused();
+    await expect(list).toHaveCSS("outline-width", "2px");
+    await expect(list).toHaveCSS("outline-offset", "2px");
     await expect
         .poll(() =>
             list.evaluate((element) =>

@@ -1,10 +1,15 @@
 import { expect, it, onTestFinished } from "vitest";
 import userEvent from "@testing-library/user-event";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { homeWindowQuery } from "@/lib/queries";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
-import { render, screen, waitFor } from "@tests/helpers/test-renderer";
+import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { gate } from "@tests/helpers/web-locks";
 import {
   createMockMovieListItem,
@@ -79,3 +84,59 @@ it.each([
     expect(reads).toBe(2);
   },
 );
+
+it("keeps a retry with cached films busy when offline and on reconnect", async () => {
+  const query = homeWindowQuery("now-playing");
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity, refetchOnReconnect: false },
+    },
+  });
+  const pending = gate();
+  const response = createMockMoviePage([
+    createMockMovieListItem({ title: "A film" }),
+  ]);
+  let reads = 0;
+  onTestFinished(() => {
+    pending.release();
+    act(() => onlineManager.setOnline(true));
+    client.clear();
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/now-playing`, async () => {
+      if (++reads === 2)
+        return HttpResponse.json({ detail: "Unavailable" }, { status: 503 });
+      if (reads > 2) await pending.wait;
+      return HttpResponse.json(response);
+    }),
+  );
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <PosterRowSection title="In theaters" query={query} />
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(client.getQueryData(query.queryKey)).toEqual(response),
+  );
+  await act(() => client.invalidateQueries({ queryKey: query.queryKey }));
+  const retry = await screen.findByRole("button", { name: "Retry" });
+  act(() => onlineManager.setOnline(false));
+  await user.tab();
+  expect(retry).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(retry).toHaveAttribute("aria-disabled", "true"));
+  await user.keyboard("{Enter} ");
+  expect(retry).toHaveFocus();
+  expect(reads).toBe(2);
+
+  act(() => onlineManager.setOnline(true));
+  await waitFor(() => expect(reads).toBe(3));
+  expect(retry).toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{Enter} ");
+  pending.release();
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: "In theaters" })).toHaveFocus(),
+  );
+  expect(reads).toBe(3);
+});

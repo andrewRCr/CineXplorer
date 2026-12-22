@@ -37,7 +37,7 @@ interface FilmSectionProps<TData> {
   placeholder?: ReactNode;
   result: Pick<
     UseQueryResult<TData>,
-    "isPending" | "isError" | "isFetching" | "refetch"
+    "isPending" | "isError" | "fetchStatus" | "refetch"
   >;
   films: readonly unknown[];
   /** the Retry shown when the films can't load */
@@ -64,7 +64,7 @@ export function FilmSection<TData>({
     setLastReadFailed(result.isError);
   }
   const showError = result.isError || (result.isPending && lastReadFailed);
-  const retryBusy = result.isFetching || result.isPending;
+  const retryBusy = result.fetchStatus !== "idle" || result.isPending;
 
   useLayoutEffect(() => {
     if (showError || !retryHadFocus.current) return;
@@ -134,6 +134,7 @@ export function FilmSection<TData>({
             scrollMarginTop={clearOfTheBar}
             scrollMarginBottom={ringRoom}
             aria-disabled={retryBusy || undefined}
+            _disabled={{ _focusVisible: { opacity: 1 } }}
             onFocus={() => {
               retryHadFocus.current = true;
             }}

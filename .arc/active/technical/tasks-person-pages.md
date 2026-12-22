@@ -604,8 +604,8 @@ its evidence recorded before the work is archived.
       whose films have no votes.
 - [x] 3. **The Wikipedia credit.** Server tests show every form in R9's table, its variants, a text with two credits, a
   version 3.0 license, and a biography with no credit returned unchanged. (R9)
-    - _Met:_ `test_wikipedia_credit.py`; the draft's 258 credited biographies all lose their credit, and the other 474
-      are unchanged.
+    - _Met:_ `test_wikipedia_credit.py`, bracketed notes with closing punctuation or a version 3.0 license among its
+      cases; the draft's 258 credited biographies all lose their credit, and the other 474 are unchanged.
 - [x] 4. **The read.** Tests show one TMDB request for a person, each of R34's statuses with no TMDB text in it, 429
   with `Retry-After` past the limit on a counter no other read shares, and a visitor's marks on their own read and not
   on another user's or a signed-out one. Component tests show an open page asking again when the visitor signs in or
@@ -616,17 +616,20 @@ its evidence recorded before the work is archived.
 - [x] 5. **Every name opens its page.** In `movie-detail.spec.ts`, each name in the credit line, the band and both rows
   is a link to that person's page, each person in a row is one Tab stop with a whole focus ring, and the lines show the
   same names and counts as before. (R21 to R23, R41)
-    - _Met:_ `movie-detail.spec.ts` in Chromium, and its Tab stop and ring case in WebKit and Firefox too;
-      `person-page.spec.ts` presses a name in each place.
+    - _Met:_ `movie-detail.spec.ts` in Chromium, each name held to that person's own ID, and its Tab stop and ring case
+      in WebKit and Firefox too; `person-page.spec.ts` presses a name in each place. A person who has focus stays in
+      the row's view as the window narrows (`movie-detail.spec.ts`, `PeopleRow.test.tsx`).
 - [x] 6. **The rows' focus.** At 1280px, an arrow reached by Tab that goes out of reach hands focus to the first person
   wholly in view, and the row doesn't move. Narrowing to 390px does the same. (R24)
     - _Met:_ `movie-detail.spec.ts`, at the row's end and on narrowing.
-- [x] 7. **The page.** At 1280px, 800px, 390px and 360px the person's page shows its sections in R2's order and is no
+- [ ] 7. **The page.** At 1280px, 800px, 390px and 360px the person's page shows its sections in R2's order and is no
   wider than the window. Every film is a card in the grid, with the visitor's marks. With one film, no photo and no
   biography it has no empty label, row or gap, and with no films it says "No films to show." The scans pass in both
   color modes with no baseline entry. (R1 to R7, R16, R40)
-    - _Met:_ `person-page.spec.ts` at the four widths, with both scans; `PersonFilms.test.tsx` for no films.
+    - _Shown:_ `person-page.spec.ts` at the four widths, with both scans; `PersonFilms.test.tsx` for no films.
       `axe-baseline.ts` gains the route's name and no entry.
+    - _Open:_ at 390px, Tab leaves every other film in "Known for" only partly in view, so its focus ring isn't whole
+      (R1).
 - [x] 8. **The biography.** Tests show it cut at four lines with no link in it, and whole with a link at the first dated
   mention of a film the page shows, none for a film it doesn't, the very year chosen over the next, and none where two
   fit. (R7, R8)
@@ -664,7 +667,8 @@ its evidence recorded before the work is archived.
   up a person's page leaving each control clear of it where the window has room, an image that fails after landing
   causing no second landing, "Back" leading the same way from the loading and error states, and no landing once a
   visitor has moved focus, to the loading state's back link or to the footer. (R1, R3, R27, R29 to R32)
-    - _Met:_ `back-steps.spec.ts`, `MovieDetail.landing.test.tsx` and `PersonDetail.landing.test.tsx`.
+    - _Met:_ `back-steps.spec.ts`, `MovieDetail.landing.test.tsx`, focus moved and then dismissed among its cases, and
+      `PersonDetail.landing.test.tsx`.
 - [x] 15. **The documents.** The two ADRs are among the numbered ADRs, ADR-060's Status names ADR-069, the privacy
   policy counts person pages, lists the steps with any search text in them, says what reopening a closed tab or
   restoring the last session can bring back, and has a new effective date, and R42's documents describe what merged.

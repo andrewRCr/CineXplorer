@@ -4,7 +4,7 @@
 **Created:** 2026-12-21
 **Branch:** `technical/person-pages`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
 
 ## Overview
 
@@ -546,11 +546,19 @@ person with everything and for one with a single film, the 200-film grid drawing
 
 ### **Phase 5:** Verification
 
-- [ ] **5.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for
+- [x] **5.1 Verify the work** (load `archive-completed.md` § 1: criteria validation and verification review, for
   criteria 1 to 15)
-    - Criterion 16 stays open for 5.2, as the PRD groups it; it doesn't stop this task
-    - Before criterion 15 is checked, ADR-069 and ADR-070 are set to `Accepted`, ADR-060's Status line is changed, and
-      the privacy policy and the terms get that day as their effective date
+    - Criteria 1 to 15 are met, each with its evidence below. Criterion 16 stays open for 5.2, as the PRD groups it
+    - ADR-069 and ADR-070 are `Accepted`, ADR-060's Status names ADR-069, and the privacy policy and the terms take
+      December 22, 2026 as their effective date
+    - An independent review and a check of its fixes found what the tests had missed, now fixed with tests: focus lost
+      from a row that narrows, a film in "Known for" that took focus while partly out of view, a landing after focus
+      was moved and dismissed, forms of the bracketed Wikipedia credit, a focus ring clipped in a short biography, and
+      a check on credited names that took any person's address
+    - Left as they are: focus moved and dismissed before the page's own code has loaded, which can still land, and a
+      poster that a reflow carries below the window
+    - Signing out leaves the visitor's marks in another open tab, on every page and not only this one. That is separate
+      work
     - From here the closing workflow goes on at `archive-completed.md` § 1b. If the merge falls on a later day, the last
       commit before it corrects both dates
 
@@ -622,14 +630,13 @@ its evidence recorded before the work is archived.
 - [x] 6. **The rows' focus.** At 1280px, an arrow reached by Tab that goes out of reach hands focus to the first person
   wholly in view, and the row doesn't move. Narrowing to 390px does the same. (R24)
     - _Met:_ `movie-detail.spec.ts`, at the row's end and on narrowing.
-- [ ] 7. **The page.** At 1280px, 800px, 390px and 360px the person's page shows its sections in R2's order and is no
+- [x] 7. **The page.** At 1280px, 800px, 390px and 360px the person's page shows its sections in R2's order and is no
   wider than the window. Every film is a card in the grid, with the visitor's marks. With one film, no photo and no
   biography it has no empty label, row or gap, and with no films it says "No films to show." The scans pass in both
   color modes with no baseline entry. (R1 to R7, R16, R40)
-    - _Shown:_ `person-page.spec.ts` at the four widths, with both scans; `PersonFilms.test.tsx` for no films.
-      `axe-baseline.ts` gains the route's name and no entry.
-    - _Open:_ at 390px, Tab leaves every other film in "Known for" only partly in view, so its focus ring isn't whole
-      (R1).
+    - _Met:_ `person-page.spec.ts` at the four widths, with both scans, and by Tab through "Known for" at 390px, each
+      film wholly in the row; `PersonFilms.test.tsx` for no films. `axe-baseline.ts` gains the route's name and no
+      entry.
 - [x] 8. **The biography.** Tests show it cut at four lines with no link in it, and whole with a link at the first dated
   mention of a film the page shows, none for a film it doesn't, the very year chosen over the next, and none where two
   fit. (R7, R8)

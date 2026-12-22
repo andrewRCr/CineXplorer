@@ -42,27 +42,23 @@ _Mode:_ `layer` — closes on the read settled: which films, roles, best-known f
 _Exit criterion:_ `GET /api/people/{person_id}` answers for made-up people by every rule, with its failures, its limit
 and the visitor's marks, and the generated types carry the reply.
 
-- [ ] **1.1 A biography's credit to Wikipedia is found and taken out — R9, R38**
+- [x] **1.1 A biography's credit to Wikipedia is found and taken out — R9, R38**
 
     **Goal:** Every form of the credit TMDB uses gives the article and license to name, and leaves the rest of the text
     as TMDB sent it.
 
-    - [ ] **1.1.a Write tests in `backend/apps/movie/tests/unit/services/test_wikipedia_credit.py`**
-        - Each row of R9's table, on made-up biographies: "Description above from the Wikipedia" and "Description above
-          is from the Wikipedia"; `Source: Article "…" from Wikipedia` with more on its line; "From Wikipedia" at the
-          start, with and without ", the free encyclopedia"; and at the end "From Wikipedia", "Wikipedia" alone after
-          the last sentence, and a bracketed note
-        - The article's name with "article" before it, missing, run into it and after it, and with a leading "about"
-        - An opening and a closing credit together: both come out, and the one that names an article decides
-        - Version 3.0 where the credit says so, and 4.0 otherwise
-        - What it leaves at either end goes: a closing period or colon, spaces, empty lines, no-break and zero-width
-          spaces
-        - Left alone: a biography with no credit, one that mentions Wikipedia in the middle of a sentence, an empty one
-        - Expect tests to FAIL initially
+    - [x] **1.1.a Write tests in `backend/apps/movie/tests/unit/services/test_wikipedia_credit.py`**
+        - Every form in R9's table with each kind of gap before it, the article's name in each place the word "article"
+          can take, two credits together, both licenses, and the blanks at either end
+        - Left alone: a sentence that only ends in "Wikipedia" too, as in "founded a rival to Wikipedia."; the forms
+          with no article count only after the end of a sentence or a line. An article's own closing period stays
+          ("Ada Marlow Jr.")
 
-    - [ ] **1.1.b Implement `backend/apps/movie/services/wikipedia_credit.py` - tests should now PASS**
-        - One pure function from the text to the text without its credit and the credit found, if any: the article's
-          name or `None`, and the license's version. The browser builds the addresses (4.1)
+    - [x] **1.1.b Implement `backend/apps/movie/services/wikipedia_credit.py` - tests should now PASS**
+        - `split_wikipedia_credit` gives the text without its credit, and a `WikipediaCredit` (`article` or `None`, and
+          `license_version`) or `None`. The browser builds the addresses (4.1)
+        - Checked over the draft's saved biographies: it takes out all 258 credits, with the articles and licenses the
+          draft counted, and changes none of the other 474
 
 - [ ] **1.2 A person's credits become their films — R10, R11, R12, R13, R38**
 

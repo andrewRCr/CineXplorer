@@ -114,33 +114,26 @@ _Mode:_ `slice` — closes on a visitor going from any name on a film to that pe
 _Exit criterion:_ `person-page.spec.ts` passes in Chromium: a film opened from Explore leads by a name in its credit
 line, its credits band and each people row to that person's page, whose grid opens another film.
 
-- [ ] **2.1 `/person/:id` opens a page in the film page's states — R1, R2, R3, R36, R39**
+- [x] **2.1 `/person/:id` opens a page in the film page's states — R1, R2, R3, R36, R39**
 
     **Goal:** Any address for a person, right or wrong, gives a page with one heading and a way back, and a second
     person starts afresh.
 
-    - [ ] **2.1.a Write tests in `frontend/src/pages/person/__tests__/PersonDetail.test.tsx`**
-        - Loading, not found, and an error with the server's message; an address whose ID isn't a number shows the error
-          state; the person's name is the only `h1`
-        - Focus on one state's back link passes to the next state's, and not once focus has moved on
-        - Another person opens at the top; a second address for the same person leaves the page where it is
-        - Signing in or out makes an open page ask again, and one opened after that shows none of the earlier marks
-        - A made-up person's data goes in `frontend/tests/mocks/personData.ts`, typed by the generated schema
-        - `frontend/src/components/layout/__tests__/AppLayout.test.tsx`: `/person/:id` joins the routes without the page
-          container in its table
-        - Expect tests to FAIL initially
+    - [x] **2.1.a Write tests in `frontend/src/pages/person/__tests__/PersonDetail.test.tsx`**
+        - Each state with its one heading, focus passed between their back links, the start at the top for another person
+          and not for a second address of the same one, and a new read after signing in or out with none of the earlier
+          marks
+        - `frontend/tests/mocks/personData.ts` holds a made-up person, typed by the generated schema. `/person/:id` joins
+          the routes without the page container in `AppLayout.test.tsx`
 
-    - [ ] **2.1.b Move what `MovieDetail` does between its states into a shared hook**
-        - The back link's hand-on of focus, and the start at the top for a new ID. `MovieDetail.loading.test.tsx`,
-          `.change.test.tsx` and `MovieDetail.test.tsx` pass with no change
-        - Run `movie-detail.spec.ts`
+    - [x] **2.1.b Move what `MovieDetail` does between its states into a shared hook**
+        - `useDetailPageState` (`components/layout/`). The film page's suites pass unedited, and so does
+          `movie-detail.spec.ts`
 
-    - [ ] **2.1.c Implement the route and page - tests should now PASS**
-        - `ROUTES.PERSON_DETAIL`, a lazy route in `App.tsx`, and `AppLayout` leaving the container out for it.
-          `pages/person/PersonDetail.tsx` holds a placeholder today
-        - `personDetailQuery` in `lib/queries.ts`, keyed `["people", "detail", id]`, reads through `fetchPeopleService`
-          with the query's signal. `PersonDetail` in `types/movie.ts` names the generated type
-        - The page's root sets `clearOfTheBar` and `ringRoom` on its links and buttons, as `FilmDetail`'s does
+    - [x] **2.1.c Implement the route and page - tests should now PASS**
+        - `ROUTES.PERSON_DETAIL`, a lazy route, and `personDetailQuery`. `PersonDetail` reads, and
+          `components/person/PersonPage.tsx` draws the states and the page, with its scroll margins
+        - An ID that isn't a whole number fails without a request
 
 - [ ] **2.2 The header says who the person is — R4, R5, R6, R39**
 

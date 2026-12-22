@@ -48,13 +48,15 @@ films. Close search uses the row's round-ended touch controls, 48px at default t
 top bar goes solid during search because the field border loses contrast on the translucent surface. Suggestions
 can extend to the bottom of the visible screen, over the pill.
 
-On a phone, scrolling down folds the bottom bar to one Show navigation button and slides the top and filter bars
-away with it. Keeping the bars open would cover more of the page. Hiding them outright would leave no navigation
-in view. Keeping the top bar or the filter bar pinned would still take room along the top edge. The button sits
-12px from the left. Putting it at the open pill's left edge would bring it toward the middle on a wider phone.
-Scrolling back up or near the top opens the bars, as do Show navigation and Back to top. Search, the account menu
-and open filter lists and pickers hold the bars open. One press restores navigation, so a keep-open setting would
-add a stored preference and a privacy policy entry for a choice the button already offers in place.
+On a phone, scrolling down folds the bottom bar to one Show navigation button and slides the top and filter bars away
+with it. Keeping the bars open would cover more of the page. Hiding them outright would leave no navigation in view.
+Keeping the top bar or the filter bar pinned would still take room along the top edge. The button sits 12px from the
+left. Putting it at the open pill's left edge would bring it toward the middle on a wider phone. Scrolling back up or
+near the top opens the bars, as do Show navigation and Back to top. Search, the account menu and open filter lists and
+pickers hold the bars open. So does a year or rating field while it has focus: a phone's browser scrolls the page to
+show the field above its keyboard, which would close the filters around it. One press restores navigation, so a
+keep-open setting would add a stored preference and a privacy policy entry for a choice the button already offers in
+place.
 
 The pill narrows into the button as its links fade. All three bars move together and change at once with reduced
 motion.

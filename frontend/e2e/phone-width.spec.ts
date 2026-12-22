@@ -1416,16 +1416,13 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
     await scanPage(page, info);
 });
 
-for (const { name, field, applied, edit } of [
-    { name: "a finished year", field: 0, applied: "1980", edit: "1995" },
-    { name: "an unfinished year", field: 0, applied: "1980", edit: "20" },
-    { name: "a rating", field: 2, applied: "6", edit: "7" },
-    { name: "a rating out of range", field: 2, applied: "6", edit: "42" },
+for (const { name, field, applied, edit, asked } of [
+    { name: "year", field: 0, applied: "1980", edit: "1995", asked: "minYear" },
+    { name: "rating", field: 2, applied: "6", edit: "7", asked: "minRating" },
 ]) {
-    test(`a fold during an edit to ${name} changes no filter`, async ({
+    test(`a ${name} field keeps the bars open while a visitor types in it`, async ({
         page,
     }) => {
-        test.skip(target.name !== "local", "the requests are read locally");
         await page.goto(
             "/browse?minYear=1980&maxYear=2010&minRating=6&maxRating=9",
         );
@@ -1434,37 +1431,25 @@ for (const { name, field, applied, edit } of [
             name: "Advanced filters",
             exact: true,
         });
-        const fields = filterBar(page).getByRole("spinbutton");
         if ((await advanced.getAttribute("aria-expanded")) === "false")
             await advanced.click();
-        const edited = fields.nth(field);
+        const edited = filterBar(page).getByRole("spinbutton").nth(field);
         await expect(edited).toHaveValue(applied);
-        const address = page.url();
-        await edited.fill(edit);
-        const filtersOf = (url: string) => {
-            const query = new URL(url).searchParams;
-            for (const key of [...query.keys()])
-                if (/page|cursor|session/i.test(key)) query.delete(key);
-            query.sort();
-            return query.toString();
-        };
-        const asked = new Set<string>();
-        page.on("request", (request) => {
-            if (new URL(request.url()).pathname === "/api/movies/browse")
-                asked.add(filtersOf(request.url()));
-        });
-        await foldShell(page);
-        await page.waitForTimeout(800);
-        await expect(foldedButton(page)).toBeVisible();
-        expect(page.url()).toBe(address);
-        for (const query of asked) {
-            expect(query).toContain(applied);
-            expect(query).not.toContain(edit === "20" ? "=20&" : `=${edit}`);
-        }
+        await edited.click();
+        // what a browser does to show the field above its keyboard
+        await scrollPageBy(page, 600);
+        await expectShellOpen(page);
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+        await expect(edited).toBeFocused();
 
-        await foldedButton(page).click();
-        await advanced.click();
-        await expect(edited).toHaveValue(applied);
+        await edited.fill(edit);
+        await expect
+            .poll(() => new URL(page.url()).searchParams.get(asked))
+            .toBe(edit);
+        await expect(page.getByRole("article").first()).toBeVisible();
+        await expectShellOpen(page);
+        await edited.blur();
+        await foldShell(page);
     });
 }
 

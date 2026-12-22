@@ -26,6 +26,15 @@ export const hasOpenList = (filterBar: Element | null) =>
         (control) => isMarkedOpen(control) && !isInClosedDrawer(control),
     );
 
+/** whether an element is one a visitor types in */
+export const isField = (element: EventTarget | null) =>
+    element instanceof HTMLInputElement && element.matches(":read-write");
+
+/** whether a field of the filter bar has focus. a phone's browser scrolls the page to show it above the keyboard */
+export const hasFocusedField = (filterBar: Element | null) =>
+    isField(document.activeElement) &&
+    !!filterBar?.contains(document.activeElement);
+
 /** whether the account menu is open from the narrow row's button, which phone search and sign-in each replace */
 export const hasOpenMenu = (narrowRow: Element | null) =>
     [...(narrowRow?.querySelectorAll(accountButton) ?? [])].some(isMarkedOpen);

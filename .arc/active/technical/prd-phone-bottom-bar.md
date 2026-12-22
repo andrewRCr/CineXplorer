@@ -193,7 +193,8 @@ A list restoring its place (`useScrollPersistence`), a skip link and an anchor s
 fold and open the shell the same way.
 
 **R15.** It stays open while any of these is open: phone search, the account menu, the filter bar's Genre, Year and
-Sort lists, or the advanced filters' Language list and genre picker.
+Sort lists, or the advanced filters' Language list and genre picker. It also stays open while a year or rating field in
+the advanced filters has focus.
 
 - Each list, menu and picker already marks the button that opens it with `aria-expanded`. The shell reads that, as the
   filter bar does for its own three lists today (`isRowHeld`). The Advanced filters button has the same attribute and
@@ -203,8 +204,10 @@ Sort lists, or the advanced filters' Language list and genre picker.
 - One that opens while the shell is folding opens the shell again, as the filter bar's lists do today.
 - On tablets and wide screens the filter bar is held as it is today: by its own three lists, and by keyboard focus in
   its row. The advanced filters don't hold it, whatever has focus in them (R20).
-- On a phone keyboard focus doesn't hold the shell: it folds, and focus moves to the folded button (R18), which is the
-  way back.
+- A year or rating field holds it because an iPhone scrolls the page to show a tapped field above its keyboard, which
+  would fold the shell and close the filters under the visitor's finger.
+- On a phone focus on any other control doesn't hold the shell: it folds, and focus moves to the folded button (R18),
+  which is the way back.
 - The log dialog needn't keep the shell open, since the page can't scroll under it.
 
 **R16.** It also opens:
@@ -212,9 +215,9 @@ Sort lists, or the advanced filters' Language list and genre picker.
 - On a press of the folded button (R19).
 - On a press of back to top, at once, before the page starts to move.
 
-Opened by a press or by a change of window (R13), or left open when something in R15's list closes, it folds again only
-once the page moves 15px further down. So wherever search, the menu, a list or the picker returns focus as it closes,
-that control still shows.
+Opened by a press or by a change of window (R13), or left open when something in R15's list closes or focus leaves a
+field there, it folds again only once the page moves 15px further down. So wherever search, the menu, a list or the
+picker returns focus as it closes, that control still shows.
 
 **R17.** Two movements of the page aren't the visitor's:
 
@@ -639,17 +642,19 @@ state they share and what has to clear them don't work apart.
    specs pass unchanged. (R3)
 3. **Log.** Signed in, one press on the top bar's Log opens the dialog, and closing it returns focus there, with the
    page scrolled too. Signed out there is no Log. (R7, R10)
-4. **Folding.** At 360×800, a scroll down past 200px folds the shell to one button wherever focus is; a scroll up of
-   15px, the page's top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It
-   folds at 844×390 and not at 800×1024. (R12 to R16)
+4. `[~]` _Replaced by criterion 19 (amendment of 2026-12-22, filter fields)._ **Folding.** At 360×800, a scroll down
+   past 200px folds the shell to one button wherever focus is; a scroll up of 15px, the page's top, back to top and a
+   press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not at 800×1024. (R12
+   to R16)
 5. **Nothing hidden is reachable.** While folded, Tab from the page reaches no control of the pill's links, the top bar
    or the filter bar, and a script's `focus()` on one leaves focus where it was. Focus inside them moves to the folded
    button as they hide. After the button is pressed, focus is on the current page's link, or Home's. At 375×553, with
    the advanced filters open over the pill, its links can't take focus. (R18, R19)
 6. **The state holds.** A fold at the end of a list with the advanced filters open stays folded, with every row in view
    drawn. Component tests show a held page's jump and return changing nothing. (R17, R24)
-7. **Unapplied edits.** A fold during an edit in a year or a rating field, valid or not, changes neither the address
-   nor the results, and the fields show their earlier values when reopened. (R20)
+7. `[~]` _Replaced by criterion 20 (amendment of 2026-12-22, filter fields)._ **Unapplied edits.** A fold during an edit
+   in a year or a rating field, valid or not, changes neither the address nor the results, and the fields show their
+   earlier values when reopened. (R20)
 8. **Clear of the bars.** At 390×680 and 800×680, controls reached by Tab and Shift+Tab, one near each end of the page
    included, rest between the open bars with their rings, in Chromium. On Explore they rest below the filter bar as
    well. A control taller than the room is partly in it. Focus entering the top bar leaves the page where it is. (R23)
@@ -675,6 +680,14 @@ state they share and what has to clear them don't work apart.
     bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its films
     load. (R34)
 
+19. **Folding, with a filter field held.** At 360×800, a scroll down past 200px folds the shell to one button wherever
+    focus is, but for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of
+    15px, the page's top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It
+    folds at 844×390 and not at 800×1024. (R12 to R16)
+20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before its
+    edit is applied, changes neither the address nor the results, and the field shows its earlier value when reopened.
+    (R20)
+
 ### Proven live
 
 17. **On staging after the merge,** on a phone: the bar opens each page; the shell folds and comes back on Explore with
@@ -692,3 +705,6 @@ None.
   lets the browser go back to the sign-in page's place after signing in, and that folds the bars. Home reached by a
   link from a scrolled page kept that page's place before this work too, and the bar's Home link makes that a common
   way in. D27's disposition is `none`, tactical. The numbered criteria before it are unchanged.
+- **2026-12-22,** from the iPhone check, by the remedy § 6 sets for it: a year or rating field keeps the shell open
+  while it has focus (R15, R16). In Safari a tap on one closed the filters, from the page's top too. A fold can no
+  longer come in the middle of an edit, so criteria 19 and 20 replace 4 and 7. No decision changes its disposition.

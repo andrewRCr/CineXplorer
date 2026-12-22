@@ -461,37 +461,41 @@ settled.
 
     | Check                                                                              | iPhone    | Android   |
     | ---------------------------------------------------------------------------------- | --------- | --------- |
-    | Both bars as the browser's toolbars come and go                                    |           | passes    |
-    | Both bars over a bright poster and over a dark one                                 |           | not asked |
-    | The status area's color, with the top bar blurred and then solid (search open)     |           | not asked |
-    | The keyboard in a year field, with the page scrolled                               |           | passes    |
-    | The keyboard in a rating field, with the page scrolled                             |           | passes    |
+    | Both bars as the browser's toolbars come and go                                    | passes    | passes    |
+    | Both bars over a bright poster and over a dark one                                 | again     | not asked |
+    | The status area's color, with the top bar blurred and then solid (search open)     | again     | not asked |
+    | The keyboard in a year field, with the page scrolled                               | note 3    | passes    |
+    | The keyboard in a rating field, with the page scrolled                             | note 3    | passes    |
     | The gesture area at the screen's foot                                              | not asked | passes    |
-    | Log closing with the page scrolled: the page's place, and focus on Log             |           | passes    |
-    | Page zoom, and a long page's scrolling                                             |           | not asked |
-    | Screen reader: where its cursor goes as the shell folds under it                   |           | note 1    |
-    | Screen reader: whether folding gets in the way of reaching the pages               |           | note 2    |
-    | Keyboard: Tab past both bars                                                       |           | not asked |
-    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  |           | passes    |
-    | Focus move: a star is pressed in the rating                                        |           | passes    |
-    | Focus move: the film page's pop-up opens, and the window turns with focus in it    |           | passes    |
-    | Focus move: a people row's arrow goes out of reach                                 |           | passes    |
-    | Focus move: Collapse closes the advanced filters                                   |           | passes    |
-    | Focus move: Next Up's skip link                                                    |           | passes    |
-    | Focus move: an ordered list's add field opens, and a film is chosen in it          |           | passes    |
-    | Focus move: an ordered list's place field opens and closes, and its row moves      |           | passes    |
-    | Focus move: a personal page's last film goes, and its heading takes focus          |           | passes    |
-    | Focus move: a legal page's section link, and arriving at the page                  |           | passes    |
-    | Focus move: a film section's Retry goes, and its heading takes focus (with `main`) |           | `main`    |
-    | Focus move: a film row's arrow goes out of reach (with `main`)                     |           | `main`    |
+    | Log closing with the page scrolled: the page's place, and focus on Log             | passes    | passes    |
+    | Page zoom, and a long page's scrolling                                             | again     | not asked |
+    | Screen reader: where its cursor goes as the shell folds under it                   | ask       | note 1    |
+    | Screen reader: whether folding gets in the way of reaching the pages               | ask       | note 2    |
+    | Keyboard: Tab past both bars                                                       | no board  | not asked |
+    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  | ask       | passes    |
+    | Focus move: a star is pressed in the rating                                        | passes    | passes    |
+    | Focus move: the film page's pop-up opens, and the window turns with focus in it    | passes    | passes    |
+    | Focus move: a people row's arrow goes out of reach                                 | passes    | passes    |
+    | Focus move: Collapse closes the advanced filters                                   | again     | passes    |
+    | Focus move: Next Up's skip link                                                    | no board  | passes    |
+    | Focus move: an ordered list's add field opens, and a film is chosen in it          | passes    | passes    |
+    | Focus move: an ordered list's place field opens and closes, and its row moves      | passes    | passes    |
+    | Focus move: a personal page's last film goes, and its heading takes focus          | passes    | passes    |
+    | Focus move: a legal page's section link, and arriving at the page                  | passes    | passes    |
+    | Focus move: a film section's Retry goes, and its heading takes focus (with `main`) | not asked | passes    |
+    | Focus move: a film row's arrow goes out of reach (with `main`)                     | not asked | passes    |
 
     - **Android, in general:** a tapped filter field doesn't fold the shell, since Chrome moves its view and not the
-      page. The people row has arrows only with the phone turned. Two rows wait for `main`
+      page. The people row and Next Up have arrows only with the phone turned
+    - **iPhone, in general:** "again" marks a row checked while Safari drew the bars solid (4.2.d), or that note 3 cut
+      short. "Ask" marks one whose result wasn't given, and "no board" one that needs a keyboard, which isn't to hand
     - **Note 1:** with TalkBack's cursor on one of the bar's links, a two-finger scroll that folds the shell drops the
       cursor to the whole page. The next swipes read the page from its start, and the one that reaches its heading
       scrolls it back to the top. With the cursor on a film, folding changes nothing
     - **Note 2:** a touch finds "Show navigation, button", a double tap opens the bars with the cursor on the current
       page's link, and a swipe and a double tap open the next page
+    - **Note 3:** a tap in a year or rating field moved the page and closed the filters, from the page's top too. 4.2.d
+      has the remedy, which needs the iPhone again
 
 - [ ] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
 
@@ -499,18 +503,27 @@ settled.
 
     - [ ] **4.2.a The Owner goes through the iPhone's list,** with VoiceOver and a keyboard too. Record each result here
 
-    - [ ] **4.2.b The agent goes through Android's list on the emulator,** and records TalkBack as the shell folds. If
-      4.1.b fell back to the Owner's laptop, the Owner goes through the list there from steps the agent writes, judging
-      TalkBack on the spot, and the agent records the results. Record each result here
+    - [x] **4.2.b Android's list, on the emulator, with TalkBack recorded as the shell folds**
+        - The last two rows ran once `main` was merged in
 
-    - [ ] **4.2.c The Owner judges from the recording whether folding gets in TalkBack's way,** unless 4.2.b settled it
-      on the laptop
+    - [x] **4.2.c Folding doesn't get in TalkBack's way enough to reopen D9**
+        - The Owner accepted the recording as it is. The page can't tell where TalkBack's cursor is, and losing it takes
+          a scroll with the cursor left on the bar
 
     - [ ] **4.2.d Settle what the results change**
         - Four can change the work (§ 6): folding in a screen reader's way, a tapped filter field folding the shell,
           Safari matching only a solid top bar, and Safari leaving a control behind a bar. The first reopens D9, so it
           goes to the PRD as an amendment. The others have their remedy in § 6; each lands as a revision of the task it
           corrects
+        - [x] **Filter fields:** a year or rating field keeps the shell open while it has focus, and for 15px more once
+          focus leaves (PRD amendment; criteria 19 and 20)
+        - [x] **The bars' surface in Safari:** both were solid there. The style asked for "not reduced transparency", and
+          Safari doesn't know the setting, so the query never matched. It now asks for reduced transparency instead.
+          The see-through case runs in WebKit too, where it fails without the change
+        - [x] **Close search flashed as it appeared:** it was the element Search had been, still in its pressed tint
+        - [x] **Two specs that failed now and then:** `filter-row` scrolled before the page knew its window was a phone's.
+          In `phone-width`, a click that Log's fading backdrop blocked was tried again by Playwright, which scrolled the
+          page to its top first. Each fails every time with its cause forced, and passes every time with the fix
 
     - [ ] **4.2.e Take the override and the emulator down, and start the stack again as it was**
 
@@ -603,17 +616,19 @@ settled.
   bar's specs pass unchanged. (R3)
 - [ ] 3. **Log.** Signed in, one press on the top bar's Log opens the dialog, and closing it returns focus there, with
   the page scrolled too. Signed out there is no Log. (R7, R10)
-- [ ] 4. **Folding.** At 360×800, a scroll down past 200px folds the shell to one button wherever focus is; a scroll up
-  of 15px, the page's top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It
-  folds at 844×390 and not at 800×1024. (R12 to R16)
+- [~] 4. _Replaced by criterion 19 (PRD amendment of 2026-12-22, filter fields)._ **Folding.** At 360×800, a scroll down
+  past 200px folds the shell to one button wherever focus is; a scroll up of 15px, the page's top, back to top and a
+  press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not at 800×1024. (R12 to
+  R16)
 - [ ] 5. **Nothing hidden is reachable.** While folded, Tab from the page reaches no control of the pill's links, the
   top bar or the filter bar, and a script's `focus()` on one leaves focus where it was. Focus inside them moves to the
   folded button as they hide. After the button is pressed, focus is on the current page's link, or Home's. At 375×553,
   with the advanced filters open over the pill, its links can't take focus. (R18, R19)
 - [ ] 6. **The state holds.** A fold at the end of a list with the advanced filters open stays folded, with every row in
   view drawn. Component tests show a held page's jump and return changing nothing. (R17, R24)
-- [ ] 7. **Unapplied edits.** A fold during an edit in a year or a rating field, valid or not, changes neither the
-  address nor the results, and the fields show their earlier values when reopened. (R20)
+- [~] 7. _Replaced by criterion 20 (PRD amendment of 2026-12-22, filter fields)._ **Unapplied edits.** A fold during an
+  edit in a year or a rating field, valid or not, changes neither the address nor the results, and the fields show their
+  earlier values when reopened. (R20)
 - [ ] 8. **Clear of the bars.** At 390×680 and 800×680, controls reached by Tab and Shift+Tab, one near each end of the
   page included, rest between the open bars with their rings, in Chromium. On Explore they rest below the filter bar as
   well. A control taller than the room is partly in it. Focus entering the top bar leaves the page where it is. (R23)
@@ -638,6 +653,14 @@ settled.
 - [ ] 18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press
   of the bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its
   films load. (R34)
+
+- [ ] 19. **Folding, with a filter field held.** At 360×800, a scroll down past 200px folds the shell to one button
+  wherever focus is, but for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll
+  up of 15px, the page's top, back to top and a press on the button each open it. Each thing R15 lists keeps it open.
+  It folds at 844×390 and not at 800×1024. (R12 to R16)
+- [ ] 20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before
+  its edit is applied, changes neither the address nor the results, and the field shows its earlier value when reopened.
+  (R20)
 
 ### Proven live
 

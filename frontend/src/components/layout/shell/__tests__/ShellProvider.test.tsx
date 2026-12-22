@@ -399,6 +399,41 @@ describe("what keeps the shell open", () => {
     expectFolded();
   });
 
+  it.each([
+    ["a year", 0],
+    ["a rating", 2],
+  ])(
+    "%s being typed, and for 15px more once focus leaves the field",
+    async (_, index) => {
+      const user = userEvent.setup();
+      renderShell(phone);
+      await user.click(advanced());
+      const field = screen.getAllByRole("spinbutton")[index];
+      if (!field) throw new Error(`Missing field ${index}`);
+      await user.click(field);
+      await scrollTo(400);
+      expectOpen();
+      expect(field).toHaveFocus();
+      expect(advanced()).toHaveAttribute("aria-expanded", "true");
+      act(() => field.blur());
+      await scrollTo(414);
+      expectOpen();
+      await scrollTo(416);
+      expectFolded();
+    },
+  );
+
+  it("not a checkbox in the filters that has focus", async () => {
+    const user = userEvent.setup();
+    renderShell(phone);
+    await user.click(advanced());
+    const [box] = screen.getAllByRole("checkbox");
+    if (!box) throw new Error("Missing a checkbox");
+    act(() => box.focus());
+    await scrollTo(400);
+    expectFolded();
+  });
+
   it("not the Advanced filters button, though it is marked open", async () => {
     const user = userEvent.setup();
     renderShell(phone);
@@ -543,7 +578,9 @@ describe("a fold with the advanced filters open", () => {
     renderShell(phone);
     await user.click(advanced());
     await user.clear(field(0));
-    await user.type(field(0), "20");
+    await user.type(field(0), "1995");
+    // a field keeps the bars open while it has focus
+    act(() => advanced().focus());
     const asFocusMoved: object[] = [];
     const onFocusIn = () =>
       asFocusMoved.push({
@@ -566,11 +603,9 @@ describe("a fold with the advanced filters open", () => {
   });
 
   it.each([
-    ["a finished year", 0, "1995"],
-    ["an unfinished year", 0, "20"],
-    ["a rating", 2, "7"],
-    ["a rating out of range", 3, "42"],
-  ])("changes no filter for %s", async (_, index, edit) => {
+    ["year", 0, "1995"],
+    ["rating", 2, "7"],
+  ])("drops a %s that isn't applied yet", async (_, index, edit) => {
     const user = userEvent.setup();
     renderShell(phone);
     await user.click(advanced());
@@ -578,6 +613,7 @@ describe("a fold with the advanced filters open", () => {
     await user.clear(field(index));
     await user.type(field(index), edit);
     changeFilters.mockClear();
+    act(() => field(index).blur());
     await scrollTo(400);
     // past the wait after which a field applies what was typed
     await act(() => new Promise((resolve) => setTimeout(resolve, 650)));

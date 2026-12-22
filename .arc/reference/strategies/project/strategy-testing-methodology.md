@@ -872,8 +872,8 @@ Arrange and picker states, and skips staging. Before merge, run it once each in 
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
 and account scenarios use 1280×800. `phone-width.spec.ts` starts at 360×800, signed out and signed in. It checks
 the five bottom links, current-page marks and return after sign-in, inline search, the account menu, and Log's
-focus return. It covers folding and reopening, which controls hold the shell open, focus transfer and inert bars,
-discarding unapplied filter edits, and grid rendering after a fold. It checks focus and footer clearance, notice
+focus return. It covers folding and reopening, which controls hold the shell open, a filter field being typed in
+among them, focus transfer and inert bars, and grid rendering after a fold. It checks focus and footer clearance, notice
 and back-to-top placement, and links covered by advanced filters. The spec also exercises landscape phones,
 tablet resizing, reduced motion and transparency, and 320px widths with enlarged text.
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking

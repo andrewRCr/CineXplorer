@@ -13,9 +13,11 @@ import { Box, useMediaQuery } from "@chakra-ui/react";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import { tokenPixels } from "@/utilities/tokenPixels";
 import {
+  hasFocusedField,
   hasOpenList,
   hasOpenMenu,
   isAccountButton,
+  isField,
   isFilterList,
 } from "./holds";
 import { bottomBarTop } from "./bottomBarPlace";
@@ -58,7 +60,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
     isHeld: () =>
-      isSearchOpen || hasOpenMenu(narrowRow) || hasOpenList(filterBarElement),
+      isSearchOpen ||
+      hasOpenMenu(narrowRow) ||
+      hasOpenList(filterBarElement) ||
+      hasFocusedField(filterBarElement),
     // before focus moves: a year or rating field that focus leaves with an edit in it applies that edit
     onFold: () => filterBar?.discardEdits(),
   });
@@ -95,6 +100,16 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         });
     return () => observer.disconnect();
   }, [isPhone, narrowRow, filterBarElement, open]);
+
+  // a field that focus leaves keeps the bars a little longer too, so putting the keyboard away doesn't fold them
+  useEffect(() => {
+    if (!isPhone || !filterBarElement) return;
+    const onFocusOut = ({ target }: FocusEvent) => {
+      if (isField(target)) open();
+    };
+    filterBarElement.addEventListener("focusout", onFocusOut);
+    return () => filterBarElement.removeEventListener("focusout", onFocusOut);
+  }, [isPhone, filterBarElement, open]);
 
   // a fold and an opening each take two renders before the browser paints: in the first, the folded button and the
   // parts a fold hides can all take focus, which moves to where it belongs; the second hides the one or the others

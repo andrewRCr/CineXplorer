@@ -357,7 +357,7 @@ puts it, before and after a resize, and the backend's tests show every way a fil
     - The full local run passed: 266 browser tests before those fixes, and after them and a merge of `main` the backend's
       2,316 tests and the frontend's 4,927
 
-- [ ] **4.2 Prove criteria 12 and 13 on staging** (before the merge)
+- [x] **4.2 Prove criteria 12 and 13 on staging** (before the merge)
 
     **Goal:** The server that will run it is shown to have the memory and the time for a detection, on the code that
     will merge.
@@ -376,19 +376,21 @@ puts it, before and after a resize, and the backend's tests show every way a fil
         - Six opened at once took 1.3 to 2.2 seconds. Three of them were aimed, and three ran out of their second's wait
           for the lock and kept the standard crop until a later view, as designed
 
-    - [ ] **4.2.d Release staging, and date the policy**
-        - If the merge follows at once, its own deploy replaces this one. Otherwise follow the deploy README's rollback:
-          this work's image reverses the migration to `movie` `0001`, then the commit recorded at 4.2.a is deployed, so
-          no record outlives the nightly delete. `main`'s latest commit may have no images, since a push of documents
-          alone publishes none
-        - The last commit before the merge sets the privacy policy's effective date to that day. If its checks or the
-          merge's approval run into another day, the date is set and checked again
-        - A later change to the detector, the lock, the client or the packages before the merge repeats this task
+    - [x] **4.2.d Release staging, and date the policy**
+        - The policy is dated 2026-12-22, the day #361 merged as `ebbb0479`. `main`'s own deploy then replaced the
+          branch's, and its staging smoke test passed (run 51124756999)
+        - That run's first attempt failed before the deploy, when a click on "Sign out" had no effect in
+          `sign-in.spec.ts`. The same test passed in the pull request's runs and in the rerun. The cause isn't known, and
+          the failure is handed on to be fixed on its own
 
-- [ ] **4.3 Prove criteria 14 to 17 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **4.3 Prove criteria 14 to 17 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** The band and the large card are shown aimed on staging with real films, and the Owner has judged the band,
     with the evidence recorded beside each criterion.
+
+    - On staging at `ebbb0479`, the Owner judged the four example films, the large card and a still with nothing found,
+      and found all of them good. The server's log and its records, read before and after, show which visits were first
+      views
 
 ## Implementation Notes
 
@@ -507,16 +509,28 @@ Added by the 2026-12-21 amendment:
 
 ### Proven after merge
 
-- [ ] 14. **The band.** On staging, signed in, in light and dark mode, for the four example films at 390px, 800px,
+- [x] 14. **The band.** On staging, signed in, in light and dark mode, for the four example films at 390px, 800px,
   1280px and 1920px windows, the main face sits as high as the frame allows and clear of the poster and back link: above
   the fade from 800px up, and on a phone wherever the still has room (at 390px Dr. Strangelove's eye line stops 59%
   down, the still's limit). Mad Max shows the figure and the car. The Owner judges it. (D9)
-- [ ] 15. **The large card.** On staging, signed in, in light and dark mode, Home's large card places its still by D9 at
+    - _Evidence:_ on staging at `ebbb0479`, the Owner viewed Fight Club, The Grand Budapest Hotel, Mad Max: Fury Road
+      and Dr. Strangelove, asked to do so signed in, at the four widths and in both modes, and judged them good. All
+      four stills have a stored aim
+- [x] 15. **The large card.** On staging, signed in, in light and dark mode, Home's large card places its still by D9 at
   390px and 1280px: where the still can move far enough, the eye line sits a third of the way down, above the panel for
   a title of one or two lines. (D9)
-- [ ] 16. **First view.** On staging, signed in, in light and dark mode, a fresh film page request (not served from the
+    - _Evidence:_ the Owner added Fight Club, whose still has an aim, to their watchlist, where the server's record
+      puts it first, and judged the large card good, asked to view it at both widths and in both modes. The save was
+      accepted, so they were signed in
+- [x] 16. **First view.** On staging, signed in, in light and dark mode, a fresh film page request (not served from the
   browser's cache) for a still with no record, confirmed in the database before it, stores a record and answers with its
   aim, or with an empty aim when nothing is found, unless the lock wait runs out or a step fails. At least one example
   has an aim, and its band is placed by it on that view. (D7)
-- [ ] 17. **Fallback.** On staging, signed in, in light and dark mode, a still with nothing found looks as it does
+    - _Evidence:_ three films had no record until the Owner opened them, each then aimed within the request: The Grand
+      Budapest Hotel (669 ms), Mad Max: Fury Road (659 ms) and Dr. Strangelove (1,240 ms). The Owner was asked to open
+      the first in light mode and the others in dark, which the server can't show, and judged their bands good. Fight
+      Club already had a record
+- [x] 17. **Fallback.** On staging, signed in, in light and dark mode, a still with nothing found looks as it does
   today. (D9)
+    - _Evidence:_ Apocalypse Now, recorded with nothing found and answered without an aim, looked right to the Owner,
+      asked to view it in both modes. `HeroArtwork.test.tsx` holds its position to the one used before

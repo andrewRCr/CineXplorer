@@ -61,8 +61,6 @@ keeps its hand-set points.
 
 ## Follow-Up Work
 
-- Criteria 14 to 17, the band, the large card, a first view and the fallback with real films, are proven on staging after
-  the merge (Task 4.3).
 - CI's package audit exempts CVE-2026-137940, which has no fixed Pillow release: captured, to be removed with the update
   that fixes it.
 - Accepted as a limit: a waiting detection can take the lock up to a retry, about 10 ms, past its second.

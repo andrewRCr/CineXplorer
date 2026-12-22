@@ -44,3 +44,22 @@ it.each([
 }[])("shows $name", ({ roles, film, caption }) => {
     expect(filmCaption(new Set(roles), film)).toBe(caption);
 });
+
+it.each([
+    { role: "actor", characters: ["Self", "June"], caption: "Self, June" },
+    { role: "actor", characters: [], caption: "" },
+    { role: "director", characters: ["June"], caption: null },
+] satisfies {
+    role: PersonRole;
+    characters: string[];
+    caption: string | null;
+}[])(
+    "shows $caption under $role for $characters",
+    ({ role, characters, caption }) => {
+        const film = {
+            roles: ["actor", "director"] satisfies PersonRole[],
+            characters,
+        };
+        expect(filmCaption(new Set(film.roles), film, role)).toBe(caption);
+    },
+);

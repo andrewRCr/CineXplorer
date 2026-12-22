@@ -4,7 +4,11 @@ import { personRoleNames, type PersonRole } from "./personRoleNames";
 type FilmCredit = Pick<PersonDetail["films"][number], "roles" | "characters">;
 
 /** whether the person's cards have a line: with one crew role alone, every line would say the same word */
-export function hasFilmCaptions(roles: ReadonlySet<PersonRole>) {
+export function hasFilmCaptions(
+    roles: ReadonlySet<PersonRole>,
+    role?: PersonRole,
+) {
+    if (role) return role === "actor";
     return roles.size > 1 || roles.has("actor");
 }
 
@@ -12,8 +16,10 @@ export function hasFilmCaptions(roles: ReadonlySet<PersonRole>) {
 export function filmCaption(
     personRoles: ReadonlySet<PersonRole>,
     film: FilmCredit,
+    role?: PersonRole,
 ): string | null {
-    if (!hasFilmCaptions(personRoles)) return null;
+    if (!hasFilmCaptions(personRoles, role)) return null;
+    if (role === "actor") return film.characters.join(", ");
     const crew = film.roles
         .filter((role) => role !== "actor")
         .map((role) => personRoleNames[role]);

@@ -469,25 +469,27 @@ person with everything and for one with a single film, the 200-film grid drawing
     **Goal:** A visitor sees only what someone directed, can send that view to another person, and takes it nowhere
     else.
 
-    - [ ] **4.4.a Write tests in `PersonFilms.test.tsx` and `filmCaption.test.ts`**
-        - "All", then the roles by number of films, in a group named "Role", each saying whether it is pressed; no
-          filter for a person with one role
-        - Choosing filters with no request and replaces the address; "All" takes the role out; an unknown value shows
-          every film with "All" pressed; a refresh keeps it; the browser's Back leaves the page
-        - Choosing keeps the steps behind the page and its place on the screen. No link to a film, person or collection
-          has the role, and the "Back" that returns to the page does
-        - After signing in from the page partway through a walk, the role is chosen and there are no steps
+    - [x] **4.4.a Write tests in `PersonFilms.test.tsx` and `filmCaption.test.ts`**
+        - "All", then the roles by number of films, each saying whether it is pressed; no filter for a person with one
+          role
+        - Choosing filters with no request and replaces the address, and "All" takes the role out; an unknown value shows
+          every film; a fresh address keeps the role; the browser's Back leaves the page
+        - Choosing passes on the navigation state and keeps the place on the screen. No link to a film, person or
+          collection has the role, and the sign-in link does
         - The lines under a filter: characters alone for Actor, with an empty line for none, and no line for a crew role
+
+    - [x] **4.4.b Implement - tests should now PASS**
+        - The navigation that sets the role passes the current state on, since a replace drops it otherwise
+        - The buttons are `touchTarget`s. When wide they share the heading's line; on a phone they have the line under
+          it
+
+    - [ ] **4.4.c Add the tests that need the steps (3.2) and "Known for" (4.3)**
+        - The "Back" that returns to the page has the role. After signing in from the page partway through a walk, the
+          role is chosen and there are no steps
         - `PersonDetail.test.tsx`: a director with one small acting part, under a fifth of the directing, and a "Known
           for" row that holds released films they directed, reads "Director" alone in the header. The filter still
           offers Director and Actor, and choosing Actor narrows the grid and leaves "Known for" with the same films, in
           the same order, with the same lines
-        - Expect tests to FAIL initially
-
-    - [ ] **4.4.b Implement - tests should now PASS**
-        - The navigation that sets the role passes the current state on, since a replace drops it otherwise
-        - The buttons are `touchTarget`s. When wide they share the heading's line; on a phone they have the line under
-          it
 
 - [ ] **4.5 A signed-in visitor reads how many of the films they have seen — R20, R36, R39**
 

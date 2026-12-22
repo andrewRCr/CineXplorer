@@ -98,6 +98,14 @@ class _TMDBPersonMovieCredit(TMDBMovieBase):
     def normalize_null_genres(cls, value: object) -> object:
         return [] if value is None else value
 
+    @field_validator("release_date")
+    @classmethod
+    def require_valid_release_date(cls, value: str | None) -> str | None:
+        # checked here too, so a bad date fails the read even on a film the rules leave out
+        if value:
+            date.fromisoformat(value)
+        return value
+
 
 class TMDBPersonCastCredit(_TMDBPersonMovieCredit):
     character: str | None = None

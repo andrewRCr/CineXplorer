@@ -7,7 +7,7 @@ For parameter transformation logic, see services.api_boundary.param_transformer.
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from ninja import Schema
 from ninja.orm import ModelSchema
@@ -281,6 +281,40 @@ class PersonListResponseSchema(Schema):
     total_pages: int = 0
     total_results: int = 0
     results: list[PersonSchema] = Field(default_factory=_empty_person_list)
+
+
+PersonRole = Literal["actor", "director", "writer", "cinematographer", "editor", "composer"]
+
+
+class PersonFilmSchema(MovieListItemSchema):
+    """A film with the person's roles, characters and release status."""
+
+    roles: list[PersonRole]
+    characters: list[str]
+    released: bool
+
+
+class WikipediaCreditSchema(Schema):
+    """The article named in a biography's Wikipedia credit and its license version."""
+
+    article: str | None
+    license_version: Literal["3.0", "4.0"]
+
+
+class PersonDetailSchema(Schema):
+    """A person's profile, biography, credited films and ranked highlights."""
+
+    id: int
+    name: str
+    profile_path: str | None
+    birthday: date | None
+    place_of_birth: str | None
+    deathday: date | None
+    biography: str
+    wikipedia: WikipediaCreditSchema | None
+    roles: list[PersonRole]
+    known_for: list[int]
+    films: list[PersonFilmSchema]
 
 
 class MovieDiscoverFilterSchema(Schema):

@@ -5,9 +5,9 @@ from pydantic import ValidationError
 
 from apps.core.tmdb_models.tmdb_responses import TMDBPersonDetail
 from apps.movie.models import BlacklistedMovie
+from apps.movie.schemas import PersonRole
 from apps.movie.services.person_films import (
     PersonFilm,
-    PersonRole,
     build_person_films,
     header_roles,
     known_for_ids,

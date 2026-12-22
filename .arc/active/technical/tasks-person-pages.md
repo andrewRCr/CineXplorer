@@ -89,41 +89,23 @@ and the visitor's marks, and the generated types carry the reply.
         - `known_for_ids` and `header_roles` weigh a credit in one place, in whole quarter-votes, so a tie is exact
         - Over the saved people, both agree with the draft's count but where films or roles tie, which R14 and R15 settle
 
-- [ ] **1.4 The read answers with the person, their films and the visitor's marks — R33, R34, R35, R38**
+- [x] **1.4 The read answers with the person, their films and the visitor's marks — R33, R34, R35, R38**
 
     **Goal:** One request to TMDB gives a page all it needs, no one gets another visitor's marks, and nothing of TMDB's
     errors reaches the client.
 
-    - [ ] **1.4.a Write tests in `backend/apps/movie/tests/integration/api/`**
-        - `test_person_detail.py`: the whole reply for a made-up person, whose films have no runtime (null), since
-          TMDB's credits give none; a person TMDB flags as adult, with one film that passes and one TMDB flags `adult`,
-          of which only the first shows; one TMDB request, `person/{id}` with `append_to_response=movie_credits`; a
-          person with no films, biography, photo or dates; marks for the visitor, and none for another user or no user;
-          `released` on each side of midnight UTC, with a frozen clock
-        - Failures (R34): 404, 400, 503, 504 and 502 from TMDB's statuses, and 502 for no name, a missing credit list, a
-          credit with no ID or title, and a field of the wrong type, such as an invalid date. A null or missing optional
-          field is no failure. No body holds TMDB's text
-        - `test_person_limits.py`, as `test_suggestion_limits.py` has its own file: the 61st read in a minute answers
-          429 with `Retry-After` and makes no TMDB request; two accounts at one address count apart; the film reads
-          still answer. The next minute allows reads
-        - Add `/api/people/{id}` to both lists in `test_upstream_failures.py`
-        - `TMDBStub` refuses any endpoint but a film's, so these tests stand in for `TMDBApiClient.get` themselves
-        - Expect tests to FAIL initially
+    - [x] **1.4.a Write tests in `backend/apps/movie/tests/integration/api/`**
+        - `test_person_detail.py`: the whole reply, its one TMDB request, a person with nothing optional, marks by
+          visitor, `released` on each side of midnight UTC, and R34's failures with none of TMDB's text
+        - `test_person_limits.py`: the limit by address and by account, on a counter the film reads don't share
+        - `/api/people/{id}` is in both lists in `test_upstream_failures.py`
 
-    - [ ] **1.4.b Implement - tests should now PASS**
-        - `PersonFilmSchema(MovieListItemSchema)` adds `roles`, `characters` and `released`. `PersonDetailSchema` has
-          `id`, `name`, `profile_path`, `birthday`, `place_of_birth`, `deathday`, `biography`, `wikipedia` (`article` or
-          null, and `license_version`) or null, `roles`, `known_for` (IDs) and `films`. Roles are R10's six address
-          values
-        - `PeopleService.get_person(person_id)` makes the request and calls 1.1's to 1.3's functions. A failed response
-          goes through `handle_tmdb_api_error(..., lookup=True)` and an invalid one raises `UpstreamError`, as in
-          `MovieService.get_movie_by_id`
-        - The route is `/{person_id}` on `people_router`, after `/search`. It takes its user from
-          `_get_throttled_catalog_user` with a `MovieReadThrottle` of its own. `MovieEnrichmentService` copies whatever
-          list item it is given; its type becomes generic, so a person's films keep theirs
+    - [x] **1.4.b Implement - tests should now PASS**
+        - `GET /api/people/{person_id}` calls `PeopleService.get_person` and answers with `PersonDetailSchema`, whose
+          films are `PersonFilmSchema`. A missing biography is an empty text, as a film's missing overview is
+        - `MovieEnrichmentService` and its helpers keep the type of the list item they are given
 
-    - [ ] **1.4.c Regenerate `frontend/openapi.json` and `frontend/src/types/api.ts`**
-        - `npm run generate-types --prefix frontend`, against this worktree's backend, then the frontend's type-check
+    - [x] **1.4.c Regenerate `frontend/openapi.json` and `frontend/src/types/api.ts`**
 
 ### **Phase 2:** A name on a film's page opens that person's page
 

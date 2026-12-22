@@ -7,18 +7,15 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Literal
 
 from apps.core.tmdb_models.tmdb_responses import (
     TMDBMovieBase,
     TMDBPersonCastCredit,
     TMDBPersonDetail,
 )
-from apps.movie.schemas import MovieListItemSchema
+from apps.movie.schemas import MovieListItemSchema, PersonRole
 
 from .data_quality.filters import apply_data_quality_filters
-
-PersonRole = Literal["actor", "director", "writer", "cinematographer", "editor", "composer"]
 
 _ROLE_ORDER: tuple[PersonRole, ...] = (
     "actor",

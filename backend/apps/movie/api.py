@@ -22,6 +22,7 @@ from ninja.errors import Throttled
 from apps.authentication.auth_ninja import get_current_user_optional, optional_session_auth
 
 from .helpers import (
+    enrich_movie_list_with_user_movie_data,
     enrich_response_with_user_movie_data,
     enrich_single_movie_with_user_movie_data,
 )
@@ -35,6 +36,7 @@ from .schemas import (
     MovieSearchParamsSchema,
     MovieSuggestionSchema,
     PaginationParamsSchema,
+    PersonDetailSchema,
     PersonListResponseSchema,
 )
 
@@ -64,6 +66,7 @@ _search_throttle = MovieReadThrottle("movie-search")
 _browse_throttle = MovieReadThrottle("movie-browse")
 _now_playing_throttle = MovieReadThrottle("movie-now-playing")
 _upcoming_throttle = MovieReadThrottle("movie-upcoming")
+_person_detail_throttle = MovieReadThrottle("person-detail")
 
 # create separate router instances for logical grouping
 movies_router = Router(tags=["movies"])
@@ -161,6 +164,21 @@ def get_popular_people(
 def search_people(request: HttpRequest, query: str):
     """Search for people by query string."""
     return _people_service.search_people(query)
+
+
+@people_router.get("/{person_id}", response=PersonDetailSchema, auth=None)
+def get_person_detail(request: HttpRequest, person_id: int) -> PersonDetailSchema:
+    """Retrieve a person's profile and films with the signed-in visitor's marks.
+
+    Returns 400 when TMDB rejects the request, 404 when the person is missing,
+    422 when the ID is invalid, and 429 with Retry-After when the limit is reached.
+    Returns 502 for invalid data or other upstream failures, 503 when TMDB is busy,
+    and 504 when TMDB times out.
+    """
+    user = _get_throttled_catalog_user(request, _person_detail_throttle)
+    person = _people_service.get_person(person_id)
+    person.films = enrich_movie_list_with_user_movie_data(person.films, user)
+    return person
 
 
 # =========================
@@ -382,4 +400,4 @@ def get_movie_detail(request: HttpRequest, tmdb_id: int) -> MovieDetailSchema:
     movie_data = _movie_service.get_movie_by_id(tmdb_id)
 
     # enrich with user data if authenticated
-    return enrich_single_movie_with_user_movie_data(movie_data, user)  # pyright: ignore[reportReturnType]
+    return enrich_single_movie_with_user_movie_data(movie_data, user)

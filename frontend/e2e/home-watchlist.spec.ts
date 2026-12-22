@@ -1,5 +1,6 @@
 import { gate } from "../tests/helpers/web-locks";
 import {
+    createMockCatalogueFilm,
     createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
@@ -505,21 +506,31 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
     page,
 }, info) => {
     await page.setViewportSize({ width: 390, height: 700 });
-    let marked = false;
     // a list that empties is the most the page can move
-    await supplyWatchlist(page, () =>
-        marked
-            ? []
-            : [{ ...watchlistFilm("Only film", false), backdrop_path: null }],
+    const film = { ...watchlistFilm("Only film", false), backdrop_path: null };
+    const { tmdb_id, title, user_movie_data } = film;
+    let films = [film];
+    await supplyWatchlist(page, () => films);
+    await page.route("**/api/movies/now-playing?*", (route) =>
+        route.fulfill({
+            json: createMockMoviePage([
+                {
+                    ...createMockCatalogueFilm({ tmdb_id, title }),
+                    user_movie_data,
+                },
+            ]),
+        }),
     );
-    await page.route("**/api/user-movie-data/*", (route) => {
+    await page.route(`**/api/user-movie-data/${tmdb_id}`, (route) => {
         if (route.request().method() !== "PATCH") return route.fallback();
-        marked = true;
-        const tmdb_id = Number(route.request().url().split("/").at(-1));
+        expect(route.request().postDataJSON()).toMatchObject({
+            user_on_watchlist: false,
+        });
+        films = [];
         return route.fulfill({
             json: mockMovieSave(
-                createMockUserMovieData({ tmdb_id, user_on_watchlist: true }),
-                { user_on_watchlist: false },
+                createMockUserMovieData({ tmdb_id, user_on_watchlist: false }),
+                { user_on_watchlist: true },
             ),
         });
     });
@@ -535,7 +546,11 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
         .getByRole("region", { name: "Popular in theaters", exact: true })
         .getByRole("article")
         .first();
-    const mark = card.getByRole("button", { name: "Watchlist", exact: true });
+    const mark = card.getByRole("button", {
+        name: "Watchlist",
+        exact: true,
+    });
+    await expect(mark).toHaveAttribute("aria-pressed", "true");
     await mark.focus();
     await expect(mark).toBeFocused();
     const before = await boxOf(card);
@@ -549,7 +564,7 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
     await page.keyboard.press("Enter");
     await readAgain;
     await expect(
-        page.getByText("Added to watchlist", { exact: true }),
+        page.getByText("Removed from watchlist", { exact: true }),
     ).toBeVisible();
     await expect(watchlist.getByRole("article")).toBeVisible();
     expect(await boxOf(card)).toEqual(before);

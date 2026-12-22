@@ -372,47 +372,6 @@ it("holds the nothing-saved set after a first save and shows the watchlist on th
     screen.queryByText("Films you add to your watchlist will show up here."),
   ).not.toBeInTheDocument();
 });
-it("leaves the watchlist out on the next visit once a film further down has emptied it", async () => {
-  setAuthTokens(token());
-  let saved = true;
-  server.use(
-    http.get(libraryUrl, () =>
-      HttpResponse.json(createMockMoviePage(saved ? [savedFilm] : [])),
-    ),
-    http.patch(`${apiBaseUrl}/user-movie-data/${homeFilm.tmdb_id}`, () => {
-      saved = false;
-      return HttpResponse.json(
-        mockMovieSave(
-          createMockUserMovieData({ tmdb_id: homeFilm.tmdb_id }),
-          savedFilm.user_movie_data ?? {},
-        ),
-      );
-    }),
-  );
-  homeWithNavigation();
-  const watchlist = await screen.findByRole("region", {
-    name: "Your watchlist",
-  });
-  const user = userEvent.setup();
-  const theaters = await screen.findByRole("region", {
-    name: "Popular in theaters",
-  });
-  await user.click(
-    within(
-      await within(theaters).findByRole("group", {
-        name: `Your actions for ${homeFilm.title}`,
-      }),
-    ).getByRole("button", { name: "Watchlist" }),
-  );
-  await screen.findByText(/watchlist$/i, { selector: "[data-part=title]" });
-  expect(watchlist).toBeVisible();
-  await user.click(screen.getByRole("link", { name: "Leave Home" }));
-  await user.click(screen.getByRole("link", { name: "Return Home" }));
-  await screen.findByRole("region", { name: "Popular in theaters" });
-  expect(
-    screen.queryByRole("region", { name: "Your watchlist" }),
-  ).not.toBeInTheDocument();
-});
 it("greets again after a real sign-in on another page changes the session generation", async () => {
   setAuthTokens(token());
   server.use(

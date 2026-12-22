@@ -77,13 +77,16 @@ function revealOnceFocused(element: HTMLElement | null) {
 }
 
 export function WatchlistSection({
-  result: read,
+  result,
+  below,
   headingRef,
 }: {
   result: UseQueryResult<MovieListResponse>;
+  /** where the page's cards under this section save from */
+  below: symbol;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const { films, result, noteUse } = useSteadyWatchlist(read);
+  const films = useSteadyWatchlist(result, below);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
   const lead = backdropPath ? first.tmdb_id : undefined;
@@ -156,10 +159,8 @@ export function WatchlistSection({
     }
   }, [films, focusElement, lead]);
 
-  const filmProps = useCallback(
-    (id: number): MovieListItemFocusProps & { onClick: () => void } => ({
-      // its touch menu's presses reach here too
-      onClick: () => noteUse(id),
+  const filmFocusProps = useCallback(
+    (id: number): MovieListItemFocusProps => ({
       onFocus({ currentTarget, target }) {
         focused.current = {
           id,
@@ -181,11 +182,11 @@ export function WatchlistSection({
         });
       },
     }),
-    [noteUse],
+    [],
   );
 
   // focus lost with a film when the section can't load the list goes to its Retry
-  const failed = result.isError && result.fetchStatus !== "fetching";
+  const failed = result.isError && !result.isFetching;
   useLayoutEffect(() => {
     if (!failed) return;
     const from = focused.current;
@@ -236,7 +237,11 @@ export function WatchlistSection({
       }
     >
       {first && backdropPath && (
-        <Box ref={largeCard} css={clearOfHeader} {...filmProps(first.tmdb_id)}>
+        <Box
+          ref={largeCard}
+          css={clearOfHeader}
+          {...filmFocusProps(first.tmdb_id)}
+        >
           <LargeFilmCard
             film={first}
             artworkPath={
@@ -255,7 +260,7 @@ export function WatchlistSection({
               listRef={attachList}
               listLabel={title}
               leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
-              filmFocusProps={filmProps}
+              filmFocusProps={filmFocusProps}
               prepareLogReturnFocus={prepareLogReturnFocus}
             />
           </PosterRowArrows>

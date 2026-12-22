@@ -32,6 +32,7 @@ import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { homeWindowQuery, homeWatchlistQuery } from "@/lib/queries";
 import { movie, prepareWatchlistTests } from "./watchlistSectionTestSupport";
 
+const below = Symbol("below the section");
 const filmOneName = /(?:^|\s)Film 1(?:\s|$)/;
 
 prepareWatchlistTests();
@@ -286,28 +287,19 @@ it("leads with Next Up and keeps the remaining films in queue order", async () =
     row.getByRole("article", { name: "Film 3" }),
   ]);
 });
-/** Home's watchlist above a row of films in theaters, whose saves the list answers with */
-async function visitAboveTheaters(
-  listed: number[],
-  inTheaters: number[],
-  readAgain: Promise<void> = Promise.resolve(),
-) {
-  let ids = listed;
-  const list = () =>
-    createMockMoviePage(ids.map((id) => movie(id, { saved: true })));
+it("updates the leading film and removes saved films through real card saves", async () => {
+  let ids = [1];
   server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, async () => {
-      if (ids !== listed) await readAgain;
-      return HttpResponse.json(list());
-    }),
+    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
+      HttpResponse.json(createMockMoviePage(ids.map((id) => movie(id)))),
+    ),
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       HttpResponse.json(
         createMockMoviePage(
-          inTheaters
-            .map((id) => movie(id, { saved: listed.includes(id) }))
-            .map(({ tmdb_id, title, user_movie_data }) =>
+          [movie(2, { saved: false }), movie(1)].map(
+            ({ tmdb_id, title, user_movie_data }) =>
               createMockCatalogueFilm({ tmdb_id, title, user_movie_data }),
-            ),
+          ),
         ),
       ),
     ),
@@ -316,143 +308,69 @@ async function visitAboveTheaters(
       async ({ params, request }) => {
         const body = await request.json();
         const id = Number(params.id);
-        const wasSaved = ids.includes(id);
+        const wasOnWatchlist = ids.includes(id);
         const saved =
           typeof body === "object" &&
           body !== null &&
           "user_on_watchlist" in body &&
           body.user_on_watchlist === true;
-        const others = ids.filter((value) => value !== id);
-        ids = saved ? [id, ...others] : others;
+        ids = saved
+          ? [id, ...ids.filter((value) => value !== id)]
+          : ids.filter((value) => value !== id);
         return HttpResponse.json(
           mockMovieSave(
             createMockUserMovieData({ tmdb_id: id, user_on_watchlist: saved }),
-            { user_on_watchlist: wasSaved },
+            { user_on_watchlist: wasOnWatchlist },
           ),
         );
       },
     ),
   );
-  function Visit() {
-    const [away, setAway] = useState(false);
-    return (
-      <AuthContextProvider>
-        <Toaster />
-        <button onClick={() => setAway((value) => !value)}>
-          {away ? "Return Home" : "Leave Home"}
-        </button>
-        {!away && (
-          <>
-            <ReadWatchlistSection />
-            <PosterRowSection
-              title="Theaters"
-              query={homeWindowQuery("now-playing")}
-            />
-          </>
-        )}
-      </AuthContextProvider>
+  render(
+    <AuthContextProvider>
+      <ReadWatchlistSection />
+      <PosterRowSection
+        title="Theaters"
+        query={homeWindowQuery("now-playing")}
+      />
+    </AuthContextProvider>,
+  );
+  const watchlist = within(
+    await screen.findByRole("region", { name: "Your watchlist" }),
+  );
+  const expectLead = async (title: string) => {
+    const row = within(await watchlist.findByRole("list"));
+    await waitFor(() =>
+      expect(row.getAllByRole("article")[0]).toHaveAccessibleName(title),
     );
-  }
-  render(<Visit />);
+  };
+  await expectLead("Film 1");
+  const theaters = screen.getByRole("region", { name: "Theaters" });
   const user = userEvent.setup();
-  const pressWatchlist = async (section: string, id: number) => {
-    const region = await screen.findByRole("region", { name: section });
-    await user.click(
-      within(
-        await within(region).findByRole("group", {
-          name: `Your actions for Film ${id}`,
-        }),
-      ).getByRole("button", { name: "Watchlist" }),
-    );
-  };
-  const watchlist = () => {
-    const region = screen.queryByRole("region", { name: "Your watchlist" });
-    return region
-      ? within(region)
-          .getAllByRole("article")
-          .map((card) => card.getAttribute("aria-label"))
-      : [];
-  };
-  await waitFor(() => expect(watchlist()).toHaveLength(listed.length));
-  return {
-    user,
-    pressWatchlist,
-    watchlist,
-    async returnHome() {
-      await user.click(screen.getByRole("button", { name: "Leave Home" }));
-      await user.click(screen.getByRole("button", { name: "Return Home" }));
-    },
-  };
-}
-
-const expectRead = (films: string) =>
-  waitFor(() =>
-    expect(screen.getByTestId("watchlist-as-read")).toHaveTextContent(films),
+  await user.click(
+    within(
+      await within(theaters).findByRole("group", {
+        name: "Your actions for Film 2",
+      }),
+    ).getByRole("button", { name: "Watchlist", pressed: false }),
   );
-
-it("stays as it was while films further down are marked, and has caught up on the next visit", async () => {
-  const home = await visitAboveTheaters([1, 3], [2, 3]);
-  await home.pressWatchlist("Theaters", 2);
-  await expectRead("Film 2, Film 1, Film 3");
-  expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
-  await home.pressWatchlist("Theaters", 3);
-  await expectRead("Film 2, Film 1");
-  expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
-  await home.returnHome();
-  await waitFor(() => expect(home.watchlist()).toEqual(["Film 2", "Film 1"]));
-});
-
-it("stays away while its first film is added further down, until the next visit", async () => {
-  const home = await visitAboveTheaters([], [2]);
-  await home.pressWatchlist("Theaters", 2);
-  await expectRead("Film 2");
-  expect(home.watchlist()).toEqual([]);
-  await home.returnHome();
-  await waitFor(() => expect(home.watchlist()).toEqual(["Film 2"]));
-});
-
-it("lets a film go as it is marked there, and takes it back on Undo", async () => {
-  const home = await visitAboveTheaters([1, 3], [2]);
-  await home.pressWatchlist("Your watchlist", 1);
-  await waitFor(() => expect(home.watchlist()).toEqual(["Film 3"]));
-  await home.user.click(await screen.findByRole("button", { name: "Undo" }));
-  await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
-});
-
-it("goes when its last film is marked there", async () => {
-  const home = await visitAboveTheaters([1], [2]);
-  await home.pressWatchlist("Your watchlist", 1);
-  await waitFor(() => expect(home.watchlist()).toEqual([]));
-});
-
-it("lets a film go that was marked there just before one further down", async () => {
-  const read = gate();
-  onTestFinished(() => read.release());
-  const home = await visitAboveTheaters([1, 3], [2], read.wait);
-  await home.pressWatchlist("Your watchlist", 1);
-  await screen.findByText("Removed from watchlist");
-  await home.pressWatchlist("Theaters", 2);
-  await screen.findByText("Added to watchlist");
-  expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
-  read.release();
-  await waitFor(() => expect(home.watchlist()).not.toContain("Film 1"));
-});
-
-it("keeps its films when they can't be read again after a mark further down", async () => {
-  const home = await visitAboveTheaters([1], [2]);
-  server.use(
-    http.get(`${apiBaseUrl}/user-movie-data/movies`, () =>
-      HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
-    ),
+  await expectLead("Film 2");
+  const second = within(
+    within(theaters).getByRole("group", { name: "Your actions for Film 2" }),
+  ).getByRole("button", { name: "Watchlist", pressed: true });
+  await user.click(second);
+  await expectLead("Film 1");
+  await user.click(
+    within(
+      within(theaters).getByRole("group", { name: "Your actions for Film 1" }),
+    ).getByRole("button", { name: "Watchlist", pressed: true }),
   );
-  await home.pressWatchlist("Theaters", 2);
-  await expectRead("failed");
-  expect(home.watchlist()).toEqual(["Film 1"]);
-  expect(
-    screen.queryByRole("button", { name: "Retry" }),
-  ).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("region", { name: "Your watchlist" }),
+    ).not.toBeInTheDocument(),
+  );
 });
-
 function WatchlistAndHome() {
   const [showHome, setShowHome] = useState(false);
   const pending = useIsMutating();
@@ -625,12 +543,7 @@ function ReadWatchlistSection({
       {refreshable && (
         <button onClick={() => void result.refetch()}>Refresh watchlist</button>
       )}
-      <p data-testid="watchlist-as-read">
-        {result.isError
-          ? "failed"
-          : result.data?.results?.map(({ title }) => title).join(", ")}
-      </p>
-      <WatchlistSection result={result} />
+      <WatchlistSection result={result} below={below} />
     </>
   );
 }

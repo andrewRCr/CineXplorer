@@ -1,61 +1,76 @@
 import { useState } from "react";
 import { useMutationState, type UseQueryResult } from "@tanstack/react-query";
-import { movieWritesKey } from "@/hooks/movie/movieWriteOptions";
+import {
+    movieWritesKey,
+    type MovieWriteVariables,
+} from "@/hooks/movie/movieWriteOptions";
 import type { MovieListItem, MovieListResponse } from "@/types/movie";
 
 const noFilms: MovieListItem[] = [];
 
-const holds = (list: MovieListResponse | undefined, film: number) =>
-    list?.results?.some(({ tmdb_id }) => tmdb_id === film) ?? false;
+/** the list as read, but with each held film where it was, or still left out if it wasn't there */
+function holdInPlace(
+    shown: MovieListItem[],
+    read: MovieListItem[],
+    held: ReadonlySet<number>,
+) {
+    if (!held.size) return read;
+    const films = read.filter(({ tmdb_id }) => !held.has(tmdb_id));
+    const before = new Set<number>();
+    for (const film of shown) {
+        const { tmdb_id } = film;
+        if (held.has(tmdb_id)) {
+            const isBefore = films.map((other) => before.has(other.tmdb_id));
+            films.splice(
+                isBefore.lastIndexOf(true) + 1,
+                0,
+                read.find((other) => other.tmdb_id === tmdb_id) ?? film,
+            );
+        }
+        before.add(tmdb_id);
+    }
+    return films;
+}
 
 /**
  * Home's watchlist as it stands during one visit. it sits above the page's other films, so a mark on one of those would
- * grow or shrink it and move the page under the visitor's finger, and not every browser makes up for that. such a mark
- * waits for the next visit. a film the visitor has used in the section itself comes and goes as it is marked, Undo
- * included: say so with `noteUse`.
+ * grow or shrink it and move the page under the visitor's finger, and not every browser makes up for that. a film whose
+ * last save came from `below` therefore keeps its place, or stays out, until the next visit. every other change shows
+ * once the list has been read again.
  */
-export function useSteadyWatchlist(result: UseQueryResult<MovieListResponse>) {
-    const { data, isPending, isError, fetchStatus, refetch } = result;
-    const lastWrite = useMutationState({
+export function useSteadyWatchlist(
+    { data, dataUpdatedAt }: UseQueryResult<MovieListResponse>,
+    below: symbol,
+) {
+    const writes = useMutationState({
         filters: { mutationKey: movieWritesKey },
-        select: ({ mutationId, options }) => ({
-            id: mutationId,
-            film: Number(options.mutationKey?.[movieWritesKey.length]),
-        }),
-    }).at(-1);
-    const [writeBeforeVisit] = useState(lastWrite?.id);
-    const [used, setUsed] = useState<ReadonlySet<number>>(() => new Set());
-    const [read, setRead] = useState(data);
-    const [shown, setShown] = useState(data);
-
-    const isMarkedElsewhere =
-        shown !== undefined &&
-        lastWrite !== undefined &&
-        lastWrite.id !== writeBeforeVisit &&
-        !used.has(lastWrite.film);
-
-    // each read is taken or left once, as it arrives
-    if (data !== read) {
-        setRead(data);
-        const isUsedFilmMoving = [...used].some(
-            (film) => holds(shown, film) !== holds(data, film),
-        );
-        if (!isMarkedElsewhere || isUsedFilmMoving) setShown(data);
+        select: ({ options, state }) => {
+            const variables = state.variables as
+                MovieWriteVariables | undefined;
+            return {
+                film: Number(options.mutationKey?.[movieWritesKey.length]),
+                hasFailed: state.status === "error",
+                submittedAt: state.submittedAt,
+                origin:
+                    variables?.kind === "save" ? variables.origin : undefined,
+            };
+        },
+    });
+    const held = new Set<number>();
+    for (const { film, hasFailed, submittedAt, origin } of writes) {
+        if (hasFailed) continue;
+        // a list read before the save can't answer it, so the film stays as it is until the next read
+        if (origin === below || dataUpdatedAt < submittedAt) held.add(film);
+        else held.delete(film);
     }
 
-    const noteUse = (film: number) =>
-        setUsed((films) =>
-            films.has(film) ? films : new Set([...films, film]),
-        );
-
-    return {
-        films: shown?.results ?? noFilms,
-        result: {
-            isPending,
-            isError: isError && !isMarkedElsewhere,
-            fetchStatus,
-            refetch,
-        },
-        noteUse,
-    };
+    const read = data?.results ?? noFilms;
+    const [shown, setShown] = useState(read);
+    const films = holdInPlace(shown, read, held);
+    const isSame =
+        films.length === shown.length &&
+        films.every((film, index) => film === shown[index]);
+    if (isSame) return shown;
+    setShown(films);
+    return films;
 }

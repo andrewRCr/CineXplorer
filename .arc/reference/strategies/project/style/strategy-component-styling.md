@@ -783,6 +783,15 @@ import { TextLink } from "@/components/common";
 </TextLink>
 ```
 
+✅ **A link in the color of the text around it** - Set `color`, and keep the underline, which is what shows a phone that
+the words open something. Film titles in History and people's names on the film page are drawn this way:
+
+```tsx
+<Text color="on-muted">
+  Directed by <TextLink to={`/person/${id}`} color="foreground">{name}</TextLink>
+</Text>
+```
+
 **When NOT to use TextLink:**
 
 ❌ **Wrapping buttons** - Buttons have their own styles, don't need link styling:
@@ -819,23 +828,6 @@ import { Link } from "react-router-dom";
 </Link>
 ```
 
-❌ **Inheriting parent styles** - Text that should match container:
-
-```tsx
-// ❌ Wrong: TextLink forces tertiary color, breaks inheritance
-<Text color="foreground" fontWeight="bold">
-  <TextLink to={`/movie/${id}`}>{title}</TextLink>
-</Text>
-
-// ✅ Correct: Use Link with color: inherit
-import { Link } from "react-router-dom";
-<Text color="foreground" fontWeight="bold">
-  <Link to={`/movie/${id}`} style={{ textDecoration: "none", color: "inherit" }}>
-    {title}
-  </Link>
-</Text>
-```
-
 **Logo and brand links** keep their keyboard ring without an underline:
 
 ```tsx
@@ -856,7 +848,7 @@ import { Link } from "react-router-dom";
 1. Is it an inline text link that should look like a hyperlink? → **Use TextLink**
 2. Does it wrap a button? → **Use Link with `textDecoration: "none"`**
 3. Does it need block display? → **Use Link with `display: "block", textDecoration: "none"`**
-4. Should it inherit parent styles? → **Use Link with `textDecoration: "none", color: "inherit"`**
+4. Should it have the color of the text around it? → **Use TextLink with `color` set**
 5. Is it external? → **Use Chakra `<Link href isExternal>`**
 
 ### Focus Indicators

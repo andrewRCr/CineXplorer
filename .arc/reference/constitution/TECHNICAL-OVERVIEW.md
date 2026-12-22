@@ -90,8 +90,8 @@ The frontend is a single-page application (SPA) built with React.
   (no hardcoded colors). See [Color Token System](../strategies/project/style/strategy-color-tokens.md) and
   [Component Styling Strategy](../strategies/project/style/strategy-component-styling.md) for implementation patterns.
 - **Routing**: `react-router-dom v7` is used for all client-side routing. `/watchlist`, `/library` and `/history` are
-  separate signed-in pages. The signed-in bar and phone menu link to Explore, Watchlist, Library and History
-  (ADR-056).
+  separate signed-in pages. `/movie/:id` and `/person/:id` are public. The signed-in bar and phone menu link to
+  Explore, Watchlist, Library and History (ADR-056).
 - **State Management**: Global state, such as the user's authentication status, is managed using React's built-in
   Context API (`AuthContext`). Component-level state is managed with standard React hooks (`useState`, `useReducer`).
   A more complex, unified state management system is in place for the movie filter controls, handling shared state
@@ -167,6 +167,7 @@ The backend uses a layered architecture with class-based services for all busine
 **Key services** (see `strategy-service-layer.md` for complete inventory):
 
 - `MovieService` - TMDB integration (discovery, search, details)
+- `PeopleService` - People search, and a person's details with every film they acted in or had a main crew job on
 - `UserMovieDataService` - Partial movie-state saves and database-served Library pages
 - `UserMovieEntryService` - Private viewing and review history, with writes serialized on the film record
 - `AuthenticationService` - Security-critical auth operations

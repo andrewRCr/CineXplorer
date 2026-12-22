@@ -216,7 +216,7 @@ def get_movie_service() -> MovieService:
 | ---------------------- | ------------------------------------------------------ | ------------------------------------ | ----------------------------------------------- |
 | MovieService           | `movie/services/movie_service.py`                      | Class + DI, inherits BaseTMDBService | TMDB integration for discovery, search, details |
 | KeywordService         | `movie/services/keyword_service.py`                    | Class + DI, inherits BaseTMDBService | TMDB keyword operations                         |
-| PeopleService          | `movie/services/people_service.py`                     | Class + DI, inherits BaseTMDBService | TMDB people/cast operations                     |
+| PeopleService          | `movie/services/people_service.py`                     | Class + DI, inherits BaseTMDBService | TMDB people search, a person with their films   |
 | MovieSuggestionService | `movie/services/movie_suggestion_service.py`           | Class + DI, inherits BaseTMDBService | Cached title suggestions from TMDB              |
 | UserMovieDataService   | `user_movie_data/services/user_movie_data_service.py`  | Class + DI + ORM                     | CRUD with TMDB integration                      |
 | UserMovieEntryService  | `user_movie_data/services/user_movie_entry_service.py` | Class + DI + ORM                     | Viewing and review history                      |

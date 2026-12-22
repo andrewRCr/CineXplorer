@@ -496,21 +496,22 @@ person with everything and for one with a single film, the 200-film grid drawing
     **Goal:** Someone new can learn from the repository why a film is or isn't on a person's page, and which parts of it
     other pages share.
 
-    - [ ] **4.6.a Write ADR-069, "Give Each Person a Page Built From Their Film Credits", reading `Proposed`**
+    - [x] **4.6.a Write ADR-069, "Give Each Person a Page Built From Their Film Credits", reading `Proposed`**
         - It records the decisions the PRD's § 8 sends to it, with ADR-026 and ADR-053 named as the grounds of D23 and
           D24. It supersedes ADR-060 in part (people shown as text, and the people lists taking focus); ADR-060's Status
           line changes when this one is accepted, at 5.1, and keeps whatever still focus has added
-        - Its body stands without this work's planning documents. If 069 has been taken on `main`, use the next free
-          number
 
-    - [ ] **4.6.b Update the documents**
-        - `TECHNICAL-OVERVIEW.md`: the route, `PeopleService` in the key services, and the browser coverage, which
-          `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` also describe. All three still say the people lists
-          take focus and scroll with Right Arrow
+    - [x] **4.6.b Update the documents**
+        - `TECHNICAL-OVERVIEW.md` has the route and `PeopleService`; `strategy-service-layer.md` says what that service
+          reads now
         - `strategy-component-styling.md` and `TextLink`'s own comment: a link in the color of its text is `TextLink`
-          with its color set. The strategy says otherwise in its examples and in its decision tree
-        - `strategy-data-quality.md`: what a person's credits add to the rules, and the new files.
-          `strategy-pagination.md`: the grid's shared part, with the measuring and row height it has now
+          with its color set
+        - `strategy-data-quality.md` has what a person's credits add to the rules, and the new files.
+          `strategy-pagination.md` has `CardGrid`, with the measuring and row height it has now
+
+    - [ ] **4.6.d Update the three accounts of browser coverage** (with 4.7, once the specs they describe exist)
+        - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md`. All three still say the
+          people lists take focus and scroll with Right Arrow
 
     - [ ] **4.6.c Read the privacy policy, the terms and Home's signed-out note against what was built**
         - Any other statement that no longer holds stops the task and goes to the Owner

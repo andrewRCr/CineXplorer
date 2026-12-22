@@ -384,24 +384,86 @@ describe("a sign-out in another tab", () => {
     );
   });
 
-  it("reads lists after five seconds when the other tab never says the server answered", async () => {
-    setAuthTokens(token());
-    const tab = await openTab(byToken);
-    await waitFor(() => expect(tab.result.current.auth.user).toEqual(profile));
-    vi.useFakeTimers({
-      toFake: ["setTimeout", "clearTimeout"],
-      shouldAdvanceTime: true,
-    });
-    try {
-      localStorage.clear();
+  it.each(["the user who signed out", "nobody"])(
+    "reads lists after five seconds in a tab showing %s when the other tab closes first",
+    async (shown) => {
+      if (shown !== "nobody") setAuthTokens(token());
+      const tab = await openTab(byToken);
+      const user = shown === "nobody" ? null : profile;
+      await waitFor(() =>
+        expect(tab.result.current.client.getQueryData(["session"])).toEqual(
+          user,
+        ),
+      );
+      setAuthTokens(token());
+      await act(async () => {
+        await tab.result.current.client.refetchQueries({
+          queryKey: ["library"],
+        });
+      });
+      await waitFor(() => expect(tab.result.current.films).toBe("personal"));
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout"],
+        shouldAdvanceTime: true,
+      });
+      try {
+        localStorage.clear();
+        await hear(signedOut);
+        expect(tab.result.current.films).not.toBe("public");
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+        await waitFor(() => expect(tab.result.current.films).toBe("public"));
+        expect(tab.result.current.auth.status).toBe("anonymous");
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each(["a page Back restored", "a return from a provider"])(
+    "doesn't keep a session read by %s before the sign-out ended it",
+    async (reader) => {
+      const held = gate();
+      const entered = gate();
+      const returning = reader === "a return from a provider";
+      const heldRead = returning ? 1 : 2;
+      let sessions = 0;
+      if (returning) sessionStorage.setItem("oauth_in_progress", "google");
+      server.use(
+        http.get(sessionUrl, async () => {
+          if (++sessions !== heldRead)
+            return HttpResponse.json({ status: 401 }, { status: 401 });
+          entered.release();
+          await held.wait;
+          return HttpResponse.json({
+            meta: { is_authenticated: true },
+            data: { user: profile },
+          });
+        }),
+      );
+      const tab = await openTab(
+        () => "public",
+        returning ? "/login" : "/browse",
+      );
+      if (!returning) {
+        await waitFor(() =>
+          expect(tab.result.current.auth.status).toBe("anonymous"),
+        );
+        act(() => {
+          window.dispatchEvent(
+            new PageTransitionEvent("pageshow", { persisted: true }),
+          );
+        });
+      }
+      await entered.wait;
       await hear(signedOut);
-      expect(tab.result.current.films).toBeUndefined();
-      await act(() => vi.advanceTimersByTimeAsync(5000));
-      await waitFor(() => expect(tab.result.current.films).toBe("public"));
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+      await hear(settled);
+      held.release();
+      await waitFor(() => expect(sessions).toBe(heldRead + 1));
+      await waitFor(() =>
+        expect(tab.result.current.auth.status).toBe("anonymous"),
+      );
+    },
+  );
 
   it("clears someone else's tab when the sign-out ended their sign-in too", async () => {
     server.use(http.get(profileUrl, () => HttpResponse.json(someoneElse)));

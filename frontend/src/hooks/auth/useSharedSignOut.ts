@@ -37,19 +37,24 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
     useEffect(() => {
         const { queryKey } = sessionQuery();
         let releaseRequests = () => {};
+        let unsettled: ReturnType<typeof setTimeout> | undefined;
+
+        const readListsAgain = () => {
+            clearTimeout(unsettled);
+            releaseRequests();
+            void resetUserQueries(client);
+        };
 
         const readSessionAgain = async () => {
-            const change = getChangeCount();
+            const fresh = { ...sessionQuery(), staleTime: 0 };
             try {
-                // a first read under way may be a sign-in's own, or a return from a provider, so it finishes first
-                if (client.getQueryData(queryKey) === undefined)
-                    await client.fetchQuery(sessionQuery());
-                if (change !== getChangeCount()) return;
+                // a read under way may be a sign-in's own, so it finishes; its answer may predate the sign-out, so
+                // another follows
+                if (client.isFetching({ queryKey }))
+                    await client.fetchQuery(fresh);
+                const change = getChangeCount();
                 const before = client.getQueryData(queryKey);
-                const after = await client.fetchQuery({
-                    ...sessionQuery(),
-                    staleTime: 0,
-                });
+                const after = await client.fetchQuery(fresh);
                 // a sign-in or sign-out made here meanwhile has done its own clearing
                 if (change !== getChangeCount()) return;
                 if (after?.id !== before?.id) void changeOfUser(client);
@@ -63,10 +68,12 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
         const receive = ({ data }: MessageEvent<unknown>) => {
             if (!isRecord(data)) return;
             if (data.type === "settled") {
-                releaseRequests();
-                void resetUserQueries(client);
+                readListsAgain();
                 void readSessionAgain();
             } else if (data.type === "signed-out") {
+                // if the tab that signed out closes first, it never says the server has answered
+                clearTimeout(unsettled);
+                unsettled = setTimeout(readListsAgain, 5000);
                 const user = client.getQueryData(queryKey);
                 if (!user || (user.id ?? null) !== data.user) return;
                 releaseRequests();
@@ -91,6 +98,7 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
             window.removeEventListener("pageshow", restored);
             channel.current?.close();
             channel.current = null;
+            clearTimeout(unsettled);
             releaseRequests();
         };
     }, [client]);

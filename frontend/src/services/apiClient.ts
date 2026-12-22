@@ -269,17 +269,12 @@ async function refreshRequestToken(
 
 let requestHold: Promise<void> | null = null;
 
-/** keep new requests waiting until the returned function runs, or for five seconds if it never does */
+/** keep new requests waiting until the returned function runs */
 export function holdRequests(): () => void {
     let release = () => {};
-    const hold = new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, 5000);
-        release = () => {
-            clearTimeout(timer);
-            resolve();
-        };
+    requestHold = new Promise((resolve) => {
+        release = resolve;
     });
-    requestHold = hold;
     return release;
 }
 

@@ -540,14 +540,16 @@ Session writers cancel any in-flight session read before replacing it:
   (`useSharedSignOut`). Its first message carries the user's ID as the tab clears. A tab showing that user clears its
   own tokens, saves and data at once, asks the server nothing and stays on its page, where a protected route sends it
   to Login. It leaves local storage alone: the first tab has emptied it, and a newer sign-in may have stored its token
-  there by the time a paused tab hears. Its new API requests wait (`holdRequests`) until the second message, or for
-  five seconds if that never comes, since a provider's cookie works until the server ends the session.
+  there by the time a paused tab hears. Its new API requests wait (`holdRequests`) until the second message, since a
+  provider's cookie works until the server ends the session.
 
   The second message goes out when the server has answered, before the first tab's full load. Every tab then resets its
-  lists, since a tab showing someone else, or nobody, may have read them with the sign-in that ended. It also reads its
-  session again, and runs the change-of-user step when the user differs. That read lets a first read or a sign-in's own
-  read finish, and a new sign-in cancels it, so neither is interrupted. An unavailable provider keeps the user a tab
-  already shows, and the read retries.
+  lists, since a tab showing someone else, or nobody, may have read them with the sign-in that ended. If the first tab
+  closes before that message, each tab lets its requests go and resets its lists five seconds after the first one. On
+  the second message every tab also reads its session again, and runs the change-of-user step when the user differs. A
+  session read under way finishes first, since it may be a sign-in's own, and another follows, since its answer may
+  predate the sign-out. A new sign-in cancels these reads, so it isn't interrupted. An unavailable provider keeps the
+  user a tab already shows, and the read retries.
 
   A page the browser holds in memory can miss both messages, so one that Back restores (`pageshow` with `persisted`)
   reads its session again too. A sign-in kept for one tab alone outlives a sign-out that tab misses, or one made while

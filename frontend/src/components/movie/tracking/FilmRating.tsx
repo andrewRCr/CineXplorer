@@ -9,6 +9,7 @@ import {
 import { Box, IconButton, RatingGroup, useMediaQuery } from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
+import { ratingTranslations } from "@/components/movie/ratingTranslations";
 import { touchTarget } from "@/theme/touch-target";
 import type { AuthStatus } from "@/types/auth-state";
 import { getChangeCount } from "@/lib/session";
@@ -106,6 +107,7 @@ function RatingControl(props: FilmRatingProps) {
       <RatingGroup.Root
         allowHalf
         count={5}
+        translations={ratingTranslations}
         value={value}
         readOnly={!authenticated}
         aria-disabled={!authenticated || undefined}

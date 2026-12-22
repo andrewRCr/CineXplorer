@@ -439,7 +439,7 @@ keyboard and by screen reader.
 _Exit criterion:_ every line of R33's two lists has a recorded result, and anything § 6 says a result changes is
 settled.
 
-- [ ] **4.1 A phone can open this branch's build — R33**
+- [x] **4.1 A phone can open this branch's build — R33**
 
     **Goal:** The iPhone and the emulator load the branch with real posters, without holding staging.
 
@@ -449,11 +449,11 @@ settled.
           `DJANGO_ALLOWED_HOSTS` repeats the default hosts beside it
         - The page, its scripts, the API and the sign-in check answered there, with TMDB's films
 
-    - [ ] **4.1.b Set up Android's emulator on the development machine, without a screen**
-        - Installing Android's tools there needs the Owner's yes first. Use a Google Play image. The agent taps, types
-          and scrolls through `adb`, and reads the result from screenshots and recordings
-        - Before the rest, try the emulator, Chrome and TalkBack. TalkBack may have to come from the Play Store, which
-          takes the Owner's sign-in. If one of them won't work there, use the Owner's laptop, by the Owner's hand
+    - [x] **4.1.b Android's emulator runs on the development machine, without a screen**
+        - A Google Play image of Android 17 with Chrome 149. TalkBack came with it, so the Play Store and a sign-in
+          weren't needed
+        - `adb` taps and types, and the emulator's control port sends the two-finger scrolls TalkBack takes. The phone
+          trusts the build's certificate, without which Chrome never hides its toolbar
 
     - [x] **4.1.c R33's two lists, as a table to fill in**
         - The two kinds of filter field are the advanced filters' release years and rating range
@@ -461,29 +461,37 @@ settled.
 
     | Check                                                                              | iPhone    | Android   |
     | ---------------------------------------------------------------------------------- | --------- | --------- |
-    | Both bars as the browser's toolbars come and go                                    |           |           |
+    | Both bars as the browser's toolbars come and go                                    |           | passes    |
     | Both bars over a bright poster and over a dark one                                 |           | not asked |
     | The status area's color, with the top bar blurred and then solid (search open)     |           | not asked |
-    | The keyboard in a year field, with the page scrolled                               |           |           |
-    | The keyboard in a rating field, with the page scrolled                             |           |           |
-    | The gesture area at the screen's foot                                              | not asked |           |
-    | Log closing with the page scrolled: the page's place, and focus on Log             |           |           |
+    | The keyboard in a year field, with the page scrolled                               |           | passes    |
+    | The keyboard in a rating field, with the page scrolled                             |           | passes    |
+    | The gesture area at the screen's foot                                              | not asked | passes    |
+    | Log closing with the page scrolled: the page's place, and focus on Log             |           | passes    |
     | Page zoom, and a long page's scrolling                                             |           | not asked |
-    | Screen reader: where its cursor goes as the shell folds under it                   |           |           |
-    | Screen reader: whether folding gets in the way of reaching the pages               |           |           |
+    | Screen reader: where its cursor goes as the shell folds under it                   |           | note 1    |
+    | Screen reader: whether folding gets in the way of reaching the pages               |           | note 2    |
     | Keyboard: Tab past both bars                                                       |           | not asked |
-    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  |           |           |
-    | Focus move: a star is pressed in the rating                                        |           |           |
-    | Focus move: the film page's pop-up opens, and the window turns with focus in it    |           |           |
-    | Focus move: a people row's arrow goes out of reach                                 |           |           |
-    | Focus move: Collapse closes the advanced filters                                   |           |           |
-    | Focus move: Next Up's skip link                                                    |           |           |
-    | Focus move: an ordered list's add field opens, and a film is chosen in it          |           |           |
-    | Focus move: an ordered list's place field opens and closes, and its row moves      |           |           |
-    | Focus move: a personal page's last film goes, and its heading takes focus          |           |           |
-    | Focus move: a legal page's section link, and arriving at the page                  |           |           |
-    | Focus move: a film section's Retry goes, and its heading takes focus (with `main`) |           |           |
-    | Focus move: a film row's arrow goes out of reach (with `main`)                     |           |           |
+    | Focus move: the shell folds with focus in a bar, and the folded button is pressed  |           | passes    |
+    | Focus move: a star is pressed in the rating                                        |           | passes    |
+    | Focus move: the film page's pop-up opens, and the window turns with focus in it    |           | passes    |
+    | Focus move: a people row's arrow goes out of reach                                 |           | passes    |
+    | Focus move: Collapse closes the advanced filters                                   |           | passes    |
+    | Focus move: Next Up's skip link                                                    |           | passes    |
+    | Focus move: an ordered list's add field opens, and a film is chosen in it          |           | passes    |
+    | Focus move: an ordered list's place field opens and closes, and its row moves      |           | passes    |
+    | Focus move: a personal page's last film goes, and its heading takes focus          |           | passes    |
+    | Focus move: a legal page's section link, and arriving at the page                  |           | passes    |
+    | Focus move: a film section's Retry goes, and its heading takes focus (with `main`) |           | `main`    |
+    | Focus move: a film row's arrow goes out of reach (with `main`)                     |           | `main`    |
+
+    - **Android, in general:** a tapped filter field doesn't fold the shell, since Chrome moves its view and not the
+      page. The people row has arrows only with the phone turned. Two rows wait for `main`
+    - **Note 1:** with TalkBack's cursor on one of the bar's links, a two-finger scroll that folds the shell drops the
+      cursor to the whole page. The next swipes read the page from its start, and the one that reaches its heading
+      scrolls it back to the top. With the cursor on a film, folding changes nothing
+    - **Note 2:** a touch finds "Show navigation, button", a double tap opens the bars with the cursor on the current
+      page's link, and a swipe and a double tap open the next page
 
 - [ ] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
 

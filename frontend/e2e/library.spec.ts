@@ -53,8 +53,17 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
         const params = new URL(route.request().url()).searchParams;
         if (params.get("favorite") === "true")
             return route.fulfill({ json: createMockMoviePage([]) });
-        if (params.get("watched") === "true")
-            return route.fulfill({ json: createMockMoviePage(films) });
+        if (params.get("watched") === "true") {
+            // newest viewing first puts undated films last, the highest ID first
+            const lastWatched =
+                params.get("sort") === "watched" &&
+                params.get("direction") !== "asc";
+            return route.fulfill({
+                json: createMockMoviePage(
+                    lastWatched ? [films[0], films[2], films[1]] : films,
+                ),
+            });
+        }
         return route.fallback();
     });
     await page.setViewportSize({ width: 320, height: 800 });

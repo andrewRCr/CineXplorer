@@ -79,8 +79,13 @@ test("keeps a deep scroll position and puts Retry below the loaded films", async
     const refusalReady = new Promise<void>((resolve) => {
         releaseRefusal = resolve;
     });
+    // a request without a cursor starts over; every later one asks for the page the response before it advertised
+    let advertised = 1;
     await serveBrowse(page, async (route, cursor) => {
-        if ([1, 3, 5].includes(cursor)) {
+        if (cursor === 1) advertised = 1;
+        expect(cursor).toBe(advertised);
+        if (cursor < 7) {
+            advertised = cursor + 2;
             await route.fulfill({
                 json: moviePage(
                     ((cursor - 1) / 2) * pageSize + 1,
@@ -90,7 +95,6 @@ test("keeps a deep scroll position and puts Retry below the loaded films", async
                 ),
             });
         } else {
-            expect(cursor).toBe(7);
             refused += 1;
             await refusalReady;
             await refusePage(route);

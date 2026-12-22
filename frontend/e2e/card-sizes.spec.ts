@@ -28,10 +28,11 @@ async function signIn(page: Page, info: TestInfo) {
                     ...film,
                     poster_path: null,
                     runtime: 100,
+                    // each film is watched and on the watchlist, so each list draws the mark the other leaves out
                     user_movie_data: {
                         tmdb_id: film.tmdb_id,
-                        user_watched: watched,
-                        user_on_watchlist: watchlist,
+                        user_watched: true,
+                        user_on_watchlist: true,
                         user_liked: false,
                         user_next_up: false,
                         user_favorite: false,

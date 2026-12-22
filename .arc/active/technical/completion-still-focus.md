@@ -39,8 +39,10 @@ keeps its hand-set points.
 
 - `ncnn`'s own memory pools kept up to 280 MB in a process after a detection. Each run now has its own pools, emptied
   after it, and a process returns to about 50 MB.
-- In the production container, held to 640 MB, repeated detections beside two loaded web workers used at most 423 MB of
-  the 624 MB allowed. One takes about 80 ms on a desktop CPU.
+- On staging, repeated detections beside two loaded web workers used at most 433 MB of the 624 MB allowed. A first view
+  took about a second, of which the detection took 0.35 to 0.48 seconds, against 0.08 on a desktop CPU.
+- A detection takes long enough on staging's one CPU that several first views at the same moment can't all be aimed.
+  Of six opened at once, three ran out of their second's wait and kept the standard crop until a later view.
 - `ncnn` reports failure by a returned status and raises nothing, so every call's status is checked. Otherwise a failed
   run would be stored as "nothing found".
 - `requests` limits each read of a download, not their sum, so the client is built on `http.client` with one deadline
@@ -59,8 +61,8 @@ keeps its hand-set points.
 
 ## Follow-Up Work
 
-- Criteria 12 and 13, memory and time on staging, are proven before the merge (Task 4.2). Criteria 14 to 17, the band,
-  the large card, a first view and the fallback with real films, are proven on staging after it (Task 4.3).
+- Criteria 14 to 17, the band, the large card, a first view and the fallback with real films, are proven on staging after
+  the merge (Task 4.3).
 - CI's package audit exempts CVE-2026-137940, which has no fixed Pillow release: captured, to be removed with the update
   that fixes it.
 - Accepted as a limit: a waiting detection can take the lock up to a retry, about 10 ms, past its second.

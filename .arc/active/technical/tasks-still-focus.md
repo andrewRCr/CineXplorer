@@ -362,24 +362,19 @@ puts it, before and after a resize, and the backend's tests show every way a fil
     **Goal:** The server that will run it is shown to have the memory and the time for a detection, on the code that
     will merge.
 
-    - [ ] **4.2.a Publish and deploy the branch**
-        - When the pull request's review is settled and before the merge (`archive-completed.md`, between §§ 7 and 8). A
-          manual CI run publishes the branch's images; once `ci-ok` passes, `cinexplorer-deploy` takes the full commit.
-          The run and the deploy each need the Owner's approval
-        - Before this branch's first deploy, record the commit staging runs, from the deploy history. It is the one
-          4.2.d returns to, and it is not recorded again if this task repeats
-        - This work holds staging from here, declared to the Owner first: other code merges to `main` wait, since each
-          one redeploys staging
+    - [x] **4.2.a Publish and deploy the branch**
+        - CI run 51090680821 published `940eafe1`, and `cinexplorer-deploy` put it on staging. Before it staging ran
+          `3e328dde`, the commit 4.2.d returns to
 
-    - [ ] **4.2.b Measure the memory (criterion 12)**
-        - Open film pages with no record until the service's log lines name both web workers' process IDs, and check
-          that the same two are still running. Then run 2.7's script in the backend container and record the highest use
-          against 624 MB
+    - [x] **4.2.b Measure the memory (criterion 12)**
+        - The highest use over two runs of 20 detections is 433 MB of the 624 MB allowed, with no swap used, no kill and
+          both workers running throughout
 
-    - [ ] **4.2.c Time a first view (criterion 13)**
-        - Confirm in the database that the film's still has no record and a path of 255 characters or fewer, then time a
-          fresh request, with the download's and the detection's times from the service's log line. Repeat for a few
-          films and record every time, without judging what was found
+    - [x] **4.2.c Time a first view (criterion 13)**
+        - Eight first views, one at a time, took 0.79 to 1.08 seconds, and a second view of each 0.24 to 0.42. Of the
+          first, the download took 86 to 139 ms and the detection 345 to 477 ms
+        - Six opened at once took 1.3 to 2.2 seconds. Three of them were aimed, and three ran out of their second's wait
+          for the lock and kept the standard crop until a later view, as designed
 
     - [ ] **4.2.d Release staging, and date the policy**
         - If the merge follows at once, its own deploy replaces this one. Otherwise follow the deploy README's rollback:
@@ -495,13 +490,20 @@ Added by the 2026-12-21 amendment:
 
 ### Proven before merge
 
-- [ ] 12. **Memory.** On staging, the backend stays at least 16 MB inside its 640 MB limit, room for the downloads
+- [x] 12. **Memory.** On staging, the backend stays at least 16 MB inside its 640 MB limit, room for the downloads
   waiting for the lock, while a third process, as the nightly run is, detects on two public-domain images, 1280×960 (the
   largest network input) and 1280×1280 (the largest decode D5 admits), beside two workers that have loaded the networks.
   (D3, D5, D6)
-- [ ] 13. **Time.** On staging, a fresh film page request (not served from the browser's cache) for a still with no
+    - _Evidence:_ on staging at `940eafe1`, after both workers had detected: 433 MB at most of the 624 MB allowed,
+      at 1280×960, and 393 MB at 1280×1280, in two runs of ten detections at each size, with no swap used and no
+      kill
+- [x] 13. **Time.** On staging, a fresh film page request (not served from the browser's cache) for a still with no
   record, confirmed in the database before it, and a path of 255 characters or fewer, is timed, download and detection
   apart, with the server's log showing both ran, and the times recorded. (D5, D7)
+    - _Evidence:_ on staging at `940eafe1`, eight stored films whose stills had no record and paths of 31 or 32
+      characters. In the order opened, each request, its download and its detection: 1,075, 139 and 477 ms; 851, 86
+      and 375; 963, 113 and 416; 885, 110 and 416; 826, 89 and 363; 794, 90 and 345; 824, 106 and 363; 916, 106 and
+      451. The service logged each one, and eight records were stored
 
 ### Proven after merge
 

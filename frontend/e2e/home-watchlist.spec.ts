@@ -604,6 +604,9 @@ test("keeps a quick second click on an arrow that has just gone from opening the
     await expect(next).toHaveCount(0);
     await clickThere();
     await expect(page).toHaveURL(/\/$/);
+    await expect(
+        page.getByRole("list", { name: "Your watchlist", exact: true }),
+    ).toBeFocused();
 
     await page.evaluate(() => {
         for (const animation of document.getAnimations())

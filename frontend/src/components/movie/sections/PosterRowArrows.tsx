@@ -1,6 +1,6 @@
 import { Box, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
-import type { ReactNode, RefObject } from "react";
+import type { MouseEvent, ReactNode, RefObject } from "react";
 import { useRowArrowFocus } from "@/hooks/movie/useRowArrowFocus";
 import { rowArrowProps } from "./rowArrowProps";
 import type { usePosterScroll } from "./usePosterScroll";
@@ -15,6 +15,10 @@ function arrowPlace(hidden: boolean) {
     rounded: "full",
     visibility: hidden ? "hidden" : "visible",
     transition: hidden ? "visibility 0s 0.5s" : undefined,
+    // the press leaves focus where the arrow handed it
+    onMouseDown: hidden
+      ? (event: MouseEvent) => event.preventDefault()
+      : undefined,
   } as const;
 }
 

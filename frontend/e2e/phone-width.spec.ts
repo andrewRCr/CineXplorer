@@ -781,6 +781,7 @@ test("Log opens from the top bar and gives focus back to what shows as it closes
 
     await openAndClose(phoneLog, phoneLog);
     await scrollPageBy(page, 150);
+    await openShell(page);
     const place = await readScroll(page);
     expect(place).toBeGreaterThan(0);
     await openAndClose(phoneLog, phoneLog);
@@ -1075,7 +1076,11 @@ for (const { width, height } of [
     }, info) => {
         await page.setViewportSize({ width, height });
         await openExplore(page);
-        await scrollPageBy(page, 150);
+        await scrollPageBy(page, 60);
+        await expectShellOpen(page);
+        await foldShell(page, 10);
+        // a scroll up near the top, however short
+        await scrollPageBy(page, -10);
         await expectShellOpen(page);
         await foldShell(page);
         const button = foldedButton(page);

@@ -1554,7 +1554,8 @@ test("draws the row's skip link under both of a narrow window's bars", async ({
     page,
 }, info) => {
     test.skip(target.name === "staging", "Uses a controlled list");
-    await page.setViewportSize({ width: 800, height: 400 });
+    // a tablet's, whose bars stay open as the page scrolls
+    await page.setViewportSize({ width: 800, height: 480 });
     await mockNextUp(page);
     await signIn(page, info, target.username, target.password);
     await page.goto("/watchlist");

@@ -53,6 +53,16 @@ describe("folding", () => {
         expect(fold.current.folded).toBe(true);
     });
 
+    it("folds, and opens near the top, at the distance it is given", () => {
+        const fold = renderFold({ threshold: 64 });
+        scrollTo(63);
+        expect(fold.current.folded).toBe(false);
+        scrollTo(64);
+        expect(fold.current.folded).toBe(true);
+        scrollTo(63);
+        expect(fold.current.folded).toBe(false);
+    });
+
     it("tells its owner once as it folds, and of each frame down past 200px", () => {
         const onFold = vi.fn();
         const onScrollDown = vi.fn();

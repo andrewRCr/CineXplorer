@@ -23,6 +23,12 @@ import {
 import { bottomBarTop } from "./bottomBarPlace";
 import { ShellContext, type FilterBar } from "./useShell";
 
+/**
+ * how far from its top a phone's page has to be before a scroll down folds the bars (px). sooner than the filter bar
+ * hides by itself on a wider screen, since on a phone the bars take more of the window
+ */
+const PHONE_FOLD_THRESHOLD = 64;
+
 /** narrower than `md`, or narrower than `lg` and too short for a tablet, as a phone on its side is */
 function useIsPhone() {
   const [wide = false, tablet = false, tall = false] = useMediaQuery(
@@ -59,6 +65,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const filterBarElement = filterBar?.element ?? null;
   const { folded, open } = useFoldOnScroll({
     enabled: isPhone,
+    threshold: PHONE_FOLD_THRESHOLD,
     isHeld: () =>
       isSearchOpen ||
       hasOpenMenu(narrowRow) ||

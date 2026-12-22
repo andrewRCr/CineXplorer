@@ -163,11 +163,11 @@ describe("where the shell folds", () => {
   ])("folds on %s as the page scrolls down", async (_, width, height) => {
     renderShell([width, height]);
     expectOpen();
-    await scrollTo(150);
+    await scrollTo(63);
     expectOpen();
-    await scrollTo(260);
+    await scrollTo(64);
     expectFolded();
-    await scrollTo(240);
+    await scrollTo(63);
     expectOpen();
   });
 
@@ -179,6 +179,8 @@ describe("where the shell folds", () => {
     "stays open on %s, where the filter bar hides by itself",
     async (_, width, height) => {
       renderShell([width, height]);
+      await scrollTo(199);
+      expect(filterBar()).not.toHaveAttribute("inert");
       await scrollTo(400);
       expect(foldedButton()).not.toBeInTheDocument();
       expect(topBar()).not.toHaveAttribute("inert");

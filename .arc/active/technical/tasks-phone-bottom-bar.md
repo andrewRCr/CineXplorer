@@ -462,13 +462,13 @@ settled.
     | Check                                                                              | iPhone    | Android   |
     | ---------------------------------------------------------------------------------- | --------- | --------- |
     | Both bars as the browser's toolbars come and go                                    | passes    | passes    |
-    | Both bars over a bright poster and over a dark one                                 | again     | not asked |
-    | The status area's color, with the top bar blurred and then solid (search open)     | again     | not asked |
-    | The keyboard in a year field, with the page scrolled                               | note 3    | passes    |
-    | The keyboard in a rating field, with the page scrolled                             | note 3    | passes    |
+    | Both bars over a bright poster and over a dark one                                 | passes    | not asked |
+    | The status area's color, with the top bar blurred and then solid (search open)     | ask       | not asked |
+    | The keyboard in a year field, with the page scrolled                               | passes    | passes    |
+    | The keyboard in a rating field, with the page scrolled                             | ask       | passes    |
     | The gesture area at the screen's foot                                              | not asked | passes    |
     | Log closing with the page scrolled: the page's place, and focus on Log             | passes    | passes    |
-    | Page zoom, and a long page's scrolling                                             | again     | not asked |
+    | Page zoom, and a long page's scrolling                                             | passes    | not asked |
     | Screen reader: where its cursor goes as the shell folds under it                   | ask       | note 1    |
     | Screen reader: whether folding gets in the way of reaching the pages               | ask       | note 2    |
     | Keyboard: Tab past both bars                                                       | no board  | not asked |
@@ -476,7 +476,7 @@ settled.
     | Focus move: a star is pressed in the rating                                        | passes    | passes    |
     | Focus move: the film page's pop-up opens, and the window turns with focus in it    | passes    | passes    |
     | Focus move: a people row's arrow goes out of reach                                 | passes    | passes    |
-    | Focus move: Collapse closes the advanced filters                                   | again     | passes    |
+    | Focus move: Collapse closes the advanced filters                                   | passes    | passes    |
     | Focus move: Next Up's skip link                                                    | no board  | passes    |
     | Focus move: an ordered list's add field opens, and a film is chosen in it          | passes    | passes    |
     | Focus move: an ordered list's place field opens and closes, and its row moves      | passes    | passes    |
@@ -487,15 +487,16 @@ settled.
 
     - **Android, in general:** a tapped filter field doesn't fold the shell, since Chrome moves its view and not the
       page. The people row and Next Up have arrows only with the phone turned
-    - **iPhone, in general:** "again" marks a row checked while Safari drew the bars solid (4.2.d), or that note 3 cut
-      short. "Ask" marks one whose result wasn't given, and "no board" one that needs a keyboard, which isn't to hand
+    - **iPhone, in general:** "ask" marks a result still to come, and "no board" a row that needs a keyboard, which isn't
+      to hand. The rows checked while Safari drew the bars solid, or that note 3 cut short, were gone through again
     - **Note 1:** with TalkBack's cursor on one of the bar's links, a two-finger scroll that folds the shell drops the
       cursor to the whole page. The next swipes read the page from its start, and the one that reaches its heading
       scrolls it back to the top. With the cursor on a film, folding changes nothing
     - **Note 2:** a touch finds "Show navigation, button", a double tap opens the bars with the cursor on the current
       page's link, and a swipe and a double tap open the next page
-    - **Note 3:** a tap in a year or rating field moved the page and closed the filters, from the page's top too. 4.2.d
-      has the remedy, which needs the iPhone again
+    - **Note 3:** at first a tap in a year or rating field moved the page and closed the filters, from the page's top too.
+      With 4.2.d's remedy Safari still moves the page, 232px from its top for a year field, and the bars and the filters
+      stay. That holds for a year field on the iPhone; a rating field, which has the same hold, is still to be tapped
 
 - [ ] **4.2 Check the shell on an iPhone and on Android's emulator — R33**
 
@@ -521,6 +522,10 @@ settled.
           Safari doesn't know the setting, so the query never matched. It now asks for reduced transparency instead.
           The see-through case runs in WebKit too, where it fails without the change
         - [x] **Close search flashed as it appeared:** it was the element Search had been, still in its pressed tint
+        - [x] **The bars fold sooner:** 64px down a phone's page in place of 200px, tried on the iPhone first (PRD
+          amendment; criteria 21 and 22). The filter bar on tablets and wide screens keeps 200px
+            - Two specs met the bars folded: `phone-width` opens them before it presses Log, and `list-order` checks its
+              skip link in a tablet's window, whose bars stay
         - [x] **Two specs that failed now and then:** `filter-row` scrolled before the page knew its window was a phone's.
           In `phone-width`, a click that Log's fading backdrop blocked was tried again by Playwright, which scrolled the
           page to its top first. Each fails every time with its cause forced, and passes every time with the fix
@@ -529,7 +534,7 @@ settled.
 
 ### **Phase 5:** Verification
 
-- [ ] **5.1 Verify the work** (load `archive-completed.md` § 1; criterion 17 is proven after the merge)
+- [ ] **5.1 Verify the work** (load `archive-completed.md` § 1; criterion 22 is proven after the merge)
 
     - ADR-068 is set `Accepted` with its date
     - `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts` and `card-placeholder.spec.ts` run once each in
@@ -539,17 +544,17 @@ settled.
       `frontend/src/components/movie/collection/MovieCollectionLayout.tsx`,
       `frontend/src/components/layout/CollapsibleSubNav.tsx` and `frontend/src/components/layout/BaseLayout.tsx`
 
-- [ ] **5.2 Prove criterion 17 on staging** (after the merge; load `archive-completed.md` § 9)
+- [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
 
 ## Implementation Notes
 
 **Interfaces the tasks share.** The names can change as the code is written; what each side can rely on can't.
 
-- **`useFoldOnScroll({ enabled, isHeld, onScrollDown, onFold })`** returns `{ folded, open }`. `isHeld()` is read in the
-  frame that would fold. `onScrollDown` runs in each frame that moves down past 200px once the direction is down, held
-  or not, as the filters' close does today, and serves tablets and wide screens; `onFold` runs only as it folds.
-  `open()` opens at once and measures the next 15px from where the page is, so calling it while open is how a closing
-  list restarts the count (1.1, 3.2 to 3.4)
+- **`useFoldOnScroll({ enabled, threshold, isHeld, onScrollDown, onFold })`** returns `{ folded, open }`. `isHeld()` is
+  read in the frame that would fold. `onScrollDown` runs in each frame that moves down past `threshold` once the
+  direction is down, held or not, as the filters' close does today, and serves tablets and wide screens; `onFold` runs
+  only as it folds. `open()` opens at once and measures the next 15px from where the page is, so calling it while open
+  is how a closing list restarts the count (1.1, 3.2 to 3.4)
 - **`useShell()`** gives `filterBarHeight` and its setter from 1.2, and `folded`, `phone`, `open()`, the filter bar's
   registration and phone search's from Phase 3. Without a provider it answers as an open shell with no filter bar, so
   components still render alone in tests. The provider sits inside `BaseLayout`'s keyed frame, so moving between the
@@ -588,8 +593,8 @@ settled.
 - **A see-through bar is a containing block** for fixed descendants. The suggestions are absolute and the menus are
   portalled, so nothing moves today; keep it so
 - **A film card's touch menu can be open as the shell folds.** `CloseMenuOnScroll` closes it after 8px, but one opened
-  just short of 200px meets the fold first. It doesn't hold the shell, and its focus is in the menu, outside what a fold
-  hides
+  just short of where the bars fold meets the fold first. It doesn't hold the shell, and its focus is in the menu,
+  outside what a fold hides
 
 **Running the checks**
 
@@ -654,16 +659,24 @@ settled.
   of the bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its
   films load. (R34)
 
-- [ ] 19. **Folding, with a filter field held.** At 360×800, a scroll down past 200px folds the shell to one button
-  wherever focus is, but for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll
-  up of 15px, the page's top, back to top and a press on the button each open it. Each thing R15 lists keeps it open.
-  It folds at 844×390 and not at 800×1024. (R12 to R16)
+- [~] 19. _Replaced by criterion 21 (PRD amendment of 2026-12-22, folding sooner)._ **Folding, with a filter field
+  held.** At 360×800, a scroll down past 200px folds the shell to one button wherever focus is, but for a year or a
+  rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's top, back to top
+  and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not at 800×1024.
+  (R12 to R16)
 - [ ] 20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before
   its edit is applied, changes neither the address nor the results, and the field shows its earlier value when reopened.
   (R20)
+- [ ] 21. **Folding, sooner.** At 360×800, a scroll down past 64px folds the shell to one button wherever focus is, but
+  for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's
+  top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and
+  not at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
 
 ### Proven live
 
-- [ ] 17. **On staging after the merge,** on a phone: the bar opens each page; the shell folds and comes back on Explore
-  with real posters behind it; Log opens and closes; and on a real film's page a short scroll brings "Mark, rate or log"
-  clear of the open bar. (R1, R7, R14)
+- [~] 17. _Replaced by criterion 22 (PRD amendment of 2026-12-22, folding sooner)._ **On staging after the merge,** on a
+  phone: the bar opens each page; the shell folds and comes back on Explore with real posters behind it; Log opens and
+  closes; and on a real film's page a short scroll brings "Mark, rate or log" clear of the open bar. (R1, R7, R14)
+- [ ] 22. **On staging after the merge, folding sooner,** on a phone: the bar opens each page; the shell folds and comes
+  back on Explore with real posters behind it; Log opens and closes; and on a real film's page a short scroll brings
+  "Mark, rate or log" clear of the bar, open or folded. (R1, R7, R14)

@@ -6,7 +6,7 @@ import {
     useState,
 } from "react";
 
-/** how far from its top the page has to be before a scroll down folds anything (px) */
+/** how far from its top the page has to be before a scroll down folds anything, unless the caller says (px) */
 export const FOLD_THRESHOLD = 200;
 
 /** how far back from its furthest point the page has to move before its direction has turned (px) */
@@ -21,6 +21,8 @@ const isAtPageEnd = (y: number) =>
 interface FoldOnScrollOptions {
     /** whether scrolling folds at all; while it doesn't, nothing is folded */
     enabled: boolean;
+    /** how far from its top the page has to be before a scroll down folds it (px) */
+    threshold?: number;
     /** whether something keeps it open, read in the frame that would fold */
     isHeld: () => boolean;
     /** called in each frame that moves down past the threshold, held or not */
@@ -30,14 +32,15 @@ interface FoldOnScrollOptions {
 }
 
 /**
- * folds a bar as the page scrolls down past 200px, and opens it as the page turns back up or nears its top. a turn
- * counts once the page is 15px back from the furthest point it reached.
+ * folds a bar as the page scrolls down past `threshold`, and opens it as the page turns back up or nears its top. a
+ * turn counts once the page is 15px back from the furthest point it reached.
  *
  * `open` opens it at once, and it then folds only after 15px more: call it for a press, and as something that held it
  * open closes, so the control that takes focus back still shows.
  */
 export function useFoldOnScroll({
     enabled,
+    threshold = FOLD_THRESHOLD,
     isHeld,
     onScrollDown,
     onFold,
@@ -77,7 +80,7 @@ export function useFoldOnScroll({
             furthestY.current = y;
         }
 
-        if (!isGoingDown.current || y < FOLD_THRESHOLD) {
+        if (!isGoingDown.current || y < threshold) {
             fold(false);
         } else if (movedDown) {
             onScrollDown?.();

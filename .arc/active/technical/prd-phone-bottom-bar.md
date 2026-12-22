@@ -185,9 +185,9 @@ one piece of code that the shell and the filter bar both use:
 
 - The page's position is read once per frame in which it scrolled.
 - A change of direction counts once the page has moved 15px back from the furthest point it reached.
-- **It folds** when the page is moving down and is 200px or more from its top, unless something is keeping it open
-  (R15).
-- **It opens** when the page's direction turns up, and whenever the page is less than 200px from its top.
+- **It folds** when the page is moving down and is far enough from its top, unless something is keeping it open (R15):
+  64px or more for the shell on a phone, and 200px or more for the filter bar on tablets and wide screens.
+- **It opens** when the page's direction turns up, and whenever the page is less than that distance from its top.
 
 A list restoring its place (`useScrollPersistence`), a skip link and an anchor scroll the page as a visitor does, and
 fold and open the shell the same way.
@@ -223,8 +223,8 @@ picker returns focus as it closes, that control still shows.
 
 - **A move up that leaves the page at its very end.** When folding closes the advanced filters (R20), the page gets
   shorter, and at the end of a short list the browser pulls it up. A visitor's own scroll up leaves the page's end. The
-  pull doesn't count as a turn upward, and the next scroll is measured from where it leaves the page. R14's 200px still
-  holds there. On a phone the pull always stops further down: with no films at all and the filters closed, Explore
+  pull doesn't count as a turn upward, and the next scroll is measured from where it leaves the page. R14's distance
+  still holds there. On a phone the pull always stops further down: with no films at all and the filters closed, Explore
   still scrolls 214px at 360×800, before the pill's room is added. In a wide window it can stop nearer, 193px at
   1280×800 with no films, and the filter bar then shows.
 - **Movement while a dialog holds the page still.** On iPhones Chakra's dialogs pin the page, which reads as a jump to
@@ -310,8 +310,8 @@ The limits:
   never leaves it entirely hidden (WCAG 2.4.11). Which part shows is the browser's choice.
 - Where open advanced filters leave 16px or less between the filter bar and the pill, a control behind them can be
   entirely hidden, as it can be today. The Advanced filters button closes them and leaves the shell open. A scroll down
-  past 200px, while nothing in R15's list is open, closes them and on a phone folds the shell, which leaves the folded
-  button (R19).
+  past R14's distance, while nothing in R15's list is open, closes them and on a phone folds the shell, which leaves the
+  folded button (R19).
 - Firefox leaves a focused control where it is while most of it shows, so part of it can stay under a bar: 15px of a
   48px control, as measured. It scrolls to one that is mostly hidden.
 
@@ -485,8 +485,9 @@ ring, it has to end 80px above the window's foot.
 - In a window 664px tall, an iPhone's in Safari with its toolbars showing, 7 clear it. On 21 more the button, in the
   window today, is partly or wholly behind the bar until the visitor scrolls. On the other 12 it is below the window
   today.
-- A scroll of 68px for the middle film, and 132px at most, brings it clear there. The bars stay open for that, being
-  under 200px from the top.
+- A scroll of 68px for the middle film, and 132px at most, brings it clear there. The bars fold 64px down, before it
+  is, and the folded button leaves it clear as well: that is 12px to 72px across, and "Mark, rate or log" starts 106px
+  across. Measured again on 24 films with the bars folding there, the same scroll cleared it on all of them.
 
 That is accepted (D15).
 
@@ -572,7 +573,8 @@ state they share and what has to clear them don't work apart.
   left end, which is centered in a window wider than 464px, it would sit in the middle of the page. _ADR:_ ADR-068.
 - **D11: one scroll rule, shared with the filter bar** (R14, R16, R17), over a second copy for the shell, which would
   drift from it. Its additions (R16, R17) reach the filter bar at every width. A move up that ends at the page's end is
-  told apart by where it ends, over timing the filters' closing animation. _ADR:_ `none`, tactical.
+  told apart by where it ends, over timing the filters' closing animation. A phone's bars fold 64px down, over the
+  filter bar's 200px, which felt late on an iPhone. _ADR:_ `none`, tactical.
 - **D12: the shell reads `aria-expanded`** (R15), over each list, menu and picker reporting to it, five more
   connections for something the page already states. _ADR:_ `none`, tactical.
 - **D13: the page keeps room for the open bars, folded or not** (R22, R23), over room that follows the fold, which
@@ -680,19 +682,27 @@ state they share and what has to clear them don't work apart.
     bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its films
     load. (R34)
 
-19. **Folding, with a filter field held.** At 360×800, a scroll down past 200px folds the shell to one button wherever
-    focus is, but for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of
-    15px, the page's top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It
-    folds at 844×390 and not at 800×1024. (R12 to R16)
+19. `[~]` _Replaced by criterion 21 (amendment of 2026-12-22, folding sooner)._ **Folding, with a filter field held.**
+    At 360×800, a scroll down past 200px folds the shell to one button wherever focus is, but for a year or a rating
+    field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's top, back to top and
+    a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not at 800×1024.
+    (R12 to R16)
 20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before its
     edit is applied, changes neither the address nor the results, and the field shows its earlier value when reopened.
     (R20)
+21. **Folding, sooner.** At 360×800, a scroll down past 64px folds the shell to one button wherever focus is, but for a
+    year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's top,
+    back to top and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not
+    at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
 
 ### Proven live
 
-17. **On staging after the merge,** on a phone: the bar opens each page; the shell folds and comes back on Explore with
-    real posters behind it; Log opens and closes; and on a real film's page a short scroll brings "Mark, rate or log"
-    clear of the open bar. (R1, R7, R14)
+17. `[~]` _Replaced by criterion 22 (amendment of 2026-12-22, folding sooner)._ **On staging after the merge,** on a
+    phone: the bar opens each page; the shell folds and comes back on Explore with real posters behind it; Log opens and
+    closes; and on a real film's page a short scroll brings "Mark, rate or log" clear of the open bar. (R1, R7, R14)
+22. **On staging after the merge, folding sooner,** on a phone: the bar opens each page; the shell folds and comes back
+    on Explore with real posters behind it; Log opens and closes; and on a real film's page a short scroll brings "Mark,
+    rate or log" clear of the bar, open or folded. (R1, R7, R14)
 
 ## 10. Open Questions
 
@@ -708,3 +718,8 @@ None.
 - **2026-12-22,** from the iPhone check, by the remedy § 6 sets for it: a year or rating field keeps the shell open
   while it has focus (R15, R16). In Safari a tap on one closed the filters, from the page's top too. A fold can no
   longer come in the middle of an edit, so criteria 19 and 20 replace 4 and 7. No decision changes its disposition.
+- **2026-12-22,** from the iPhone check, on the Owner's word after trying it there: a phone's bars fold 64px down the
+  page in place of 200px (R14, D11), which felt late. The filter bar on tablets and wide screens keeps 200px. The open
+  advanced filters close with the bars, so on a phone they close that much sooner too. A film page's short scroll to
+  "Mark, rate or log" can now fold the bars on the way (§ 6), so criteria 21 and 22 replace 19 and 17. D11's disposition
+  stays `none`.

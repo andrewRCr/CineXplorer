@@ -84,6 +84,9 @@ LICENSE = "licensed under CC-BY-SA, full list of contributors on Wikipedia"
         pytest.param("[biography (excerpted) from Wikipedia]", None, id="bracketed"),
         pytest.param("[biography from Wikipedia].", None, id="bracketed-period"),
         pytest.param("[biography from Wikipedia]:", None, id="bracketed-colon"),
+        pytest.param("[biography from Wikipedia]\xa0:", None, id="bracketed-spaced-colon"),
+        pytest.param("[CC BY-SA 4.0, 13.06.2020, from Wikipedia]", None, id="bracketed-date"),
+        pytest.param("[CC BY-SA 4.0, 3.0.2020, from Wikipedia]", None, id="bracketed-short-date"),
     ],
 )
 @pytest.mark.parametrize(

@@ -23,7 +23,7 @@ _OPENING = re.compile(rf"^{_BLANK}*From {_WIKIPEDIA}(?={_BLANK}|$)")
 # a closing credit that names nothing: a bracketed note, or the words alone after the end of a
 # sentence or a line
 _CLOSING = re.compile(
-    r"(?:\[(?P<note>[^\[\]]*from Wikipedia)\][.:]?"
+    rf"(?:\[(?P<note>[^\[\]]*from Wikipedia)\](?:{_BLANK}*[.:])?"
     rf"|(?P<text>^|\n|[.!?][\"”\u2019')\]]*){_BLANK}*(?:From )?{_WIKIPEDIA}){_BLANK}*$"
 )
 
@@ -86,7 +86,8 @@ def _read_article(named: str) -> str | None:
 
 
 def _read_license(terms: str) -> Literal["3.0", "4.0"]:
-    return "3.0" if "3.0" in terms else "4.0"
+    # a date can hold the same characters
+    return "3.0" if re.search(r"(?<![\d.])3\.0(?!\.?\d)", terms) else "4.0"
 
 
 def _strip(text: str) -> str:

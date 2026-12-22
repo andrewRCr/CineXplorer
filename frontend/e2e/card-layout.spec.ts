@@ -20,12 +20,11 @@ test("signed-in cards fit the year, five stars and 10.0 on one line at supported
         target.name !== "local",
         "Controlled card geometry uses local catalogue fixtures",
     );
-    const catalogue = moviePage(1, 2, null);
-    if (!catalogue.results)
-        throw new Error("Card catalogue must contain its fixtures");
-    const films = catalogue.results.map((film, index) => ({
+    const films = moviePage(1, 2).results.map((film, index) => ({
         ...film,
         title: index === 0 ? "Film without a year" : "Film with a year",
+        poster_path: null,
+        runtime: 100,
         release_date: index === 0 ? null : "1981-01-01",
         vote_average: 10,
         user_movie_data: {
@@ -46,9 +45,7 @@ test("signed-in cards fit the year, five stars and 10.0 on one line at supported
             new URL(route.request().url()).searchParams.get("next_up") ===
             "true";
         return route.fulfill({
-            json: nextUp
-                ? { ...catalogue, total_results: 0, results: [] }
-                : { ...catalogue, results: films },
+            json: createMockMoviePage(nextUp ? [] : films),
         });
     });
     await signInForWatchlist(page, info);
@@ -149,7 +146,7 @@ test("shows an inset poster outline on hover and zooms only when motion is allow
         "Controlled poster geometry uses local catalogue fixtures",
     );
     const catalogue = moviePage(1, 1, null);
-    catalogue.results = catalogue.results?.map((film) => ({
+    catalogue.results = catalogue.results.map((film) => ({
         ...film,
         poster_path: "/layout-poster.svg",
     }));
@@ -432,8 +429,13 @@ test.describe("Watchlist cards by keyboard and mouse", () => {
                 new URL(route.request().url()).pathname.split("/").at(-2),
             );
             const from = ranked.findIndex((film) => film.tmdb_id === tmdbId);
+            if (from < 0) {
+                return route.fulfill({
+                    status: 409,
+                    json: { detail: "This film is not in Next Up." },
+                });
+            }
             const [film] = ranked.splice(from, 1);
-            if (!film) return route.fulfill({ status: 409, json: {} });
             ranked.splice(position - 1, 0, film);
             return route.fulfill({ json: film.user_movie_data });
         });

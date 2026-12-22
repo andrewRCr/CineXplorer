@@ -3,6 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import type { components } from "@/types/api";
 import {
+    createMockCatalogueFilm,
     createMockMovieListItem,
     createMockMoviePage,
     createMockUserMovieData,
@@ -1363,7 +1364,7 @@ test.describe("film search on a touch screen", () => {
                 json: createMockMoviePage(
                     query === film.title
                         ? [
-                              createMockMovieListItem({
+                              createMockCatalogueFilm({
                                   tmdb_id: film.id,
                                   title: film.title,
                               }),

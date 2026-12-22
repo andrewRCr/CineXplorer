@@ -11,8 +11,10 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
-  createMockMovieListItem,
+  createMockCatalogueFilm,
+  createMockMoviePage,
   createMockUserMovieData,
+  mockReleaseDate,
 } from "@tests/mocks/movieData";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
@@ -40,14 +42,13 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
         getHomePaginationContextId(),
       );
       await pending.wait;
+      const films = Array.from({ length: 25 }, (_, i) =>
+        createMockCatalogueFilm({ tmdb_id: i + 1, title: `Film ${i}` }),
+      );
       return HttpResponse.json({
-        results: Array.from({ length: 25 }, (_, i) =>
-          createMockMovieListItem({
-            tmdb_id: i,
-            title: `Film ${i}`,
-            poster_path: null,
-          }),
-        ),
+        ...createMockMoviePage(films),
+        total_pages: 2,
+        total_results: 26,
       });
     }),
   );
@@ -77,7 +78,7 @@ it("holds the heading and placeholders until films arrive, then caps a named lis
   expect(within(card).getByRole("img", { name: "Film 0" })).toBeInTheDocument();
   expect(within(card).getByRole("link", { name: "Film 0" })).toHaveAttribute(
     "href",
-    "/movie/0?from=home",
+    "/movie/1?from=home",
   );
 });
 
@@ -85,13 +86,13 @@ it("shows the bookmark on a film only wanted in a regular Home row", async () =>
   clearBrowserAuth();
   authHandlers();
   setAuthTokens(token());
-  const film = createMockMovieListItem({
+  const film = createMockCatalogueFilm({
     title: "Wanted film",
     user_movie_data: createMockUserMovieData({ user_on_watchlist: true }),
   });
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json({ results: [film] }),
+      HttpResponse.json(createMockMoviePage([film])),
     ),
   );
   render(
@@ -110,7 +111,7 @@ it("shows the bookmark on a film only wanted in a regular Home row", async () =>
 it("hides an empty section", async () => {
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json({ results: [] }),
+      HttpResponse.json(createMockMoviePage([])),
     ),
   );
   render(
@@ -134,19 +135,26 @@ it("retries only its failed read and keeps failures out of the global toast", as
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       ++reads === 1
-        ? HttpResponse.json({}, { status: 500 })
-        : HttpResponse.json({
-            results: [createMockMovieListItem({ title: "Recovered" })],
-          }),
+        ? HttpResponse.json({ detail: "Internal server error" }, { status: 500 })
+        : HttpResponse.json(
+            createMockMoviePage([
+              createMockCatalogueFilm({ title: "Recovered" }),
+            ]),
+          ),
     ),
     http.get(`${apiBaseUrl}/movies/upcoming`, ({ request }) => {
       expect(request.headers.get("X-Pagination-Context")).toBe(
         getHomePaginationContextId(),
       );
       siblings++;
-      return HttpResponse.json({
-        results: [createMockMovieListItem({ title: "Sibling" })],
-      });
+      return HttpResponse.json(
+        createMockMoviePage([
+          createMockCatalogueFilm({
+            title: "Sibling",
+            release_date: mockReleaseDate(7),
+          }),
+        ]),
+      );
     }),
   );
   render(

@@ -291,7 +291,12 @@ for (const { change, dialog, name } of [
                 }),
             ).toHaveCount(0);
         else if (change === "still")
-            await expect(lead(page, first.title)).toBeVisible();
+            await expect(
+                lead(page, first.title).getByRole("heading", {
+                    name: first.title,
+                    exact: true,
+                }),
+            ).toBeVisible();
         else
             await expect
                 .poll(() =>
@@ -377,6 +382,10 @@ for (const { greeted, by, scrolled } of [
             await banner
                 .getByRole("link", { name: "Explore", exact: true })
                 .click();
+            await expect(
+                page.getByRole("heading", { name: "Popular films", level: 1 }),
+            ).toBeVisible();
+            await scanPage(page, info);
             await expect(region).toHaveCount(0);
             await banner
                 .getByRole("link", { name: "CineXplorer", exact: true })

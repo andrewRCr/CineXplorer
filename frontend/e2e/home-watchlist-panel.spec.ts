@@ -1,5 +1,6 @@
 import type { MovieListItem } from "@/types/movie";
 import {
+    createMockCatalogueFilm,
     createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
@@ -163,8 +164,25 @@ test.describe("the wide watchlist panel", () => {
             let films = [first, second];
             await supplyWatchlist(page, () => films);
             await serveStill(page);
+            const inTheaters = createMockCatalogueFilm({
+                tmdb_id: first.tmdb_id,
+                title: first.title,
+                backdrop_path: first.backdrop_path,
+                poster_path: `/poster-${first.tmdb_id}.jpg`,
+                overview: first.overview,
+            });
             await page.route("**/api/movies/now-playing?*", (route) =>
-                route.fulfill({ json: createMockMoviePage([first]) }),
+                route.fulfill({
+                    json: createMockMoviePage([
+                        {
+                            ...inTheaters,
+                            user_movie_data: createMockUserMovieData({
+                                ...first.user_movie_data,
+                                user_on_watchlist: films.includes(first),
+                            }),
+                        },
+                    ]),
+                }),
             );
             await page.route(
                 `**/api/user-movie-data/${first.tmdb_id}`,

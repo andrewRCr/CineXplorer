@@ -5,6 +5,7 @@
 **Branch:** `technical/person-pages`
 **Base Branch:** `main`
 **Status:** Complete
+**Completed:** 2026-12-22
 
 ## Overview
 
@@ -346,8 +347,8 @@ was.
         - The counted requests include person pages; the list of what the browser keeps includes the films and people a
           visitor came through; and one sentence under it says a reopened tab or restored session can bring back what is
           kept until the tab closes
-        - Still focus adds film pages to the same sentence of counted requests. Whichever merges second keeps both
-        - The effective date is set at 5.1. `legal-pages.spec.ts` passes
+        - The same sentence of counted requests names film pages, which still focus added
+        - The effective date was set at 5.1. `legal-pages.spec.ts` passes
 
 - [x] **3.6 A browser walks there and back — R40**
 
@@ -482,8 +483,8 @@ person with everything and for one with a single film, the 200-film grid drawing
 
     - [x] **4.6.a Write ADR-069, "Give Each Person a Page Built From Their Film Credits", reading `Proposed`**
         - It records the decisions the PRD's § 8 sends to it, with ADR-026 and ADR-053 named as the grounds of D23 and
-          D24. It supersedes ADR-060 in part (people shown as text, and the people lists taking focus); ADR-060's Status
-          line changes when this one is accepted, at 5.1, and keeps whatever still focus has added
+          D24. It supersedes ADR-060 in part (people shown as text, and the people lists taking focus), and ADR-060's
+          Status names it beside ADR-064
 
     - [x] **4.6.b Update the documents**
         - `TECHNICAL-OVERVIEW.md` has the route and `PeopleService`; `strategy-service-layer.md` says what that service
@@ -493,14 +494,14 @@ person with everything and for one with a single film, the 200-film grid drawing
         - `strategy-data-quality.md` has what a person's credits add to the rules, and the new files.
           `strategy-pagination.md` has `CardGrid`, with the measuring and row height it has now
 
-    - [x] **4.6.d Update the three accounts of browser coverage**
-        - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` describe the two new
-          specs, and say each person in the cast and crew rows takes focus where they said the lists did
-
     - [x] **4.6.c Read the privacy policy, the terms and Home's signed-out note against what was built**
         - The policy, as 3.5 left it, and Home's note hold. Section 6 of the terms put every biography under TMDB's
           terms, so it now says a biography marked as Wikipedia's is under the license named beside it (R37, amended),
           its test first. `legal-pages.spec.ts` passes
+
+    - [x] **4.6.d Update the three accounts of browser coverage**
+        - `TECHNICAL-OVERVIEW.md`, `QUICK-REFERENCE.md` and `strategy-testing-methodology.md` describe the two new
+          specs, and say each person in the cast and crew rows takes focus where they said the lists did
 
 - [x] **4.7 A browser shows the whole page at every width — R1, R2, R4, R5, R16, R19, R40**
 
@@ -577,10 +578,6 @@ person with everything and for one with a single film, the 200-film grid drawing
 - **Synthetic geometry** in `frontend/tests/helpers/` (`measuredCollectionGeometry.ts`, `viewport.ts`) supplies sizes to
   jsdom, which lays nothing out, and 2.3 teaches it to move the grid down the page. Whether a landing is within 2px, a
   ring is whole or a name fits is a browser's to show
-- **Shared with work in flight.** Still focus (`technical/still-focus`): `MovieListItemSchema`, the generated types, the
-  film page read's limit and its tests, `PrivacyPolicy`, ADR-060's Status, `catalogue.ts` and the browser coverage. The
-  phone's bottom bar: the grid's distance from the top (2.3), which it uses if it is built second, and the scroll
-  margins (2.1), which its own replace. `node scripts/worktree.mjs overlap` shows what each has changed
 - **Spec changes ride the task that breaks them,** and so do the page tests that check what it changes (2.5, 2.6). A
   later task's spec runs beside the earlier ones
 - **One Playwright run at a time** in a checkout: two write to the same results folder, and both fail

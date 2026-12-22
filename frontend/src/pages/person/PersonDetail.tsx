@@ -10,7 +10,8 @@ import { personDetailQuery } from "@/lib/queries";
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
-  const personId = Number(id);
+  // Number would read other forms, such as "0x1" or a blank, as somebody's ID
+  const personId = /^\d+$/.test(id ?? "") ? Number(id) : NaN;
   const detail = useQuery(personDetailQuery(personId));
   const filmGrid = useRef<CardGridHandle>(null);
   const biography = useRef<CollapsibleTextHandle>(null);

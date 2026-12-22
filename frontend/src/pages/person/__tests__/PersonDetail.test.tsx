@@ -232,7 +232,15 @@ it.each([
   expect(screen.getByRole("link", back)).toBeVisible();
 });
 
-it("shows an error without making a read for a non-numeric ID", async () => {
+it.each([
+  "no-such-number",
+  "%20",
+  "0x1",
+  "1e2",
+  "-1",
+  "1.00000000000000001",
+  "90071992547409930",
+])("shows an error without making a read for the ID %s", async (id) => {
   let reads = 0;
   server.use(
     http.get(`${peopleUrl}/:id`, () => {
@@ -240,7 +248,7 @@ it("shows an error without making a read for a non-numeric ID", async () => {
       return HttpResponse.json(person);
     }),
   );
-  show("/person/no-such-number");
+  show(`/person/${id}`);
   expect(await heading("Error Loading Person")).toBeVisible();
   expect(reads).toBe(0);
 });

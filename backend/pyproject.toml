@@ -128,6 +128,9 @@ section-order = ["future", "standard-library", "third-party", "first-party", "lo
 # Optional cache storage must not prevent authoritative database access, regardless of backend.
 # A backend/serialization exception may include private values, so log only its type.
 "apps/movie/services/data_quality/filters.py" = ["BLE001", "TRY400"]
+# A still's aim is optional, so no failure in finding it may reach a page or a save.
+# Error text can quote the still's address, so log only its type.
+"apps/movie/services/still_aim_service.py" = ["BLE001", "TRY400"]
 # Error-code literals are identifiers, not credentials.
 "apps/core/schemas.py" = ["S105"]
 # Bootstrap/fallback diagnostics must work before logging is reliable and go to stderr.

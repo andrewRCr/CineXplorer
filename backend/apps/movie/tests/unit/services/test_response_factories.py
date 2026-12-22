@@ -540,6 +540,7 @@ class TestCreatePaginatedMovieResponseFromTmdb:
                     "vote_average": 8.4,
                     "vote_count": 25000,
                     "poster_path": "/poster.jpg",
+                    "backdrop_path": "/still.jpg",
                     "genre_ids": [18],
                     "overview": "Test",
                 },
@@ -565,6 +566,9 @@ class TestCreatePaginatedMovieResponseFromTmdb:
         assert len(result.results) == 2
         assert result.results[0].tmdb_id == 550
         assert result.results[1].tmdb_id == 680
+        # a list from TMDB carries the still's path, but its aim is not looked up
+        assert result.results[0].backdrop_path == "/still.jpg"
+        assert result.results[0].backdrop_aim is None
 
     def test_handles_empty_results(self) -> None:
         """should handle empty results array gracefully"""

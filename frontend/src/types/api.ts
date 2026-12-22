@@ -1539,6 +1539,7 @@ export interface components {
             poster_path?: string | null;
             /** Backdrop Path */
             backdrop_path?: string | null;
+            backdrop_aim?: components["schemas"]["StillAimSchema"] | null;
             /** Release Date */
             release_date?: string | null;
             /** Vote Average */
@@ -1587,6 +1588,21 @@ export interface components {
              * @description Next TMDB page to fetch for pagination continuation (smart buffer tracking)
              */
             next_tmdb_page_start?: number | null;
+        };
+        /**
+         * StillAimSchema
+         * @description Where a still's subject is, as fractions of its width and height, with its shape.
+         */
+        StillAimSchema: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Aspect
+             * @description The still's width over its height
+             */
+            aspect: number;
         };
         /**
          * UserMovieDataSchema
@@ -1735,6 +1751,7 @@ export interface components {
             poster_path?: string | null;
             /** Backdrop Path */
             backdrop_path?: string | null;
+            backdrop_aim?: components["schemas"]["StillAimSchema"] | null;
             /** Release Date */
             release_date?: string | null;
             /** Vote Average */

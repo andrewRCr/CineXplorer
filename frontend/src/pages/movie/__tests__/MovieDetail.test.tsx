@@ -543,7 +543,7 @@ describe("MovieDetail query and shared saves", () => {
     expect(reads).toBe(2);
   });
 
-  it.each([404, 500])(
+  it.each([404, 429, 500])(
     "shows the status-specific failure for %s",
     async (status) => {
       server.use(

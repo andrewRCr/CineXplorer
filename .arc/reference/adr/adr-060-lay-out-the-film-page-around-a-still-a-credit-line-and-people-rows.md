@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-15); Supersedes ADR-048 in part (the film page's panel in view when signed out)
+Accepted (2026-12-15); Supersedes ADR-048 in part (the film page's panel in view when signed out); Superseded in part by
+ADR-064 (the band's default crop)
 
 ## Context
 

@@ -14,6 +14,8 @@ app-specific fixtures should be defined in their respective conftest.py files.
     4. **domain factories**: `{app}/tests/fixtures.py` (factory functions for test data)
 
 fixtures:
+    - worker_temporary_folder: a temporary folder for each test worker (autouse)
+    - image_host: keeps still downloads off the network (autouse)
     - api_client: Django test client for API requests
     - user: test user instance with standard credentials
     - auth_client: authenticated Django test client
@@ -32,6 +34,7 @@ type safety:
 
 from __future__ import annotations
 
+import tempfile
 from logging.config import DictConfigurator
 from typing import TYPE_CHECKING, cast
 
@@ -41,6 +44,7 @@ from freezegun import configure
 from config.logging import get_logging_config
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from logging import Formatter
 
     from django.test import Client
@@ -50,6 +54,30 @@ if TYPE_CHECKING:
 
 # pytest measures setup/call/teardown here; keep its clock real across frozen fixtures
 configure(extend_ignore_list=["_pytest.timing"])
+
+
+@pytest.fixture(autouse=True, scope="session")
+def worker_temporary_folder(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """give each test worker its own temporary folder, so its own lock on detecting stills.
+
+    set through the environment, so a process a test starts shares its worker's folder.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TMPDIR", str(tmp_path_factory.mktemp("temporary")))
+        # the folder is cached on its first use
+        patch.setattr(tempfile, "tempdir", None)
+        yield
+
+
+@pytest.fixture(autouse=True)
+def image_host(monkeypatch: pytest.MonkeyPatch) -> str:
+    """refuse image downloads a test doesn't set up, and return the real host's address"""
+    from apps.core.tests.test_helpers import closed_local_port
+    from apps.movie.services.tmdb_image_client import TMDBImageClient
+
+    address = TMDBImageClient.base_url
+    monkeypatch.setattr(TMDBImageClient, "base_url", f"http://127.0.0.1:{closed_local_port()}")
+    return address
 
 
 @pytest.fixture

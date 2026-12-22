@@ -12,7 +12,7 @@ import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
 import { gate } from "@tests/helpers/web-locks";
 import {
-  createMockMovieListItem,
+  createMockCatalogueFilm,
   createMockMoviePage,
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -35,7 +35,7 @@ it.each([
         return succeeds
           ? HttpResponse.json(
               createMockMoviePage([
-                createMockMovieListItem({ title: "A film" }),
+                createMockCatalogueFilm({ title: "A film" }),
               ]),
             )
           : HttpResponse.json({ detail: "Still unavailable" }, { status: 503 });
@@ -94,7 +94,7 @@ it("keeps a retry with cached films busy when offline and on reconnect", async (
   });
   const pending = gate();
   const response = createMockMoviePage([
-    createMockMovieListItem({ title: "A film" }),
+    createMockCatalogueFilm({ title: "A film" }),
   ]);
   let reads = 0;
   onTestFinished(() => {

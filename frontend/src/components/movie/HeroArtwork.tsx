@@ -1,5 +1,6 @@
 import { Box, Image } from "@chakra-ui/react";
 import type { FeaturedMovie } from "@/services/movieService";
+import type { MovieDetail } from "@/types/movie";
 
 /**
  * where TMDB's original replaces w1280. Home's hero, left without a rule, takes the original for a large window when
@@ -14,9 +15,24 @@ const ORIGINAL_MEDIA = {
 } as const;
 const HOME_CROPPED_MEDIA = "(min-width: 80rem), (min-height: 987px)";
 
+function aimedPosition({
+  x,
+  y,
+  aspect,
+}: NonNullable<MovieDetail["backdrop_aim"]>) {
+  // cover scales the still until both axes fill the frame
+  const scaledWidth = `max(100cqw, 100cqh * ${aspect})`;
+  const scaledHeight = `max(100cqh, 100cqw / ${aspect})`;
+  return [
+    `clamp(calc(100cqw - ${scaledWidth}), calc(50cqw - ${x} * ${scaledWidth}), 0px)`,
+    `clamp(calc(100cqh - ${scaledHeight}), calc(100cqh / 3 - ${y} * ${scaledHeight}), 0px)`,
+  ].join(" ");
+}
+
 export function HeroArtwork({
   path,
   contained,
+  aim,
   focusPoint,
   mirrored = false,
   sources,
@@ -24,12 +40,14 @@ export function HeroArtwork({
 }: {
   path: string;
   contained: boolean;
+  aim?: MovieDetail["backdrop_aim"];
   focusPoint?: FeaturedMovie["focus_point"];
   mirrored?: boolean;
   /** the large card's or the film page's rule for the image's sources; left out, Home's hero's */
   sources?: keyof typeof ORIGINAL_MEDIA;
   onError: () => void;
 }) {
+  const aimed = !contained && aim;
   // a mirrored film's point is given in the flipped frame, so the unflipped source sits at its mirror
   const flipped = mirrored && !contained;
   const x = focusPoint?.x ?? 50;
@@ -41,7 +59,12 @@ export function HeroArtwork({
       ? null
       : HOME_CROPPED_MEDIA;
   return (
-    <Box as="picture" position="absolute" inset={0}>
+    <Box
+      as="picture"
+      position="absolute"
+      inset={0}
+      css={aimed ? { containerType: "size" } : undefined}
+    >
       {originalMedia && <source media={originalMedia} srcSet={original} />}
       <Image
         src={w1280}
@@ -51,9 +74,11 @@ export function HeroArtwork({
         h="100%"
         objectFit={contained ? "contain" : "cover"}
         objectPosition={
-          contained
-            ? "center"
-            : `${flipped ? 100 - x : x}% ${focusPoint?.y ?? 28}%`
+          aimed
+            ? aimedPosition(aimed)
+            : contained
+              ? "center"
+              : `${flipped ? 100 - x : x}% ${focusPoint?.y ?? 28}%`
         }
         transform={flipped ? "scaleX(-1)" : undefined}
         onError={onError}

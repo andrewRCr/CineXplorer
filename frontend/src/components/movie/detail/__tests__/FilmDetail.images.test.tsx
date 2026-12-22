@@ -20,6 +20,7 @@ const film = createMockMovieDetail({
   tmdb_id: 550,
   title: "Fight Club",
   backdrop_path: "/fight-club-still.jpg",
+  backdrop_aim: null,
   poster_path: "/fight-club-poster.jpg",
 });
 const nextFilm = createMockMovieDetail({
@@ -115,6 +116,27 @@ it("shows a cropped still with just w1280 on a phone before it loads", async () 
   expect(image).not.toHaveAttribute("srcset");
   expect(pictureSources()).toHaveLength(0);
   expect(getComputedStyle(image).objectFit).toBe("cover");
+});
+
+it("places the band's still by the film's aim before it loads", async () => {
+  const width = 390;
+  const height = 180;
+  const aim = { x: 0.5, y: 0.5, aspect: 1.5 };
+  await show(width, { ...film, backdrop_aim: aim });
+
+  const image = screen.getByAltText("");
+  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
+  const picture = image.parentElement;
+  if (!picture) throw new Error("Expected the still's picture");
+  picture.style.width = `${width}px`;
+  picture.style.height = `${height}px`;
+
+  const scaledHeight = width / aim.aspect;
+  const top = Math.max(
+    height - scaledHeight,
+    Math.min(0, height / 3 - aim.y * scaledHeight),
+  );
+  expect(getComputedStyle(image).objectPosition).toBe(`0px ${top}px`);
 });
 
 it.each([1280, 800])(

@@ -167,15 +167,19 @@ Services can depend on other services or repositories for complex operations.
 A service can call another service when it needs that service's behavior, sharing the injected external client.
 `UserMovieDataService` and `UserMovieEntryService` share the TMDB card lookup for an unstored film and use the
 model's QuerySets for stored facts and history;
+`StillAimService` finds and stores a still's subject for `MovieService`'s film page read, `UserMovieDataService`'s
+saves and the nightly `refresh_movie_cards`, and its failures never reach them;
 `MovieEnrichmentService` reads the same QuerySet when attaching user state to movie responses.
 
 **Current service dependencies:**
 
-| Service                                     | Depends On                  | Purpose                          |
-| ------------------------------------------- | --------------------------- | -------------------------------- |
-| UserMovieDataService                        | TMDBApiClient               | Record saves and Library reads   |
-| UserMovieEntryService                       | TMDBApiClient               | Viewing and review history       |
-| MovieEnrichmentService                      | UserMovieDataQuerySet       | Enriches movies with user data   |
+| Service                | Depends On                     | Purpose                          |
+| ---------------------- | ------------------------------ | -------------------------------- |
+| MovieService           | TMDBApiClient, StillAimService | Catalogue reads and film details |
+| StillAimService        | TMDBImageClient                | Finds a still's subject once     |
+| UserMovieDataService   | TMDBApiClient, StillAimService | Record saves and Library reads   |
+| UserMovieEntryService  | TMDBApiClient                  | Viewing and review history       |
+| MovieEnrichmentService | UserMovieDataQuerySet          | Enriches movies with user data   |
 
 ### Factory Functions
 
@@ -218,6 +222,7 @@ def get_movie_service() -> MovieService:
 | KeywordService         | `movie/services/keyword_service.py`                    | Class + DI, inherits BaseTMDBService | TMDB keyword operations                         |
 | PeopleService          | `movie/services/people_service.py`                     | Class + DI, inherits BaseTMDBService | TMDB people/cast operations                     |
 | MovieSuggestionService | `movie/services/movie_suggestion_service.py`           | Class + DI, inherits BaseTMDBService | Cached title suggestions from TMDB              |
+| StillAimService        | `movie/services/still_aim_service.py`                  | Class + DI + ORM                     | Finds and stores where a still's subject is     |
 | UserMovieDataService   | `user_movie_data/services/user_movie_data_service.py`  | Class + DI + ORM                     | CRUD with TMDB integration                      |
 | UserMovieEntryService  | `user_movie_data/services/user_movie_entry_service.py` | Class + DI + ORM                     | Viewing and review history                      |
 | MovieEnrichmentService | `user_movie_data/services/movie_enrichment_service.py` | Class + ORM                          | Enriches movies with user data                  |
@@ -406,6 +411,8 @@ export const getMovieDetail = (tmdb_id: string | number) => {
 | ----------------------------- | ---------------------------------------- | ---------------------------------- |
 | `movie_service.py`            | `backend/apps/movie/services/`           | Main movie operations (TMDB)       |
 | `base_service.py`             | `backend/apps/movie/services/`           | Base class for TMDB services       |
+| `still_aim_service.py`        | `backend/apps/movie/services/`           | Where each still's subject is      |
+| `tmdb_image_client.py`        | `backend/apps/movie/services/`           | Limited downloads of TMDB's stills |
 | `service_factory.py`          | `backend/apps/movie/services/`           | Factory functions for movie domain |
 | `user_movie_data_service.py`  | `backend/apps/user_movie_data/services/` | User movie data CRUD               |
 | `user_movie_entry_service.py` | `backend/apps/user_movie_data/services/` | Viewing and review history         |

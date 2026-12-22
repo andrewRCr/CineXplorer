@@ -39,7 +39,7 @@ function write(root, path, contents) {
 // CX_NOISE writes a podman-style notice to stderr on every call.
 const STUB = `#!${process.execPath}
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 const command = basename(process.argv[1]);
 const args = process.argv.slice(2);
@@ -97,6 +97,9 @@ if (command === 'docker' && args.includes('ls') && args.includes('--format') && 
     console.log((process.env.CX_IMAGES ?? '').replaceAll('{project}', project));
 }
 if (command === 'docker' && args[0] === 'image' && args[1] === 'rm') {
+    // Podman normally prunes untagged parent images when it removes an image.
+    const parent = process.env.CX_UNTAGGED_PARENT;
+    if (parent && !args.includes('--no-prune')) rmSync(parent);
     // As Docker does: an image named twice in one call is deleted by the first reference, and the second fails.
     const ids = new Map((process.env.CX_IMAGES ?? '').replaceAll('{project}', project).split('\\n')
         .map((line) => line.trim().split(/\\s+/)).filter(([id]) => id).map(([id, repository, tag]) => [repository + ':' + tag, id]));
@@ -502,6 +505,20 @@ test("removes the run's built images by its label and by the names Compose gives
     assert.equal(removed.length, 1);
     assert.deepEqual(removed[0].args.slice(2).sort(),
         ["docker.io/library/" + project + "-backend:latest", "labelled1", "localhost/" + project + "-frontend:latest"]);
+});
+
+test("podman cleanup keeps an untagged parent that another build can use", (t) => {
+    const f = fixture(t);
+    const parent = join(f.stateDir, "untagged-parent");
+    write(f.stateDir, "untagged-parent", "shared build cache");
+    const result = f.invoke(["backend"], {
+        CX_ENGINE: "podman",
+        CX_IMAGES: "id1 localhost/{project}-backend latest",
+        CX_UNTAGGED_PARENT: parent,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /^stack-check: removed the stack in \d+ s$/m);
+    assert.ok(existsSync(parent), "cleanup pruned the cached parent");
 });
 
 test("removes an image its label and its name both find only once, so Docker reports a clean teardown", (t) => {

@@ -64,6 +64,7 @@ _search_throttle = MovieReadThrottle("movie-search")
 _browse_throttle = MovieReadThrottle("movie-browse")
 _now_playing_throttle = MovieReadThrottle("movie-now-playing")
 _upcoming_throttle = MovieReadThrottle("movie-upcoming")
+_detail_throttle = MovieReadThrottle("movie-detail")
 
 # create separate router instances for logical grouping
 movies_router = Router(tags=["movies"])
@@ -376,7 +377,7 @@ def get_movie_detail(request: HttpRequest, tmdb_id: int) -> MovieDetailSchema:
         HttpError: 404 if movie not found, or 502, 503 or 504 when TMDB fails,
             is busy or times out
     """
-    user = get_current_user_optional(request)
+    user = _get_throttled_catalog_user(request, _detail_throttle)
 
     # fetch movie details from TMDB
     movie_data = _movie_service.get_movie_by_id(tmdb_id)

@@ -117,6 +117,7 @@ class UserMovieData(models.Model):
         movie_id: int
         has_entries: bool
         last_logged_on: date | None
+        backdrop_aim: dict[str, float] | None
 
     user: models.ForeignKey[User] = models.ForeignKey(
         settings.AUTH_USER_MODEL,

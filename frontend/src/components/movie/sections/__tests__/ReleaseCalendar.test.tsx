@@ -1,4 +1,4 @@
-import { it, expect, beforeEach, afterEach, onTestFinished } from "vitest";
+import { it, expect, beforeEach, afterEach, onTestFinished, vi } from "vitest";
 import {
   render,
   screen,
@@ -11,8 +11,9 @@ import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
-  createMockMovieListItem,
+  createMockCatalogueFilm,
   createMockMoviePage,
+  mockReleaseDate,
 } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
 import {
@@ -41,10 +42,10 @@ it("keeps its named heading and loading placeholders until opening films arrive"
       await pending.wait;
       return HttpResponse.json(
         createMockMoviePage([
-          createMockMovieListItem({
+          createMockCatalogueFilm({
             tmdb_id: 550,
             title: "Opening after loading",
-            release_date: "2026-11-20",
+            release_date: mockReleaseDate(7),
           }),
         ]),
       );
@@ -116,9 +117,9 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
       await retry.wait;
       return HttpResponse.json(
         createMockMoviePage([
-          createMockMovieListItem({
+          createMockCatalogueFilm({
             title: "Recovered opening",
-            release_date: "2026-11-20",
+            release_date: mockReleaseDate(7),
           }),
         ]),
       );
@@ -126,7 +127,7 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       HttpResponse.json(
         createMockMoviePage([
-          createMockMovieListItem({ title: `Theater read ${++theaterReads}` }),
+          createMockCatalogueFilm({ title: `Theater read ${++theaterReads}` }),
         ]),
       ),
     ),
@@ -171,20 +172,27 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
   expect(screen.queryByText("Server error")).not.toBeInTheDocument();
 });
 
-it("shows opening weeks, dates, first genres and Home links with local poster placeholders", async () => {
+it("shows opening weeks, dates, first genres, posters and Home links", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
   server.use(
     http.get(`${apiBaseUrl}/movies/upcoming`, () =>
-      HttpResponse.json({
-        results: Array.from({ length: 5 }, (_, i) =>
-          createMockMovieListItem({
-            tmdb_id: i,
-            title: `Opening ${i}`,
-            release_date: "2026-11-20",
-            poster_path: null,
-            genre_ids: i === 1 ? [] : [18],
-          }),
+      HttpResponse.json(
+        createMockMoviePage(
+          Array.from({ length: 5 }, (_, i) =>
+            createMockCatalogueFilm({
+              tmdb_id: i + 1,
+              title: `Opening ${i}`,
+              release_date: mockReleaseDate(7),
+              poster_path: `/opening-${i}.jpg`,
+              genre_ids: i === 1 ? [28, 18] : [18, 28],
+            }),
+          ),
         ),
-      }),
+      ),
     ),
   );
   render(
@@ -207,16 +215,19 @@ it("shows opening weeks, dates, first genres and Home links with local poster pl
   ).toBeInTheDocument();
   expect(
     within(region).getByRole("link", { name: /Opening 0/ }),
-  ).toHaveAttribute("href", "/movie/0?from=home");
+  ).toHaveAttribute("href", "/movie/1?from=home");
   expect(within(region).getAllByText("Fri 20").length).toBeGreaterThanOrEqual(
     2,
   );
-  expect(within(region).getAllByText("Drama").length).toBeGreaterThan(0);
-  expect(
-    within(region).getByRole("img", { name: "Opening 0" }),
-  ).toBeInTheDocument();
+  const first = within(region).getByRole("link", { name: /Opening 0/ });
+  const second = within(region).getByRole("link", { name: /Opening 1/ });
+  expect(within(first).getByText("Drama")).toBeVisible();
+  expect(within(first).queryByText("Action")).not.toBeInTheDocument();
+  expect(within(second).getByText("Action")).toBeVisible();
+  expect(within(second).queryByText("Drama")).not.toBeInTheDocument();
+  expect(within(first).getByRole("img", { name: "Opening 0" })).toHaveAttribute(
+    "src",
+    "https://image.tmdb.org/t/p/w342/opening-0.jpg",
+  );
   expect(within(region).getByText("and 3 more")).toBeInTheDocument();
-  expect(
-    within(region).getByRole("link", { name: /Opening 1/ }),
-  ).not.toHaveTextContent("Drama");
 });

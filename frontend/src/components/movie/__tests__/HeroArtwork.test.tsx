@@ -78,3 +78,84 @@ it("gives the narrow layout w1280 alone, at any density", () => {
     srcSet: null,
   });
 });
+
+function stillPicture(image: HTMLElement) {
+  // eslint-disable-next-line testing-library/no-node-access -- the picture sets the frame for the still
+  const picture = image.parentElement;
+  if (!picture) throw new Error("Expected the still's picture");
+  return picture;
+}
+
+it.each([
+  ["in a wide frame", 720, 240, 0.5, 0.375],
+  ["in a narrow frame", 300, 240, 0.5, 0.5],
+  ["at the top edge", 720, 240, 0.5, 0],
+  ["at the bottom edge", 720, 240, 0.5, 1],
+  ["at the left edge", 300, 240, 0, 0.5],
+  ["at the right edge", 300, 240, 1, 0.5],
+  ["with no travel on either axis", 480, 240, 0.75, 0.75],
+] as const)("places the aim %s", (_, width, height, x, y) => {
+  const aspect = 2;
+  const artwork = { path: "/still.jpg", aim: { x, y, aspect } };
+  render(<HeroArtwork {...artwork} contained={false} onError={() => {}} />);
+  const image = screen.getByAltText("");
+  const picture = stillPicture(image);
+  picture.style.width = `${width}px`;
+  picture.style.height = `${height}px`;
+
+  const coverScale = Math.max(width / aspect, height);
+  const offset = (
+    frame: number,
+    scaled: number,
+    point: number,
+    target: number,
+  ) => Math.max(frame - scaled, Math.min(0, target - point * scaled));
+  const left = offset(width, aspect * coverScale, x, width / 2);
+  const top = offset(height, coverScale, y, height / 3);
+
+  expect(getComputedStyle(image).objectPosition).toBe(`${left}px ${top}px`);
+  expect(getComputedStyle(picture).getPropertyValue("container-type")).toBe(
+    "size",
+  );
+});
+
+it.each([undefined, null])("keeps the default crop with aim %s", (aim) => {
+  const artwork = { path: "/still.jpg", aim };
+  render(<HeroArtwork {...artwork} contained={false} onError={() => {}} />);
+  const image = screen.getByAltText("");
+  expect(getComputedStyle(image).objectPosition).toBe("50% 28%");
+  expect(
+    getComputedStyle(stillPicture(image)).getPropertyValue("container-type"),
+  ).not.toBe("size");
+});
+
+it("keeps the configured focus in the mirrored crop", () => {
+  render(
+    <HeroArtwork
+      path="/still.jpg"
+      contained={false}
+      focusPoint={{ x: 33, y: 61 }}
+      mirrored
+      onError={() => {}}
+    />,
+  );
+  const style = getComputedStyle(screen.getByAltText(""));
+  expect(style.objectPosition).toBe("67% 61%");
+  expect(style.transform).toBe("scaleX(-1)");
+});
+
+it("centers the whole still even when it has an aim", () => {
+  const artwork = { path: "/still.jpg", aim: { x: 0.5, y: 0.375, aspect: 2 } };
+  render(<HeroArtwork {...artwork} contained onError={() => {}} />);
+  const image = screen.getByAltText("");
+  const picture = stillPicture(image);
+  picture.style.width = "720px";
+  picture.style.height = "240px";
+
+  const style = getComputedStyle(image);
+  expect(style.objectPosition).toBe("50% 50%");
+  expect(style.objectFit).toBe("contain");
+  expect(getComputedStyle(picture).getPropertyValue("container-type")).not.toBe(
+    "size",
+  );
+});

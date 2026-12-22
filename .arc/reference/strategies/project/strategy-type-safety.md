@@ -98,6 +98,7 @@ class Movie(models.Model):
 2. **allauth/** - Required (no official stubs)
 3. **ninja_jwt/** - Required (incomplete official typing)
 4. **environ/** - Required (django-environ lacks stubs)
+5. **ncnn/** - Required (ncnn lacks stubs)
 
 **Configuration:** `"stubPath": "stubs"` in `backend/pyrightconfig.json`
 

@@ -3,7 +3,7 @@
 **Purpose:** The order of the work remaining before launch, and what is in and out of launch scope. Subject to change
 as we learn.
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ---
 
@@ -125,6 +125,9 @@ later work unit keeps them green.
 - **Film cards** ✅ (2026-12-21): every film shown as its poster with one line for the year, the visitor's mark and the
   score; the full title opens over the poster, and every list sizes its cards by one rule.
   Archive: `reference/archive/2026-q4/technical/23_film-cards/`
+- **Still-focus** ✅ (2026-12-22): the server finds the main face or figure in a film's still, and the film page and
+  Home's large card place the still by it, so they stop cutting faces off.
+  Archive: `reference/archive/2026-q4/technical/24_still-focus/`
 - **Core user-movie UIs** ✅ (2026-11-15): watched, liked, rating and review controls on cards and the detail page,
   the Library for watched films, History at `/history` (a private timeline of viewings, reviews and the visitor's
   own changes), and the Watchlist as a poster grid. **Log** is their rating screen: one form for watched, the date,

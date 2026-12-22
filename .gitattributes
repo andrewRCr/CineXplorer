@@ -56,7 +56,11 @@ package*.json eol=lf
 *.xml eol=lf
 *.svg eol=lf
 
+# ncnn network descriptions, whose recorded hashes need the same bytes on every checkout
+*.param text eol=lf
+
 # binary files that should not be modified
+*.bin binary
 *.png binary
 *.jpg binary
 *.jpeg binary

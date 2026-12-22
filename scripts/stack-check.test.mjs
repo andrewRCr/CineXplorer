@@ -39,7 +39,7 @@ function write(root, path, contents) {
 // CX_NOISE writes a podman-style notice to stderr on every call.
 const STUB = `#!${process.execPath}
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 const command = basename(process.argv[1]);
 const args = process.argv.slice(2);
@@ -60,28 +60,17 @@ appendFileSync(process.env.CX_TEST_LOG, JSON.stringify({
 }) + '\\n');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 if (command === 'docker' && process.env.CX_NOISE) console.error('${NOISE}');
-// CX_HOLD_AT=<argument>: the CX_HOLD_CALL'th call with that argument (the first by default) waits 20 s first, so a test
-// can cancel during it
+// the first command matching CX_HOLD_AT waits 20 s so a test can cancel during it
 if (process.env.CX_HOLD_AT && [command, ...args].includes(process.env.CX_HOLD_AT)) {
     const counter = join(process.env.CX_STATE, 'holds');
-    const calls = (existsSync(counter) ? Number(readFileSync(counter, 'utf8')) : 0) + 1;
-    writeFileSync(counter, String(calls));
-    if (calls === Number(process.env.CX_HOLD_CALL ?? 1)) await sleep(20000);
+    if (!existsSync(counter)) {
+        writeFileSync(counter, '1');
+        await sleep(20000);
+    }
 }
 if (process.env.CX_FAIL && [command, ...args].includes(process.env.CX_FAIL)) {
-    console.error('stub command failed: ' + process.env.CX_FAIL);
+    console.error(process.env.CX_FAIL_OUTPUT ?? ('stub command failed: ' + process.env.CX_FAIL));
     process.exit(9);
-}
-// CX_SETUP_ERROR_AT=<step>: the first CX_SETUP_ERROR_TIMES calls with that step (once by default) fail, writing
-// CX_SETUP_ERROR to stderr
-if (process.env.CX_SETUP_ERROR_AT && [command, ...args].includes(process.env.CX_SETUP_ERROR_AT)) {
-    const counter = join(process.env.CX_STATE, 'setup-errors');
-    const failed = existsSync(counter) ? Number(readFileSync(counter, 'utf8')) : 0;
-    if (failed < Number(process.env.CX_SETUP_ERROR_TIMES ?? 1)) {
-        writeFileSync(counter, String(failed + 1));
-        console.error(process.env.CX_SETUP_ERROR);
-        process.exit(1);
-    }
 }
 if (command === 'docker' && args.includes('logs') && process.env.CX_BACKEND_LOG) console.log(process.env.CX_BACKEND_LOG);
 if (command === 'openssl' && args[0] === 'req') {
@@ -108,6 +97,9 @@ if (command === 'docker' && args.includes('ls') && args.includes('--format') && 
     console.log((process.env.CX_IMAGES ?? '').replaceAll('{project}', project));
 }
 if (command === 'docker' && args[0] === 'image' && args[1] === 'rm') {
+    // Podman normally prunes untagged parent images when it removes an image.
+    const parent = process.env.CX_UNTAGGED_PARENT;
+    if (parent && !args.includes('--no-prune')) rmSync(parent);
     // As Docker does: an image named twice in one call is deleted by the first reference, and the second fails.
     const ids = new Map((process.env.CX_IMAGES ?? '').replaceAll('{project}', project).split('\\n')
         .map((line) => line.trim().split(/\\s+/)).filter(([id]) => id).map(([id, repository, tag]) => [repository + ':' + tag, id]));
@@ -515,6 +507,20 @@ test("removes the run's built images by its label and by the names Compose gives
         ["docker.io/library/" + project + "-backend:latest", "labelled1", "localhost/" + project + "-frontend:latest"]);
 });
 
+test("podman cleanup keeps an untagged parent that another build can use", (t) => {
+    const f = fixture(t);
+    const parent = join(f.stateDir, "untagged-parent");
+    write(f.stateDir, "untagged-parent", "shared build cache");
+    const result = f.invoke(["backend"], {
+        CX_ENGINE: "podman",
+        CX_IMAGES: "id1 localhost/{project}-backend latest",
+        CX_UNTAGGED_PARENT: parent,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /^stack-check: removed the stack in \d+ s$/m);
+    assert.ok(existsSync(parent), "cleanup pruned the cached parent");
+});
+
 test("removes an image its label and its name both find only once, so Docker reports a clean teardown", (t) => {
     const f = fixture(t);
     const result = f.invoke(["backend"], {
@@ -538,6 +544,7 @@ test("says what it couldn't remove, and still returns the check's status", (t) =
     assert.match(result.stdout, new RegExp(`^stack-check: couldn't remove all of ${project}: containers: stub command failed: rm$`, "m"));
     assert.doesNotMatch(result.stdout, /removed the stack/);
     assert.match(lastLine(result.stdout), /^stack-check: peak memory /);
+    assert.deepEqual(readdirSync(f.claims), []);
     assert.deepEqual(readdirSync(f.runs), []);
 });
 
@@ -1077,129 +1084,48 @@ test("fails when the stack doesn't start, showing why, and still removes it", (t
     assert.match(lastLine(result.stdout), /^stack-check: peak memory /);
 });
 
-// what the backend prints when podman's name service has stopped answering inside the stack
-const NAMES_LOST = "django.db.utils.OperationalError: failed to resolve host 'dev-db': [Errno -3] Try again";
-
-function portOf(project) {
-    return /^cinexplorer-run-(\d+)-/.exec(project)[1];
-}
-
-test("starts over once in a fresh stack on the same port when the stack loses its containers' names", (t) => {
+test("failed setup from lost container names reports the error and removes its only stack", (t) => {
     const f = fixture(t);
-    const result = f.invoke(["e2e"], { CX_SETUP_ERROR_AT: "migrate", CX_SETUP_ERROR: NAMES_LOST });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const error = "django.db.utils.OperationalError: failed to resolve host 'dev-db': [Errno -3] Try again";
+    const log = "backend-1  | failed to connect to the database";
+    const result = f.invoke(["backend"], { CX_FAIL: "up", CX_FAIL_OUTPUT: error, CX_BACKEND_LOG: log });
     const calls = f.calls();
     const ups = compose(calls, "up");
-    assert.equal(ups.length, 2);
-    const [first, second] = ups.map(projectOf);
-    assert.notEqual(second, first);
-    assert.equal(portOf(second), portOf(first));
-    assert.match(ups[1].envFile, new RegExp(`^COMPOSE_PROJECT_NAME=${second}$`, "m"));
-    assert.match(result.stdout, new RegExp(`^stack-check: ${first} lost its containers' names \\(failed to resolve host 'dev-db'\\); starting over in a fresh stack once it's removed$`, "m"));
-    assert.match(result.stdout, new RegExp(`^stack-check: e2e in ${second} `, "m"));
-    // the first stack is gone before the second starts
-    assert.deepEqual(removals(calls.slice(0, calls.indexOf(ups[1]))), [first, first, first]);
-    const steps = compose(calls, "exec").map((call) => [projectOf(call), call.args[call.args.indexOf("manage.py") + 1]]);
-    assert.deepEqual(steps, [[first, "migrate"], [second, "migrate"], [second, "seed_dev_data"]]);
-    const specs = calls.filter((call) => call.command === "npm");
-    assert.equal(specs.length, 1);
-    assert.equal(specs[0].env.COMPOSE_PROJECT_NAME, second);
-    assert.equal(specs[0].env.COMPOSE_ENV_FILES, ups[1].args[ups[1].args.indexOf("--env-file") + 1]);
-    assert.equal(specs[0].env.E2E_BASE_URL, `https://localhost:${portOf(first)}`);
-    assert.deepEqual(removals(calls), [first, first, first, second, second, second]);
-    assert.doesNotMatch(result.stderr, /the stack didn't start/);
-    assert.deepEqual(readdirSync(f.claims), []);
-    assert.deepEqual(readdirSync(f.runs), []);
-});
-
-test("starts over when the stack's health check fails and only the backend's log shows the lost names", (t) => {
-    const f = fixture(t);
-    const result = f.invoke(["e2e"], {
-        CX_SETUP_ERROR_AT: "up", CX_SETUP_ERROR: "dependency failed to start: container backend-1 is unhealthy",
-        CX_BACKEND_LOG: `backend-1  | ${NAMES_LOST}`,
-    });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    const calls = f.calls();
-    const [first, second] = compose(calls, "up").map(projectOf);
-    assert.ok(second);
-    assert.match(result.stdout, new RegExp(`^stack-check: ${first} lost its containers' names `, "m"));
-    assert.equal(calls.filter((call) => call.command === "npm").length, 1);
-    assert.deepEqual(removals(calls), [first, first, first, second, second, second]);
-});
-
-test("fails as before when the fresh stack loses its names too, and starts no third", (t) => {
-    const f = fixture(t);
-    const result = f.invoke(["e2e"], { CX_SETUP_ERROR_AT: "migrate", CX_SETUP_ERROR: NAMES_LOST, CX_SETUP_ERROR_TIMES: "2" });
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    const calls = f.calls();
-    const [first, second, third] = compose(calls, "up").map(projectOf);
-    assert.ok(second);
-    assert.equal(third, undefined);
-    assert.ok(result.stderr.includes(NAMES_LOST));
-    assert.match(result.stderr, /^stack-check: the stack didn't start$/m);
-    assert.deepEqual(compose(calls, "logs").map(projectOf), [first, second]);
-    assert.equal(calls.filter((call) => call.command === "npm").length, 0);
-    assert.deepEqual(removals(calls), [first, first, first, second, second, second]);
-    assert.deepEqual(readdirSync(f.runs), []);
-});
-
-test("doesn't start over when a setup step fails for any other reason", (t) => {
-    const f = fixture(t);
-    const other = "django.db.utils.OperationalError: failed to resolve host 'dev-db': [Errno -2] Name or service not known";
-    const result = f.invoke(["e2e"], { CX_SETUP_ERROR_AT: "migrate", CX_SETUP_ERROR: other });
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.equal(compose(f.calls(), "up").length, 1);
-    assert.ok(result.stderr.includes(other));
-    assert.match(result.stderr, /^stack-check: the stack didn't start$/m);
-    assert.doesNotMatch(result.stdout, /starting over/);
-});
-
-test("doesn't start over when a later step fails and only the backend's log shows the lost names", (t) => {
-    const f = fixture(t);
-    const other = 'django.db.utils.IntegrityError: duplicate key value violates unique constraint "movie_pkey"';
-    const result = f.invoke(["e2e"], {
-        CX_SETUP_ERROR_AT: "seed_dev_data", CX_SETUP_ERROR: other, CX_BACKEND_LOG: `backend-1  | ${NAMES_LOST}`,
-    });
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.equal(compose(f.calls(), "up").length, 1);
-    assert.ok(result.stderr.includes(other));
-    assert.match(result.stderr, /^stack-check: the stack didn't start$/m);
-    assert.doesNotMatch(result.stdout, /starting over/);
-});
-
-test("doesn't start over when the stack that lost its names can't be fully removed", (t) => {
-    const f = fixture(t);
-    const result = f.invoke(["e2e"], {
-        CX_SETUP_ERROR_AT: "migrate", CX_SETUP_ERROR: NAMES_LOST, CX_PROJECT_CONTAINERS: "c1", CX_FAIL: "rm",
-    });
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    const ups = compose(f.calls(), "up");
-    assert.equal(ups.length, 1);
+    assert.equal(ups.length, 1, result.stdout + result.stderr);
     const project = projectOf(ups[0]);
-    assert.match(result.stdout, new RegExp(`^stack-check: couldn't remove all of ${project}: containers: stub command failed: rm$`, "m"));
-    assert.ok(result.stderr.includes(NAMES_LOST));
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(error));
+    assert.ok(result.stderr.includes(log));
     assert.match(result.stderr, /^stack-check: the stack didn't start$/m);
-    assert.equal(f.calls().filter((call) => call.command === "npm").length, 0);
-    // the final teardown tries the same stack again
-    assert.deepEqual(removals(f.calls()), Array(6).fill(project));
-    const containerRemovals = f.calls().filter(({ args }) => args[0] === "container" && args[1] === "rm").map(({ args }) => args.join(" "));
-    assert.deepEqual(containerRemovals, ["container rm -f c1", "container rm -f c1"]);
+    assert.deepEqual(compose(calls, "logs").map(projectOf), [project]);
+    assert.equal(compose(calls, "exec").length, 0);
+    assert.deepEqual(removals(calls), [project, project, project]);
     assert.deepEqual(readdirSync(f.claims), []);
+    assert.deepEqual(readdirSync(f.runs), []);
 });
 
-test("a cancel after the stack that lost its names couldn't be removed leaves the run for the next check to retry", async (t) => {
+test("reports a failed seeding step and the backend log without running the specs", (t) => {
     const f = fixture(t);
-    // the second container stop is the final teardown's: cancel while it waits
+    const log = "backend-1  | database setup failed";
+    const result = f.invoke(["e2e"], { CX_FAIL: "seed_dev_data", CX_BACKEND_LOG: log });
+    const calls = f.calls();
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /stub command failed: seed_dev_data/);
+    assert.ok(result.stderr.includes(log));
+    assert.match(result.stderr, /^stack-check: the stack didn't start$/m);
+    assert.equal(calls.filter((call) => call.command === "npm").length, 0);
+});
+
+test("a cancel during the final teardown leaves a stack that couldn't be removed for the next check", async (t) => {
+    const f = fixture(t);
     const child = f.launch(["backend"], {
-        CX_SETUP_ERROR_AT: "up", CX_SETUP_ERROR: NAMES_LOST, CX_PROJECT_CONTAINERS: "c1", CX_FAIL: "rm",
-        CX_HOLD_AT: "stop", CX_HOLD_CALL: "2",
+        CX_PROJECT_CONTAINERS: "c1", CX_FAIL: "rm", CX_HOLD_AT: "stop",
     });
     const exited = new Promise((resolve) => child.once("exit", resolve));
     const holds = join(f.stateDir, "holds");
-    await until(() => existsSync(holds) && readFileSync(holds, "utf8") === "2");
-    const ups = compose(f.calls(), "up");
-    assert.equal(ups.length, 1);
-    const project = projectOf(ups[0]);
+    await until(() => existsSync(holds) && readFileSync(holds, "utf8") === "1");
+    const [up] = compose(f.calls(), "up");
+    const project = projectOf(up);
     child.kill("SIGTERM");
     assert.equal(await exited, 143);
     // the detached teardown has no output. wait for the parent of its failing command to exit.
@@ -1207,26 +1133,13 @@ test("a cancel after the stack that lost its names couldn't be removed leaves th
         const removal = f.calls().find(({ args, ppid }) => args[0] === "container" && args[1] === "rm" && ppid !== child.pid);
         return removal && !running(removal.ppid);
     });
+    assert.deepEqual(readdirSync(f.claims), []);
     assert.deepEqual(readdirSync(f.runs), [project]);
     const result = f.invoke(["backend"]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.deepEqual(result.stdout.split("\n").filter((line) => line.includes(project)),
         [`stack-check: removed ${project}, left by a run that ended`]);
     assert.deepEqual(readdirSync(f.runs), []);
-});
-
-test("a cancel while the fresh stack runs its check tears that stack down", async (t) => {
-    const f = fixture(t);
-    const child = f.launch(["backend"], { CX_SETUP_ERROR_AT: "up", CX_SETUP_ERROR: NAMES_LOST, CX_PYTEST_SLEEP: "20000" });
-    const exited = new Promise((resolve) => child.once("exit", resolve));
-    await until(() => existsSync(join(f.stateDir, "pytest.pid")));
-    const [first, second] = compose(f.calls(), "up").map(projectOf);
-    assert.equal(projectOf(compose(f.calls(), "exec")[0]), second);
-    child.kill("SIGTERM");
-    assert.equal(await exited, 143);
-    await until(() => removals(f.calls()).length === 6 && readdirSync(f.runs).length === 0);
-    assert.deepEqual(removals(f.calls()), [first, first, first, second, second, second]);
-    assert.deepEqual(readdirSync(f.claims), []);
 });
 
 test("refuses an unknown check", (t) => {

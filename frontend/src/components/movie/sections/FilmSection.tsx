@@ -1,4 +1,11 @@
-import { useId, type ReactNode, type Ref } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import {
   Box,
   Button,
@@ -29,7 +36,7 @@ interface FilmSectionProps<TData> {
   placeholder?: ReactNode;
   result: Pick<
     UseQueryResult<TData>,
-    "isPending" | "isError" | "isFetching" | "refetch"
+    "isPending" | "isError" | "fetchStatus" | "refetch"
   >;
   films: readonly unknown[];
   /** the Retry shown when the films can't load */
@@ -48,7 +55,24 @@ export function FilmSection<TData>({
   children,
 }: FilmSectionProps<TData>) {
   const heading = useId();
-  if (!result.isPending && !result.isError && films.length === 0) return null;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const retryHadFocus = useRef(false);
+  const [lastReadFailed, setLastReadFailed] = useState(result.isError);
+  // a query with no cached films becomes pending during a retry, so keep its last settled error on screen
+  if (!result.isPending && lastReadFailed !== result.isError) {
+    setLastReadFailed(result.isError);
+  }
+  const showError = result.isError || (result.isPending && lastReadFailed);
+  const retryBusy = result.fetchStatus !== "idle" || result.isPending;
+
+  useLayoutEffect(() => {
+    if (showError || !retryHadFocus.current) return;
+    retryHadFocus.current = false;
+    if (document.activeElement === document.body)
+      headingRef.current?.focus({ preventScroll: true });
+  }, [showError]);
+
+  if (!result.isPending && !showError && films.length === 0) return null;
   return (
     <Box
       as="section"
@@ -63,7 +87,14 @@ export function FilmSection<TData>({
         mb={4}
         flexWrap="wrap"
       >
-        <Heading as="h2" id={heading} size="xl">
+        <Heading
+          as="h2"
+          id={heading}
+          ref={headingRef}
+          tabIndex={-1}
+          size="xl"
+          focusVisibleRing="outside"
+        >
           {title}
         </Heading>
         <Flex align="center" gap={3}>
@@ -72,10 +103,10 @@ export function FilmSection<TData>({
               <RouterLink to={seeAll}>See all</RouterLink>
             </Link>
           )}
-          {!result.isPending && !result.isError && films.length > 0 && controls}
+          {!result.isPending && !showError && films.length > 0 && controls}
         </Flex>
       </Flex>
-      {result.isPending || (result.isError && result.isFetching) ? (
+      {result.isPending && !showError ? (
         <Box role="status" aria-label={`Loading ${title}`}>
           {placeholder ?? (
             <Flex gap={4} overflow="hidden">
@@ -92,13 +123,29 @@ export function FilmSection<TData>({
             </Flex>
           )}
         </Box>
-      ) : result.isError ? (
+      ) : showError ? (
         <Box>
           <Text mb={3}>Couldn't load these films.</Text>
           <Button
             ref={retryRef}
             variant="outline"
-            onClick={() => void result.refetch()}
+            aria-disabled={retryBusy || undefined}
+            _disabled={{
+              _focusVisible: {
+                opacity: 1,
+                color: "on-button-outline/40",
+                borderColor: "button-outline/40",
+              },
+            }}
+            onFocus={() => {
+              retryHadFocus.current = true;
+            }}
+            onBlur={() => {
+              retryHadFocus.current = false;
+            }}
+            onClick={() => {
+              if (!retryBusy) void result.refetch();
+            }}
           >
             Retry
           </Button>

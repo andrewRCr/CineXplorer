@@ -191,8 +191,8 @@ for (const { change, dialog, name } of [
                 return route.fulfill({ json: createMockMoviePage(films) });
             if (change === "failure")
                 return route.fulfill({
-                    status: 429,
-                    json: { detail: "Please retry later" },
+                    status: 500,
+                    json: { detail: "Internal server error" },
                 });
             // the lead and the second film leave, the second moves to the end, or the first gains its still
             return route.fulfill({
@@ -281,7 +281,7 @@ for (const { change, dialog, name } of [
                     exact: true,
                     includeHidden: true,
                 }),
-            ).toHaveCount(1);
+            ).toHaveCount(1, { timeout: 10_000 });
         else if (change === "lead")
             await expect(
                 behind.getByRole("article", {
@@ -291,7 +291,12 @@ for (const { change, dialog, name } of [
                 }),
             ).toHaveCount(0);
         else if (change === "still")
-            await expect(lead(page, first.title)).toBeVisible();
+            await expect(
+                lead(page, first.title).getByRole("heading", {
+                    name: first.title,
+                    exact: true,
+                }),
+            ).toBeVisible();
         else
             await expect
                 .poll(() =>
@@ -377,6 +382,10 @@ for (const { greeted, by, scrolled } of [
             await banner
                 .getByRole("link", { name: "Explore", exact: true })
                 .click();
+            await expect(
+                page.getByRole("heading", { name: "Popular films", level: 1 }),
+            ).toBeVisible();
+            await scanPage(page, info);
             await expect(region).toHaveCount(0);
             await banner
                 .getByRole("link", { name: "CineXplorer", exact: true })
@@ -401,6 +410,7 @@ for (const { greeted, by, scrolled } of [
             await expect(region).toHaveCount(0);
             await expect(heading).toBeFocused();
             expect((await boxOf(heading)).height).toBeLessThanOrEqual(1);
+            await scanPage(page, info);
             return;
         }
         await page.keyboard.press("Tab");

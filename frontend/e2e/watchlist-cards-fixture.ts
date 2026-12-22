@@ -1,6 +1,10 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
+import {
+    createMockMovieListItem,
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { moviePage } from "./catalogue";
 import { expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { boxOf, compositeOpacity } from "./page-geometry";
@@ -28,41 +32,40 @@ export async function visibleBox(control: Locator) {
     return boxOf(control);
 }
 
+export function watchlistCard(
+    title: string,
+    id: number,
+    nextUp = false,
+    hasEntries = false,
+) {
+    return createMockMovieListItem({
+        tmdb_id: id,
+        title,
+        poster_path: null,
+        user_movie_data: createMockUserMovieData({
+            tmdb_id: id,
+            user_on_watchlist: true,
+            user_next_up: nextUp,
+            user_watched: hasEntries,
+            has_entries: hasEntries,
+        }),
+    });
+}
+
 /** a Watchlist of two films, one in the pool and one in Next Up */
 export async function serveWatchlistCards(
     page: Page,
     [poolTitle, nextUpTitle] = ["Pool film", "Next Up film"],
     poolHasEntries = false,
 ) {
-    const catalogue = moviePage(1, 2, null);
-    if (!catalogue.results) throw new Error("Watchlist fixtures are missing");
-    const films = catalogue.results.map((film, index) => ({
-        ...film,
-        title: index === 0 ? poolTitle : nextUpTitle,
-        user_movie_data: {
-            tmdb_id: film.tmdb_id,
-            user_on_watchlist: true,
-            user_next_up: index === 1,
-            user_watched: index === 0 && poolHasEntries,
-            user_liked: false,
-            user_favorite: false,
-            user_rating: null,
-            has_entries: index === 0 && poolHasEntries,
-            last_logged_on: null,
-        },
-    }));
+    const pool = watchlistCard(poolTitle, 1, false, poolHasEntries);
+    const ranked = watchlistCard(nextUpTitle, 2, true);
     await page.route("**/api/user-movie-data/movies?*", (route) => {
         const nextUp =
             new URL(route.request().url()).searchParams.get("next_up") ===
             "true";
         return route.fulfill({
-            json: {
-                ...catalogue,
-                total_results: 1,
-                results: films.filter(
-                    (film) => film.user_movie_data.user_next_up === nextUp,
-                ),
-            },
+            json: createMockMoviePage([nextUp ? ranked : pool]),
         });
     });
 }

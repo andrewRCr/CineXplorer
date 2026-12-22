@@ -12,7 +12,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { createMockMovieListItem } from "@tests/mocks/movieData";
+import {
+  createMockCatalogueFilm,
+  createMockMoviePage,
+} from "@tests/mocks/movieData";
 import { homeWindowQuery } from "@/lib/queries";
 import { PosterRowSection } from "@/components/movie/sections/PosterRowSection";
 
@@ -20,6 +23,15 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+function rowOfFilms(count: number) {
+  return createMockMoviePage(
+    Array.from({ length: count }, (_, i) =>
+      createMockCatalogueFilm({ tmdb_id: i + 1, title: `Film ${i}` }),
+    ),
+  );
+}
+
 it.each([false, true])(
   "pages by complete cards and respects reduced motion: %s",
   async (reduced) => {
@@ -47,11 +59,7 @@ it.each([false, true])(
       });
     server.use(
       http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-        HttpResponse.json({
-          results: Array.from({ length: 4 }, (_, i) =>
-            createMockMovieListItem({ tmdb_id: i, title: `Film ${i}` }),
-          ),
-        }),
+        HttpResponse.json(rowOfFilms(4)),
       ),
     );
     render(
@@ -85,7 +93,7 @@ it("disables both controls when the list fits", async () => {
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(400);
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json({ results: [createMockMovieListItem()] }),
+      HttpResponse.json(createMockMoviePage([createMockCatalogueFilm()])),
     ),
   );
   render(
@@ -113,11 +121,7 @@ it.each([1, 3])(
     });
     server.use(
       http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-        HttpResponse.json({
-          results: Array.from({ length: filmCount }, (_, i) =>
-            createMockMovieListItem({ tmdb_id: i, title: `Film ${i}` }),
-          ),
-        }),
+        HttpResponse.json(rowOfFilms(filmCount)),
       ),
     );
     render(
@@ -168,11 +172,7 @@ function supplyRowGeometry(width: () => number) {
   });
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json({
-        results: Array.from({ length: 8 }, (_, i) =>
-          createMockMovieListItem({ tmdb_id: i, title: `Film ${i}` }),
-        ),
-      }),
+      HttpResponse.json(rowOfFilms(8)),
     ),
   );
 }

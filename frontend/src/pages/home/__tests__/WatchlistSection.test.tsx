@@ -16,6 +16,7 @@ import { gate } from "@tests/helpers/web-locks";
 import { apiBaseUrl } from "@/config/baseUrls";
 import {
   mockMovieSave,
+  createMockCatalogueFilm,
   createMockMoviePage,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
@@ -199,7 +200,15 @@ it("omits the bookmark only in Home's watchlist row for the same wanted film", a
       HttpResponse.json(createMockMoviePage([movie(1), wanted])),
     ),
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-      HttpResponse.json(createMockMoviePage([wanted])),
+      HttpResponse.json(
+        createMockMoviePage([
+          createMockCatalogueFilm({
+            tmdb_id: wanted.tmdb_id,
+            title: wanted.title,
+            user_movie_data: wanted.user_movie_data,
+          }),
+        ]),
+      ),
     ),
   );
   render(

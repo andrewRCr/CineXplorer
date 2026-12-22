@@ -396,7 +396,9 @@ async function tearDown(project, env, engine, { owner, always = false, keepFolde
     const covered = (id) => named.some((image) => image.id.startsWith(id) || id.startsWith(image.id));
     const images = words([...labelled.ids.filter((id) => !covered(id)), ...named.map((image) => image.ref)].join(" "));
     if (images.length) {
-        const removed = await run("docker", ["image", "rm", ...images], { env });
+        // podman prunes untagged parents by default, even when another build is about to reuse one
+        const noPrune = engine === "podman" ? ["--no-prune"] : [];
+        const removed = await run("docker", ["image", "rm", ...noPrune, ...images], { env });
         if (removed.status !== 0) problems.push(`images: ${lastLine(removed.output)}`);
     }
     problems.unshift(...earlierProblems);
@@ -503,9 +505,8 @@ function treeBytes(root) {
     return total;
 }
 
-// samples the containers of the run's current stack, plus the specs' Playwright and browser processes once they start,
-// until stopped
-function sampleMemory(currentProject, env, { browser, browserRoot }) {
+// samples the run's stack, plus the specs' Playwright and browser processes once they start, until stopped
+function sampleMemory(project, env, { browser, browserRoot }) {
     const peak = { total: 0, stack: 0, browser: 0, seen: false };
     let stopped = false;
     let wake = () => {};
@@ -513,7 +514,6 @@ function sampleMemory(currentProject, env, { browser, browserRoot }) {
         while (!stopped) {
             const stats = await run("docker", ["stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}"], { env });
             let stack = 0;
-            const project = currentProject();
             for (const [name, usage] of stats.stdout.split("\n").map((line) => line.split("\t"))) {
                 const bytes = name?.startsWith(`${project}-`) ? toBytes(usage?.split("/")[0]) : undefined;
                 if (bytes === undefined) continue;
@@ -565,36 +565,28 @@ async function writeStackFiles(folder, { project, port, owner, engine, env }) {
     chmodSync(folder, 0o755);
 }
 
-// podman's name service can stop answering inside a stack when a container joins it, and stays down until the stack is
-// removed. the backend's database client then fails with this, in a step's own output or, when the backend's health
-// check fails, only in its log. a fresh stack is one more try, not a fix.
-const NAMES_LOST = "failed to resolve host 'dev-db': [Errno -3] Try again";
-
-// returns the last step run, and whether it was bringing the stack up
+// returns the result of the last step run
 async function setupSteps(mode, compose, port, env) {
     const profile = mode === "e2e" ? ["--profile", "browser"] : [];
     const up = await run("docker", [...compose, ...profile, "up", "-d", "--build", "--wait", "--quiet-pull",
         ...(mode === "e2e" ? [] : ["dev-db", "redis", "backend"])], { env });
-    if (up.status !== 0 || mode !== "e2e") return { up: true, last: up };
+    if (up.status !== 0 || mode !== "e2e") return up;
     for (const step of [["migrate", "--noinput"], ["seed_dev_data"]]) {
         const done = await run("docker", [...compose, "exec", "-T", "-e", "DJANGO_CONSOLE_LOG_LEVEL=INFO", "backend",
             "python", "manage.py", ...step], { env });
-        if (done.status !== 0) return { up: false, last: done };
+        if (done.status !== 0) return done;
     }
-    return { up: false, last: await run("curl", ["--insecure", "--fail", "--silent", "--show-error", "--output", "/dev/null",
-        "--retry", "45", "--retry-all-errors", "--retry-delay", "2", `https://localhost:${port}/`], { env }) };
+    return run("curl", ["--insecure", "--fail", "--silent", "--show-error", "--output", "/dev/null",
+        "--retry", "45", "--retry-all-errors", "--retry-delay", "2", `https://localhost:${port}/`], { env });
 }
 
-// brings the stack up and, for the specs, migrates and seeds it and waits for its site. returns nothing once the stack
-// is ready; otherwise the failing step's output, the backend's log, and whether the stack lost its names: the step's
-// own output says so, or bringing the stack up failed and the backend's log says so.
+// brings the stack up and, for the specs, migrates and seeds it and waits for its site. A failed setup returns the
+// failing step's output and the backend's log.
 async function startStack(mode, compose, port, env) {
-    const { up, last } = await setupSteps(mode, compose, port, env);
+    const last = await setupSteps(mode, compose, port, env);
     if (last.status === 0) return undefined;
     const logs = await run("docker", [...compose, "logs", "--no-color", "--tail", "100", "backend"], { env });
-    const output = last.output.trim();
-    const log = logs.output.trim();
-    return { output, log, namesLost: output.includes(NAMES_LOST) || (up && log.includes(NAMES_LOST)) };
+    return { output: last.output.trim(), log: logs.output.trim() };
 }
 
 async function check(mode, extra) {
@@ -605,23 +597,16 @@ async function check(mode, extra) {
     await sweep(env, engine);
     const owner = ownerOf(process.pid);
     const { port, claim } = await claimPort(owner);
-    // the run's current stack. a run that starts over replaces it with a fresh one on the same port.
-    let project;
-    let folder;
-    let compose;
-    const newStack = () => {
-        project = `cinexplorer-run-${port}-${randomBytes(3).toString("hex")}`;
-        folder = join(RUNS, project);
-        mkdirSync(folder, { recursive: true });
-        writeFileSync(join(folder, "owner"), owner);
-        compose = ["compose", "-p", project, "--env-file", join(folder, "compose.env"), ...FILES.flatMap((file) => ["-f", file])];
-        console.log(`stack-check: ${mode} in ${project} (${engine})`);
-    };
-    newStack();
+    const project = `cinexplorer-run-${port}-${randomBytes(3).toString("hex")}`;
+    const folder = join(RUNS, project);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "owner"), owner);
+    const compose = ["compose", "-p", project, "--env-file", join(folder, "compose.env"), ...FILES.flatMap((file) => ["-f", file])];
+    console.log(`stack-check: ${mode} in ${project} (${engine})`);
     // on cancel: stop this run's own processes, each with everything under it (podman's compose command runs Compose as
     // its own child, which would otherwise stay connected and keep a build going). Node can know a child has exited
     // before its pipes close, so use its child handle and look for descendants only under live children. take the
-    // current stack down in a detached process so this one exits at once.
+    // stack down in a detached process so this one exits at once.
     const onSignal = (signal) => {
         const roots = [...children].filter((child) => child.exitCode === null && child.signalCode === null)
             .map((child) => child.pid).filter(Boolean);
@@ -646,24 +631,10 @@ async function check(mode, extra) {
     let browserRoot;
     try {
         await writeStackFiles(folder, { project, port, owner, engine, env });
-        stopSampling = sampleMemory(() => project, env, {
+        stopSampling = sampleMemory(project, env, {
             browser: browser && BROWSERS[browser], browserRoot: () => browserRoot,
         });
-        let failed = await startStack(mode, compose, port, env);
-        // only once, and never after the check has started: its own failures are its result
-        if (failed?.namesLost) {
-            console.log(`stack-check: ${project} lost its containers' names (failed to resolve host 'dev-db'); starting over in a fresh stack once it's removed`);
-            // on a problem the run's folder stays, so a cancel during the final teardown still leaves the run for the next
-            // check to retry
-            const problems = await tearDown(project, env, engine, { owner, keepFolderOnProblem: true });
-            report(project, problems, `stack-check: removed ${project}`);
-            // what's left of it could still hold the port: fail as before, and the final teardown tries again
-            if (!problems.length) {
-                newStack();
-                await writeStackFiles(folder, { project, port, owner, engine, env });
-                failed = await startStack(mode, compose, port, env);
-            }
-        }
+        const failed = await startStack(mode, compose, port, env);
         if (failed) {
             console.error(`${failed.output}\n--- backend log ---\n${failed.log}`);
             console.error("stack-check: the stack didn't start");

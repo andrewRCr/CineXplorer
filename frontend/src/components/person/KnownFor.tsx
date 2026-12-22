@@ -1,10 +1,13 @@
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef, type FocusEvent } from "react";
 import { Box, Heading, IconButton } from "@chakra-ui/react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { PosterScroller } from "@/components/movie/sections/PosterScroller";
 import { rowArrowProps } from "@/components/movie/sections/rowArrowProps";
 import { usePosterScroll } from "@/components/movie/sections/usePosterScroll";
-import { useRowItemFocus } from "@/components/movie/sections/useRowItemFocus";
+import {
+  isWholeRowItemVisible,
+  useRowItemFocus,
+} from "@/components/movie/sections/useRowItemFocus";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import type { PersonDetail } from "@/types/movie";
@@ -18,9 +21,10 @@ function posterLink(item: Element) {
 export function KnownFor({ person }: { person: PersonDetail }) {
   const headingId = useId();
   const { desktop, layout } = useRowCardLayout();
-  const { ref, atStart, atEnd, previous, next } = usePosterScroll(layout, {
-    keepsFocusInView: true,
-  });
+  const { ref, atStart, atEnd, previous, next, reveal } = usePosterScroll(
+    layout,
+    { keepsFocusInView: true },
+  );
   const list = useRef<HTMLUListElement>(null);
   const listRef = useCallback(
     (element: HTMLUListElement | null) => {
@@ -34,6 +38,22 @@ export function KnownFor({ person }: { person: PersonDetail }) {
     [ref],
   );
   const arrowFocus = useRowItemFocus(list, posterLink);
+  const revealFocused = ({ target }: FocusEvent<HTMLElement>) => {
+    const row = list.current;
+    const item = target.closest("li");
+    if (
+      !row ||
+      !item ||
+      // a press on a card at the row's edge would move it from under the pointer
+      !target.matches(":focus-visible") ||
+      isWholeRowItemVisible(item, row.getBoundingClientRect())
+    )
+      return;
+    reveal(
+      Array.from(row.children).indexOf(item),
+      () => document.activeElement === target,
+    );
+  };
   const { films, known_for: rankedIds } = person;
   const { rankedFilms, byId, roles } = useMemo(() => {
     const byId = new Map(films.map((film) => [film.tmdb_id, film]));
@@ -55,7 +75,7 @@ export function KnownFor({ person }: { person: PersonDetail }) {
       <Heading as="h2" id={headingId} size="md" mb="3">
         Known for
       </Heading>
-      <Box position="relative" isolation="isolate">
+      <Box position="relative" isolation="isolate" onFocus={revealFocused}>
         {desktop && (
           <>
             <IconButton

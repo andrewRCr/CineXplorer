@@ -408,6 +408,17 @@ async function gridLayout(cards: Locator, caption: number) {
     };
 }
 
+/** reads whether an item is wholly inside its row */
+function wholeInRow(list: Locator, item: Locator) {
+    return async () => {
+        const [port, card] = await Promise.all([boxOf(list), boxOf(item)]);
+        return (
+            card.x >= port.x - 0.5 &&
+            card.x + card.width <= port.x + port.width + 0.5
+        );
+    };
+}
+
 test("a film that has focus stays in the view of Known for as the window narrows", async ({
     page,
 }) => {
@@ -418,16 +429,46 @@ test("a film that has focus stays in the view of Known for as the window narrows
     const poster = item.getByRole("link").first();
     await poster.focus();
     await page.setViewportSize({ width: 390, height: 800 });
-    await expect
-        .poll(async () => {
-            const [port, card] = await Promise.all([boxOf(list), boxOf(item)]);
-            return (
-                card.x >= port.x - 0.5 &&
-                card.x + card.width <= port.x + port.width + 0.5
-            );
-        })
-        .toBe(true);
+    await expect.poll(wholeInRow(list, item)).toBe(true);
     await expect(poster).toBeFocused();
+});
+
+test("Tab brings each film in Known for wholly into view on a phone, and a press leaves the row still", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openProfile(page, complete);
+    const list = section(page, "Known for").getByRole("list");
+    const items = list.getByRole("listitem");
+    const poster = (index: number) =>
+        items.nth(index).getByRole("link").first();
+    const offset = () => list.evaluate((element) => element.scrollLeft);
+
+    // the third film shows only its edge
+    const edge = await boxOf(items.nth(2));
+    await page.mouse.move(edge.x + 10, edge.y + 40);
+    await page.mouse.down();
+    await expect(poster(2)).toBeFocused();
+    await page.waitForTimeout(500);
+    expect(await offset()).toBe(0);
+    await page.mouse.move(5, 5);
+    await page.mouse.up();
+
+    await poster(0).focus();
+    const count = await items.count();
+    for (let index = 1; index < count; index++) {
+        for (
+            let press = 0;
+            press < 8 &&
+            !(await poster(index).evaluate(
+                (link) => link === document.activeElement,
+            ));
+            press++
+        )
+            await page.keyboard.press("Tab");
+        await expect(poster(index)).toBeFocused();
+        await expect.poll(wholeInRow(list, items.nth(index))).toBe(true);
+    }
 });
 
 type GridLayout = Awaited<ReturnType<typeof gridLayout>>;

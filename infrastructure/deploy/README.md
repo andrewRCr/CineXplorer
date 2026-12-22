@@ -738,8 +738,8 @@ each; confirm outage and recovery emails. Stop/check/start commands always selec
 
 Maintenance cleans expired refresh tokens and sessions, then runs `refresh_movie_cards` before its success ping.
 The maintenance journal keeps the refresh's whole output when it succeeds. When it fails, the journal and the failure
-heartbeat get only its last 20 lines, which hold the totals of steps 2 and 3 and the films step 4 names. It runs in four
-steps:
+heartbeat get only its last 20 lines. For stale cards, those hold the totals of steps 2 and 3 and the films step 4 names.
+It runs in four steps:
 
 1. **Delete old still aims.** A still aim is where the subject of a film's still is, which places the still on the film
    page and Home. Records more than four months old go first, so the site stays inside TMDB's six-month limit on

@@ -55,6 +55,8 @@ async function visitHome(
     failSaves: false,
     /** holds a film's save until its gate opens */
     held: new Map<number, Promise<void>>(),
+    /** holds the answer to a film's save, once it is saved, until its gate opens */
+    late: new Map<number, Promise<void>>(),
   };
   const isSaved = (id: number) => site.ids.includes(id);
   server.use(
@@ -124,6 +126,7 @@ async function visitHome(
         else site.watched.delete(id);
         const others = site.ids.filter((other) => other !== id);
         if (saved !== wasSaved) site.ids = saved ? [id, ...others] : others;
+        await site.late.get(id);
         return HttpResponse.json(
           mockMovieSave(
             createMockUserMovieData({
@@ -274,7 +277,10 @@ it("keeps its last film when that is taken off further down, even after it was u
     ),
   );
   await home.press(inWatchlist, 1, "Review or log");
-  await screen.findByRole("dialog");
+  const log = await screen.findByRole("dialog");
+  await waitFor(() =>
+    expect(within(log).getByRole("button", { name: "Save" })).toBeEnabled(),
+  );
   await home.user.keyboard("{Escape}");
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -302,6 +308,24 @@ it("tells overlapping saves apart, whichever finishes last", async () => {
   await home.lastRead("films 1 2 3");
   saveThere();
   await waitFor(() => expect(home.watchlist()).toEqual([]));
+});
+
+it("keeps out a film added further down that the list shows before its save is answered", async () => {
+  const home = await visitHome([3]);
+  const answer = gate();
+  onTestFinished(() => answer.release());
+  home.site.late.set(1, answer.wait);
+  await home.press(furtherDown, 1);
+  await waitFor(() => expect(home.site.ids).toEqual([1, 3]));
+  await home.press(furtherDown, 2, "Like");
+  await home.lastRead("films 1 3");
+  expect(home.watchlist()).toEqual(["Film 3"]);
+  answer.release();
+  await waitFor(() => expect(home.site.reads).toBe(3));
+  await home.lastRead("films 1 3");
+  expect(home.watchlist()).toEqual(["Film 3"]);
+  await home.comeBack();
+  await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
 });
 
 it("keeps Retry through a failed save further down", async () => {

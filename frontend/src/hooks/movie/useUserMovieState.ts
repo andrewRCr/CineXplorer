@@ -197,10 +197,13 @@ export function useConfirmedMovieRecords() {
     });
 }
 
-/** each finished write of a film, oldest first, with where on the page it was made */
-export function useFinishedMovieWrites() {
+/** each write of a film that hasn't failed, oldest first, with where on the page it was made */
+export function useMovieWrites() {
     return useMutationState({
-        filters: { mutationKey: movieWritesKey, status: "success" },
+        filters: {
+            mutationKey: movieWritesKey,
+            predicate: ({ state }) => state.status !== "error",
+        },
         select: (mutation) => {
             const write = movieWriteState(mutation);
             const { variables, data, submittedAt } = write;
@@ -215,6 +218,11 @@ export function useFinishedMovieWrites() {
                     "before" in data &&
                     data.before.user_on_watchlist !==
                         confirmedMovieRecord(write)?.user_on_watchlist,
+                isPending: write.status === "pending",
+                isAdding:
+                    variables?.kind === "save" &&
+                    (variables.changes.user_on_watchlist === true ||
+                        variables.changes.user_next_up === true),
                 submittedAt,
             };
         },

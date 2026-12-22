@@ -8,7 +8,6 @@ import { boxOf } from "./page-geometry";
 import {
     bottomBar,
     expectInsideViewport,
-    foldedButton,
     foldShell,
     openShell,
     pageLink,
@@ -86,24 +85,41 @@ test("the bottom bar opens each page, by way of sign-in for the personal ones", 
 test("Home opens at its top with the bars open, from sign-in and from a page scrolled down", async ({
     page,
 }, info) => {
-    // the furthest down the page has been since Home came, so a jump that comes and goes is seen too
-    const furthest = () =>
-        page.evaluate(async () => {
-            let y = window.scrollY;
-            const note = () => {
-                y = Math.max(y, window.scrollY);
+    // follows each frame drawn once the present page has gone, so what comes and goes is seen too. a loading screen
+    // with no heading comes first, and only what Home itself draws has to be at the top
+    const followHome = () =>
+        page.evaluateHandle(() => {
+            const leaving = document.querySelector("h1");
+            const seen = { frames: 0, furthest: 0, folded: false };
+            const look = () => {
+                if (!leaving?.isConnected) {
+                    if (document.querySelector("h1")) {
+                        seen.frames += 1;
+                        seen.furthest = Math.max(seen.furthest, window.scrollY);
+                    }
+                    seen.folded ||= Boolean(
+                        document.querySelector(
+                            'button[aria-label="Show navigation"]',
+                        ),
+                    );
+                }
+                requestAnimationFrame(look);
             };
-            window.addEventListener("scroll", note);
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-            window.removeEventListener("scroll", note);
-            return y;
+            look();
+            return seen;
         });
-    const expectAtTop = async () => {
+    const expectAlwaysAtTop = async (
+        home: Awaited<ReturnType<typeof followHome>>,
+    ) => {
         await expect(
             page.getByRole("heading", { name: "Popular in theaters" }),
         ).toBeVisible();
-        expect(await furthest()).toBe(0);
-        await expect(foldedButton(page)).toHaveCount(0);
+        await expect(page.getByRole("article").first()).toBeVisible();
+        // long enough for the browser to go back to the earlier place once the films are drawn
+        await page.waitForTimeout(1000);
+        const { frames, ...rest } = await home.jsonValue();
+        expect(frames).toBeGreaterThan(0);
+        expect(rest).toEqual({ furthest: 0, folded: false });
     };
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto("/login");
@@ -111,9 +127,10 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
         .getByRole("button", { name: "Login", exact: true })
         .evaluate((login) => login.scrollIntoView({ block: "start" }));
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    const homeAfterSignIn = await followHome();
     await submitSignIn(page, info);
     await expect.poll(() => pathOf(page)).toBe("/");
-    await expectAtTop();
+    await expectAlwaysAtTop(homeAfterSignIn);
 
     await page.goto("/movie/1");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -122,10 +139,9 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     );
     await openShell(page);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-    await bottomBar(page)
-        .getByRole("link", { name: "Home", exact: true })
-        .click();
-    await expectAtTop();
+    const homeAfterFilm = await followHome();
+    await pageLink(page, "Home").click();
+    await expectAlwaysAtTop(homeAfterFilm);
 });
 
 test("no page is current in the bottom bar on a film's page", async ({

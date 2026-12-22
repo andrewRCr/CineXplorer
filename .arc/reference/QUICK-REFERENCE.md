@@ -277,6 +277,9 @@ focus Home moves, keeps or returns clear of the header after a lost lead, a fail
 film gaining its still, Home's greeting or hidden heading shown as it takes keyboard focus, and the row kept on its
 last page as the window widens or narrows; `home-watchlist-panel.spec.ts` checks panel sizing, including after a resize
 across 1024px, whole genres and long titles.
+The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
+screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
+after a resize.
 `movie-detail.spec.ts` opens a film from filtered Browse and follows Back to Results to the same filters on both
 targets. Its artwork and scroll navigation cases skip staging. The local catalogue serves full detail under each
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a

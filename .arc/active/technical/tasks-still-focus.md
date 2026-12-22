@@ -302,22 +302,17 @@ puts it, before and after a resize, and the backend's tests show every way a fil
           for, each once, by its first film in TMDB ID order
         - The run prints "Listed stills without a record:" with the count or "unavailable"
 
-- [ ] **3.5 A browser shows both frames placing an off-centre aim — D9, D10**
+- [x] **3.5 A browser shows both frames placing an off-centre aim — D9, D10**
 
     **Goal:** The painted still, not only its computed style, is where D9 puts it at each width.
 
-    - **Waits for the inbox errand "Make the browser specs' catalogue fixtures match what the server sends".** It lands
-      first, and `main` is merged in before this task. If it is still open when this task comes up, stop and ask the
-      Owner
-    - `frontend/e2e/still-placement.spec.ts`, on the `local` target only: the band at 390px, 800px, 1280px and 1920px
-      and the large card at 390px and 1280px, signed in for the card
-    - The stand-in still, served for both `w1280` and `original` in the shape the aim's `aspect` states, carries a small
-      mark at the aim in a color nothing else uses. The spec finds the mark in a screenshot, within a pixel of the place
-      it works out itself from D9's arithmetic, the frame's box and the still's shape, before and after a resize
-    - One aim serves all six frames, such as 45% across and 36% down: the fallback misses it by more than the tolerance
-      on each axis a frame crops, and its mark stays clear of the fade, the poster, the back link and the card's panel
-    - Seen failing with the aim disconnected in `FilmDetailStill` and in `LargeFilmCard`, the served film unchanged,
-      then passing with each restored. It scans the pages it reaches with `scanPage`, as the other specs do
+    - `frontend/e2e/still-placement.spec.ts`, on the `local` target only: the band at 390px, 800px, 1280px and 1920px,
+      and the large card at 390px, where it crops the sides, and 1280px. The errand it waited for merged as #353, and
+      `main` was merged in first
+    - The stand-in still carries a magenta mark at the aim, 45% across and 36% down. The spec finds the mark's middle in a
+      screenshot, within a pixel of the place it works out from D9's arithmetic, before and after a resize. The card's
+      first resize also changes the axis it crops
+    - With the aim disconnected in `FilmDetailStill` and `LargeFilmCard`, all six cases fail, 7 to 62 pixels off
     - TECHNICAL-OVERVIEW, QUICK-REFERENCE and the testing strategy describe the spec (moved here from 3.6.b, since the
       spec comes after the other documents)
 

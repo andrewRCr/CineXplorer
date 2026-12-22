@@ -253,6 +253,8 @@ The project checks backend behavior, frontend components, and complete browser j
   kept on its last page as the window widens or narrows;
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
+  `still-placement.spec.ts` finds a mark painted at a still's aim, and checks that the film page and Home's large card
+  each show it where the aim should land, before and after a resize.
   Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
@@ -300,7 +302,8 @@ The project checks backend behavior, frontend components, and complete browser j
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
   disables traces/screenshots, and uploads no artifacts. List ordering, tracking, rating, the seven
   card and watchlist specs above and the Search grid check
-  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts`. The cast
+  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts` and all of
+  `still-placement.spec.ts`. The cast
   scrollbar case is the only case in `page-width.spec.ts` that skips staging. The reload scenario supplies its own
   catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB

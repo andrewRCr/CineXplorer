@@ -79,12 +79,16 @@ def docker(*args: str) -> str:
 
 
 def start_web(name: str, network: str) -> None:
-    """start the production web image within its memory limit, with no swap to hide an overrun"""
+    """start the production web image within its memory limit, with nowhere else to put an overrun
+
+    it gets no swap, and send buffers too small to take a large reply whole on any machine
+    """
     docker(
         "run",
         "-d",
         "--memory=128m",
         "--memory-swap=128m",
+        "--sysctl=net.ipv4.tcp_wmem=4096 16384 65536",
         "--cpus=1",
         "--name",
         name,
@@ -108,8 +112,7 @@ class ResponseCompressionTests(unittest.TestCase):
         name = f"cinexplorer-compression-{uuid4().hex[:12]}"
         web = f"{name}-web"
         backend = f"{name}-backend"
-        # packets the size the internet carries: larger ones let whole replies wait in send buffers
-        docker("network", "create", "--opt", "com.docker.network.driver.mtu=1500", name)
+        docker("network", "create", name)
         cls.addClassCleanup(docker, "network", "rm", name)
         docker(
             "run",

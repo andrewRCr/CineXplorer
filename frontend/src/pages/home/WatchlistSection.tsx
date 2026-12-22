@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { MovieListItem, MovieListResponse } from "@/types/movie";
+import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
@@ -26,6 +26,7 @@ import {
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { PrepareCardLogReturnFocus } from "@/components/movie/MovieCardActions";
 import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
+import { useSteadyWatchlist } from "./useSteadyWatchlist";
 
 interface WatchlistOrder {
   ids: number[];
@@ -36,8 +37,6 @@ interface FilmFocusTarget {
   id: number;
   control?: MovieListControl;
 }
-
-const noFilms: MovieListItem[] = [];
 
 function focusAfterChange(
   previous: WatchlistOrder,
@@ -79,13 +78,13 @@ function revealOnceFocused(element: HTMLElement | null) {
 }
 
 export function WatchlistSection({
-  result,
+  result: read,
   headingRef,
 }: {
   result: UseQueryResult<MovieListResponse>;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const films = result.data?.results ?? noFilms;
+  const { films, result, noteUse } = useSteadyWatchlist(read);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
   const lead = backdropPath ? first.tmdb_id : undefined;
@@ -158,8 +157,10 @@ export function WatchlistSection({
     }
   }, [films, focusElement, lead]);
 
-  const filmFocusProps = useCallback(
-    (id: number): MovieListItemFocusProps => ({
+  const filmProps = useCallback(
+    (id: number): MovieListItemFocusProps & { onClick: () => void } => ({
+      // its touch menu's presses reach here too
+      onClick: () => noteUse(id),
       onFocus({ currentTarget, target }) {
         focused.current = {
           id,
@@ -181,11 +182,11 @@ export function WatchlistSection({
         });
       },
     }),
-    [],
+    [noteUse],
   );
 
   // focus lost with a film when the section can't load the list goes to its Retry
-  const failed = result.isError && !result.isFetching;
+  const failed = result.isError && result.fetchStatus !== "fetching";
   useLayoutEffect(() => {
     if (!failed) return;
     const from = focused.current;
@@ -240,11 +241,7 @@ export function WatchlistSection({
       }
     >
       {first && backdropPath && (
-        <Box
-          ref={largeCard}
-          css={clearOfHeader}
-          {...filmFocusProps(first.tmdb_id)}
-        >
+        <Box ref={largeCard} css={clearOfHeader} {...filmProps(first.tmdb_id)}>
           <LargeFilmCard
             film={first}
             artworkPath={
@@ -261,7 +258,7 @@ export function WatchlistSection({
             source="home"
             listRef={scroll.ref}
             leftOutMarks={LIST_LEAVES_OUT.homeWatchlist}
-            filmFocusProps={filmFocusProps}
+            filmFocusProps={filmProps}
             prepareLogReturnFocus={prepareLogReturnFocus}
           />
         </Box>

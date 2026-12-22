@@ -510,6 +510,69 @@ for (const [from, to] of [
     });
 }
 
+test("keeps Home still while a film below the watchlist is marked, and catches up on return", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    let marked = false;
+    // a list that empties is the most the page can move
+    await supplyWatchlist(page, () =>
+        marked
+            ? []
+            : [{ ...watchlistFilm("Only film", false), backdrop_path: null }],
+    );
+    await page.route("**/api/user-movie-data/*", (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        marked = true;
+        const tmdb_id = Number(route.request().url().split("/").at(-1));
+        return route.fulfill({
+            json: mockMovieSave(
+                createMockUserMovieData({ tmdb_id, user_on_watchlist: true }),
+                { user_on_watchlist: false },
+            ),
+        });
+    });
+    await signIn(page, info);
+    // some browsers hold the page's place as what is above it changes, and Safari doesn't
+    await page.addStyleTag({ content: "* { overflow-anchor: none; }" });
+    const watchlist = page.getByRole("region", {
+        name: "Your watchlist",
+        exact: true,
+    });
+    await expect(watchlist.getByRole("article")).toBeVisible();
+    const card = page
+        .getByRole("region", { name: "Popular in theaters", exact: true })
+        .getByRole("article")
+        .first();
+    const mark = card.getByRole("button", { name: "Watchlist", exact: true });
+    await mark.focus();
+    await expect(mark).toBeFocused();
+    const before = await boxOf(card);
+    const readAgain = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+            url.pathname.endsWith("/api/user-movie-data/movies") &&
+            url.searchParams.get("sort") === "queue"
+        );
+    });
+    await page.keyboard.press("Enter");
+    await readAgain;
+    await expect(
+        page.getByText("Added to watchlist", { exact: true }),
+    ).toBeVisible();
+    await expect(watchlist.getByRole("article")).toBeVisible();
+    expect(await boxOf(card)).toEqual(before);
+
+    await watchlist.getByRole("link", { name: "See all" }).click();
+    // the address changes first, and Home stays until the next page is there to show
+    await expect(
+        page.getByRole("heading", { level: 1, name: "Watchlist", exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect(watchlist).toBeHidden();
+});
+
 test("keeps the first Home poster's full focus ring inside its row", async ({
     page,
 }, info) => {

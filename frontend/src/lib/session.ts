@@ -61,6 +61,16 @@ export function changeOfUser(client: QueryClient) {
     beginUserChange(client);
     return resetUserQueries(client);
 }
+/** sign this tab out at once, before the server is asked; no renewal, session read or save of the user's outlives it */
+export function clearSession(client: QueryClient) {
+    // invalidate queued and in-flight renewal before clearing the session
+    invalidateAuthSession();
+    clearAuthTokens();
+    // cancellation retires the read synchronously before this write
+    void client.cancelQueries({ queryKey: sessionKey });
+    client.setQueryData(sessionKey, null);
+    void changeOfUser(client);
+}
 
 type UserProfile = components["schemas"]["UserProfileSchema"];
 export const ALLAUTH_SESSION_URL = `${siteOrigin}/_allauth/browser/v1/auth/session`;

@@ -536,6 +536,16 @@ Session writers cancel any in-flight session read before replacing it:
   A fresh load drops data fetched with a provider cookie while the request was pending.
   A newer password sign-in's token survives that reload. `Login` shows the signed-out notice and clears the
   parameter when the fresh session reads `anonymous` and the browser still shows the Login URL that owns the notice.
+- Sign-out also reaches the site's other open tabs in the same browser, over a `BroadcastChannel` that stores nothing
+  (`useSharedSignOut`). Its first message carries the user's ID as the tab clears: a tab showing that user does the
+  same clearing at once, asks the server nothing and stays on its page, where a protected route sends it to Login. Its
+  second goes out when the server has answered, before the full load. Each tab that shows a user, is still reading its
+  session, or was cleared by the first message then reads its session again, since a provider's cookie works until the
+  server ends the session, and a sign-in stored for every tab, or the refresh cookie, may have been someone else's. The
+  change-of-user step runs again in a tab the first message cleared, and in any other whose user changed. A tab that
+  was signed out already does nothing, so a sign-in under way there isn't interrupted. A page the browser holds in
+  memory can miss both messages, so one that Back restores (`pageshow` with `persisted`) reads its session again too. A
+  tab that was on another site, with a sign-in kept for that tab alone, stays signed in until its access token expires.
 - Refused idle renewal writes `null` and runs the change-of-user step only while its original authentication version
   and user ownership remain current, checked before and after canceling the session read. An older renewal cannot
   clear a provider session that landed while it was pending.
@@ -832,7 +842,6 @@ helper so test authentication follows the browser's transport.
 ### Future Testing Improvements
 
 - Error logging/monitoring integration
-- Multi-tab session synchronization
 
 ---
 

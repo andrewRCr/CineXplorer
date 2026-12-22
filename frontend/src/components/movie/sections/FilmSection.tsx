@@ -134,7 +134,13 @@ export function FilmSection<TData>({
             scrollMarginTop={clearOfTheBar}
             scrollMarginBottom={ringRoom}
             aria-disabled={retryBusy || undefined}
-            _disabled={{ _focusVisible: { opacity: 1 } }}
+            _disabled={{
+              _focusVisible: {
+                opacity: 1,
+                color: "on-button-outline/40",
+                borderColor: "button-outline/40",
+              },
+            }}
             onFocus={() => {
               retryHadFocus.current = true;
             }}

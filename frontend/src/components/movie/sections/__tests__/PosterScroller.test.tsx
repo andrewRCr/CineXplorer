@@ -5,7 +5,6 @@ import {
   render,
   screen,
   fireEvent,
-  waitFor,
 } from "@tests/helpers/test-renderer";
 import { mockViewport } from "@tests/helpers/viewport";
 import userEvent from "@testing-library/user-event";
@@ -33,65 +32,103 @@ function rowOfFilms(count: number) {
   );
 }
 
-it.each([false, true])(
-  "pages by complete cards and respects reduced motion: %s",
-  async (reduced) => {
-    mockViewport(332, 800);
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(316);
-    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1008);
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    vi.spyOn(window, "matchMedia").mockImplementation((q) => ({
-      ...media,
-      media: q,
-      matches: q.includes("prefers-reduced-motion") && reduced,
-    }));
-    const scroll = vi
-      .spyOn(HTMLElement.prototype, "scrollTo")
-      .mockImplementation(function (
-        this: HTMLElement,
-        options: ScrollToOptions | number = {},
-      ) {
-        if (typeof options === "object")
-          this.scrollLeft = Math.min(
-            options.left ?? 0,
-            this.scrollWidth - this.clientWidth,
-          );
-        fireEvent.scroll(this);
-      });
-    server.use(
-      http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-        HttpResponse.json(rowOfFilms(4)),
-      ),
-    );
-    render(
-      <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
-    );
-    await screen.findByRole("article", { name: "Film 0" });
-    expect(
-      screen.getByRole("button", { name: "Previous films" }),
-    ).toBeDisabled();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Next films" }));
-    expect(screen.getByRole("list").scrollLeft).toBe(256);
-    expect(scroll).toHaveBeenLastCalledWith({
-      left: 256,
-      behavior: reduced ? "auto" : "smooth",
+function renderDesktopPagingRow(viewportWidth = 768, reduced = true) {
+  const viewport = mockViewport(viewportWidth, 800);
+  const matchViewport = vi.mocked(window.matchMedia).getMockImplementation();
+  if (matchViewport)
+    vi.mocked(window.matchMedia).mockImplementation((query) => {
+      const media = matchViewport(query);
+      return query === "(prefers-reduced-motion: reduce)"
+        ? { ...media, matches: reduced }
+        : media;
     });
-    const next = screen.getByRole("button", { name: "Next films" });
-    await userEvent.setup().click(next);
-    await userEvent.setup().click(next);
-    await waitFor(() => expect(next).toBeDisabled());
-    expect(screen.getByRole("list").scrollLeft).toBe(692);
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Previous films" }));
-    expect(screen.getByRole("list").scrollLeft).toBe(512);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(720);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(1640);
+  let finishScroll = () => {};
+  vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
+    this: HTMLElement,
+    options: ScrollToOptions | number = {},
+  ) {
+    if (typeof options !== "object") return;
+    const move = () => {
+      this.scrollLeft = Math.min(options.left ?? 0, 920);
+      fireEvent.scroll(this);
+    };
+    if (options.behavior === "smooth") finishScroll = move;
+    else move();
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/now-playing`, () =>
+      HttpResponse.json(rowOfFilms(9)),
+    ),
+  );
+  render(
+    <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
+  );
+  return { viewport, finishPaging: () => finishScroll() };
+}
+
+const previousFilms = { name: "Previous films" };
+const nextFilms = { name: "Next films" };
+
+it.each([false, true])(
+  "pages by complete cards with arrows only on edges with more films (reduced motion: %s)",
+  async (reduced) => {
+    const { finishPaging } = renderDesktopPagingRow(768, reduced);
+    const list = await screen.findByRole("list");
+    const user = userEvent.setup();
+    const next = screen.getByRole("button", nextFilms);
+    expect(screen.queryByRole("button", previousFilms)).not.toBeInTheDocument();
+    await user.click(next);
+    expect(list.scrollLeft).toBe(reduced ? 736 : 0);
+    finishPaging();
+    expect(list.scrollLeft).toBe(736);
+    expect(screen.getByRole("button", previousFilms)).toBeVisible();
+    expect(screen.getByRole("button", nextFilms)).toBeVisible();
+
+    await user.click(next);
+    finishPaging();
+    expect(list.scrollLeft).toBe(920);
+    expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", previousFilms));
+    finishPaging();
+    expect(list.scrollLeft).toBe(184);
   },
 );
-it("disables both controls when the list fits", async () => {
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
-  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(400);
+
+it("shows no arrows below md with films in both directions", async () => {
+  renderDesktopPagingRow(767);
+  const list = await screen.findByRole("list");
+  list.scrollLeft = 368;
+  fireEvent.scroll(list);
+  expect(screen.queryByRole("button", previousFilms)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
+});
+
+it("hands keyboard focus to the named list when Next reaches the end", async () => {
+  renderDesktopPagingRow();
+  const list = await screen.findByRole("list");
+  screen.getByRole("button", nextFilms).focus();
+  await userEvent.setup().keyboard("{Enter}{Enter}");
+  expect(list).toHaveFocus();
+  expect(list).toHaveAccessibleName("Films");
+  expect(list.scrollLeft).toBe(920);
+  expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
+});
+
+it("hands focus to the list when its focused arrow disappears below md", async () => {
+  const { viewport } = renderDesktopPagingRow();
+  const list = await screen.findByRole("list");
+  screen.getByRole("button", nextFilms).focus();
+  viewport.resize(767, 800);
+  expect(list).toHaveFocus();
+  expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
+});
+
+it("hides both desktop arrows when the list fits", async () => {
+  mockViewport(768, 800);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(720);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(720);
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       HttpResponse.json(createMockMoviePage([createMockCatalogueFilm()])),
@@ -101,50 +138,12 @@ it("disables both controls when the list fits", async () => {
     <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
   );
   await screen.findByRole("article", { name: "Test Movie" });
-  expect(screen.getByRole("button", { name: "Previous films" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Next films" })).toBeDisabled();
+  expect(screen.queryByRole("button", previousFilms)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
 });
-
-it.each([1, 3])(
-  "disables Next at the last arrow stop with %s films in 120px",
-  async (filmCount) => {
-    mockViewport(136, 800);
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(120);
-    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
-      filmCount * 138 + (filmCount - 1) * 16,
-    );
-    vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
-      this: HTMLElement,
-      options: ScrollToOptions | number = {},
-    ) {
-      if (typeof options === "object") this.scrollLeft = options.left ?? 0;
-      fireEvent.scroll(this);
-    });
-    server.use(
-      http.get(`${apiBaseUrl}/movies/now-playing`, () =>
-        HttpResponse.json(rowOfFilms(filmCount)),
-      ),
-    );
-    render(
-      <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
-    );
-    const list = await screen.findByRole("list");
-    const next = screen.getByRole("button", { name: "Next films" });
-    const user = userEvent.setup();
-    for (let index = 1; index < filmCount; index++) {
-      expect(next).toBeEnabled();
-      await user.click(next);
-      expect(list.scrollLeft).toBe(index * 154);
-    }
-    expect(list.scrollLeft).toBe((filmCount - 1) * 154);
-    expect(list.scrollWidth - list.clientWidth - list.scrollLeft).toBe(18);
-    expect(next).toBeDisabled();
-  },
-);
 
 const narrowStride = 240 + 16;
 const wideStride = (600 - 3 * 16) / 3.25 + 16;
-const wideEnd = Math.round(8 * wideStride - 16) - 600;
 
 function supplyRowGeometry(width: () => number) {
   mockViewport(616, 800);
@@ -160,17 +159,6 @@ function supplyRowGeometry(width: () => number) {
       );
     },
   );
-  vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(function (
-    this: HTMLElement,
-    options: ScrollToOptions | number = {},
-  ) {
-    if (typeof options === "object")
-      this.scrollLeft = Math.min(
-        options.left ?? 0,
-        this.scrollWidth - this.clientWidth,
-      );
-    fireEvent.scroll(this);
-  });
   server.use(
     http.get(`${apiBaseUrl}/movies/now-playing`, () =>
       HttpResponse.json(rowOfFilms(8)),
@@ -178,37 +166,13 @@ function supplyRowGeometry(width: () => number) {
   );
 }
 
-it("ends on the last three complete cards in a narrow row", async () => {
-  supplyRowGeometry(() => 600);
-  render(
-    <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
-  );
-  await screen.findByRole("article", { name: "Film 0" });
-  const next = screen.getByRole("button", { name: "Next films" });
-  await userEvent.setup().click(next);
-  expect(screen.getByRole("list").scrollLeft).toBeCloseTo(3 * wideStride);
-  await userEvent.setup().click(next);
-  expect(screen.getByRole("list").scrollLeft).toBeCloseTo(wideEnd);
-  expect(next).toBeDisabled();
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: "Previous films" }));
-  expect(screen.getByRole("list").scrollLeft).toBeCloseTo(2 * wideStride);
-});
-
 it("pages from the actual snapped position after native scrolling", async () => {
-  supplyRowGeometry(() => 316);
-  render(
-    <PosterRowSection title="Films" query={homeWindowQuery("now-playing")} />,
-  );
-  await screen.findByRole("article", { name: "Film 0" });
-  const list = screen.getByRole("list");
-  list.scrollLeft = 3 * narrowStride;
+  renderDesktopPagingRow();
+  const list = await screen.findByRole("list", { name: "Films" });
+  list.scrollLeft = 184;
   fireEvent.scroll(list);
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: "Next films" }));
-  expect(list.scrollLeft).toBe(4 * narrowStride);
+  await userEvent.setup().click(screen.getByRole("button", nextFilms));
+  expect(list.scrollLeft).toBe(920);
 });
 
 it.each([
@@ -259,16 +223,13 @@ it.each([
     vi.spyOn(list, "scrollLeft", "set").mockImplementation((left) => {
       offset = Math.min(left, reach());
     });
-    const user = userEvent.setup();
-    const next = screen.getByRole("button", { name: "Next films" });
-    for (let i = 0; i < 7 && !next.hasAttribute("disabled"); i++)
-      await user.click(next);
-    expect(next).toBeDisabled();
+    list.scrollLeft = reach();
+    fireEvent.scroll(list);
     // a wider row clamps the offset against the old cards before the hook hears of the resize
     width = to;
     act(resize);
     expect(list.scrollLeft).toBeCloseTo(reach());
-    expect(next).toBeDisabled();
+    expect(screen.queryByRole("button", nextFilms)).not.toBeInTheDocument();
   },
 );
 

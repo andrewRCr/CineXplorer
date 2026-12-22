@@ -144,6 +144,7 @@ export function LargeFilmCard({
             path={artworkPath}
             sources="card"
             contained={false}
+            aim={film.backdrop_aim}
             onError={onArtworkError}
           />
         )}

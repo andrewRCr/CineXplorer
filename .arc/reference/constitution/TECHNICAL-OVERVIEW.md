@@ -35,6 +35,7 @@ The backend is a REST API built with Django and Django Ninja.
         - `allauth/` - **Required** (no official stubs) - django-allauth models (EmailAddress, EmailConfirmation)
         - `ninja_jwt/` - **Required** (incomplete official stubs) - JWT token types with zero Any usage
         - `environ/` - **Required** (no official stubs) - django-environ Env class
+        - `ncnn/` - **Required** (no official stubs) - the network calls the `movie` app makes
     - **Stub Maintenance**: Each stub documents version sync with django-types and upgrade procedures.
       The documentation also clarifies supplement vs required status.
     - **Type Safety Goal**: Zero errors with documented acceptable information-level warnings
@@ -45,6 +46,7 @@ The backend is a REST API built with Django and Django Ninja.
     - `django-cors-headers` for managing Cross-Origin Resource Sharing (CORS).
     - `django-debug-toolbar` for debugging during development.
     - `environ` for managing environment variables.
+    - `ncnn`, `numpy` and `pillow` for finding the face or figure in a film's still (ADR-064).
 - **Directory Structure**: The backend code is organized into discrete Django `apps` within the
   `backend/apps/` directory with clear domain boundaries.
   Note that `accounts` holds persistent user data/models (User, EmailVerificationToken),
@@ -61,6 +63,11 @@ The backend is a REST API built with Django and Django Ninja.
         - `core/tests/test_helpers.py`: Cross-domain test utilities (`create_user`, `create_user_and_auth_payload`)
     - `movie`: Movie-related functionality and API endpoints
         - `movie/helpers.py`: Movie enrichment helpers for UserMovieData integration
+        - `movie/still_aim/`: The detection that finds a still's subject, with its two networks' files. One runs at a
+          time in the container, under a file lock
+        - `StillAim`: Where each still's subject is, keyed by the still's TMDB path. The film page's read, a save that
+          lists a film and the nightly run each detect a missing one; the film page and the user's lists carry it as
+          `backdrop_aim`. Records are deleted after four months (ADR-064)
     - `user_movie_data`: Film facts and list join times (`UserMovieData`), viewing/review history
       (`UserMovieEntry`), the private record of changes (`UserMovieChange`), and their authenticated API.
       `UserMovieData` stores Next Up and Favorites membership in `user_next_up` and `user_favorite`, and their
@@ -246,6 +253,8 @@ The project checks backend behavior, frontend components, and complete browser j
   kept on its last page as the window widens or narrows;
   `home-watchlist-panel.spec.ts` checks responsive panel sizing, including after a resize across 1024px, whole genres
   and long titles.
+  `still-placement.spec.ts` finds a mark painted at a still's aim, and checks that the film page and Home's large card
+  each show it where the aim should land, before and after a resize.
   Navigation/catalogue scenarios use 1280×800;
   `phone-width.spec.ts` uses 360×800, signed out and signed in. `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
@@ -293,7 +302,8 @@ The project checks backend behavior, frontend components, and complete browser j
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
   disables traces/screenshots, and uploads no artifacts. List ordering, tracking, rating, the seven
   card and watchlist specs above and the Search grid check
-  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts`. The cast
+  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts` and all of
+  `still-placement.spec.ts`. The cast
   scrollbar case is the only case in `page-width.spec.ts` that skips staging. The reload scenario supplies its own
   catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB

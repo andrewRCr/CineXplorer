@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-16)
+Accepted (2026-12-16); Superseded in part by ADR-064 (the large card's crop at 50% across and 28% down)
 
 ## Context
 

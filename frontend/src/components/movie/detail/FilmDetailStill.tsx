@@ -1,14 +1,17 @@
 import { Box, Theme } from "@chakra-ui/react";
 import { HeroArtwork } from "@/components/movie/HeroArtwork";
+import type { MovieDetail } from "@/types/movie";
 
 export function FilmDetailStill({
   path,
   height,
+  aim,
   sources,
   onError,
 }: {
   path: string;
   height: string;
+  aim: MovieDetail["backdrop_aim"];
   sources: "narrow" | "wide";
   onError: () => void;
 }) {
@@ -18,6 +21,7 @@ export function FilmDetailStill({
         <HeroArtwork
           path={path}
           contained={false}
+          aim={aim}
           sources={sources}
           onError={onError}
         />

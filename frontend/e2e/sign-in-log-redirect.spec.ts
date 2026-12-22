@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
 import { target } from "./target";
 
@@ -66,7 +66,17 @@ async function holdSignIn(page: Page, address: string, previous?: string) {
     );
     await page.route(
         /\/api\/user-movie-data\/(?:entries|movies)\/?(?:\?|$)/,
-        (route) => route.fulfill({ json: moviePage(1, 0, null) }),
+        (route) => {
+            const empty = createMockMoviePage([]);
+            const { page, total_pages, total_results, results } = empty;
+            return route.fulfill({
+                json: /\/entries\/?$/.test(
+                    new URL(route.request().url()).pathname,
+                )
+                    ? { page, total_pages, total_results, results }
+                    : empty,
+            });
+        },
     );
     await page.route("**/_allauth/browser/v1/auth/session", (route) =>
         route.fulfill({ status: 401, json: { status: 401 } }),

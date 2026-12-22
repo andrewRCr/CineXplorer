@@ -111,9 +111,12 @@ test.describe("a phone", () => {
     test("Search keeps its first row drawn while any of it shows below a tall heading", async ({
         page,
     }, info) => {
-        await page.route("**/api/movies/search?*", (route) =>
-            route.fulfill({ json: moviePage(1, 18, null) }),
-        );
+        await page.route("**/api/movies/search?*", (route) => {
+            const url = new URL(route.request().url());
+            if (url.searchParams.has("tmdb_page_start"))
+                return route.fallback();
+            return route.fulfill({ json: moviePage(1, 18, null) });
+        });
         await page.goto(`/search?query=${encodeURIComponent(longQuery)}`);
         await expect(
             page.getByText("18 results", { exact: true }),

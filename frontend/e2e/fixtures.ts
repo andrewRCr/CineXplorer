@@ -1,5 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
-import { catalogueResponse } from "./catalogue";
+import { createCatalogueResponse } from "./catalogue";
 import { target } from "./target";
 
 const cataloguePrefixes = [
@@ -39,6 +39,7 @@ export const test = base.extend({
             });
         });
         if (target.name === "local") {
+            const catalogueResponse = createCatalogueResponse();
             await page.context().route("**/*", async (route) => {
                 const request = route.request();
                 const url = new URL(request.url());

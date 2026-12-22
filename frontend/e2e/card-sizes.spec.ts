@@ -1,5 +1,6 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { cardLayout } from "@/components/movie/cardLayout";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { expect, test } from "./fixtures";
@@ -9,7 +10,7 @@ import { target } from "./target";
 
 const exploreCount = 18;
 const explore = moviePage(1, exploreCount, null);
-const personal = moviePage(101, 8, null);
+const personal = moviePage(101, 8).results;
 
 async function signIn(page: Page, info: TestInfo) {
     await page.route("**/api/movies/browse?*", (route) =>
@@ -20,16 +21,18 @@ async function signIn(page: Page, info: TestInfo) {
         const watched = params.get("watched") === "true";
         const watchlist = params.get("watchlist") === "true";
         if (params.get("next_up") === "true" || (!watched && !watchlist))
-            return route.fulfill({ json: moviePage(101, 0, null) });
+            return route.fulfill({ json: createMockMoviePage([]) });
         return route.fulfill({
-            json: {
-                ...personal,
-                results: personal.results?.map((film) => ({
+            json: createMockMoviePage(
+                personal.map((film) => ({
                     ...film,
+                    poster_path: null,
+                    runtime: 100,
+                    // each film is watched and on the watchlist, so each list draws the mark the other leaves out
                     user_movie_data: {
                         tmdb_id: film.tmdb_id,
-                        user_watched: watched,
-                        user_on_watchlist: watchlist,
+                        user_watched: true,
+                        user_on_watchlist: true,
                         user_liked: false,
                         user_next_up: false,
                         user_favorite: false,
@@ -38,7 +41,7 @@ async function signIn(page: Page, info: TestInfo) {
                         last_logged_on: null,
                     },
                 })),
-            },
+            ),
         });
     });
     await page.goto("/login?next=%2Fbrowse");

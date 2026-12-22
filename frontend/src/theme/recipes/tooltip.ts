@@ -6,6 +6,7 @@ import { tooltipAnatomy } from "@chakra-ui/react/anatomy";
  *
  * uses the popover/on-popover tokens.
  * arrow included by default for visual clarity.
+ * a clear bridge joins the tooltip to its trigger, so the pointer can cross the gap between them at any speed.
  *
  * slots:
  * - content: main tooltip body with background, text color, shadow
@@ -29,6 +30,23 @@ export const tooltipRecipe = defineSlotRecipe({
             fontWeight: "medium",
             boxShadow: "shadow-md",
             zIndex: "dropdown",
+            position: "relative",
+            "--arrow-size": "sizes.2",
+            // the bridge: the library's 8px gutter and half the arrow, with a pixel for placement rounding
+            "--bridge-size": "calc(8px + var(--arrow-size) / 2 + 1px)",
+            _after: { content: '""', position: "absolute" },
+            "&:is([data-side=top], [data-side=bottom])::after": {
+                insetInline: "0",
+                height: "var(--bridge-size)",
+            },
+            "&:is([data-side=left], [data-side=right])::after": {
+                insetBlock: "0",
+                width: "var(--bridge-size)",
+            },
+            "&[data-side=top]::after": { top: "100%" },
+            "&[data-side=bottom]::after": { bottom: "100%" },
+            "&[data-side=left]::after": { left: "100%" },
+            "&[data-side=right]::after": { right: "100%" },
             // smooth entrance animation (keyframes provided by Chakra UI v3 defaultConfig)
             _open: {
                 animationName: "fade-in, scale-in",
@@ -42,6 +60,7 @@ export const tooltipRecipe = defineSlotRecipe({
         arrow: {
             // arrow inherits background from content via CSS variable
             "--arrow-background": "colors.popover",
+            "--arrow-size": "inherit",
         },
         arrowTip: {
             borderTopWidth: "1px",

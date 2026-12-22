@@ -2,6 +2,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { scanPage } from "./axe";
 import { movieDetail, moviePage } from "./catalogue";
 import type { components } from "@/types/api";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { dateSlots } from "./page-geometry";
@@ -32,9 +33,10 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
         "Dated Library cards use local film fixtures",
     );
 
-    const catalogue = moviePage(FIRST_FILM, 3, null);
-    const films = catalogue.results?.map((film, index) => ({
+    const films = moviePage(FIRST_FILM, 3).results.map((film, index) => ({
         ...film,
+        poster_path: null,
+        runtime: 100,
         user_movie_data: {
             tmdb_id: film.tmdb_id,
             user_watched: true,
@@ -50,9 +52,18 @@ test("Last watched fits its date inside a phone-width Library card and row", asy
     await page.route("**/api/user-movie-data/movies?*", (route) => {
         const params = new URL(route.request().url()).searchParams;
         if (params.get("favorite") === "true")
-            return route.fulfill({ json: moviePage(FIRST_FILM, 0, null) });
-        if (params.get("watched") === "true")
-            return route.fulfill({ json: { ...catalogue, results: films } });
+            return route.fulfill({ json: createMockMoviePage([]) });
+        if (params.get("watched") === "true") {
+            // newest viewing first puts undated films last, the highest ID first
+            const lastWatched =
+                params.get("sort") === "watched" &&
+                params.get("direction") !== "asc";
+            return route.fulfill({
+                json: createMockMoviePage(
+                    lastWatched ? [films[0], films[2], films[1]] : films,
+                ),
+            });
+        }
         return route.fallback();
     });
     await page.setViewportSize({ width: 320, height: 800 });
@@ -137,7 +148,7 @@ test("save from Explore and log from Watchlist across the Library", async ({
     );
     await page.route("**/api/movies/browse?*", async (route) => {
         const response = moviePage(FIRST_FILM, 2, null);
-        response.results = response.results?.map((movie) => ({
+        response.results = response.results.map((movie) => ({
             ...movie,
             title: movie.tmdb_id === FIRST_FILM ? firstTitle : secondTitle,
             release_date: "2020-01-01",

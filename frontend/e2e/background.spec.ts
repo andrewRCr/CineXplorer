@@ -1,5 +1,6 @@
 import { useHomeCatalogue } from "./catalogue";
 import { scanPage } from "./axe";
+import { serveFilmImages } from "./film-images";
 import { target } from "./target";
 import {
     test,
@@ -116,6 +117,7 @@ for (const scenario of colorModeCases) {
     test(`color mode stays quiet and persists: ${scenario.name}`, async ({
         page,
     }, info) => {
+        await serveFilmImages(page);
         const diagnostics: string[] = [];
         page.on("console", (message) => {
             const expectedSessionProbe =

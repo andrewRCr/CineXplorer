@@ -1,7 +1,10 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { gate } from "../tests/helpers/web-locks";
-import { createMockUserMovieData } from "../tests/mocks/movieData";
+import {
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { test, expect } from "./fixtures";
@@ -90,9 +93,10 @@ async function openList(
 ) {
     const nextUp = path === "/watchlist";
     const catalogue = moviePage(1, nextUp ? 14 : 39, null);
-    catalogue.results = catalogue.results?.map((film, index) => ({
+    catalogue.results = catalogue.results.map((film, index) => ({
         ...film,
         title: index === 0 ? title : film.title,
+        ...(nextUp ? { poster_path: null, runtime: 100 } : {}),
         // an anonymous catalogue read carries no personal records
         user_movie_data: signedIn
             ? createMockUserMovieData({
@@ -109,7 +113,9 @@ async function openList(
         const params = new URL(route.request().url()).searchParams;
         const later = nextUp && params.get("next_up") !== "true";
         return route.fulfill({
-            json: later ? moviePage(1, 0, null) : catalogue,
+            json: nextUp
+                ? createMockMoviePage(later ? [] : catalogue.results)
+                : catalogue,
         });
     });
     const destination = signedIn

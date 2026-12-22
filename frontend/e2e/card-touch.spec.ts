@@ -1,6 +1,5 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
 import {
     ancestor,
@@ -18,11 +17,9 @@ import {
     serveWatchlistCards,
     signInForWatchlist,
     visibleBox,
+    watchlistCard,
 } from "./watchlist-cards-fixture";
-import {
-    createMockMoviePage,
-    createMockUserMovieData,
-} from "../tests/mocks/movieData";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 
 // on touch, Firefox draws its own handles under a focused field's selected text, and they take the taps meant for the
 // field; these checks measure the page's own targets, so the handles stay off
@@ -251,16 +248,8 @@ test.describe("touch targets", () => {
     /** a phone's Next Up of six films, and the card its row's edge cuts */
     async function openPartShownCard(page: Page, info: TestInfo) {
         await page.setViewportSize({ width: 360, height: 800 });
-        const films = (moviePage(1, 6, null).results ?? []).map(
-            (film, index) => ({
-                ...film,
-                title: `Ranked film ${index + 1}`,
-                user_movie_data: createMockUserMovieData({
-                    tmdb_id: film.tmdb_id,
-                    user_on_watchlist: true,
-                    user_next_up: true,
-                }),
-            }),
+        const films = Array.from({ length: 6 }, (_, index) =>
+            watchlistCard(`Ranked film ${index + 1}`, index + 1, true),
         );
         await page.route("**/api/user-movie-data/movies?*", (route) => {
             const nextUp =
@@ -279,8 +268,13 @@ test.describe("touch targets", () => {
                 new URL(route.request().url()).pathname.split("/").at(-2),
             );
             const from = films.findIndex((film) => film.tmdb_id === tmdbId);
+            if (from < 0) {
+                return route.fulfill({
+                    status: 409,
+                    json: { detail: "This film is not in Next Up." },
+                });
+            }
             const [film] = films.splice(from, 1);
-            if (!film) return route.fulfill({ status: 409, json: {} });
             films.splice(position - 1, 0, film);
             return route.fulfill({ json: film.user_movie_data });
         });
@@ -422,6 +416,7 @@ test.describe("touch targets", () => {
             });
             await expect(placeholder).toHaveText(title);
             const drawnLetters = await letters(placeholderText(placeholder));
+            expect(drawnLetters.length).toBeGreaterThan(0);
             const menuButton = card.getByRole("button", {
                 name: `Actions for ${title}`,
                 exact: true,

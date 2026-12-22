@@ -415,53 +415,74 @@ before the work is archived.
 
 ### Implemented
 
-- [ ] 1. **The detector.** A backend test runs the committed networks on the fixture photograph and finds the face's eye
+- [x] 1. **The detector.** A backend test runs the committed networks on the fixture photograph and finds the face's eye
   point and the person's box where the photograph puts them, on the backend's image. (D2, D3)
-- [ ] 2. **The rule and the decoding.** Tests on plain numbers show D4's order, floors, sizes and shape check, two faces
+    - _Evidence:_ `test_still_detector.py`: the eye point within 3px and the box within 12px of hand measurements,
+      in the backend's image
+- [x] 2. **The rule and the decoding.** Tests on plain numbers show D4's order, floors, sizes and shape check, two faces
   where height and area disagree won by the larger area, a sixteenth down a person's box, clipping and mapping, a still
   over 1280×960 scaled to fit, and NanoDet's distances through the per-side softmax (at stride 16, seven zeros and a one
   give 65.9px, not 112px), and YuNet's score as the square root of the product (0.95 and 0.45 give 0.654, under the
   floor). (D3, D4)
-- [ ] 3. **The record.** Tests show the constraints refusing a lone fraction, one outside 0 to 1 and a non-positive
+    - _Evidence:_ `test_decoding.py` and `test_rule.py`, each number named here among them;
+      `test_still_detector.py` holds the scaling to 1280×960
+- [x] 3. **The record.** Tests show the constraints refusing a lone fraction, one outside 0 to 1 and a non-positive
   aspect; "nothing found" stored; a failed download, decode or detection stored as nothing, and a failed detection
   followed by a successful retry; and a path over 255 characters skipped with no download. (D1)
-- [ ] 4. **The download.** Tests show the fixed host, no credentials and no redirect followed. A body over 2 MB and an
+    - _Evidence:_ `test_still_aim_model.py` matches each refusal to its constraint; `test_still_aim_service.py`
+      holds the rest, each failure followed by a success
+- [x] 4. **The download.** Tests show the fixed host, no credentials and no redirect followed. A body over 2 MB and an
   image wider or taller than 1280 pixels are refused. Against the real client, three slow responses are each refused at
   most 3 seconds plus a small margin after the request began, measured from its start: headers delayed past 3 seconds,
   headers delayed 2.4 seconds then a trickling body, and a body that would finish just past the deadline. Each refusal
   is logged with the film's ID and the error's type, with neither the path nor the message, and stored as nothing. (D5,
   D7)
-- [ ] 5. **The lock.** Tests show two threads of one process, and two processes, detecting one at a time; one kept
+    - _Evidence:_ `test_tmdb_image_client.py` runs the real client against a scripted server, each slow case ending
+      between 2.75 and 3.35 seconds; `test_still_aim_service.py` holds what is logged and stored
+- [x] 5. **The lock.** Tests show two threads of one process, and two processes, detecting one at a time; one kept
   waiting past 1 second, on a different still from the holder's, stores nothing, gets no aim and is detected on its next
   read; a second miss of the same still finds the first's record under the lock and detects nothing. (D6)
-- [ ] 6. **The film page's read.** Tests show a miss detecting and answering the aim, a hit answering it without a
+    - _Evidence:_ `test_still_aim_service.py`, with a paused thread and with a second process holding the lock
+- [x] 6. **The film page's read.** Tests show a miss detecting and answering the aim, a hit answering it without a
   download, and an unsaved film's page aimed. (D7, D8)
-- [ ] 7. **Saves.** Tests show detection after adding a film to the watchlist, moving one from the watchlist into Next
+    - _Evidence:_ `test_movie_detail_aim.py`, through the route
+- [x] 7. **Saves.** Tests show detection after adding a film to the watchlist, moving one from the watchlist into Next
   Up, a second press that restores a place and a toast's Undo; none after a log, a rating or a Like; and a second press
   still reversing at 119 seconds with detection in the save; at 120 seconds it saves as an ordinary save, which detects
   only if it joins a list. A failure storing the record still answers the save as it would have, with the still left for
   recovery. (D7)
-- [ ] 8. **The nightly run.** Tests show expired records deleted before the cards, even when the card refresh fails;
+    - _Evidence:_ `test_save_aims.py`, through the API; in the 119-second case the download itself passes the two
+      minutes
+- [x] 8. **The nightly run.** Tests show expired records deleted before the cards, even when the card refresh fails;
   listed stills without a record detected after the cards; a detection started with 5 seconds left and none with less;
   the count of listed stills without a record reported; step 3's query failing logged, the count reported unavailable
   and the stale-card report still run; and the stale-card report last. (D1, D7)
-- [ ] 9. **The lists.** Tests show `get_library` filling `backdrop_aim` from records with no download, in two queries on
+    - _Evidence:_ `test_refresh_movie_cards.py`, by the command's own clock
+- [x] 9. **The lists.** Tests show `get_library` filling `backdrop_aim` from records with no download, in two queries on
   a page of films with stills and records, in each sort Home and the Library use, Home's queue included; other builders
   leaving it null; and the schema with no drift from the API. (D8)
-- [ ] 10. **The placement.** Unit tests show `HeroArtwork`'s position for an aim, a focus point, no aim and a contained
+    - _Evidence:_ `test_library_service.py`, in all seven sorts, `test_watchlist_endpoint.py` and
+      `test_response_factories.py`; regenerating the schema and types changes nothing
+- [x] 10. **The placement.** Unit tests show `HeroArtwork`'s position for an aim, a focus point, no aim and a contained
   still. A browser test on the `local` target, with a fixture aim off-centre on both axes, far enough that the fallback
   misses it by more than the tolerance on each axis a frame crops (such as 45% across, about 23px on the 390px card),
   shows the band at 390px, 800px, 1280px and 1920px and the large card at 390px, where it crops the sides, and 1280px
   placing the still where D9 puts it on both axes, within a pixel, before and after a resize. (D9)
-- [ ] 11. **The documents.** ADR-064 reads `Accepted` with its date, ADR-060's and ADR-062's Status lines name it, and
+    - _Evidence:_ `HeroArtwork.test.tsx`, and `still-placement.spec.ts` in Chromium at all six widths, each before
+      and after a resize
+- [x] 11. **The documents.** ADR-064 reads `Accepted` with its date, ADR-060's and ADR-062's Status lines name it, and
   the documents D11 lists say what it says. (D11)
+    - _Evidence:_ the three Status lines, and TECHNICAL-OVERVIEW, the service-layer, type safety and testing
+      strategies, QUICK-REFERENCE and the deploy README
 
 Added by the 2026-12-21 amendment:
 
-- [ ] 18. **The read's limit.** Tests show the 61st film page read in a minute from one address refused with 429 and
+- [x] 18. **The read's limit.** Tests show the 61st film page read in a minute from one address refused with 429 and
   `Retry-After`, with no TMDB request and no download; two accounts at one address counted apart; search, browse, now
   playing, upcoming and suggestions still available once it is reached; and the privacy policy naming film pages among
   the requests it counts. (D7, D11)
+    - _Evidence:_ `test_catalog_limits.py`, `queryClient.test.ts`, `MovieDetail.test.tsx` and
+      `PrivacyPolicy.test.tsx`
 
 ### Proven before merge
 

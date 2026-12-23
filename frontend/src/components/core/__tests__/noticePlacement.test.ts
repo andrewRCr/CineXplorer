@@ -2,13 +2,22 @@ import { expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import {
     noticeBottom,
+    setBackToTopShown,
     setNoticeObstacle,
+    useBackToTopShown,
     useNoticeObstacle,
     type WindowSpan as Span,
 } from "@/components/core/noticePlacement";
 
 // a 65px bar, the usual foot 80px up, 16px gaps and one 66px notice
-const room = { bar: 65, foot: 80, gap: 16, notices: 66 };
+const room = { bar: 65, pill: null, foot: 80, gap: 16, notices: 66 };
+
+/** the same in a narrow window, whose floating bar starts 72px up, with the usual foot 12px above it */
+const narrowRoom = (window: number) => ({
+    ...room,
+    pill: window - 72,
+    foot: 84,
+});
 
 /** a menu and the button that opened it, top to foot in the window */
 function menu(
@@ -132,6 +141,50 @@ it("keeps notices clear of the button where they end in the gap between it and t
     );
 });
 
+it("keeps notices at their usual foot above the floating bar, below a menu high in the window", () => {
+    expect(
+        noticeBottom(menu([138, 320], [82, 130], 844), narrowRoom(844)),
+    ).toBe(84);
+});
+
+it("gives up the notices' gap before it covers the floating bar", () => {
+    // 65px between the top bar and the menu, 68px between its button and the floating bar
+    expect(
+        noticeBottom(menu([130, 250], [257, 300], 440), narrowRoom(440)),
+    ).toBe(72);
+});
+
+it("covers one bar before the button", () => {
+    // 35px between the top bar and the menu, 43px between its button and the floating bar
+    expect(
+        noticeBottom(menu([100, 220], [227, 275], 390), narrowRoom(390)),
+    ).toBe(390 - 100 + 16);
+    // the menu starts too high for the notice above it, so it covers the floating bar, keeping its gap
+    expect(
+        noticeBottom(menu([60, 220], [227, 275], 390), narrowRoom(390)),
+    ).toBe(390 - 275 - 16 - 66);
+});
+
+it("sets notices above an open sheet as it would with no floating bar, which the sheet covers", () => {
+    for (const [tall, window] of [
+        [182, 844],
+        [182, 320],
+        [205, 205],
+    ] as const)
+        expect(noticeBottom(sheet(tall, window), narrowRoom(window))).toBe(
+            noticeBottom(sheet(tall, window), { ...room, foot: 84 }),
+        );
+});
+
+it("tells the notices when back to top shows and goes", () => {
+    const { result } = renderHook(() => useBackToTopShown());
+    expect(result.current).toBe(false);
+    act(() => setBackToTopShown(true));
+    expect(result.current).toBe(true);
+    act(() => setBackToTopShown(false));
+    expect(result.current).toBe(false);
+});
+
 it("tells the notices when the button alone moves", () => {
     const { result } = renderHook(() => useNoticeObstacle());
     act(() => setNoticeObstacle(menu([67, 249], [257, 305], 319)));
@@ -141,14 +194,19 @@ it("tells the notices when the button alone moves", () => {
     act(() => setNoticeObstacle(null));
 });
 
-it("keeps clear whatever any place in the window would, giving up the gap, the bar, the button, then the least of the menu", () => {
+it("keeps clear whatever any place in the window would, giving up the gap, a bar, both bars, the button, then the least of the menu", () => {
     const overlap = (one: Span, other: Span) =>
         Math.max(
             0,
             Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top),
         );
-    // what a place gives up, worst first: the menu it covers, the button, the bar, how much of its gap from the two
-    const cost = (shown: Span, controls: Span, button: Span) => {
+    // what a place gives up, worst first: the menu it covers, the button, the bars, how much of its gap from the two
+    const cost = (
+        shown: Span,
+        controls: Span,
+        button: Span,
+        pill: number | null,
+    ) => {
         const clear = [controls, button].filter(
             (part) => overlap(shown, part) === 0,
         );
@@ -160,7 +218,8 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
         return [
             overlap(shown, controls),
             overlap(shown, button) > 0 ? 1 : 0,
-            shown.top < room.bar ? 1 : 0,
+            Number(shown.top < room.bar) +
+                Number(pill !== null && shown.bottom > pill),
             Math.max(0, room.gap - nearest),
         ];
     };
@@ -173,7 +232,11 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
         for (const tall of [182, 282])
             // the tallest stack ends in the gap between a menu and its button where the window is short
             for (const notices of [66, 140, 253].filter((n) => n <= window))
-                for (const flipped of [false, true])
+                for (const [flipped, sizes] of [false, true].flatMap((flip) =>
+                    [room, narrowRoom(window)].map(
+                        (bars) => [flip, { ...bars, notices }] as const,
+                    ),
+                ))
                     for (let at = -tall - 55; at <= window; at += 7) {
                         const button = flipped
                             ? { top: at + tall + 7, bottom: at + tall + 55 }
@@ -181,7 +244,6 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
                         const controls = flipped
                             ? { top: at, bottom: at + tall }
                             : { top: at + 55, bottom: at + tall + 55 };
-                        const sizes = { ...room, notices };
                         const inset = noticeBottom(
                             {
                                 controls,
@@ -195,13 +257,14 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
                             top: window - inset - notices,
                             bottom: window - inset,
                         };
-                        const given = cost(shown, controls, button);
+                        const given = cost(shown, controls, button, sizes.pill);
                         let least = given;
                         for (let top = 0; top + notices <= window; top += 1) {
                             const place = cost(
                                 { top, bottom: top + notices },
                                 controls,
                                 button,
+                                sizes.pill,
                             );
                             if (worse(least, place)) least = place;
                         }
@@ -215,6 +278,7 @@ it("keeps clear whatever any place in the window would, giving up the gap, the b
                                 controls,
                                 button,
                                 notices,
+                                pill: sizes.pill,
                                 shown,
                                 given,
                                 least,

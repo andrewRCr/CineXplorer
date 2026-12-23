@@ -4,6 +4,7 @@ import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
 import { boxOf, centerInWindow, revealGridPoster } from "./page-geometry";
+import { expectInRoom, foldedButton, foldShell, pageRoom } from "./phone-shell";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
 import { controls, tabTo, type InputMode } from "./tracking-input";
@@ -344,14 +345,41 @@ test("turning a phone brings the returning poster inside the available room", as
     await back(page, director.name).click();
     await expect(heading(page, director.name)).toBeVisible();
     await expect(poster).toBeFocused();
-    const bar = await boxOf(page.getByRole("banner"));
-    const minimum = bar.y + bar.height + 8;
+    const room = await pageRoom(page);
+    const minimum = room.top + 8;
     const { height } = await boxOf(poster);
-    const maximum = 390 - height - 4;
+    const maximum = room.bottom - height - 8;
     expect(top).toBeGreaterThan(maximum);
     await expectLinkHeight(poster, Math.max(minimum, maximum));
     if (maximum >= minimum) await expect(poster).toBeInViewport({ ratio: 1 });
 });
+
+for (const edge of ["top", "foot"] as const) {
+    test(`Back lands clear of the open bars on a poster pressed at the window's ${edge} while they were folded`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(phone);
+        await page.goto(`/person/${director.id}`);
+        await expect(heading(page, director.name)).toBeVisible();
+        const poster = link(region(page, "Films"), secondFilm.title);
+        await bringDeepPosterNear(page, poster);
+        await foldShell(page, 100);
+        const { y, height } = await boxOf(poster);
+        const place = edge === "top" ? 20 : phone.height - height - 20;
+        // on down the page, so the bars stay folded
+        await page.evaluate((by) => window.scrollBy(0, by), y - place - 100);
+        await page.evaluate(() => window.scrollBy(0, 100));
+        await expectLinkHeight(poster, place);
+        await expect(foldedButton(page)).toBeVisible();
+        await poster.click();
+        await expect(heading(page, secondFilm.title)).toBeVisible();
+
+        await back(page, director.name).click();
+        await expect(heading(page, director.name)).toBeVisible();
+        await expect(poster).toBeFocused();
+        await expectInRoom(page, poster, "The poster lands between the bars");
+    });
+}
 
 test("a star hidden on a narrow screen gives way to the same person in Cast", async ({
     page,
@@ -368,7 +396,7 @@ test("a star hidden on a narrow screen gives way to the same person in Cast", as
     await expect(band).toHaveCount(0);
     const castLink = link(region(page, "Cast"), star.name);
     await expect(castLink).toBeFocused();
-    await expect(castLink).toBeInViewport({ ratio: 1 });
+    await expectInRoom(page, castLink, "The person shows between the bars");
 });
 
 test("Shift+Tab up a biography keeps every control below the bar", async ({

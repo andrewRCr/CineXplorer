@@ -131,7 +131,6 @@ export function LegalHeading({
       as={as}
       id={id}
       tabIndex={-1}
-      scrollMarginTop="var(--chakra-sizes-layout-navbar)"
       size={as === "h2" ? "xl" : "lg"}
       mt={as === "h2" ? 4 : 2}
     >

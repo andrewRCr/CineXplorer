@@ -1,5 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { menuOpened } from "./page-geometry";
+import { target } from "./target";
 
 // every sign-in through the form shares the backend's IP-based login window (five per minute) with the other specs
 // and with manual checks, and a fast host can run more than five inside a minute. a throttled sign-in waits out the
@@ -35,4 +37,39 @@ export async function submitLogin(
         }
     }
     throw new Error("Sign-in remained rate-limited after its retry window");
+}
+
+/** presses Sign out in the account menu, which is open or opening */
+export async function pressSignOut(page: Page) {
+    const menu = page.getByRole("menu");
+    await menuOpened(menu);
+    await menu.getByRole("menuitem", { name: "Sign out", exact: true }).click();
+}
+
+/** fills the sign-in form on the page, and leaves focus in it */
+export async function fillSignIn(page: Page) {
+    await page
+        .getByLabel("Username or Email Address", { exact: true })
+        .fill(target.username);
+    await page.getByLabel("Password", { exact: true }).fill(target.password);
+}
+
+/** fills and sends the sign-in form on the page */
+export async function submitSignIn(page: Page, info: TestInfo) {
+    await fillSignIn(page);
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: "Login", exact: true }).click(),
+    );
+}
+
+/** signs in and waits for Home, in a narrow or a wide window */
+export async function signInToHome(page: Page, info: TestInfo) {
+    await page.goto("/login");
+    await submitSignIn(page, info);
+    await expect(
+        page
+            .getByRole("banner")
+            .getByRole("button", { name: target.username, exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/");
 }

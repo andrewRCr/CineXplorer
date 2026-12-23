@@ -4,11 +4,58 @@ import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
-import { submitLogin } from "./login";
+import { signInToHome } from "./login";
+import { boxOf, focused, overlaps, setTextSize } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
+import {
+    expectInRoom,
+    expectInsideViewport,
+    isFocusInShell,
+    openShell,
+    pageLink,
+    pageRoom,
+    readScroll,
+    scrollIntoRoom,
+    scrollPageBy,
+    settledShell,
+} from "./phone-shell";
+import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { target } from "./target";
+import { tabTo } from "./tracking-input";
 
 test.use({ viewport: { width: 360, height: 800 } });
+
+/** how much of a control's height shows between the open bars (px) */
+async function shownBetweenBars(page: Page, control: Locator) {
+    const { y, height } = await boxOf(control);
+    const { top, bottom } = await pageRoom(page);
+    return Math.min(y + height, bottom) - Math.max(y, top);
+}
+
+/** checks that what Tab has just reached shows between the open bars */
+async function expectTabStopShows(
+    page: Page,
+    browserName: string,
+    height: number,
+    message: string,
+) {
+    const stop = focused(page);
+    if (browserName === "firefox") {
+        // it leaves a control it focuses where it is while enough of it is in the window, a bar over it or not
+        let previous = NaN;
+        await expect
+            .poll(
+                async () => {
+                    const shown = await shownBetweenBars(page, stop);
+                    const still = shown === previous;
+                    previous = shown;
+                    return still && shown > 0;
+                },
+                { message },
+            )
+            .toBe(true);
+    } else await expectSettledBelowTheBar(page, stop, height, message);
+}
 
 test("film detail fits a 360px phone and passes its accessibility scan", async ({
     page,
@@ -29,8 +76,11 @@ test("film detail fits a 360px phone and passes its accessibility scan", async (
         name: "Mark, rate or log",
         exact: true,
     });
-    await button.scrollIntoViewIfNeeded();
-    await expectInsideViewport(button);
+    await scrollIntoRoom(
+        page,
+        button,
+        "The controls button scrolls clear of the bars",
+    );
     const { pageWidth, bodyWidth } = await page.evaluate(() => ({
         pageWidth: document.documentElement.scrollWidth,
         bodyWidth: document.body.clientWidth,
@@ -76,219 +126,319 @@ test.describe("on a phone", () => {
     });
 });
 
-async function expectInsideViewport(control: Locator) {
-    await expect(control).toBeVisible();
-    const box = await control.boundingBox();
-    if (!box) throw new Error("A visible control must have a box");
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(360);
-    expect(box.y + box.height).toBeLessThanOrEqual(800);
-}
-
-async function expectBarFits(page: Page, signedIn: boolean) {
-    const banner = page.getByRole("banner");
-    const dimensions = await banner.evaluate((element) => ({
-        height: element.getBoundingClientRect().height,
-        token: parseFloat(
-            getComputedStyle(element).getPropertyValue(
-                "--chakra-sizes-layout-navbar",
-            ),
-        ),
-    }));
-    expect(dimensions.height).toBe(dimensions.token);
-    for (const control of [
-        banner.getByRole("button", { name: "Open menu", exact: true }),
-        banner.getByRole("link", { name: "CineXplorer", exact: true }),
-        banner.getByRole("button", { name: "Search films", exact: true }),
-        signedIn
-            ? banner.getByRole("button", { name: target.username, exact: true })
-            : banner.getByRole("link", { name: "Sign in", exact: true }),
-    ])
-        await expectInsideViewport(control);
-}
-
-async function expectWideBarFits(page: Page) {
-    const banner = page.getByRole("banner");
-    const controls = [
-        banner.getByRole("link", { name: "CineXplorer", exact: true }),
-        ...["Explore", "Watchlist", "Library", "History"].map((name) =>
-            banner.getByRole("link", { name, exact: true }),
-        ),
-        banner.getByRole("search"),
-        banner.getByRole("button", { name: "Log", exact: true }),
-        banner.getByRole("button", { name: target.username, exact: true }),
-    ];
-    const viewport = page.viewportSize();
-    if (!viewport) throw new Error("Missing viewport");
-    const boxes = [];
-    for (const control of controls) {
-        await expect(control).toBeVisible();
-        const box = await control.boundingBox();
-        if (!box) throw new Error("Missing bar control bounds");
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
-        boxes.push(box);
-    }
-    for (let index = 1; index < boxes.length; index++) {
-        expect(boxes[index - 1].x + boxes[index - 1].width).toBeLessThanOrEqual(
-            boxes[index].x,
-        );
-    }
-    expect(
-        await page.evaluate(
-            () =>
-                document.documentElement.scrollWidth <=
-                document.body.clientWidth,
-        ),
-    ).toBe(true);
-}
-
-test("phone navigation fits and opens the drawer, search and account menu", async ({
+test("at 390px wide the first film starts below the open advanced filters", async ({
     page,
 }, info) => {
-    await page.goto("/login");
-    await expect(
-        page.getByLabel("Username or Email Address", { exact: true }),
-    ).toBeVisible();
-    await expectBarFits(page, false);
-    await scanPage(page, info);
-    await page
-        .getByLabel("Username or Email Address", { exact: true })
-        .fill(target.username);
-    await page.getByLabel("Password", { exact: true }).fill(target.password);
-    await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
-    );
-    await expect(
-        page.getByRole("heading", {
-            name: "Popular in theaters",
-            exact: true,
-        }),
-    ).toBeVisible();
-    await expectBarFits(page, true);
-    const banner = page.getByRole("banner");
-    const wordmark = banner.getByRole("link", {
-        name: "CineXplorer",
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/browse");
+    const film = page.getByRole("article").first();
+    await expect(film).toBeVisible();
+    const advanced = page.getByRole("button", {
+        name: "Advanced filters",
         exact: true,
     });
-    const account = banner.getByRole("button", {
-        name: target.username,
-        exact: true,
-    });
-    await expect(account).toHaveText("", { useInnerText: true });
+    const filterBar = page.getByRole("navigation", { name: "Film filters" });
+    const room = async () => {
+        const filters = await filterBar.boundingBox();
+        const first = await film.boundingBox();
+        if (!filters || !first) throw new Error("Missing bounds");
+        return first.y - (filters.y + filters.height);
+    };
+    const closedHeight = (await filterBar.boundingBox())?.height ?? 0;
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    // the filters take a moment to open to their full height
+    await settledShell(page);
+    await expect
+        .poll(async () => (await filterBar.boundingBox())?.height)
+        .toBeGreaterThan(closedHeight + 200);
+    await expect.poll(room).toBeGreaterThanOrEqual(0);
     await scanPage(page, info);
 
-    const menuButton = banner.getByRole("button", {
-        name: "Open menu",
-        exact: true,
-    });
-    await menuButton.click();
-    const drawer = page.getByRole("dialog", { name: "Menu", exact: true });
-    for (const name of ["Explore", "Watchlist", "Library", "History"])
-        await expect(
-            drawer.getByRole("link", { name, exact: true }),
-        ).toBeVisible();
-
-    await expect(drawer).toHaveCSS("opacity", "1");
-    await scanPage(page, info);
-    await page.keyboard.press("Escape");
-    await expect(drawer).toBeHidden();
-    await expect(menuButton).toBeFocused();
-    await menuButton.click();
-    await page.setViewportSize({ width: 1024, height: 800 });
-    await expect(drawer).toBeHidden();
-    await expectWideBarFits(page);
-    await page.keyboard.press("Tab");
-    await expect(wordmark).toBeFocused();
-    await banner.getByRole("link", { name: "Explore", exact: true }).click();
-    await page.setViewportSize({ width: 1023, height: 800 });
-    await expect(drawer).toBeHidden();
-    await page.setViewportSize({ width: 360, height: 800 });
-    await menuButton.click();
-    await drawer.getByRole("link", { name: "Explore", exact: true }).click();
-    await expect(drawer).toBeHidden();
-    await expect(page).toHaveURL(new URL("/browse", target.baseURL).href);
-    await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
-    await scanPage(page, info);
-
-    await banner
-        .getByRole("button", { name: "Search films", exact: true })
-        .click();
-    const input = banner.getByRole("combobox", {
-        name: "Search films",
-        exact: true,
-    });
-    await expect(input).toBeFocused();
-    await input.fill("Alien");
-    if (target.name === "local")
-        await expect(banner.getByRole("listbox")).toBeVisible();
-    for (const control of ["Search", "Close search"]) {
-        await input.press("Tab");
-        if (control === "Close search") await page.keyboard.press("Tab");
-        await expect(
-            banner.getByRole("button", { name: control, exact: true }),
-        ).toBeFocused();
-        await page.keyboard.press("Escape");
-        await expect(input).toBeHidden();
-        const opener = banner.getByRole("button", {
-            name: "Search films",
-            exact: true,
-        });
-        await expect(opener).toBeFocused();
-        await opener.click();
-        await input.fill("Alien");
-    }
-    await input.press("Enter");
-    await expect(page).toHaveURL(
-        new URL("/search?query=Alien", target.baseURL).href,
-    );
-    await expect(
-        page.getByRole("heading", { name: /^Search Results/ }),
-    ).toBeVisible();
-    await expect(page.getByText(/^\d[\d,]*\+? results$/)).toHaveCSS(
-        "opacity",
-        "1",
-    );
-    await scanPage(page, info);
-    await banner
-        .getByRole("button", { name: target.username, exact: true })
-        .click();
-    const accountMenu = page.getByRole("menu");
-    await expect(accountMenu.getByRole("menuitem")).toHaveText(["Sign out"]);
-    for (const width of [1024, 1023]) {
-        await page.setViewportSize({ width, height: 800 });
-        await expect(accountMenu).toBeHidden();
-        await page.keyboard.press("Tab");
-        await expect(page.locator(":focus")).toBeVisible();
-        await banner
-            .getByRole("button", { name: target.username, exact: true })
-            .click();
-        await expect(accountMenu.getByRole("menuitem")).toHaveText([
-            "Sign out",
-        ]);
-    }
-    await accountMenu.getByRole("menuitem", { name: "Sign out" }).click();
-    await expect(banner.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(accountMenu).toBeHidden();
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect
+        .poll(async () => (await filterBar.boundingBox())?.height)
+        .toBe(closedHeight);
+    await expect.poll(room).toBeGreaterThanOrEqual(0);
 });
 
-test("phone bar keeps the sign-in link's text clear of its right edge", async ({
+for (const { width, height } of [
+    { width: 360, height: 800 },
+    { width: 390, height: 680 },
+    { width: 800, height: 680 },
+]) {
+    test(`Explore's controls stop below the filter bar as Tab reaches them at ${width}×${height}`, async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        await page.setViewportSize({ width, height });
+        await page.goto("/browse");
+        const films = page.getByRole("article");
+        await expect(films.first()).toBeVisible();
+        // start from a film low in the window, deep enough that the stops back stay among the films
+        await scrollPageBy(page, 2000);
+        const low = await films.evaluateAll(
+            (all) =>
+                all.findLastIndex(
+                    (film) =>
+                        film.getBoundingClientRect().top < window.innerHeight,
+                ) - 1,
+        );
+        await films.nth(low).getByRole("link").first().focus();
+        for (const key of ["Shift+Tab", "Tab"])
+            for (let stop = 0; stop < 12; stop += 1) {
+                await page.keyboard.press(key);
+                await expectTabStopShows(
+                    page,
+                    browserName,
+                    height,
+                    `stop ${stop + 1} by ${key} shows below the filter bar`,
+                );
+            }
+        await scanPage(page, info);
+    });
+}
+
+for (const [width, height] of [
+    [360, 800],
+    [410, 800],
+    [640, 400],
+    [800, 1024],
+] as const) {
+    test(`a film's last action stops clear of back to top as Tab reaches it at ${width}×${height}`, async ({
+        page,
+    }, info) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        await signInToHome(page, info);
+        const backToTop = page.getByRole("button", {
+            name: "Scroll to top",
+            exact: true,
+        });
+        await page.setViewportSize({ width, height });
+        await page.goto("/browse");
+        const films = page.getByRole("article");
+        await expect(films.first()).toBeVisible();
+        await scrollPageBy(page, 1500);
+        await openShell(page);
+        // the film at the row's end that is nearest the button, brought so far that its last action lies under it
+        const button = await boxOf(backToTop);
+        const nearest = await films.evaluateAll((found, y) => {
+            const end = Math.max(
+                ...found.map((film) => film.getBoundingClientRect().right),
+            );
+            const away = found.map((film) => {
+                const { right, bottom } = film.getBoundingClientRect();
+                return right < end - 1 ? Infinity : Math.abs(bottom - y);
+            });
+            return away.indexOf(Math.min(...away));
+        }, button.y);
+        const title =
+            (await films.nth(nearest).getAttribute("aria-label")) ?? "";
+        const film = page.getByRole("article", { name: title, exact: true });
+        const action = film.getByRole("button", { name: /^Review or log/ });
+        const { y } = await boxOf(action);
+        await scrollPageBy(page, y - button.y + 20);
+        await scrollPageBy(page, -20);
+        await openShell(page);
+        await expect(backToTop).toBeVisible();
+        expect(
+            overlaps(await withRing(action), await withRing(backToTop)),
+            `${title}'s last action starts under the button at ${width}×${height}`,
+        ).toBe(true);
+
+        await film
+            .getByRole("link")
+            .first()
+            .evaluate((link: HTMLElement) =>
+                link.focus({ preventScroll: true }),
+            );
+        await tabTo(page, action);
+        await expectSettledBelowTheBar(
+            page,
+            action,
+            height,
+            `${title}'s last action shows between the bars`,
+        );
+        expect(
+            overlaps(await withRing(action), await withRing(backToTop)),
+            `${title}'s last action is clear of the button at ${width}×${height}`,
+        ).toBe(false);
+    });
+}
+
+// the first is a 1280×1024 window at 400% zoom
+for (const { width, height, text } of [
+    { width: 320, height: 256, text: 16 },
+    { width: 800, height: 300, text: 24 },
+]) {
+    test(`a film's buttons stop between the bars in a short window, with back to top showing, at ${width}×${height} with ${text}px text`, async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        test.slow();
+        await signInToHome(page, info);
+        await page.setViewportSize({ width, height });
+        await page.goto("/browse");
+        const films = page.getByRole("article");
+        await expect(films.first()).toBeVisible();
+        await setTextSize(page, text);
+        await scrollPageBy(page, 1500);
+        await openShell(page);
+        const backToTop = page.getByRole("button", {
+            name: "Scroll to top",
+            exact: true,
+        });
+        await expect(backToTop).toBeVisible();
+        const inView = await films.evaluateAll((all) =>
+            all.findIndex((film) => film.getBoundingClientRect().bottom > 0),
+        );
+        await films
+            .nth(inView)
+            .getByRole("link")
+            .first()
+            .evaluate((link: HTMLElement) =>
+                link.focus({ preventScroll: true }),
+            );
+        let buttons = 0;
+        for (const key of ["Shift+Tab", "Tab"])
+            for (let stop = 0; stop < 8; stop += 1) {
+                await page.keyboard.press(key);
+                // a poster is taller than the room these windows have
+                if (
+                    !(await focused(page).evaluate((control) =>
+                        control.matches("article button"),
+                    ))
+                )
+                    continue;
+                buttons += 1;
+                await expectTabStopShows(
+                    page,
+                    browserName,
+                    height,
+                    `stop ${stop + 1} by ${key} shows between the bars`,
+                );
+            }
+        expect(buttons).toBeGreaterThan(8);
+        await expect(backToTop).toBeVisible();
+    });
+}
+
+test("focus entering the top bar or the filter bar leaves the page where it is", async ({
     page,
 }) => {
-    await page.goto("/login");
-    const banner = page.getByRole("banner");
-    const signIn = banner.getByRole("link", { name: "Sign in", exact: true });
-    await expect(signIn).toBeVisible();
-    const bounds = await banner.boundingBox();
-    if (!bounds) throw new Error("The sign-in bar must have a box");
-    const textRight = await signIn.evaluate((link) => {
-        const text = document.createRange();
-        text.selectNodeContents(link);
-        return text.getBoundingClientRect().right;
+    await page.goto("/browse");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scrollPageBy(page, 900);
+    // the scroll up brings the filter bar back
+    await scrollPageBy(page, -20);
+    const filters = page.getByRole("navigation", { name: "Film filters" });
+    await expect(filters).toBeVisible();
+    // WebKit scrolls the page to reach a control on a bar that is still sliding in
+    await settledShell(page);
+    const place = await readScroll(page);
+    for (const control of [
+        page
+            .getByRole("banner")
+            .getByRole("link", { name: "CineXplorer", exact: true }),
+        filters.getByRole("combobox", { name: "Genre", exact: true }),
+        filters.getByRole("combobox", { name: "Sort by", exact: true }),
+    ]) {
+        // no room to keep clear of the bars, being part of them
+        await expect(control).toHaveCSS("scroll-margin-top", "0px");
+        await control.focus();
+        await expect(control).toBeFocused();
+        await scrollPageBy(page, 0);
+        expect(await readScroll(page)).toBe(place);
+    }
+});
+
+test("the footer's last line scrolls clear of the bottom bar", async ({
+    page,
+}) => {
+    await page.goto("/privacy");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() =>
+        window.scrollTo({
+            top: document.documentElement.scrollHeight,
+            behavior: "instant",
+        }),
+    );
+    await expectInRoom(
+        page,
+        page
+            .getByRole("contentinfo")
+            .getByText("Logo image by", { exact: false }),
+        "The footer's last line shows above the bar at the page's end",
+    );
+});
+
+for (const { width, height, kind } of [
+    { width: 360, height: 800, kind: "film" },
+    { width: 390, height: 680, kind: "film" },
+    { width: 800, height: 680, kind: "film" },
+    { width: 390, height: 680, kind: "person" },
+]) {
+    test(`controls near each end of a ${kind}'s page rest between the bars as Tab reaches them at ${width}×${height}`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(target.name !== "local", "the page is served locally");
+        await page.setViewportSize({ width, height });
+        await serveFilmImages(page);
+        const film = fullMovieDetail(1);
+        await page.goto(
+            kind === "film"
+                ? `/movie/${film.tmdb_id}`
+                : `/person/${film.cast?.[0]?.id}`,
+        );
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const settle = (stop: number, key: string) =>
+            expectTabStopShows(
+                page,
+                browserName,
+                height,
+                `stop ${stop + 1} by ${key} shows between the bars`,
+            );
+
+        // back from the bar's first link: the footer's controls, then the page's last ones
+        await pageLink(page, "Home").focus();
+        for (let stop = 0; stop < 12; stop += 1) {
+            await page.keyboard.press("Shift+Tab");
+            expect(await isFocusInShell(page)).toBe(false);
+            await settle(stop, "Shift+Tab");
+        }
+
+        // on from the top bar's last control, with the page left near its end, where the bars can have folded
+        await openShell(page);
+        await page
+            .getByRole("banner")
+            .getByRole("link", { name: "Sign in", exact: true })
+            .focus();
+        for (let stop = 0; stop < 12; stop += 1) {
+            await page.keyboard.press("Tab");
+            expect(await isFocusInShell(page)).toBe(false);
+            await settle(stop, "Tab");
+        }
     });
-    const room = bounds.x + bounds.width - textRight;
-    expect(room).toBeGreaterThanOrEqual(16);
+}
+
+test("a poster too tall for the room between the bars is partly in it as Tab reaches it", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/browse");
+    const poster = page.getByRole("article").nth(5).getByRole("link").first();
+    await expect(poster).toBeVisible();
+    await page.getByRole("article").nth(4).getByRole("link").first().focus();
+    await tabTo(page, poster);
+    const { height } = await boxOf(poster);
+    const { top, bottom } = await pageRoom(page);
+    expect(height, "The poster is taller than the room").toBeGreaterThan(
+        bottom - top,
+    );
+    await expect.poll(() => shownBetweenBars(page, poster)).toBeGreaterThan(0);
 });

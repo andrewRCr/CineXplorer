@@ -1,24 +1,13 @@
-import {
-  useState,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  type RefObject,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Box } from "@chakra-ui/react";
 import AdvancedFiltersPanel from "@/components/movie/browse/AdvancedFiltersPanel";
 import type { AdvancedFiltersPanelHandle } from "@/components/movie/browse/AdvancedFiltersPanel";
 import QuickBrowseBar from "@/components/movie/browse/QuickBrowseBar";
 import { CollapsibleSubNav } from "@/components/layout/CollapsibleSubNav";
+import { useShell } from "@/components/layout/shell/useShell";
 import { BackToTopButton } from "@/components/navigation/BackToTopButton";
+import { FOLD_THRESHOLD, useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import type { BrowseParams } from "@/types/browseTypes";
-
-/** scroll threshold before sub-nav collapses (px) */
-const COLLAPSE_THRESHOLD = 200;
-
-/** minimum scroll delta to trigger direction change (prevents flicker) */
-const SCROLL_HYSTERESIS = 15;
 
 /**
  * whether the row stays showing: one of its lists is open, wherever focus is, or the control focused in it matches
@@ -60,88 +49,70 @@ const BrowseControlsSection = ({
   onSetAdvancedPanelOpen,
   source,
 }: BrowseControlsSectionProps) => {
-  // whether the row has slid away. only a frame that handles a scroll down past the threshold slides it away,
-  // reading in that frame whether it's held; a scroll up past the hysteresis, the page back above the threshold,
-  // Back to top, a list opening or keyboard focus arriving in the row bring it back. no timer or focus change slides
-  // it away by itself.
+  const shell = useShell();
+  const { isPhone } = shell;
   const rowRef = useRef<HTMLDivElement | null>(null);
   const localPanelRef = useRef<AdvancedFiltersPanelHandle>(null);
   const panelRef = filterPanelRef ?? localPanelRef;
-  const [isSubNavCollapsed, setSubNavCollapsed] = useState(false);
 
   // a scroll down past the threshold closes the advanced panel, whether or not the row stays (user is browsing,
   // not filtering). this treats the advanced panel as a transient "configuration mode" rather than a persistent UI
   // state; a panel opened after the scroll stays open until the page next moves down.
-  const closeAdvancedPanel = useEffectEvent(() => {
+  const closeAdvancedPanel = () => {
     if (isAdvancedPanelOpen && onSetAdvancedPanelOpen) {
       panelRef.current?.discardUnappliedEdits();
       onSetAdvancedPanelOpen(false);
     }
+  };
+
+  // what a fold of the whole shell needs of the filters, kept current without handing the bar over again
+  const { setFiltersOpen } = shell;
+  const closeFilters = useRef(() => {});
+  useLayoutEffect(() => {
+    closeFilters.current = () => {
+      if (isAdvancedPanelOpen) onSetAdvancedPanelOpen?.(false);
+    };
+  }, [isAdvancedPanelOpen, onSetAdvancedPanelOpen]);
+  useLayoutEffect(() => {
+    setFiltersOpen(showControls && isAdvancedPanelOpen);
+    return () => setFiltersOpen(false);
+  }, [setFiltersOpen, showControls, isAdvancedPanelOpen]);
+
+  // no timer or focus change slides the row away by itself: only a scroll down does
+  const row = useFoldOnScroll({
+    // on a phone the row folds with the rest of the shell
+    enabled: showControls && !isPhone,
+    isHeld: () => isRowHeld(rowRef.current),
+    onScrollDown: closeAdvancedPanel,
   });
+  const isSubNavCollapsed = isPhone ? shell.isFolded : row.folded;
+  const bringBack = isPhone ? shell.open : row.open;
 
-  useEffect(() => {
-    let lastY = window.scrollY;
-    let anchorY = lastY;
-    let isGoingDown = false;
-    let frame = 0;
-    const decide = () => {
-      frame = 0;
-      const y = window.scrollY;
-      const movedDown = y > lastY;
-      lastY = y;
-      if (y <= 0) {
-        anchorY = 0;
-        isGoingDown = false;
-        setSubNavCollapsed(false);
-        return;
-      }
-      // a turn is measured from the furthest point reached in the current direction
-      if (isGoingDown ? y > anchorY : y < anchorY) {
-        anchorY = y;
-      } else if (Math.abs(y - anchorY) >= SCROLL_HYSTERESIS) {
-        isGoingDown = !isGoingDown;
-        anchorY = y;
-      }
-      if (!isGoingDown || y < COLLAPSE_THRESHOLD) {
-        setSubNavCollapsed(false);
-      } else if (movedDown) {
-        closeAdvancedPanel();
-        setSubNavCollapsed(!isRowHeld(rowRef.current));
-      }
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(decide);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the
-  // row slides away never stays open in a row out of reach
+  // a list opening, or keyboard focus arriving, in the row brings it back at once, so a list opened just as the row
+  // slides away never stays open in a row out of reach. a list closing keeps the row a little longer, so the button that
+  // focus returns to still shows. on a phone the shell sees to its lists.
   useEffect(() => {
     const row = rowRef.current;
-    if (!row) return;
-    const bringBack = () => {
-      if (isRowHeld(row)) setSubNavCollapsed(false);
-    };
-    const observer = new MutationObserver(bringBack);
+    if (!row || isPhone) return;
+    const observer = new MutationObserver((changes) => {
+      const isList = ({ target }: MutationRecord) =>
+        target instanceof Element && target.matches('[role="combobox"]');
+      if (changes.some(isList)) bringBack();
+    });
     observer.observe(row, {
       subtree: true,
       attributes: true,
       attributeFilter: ["aria-expanded"],
     });
-    row.addEventListener("focusin", bringBack);
+    const onFocusIn = () => {
+      if (isRowHeld(row)) bringBack();
+    };
+    row.addEventListener("focusin", onFocusIn);
     return () => {
       observer.disconnect();
-      row.removeEventListener("focusin", bringBack);
+      row.removeEventListener("focusin", onFocusIn);
     };
-  }, [showControls]);
-
-  // back to top brings the row back at once; the scroll up keeps it there
-  const handleScrollToTop = useCallback(() => setSubNavCollapsed(false), []);
+  }, [showControls, isPhone, bringBack]);
 
   if (!showControls) return null;
 
@@ -150,6 +121,7 @@ const BrowseControlsSection = ({
       {/* collapsible sub-nav with QuickBrowseBar */}
       <CollapsibleSubNav
         isCollapsed={isSubNavCollapsed}
+        isOutOfReach={isPhone ? shell.isOutOfReach : isSubNavCollapsed}
         drawerContent={
           <AdvancedFiltersPanel
             ref={panelRef}
@@ -161,6 +133,16 @@ const BrowseControlsSection = ({
           />
         }
         isDrawerOpen={isAdvancedPanelOpen}
+        onHeightChange={shell.setFilterBarHeight}
+        onElement={(element) =>
+          shell.setFilterBar(
+            element && {
+              element,
+              discardEdits: () => panelRef.current?.discardUnappliedEdits(),
+              closeFilters: () => closeFilters.current(),
+            },
+          )
+        }
       >
         <Box ref={rowRef} display="contents">
           <QuickBrowseBar
@@ -176,8 +158,9 @@ const BrowseControlsSection = ({
 
       {/* back to top button - visible on scroll, expands sub-nav on click */}
       <BackToTopButton
-        threshold={COLLAPSE_THRESHOLD}
-        onScrollToTop={handleScrollToTop}
+        threshold={FOLD_THRESHOLD}
+        onScrollToTop={bringBack}
+        filtersOpen={isAdvancedPanelOpen}
       />
 
       {/* note: top padding for sub-nav space is handled by MovieCollectionLayout */}

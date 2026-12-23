@@ -323,15 +323,13 @@ Niche content has higher rejection rates due to less community attention on TMDB
 Located in `person_films.py`. A person's page shows the films in TMDB's `movie_credits` that pass these rules, then the
 [backend filters](#backend-filter-pipeline) with no minimum of votes, which would empty a little-known person's page.
 
-| Rule              | What it leaves out                                                                              |
-|-------------------|-------------------------------------------------------------------------------------------------|
-| Counted work      | Crew jobs other than director, writer, cinematographer, editor and composer                     |
-| Adult films       | A film flagged `adult` or `softcore` on any of the person's credits, whatever else they did on  |
-|                   | it, since a person's credits can't ask TMDB to leave them out                                   |
-| Parts as oneself  | "Self", "Himself", "Herself", "Themself", "Themselves" or the person's own name, in a           |
-|                   | documentary, TV movie or music film                                                             |
-| Reused recordings | A character with a word starting "archiv", but for "Archivist" and "Archives"                   |
-| Unnamed parts     | An acting credit with no character, in a documentary                                            |
+| Rule              | What it leaves out                                                                                                                                           |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Counted work      | Crew jobs other than director, writer, cinematographer, editor and composer                                                                                  |
+| Adult films       | A film flagged `adult` or `softcore` on any of the person's credits, whatever else they did on it, since a person's credits can't ask TMDB to leave them out |
+| Parts as oneself  | "Self", "Himself", "Herself", "Themself", "Themselves" or the person's own name, in a documentary, TV movie or music film                                    |
+| Reused recordings | A character with a word starting "archiv", but for "Archivist" and "Archives"                                                                                |
+| Unnamed parts     | An acting credit with no character, in a documentary                                                                                                         |
 
 The adult rule drops the film. Every other rule drops the credit, and the film stays for any other that counts. The jobs
 behind each role are listed twice and change together: `_CREW_ROLES` here, and `crewJobs` in `filmCredits.ts` for the

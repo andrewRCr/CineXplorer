@@ -47,11 +47,14 @@ export async function expectSecondClickIgnored(
         await expect(arrow).toHaveCount(0);
         await clickThere();
         await expect(page).toHaveURL(address);
-        expect(
-            await list.evaluate((element) =>
-                element.contains(document.activeElement),
-            ),
-        ).toBe(true);
+        // the row hands focus on once it has been still for a moment
+        await expect
+            .poll(() =>
+                list.evaluate((element) =>
+                    element.contains(document.activeElement),
+                ),
+            )
+            .toBe(true);
         await page.evaluate(() =>
             window.dispatchEvent(new Event("release-arrows")),
         );

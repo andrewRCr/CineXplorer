@@ -66,7 +66,8 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with popular people
 
         Raises:
-            UpstreamError: if the API fails or its data can't be read
+            InvalidInputError or UpstreamError: if the request is refused or fails, or brings no data
+            ValidationError: if the data has the wrong shape
 
         Example:
             service = PeopleService()
@@ -92,7 +93,8 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with person search results
 
         Raises:
-            UpstreamError: if the API fails or its data can't be read
+            InvalidInputError or UpstreamError: if the request is refused or fails, or brings no data
+            ValidationError: if the data has the wrong shape
 
         Example:
             service = PeopleService()

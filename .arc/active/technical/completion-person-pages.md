@@ -48,7 +48,11 @@ lands on the very link they pressed. The server reads a person in one request to
   link as it does anywhere else.
 - Chromium snaps a scrolling row back to a focused item when its width changes, but only sometimes, so a browser test
   can't hold a row to where the visitor scrolled it. A component test does.
-- Firefox makes any scrolling list a Tab stop, so the cast and crew lists are taken out of the Tab order by name.
+- Firefox makes any scrolling list a Tab stop, so the lists of cast, crew and "Known for" are taken out of the Tab order.
+- A long biography is cut from its first drawing. Drawn whole and then cut, it moved the grid after the landing had
+  measured it, and "Back" missed the film on a phone.
+- A row moves to show a card for keyboard focus only. A press on a half-shown card would otherwise move it from under
+  the pointer.
 - A filter by year opens Explore's advanced drawer over the first posters, so the walk in `back-steps.spec.ts` filters
   by genre.
 
@@ -63,10 +67,10 @@ lands on the very link they pressed. The server reads a person in one request to
 ## Follow-Up Work
 
 - The check on staging after the merge (criterion 16): real people, with TMDB's own credits and biographies.
-- Signing out in one tab leaves the visitor's marks showing in any other open tab, on every signed-in page: captured,
-  to run before launch.
-- Home's rows can lose a focused poster as the window narrows, and leave one partly out of view on a phone; "Known for"
-  has a Tab stop on its list in Firefox: captured together.
-- "Known for" and the cast and crew rows draw their own arrows, beside the shared ones Home's rows now have: captured.
+- Home's rows can lose a focused poster as the window narrows, and leave one partly out of view on a phone: captured.
+- "Known for" and the cast and crew rows draw their own arrows, beside the shared ones Home's rows now have, though with
+  the same guard against a second click: captured.
+- A reply from TMDB that stalls partway is reported as a failed connection and not a timeout, on every read: captured.
 - Left as they are: focus moved and dismissed before the page's own code has loaded can still be taken by a landing, and
-  a poster can be carried below the window as the page reflows.
+  a poster can be carried below the window as the page reflows. Keyboard focus is lost when the grid's number of columns
+  changes, as in Explore.

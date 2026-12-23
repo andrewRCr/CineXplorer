@@ -6,6 +6,7 @@ import {
     getAuthTokens,
     areTokensExpired,
     clearAuthTokens,
+    clearEndedSignIn,
 } from "@/utilities/tokenUtils";
 import {
     getAuthSessionVersion,
@@ -191,8 +192,11 @@ export async function readSession(
                     if (signal) retryVersions.set(signal, version);
                     throw new RetryableSessionReadError(error);
                 }
-                clearAuthTokens();
+                clearEndedSignIn(access_token);
                 if (firstRead) void changeOfUser(client);
+                // a sign-in someone else left for every tab is then this tab's, as it is a new tab's
+                if (getAuthTokens().access_token)
+                    return await readSession(client, firstRead, signal);
             }
         } else if (!firstRead?.providerReturn) {
             const user = await checkOAuthSession(signal);

@@ -25,8 +25,8 @@ export type SignOutMessage =
  *
  * a tab showing the user who signed out clears at once, and its new requests wait until the server has answered: a
  * provider's cookie works until then, so an earlier read would bring the user's marks back. every tab then reads its
- * lists and session again, since one showing someone else, or nobody, may have read its lists with the sign-in that
- * just ended.
+ * lists and session again, since one with no sign-in of its own may have read its lists with the sign-in that just
+ * ended.
  *
  * returns the function a sign-out tells the other tabs with. the sending tab doesn't hear its own messages.
  */

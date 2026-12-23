@@ -12,8 +12,11 @@ export const profile = {
     full_name: "Movie Viewer",
 };
 
-export function token(exp = Math.floor(Date.now() / 1000) + 300): string {
-    return `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${btoa(JSON.stringify({ exp, user_id: profile.id, token_type: "access" }))}.signature`;
+export function token(
+    exp = Math.floor(Date.now() / 1000) + 300,
+    user = profile.id,
+): string {
+    return `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${btoa(JSON.stringify({ exp, user_id: user, token_type: "access" }))}.signature`;
 }
 
 export function clearBrowserAuth(): void {

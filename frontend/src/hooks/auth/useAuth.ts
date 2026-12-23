@@ -18,7 +18,7 @@ import {
  * it is used by AuthContextProvider to provide state to the context.
  *
  * supports hybrid authentication:
- * - instant auth detection from localStorage (no network call needed)
+ * - instant auth detection from browser storage (no network call needed)
  * - OAuth callbacks authenticated through their allauth session
  * - shared token refresh on load, idle checks, profile loading and API refusals
  *
@@ -62,6 +62,7 @@ import {
     getAuthTokens,
     setAuthTokens,
     clearAuthTokens,
+    clearEndedSignIn,
     areTokensExpired,
     type TokenStorage,
 } from "@/utilities/tokenUtils";
@@ -124,7 +125,6 @@ export function useAuth(): AuthStateProps {
         };
     });
     const [initialStatus] = useState<AuthStatus>(() => {
-        // detect access tokens in localStorage, then sessionStorage
         const { access_token } = getAuthTokens();
         const isExpired = areTokensExpired();
         const hasAuthFlag = getInitialAuthenticatedValue();
@@ -177,8 +177,11 @@ export function useAuth(): AuthStateProps {
                         change !== getChangeCount()
                     )
                         return;
-                    clearAuthTokens();
-                    client.setQueryData(sessionQuery().queryKey, null);
+                    clearEndedSignIn(access_token);
+                    // a sign-in someone else left for every tab is then this tab's, as it is a new tab's
+                    if (getAuthTokens().access_token)
+                        void client.resetQueries({ queryKey: sessionKey });
+                    else client.setQueryData(sessionQuery().queryKey, null);
                     void changeOfUser(client);
                 }
             }

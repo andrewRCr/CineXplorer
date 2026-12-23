@@ -9,8 +9,10 @@
 **Related Work** (what each provides, and what waits for it, is in § 6):
 
 - ⏳ Depends on, in part: the bottom bar for phones and tablets (`technical/phone-bottom-bar`, ADR-068)
-- ⏳ Depends on, in part: the pages for people (`technical/person-pages`, ADR-069 and ADR-070)
 - ⏳ Depends on, in small part: the new wordmark and logo (`technical/wordmark-logo`, ADR-076)
+- ✅ Builds on: "Add to Next Up" on a film's card and the film panel, with lists of 10 films (#371, ADR-075), merged
+  2026-12-23
+- ✅ Builds on: the pages for people (#369, ADR-069 and ADR-070), merged 2026-12-22
 - ✅ Builds on: the change that closes a card's touch menu after a mark (#363, ADR-074), merged 2026-12-22
 - ✅ Builds on: Home's row arrows at the rows' edges (#362), merged 2026-12-22
 
@@ -82,8 +84,10 @@ Every requirement is **P0**.
 **R1.** A notice is one short line: the press in bold, a period, then what else changed in as few words as it takes, and
 a period. An effect that plainly follows from another isn't repeated: a film in Next Up is always on the watchlist
 (`user_movie_next_up_watchlist`), so "Off your watchlist" covers leaving both, and "Back in Next Up" covers returning to
-both. A favorite is always liked too (`user_movie_favorite_liked`), but that is less plain, so both are named. Which
-presses show a notice, and which button it offers, stay as they are (ADR-055).
+both. A favorite is always liked too (`user_movie_favorite_liked`), but that is less plain, so both are named. Where
+"Add to Next Up" put the film in Next Up and on the watchlist too, its notice says so as well, "Added to Next Up. Also
+on your watchlist.", since no button says so before the press (§ 6). Which presses show a notice, and which button it
+offers, stay as they are (ADR-055).
 
 **R2.** The words.
 
@@ -95,7 +99,7 @@ presses show a notice, and which button it offers, stay as they are (ADR-055).
   | | Now on | Now off |
   | --- | --- | --- |
   | Watched | "marked watched"; restored by a second press, "watched" | "not watched" |
-  | Watchlist | "back on your watchlist" | "off your watchlist" |
+  | Watchlist | "back on your watchlist"; after "Add to Next Up", "also on your watchlist" | "off your watchlist" |
   | Next Up | "back in Next Up", in place of the watchlist's words | "out of Next Up", when the film stays on the watchlist |
   | Like | "liked"; restored, "liked again" | "like removed" |
   | Favorites | "back in Favorites" | "favorite removed"; with the like, "like and favorite removed" |
@@ -103,10 +107,16 @@ presses show a notice, and which button it offers, stay as they are (ADR-055).
 
 - **An Undo's own notice** uses the same words and names lists alone, as now (`undoFeedback`). The first list it changed
   is the press, taking Next Up, then Favorites, then the watchlist, and any other list is what else changed: "Added to
-  Next Up. Favorite removed." A mark it changes isn't named, the like that goes with a favorite included, and an Undo
-  that changes no list shows a notice only where a full list kept the film out.
-- **A full list:** "Next Up is full. Not added back." or "Favorites is full. Not added back.", with the first sentence
-  in bold. After another effect it is the first sentence alone.
+  Next Up. Favorite removed.", and after an "Add to Next Up" that put the film on both lists, "Moved out of Next Up.
+  Off your watchlist." A mark it changes isn't named, the like that goes with a favorite included, and an Undo that
+  changes no list shows a notice only where a full list kept the film out.
+- **A full list, after an Undo or a second press that can't put a film back:** "Next Up is full. Not added back." or
+  "Favorites is full. Not added back.", with the first sentence in bold. After another effect it is the first sentence
+  alone.
+- **A full list, after a press:** the words the "Add to Next Up" work gives it (§ 6), with R1's periods. A full
+  Favorites refuses the film: "Favorites is full." in bold, then "Remove a film to make room." A full Next Up refuses
+  nothing. A film not yet on the watchlist goes there: "Added to watchlist." in bold, then "Next Up is full.", with
+  Undo. One already on it gets "Next Up is full." in bold, then "Move a film out to make room.", with no button.
 - **Failures:** the first sentence in bold, then what to do or the server's reason. "Try again." is left out beside a
   "Try again" button.
 
@@ -114,8 +124,7 @@ presses show a notice, and which button it offers, stay as they are (ADR-055).
   | --- | --- |
   | The watchlist couldn't be changed | "Couldn't update your watchlist. Try again." |
   | Any other mark, or an entry, couldn't be saved or deleted | "Couldn't save your changes. Try again." |
-  | A list is full | "Couldn't add to Next Up." or "Couldn't add to Favorites.", then the server's sentence |
-  | A film with a rating or an entry can't be unwatched | "Couldn't change Watched.", then the server's sentence |
+  | A film with a rating or an entry can't be unwatched | "Couldn't change Watched.", then the server's sentence, shortened here from today's (`movie_state_rules.py`): "Clear the rating first.", "Delete this film's entries first." or "Clear the rating and delete this film's entries first." |
   | The server failed (`apiClient`) | "Something went wrong. Try again later." |
   | A log's outcome is unknown | "Couldn't confirm the save." and today's advice (`EntryForm`) |
   | A move in a list failed | Today's line (`useListMove`) |
@@ -163,7 +172,8 @@ page (`PriorityToaster`) stay there.
 **R7.** An open dialog lets the keyboard into the notices. This holds for Arrange at every width and for the film pop-up
 on a phone, the two dialogs that hold focus and stay open while a press inside them brings a notice with a button. Tab
 goes from the dialog's last control to the notices showing, and from the last of them to the dialog's first control.
-Shift+Tab goes the same way back. By mouse or touch nothing changes.
+Shift+Tab goes the same way back. By mouse or touch nothing changes. The notices are those at the window's foot: the few
+at the top of the page (R6) aren't reached from a dialog.
 
 Two other places need nothing. The log dialog closes once its save succeeds (`saved` in `EntryDialogHost`), and its
 failures offer no button; a notice for an earlier press can still arrive while it is open, and the keyboard reaches that
@@ -173,8 +183,9 @@ one once the dialog closes, if it still shows. A tablet's film pop-up (`FilmCont
 as it does now (`neighborAfterRemoval`), and stays there, so a visitor can remove several films in a row. If focus has
 moved elsewhere by then, it stays there. A press made before the row has gone acts on the film it was made on, as it
 does now. From the next film, the button of that removal's notice is one Tab away, if the notice still shows and has
-one. Tab from the button goes on to the control that follows the film's, and Shift+Tab goes back to the film's. Once
-focus has moved to another control, the notice is reached as R7 has it.
+one. Tab from the button goes on to the control that follows the film's, and Shift+Tab goes back to the film's. Where
+the film's control is the dialog's last, what follows is the notices, in R7's order. Once focus has moved to another
+control, the notice is reached as R7 has it.
 
 The notice shows before the row goes, since the list is read again only after the save, and a slow read can outlast it.
 The last film's removal closes Arrange, so its notice is reached as on any page. A favorite removed within two minutes
@@ -204,7 +215,8 @@ icon when it is off (`foreground/6`). The label is in the text color, with nothi
 - The film panel's circles are 36px, and the film pop-up's 44px. A card's touch menu has them already, at 32px
   (`ActionCircle`). All three are one component, which takes a size.
 - Log takes the off circle where it stands among the marks: in the pop-up and in the menu.
-- The whole of a mark, icon and label, stays one button, with the size it takes a press over today.
+- The whole of a mark, icon and label, stays one button, pressed anywhere on it. It is as tall as its circle and label
+  need.
 - In a card's touch menu, a Watched that can't be turned off also shows its eye (R10). Its other behavior stands.
 
 **R12.** With a mouse, the circle of a mark that is off deepens to 12% of the text color under the pointer, and one that
@@ -273,6 +285,8 @@ caption on a person's page (`FilmCreditLine`).
 | The Library's "Add a film" button | 24px at 320px | 15px off the edge | The heading's buttons wrap |
 | The contact address on the legal pages | 20px and up at 320px; WCAG's text spacing at 320px | It runs off the edge, by up to 143px | It breaks where the line ends |
 | Explore and Search (`MovieCollectionLayout`) | 20px at 1920px | Their width stops at 1400px while other pages grow with the text, so they show eight columns beside the Library's ten | The same width as the other pages (`pageContainerProps`), as ADR-061 asks |
+| Register's alert after a refused sign-up (`FloatingAlertContainer`) | Every text size, in a window under 480px wide | It floats over the page, 480px wide whatever the window, so it runs off both edges, and at 390px and 320px its close button is off the screen. At 24px on a phone it reaches into the first field | It sits in the card above the form at every width, as Sign in's and "Forgot password?"'s do, and the form moves down for it. A word too long for the alert's line breaks |
+| Sign in's alert with "Resend verification", after a sign-in with an address not yet verified (`FloatingAlert`) | From 17px text at 330px wide and under, to 24px at 460px and under | The button's words stay on one line and widen the text past its room. The message runs under the close button and, from 19px, past the alert's edge. From 21px the button runs off the narrowest windows, up to 370px wide at 24px | The text keeps to its column, the message breaks where it must, and the button's words wrap and it grows taller. Nothing lies under the close button or leaves the window. At 21px and up in a window under 375px wide the button can still pass the alert's edge, by up to 49px, which is left as it is |
 
 **R19.** Every link and button outside running text is at least 24px tall at every text size, one in a list included.
 Among those that aren't today:
@@ -299,16 +313,24 @@ neighbor that is closer, and may reach further on one side than on another.
 - `touchTarget` itself becomes 48px in place of 3rem, which is 36px at 12px text. The controls with a 3rem of their own
   change with it: the round back arrow on a film's or a person's page (`BackToCollectionLink`), the place number on a
   ranked card (`MovieCard`), and the round arrows at the edges of a row of films or people (`rowArrowProps`).
-- The phone's bars, and the back-to-top button that lines up with them once they fold, keep their 3rem.
+- The phone's bars keep their 3rem, and so does the back-to-top button below `lg`, which lines up with them once they
+  fold.
 - Two controls side by side get 48px each only if their centers are 48px apart, so the gap between them grows as the
   text shrinks.
-- An item in a menu grows to 48px itself, since a menu cuts off what passes its edge.
-- It covers every button, link, checkbox and menu under 48px on the pages, in the pop-ups and in the notices, and
-  Arrange's number fields. Among them are the sort menus, the Library's Liked and Rated, "See all", the catalog's tabs,
-  "Arrange", "Add a film" and Arrange's "Done", an entry's edit and delete, the forms' buttons, the 404 page's buttons,
-  the footer's links and controls, and a notice's buttons.
-- It leaves out the controls R22 has rules for, the phone's bars' own, a card's hover bar, which shows only where the
-  pointer can hover, Explore's filters, film titles in a list, links in running text, and the forms' text fields.
+- An item in a menu grows to 48px itself, since a menu cuts off what passes its edge. So does a choice in a list that
+  opens, but for a film's row: "Retry" in "Add a film" and the last row of search's suggestions, the wide bar's
+  included.
+- Within its check, given below, it covers every button, link, checkbox and menu under 48px on the pages, in the pop-ups
+  and in the notices, and Arrange's number fields. Among them are the sort menus, the Library's Liked and Rated, "See
+  all", the catalog's tabs, "Arrange", "Add a film" and Arrange's "Done", an entry's edit and delete, the forms'
+  buttons, the 404 page's buttons, the footer's links and controls, and a notice's buttons.
+- It leaves out the controls R22 has rules for, the phone's bars' own, a card's hover bar and the action at its corner,
+  which show only where the pointer can hover, Explore's filters, film titles in a list, links in running text, and the
+  forms' text fields.
+- **What its check takes in:** the small controls the task list's sweep finds with touch in the states of R44's last
+  reading, the presses criterion 7 names, and the presses the task list names beside them. Those are the whole promise,
+  as that reading's states are for R44: a small control outside them that is found while building is brought to the
+  Owner, never met with a new rule.
 
 **R22.** These have less room, or need a rule of their own. Each holds at every text size.
 
@@ -352,7 +374,8 @@ This changes what is drawn before the ranked row, so the row's first draw is mea
 Next Up's answer until a row of 100 films, with its films in view whole, and the grid of 20 under it are both drawn, the
 grid's films having been read before Next Up answers; a production build in Chromium with the processor slowed four
 times, on desktop-wsl with nothing else running; the median of five runs, each in a fresh browser context. It stays
-within the 1,100ms it has now. The script that measured it isn't in the repository, so it is written again.
+within the 1,100ms it has now. The lists' new limit of 10 (§ 6) leaves a list already longer as it is, so a row of 100
+can still be drawn. The script that measured it isn't in the repository, so it is written again.
 
 **R26.** Below `lg`, where search opens from a button (`PhoneNavBar`), it opens with a short motion: the field grows
 from the search button while the row's other controls fade, in the 240ms the phone's bars take to fold (`shellMotion`).
@@ -384,11 +407,11 @@ Explore keeps a message about filters, in R43's words.
   text size. A card wide enough for the whole word would show two people across a phone, not three.
 - Names and jobs wrap in full, and a character's name stays cut at two lines.
 
-**R31.** The back-to-top button (`BackToTopButton`) never covers a card's menu button. Where touch sizes apply, it
-stands in from the right edge of the page's content (`pageContainerProps`) by the menu button's 48px and 8px more. That
-edge is not the window's: past 90rem, 1440px at 16px text, the content stops growing. Its height, its motion and the
-rest of its place stay as the bottom bar sets them. In a wide window with a mouse, cards have no menu button, and it
-stays 24px from the corner.
+**R31.** The back-to-top button (`BackToTopButton`) never covers a card's menu button, nor the action at a card's
+corner. At every width it stands in from the right edge of the page's content (`pageContainerProps`) by the menu
+button's 48px and 8px more. That edge is not the window's: past 90rem, 1440px at 16px text, the content stops growing.
+Its height, its motion and the rest of its place stay as the bottom bar sets them. With a mouse a card has no menu
+button, but it can have an action at that corner (§ 6), so the button stands in there too.
 
 **R32.** A card's touch menu lines up with its own poster: its left edge with the poster's left edge or, where there is
 no room to the right, its right edge with the poster's right edge. Where it fits from neither, as a long title's can't
@@ -430,8 +453,8 @@ does (`FilmSection`), in place of the error's own text, and their "Retry" become
 
 **R43.** The pages, dialogs and notices use one set of words:
 
-- **"Sign in", "sign out" and "create account",** in place of "login", "log in", "logged in", "logged out" and
-  "register". So the buttons under R35's headings read "Sign in" and "Create account".
+- **"Sign in", "sign out" and "create account",** in place of "login", "log in", "logging in", "logged in", "logged
+  out" and "register". So the buttons under R35's headings read "Sign in" and "Create account".
 - **Sentence case** for every label, heading and button: "Email address", "Remember me", "New password", "Page not
   found", "Access denied", "Go back", "Search results for". The names of pages and lists keep their capitals.
 - **"Film",** not "movie": in Explore's messages, "No films match your filters." over "Try fewer or different filters."
@@ -449,7 +472,15 @@ doesn't move them.
 - **Once, at the end:** every page and pop-up at each size and width criterion 5 names, a new account's empty pages
   included, with a script that lists what leaves the window, is cut, is under 24px, unrounded and with links in lists
   counted, or has the same text size at 16px and 24px, and that fails on a page that drew nothing. Its result is
-  recorded.
+  recorded. The tablet's film pop-up shows only between `md` and `lg`, so it is read at 50rem wide at each size: 600px,
+  800px, 1000px and 1200px.
+- **What that reading takes in:** each page and pop-up with its reads answered and no form sent, and the further states
+  these requirements describe: a page with nothing to show (a new account's lists, and filters or a search that match
+  nothing), a page that failed or wasn't found (R42), each state of R23's dialogs, a form with its fields' errors
+  showing, Register's alert and Sign in's with "Resend verification" (R18), and the notices. Each is read at the widths
+  that show it, with what its controls open. The task list names each state, and those states with what they open are
+  the whole promise, as criterion 2's five windows are for the notices: one outside them that is found broken while
+  building is brought to the Owner, never met with a new rule.
 
 **R45.** The records and references say what is now true:
 
@@ -459,7 +490,8 @@ doesn't move them.
   grid waits (R25).
 - The strategies for component styling, color tokens, layout tokens and testing, `TECHNICAL-OVERVIEW.md` and
   `QUICK-REFERENCE.md` describe the marks, filters, stars, notices, dialogs, tap areas and text sizes as built.
-- The roadmap lists page titles, link previews and the icon apart from this work, as work still due before launch.
+- The roadmap lists page titles and link previews apart from this work, as work still due before launch, and the icon
+  with them unless the wordmark and logo work has delivered it.
 
 **R46.** By hand, on an iPhone, with each result recorded:
 
@@ -472,8 +504,9 @@ A failure is fixed here if a requirement covers it, and is otherwise a question 
 
 **R47.** Once the changes in § 6 have merged, what they leave is read again before it is built on: the narrow top row at
 20px and up, where "Sign in" or the account button ran off the old one and both are expected to fit; the pages for
-people (R20); a card's touch menu, for R32, and for its rows and words with "Add to Next Up" on every card, if that has
-merged; and a full list's words, for a film added and for an Undo, once lists hold 10 films.
+people (R20); a card's touch menu, for R32, and for its rows and words with "Add to Next Up" in it; the film
+panel and both pop-ups with that work's button under the marks; and a full list's words, after a press and after an
+Undo, with lists of 10 films.
 
 ## 5. Non-Goals
 
@@ -485,6 +518,8 @@ merged; and a full list's words, for a film added and for an Undo, once lists ho
 - **32px text,** which follows launch, and **following a phone's own text size:** with iOS's Larger Text turned up, the
   site's text in Safari doesn't change, so there is nothing to fix.
 - **A field's keyboard focus border,** and a full-screen search on phones.
+- **A layout of the sign-in pages' alert for the narrowest columns.** With R18's fix its message can break every few
+  letters at the largest text on the narrowest phones. It follows launch.
 - **Loading cards for the film page,** a button that shows a password, and a line on a signed-out phone's first screen
   that says what the site is. They follow launch.
 - **A film's title in its notice.** Three quick removals do show the same line three times, but a title would take the
@@ -499,23 +534,28 @@ merged; and a full list's words, for a film added and for an Undo, once lists ho
 
 ## 6. Technical Considerations
 
-**What the unmerged changes provide.** Each is an expected contract, checked again once it is on `main` (R47):
+**What the other changes provide.** Each is an expected contract, checked again once it is on `main` (R47). The pages
+for people merged on 2026-12-22 (#369) and "Add to Next Up" on 2026-12-23 (#371); the rest are still to merge:
 
 - **The bottom bar.** Below `lg`, five page links in a floating bar at the window's foot, and a top row with the
   wordmark, search, Log and the account control that fits at every supported text size. Notices rest 12px above the bar,
-  or above the back-to-top button. That button is 48px square, 24px from the right. On a phone the bars fold away on
-  scroll.
+  or above the back-to-top button. Below `lg` that button is 3rem square, 48px at 16px text; it is 24px from the right.
+  On a phone the bars fold away on scroll.
 - **The pages for people.** A page for each person with a row of role filters, and film pages whose people are links.
 - **The wordmark and logo.** A footer without the credit for today's stock image, and contrast checks for the new
   wordmark. It starts once the bottom bar has merged.
 
-**What waits for what.** The open branches change few of the first group's files, and other lines in each: #367 changes
-`useAuth`, which holds some of R43's words, and `apiClient`, which holds one of R2's; #366 changes `useUserMovieState`,
-which holds R2's failures; and the bottom bar changes `LibraryFilms` and `Watchlist`.
+**What waits for what.** In the source files the other branches change few of the first group's, and other lines in
+each: #367 changes `useAuth`, which holds some of R43's words, and the bottom bar changes `LibraryFilms` and `Watchlist`.
+In the browser specs they meet: the bottom bar rewrites the lines of `phone-width.spec.ts` that R43's words change, and
+those are settled as the bar merges. The notices' words (R1, R2) are in `saveFeedback` and `useUserMovieState`, which
+"Add to Next Up" changes, and in `apiClient`, `useMovieEntries`, `EntryForm` and `entryDialogFeedback`, which it leaves
+alone. They change together, so all of them wait for it.
 
 | When | Requirements |
 | --- | --- |
-| At once | R1, R2 and R4 (the words and times); R14 but for a person's page; R17's text in pixels; R18's rows but those named below and the one for notices; R19 but for what is named below; R22's log dialog, Arrange and "Forgot password?"; R23 to R25; R32 to R37; R40; R41; R42's Explore and Search; R43 but for the film and person pages |
+| At once | R14 but for a person's page; R17's text in pixels; R18's rows but those named below and the one for notices; R19 but for what is named below; R22's log dialog, Arrange and "Forgot password?"; R23 to R25; R33 to R37; R40; R41; R42's Explore and Search; R43 but for the film and person pages |
+| After "Add to Next Up" and the lists of 10 films | R1, R2 and R4 (the words and times); R18's touch menu; R32 |
 | After the bottom bar | R3 and R5 to R9 (`toaster.tsx`); R10 to R13; R15; R18's film pop-up, Explore and account menu; R19's wide bar links, "See all" and close button; R22's film panel, "Clear rating" and "Sign out"; R26 to R29; R31; R38 |
 | After the pages for people | R14's roles on a person's page; R18's legal pages; R21's row arrows; R30; R42 and R43's film and person pages |
 | After the wordmark and logo, which follow the bottom bar | R16; R19's footer links and the site's name; R39 |
@@ -523,14 +563,26 @@ which holds R2's failures; and the bottom bar changes `LibraryFilms` and `Watchl
 | As each merges | R47's readings, before what builds on it |
 | At the end | The rest of R17; R20 and R44 to R46 |
 
-"Add to Next Up" on every card's touch menu, and a limit of 10 films in Next Up and in Favorites, are on their way too.
-Nothing here waits for them. A full list's words come from the server's sentence, so the limit changes no text here.
+Every row from "After the bottom bar" down also comes after the row for "Add to Next Up": what they hold builds on the
+notices' words, or on that work's button and corner action. R47's readings keep their own row: each comes before what
+builds on its merge, the reading of "Add to Next Up" before everything in its row.
+
+"Add to Next Up" on poster cards and on the film panel, for a signed-in visitor, and a limit of 10 films in Next Up and
+in Favorites, merged on 2026-12-23 (#371), before the notices here are built. That work changes `saveFeedback` and
+`useUserMovieState`, and it owns a full list's words after a press (R2) and its own notice's (R1). A poster card gains
+the action at its corner with a mouse and as an item under the marks in its touch menu. A Favorites card keeps its
+corner for "Remove from Favorites" and has both items in its touch menu. Home's large card has no controls (ADR-075). No
+button, item or tooltip names the watchlist: the notice says it once, after the press. The film panel and both pop-ups
+gain a full-width outline button, "Add to Next Up" or "Move out of Next Up", on a row of its own between the marks and
+the stars; its words wrap at larger text. It takes neither R11's circles nor R14's colors, and R18's two rows of marks
+leave it that row. A list already over ten keeps its films and takes no more.
 
 **Libraries.** Three behaviors have to be written over what `@zag-js/toast` does by itself (`toast-group.machine`). It
 sends focus to another notice as one is dismissed, and to the last control used as focus leaves the notices (R9). Its
 own limit (`max` in `createToastStore`) holds the newest notice back, where R5 lets the oldest go; the stack's height is
 already measured (`useToastsHeight`). `@zag-js/dialog` traps focus (`trapFocus`), which R7 opens to the notices alone.
-No dependency is added.
+One package is declared and none is installed: `@zag-js/focus-trap`, which Chakra already brings and the trial held
+the dialog and its notices with, goes in `package.json` at the version Chakra resolves.
 
 **What was measured.** The breaks in R18 and the small controls behind R21 and R22 were read on the site's own pages and
 components in Chromium, at 12, 14, 16, 20 and 24px text. Signed-out Home, Coming soon, In theaters, an empty Explore,
@@ -554,7 +606,8 @@ For the looks R11, R14 and R15 describe, the lowest contrasts are 7.3 to 1 for t
 - A phone's on-screen keyboard over the log dialog. If it hides the field or Save, the dialog takes its height from the
   part of the window the keyboard leaves, as search's suggestions do (`visualViewport` in `SearchField`).
 
-**No stored state** and no change to the API, so the privacy policy and terms don't change.
+**No stored state,** and the API changes only in the words of the three refusals R2 gives, so the privacy policy and
+terms don't change.
 
 **Size.** About 5,500 to 7,500 changed lines, in one pull request. It stays one piece of work: its parts change the same
 components and are checked together at each text size, and it is under what one review of the whole can hold.
@@ -616,8 +669,9 @@ components and are checked together at each text size, and it is under what one 
 - **D14: only what is off answers the pointer** (R12), as a selected button does today. Over keeping the subtle button's
   hover color (`secondary-hover`), on which a text-colored icon falls to 1.6 to 1 in dark Material. Over deepening the
   gold, which takes its icon from 3.4 to 1 down to 3.0. _ADR:_ ADR-071.
-- **D15: back to top moves in wherever cards have menu buttons** (R31), a tablet wider than `lg` included, over narrow
-  windows alone, where the same button would still be covered on a large tablet held sideways. _ADR:_ `none`, tactical.
+- **D15: back to top moves in at every width** (R31), over narrow windows alone, where a menu button would still be
+  covered on a large tablet held sideways, and over touch windows alone, since cards gain an action at the same
+  corner for a mouse (§ 6). One rule replaces two. _ADR:_ `none`, tactical.
 
 **The ADRs this work delivers:**
 
@@ -632,6 +686,9 @@ components and are checked together at each text size, and it is under what one 
   notice's place, in a window too short for it). ADR-076 replaces another part of ADR-068, whose status line names both.
   ADR-055's rules for when a notice shows and what it offers stand, and so does the notice with Undo that ADR-054 asks
   for.
+- **ADR-075,** the "Add to Next Up" work's own record, replaces other parts of ADR-054 and ADR-061, whose status lines
+  name both records. The amendment's other choices need no record of their own: the declared package is part of how
+  ADR-073's keyboard path is built and is noted there, and a full list's words after a press are ADR-075's.
 
 ## 9. Success Criteria
 
@@ -692,3 +749,34 @@ components and are checked together at each text size, and it is under what one 
 ## 10. Open Questions
 
 None.
+
+## Amendments
+
+- **2026-12-22:** "Add to Next Up" with lists of 10 films is now being built and merges before this work's notices. The
+  Owner shortened a full list's notice, and that work owns its words after a press. R2's full-list words and failures
+  table, R47's readings, the Related Work list and § 6's order and its paragraphs on that work follow. Every card gains
+  an action at its corner, so back to top stands in at every width (R31, D15). R25 says why its row stays at 100 films,
+  R43 names "logging in", and R45's roadmap line allows for the icon arriving with the wordmark. § 6 also declares
+  `@zag-js/focus-trap`, which Chakra already installs: R7's trap needs it, and the frontend imports no package it
+  doesn't declare. § 8 says where ADR-075 meets this work's records. The pages for people merged the same day (#369),
+  and Related Work and § 6 say so. That evening the Owner took the watchlist off the "Add to Next Up" buttons, so its
+  notice names it once: R1 gains that exception, R2 the words, and § 6 says whose they are.
+- **2026-12-23:** The task list's review found the last reading without an end: each look added states to it. R44 now
+  says what the reading takes in and that the set is closed, and reads the tablet's film pop-up at a width that shows
+  it. R18 gains a row for Register's alert, which leaves a phone's window and moves into its card, where a word too long
+  for its line breaks. R1 no longer calls its exception the one notice that names both lists: it and R2 now name the
+  "Add to Next Up" that put the film on both lists, and R2 gives the words of that press's Undo. R21 says a choice in a
+  list that opens grows as a menu's item does, which the Owner had decided for search's last row. "Add to Next Up"
+  merged that day (#371): Related Work and § 6 say so, and § 6 gives its button and its cards' corners as merged, with a
+  Favorites card's corner and Home's large card left out; R31, R47 and D15 no longer say every card has that action. § 6
+  gives back to top's size as 3rem below `lg`. A third review of the task list found three edges unstated, and the Owner
+  settled each: R21 leaves out the action at a card's corner with the hover bar, R11 makes a mark's button as tall as
+  its circle and label need, in place of the size it has today, and R8 says the notices follow where the film's control
+  is the dialog's last. R18 gains a row for Sign in's alert with "Resend verification": its text keeps to its column and
+  its button's words wrap, and the button still passes the alert's edge at the largest text on the narrowest phones,
+  which is left as it is; § 5 names a layout of that alert for narrow columns as following launch. R44's reading takes
+  that alert in. R21 now says where its check ends, as R44 does for the reading, and covers every small control within
+  that check: every look had found one more control its lists missed. A fourth review found two more, and the Owner
+  settled each: R2 gives the server's three sentences for a refused Watched, shortened and with their periods so the
+  longest takes three lines at 360px, the one backend change in this work; and R7 says the notices a dialog reaches are
+  those at the window's foot.

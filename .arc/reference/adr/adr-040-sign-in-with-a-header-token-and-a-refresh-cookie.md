@@ -70,11 +70,12 @@ reads their state from allauth's session endpoint.
 me" is kept for its tab alone and a new tab then shows nobody signed in. A tab acts only as the person it shows. It uses
 its own access token before the one every tab shares, and never takes a renewed token for someone else. The browser's
 one refresh cookie belongs to whoever signed in last, so an earlier person's tab works until its access token needs
-renewing, at most five minutes, and then its sign-in ends: the tab shows nobody and sends nothing more for that person,
-and if the later person chose to be remembered, it becomes theirs, as a new tab would be. A refresh cookie for each tab,
-which would keep both signed in side by side, was not taken: it would change how the server issues, renews and revokes
-sign-ins for the sake of two people using one browser at once. The server uses a provider's session only for a request
-that sends no access token. One it refuses answers `401`, since the session can be someone else's.
+renewing, at most five minutes, and then its sign-in ends: the page sends nothing more and loads afresh, and if the
+later person chose to be remembered, the tab becomes theirs, as a new tab would be. A page never changes from one person
+to another in place, so everything on it belongs to the person it shows. A refresh cookie for each tab, which would keep
+both signed in side by side, was not taken: it would change how the server issues, renews and revokes sign-ins for the
+sake of two people using one browser at once. The server uses a provider's session only for a request that sends no
+access token. One it refuses answers `401`, since the session can be someone else's.
 
 ## References
 

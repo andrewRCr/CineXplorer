@@ -270,12 +270,7 @@ async function refreshRequestToken(
         )
             throw failure;
         clearEndedSignIn(expiredToken);
-        // this page still shows the person whose sign-in ended, and any the browser has left is someone else's, so
-        // nothing more is sent from it. it loads afresh if Back restores it
-        holdRequests();
-        window.addEventListener("pageshow", ({ persisted }) => {
-            if (persisted) window.location.reload();
-        });
+        retirePage();
         if (isLegalDocumentPath(window.location.pathname)) {
             // re-read the session and discard the old account's in-memory data
             window.location.reload();
@@ -301,6 +296,17 @@ export function holdRequests(): () => void {
         release = resolve;
     });
     return release;
+}
+
+/**
+ * send nothing more from a page that shows someone whose sign-in has ended, since any the browser has left is someone
+ * else's. the caller loads another page, and this one loads afresh if Back restores it
+ */
+export function retirePage(): void {
+    holdRequests();
+    window.addEventListener("pageshow", ({ persisted }) => {
+        if (persisted) window.location.reload();
+    });
 }
 
 // request interceptor: attach JWT access token (email/password), CSRF token, and pagination context

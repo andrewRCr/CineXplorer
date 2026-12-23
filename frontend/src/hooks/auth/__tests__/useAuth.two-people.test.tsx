@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
@@ -56,6 +61,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** the browser shows the page again from its memory */
+const restore = () =>
+  window.dispatchEvent(
+    new PageTransitionEvent("pageshow", { persisted: true }),
+  );
+
 /** who the tab shows, and whose films */
 function Tab() {
   const { status, user } = useAuth();
@@ -90,11 +101,17 @@ const expectShown = (text: string) =>
   waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(text));
 
 describe("a tab with its own sign-in, once someone else signs in from another tab", () => {
-  it("goes on as the person it shows", async () => {
+  it("goes on as the person it shows, and when Back restores it", async () => {
     setAuthTokens(token(), "sessionStorage");
     setAuthTokens(token(inSeconds(280), newcomer.id), "localStorage");
     openTab();
     await expectShown("authenticated: viewer, films: viewer");
+    await act(async () => {
+      restore();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    await expectShown("authenticated: viewer, films: viewer");
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 
   describe.each([
@@ -118,90 +135,79 @@ describe("a tab with its own sign-in, once someone else signs in from another ta
       expect(sessionStorage.getItem("access_token")).toBeNull();
       expect(localStorage.getItem("access_token")).toBe(theirs);
     });
-
-    it("shows whose sign-in is left after its idle check", async () => {
-      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-      setAuthTokens(token(), "sessionStorage");
-      openTab();
-      await expectShown("authenticated: viewer, films: viewer");
-      const theirs = remember();
-      setAuthTokens(token(1), "sessionStorage");
-
-      await act(async () => vi.advanceTimersByTimeAsync(60_000));
-
-      await expectShown(then.left);
-      expect(sessionStorage.getItem("access_token")).toBeNull();
-      expect(localStorage.getItem("access_token")).toBe(theirs);
-    });
   });
 
-  it.each(["its idle check", "Back restores it"])(
-    "shows nobody and saves nothing while someone else's sign-in is being read (%s)",
-    async (trigger) => {
-      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-      mockViewport(1280, 900);
-      const reading = gate();
-      const answer = gate();
-      const saves: unknown[] = [];
-      server.use(
-        http.get(`${apiBaseUrl}/movies/1`, () =>
-          HttpResponse.json(createMockMovieDetail()),
-        ),
-        http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
-          saves.push(await request.json());
-          return HttpResponse.json({}, { status: 503 });
-        }),
-      );
-      setAuthTokens(token(), "sessionStorage");
-      render(
-        <TestProviders>
-          <MemoryRouter initialEntries={["/movie/1"]}>
-            <AuthContextProvider>
-              <AccountControl />
-              <Film />
-            </AuthContextProvider>
-          </MemoryRouter>
-        </TestProviders>,
-      );
-      await screen.findByRole("button", { name: profile.username });
-      await screen.findByRole("button", { name: "Watchlist" });
-      server.use(
-        http.get(`${apiBaseUrl}/profile/`, async () => {
-          reading.release();
-          await answer.wait;
-          return HttpResponse.json(newcomer);
-        }),
-      );
-      setAuthTokens(token(inSeconds(280), newcomer.id), "localStorage");
-      setAuthTokens(token(1), "sessionStorage");
-
-      await act(async () => {
-        if (trigger === "its idle check")
-          await vi.advanceTimersByTimeAsync(60_000);
-        else
-          window.dispatchEvent(
-            new PageTransitionEvent("pageshow", { persisted: true }),
+  describe.each(["remembered", "through a provider"])(
+    "who is signed in %s",
+    (how) => {
+      const remembered = how === "remembered";
+      // the page is restored after a newer page in the tab has already dropped its sign-in
+      it.each(["its idle check", "Back", "Back, already dropped"])(
+        "reloads and saves nothing more (%s)",
+        async (trigger) => {
+          vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+          mockViewport(1280, 900);
+          const saves: unknown[] = [];
+          const dropped = trigger === "Back, already dropped";
+          let press = () => {};
+          server.use(
+            http.get(`${apiBaseUrl}/movies/1`, () =>
+              HttpResponse.json(createMockMovieDetail()),
+            ),
+            http.patch(
+              `${apiBaseUrl}/user-movie-data/1`,
+              async ({ request }) => {
+                saves.push(await request.json());
+                return HttpResponse.json({}, { status: 503 });
+              },
+            ),
+            http.post(`${apiBaseUrl}/auth/refresh`, () => {
+              setTimeout(press, 0);
+              return remembered
+                ? HttpResponse.json({
+                    access_token: token(inSeconds(290), newcomer.id),
+                  })
+                : HttpResponse.json({}, { status: 401 });
+            }),
           );
-        await reading.wait;
-      });
-      try {
-        expect(
-          await screen.findByRole("link", { name: "Sign in" }),
-        ).toBeVisible();
-        expect(
-          screen.queryByRole("button", { name: profile.username }),
-        ).not.toBeInTheDocument();
-        await userEvent.click(
-          await screen.findByRole("button", { name: "Watchlist" }),
-        );
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        expect(saves).toEqual([]);
-      } finally {
-        answer.release();
-      }
-      expect(
-        await screen.findByRole("button", { name: newcomer.username }),
-      ).toBeVisible();
+          setAuthTokens(token(), "sessionStorage");
+          render(
+            <TestProviders>
+              <MemoryRouter initialEntries={["/movie/1"]}>
+                <AuthContextProvider>
+                  <AccountControl />
+                  <Film />
+                </AuthContextProvider>
+              </MemoryRouter>
+            </TestProviders>,
+          );
+          await screen.findByRole("button", { name: profile.username });
+          const watchlist = await screen.findByRole("button", {
+            name: "Watchlist",
+          });
+          const pressed = gate();
+          press = () => {
+            fireEvent.click(watchlist);
+            pressed.release();
+          };
+          if (remembered)
+            setAuthTokens(token(inSeconds(280), newcomer.id), "localStorage");
+          if (dropped) sessionStorage.clear();
+          else setAuthTokens(token(1), "sessionStorage");
+
+          await act(async () => {
+            if (trigger === "its idle check")
+              await vi.advanceTimersByTimeAsync(60_000);
+            else restore();
+            if (dropped) press();
+            await pressed.wait;
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          });
+
+          expect(saves).toEqual([]);
+          expect(window.location.reload).toHaveBeenCalled();
+        },
+      );
     },
   );
 });

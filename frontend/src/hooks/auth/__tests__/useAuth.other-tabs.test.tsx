@@ -476,7 +476,7 @@ describe("a sign-out in another tab", () => {
     await waitFor(() => expect(tab.result.current.films).toBe("public"));
   });
 
-  it("clears a page restored from the browser's memory, which missed the messages", async () => {
+  it("loads a page afresh when Back restores it after the sign-out it missed", async () => {
     let profiles = 0;
     server.use(
       http.get(profileUrl, () => {
@@ -499,13 +499,13 @@ describe("a sign-out in another tab", () => {
     await show(false);
     expect(profiles).toBe(1);
 
+    await show(true);
+    expect(profiles).toBe(2);
+    expect(window.location.reload).not.toHaveBeenCalled();
+
     clearAuthTokens();
     await show(true);
-
-    await waitFor(() =>
-      expect(tab.result.current.auth.status).toBe("anonymous"),
-    );
-    await waitFor(() => expect(tab.result.current.films).toBe("public"));
+    expect(window.location.reload).toHaveBeenCalled();
   });
 
   it.each([

@@ -61,6 +61,14 @@ function readClaims(token: string): Record<string, unknown> | null {
     }
 }
 
+/** whether a token was issued to this user, whose ID the token may carry as text; one with no ID matches no token */
+export const isTokenFor = (
+    token: string,
+    user: number | null | undefined,
+): boolean =>
+    typeof user === "number" &&
+    String(readClaims(token)?.user_id) === String(user);
+
 /**
  * decodes JWT payload and extracts expiration timestamp
  * @param token - JWT token string

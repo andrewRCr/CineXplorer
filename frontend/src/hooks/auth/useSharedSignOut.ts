@@ -5,6 +5,8 @@ import {
     changeOfUser,
     clearSession,
     getChangeCount,
+    isSignInShown,
+    reloadPage,
     resetUserQueries,
 } from "@/lib/session";
 import { holdRequests } from "@/services/apiClient";
@@ -84,9 +86,12 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
             }
         };
 
-        // a page the browser holds in memory misses these messages, so one that Back restores reads its session again
+        // a page the browser holds in memory misses these messages and other tabs' sign-ins, so one that Back restores
+        // reads its session again, and loads afresh when the person it shows is no longer signed in here
         const restored = (event: PageTransitionEvent) => {
-            if (event.persisted) void readSessionAgain();
+            if (!event.persisted) return;
+            if (isSignInShown(client)) void readSessionAgain();
+            else reloadPage();
         };
         window.addEventListener("pageshow", restored);
 

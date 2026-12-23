@@ -6,7 +6,7 @@ import {
     ALLAUTH_SESSION_URL,
     beginUserChange,
     resetUserQueries,
-    changeOfUser,
+    reloadPage,
     clearSession,
     getChangeCount,
     RetryableSessionReadError,
@@ -178,11 +178,7 @@ export function useAuth(): AuthStateProps {
                     )
                         return;
                     clearEndedSignIn(access_token);
-                    client.setQueryData(sessionQuery().queryKey, null);
-                    void changeOfUser(client);
-                    // a sign-in someone else left for every tab is then this tab's, as it is a new tab's
-                    if (getAuthTokens().access_token)
-                        void client.invalidateQueries({ queryKey: sessionKey });
+                    reloadPage();
                 }
             }
         };

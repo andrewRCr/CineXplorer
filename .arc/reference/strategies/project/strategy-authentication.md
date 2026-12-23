@@ -179,16 +179,20 @@ interceptors clear the sign-in that ended (`clearEndedSignIn`), leaving someone 
 URL to read the session afresh and discard the old account's cached data. On other routes they redirect to sign-in with
 `session_expired=true` and the safe current path, query and fragment in `next`, using `loginPathFor`. Sign-in pages are
 excluded from the return path. Any other renewal failure keeps the credentials, and the original request fails with it.
-On a refusal, the session read and idle check land anonymous, or as someone else whose remembered sign-in is left, and
-run the change-of-user step described below. A failed retry of the original API request does not invalidate a successful
+On a refusal, a page's first session read lands anonymous, or as someone else whose remembered sign-in is left, and runs
+the change-of-user step described below. A failed retry of the original API request does not invalidate a successful
 refresh.
 
 When a request's renewal is refused, the page still shows the person whose sign-in ended until it reloads, and whatever
 sign-in the browser has left, a provider's session included, is someone else's. The page's new API requests wait from
-then on (`holdRequests`), and it reloads if Back restores it from the browser's memory. A request the server refused is
-repeated only with a token for the person who sent it. After a refusal on load, on a restored page or in the idle check,
-the tab shows nobody at once, so nothing can be saved, then reads its session again in place when someone else's
-remembered sign-in is left, since that is then its own, as it is a new tab's.
+then on (`retirePage`), and it reloads if Back restores it from the browser's memory. A request the server refused is
+repeated only with a token for the person who sent it.
+
+A page never changes from one person to another in place; it loads afresh, so everything on it belongs to the person it
+shows. When the idle check or a session read is refused while the page shows someone, it stops the same way and reloads
+where it is (`reloadPage`). So does a page Back restores, when the sign-in in use is no longer that of the person it
+shows (`isSignInShown`). A refusal on load, before anyone is shown, clears the sign-in that ended and reads the session
+again in place when someone else's remembered sign-in is left, since that is then the tab's own, as it is a new tab's.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;
@@ -571,12 +575,12 @@ Session writers cancel any in-flight session read before replacing it:
   user a tab already shows, and the read retries.
 
   A page the browser holds in memory can miss both messages, so one that Back restores (`pageshow` with `persisted`)
-  reads its session again too. A sign-in kept for one tab alone outlives a sign-out that tab misses, or one made while
-  either tab was still reading its profile, until its access token expires or its renewal is refused.
-- Refused idle renewal writes `null`, or reads the session again when someone else's sign-in is left, and runs the
-  change-of-user step only while its original authentication version and user ownership remain current, checked before
-  and after canceling the session read. An older renewal cannot clear a provider session that landed while it was
-  pending.
+  reads its session again too, or reloads when the person it shows is no longer signed in here. A sign-in kept for one
+  tab alone outlives a sign-out that tab misses, or one made while either tab was still reading its profile, until its
+  access token expires or its renewal is refused.
+- Refused idle renewal reloads the page, which then shows nobody, or someone else whose sign-in is left, only while its
+  original authentication version and user ownership remain current, checked before and after canceling the session
+  read. An older renewal cannot clear a provider session that landed while it was pending.
 
 The change-of-user step advances this tab's save ownership count, detaches and aborts the old save-generation
 controller, clears its mutation cache, removes its visible and queued save toasts and resets every query except the

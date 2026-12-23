@@ -144,17 +144,22 @@ describe("idle renewal", () => {
     },
   );
 
-  it.each([400, 401])("signs out after a %s refusal", async (status) => {
-    server.use(
-      http.post(refreshUrl, () =>
-        HttpResponse.json({ error: "Refused" }, { status }),
-      ),
-    );
-    await expireSignedInToken();
-    await act(async () => vi.advanceTimersByTimeAsync(60_000));
-    await screen.findByRole("status", { name: "Signed out" });
-    expect(localStorage.getItem("access_token")).toBeNull();
-  });
+  it.each([400, 401])(
+    "loads the page afresh after a %s refusal",
+    async (status) => {
+      server.use(
+        http.post(refreshUrl, () =>
+          HttpResponse.json({ error: "Refused" }, { status }),
+        ),
+      );
+      await expireSignedInToken();
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      // waiting polls by interval, and a reload changes nothing on screen
+      vi.useRealTimers();
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+      expect(localStorage.getItem("access_token")).toBeNull();
+    },
+  );
 });
 
 describe("first session read", () => {

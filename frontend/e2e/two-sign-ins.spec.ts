@@ -107,8 +107,10 @@ for (const rememberMe of [false, true]) {
             await expireOwnToken(page);
             await watchlist.click();
 
+            // the sign-in page loads first, and the film's again for someone remembered
+            const loaded = { timeout: 15000 };
             if (rememberMe) {
-                await expect(shows(page, second)).toBeVisible();
+                await expect(shows(page, second)).toBeVisible(loaded);
                 await expect(page).toHaveURL(
                     new RegExp(`/movie/${tracking.id}$`),
                 );
@@ -121,7 +123,7 @@ for (const rememberMe of [false, true]) {
                     page.getByRole("status").filter({
                         hasText: "Session expired. Please log in again.",
                     }),
-                ).toBeAttached();
+                ).toBeAttached(loaded);
             }
             await expect(shows(page, tracking)).toHaveCount(0);
             expect(await isWatchlisted(page, own, tracking.id)).toBe(true);
@@ -136,60 +138,63 @@ for (const rememberMe of [false, true]) {
     });
 }
 
-test("a restored page shows nobody until it knows whose sign-in is left", async ({
-    page,
-    context,
-    tracking,
-}, info) => {
-    test.setTimeout(90000);
-    const second: Account = {
-        username: `second-${randomUUID()}`,
-        password: randomUUID(),
-    };
-    listOrderAccount("create", second);
-    let release = () => {};
-    const held = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    try {
-        await signIn(page, info, tracking, false);
-        await page.goto(`/movie/${tracking.id}`);
-        await expect(shows(page, tracking)).toBeVisible();
-        const other = await context.newPage();
-        await signIn(other, info, second, true);
-        const theirs = await storedToken(other);
-
-        await page.bringToFront();
-        await page.route("**/api/profile/", async (route) => {
-            await held;
-            await route.continue();
-        });
-        await expireOwnToken(page);
-        const reading = page.waitForRequest("**/api/profile/");
+for (const someoneElse of [false, true]) {
+    test(`a restored page whose sign-in has ended loads once, where it was (someone else remembered: ${someoneElse})`, async ({
+        page,
+        context,
+        tracking,
+    }, info) => {
+        test.setTimeout(90000);
+        const second: Account = {
+            username: `second-${randomUUID()}`,
+            password: randomUUID(),
+        };
+        listOrderAccount("create", second);
         // not every browser keeps the page in memory under test, so this stands in for Back
-        await page.evaluate(() =>
-            window.dispatchEvent(
-                new PageTransitionEvent("pageshow", { persisted: true }),
-            ),
-        );
-        await reading;
-        await expect(shows(page, tracking)).toHaveCount(0);
-        await expect(watchlistIn(page)).toHaveAttribute(
-            "aria-disabled",
-            "true",
-        );
-        await watchlistIn(page).click({ force: true });
-        expect(await isWatchlisted(page, theirs, tracking.id)).toBe(false);
+        const restore = () =>
+            page.evaluate(() => {
+                // the page may start to leave at once
+                setTimeout(() =>
+                    window.dispatchEvent(
+                        new PageTransitionEvent("pageshow", {
+                            persisted: true,
+                        }),
+                    ),
+                );
+            });
+        try {
+            await signIn(page, info, tracking, false);
+            await page.goto(`/movie/${tracking.id}`);
+            await expect(shows(page, tracking)).toBeVisible();
+            if (someoneElse)
+                await signIn(await context.newPage(), info, second, true);
+            else await context.clearCookies({ name: "refresh_token" });
+            await page.bringToFront();
+            let loads = 0;
+            page.on("load", () => loads++);
 
-        release();
-        await expect(shows(page, second)).toBeVisible();
-        await expect(watchlistIn(page)).toHaveAttribute(
-            "aria-pressed",
-            "false",
-        );
-        expect(await isWatchlisted(page, theirs, tracking.id)).toBe(false);
-    } finally {
-        release();
-        listOrderAccount("remove", second);
-    }
-});
+            // its own sign-in still works
+            const read = page.waitForResponse("**/api/profile/");
+            await restore();
+            await read;
+            await expect(shows(page, tracking)).toBeVisible();
+            expect(loads).toBe(0);
+
+            await expireOwnToken(page);
+            await restore();
+            await expect(
+                someoneElse
+                    ? shows(page, second)
+                    : page
+                          .getByRole("banner")
+                          .getByRole("link", { name: "Sign in" }),
+            ).toBeVisible();
+            await expect(shows(page, tracking)).toHaveCount(0);
+            await page.waitForLoadState();
+            expect(loads).toBe(1);
+            await expect(page).toHaveURL(new RegExp(`/movie/${tracking.id}$`));
+        } finally {
+            listOrderAccount("remove", second);
+        }
+    });
+}

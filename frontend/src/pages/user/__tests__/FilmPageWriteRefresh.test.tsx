@@ -71,7 +71,7 @@ it.each([
     list: "Next Up",
     write: "logging a viewing",
     action: "Log",
-    toast: "Logged",
+    toast: "Logged.",
   },
   {
     list: "Favorites",

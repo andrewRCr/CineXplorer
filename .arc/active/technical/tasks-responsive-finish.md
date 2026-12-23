@@ -140,14 +140,15 @@ as one line, and "Undo"'s name, wait for 4.4.
           this work. "Provide at least one entry field" stays: the form never sends an empty edit
         - The sign-in pages' notices keep their words until 3.10
 
-- [ ] **1.5 The log dialog's notices use the same words — R2**
+- [x] **1.5 The log dialog's notices use the same words — R2**
 
     **Goal:** A log, a saved review and an edited entry each read "Logged.", "Review saved.", "Entry updated." or
     "Saved.", followed by the save's own words for what else changed.
 
-    - Change `EntryDialogHost.feedback.test.tsx` and `EntryDialogHost.test.tsx` first, and see them fail
-    - `entryDialogFeedback.ts` takes the four presses with their periods; what else changed comes from `saveFeedback`
-    - `tracking-journey.spec.ts` takes the new words where it pins a log's notice
+    - `entryDialogFeedback.ts` takes the four presses with their periods; what else changed has come from `saveFeedback`
+      since 1.2
+    - The dialog's tests, `FilmPageWriteRefresh.test.tsx`, the tracking journey's test and `tracking-journey.spec.ts`
+      take the new words, and those that show a notice failed on the old ones
 
 - [ ] **1.6 A notice stays 8 seconds with a button or an error, and 4 without — R4**
 

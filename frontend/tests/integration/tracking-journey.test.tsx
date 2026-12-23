@@ -315,7 +315,7 @@ it.each([0, 1250])("tracks two viewings (%ims startup)", async (ms) => {
       loggedCard.getByRole("img", { name: title }),
       rating,
     ]);
-    const logged = await screen.findByRole("status", { name: "Logged" });
+    const logged = await screen.findByRole("status", { name: "Logged." });
     expect(within(logged).getByText("Off your watchlist.")).toBeVisible();
     expect(within(logged).getByRole("button", { name: "Undo" })).toBeVisible();
     expect(creates).toEqual([

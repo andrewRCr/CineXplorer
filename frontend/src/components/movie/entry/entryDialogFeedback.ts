@@ -41,12 +41,12 @@ export function showEntryFeedback(
         id: createSaveToastId(),
         title:
             result.kind === "edit"
-                ? "Entry updated"
+                ? "Entry updated."
                 : result.kind === "save"
-                  ? "Saved"
+                  ? "Saved."
                   : result.dateOn
-                    ? "Logged"
-                    : "Review saved",
+                    ? "Logged."
+                    : "Review saved.",
         description: feedback.description,
         duration: result.kind === "save" ? feedback.duration : undefined,
         action:

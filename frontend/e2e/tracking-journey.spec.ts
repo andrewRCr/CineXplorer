@@ -246,7 +246,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             if (mode === "touch") await expect(touchMenu).toBeHidden();
             await fillLog(7, "First browser viewing", false);
             const logged = page.getByRole("status", {
-                name: "Logged",
+                name: "Logged.",
                 exact: true,
             });
             await expect(

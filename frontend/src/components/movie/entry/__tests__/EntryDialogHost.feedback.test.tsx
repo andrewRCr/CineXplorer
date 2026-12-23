@@ -157,12 +157,12 @@ it.each(["dated", "review", "save", "edit"] as const)(
     );
     const title =
       kind === "dated"
-        ? "Logged"
+        ? "Logged."
         : kind === "review"
-          ? "Review saved"
+          ? "Review saved."
           : kind === "save"
-            ? "Saved"
-            : "Entry updated";
+            ? "Saved."
+            : "Entry updated.";
     await waitFor(() => expect(screen.getByText(title)).toBeVisible());
     expect(screen.getAllByText(title)).toHaveLength(1);
     expect(screen.queryByText("Rating cleared.")).not.toBeInTheDocument();
@@ -328,7 +328,7 @@ async function logEntry(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
-  return screen.findByRole("status", { name: "Logged" });
+  return screen.findByRole("status", { name: "Logged." });
 }
 
 it("reports only an edit's own changes, not marks changed in another tab", async () => {
@@ -370,7 +370,7 @@ it("reports only an edit's own changes, not marks changed in another tab", async
   await user.clear(review);
   await user.type(review, "Edited");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByText("Entry updated")).toBeVisible());
+  await waitFor(() => expect(screen.getByText("Entry updated.")).toBeVisible());
   expect(edits).toEqual([
     expect.not.objectContaining({ liked: expect.anything() }),
   ]);
@@ -414,7 +414,7 @@ it.each([false, true])(
     await user.click(liked);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    const toast = await screen.findByRole("status", { name: "Entry updated" });
+    const toast = await screen.findByRole("status", { name: "Entry updated." });
     await waitFor(() => expect(toast).toBeVisible());
     expect(edits).toEqual([expect.objectContaining({ liked: false })]);
     const note = within(toast).queryByText("Favorite removed.");
@@ -648,7 +648,7 @@ it.each(["retry", "new opening"] as const)(
       await openLog(user);
     }
     await user.click(saveButton());
-    await screen.findByRole("status", { name: "Logged" });
+    await screen.findByRole("status", { name: "Logged." });
     expect(sent).toHaveLength(2);
     expect(sent[0]).toMatch(
       /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/,
@@ -916,7 +916,7 @@ it.each(["close", "change user"] as const)(
       await user.click(within(dialog()).getByRole("button", { name: "Close" }));
       expect(counts).toEqual(beforeClose);
       retryResponse.release();
-      await screen.findByRole("status", { name: "Logged" });
+      await screen.findByRole("status", { name: "Logged." });
       await waitFor(() =>
         expect(
           screen.getByRole("status", { name: "Saved viewings" }),
@@ -1010,7 +1010,7 @@ it("reuses the lost save notice and removes it when a retry succeeds", async () 
   expect(attempts).toBe(2);
   expect.soft(notices()).toHaveLength(1);
   await user.click(saveButton());
-  await screen.findByRole("status", { name: "Logged" });
+  await screen.findByRole("status", { name: "Logged." });
   expect(
     screen.queryByRole("status", { name: "Couldn't confirm the save." }),
   ).not.toBeInTheDocument();
@@ -1079,7 +1079,7 @@ it.each(["retry the first film", "close"] as const)(
     if (action === "retry the first film") {
       await choose("Test film");
       await user.click(saveButton());
-      await screen.findByRole("status", { name: "Logged" });
+      await screen.findByRole("status", { name: "Logged." });
       expect(notices()).toEqual([latestSecond]);
     } else {
       await user.click(within(dialog()).getByRole("button", { name: "Close" }));
@@ -1189,10 +1189,9 @@ it.each(["edit", "delete"] as const)(
       await openLog(user);
       await user.click(saveButton());
       await user.click(
-        within(await screen.findByRole("status", { name: "Logged" })).getByRole(
-          "button",
-          { name: "Undo" },
-        ),
+        within(
+          await screen.findByRole("status", { name: "Logged." }),
+        ).getByRole("button", { name: "Undo" }),
       );
     }
     expect(

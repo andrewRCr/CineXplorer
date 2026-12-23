@@ -207,7 +207,7 @@ it("restores a watchlist press answered in another tab while the log dialog was 
   // the other tab's write has no shared query cache with the open dialog
   await saveUserMovieData(1, press);
   await user.click(save);
-  const logged = await screen.findByRole("status", { name: "Logged" });
+  const logged = await screen.findByRole("status", { name: "Logged." });
   await user.click(await screen.findByRole("button", { name: "Undo" }));
   await waitFor(() => expect(writes).toHaveLength(4));
   expect(writes).toEqual([
@@ -606,7 +606,7 @@ it("shows save progress and leaves a newly opened draft intact when an earlier s
       "New draft",
     );
     held.release();
-    await waitFor(() => expect(screen.getByText("Logged")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Logged.")).toBeVisible());
     expect(screen.getByRole("dialog", { name: "Review or log" })).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
       "New draft",
@@ -703,7 +703,7 @@ it.each([
       land();
       await waitFor(() =>
         expect(
-          screen.getByText(edit ? "Entry updated" : "Logged"),
+          screen.getByText(edit ? "Entry updated." : "Logged."),
         ).toBeVisible(),
       );
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -739,7 +739,7 @@ it("a save that lands closes its form and the open question", async () => {
     await question();
     land();
     await waitFor(() =>
-      expect(screen.getByText("Entry updated")).toBeVisible(),
+      expect(screen.getByText("Entry updated.")).toBeVisible(),
     );
     await noDialogs();
   } finally {

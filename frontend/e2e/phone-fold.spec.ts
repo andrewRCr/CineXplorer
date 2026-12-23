@@ -66,6 +66,48 @@ for (const { width, height } of [
     });
 }
 
+test("filters stay closed on the way back to a list from a film left folded", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the film is served locally");
+    // short enough for the open filters to cover the bottom bar
+    await page.setViewportSize({ width: 375, height: 553 });
+    await serveFilmImages(page);
+    await page.goto("/browse?minYear=1980");
+    const films = page.getByRole("article");
+    await expect(films.first()).toBeVisible();
+    await settledShell(page);
+    await foldShell(page, 1600);
+    // the place is saved a moment after the scroll
+    await page.waitForTimeout(500);
+    const link = films.nth(4).getByRole("link").first();
+    const address = await link.getAttribute("href");
+    const place = await topOf(link);
+    await link.evaluate((element: HTMLElement) => element.click());
+    await expect(
+        page.getByRole("button", { name: "Mark, rate or log", exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => readScroll(page)).toBe(0);
+    await foldShell(page, 66);
+    // by its place: a locator's click can scroll the page first, which opens the bars
+    const back = await boxOf(page.getByRole("link", { name: /^Back to/ }));
+    await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
+    await expect.poll(() => pathOf(page)).toBe("/browse");
+    const returned = page.locator(`article a[href="${address}"]`).first();
+    await expect.poll(() => topOf(returned)).toBe(place);
+
+    await foldedButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expectShellOpen(page);
+    await expect(pageLink(page, "Explore")).toBeFocused();
+    await expect(
+        filterBar(page).getByRole("button", {
+            name: "Advanced filters",
+            exact: true,
+        }),
+    ).toHaveAttribute("aria-expanded", "false");
+});
+
 test("the folded button leads to Home's link on a film's page", async ({
     page,
 }) => {

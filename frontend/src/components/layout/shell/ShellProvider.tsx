@@ -131,7 +131,6 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     if (folded) {
       if (frame.current?.contains(focused) && focused?.closest("[data-folds]"))
         foldedButton.current?.focus({ preventScroll: true });
-      filterBar?.closeFilters();
     } else {
       // a press doesn't focus a button in every browser
       if (pressed.current || focused === foldedButton.current)
@@ -141,7 +140,13 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     // the second render has to follow the focus move and still come before the paint
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSettled(folded);
-  }, [folded, settled, filterBar]);
+  }, [folded, settled]);
+
+  // after the focus move: open filters go with a fold, and so do those a page brings open while the bars are folded, as
+  // Explore does on the way back from a film
+  useLayoutEffect(() => {
+    if (folded && areFiltersOpen) filterBar?.closeFilters();
+  }, [folded, areFiltersOpen, filterBar]);
 
   const openFromButton = useCallback(() => {
     pressed.current = true;

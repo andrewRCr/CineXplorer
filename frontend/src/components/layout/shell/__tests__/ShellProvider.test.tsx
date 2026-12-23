@@ -51,9 +51,11 @@ const applied = {
 };
 
 let browseParams = DEFAULT_BROWSE_PARAMS;
+/** whether a page brings its filters open, as Explore does for an address that carries some */
+let areFiltersOpenAtFirst = false;
 
 function Filters() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(areFiltersOpenAtFirst);
   return (
     <BrowseControlsSection
       showControls
@@ -144,6 +146,7 @@ beforeEach(() => {
   authHandlers();
   changeFilters.mockClear();
   browseParams = DEFAULT_BROWSE_PARAMS;
+  areFiltersOpenAtFirst = false;
   vi.stubGlobal("scrollY", 0);
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
     5000,
@@ -644,6 +647,22 @@ describe("a fold with the advanced filters open", () => {
     expect(drawer()).not.toHaveAttribute("inert");
     expect(field(index)).toHaveValue(Number(before));
   });
+});
+
+it("closes the filters a page brings open while the bars are folded", async () => {
+  const user = userEvent.setup();
+  browseParams = applied;
+  areFiltersOpenAtFirst = true;
+  const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
+  renderShell(phone, "/movie/550");
+  await scrollTo(400);
+  await user.click(screen.getByRole("link", { name: "To Explore" }));
+  expectFolded();
+  expect(drawer()).toHaveAttribute("inert");
+  await user.click(foldedButton() ?? document.body);
+  expectOpen();
+  expect(drawer()).toHaveAttribute("inert");
+  expect(bottomLink("Explore")).toHaveFocus();
 });
 
 describe("the bottom bar's links under open filters", () => {

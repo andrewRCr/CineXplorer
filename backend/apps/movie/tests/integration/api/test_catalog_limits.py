@@ -301,8 +301,18 @@ def test_each_public_movie_get_has_a_limit_test() -> None:
 
 
 @pytest.mark.parametrize("endpoint", PUBLIC_DATA_PATHS)
-def test_public_data_still_accepts_requests_with_an_invalid_bearer(endpoint: str) -> None:
-    response = Client(REMOTE_ADDR=ADDRESS).get(
-        read_url(endpoint), read_params(endpoint), HTTP_AUTHORIZATION="Bearer invalid"
-    )
-    assert response.status_code == 200
+def test_public_reads_with_an_invalid_bearer_count_toward_the_address_limit(
+    endpoint: str, tmdb_catalog: list[str]
+) -> None:
+    client = Client(REMOTE_ADDR=ADDRESS)
+    url = read_url(endpoint)
+    params = read_params(endpoint)
+    make_reads(client, endpoint, 59)
+
+    accepted = client.get(url, params, HTTP_AUTHORIZATION="Bearer invalid")
+
+    assert accepted.status_code == 200
+    tmdb_calls = len(tmdb_catalog)
+    refused = client.get(url, params)
+    assert refused.status_code == 429
+    assert len(tmdb_catalog) == tmdb_calls

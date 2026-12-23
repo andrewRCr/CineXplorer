@@ -651,20 +651,36 @@ describe("a fold with the advanced filters open", () => {
   });
 });
 
-it("closes the filters a page brings open while the bars are folded", async () => {
-  const user = userEvent.setup();
-  browseParams = applied;
-  areFiltersOpenAtFirst = true;
+describe("filters a page brings open while the bars are folded", () => {
   const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
-  renderShell(phone, "/movie/550");
-  await scrollTo(400);
-  await user.click(screen.getByRole("link", { name: "To Explore" }));
-  expectFolded();
-  expect(drawer()).toHaveAttribute("inert");
-  await user.click(foldedButton() ?? document.body);
-  expectOpen();
-  expect(drawer()).toHaveAttribute("inert");
-  expect(bottomLink("Explore")).toHaveFocus();
+  beforeEach(() => {
+    browseParams = applied;
+    areFiltersOpenAtFirst = true;
+  });
+
+  it("close where the page is down at its earlier place", async () => {
+    const user = userEvent.setup();
+    renderShell(phone, "/movie/550");
+    await scrollTo(400);
+    await user.click(screen.getByRole("link", { name: "To Explore" }));
+    await waitFor(() => expect(drawer()).toHaveAttribute("inert"));
+    expectFolded();
+    await user.click(foldedButton() ?? document.body);
+    expectOpen();
+    expect(drawer()).toHaveAttribute("inert");
+    expect(bottomLink("Explore")).toHaveFocus();
+  });
+
+  it("stay where the page starts at its top, which opens the bars", async () => {
+    const user = userEvent.setup();
+    renderShell(phone, "/movie/550");
+    await scrollTo(400);
+    vi.stubGlobal("scrollY", 0);
+    await user.click(screen.getByRole("link", { name: "To Explore" }));
+    await scrollTo(0);
+    expectOpen();
+    expect(drawer()).not.toHaveAttribute("inert");
+  });
 });
 
 describe("the bottom bar's links under open filters", () => {

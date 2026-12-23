@@ -133,7 +133,7 @@ across themes while maintaining its semantic meaning as "highest emphasis action
 
 **Source of truth:** `frontend/src/theme/color/types.ts`
 
-The `UnifiedTheme` interface defines 71 canonical tokens, including seven optional roles. It serves as the contract
+The `UnifiedTheme` interface defines 71 canonical tokens, including six optional roles. It serves as the contract
 between themes and components.
 
 **Interface location:** `frontend/src/theme/color/types.ts`
@@ -202,7 +202,7 @@ between themes and components.
 14. **Removed Aliases** (no runtime tokens)
     - Use `tertiary` and the canonical `on-*` roles instead
 
-**Total:** 71 tokens (64 required, seven optional, including `on-tertiary`)
+**Total:** 71 tokens (65 required, six optional: the brand colors and their `on-*` pairs)
 
 Each palette and mode sets the opacity of its `layer-01` color for `bar-surface`. Contrast checks cover
 the foreground, icons, focus rings and current-page tint over black and white, with `layer-01` as the solid fallback.
@@ -397,6 +397,9 @@ The card's touch menu dots use white `on-backdrop` over `backdrop`, a 70% black 
 the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case. The
 badge a mark shows on its poster has the same colors, and its gold icon is held to 3:1 the same way.
 
+A browser keeps each blend of see-through layers in whole channels and can round them down, which can take a pair that
+just passes under its floor. The check works each pair out both ways, exact and rounded down, and counts the lesser.
+
 **WCAG AAA (Aspirational):**
 
 - **Normal text:** 7:1 contrast ratio
@@ -547,7 +550,7 @@ Fast lookup cheat sheet for common token choices.
 
 ### Token Count by Category
 
-**Total canonical tokens:** 71 (64 required, seven optional)
+**Total canonical tokens:** 71 (65 required, six optional)
 
 **Breakdown:**
 
@@ -556,7 +559,7 @@ Fast lookup cheat sheet for common token choices.
 - **Fields:** 4 (field-01/02/03, field-popover: in light mode the layer one step above a field's surface; ADR-065)
 - **Shadows:** 3 (shadow-sm/md/lg)
 - **Layer interactions:** 6 (layer-hover/selected/active × 2 layers)
-- **Semantic colors:** 8 (primary, secondary, tertiary, muted with `on-*` pairs; `on-tertiary` is optional)
+- **Semantic colors:** 8 (primary, secondary, tertiary, muted with `on-*` pairs)
 - **Button patterns:** 8 (outline/outline-primary/subtle/subtle-selected with `on-*` pairs)
 - **Status colors:** 8 (success, warning, destructive, info with `on-*` pairs)
 - **Brand colors:** 6 optional (brand/brandSecondary/brandTertiary with `on-*` pairs)

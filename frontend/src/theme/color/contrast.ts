@@ -32,11 +32,16 @@ function parseColor(value: unknown): { rgb: RGB; opacity: number } | undefined {
     return { rgb, opacity };
 }
 
-/** resolve semantic tokens and literal colors in bottom-to-top painting order */
+/**
+ * resolve semantic tokens and literal colors in bottom-to-top painting order. blends keep their fractions unless
+ * `rounded`, which rounds each channel down, as a browser can when it draws one layer on another.
+ */
 export function resolveColorStack(
     layers: readonly string[],
     theme: object,
+    { rounded = false } = {},
 ): RGB | undefined {
+    const keep = (channel: number) => (rounded ? Math.floor(channel) : channel);
     let background = hexChannels(Reflect.get(theme, "background"));
     for (const layer of layers) {
         const match = /^([^/]+)(?:\/(\d+(?:\.\d+)?))?$/.exec(layer);
@@ -52,11 +57,10 @@ export function resolveColorStack(
             background = color.rgb;
         } else {
             if (!background) return undefined;
-            // keep fractional channels: rounding can turn a contrast failure into a pass
             background = [
-                color.rgb[0] * opacity + background[0] * (1 - opacity),
-                color.rgb[1] * opacity + background[1] * (1 - opacity),
-                color.rgb[2] * opacity + background[2] * (1 - opacity),
+                keep(color.rgb[0] * opacity + background[0] * (1 - opacity)),
+                keep(color.rgb[1] * opacity + background[1] * (1 - opacity)),
+                keep(color.rgb[2] * opacity + background[2] * (1 - opacity)),
             ];
         }
     }

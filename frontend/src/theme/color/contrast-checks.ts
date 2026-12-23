@@ -462,9 +462,16 @@ function validatePair(
     }
     const colors = theme;
     const backing = [...(pair.backdrop ?? ["background"]), pair.bg];
-    // a translucent foreground shows what lies under it
-    const fg = resolveColorStack([...backing, pair.fg], colors);
-    const bg = resolveColorStack(backing, colors);
+    const resolve = (rounded: boolean) => ({
+        // a translucent foreground shows what lies under it
+        fg: resolveColorStack([...backing, pair.fg], colors, { rounded }),
+        bg: resolveColorStack(backing, colors, { rounded }),
+    });
+    const contrastOf = ({ fg, bg }: ReturnType<typeof resolve>) =>
+        fg && bg ? getContrast(fg, bg) : 0;
+    // a browser's rounding can lower the contrast or raise it, so the lesser of the two sums counts
+    const [exact, drawn] = [resolve(false), resolve(true)];
+    const { fg, bg } = contrastOf(drawn) < contrastOf(exact) ? drawn : exact;
     const fgValue = fg ? `rgb(${fg.join(", ")})` : undefined;
     const bgValue = bg ? `rgb(${bg.join(", ")})` : undefined;
 

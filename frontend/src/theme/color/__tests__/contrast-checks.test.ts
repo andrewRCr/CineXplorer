@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rgb as getContrast } from "wcag-contrast";
 import {
     ALL_TOKEN_PAIRS,
     THRESHOLDS,
@@ -278,6 +279,26 @@ describe("the bars' see-through surface", () => {
             expect(failing(opacity - 0.05).length).toBeGreaterThan(0);
         },
     );
+});
+
+it("fails a pair that reaches its floor only before a browser rounds what it blends", () => {
+    const colors = createUnifiedTheme("gitlab-pajamas", "light");
+    const layers = ["#000000", "bar-surface", "tertiary/14"];
+    const pair: TokenPair = {
+        fg: "tertiary",
+        bg: "tertiary/14",
+        backdrop: ["#000000", "bar-surface"],
+        threshold: "ui",
+    };
+    const theme = { ...colors, "bar-surface": "rgba(236, 236, 239, 0.88)" };
+    const icon = resolveColorStack(["tertiary"], theme);
+    const tint = resolveColorStack(layers, theme);
+    if (!icon || !tint) throw new Error("The icon and its tint must resolve");
+    expect(getContrast(icon, tint)).toBeGreaterThanOrEqual(THRESHOLDS.ui);
+
+    const [result] = validateTheme(theme, "gitlab-pajamas", "light", [pair]);
+    expect(result?.passed).toBe(false);
+    expect(result?.ratio).toBeLessThan(THRESHOLDS.ui);
 });
 
 it("skips scoped pairs outside their named themes without counting a contrast result", () => {

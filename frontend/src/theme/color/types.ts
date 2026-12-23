@@ -24,7 +24,7 @@
  */
 
 /**
- * unified theme interface providing ~40 consistent tokens across all design systems
+ * unified theme interface providing 71 consistent tokens across all design systems
  *
  * **USAGE IN COMPONENTS:**
  * ```tsx
@@ -528,14 +528,12 @@ export interface UnifiedTheme {
      * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
      * **usage:**
-     * - text on tertiary-colored backgrounds (e.g., tertiary badges)
-     * - rarely used since tertiary is primarily a foreground token for links
-     *
-     * **note:** optional token - most tertiary usage is foreground-only (links)
+     * - text on tertiary-colored backgrounds, such as a menu's highlighted item
+     * - rarely used otherwise, since tertiary is primarily a foreground token for links
      *
      * @see ADR-011 for on-* naming convention rationale
      */
-    "on-tertiary"?: string;
+    "on-tertiary": string;
 
     // ===================================================================
     // INTERACTION STATE TOKENS (color-based)

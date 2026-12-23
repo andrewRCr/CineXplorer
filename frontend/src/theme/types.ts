@@ -27,7 +27,7 @@ export interface Theme {
     /**
      * light mode unified adapter tokens.
      *
-     * provides ~67 tokens including layer system, border hierarchy, shadows,
+     * provides 71 tokens including layer system, border hierarchy, shadows,
      * and interaction states following the UnifiedTheme interface contract.
      */
     readonly lightUnified: UnifiedTheme;
@@ -35,7 +35,7 @@ export interface Theme {
     /**
      * dark mode unified adapter tokens.
      *
-     * provides ~67 tokens including layer system, border hierarchy, shadows,
+     * provides 71 tokens including layer system, border hierarchy, shadows,
      * and interaction states following the UnifiedTheme interface contract.
      */
     readonly darkUnified: UnifiedTheme;

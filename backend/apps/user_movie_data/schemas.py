@@ -12,9 +12,10 @@ from ninja import Schema
 from pydantic import (
     MISSING,
     AfterValidator,
+    BeforeValidator,
     Field,
     ModelWrapValidatorHandler,
-    field_validator,
+    ValidationInfo,
     model_validator,
 )
 from pydantic.json_schema import SkipJsonSchema
@@ -149,37 +150,58 @@ class LibraryQuerySchema(Schema):
         return self
 
 
+def refuse_null(value: object, info: ValidationInfo) -> object:
+    """an omitted field keeps what is stored; a sent one must say which"""
+    if value is None:
+        raise ValueError(f"{str(info.field_name).capitalize()} must be true or false when sent")
+    return value
+
+
+def normalize_review(review: str | None) -> str | None:
+    if review is not None and "\x00" in review:
+        raise ValueError("Review must not contain NUL characters")
+    return review if review is not None and review.strip() else None
+
+
+# published as an optional boolean: null is refused
+OptionalFlag = Annotated[bool | SkipJsonSchema[None], BeforeValidator(refuse_null)]
+ReviewText = Annotated[str | None, Field(max_length=10000), AfterValidator(normalize_review)]
+
+
 class UserMovieEntryWriteSchema(Schema):
     """A complete viewing or review write in the user's time zone; Like is sent to change it."""
 
     watched_on: date | None = None
     rating: int | None = Field(default=None, ge=1, le=10)
-    review: str | None = Field(default=None, max_length=10000)
+    review: ReviewText = None
     rewatch: bool = False
-    # published as an optional boolean: left out keeps the film's Like, and null is refused
-    liked: bool | SkipJsonSchema[None] = None
+    liked: OptionalFlag = None
     time_zone: TimeZoneName
-
-    @field_validator("liked", mode="before")
-    @classmethod
-    def refuse_null_liked(cls, liked: object) -> object:
-        # an omitted Like leaves the film's Like; a sent one must say which
-        if liked is None:
-            raise ValueError("Liked must be true or false when sent")
-        return liked
-
-    @field_validator("review")
-    @classmethod
-    def normalize_review(cls, review: str | None) -> str | None:
-        if review is not None and "\x00" in review:
-            raise ValueError("Review must not contain NUL characters")
-        return review if review is not None and review.strip() else None
 
 
 class UserMovieEntryCreateSchema(UserMovieEntryWriteSchema):
     """A new viewing or review with an optional draft ID."""
 
     draft_id: UUID | None = None
+
+
+class UserMovieEntryEditSchema(Schema):
+    """An absent field keeps its stored value; null clears the date, the rating or the review."""
+
+    watched_on: date | None = None
+    rating: int | None = Field(default=None, ge=1, le=10)
+    review: ReviewText = None
+    # the review the edit started from, so one changed elsewhere since isn't replaced unseen
+    review_was: ReviewText = None
+    rewatch: OptionalFlag = None
+    liked: OptionalFlag = None
+    time_zone: TimeZoneName
+
+    @model_validator(mode="after")
+    def validate_review_was(self) -> Self:
+        if "review_was" in self.model_fields_set and "review" not in self.model_fields_set:
+            raise ValueError("review_was requires a review")
+        return self
 
 
 class UserMovieEntrySchema(Schema):

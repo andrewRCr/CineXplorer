@@ -4170,7 +4170,7 @@
       }
     },
     "/api/user-movie-data/{tmdb_id}/entries/{entry_id}": {
-      "put": {
+      "patch": {
         "operationId": "apps_user_movie_data_api_edit_movie_entry",
         "summary": "Edit Movie Entry",
         "parameters": [
@@ -4246,6 +4246,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseSchema"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Content",
             "content": {
@@ -4274,7 +4284,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserMovieEntryWriteSchema"
+                "$ref": "#/components/schemas/UserMovieEntryEditSchema"
               }
             }
           },
@@ -7963,8 +7973,8 @@
         "title": "UserMovieEntryEditResponseSchema",
         "type": "object"
       },
-      "UserMovieEntryWriteSchema": {
-        "description": "A complete viewing or review write in the user's time zone; Like is sent to change it.",
+      "UserMovieEntryEditSchema": {
+        "description": "An absent field keeps its stored value; null clears the date, the rating or the review.",
         "properties": {
           "watched_on": {
             "anyOf": [
@@ -8003,8 +8013,19 @@
             ],
             "title": "Review"
           },
+          "review_was": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Was"
+          },
           "rewatch": {
-            "default": false,
             "title": "Rewatch",
             "type": "boolean"
           },
@@ -8020,7 +8041,7 @@
         "required": [
           "time_zone"
         ],
-        "title": "UserMovieEntryWriteSchema",
+        "title": "UserMovieEntryEditSchema",
         "type": "object"
       },
       "UserMovieEntryWriteResponseSchema": {

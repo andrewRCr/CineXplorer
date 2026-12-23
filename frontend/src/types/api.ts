@@ -977,14 +977,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit Movie Entry */
-        put: operations["apps_user_movie_data_api_edit_movie_entry"];
+        put?: never;
         post?: never;
         /** Delete Movie Entry */
         delete: operations["apps_user_movie_data_api_delete_movie_entry"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit Movie Entry */
+        patch: operations["apps_user_movie_data_api_edit_movie_entry"];
         trace?: never;
     };
 }
@@ -2439,21 +2439,20 @@ export interface components {
             before: components["schemas"]["UserMovieStateSchema"];
         };
         /**
-         * UserMovieEntryWriteSchema
-         * @description A complete viewing or review write in the user's time zone; Like is sent to change it.
+         * UserMovieEntryEditSchema
+         * @description An absent field keeps its stored value; null clears the date, the rating or the review.
          */
-        UserMovieEntryWriteSchema: {
+        UserMovieEntryEditSchema: {
             /** Watched On */
             watched_on?: string | null;
             /** Rating */
             rating?: number | null;
             /** Review */
             review?: string | null;
-            /**
-             * Rewatch
-             * @default false
-             */
-            rewatch: boolean;
+            /** Review Was */
+            review_was?: string | null;
+            /** Rewatch */
+            rewatch?: boolean;
             /** Liked */
             liked?: boolean;
             /** Time Zone */
@@ -4029,87 +4028,6 @@ export interface operations {
             };
         };
     };
-    apps_user_movie_data_api_edit_movie_entry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tmdb_id: number;
-                entry_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserMovieEntryWriteSchema"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserMovieEntryEditResponseSchema"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseSchema"];
-                };
-            };
-        };
-    };
     apps_user_movie_data_api_delete_movie_entry: {
         parameters: {
             query?: never;
@@ -4160,6 +4078,96 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+        };
+    };
+    apps_user_movie_data_api_edit_movie_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tmdb_id: number;
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserMovieEntryEditSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserMovieEntryEditResponseSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseSchema"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

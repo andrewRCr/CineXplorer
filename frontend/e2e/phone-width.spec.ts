@@ -360,6 +360,8 @@ test("the footer's last line scrolls clear of the bottom bar", async ({
 }) => {
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // the site's own font wraps the text again as it comes, which moves the page's end
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.evaluate(() =>
         window.scrollTo({
             top: document.documentElement.scrollHeight,
@@ -368,9 +370,7 @@ test("the footer's last line scrolls clear of the bottom bar", async ({
     );
     await expectInRoom(
         page,
-        page
-            .getByRole("contentinfo")
-            .getByText("Logo image by", { exact: false }),
+        page.getByRole("contentinfo").getByRole("paragraph").last(),
         "The footer's last line shows above the bar at the page's end",
     );
 });

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Box, useMediaQuery } from "@chakra-ui/react";
+import { useBackToTopShown } from "@/components/core/noticePlacement";
 import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 import { tokenPixels } from "@/utilities/tokenPixels";
 import {
@@ -52,12 +53,14 @@ function subscribeToWindow(changed: () => void) {
 
 /**
  * the frame every page sits in, holding what the bars and the page need to know of each other. on a phone it folds the
- * bars to one button as the page scrolls down, keeping focus on something that shows. the filter bar's height is also
- * on the frame as `--filter-bar-height`, for styles to use.
+ * bars to one button as the page scrolls down, keeping focus on something that shows. two sizes are also on the frame
+ * for the page's scroll margins: the filter bar's height as `--filter-bar-height`, and as `--back-to-top-room` what a
+ * narrow window's back to top takes above the bottom bar while it shows, the 12px between them included.
  */
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [filterBarHeight, setFilterBarHeight] = useState(0);
   const isPhone = useIsPhone();
+  const isBackToTopShown = useBackToTopShown();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [narrowRow, setNarrowRow] = useState<HTMLElement | null>(null);
   const [filterBar, setFilterBar] = useState<FilterBar | null>(null);
@@ -148,10 +151,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   // and after it has gone to its place
   useLayoutEffect(() => {
     if (!folded || !settled || !areFiltersOpen) return;
-    const frame = requestAnimationFrame(() => {
+    const beforePaint = requestAnimationFrame(() => {
       if (window.scrollY >= PHONE_FOLD_THRESHOLD) filterBar?.closeFilters();
     });
-    return () => cancelAnimationFrame(frame);
+    return () => cancelAnimationFrame(beforePaint);
   }, [folded, settled, areFiltersOpen, filterBar]);
 
   const openFromButton = useCallback(() => {
@@ -162,7 +165,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   // filters taller than a short window's room lie over the bottom bar, whose links would take focus unseen
   const room = useSyncExternalStore(subscribeToWindow, readRoom);
   const areLinksCovered =
-    isPhone && areFiltersOpen && room !== null && filterBarHeight > room;
+    areFiltersOpen && room !== null && filterBarHeight > room;
 
   const shell = useMemo(
     () => ({
@@ -204,7 +207,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
         flexDirection="column"
         bg="background"
         style={
-          { "--filter-bar-height": `${filterBarHeight}px` } as CSSProperties
+          {
+            "--filter-bar-height": `${filterBarHeight}px`,
+            "--back-to-top-room": isBackToTopShown
+              ? "calc(3rem + 12px)"
+              : "0px",
+          } as CSSProperties
         }
       >
         {children}

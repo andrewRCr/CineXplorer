@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { pressSignOut, submitLogin, submitSignIn, signInToHome } from "./login";
-import { boxOf } from "./page-geometry";
+import { boxOf, dialogBackdrop, focused, setTextSize } from "./page-geometry";
 import {
     bottomBar,
     expectInsideViewport,
@@ -169,7 +169,7 @@ test("phone navigation fits and opens search and the account menu", async ({
         await page.setViewportSize({ width, height: 800 });
         await expect(accountMenu).toBeHidden();
         await page.keyboard.press("Tab");
-        await expect(page.locator(":focus")).toBeVisible();
+        await expect(focused(page)).toBeVisible();
         await banner
             .getByRole("button", { name: target.username, exact: true })
             .click();
@@ -227,9 +227,7 @@ test("Log opens from the top bar and gives focus back to what shows as it closes
         await dialog.getByRole("button", { name: "Cancel" }).click();
         await expect(dialog).toBeHidden();
         // it fades after the dialog, and a click it blocks is tried again after scrolling the page to its top
-        await expect(
-            page.locator('[data-scope="dialog"][data-part="backdrop"]'),
-        ).toBeHidden();
+        await expect(dialogBackdrop(page)).toBeHidden();
         await expect(closed).toBeFocused();
     };
 
@@ -296,25 +294,27 @@ test("the top bar's controls are full touch targets that stay on small and enlar
     const expectSizes = async (names: string[], shared: string[]) => {
         for (const { width, height, text } of sizes) {
             await page.setViewportSize({ width, height });
-            await page.evaluate((size) => {
-                document.documentElement.style.fontSize = `${size}px`;
-            }, text);
+            await setTextSize(page, text);
             // the buttons take a moment to reach their new size
             await expect(() => expectTopBarHolds(page, names)).toPass({
                 timeout: 5000,
             });
-            if (text === 16)
-                for (const name of shared) {
-                    const box = await boxOf(
-                        banner
-                            .getByRole("button", { name, exact: true })
-                            .or(
-                                banner.getByRole("link", { name, exact: true }),
-                            ),
-                    );
-                    expect(box.width, name).toBeGreaterThanOrEqual(48);
-                    expect(box.height, name).toBeGreaterThanOrEqual(48);
-                }
+            const bar = await boxOf(banner);
+            for (const name of shared) {
+                const box = await boxOf(
+                    banner
+                        .getByRole("button", { name, exact: true })
+                        .or(banner.getByRole("link", { name, exact: true })),
+                );
+                // its focus ring, 2px wide and 2px clear of it, stays in the bar
+                expect(box.y - 4, name).toBeGreaterThanOrEqual(bar.y);
+                expect(box.y + box.height + 4, name).toBeLessThanOrEqual(
+                    bar.y + bar.height,
+                );
+                if (text > 16) continue;
+                expect(box.width, name).toBeGreaterThanOrEqual(48);
+                expect(box.height, name).toBeGreaterThanOrEqual(48);
+            }
             await scanPage(page, info);
         }
         await page.evaluate(() => {
@@ -352,11 +352,24 @@ test("the top bar's controls are full touch targets that stay on small and enlar
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await textShows()).toBe(true);
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.evaluate(() => {
-        document.documentElement.style.fontSize = "24px";
-    });
+    await setTextSize(page, 24);
     expect(await textShows()).toBe(false);
     expect(
         (await boxOf(banner.getByRole("button", { name: "Log a film" }))).width,
     ).toBeGreaterThanOrEqual(48);
+});
+
+test("the search field stays whole in the top bar with its text doubled", async ({
+    page,
+}) => {
+    await page.goto("/login");
+    const banner = page.getByRole("banner");
+    await banner.getByRole("button", { name: "Search films" }).click();
+    await setTextSize(page, 32);
+    await expect(async () => {
+        const bar = await boxOf(banner);
+        const field = await boxOf(banner.getByRole("search"));
+        expect(field.y).toBeGreaterThanOrEqual(bar.y);
+        expect(field.y + field.height).toBeLessThanOrEqual(bar.y + bar.height);
+    }).toPass({ timeout: 5000 });
 });

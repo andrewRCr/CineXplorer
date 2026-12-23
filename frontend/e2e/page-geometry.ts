@@ -77,6 +77,34 @@ export function hasFocus(element: Locator) {
     return element.evaluate((target) => target.matches(":focus"));
 }
 
+/** puts focus at the page's very start, so the next Tab takes the page's first stop, and Shift+Tab goes round its end */
+export async function focusPageStart(page: Page) {
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
+        document.body.tabIndex = -1;
+        document.body.focus({ preventScroll: true });
+        document.body.removeAttribute("tabindex");
+    });
+}
+
+/** gives the page a browser's own text size, in pixels, until it is loaded again */
+export async function setTextSize(page: Page, size: number) {
+    await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+    }, size);
+}
+
+/** the drawing inside an icon button */
+export function iconOf(button: Locator) {
+    return button.locator("svg");
+}
+
+/** what dims the page behind an open dialog */
+export function dialogBackdrop(page: Page) {
+    return page.locator('[data-scope="dialog"][data-part="backdrop"]');
+}
+
 /** whether the pointer is over a found element */
 export function underPointer(element: Locator) {
     return element.evaluate((target) => target.matches(":hover"));

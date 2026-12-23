@@ -5,16 +5,13 @@ import {
     useRef,
     useState,
 } from "react";
+import { isPageHeldStill, onPageReleased } from "./pageHold";
 
 /** how far from its top the page has to be before a scroll down folds anything, unless the caller says (px) */
 export const FOLD_THRESHOLD = 200;
 
 /** how far back from its furthest point the page has to move before its direction has turned (px) */
 const TURN_DISTANCE = 15;
-
-/** a dialog that holds the page still pins it on iPhones, which reads as a jump to the top and back */
-export const isPageHeldStill = () =>
-    document.body.hasAttribute("data-scroll-lock");
 
 const isAtPageEnd = (y: number) =>
     y >= document.documentElement.scrollHeight - window.innerHeight - 1;
@@ -100,9 +97,19 @@ export function useFoldOnScroll({
         isGoingDown.current = false;
     }, []);
 
+    // a page that a dialog lets go somewhere else got there by no scroll of the visitor's, so the count starts there
+    const carryOn = useEffectEvent(() => {
+        const y = window.scrollY;
+        if (y === lastY.current) return;
+        lastY.current = y;
+        furthestY.current = y;
+        if (y < threshold) fold(false);
+    });
+
     useEffect(() => {
         if (!enabled) return;
         measureFromHere();
+        const stopWaiting = onPageReleased(() => carryOn());
         let frame = 0;
         const onScroll = () => {
             frame ||= requestAnimationFrame(() => {
@@ -113,6 +120,7 @@ export function useFoldOnScroll({
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => {
             window.removeEventListener("scroll", onScroll);
+            stopWaiting();
             cancelAnimationFrame(frame);
             fold(false);
         };

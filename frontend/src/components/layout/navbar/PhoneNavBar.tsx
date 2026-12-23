@@ -93,7 +93,7 @@ export default function PhoneNavBar() {
               css={barIconControl}
               onClick={openLog}
             >
-              <LuPen size="22px" />
+              <LuPen />
             </IconButton>
           )}
           <AccountControl />

@@ -1,8 +1,9 @@
+import type { Page } from "@playwright/test";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { test, expect } from "./fixtures";
-import { boxOf, footOf, topOf } from "./page-geometry";
+import { boxOf, footOf, setTextSize, topOf } from "./page-geometry";
 import {
     bottomBar,
     expectShellOpen,
@@ -17,11 +18,8 @@ import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
-test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({
-    page,
-}) => {
-    test.skip(target.name !== "local", "the films are served locally");
-    // the second page of films fails, which raises a notice
+/** opens Explore with a second page of films that fails, which raises a notice as the page nears its end */
+async function openFailingExplore(page: Page) {
     await page.route("**/api/movies/browse?*", (route) => {
         const start = new URL(route.request().url()).searchParams.get(
             "tmdb_page_start",
@@ -32,18 +30,49 @@ test("a routine notice sits above the bottom bar, and above back to top while th
                   json: { ...moviePage(1, 39, 7, 140), total_pages: 7 },
               });
     });
-    await page.goto("/browse");
-    await expect(page.getByRole("article").first()).toBeVisible();
+    await openExplore(page);
+}
+
+/** scrolls down the failing Explore until its notice shows, with back to top beside it */
+async function raiseNotice(page: Page) {
+    const notice = page.getByRole("status", { name: /^Server error/ });
     const backToTop = page.getByRole("button", {
         name: "Scroll to top",
         exact: true,
     });
-    const notice = page.getByRole("status", { name: /^Server error/ });
     await expect(async () => {
         await scrollPageBy(page, 4000);
         await expect(notice).toBeVisible({ timeout: 1000 });
     }).toPass();
     await expect(backToTop).toBeVisible();
+    return { notice, backToTop };
+}
+
+for (const { width, height, text } of [
+    { width: 640, height: 240, text: 24 },
+    { width: 320, height: 680, text: 20 },
+])
+    test(`a routine notice shows whole at ${width}×${height} with ${text}px text`, async ({
+        page,
+    }) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        await page.setViewportSize({ width, height });
+        await openFailingExplore(page);
+        await setTextSize(page, text);
+        const { notice } = await raiseNotice(page);
+        await expect(notice).toBeInViewport({ ratio: 1 });
+        await expect(notice.getByText("Server error")).toBeInViewport({
+            ratio: 1,
+        });
+        await expect(notice.getByRole("button")).toBeInViewport({ ratio: 1 });
+    });
+
+test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({
+    page,
+}) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    await openFailingExplore(page);
+    const { notice, backToTop } = await raiseNotice(page);
     await openShell(page);
     const button = await boxOf(backToTop);
     expect(button.width).toBe(48);

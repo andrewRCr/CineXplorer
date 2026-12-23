@@ -11,11 +11,12 @@ import {
     submitLogin,
     submitSignIn,
 } from "./login";
-import { boxOf } from "./page-geometry";
+import { boxOf, setTextSize } from "./page-geometry";
 import {
     bottomBar,
     expectInsideViewport,
     foldShell,
+    followNextPage,
     openShell,
     pageLink,
     pages,
@@ -93,32 +94,8 @@ test("the bottom bar opens each page, by way of sign-in for the personal ones", 
 test("Home opens at its top with the bars open, from sign-in and from a page scrolled down", async ({
     page,
 }, info) => {
-    // follows each frame drawn once the present page has gone, so what comes and goes is seen too. a loading screen
-    // with no heading comes first, and only what Home itself draws has to be at the top
-    const followHome = () =>
-        page.evaluateHandle(() => {
-            const leaving = document.querySelector("h1");
-            const seen = { from: 0, frames: 0, furthest: 0, folded: false };
-            const look = () => {
-                if (leaving?.isConnected) seen.from = window.scrollY;
-                else {
-                    if (document.querySelector("h1")) {
-                        seen.frames += 1;
-                        seen.furthest = Math.max(seen.furthest, window.scrollY);
-                    }
-                    seen.folded ||= Boolean(
-                        document.querySelector(
-                            'button[aria-label="Show navigation"]',
-                        ),
-                    );
-                }
-                requestAnimationFrame(look);
-            };
-            look();
-            return seen;
-        });
     const expectAlwaysAtTop = async (
-        home: Awaited<ReturnType<typeof followHome>>,
+        home: Awaited<ReturnType<typeof followNextPage>>,
     ) => {
         await expect(
             page.getByRole("heading", { name: "Popular in theaters" }),
@@ -138,7 +115,7 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     await page
         .getByRole("button", { name: "Login", exact: true })
         .evaluate((login) => login.scrollIntoView({ block: "start" }));
-    const homeAfterSignIn = await followHome();
+    const homeAfterSignIn = await followNextPage(page);
     // by the keyboard, since a click can scroll the page to reach the button
     await submitLogin(page, info, () => page.keyboard.press("Enter"));
     await expect.poll(() => pathOf(page)).toBe("/");
@@ -153,7 +130,7 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
         window.scrollBy({ top: 700, behavior: "instant" }),
     );
     await openShell(page);
-    const homeAfterFilm = await followHome();
+    const homeAfterFilm = await followNextPage(page);
     await pageLink(page, "Home").click();
     await expectAlwaysAtTop(homeAfterFilm);
 });
@@ -174,11 +151,38 @@ test("no page is current in the bottom bar on a film's page or a person's", asyn
     }
 });
 
+/** checks that a link's focus ring, 2px wide and 2px clear of it, is whole inside the bar's round ends and border */
+async function expectRingInside(bar: Locator, link: Locator, name: string) {
+    // a round-ended box is every point within its ends' radius of the line between their centers
+    const capsule = async (box: Locator) => {
+        const { x, y, width, height } = await boxOf(box);
+        const radius = Math.min(width, height) / 2;
+        return {
+            radius,
+            ends: [
+                { x: x + radius, y: y + radius },
+                { x: x + width - radius, y: y + height - radius },
+            ],
+        };
+    };
+    const outer = await capsule(bar);
+    const [start, end] = outer.ends;
+    const { radius, ends } = await capsule(link);
+    for (const { x, y } of ends) {
+        const away = Math.max(start.x - x, x - end.x, 0);
+        expect(
+            Math.hypot(away, y - start.y) + radius + 4,
+            `${name}'s ring is inside the bar`,
+        ).toBeLessThanOrEqual(outer.radius - 1 + 0.1);
+    }
+}
+
 // a browser's text size and its zoom both leave less room for the same bar
 for (const { width, height, text } of [
     { width: 320, height: 640, text: 16 },
     { width: 320, height: 640, text: 20 },
     { width: 320, height: 640, text: 24 },
+    { width: 320, height: 640, text: 32 },
     { width: 640, height: 400, text: 16 },
 ]) {
     test(`the bottom bar's links stay on the screen at ${width}px wide with ${text}px text`, async ({
@@ -187,12 +191,7 @@ for (const { width, height, text } of [
         await page.setViewportSize({ width, height });
         await page.goto("/login");
         await expect(bottomBar(page)).toBeVisible();
-        await page.evaluate((size) => {
-            document.documentElement.style.setProperty(
-                "font-size",
-                `${size}px`,
-            );
-        }, text);
+        await setTextSize(page, text);
         await settledShell(page);
         if (width === 320) {
             // the bar gives up its 12px at the sides before its five 3rem links narrow. the top bar has the room both
@@ -210,6 +209,7 @@ for (const { width, height, text } of [
             expect(box.y + box.height).toBeLessThanOrEqual(height);
             expect(box.width).toBeGreaterThanOrEqual(24);
             expect(box.height).toBeGreaterThanOrEqual(24);
+            await expectRingInside(bottomBar(page), pageLink(page, name), name);
         }
         await scanPage(page, info);
     });

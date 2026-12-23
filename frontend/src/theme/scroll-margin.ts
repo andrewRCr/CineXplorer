@@ -12,15 +12,16 @@ const layers =
 const leftOut = `[data-shell], [data-shell] *, ${layers}, :is(${layers}) *`;
 
 /**
- * for the page's content: whatever in it takes focus or is scrolled to comes to rest clear of the open bars, with room
- * for its focus ring. it names every element inside, since a scroll margin isn't inherited.
+ * for the page's content: whatever in it takes focus or is scrolled to comes to rest clear of the open bars, and of a
+ * narrow window's back to top while that shows, with room for its focus ring. it names every element inside, since a
+ * scroll margin isn't inherited.
  */
 export const clearOfTheBars: SystemStyleObject = {
     [`& :not(${leftOut})`]: {
         scrollMarginTop:
             "calc(var(--chakra-sizes-layout-navbar) + var(--filter-bar-height, 0px) + var(--chakra-spacing-2))",
         scrollMarginBottom: {
-            base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + var(--chakra-spacing-2))",
+            base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + var(--back-to-top-room, 0px) + var(--chakra-spacing-2))",
             lg: "var(--chakra-spacing-2)",
         },
     },

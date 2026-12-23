@@ -1,21 +1,36 @@
-import type { Locator } from "@playwright/test";
 import { scanPage } from "./axe";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
-import { boxOf, footOf, topOf } from "./page-geometry";
+import { signInToHome } from "./login";
 import {
+    boxOf,
+    compositeOpacity,
+    focused,
+    focusPageStart,
+    footOf,
+    hasFocus,
+    iconOf,
+    setTextSize,
+    topOf,
+} from "./page-geometry";
+import {
+    barAndFilmTops,
+    barMotion,
     bottomBar,
     expectShellOpen,
     filterBar,
     foldShell,
     foldedButton,
+    gapsBetweenFilms,
+    isFocusInShell,
     openExplore,
     pageLink,
     pathOf,
     readScroll,
     scrollPageBy,
     settledShell,
+    topBar,
 } from "./phone-shell";
 import { target } from "./target";
 
@@ -40,7 +55,7 @@ for (const { width, height } of [
         const button = foldedButton(page);
         const bar = await boxOf(bottomBar(page));
         expect(bar).toEqual({ x: 12, y: height - 72, width: 60, height: 60 });
-        for (const part of [page.locator("header"), filterBar(page)])
+        for (const part of [topBar(page), filterBar(page)])
             expect(await footOf(part)).toBeLessThanOrEqual(0);
         await scanPage(page, info);
 
@@ -80,8 +95,9 @@ test("filters stay closed on the way back to a list from a film left folded", as
     await foldShell(page, 1600);
     // the place is saved a moment after the scroll
     await page.waitForTimeout(500);
-    const link = films.nth(4).getByRole("link").first();
-    const address = await link.getAttribute("href");
+    const title = (await films.nth(4).getAttribute("aria-label")) ?? "";
+    const film = page.getByRole("article", { name: title, exact: true });
+    const link = film.getByRole("link").first();
     const place = await topOf(link);
     await link.evaluate((element: HTMLElement) => element.click());
     await expect(
@@ -93,8 +109,7 @@ test("filters stay closed on the way back to a list from a film left folded", as
     const back = await boxOf(page.getByRole("link", { name: /^Back to/ }));
     await page.mouse.click(back.x + back.width / 2, back.y + back.height / 2);
     await expect.poll(() => pathOf(page)).toBe("/browse");
-    const returned = page.locator(`article a[href="${address}"]`).first();
-    await expect.poll(() => topOf(returned)).toBe(place);
+    await expect.poll(() => topOf(link)).toBe(place);
 
     await foldedButton(page).focus();
     await page.keyboard.press("Enter");
@@ -137,33 +152,24 @@ test("nothing the fold hides can take focus", async ({ page }) => {
     // Shift+Tab from the button goes to the footer, past the links before it, and Tab leaves the page's end
     await button.focus();
     await page.keyboard.press("Shift+Tab");
-    await expect(page.locator("footer").locator(":focus")).toHaveCount(1);
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.filter({ has: focused(page) })).toHaveCount(1);
     await page.keyboard.press("Tab");
     await expect(button).toBeFocused();
 
     for (const hidden of [
-        page.locator("header a").first(),
-        filterBar(page).locator('[role="combobox"]').first(),
-        bottomBar(page).locator("a").first(),
+        topBar(page).getByRole("link", { includeHidden: true }).first(),
+        filterBar(page).getByRole("combobox", { includeHidden: true }).first(),
+        bottomBar(page).getByRole("link", { includeHidden: true }).first(),
     ]) {
         await hidden.evaluate((control: HTMLElement) => control.focus());
         await expect(button).toBeFocused();
     }
 
     // from the page's start, the first stop is in the page itself
-    await page.evaluate(() => {
-        if (document.activeElement instanceof HTMLElement)
-            document.activeElement.blur();
-        document.body.tabIndex = -1;
-        document.body.focus({ preventScroll: true });
-        document.body.removeAttribute("tabindex");
-    });
+    await focusPageStart(page);
     await page.keyboard.press("Tab");
-    expect(
-        await page
-            .locator(":focus")
-            .evaluate((element) => element.closest("header, nav") === null),
-    ).toBe(true);
+    expect(await isFocusInShell(page)).toBe(false);
 });
 
 test("focus in a bar moves to the folded button as it folds, and the page stays where the scroll left it", async ({
@@ -194,33 +200,20 @@ test("the bars fold and open together, and at once with reduced motion", async (
     page,
 }) => {
     await openExplore(page);
-    const moving = () =>
-        page.evaluate(() =>
-            [...document.querySelectorAll("header, nav")].flatMap((bar) =>
-                bar
-                    .getAnimations({ subtree: true })
-                    .filter((animation) => animation.playState === "running")
-                    .map((animation) =>
-                        Number(animation.effect?.getTiming().duration),
-                    ),
-            ),
-        );
     await scrollPageBy(page, 600);
     // the page's icon crosses over from its link to the button, so it never shows twice
-    const opacity = (part: Locator) =>
-        part.evaluate((element) => Number(getComputedStyle(element).opacity));
-    const icon = foldedButton(page).locator("div");
-    expect(await opacity(icon)).toBeLessThan(1);
-    const durations = await moving();
+    const button = foldedButton(page);
+    expect(await compositeOpacity(iconOf(button), button)).toBeLessThan(1);
+    const durations = await barMotion(page);
     expect(durations.length).toBeGreaterThanOrEqual(5);
     expect(new Set(durations)).toEqual(new Set([240]));
     await settledShell(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await scrollPageBy(page, -20);
-    expect(await moving()).toEqual([]);
+    expect(await barMotion(page)).toEqual([]);
     await expectShellOpen(page);
     await scrollPageBy(page, 200);
-    expect(await moving()).toEqual([]);
+    expect(await barMotion(page)).toEqual([]);
     expect((await boxOf(bottomBar(page))).width).toBe(60);
 });
 
@@ -282,99 +275,146 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
         await expect(foldedButton(page)).toBeVisible();
         await expect(advanced).toHaveAttribute("aria-expanded", "false");
         if (reducedMotion === "reduce") {
-            // nothing is still on its way. films far above the window can leave the page meanwhile
-            const places = () =>
-                page.evaluate(() =>
-                    [...document.querySelectorAll("header, nav, article")]
-                        .map((part) => ({
-                            isFilm: part.matches("article"),
-                            box: part.getBoundingClientRect(),
-                        }))
-                        .filter(({ isFilm, box }) => !isFilm || box.bottom > 0)
-                        .map(({ box }) => box.top),
-                );
-            const at = await places();
+            // nothing is still on its way
+            const at = await barAndFilmTops(page);
             await scrollPageBy(page, 0);
-            expect(await places()).toEqual(at);
+            expect(await barAndFilmTops(page)).toEqual(at);
         }
         // the page's pull up as it shortens is no scroll of the visitor's
         await settledShell(page);
         await page.waitForTimeout(400);
         await expect(foldedButton(page)).toBeVisible();
-        // the films in view, from the window's top to its foot or the footer, with no room anywhere for a row between
-        const gaps = await page.evaluate(() => {
-            const films = [...document.querySelectorAll("article")]
-                .map((film) => film.getBoundingClientRect())
-                .filter(({ bottom, top }) => bottom > 0 && top < innerHeight)
-                .sort((a, b) => a.top - b.top);
-            const footer = document.querySelector("footer");
-            const end = Math.min(
-                innerHeight,
-                footer?.getBoundingClientRect().top ?? innerHeight,
-            );
-            const found = [];
-            let reached = 0;
-            for (const { top, bottom } of films) {
-                found.push(top - reached);
-                reached = Math.max(reached, bottom);
-            }
-            return { rows: [...found, end - reached], films: films.length };
-        });
-        expect(gaps.films).toBeGreaterThan(2);
-        expect(Math.max(...gaps.rows)).toBeLessThan(100);
+        // no room anywhere for a row between those drawn
+        const { films, gaps } = await gapsBetweenFilms(page);
+        expect(films).toBeGreaterThan(2);
+        expect(Math.max(...gaps)).toBeLessThan(100);
     }
     await scanPage(page, info);
 });
 
-test("open filters that cover the bottom bar put its links out of reach until they close", async ({
+for (const { kind, covered, text, clear } of [
+    {
+        kind: "phone",
+        covered: { width: 375, height: 553 },
+        text: 16,
+        clear: { width: 390, height: 664 },
+    },
+    {
+        kind: "tablet, with large text",
+        covered: { width: 800, height: 480 },
+        text: 24,
+        clear: { width: 800, height: 1024 },
+    },
+])
+    test(`open filters that cover the bottom bar put its links out of reach until they close on a ${kind}`, async ({
+        page,
+        browserName,
+    }) => {
+        await page.setViewportSize(covered);
+        await page.goto("/browse?minYear=1980");
+        await setTextSize(page, text);
+        await expect(page.getByRole("article").first()).toBeVisible();
+        const advanced = filterBar(page).getByRole("button", {
+            name: "Advanced filters",
+            exact: true,
+        });
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+        const focusLink = async () => {
+            const link = bottomBar(page)
+                .getByRole("link", { includeHidden: true })
+                .last();
+            await link.evaluate((element: HTMLElement) =>
+                element.focus({ preventScroll: true }),
+            );
+            return hasFocus(link);
+        };
+        await expect.poll(focusLink).toBe(false);
+        // back from the page's start, past the links. in Firefox it stays among the browser's own controls
+        if (browserName !== "firefox") {
+            await focusPageStart(page);
+            // it can leave the page before it comes round to the page's end
+            const footer = page.getByRole("contentinfo");
+            const atPagesEnd = footer
+                .or(bottomBar(page))
+                .filter({ has: focused(page) });
+            await expect(async () => {
+                await page.keyboard.press("Shift+Tab");
+                await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
+            }).toPass({ timeout: 5000 });
+            await expect(footer.filter({ has: focused(page) })).toHaveCount(1);
+        }
+
+        await page.evaluate(() =>
+            window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        if ((await advanced.getAttribute("aria-expanded")) === "true")
+            await advanced.click();
+        await expect(advanced).toHaveAttribute("aria-expanded", "false");
+        await expect(pageLink(page, "History")).toBeVisible();
+        expect(await focusLink()).toBe(true);
+
+        // a window with room for both leaves them alone
+        await page.setViewportSize(clear);
+        await advanced.click();
+        await expect(advanced).toHaveAttribute("aria-expanded", "true");
+        await settledShell(page);
+        expect(await focusLink()).toBe(true);
+    });
+
+test("a phone turned under a dialog onto a page too short to scroll has its bars open and solid", async ({
     page,
-    browserName,
-}) => {
-    await page.setViewportSize({ width: 375, height: 553 });
-    await page.goto("/browse?minYear=1980");
-    await expect(page.getByRole("article").first()).toBeVisible();
-    const advanced = filterBar(page).getByRole("button", {
-        name: "Advanced filters",
+}, info) => {
+    test.skip(target.name !== "local", "the local account's history is empty");
+    await signInToHome(page, info);
+    const history = page.getByRole("region", { name: "History" });
+    const dialog = page.getByRole("dialog", { name: "Review or log" });
+    for (const { down, from } of [
+        { down: 35, from: topBar(page) },
+        { down: 72, from: history },
+    ]) {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.goto("/history");
+        await expect(page.getByText("Your history is empty")).toBeVisible();
+        await scrollPageBy(page, down);
+        await expect(foldedButton(page)).toHaveCount(down < 64 ? 0 : 1);
+        await settledShell(page);
+        await from
+            .getByRole("button", { name: "Log a film", exact: true })
+            .click();
+        await expect(dialog).toBeVisible();
+        expect(await readScroll(page)).toBe(down);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        await expect(dialog).toBeHidden();
+        await expectShellOpen(page);
+        expect(await readScroll(page)).toBe(0);
+        await expect(topBar(page)).toHaveCSS("backdrop-filter", "none");
+    }
+});
+
+test("a window that becomes a phone's under a dialog has its bars open, and folds them only on a scroll down", async ({
+    page,
+}, info) => {
+    await signInToHome(page, info);
+    await page.setViewportSize({ width: 800, height: 700 });
+    await openExplore(page);
+    await scrollPageBy(page, 400);
+    const log = topBar(page).getByRole("button", {
+        name: "Log a film",
         exact: true,
     });
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    const lastLink = pageLink(page, "History");
-    const focusLink = () =>
-        bottomBar(page)
-            .locator("a")
-            .last()
-            .evaluate((element: HTMLElement) => {
-                element.focus({ preventScroll: true });
-                return element === document.activeElement;
-            });
-    await expect.poll(focusLink).toBe(false);
-    // back from the page's start, past the links. in Firefox it stays among the browser's own controls
-    if (browserName !== "firefox") {
-        await page.evaluate(() => {
-            document.body.tabIndex = -1;
-            document.body.focus({ preventScroll: true });
-            document.body.removeAttribute("tabindex");
-        });
-        // it can leave the page before it comes round to the page's end
-        const atPagesEnd = page.locator("footer :focus, #bottom-bar :focus");
-        await expect(async () => {
-            await page.keyboard.press("Shift+Tab");
-            await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
-        }).toPass({ timeout: 5000 });
-        await expect(page.locator("footer :focus")).toHaveCount(1);
-    }
-
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    if ((await advanced.getAttribute("aria-expanded")) === "true")
-        await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "false");
-    await expect(lastLink).toBeVisible();
-    expect(await focusLink()).toBe(true);
-
-    // a window with room for both leaves them alone
-    await page.setViewportSize({ width: 390, height: 664 });
-    await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    await settledShell(page);
-    expect(await focusLink()).toBe(true);
+    await log.click();
+    const dialog = page.getByRole("dialog", { name: "Review or log" });
+    await expect(dialog).toBeVisible();
+    await page.setViewportSize({ width: 800, height: 390 });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(log).toBeFocused();
+    await scrollPageBy(page, -10);
+    await expectShellOpen(page);
+    await expect(log).toBeFocused();
+    await scrollPageBy(page, 10);
+    await expectShellOpen(page);
+    await foldShell(page, 10);
+    await expect(foldedButton(page)).toBeFocused();
 });

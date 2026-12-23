@@ -67,6 +67,23 @@ it("holds the account space until the session check settles", async () => {
   ).toBeVisible();
 });
 
+it("is named Account until a slow profile gives the visitor's name", async () => {
+  const held = gate();
+  server.use(
+    http.get(`${apiBaseUrl}/profile/`, async () => {
+      await held.wait;
+      return HttpResponse.json(profile);
+    }),
+  );
+  setAuthTokens(token());
+  renderControl();
+  expect(await screen.findByRole("button", { name: "Account" })).toBeVisible();
+  held.release();
+  expect(
+    await screen.findByRole("button", { name: profile.username }),
+  ).toBeVisible();
+});
+
 it("links signed-out visitors back to their current page with keyboard focus", async () => {
   const user = userEvent.setup();
   renderControl();

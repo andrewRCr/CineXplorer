@@ -28,7 +28,7 @@ both bars.
   are where a browser can't blur or the visitor asks for less transparency.
 - **Room for the bars:** the filter bar's height is measured, so the first film starts below open filters at every
   width. One rule for scroll margins (`scroll-margin.ts`) replaces those set component by component, person pages
-  included.
+  included. In a narrow window it keeps focus clear of back to top too.
 - **Around the bars:** notices rest above the open bar, back to top moves with the fold, and a scroll or a finger's tap
   outside closes the account menu.
 - **Home opens at its top** on each visit, but for the browser's Back and Forward.
@@ -41,6 +41,10 @@ both bars.
 
 - A fold and an opening each take two renders before the browser paints. In the first, the button and the parts a fold
   hides can both take focus, which moves; the second hides one or the other.
+- A dialog holds the page still, and a window that changes size meanwhile can leave the page elsewhere with no scroll to
+  say so. `pageHold.ts` tells what follows the page's place when the dialog lets it go.
+- A browser rounds each blend of see-through layers down to whole channels, which took an icon just past 3:1 under it.
+  The contrast check now counts the lesser of the exact and the rounded sums.
 - The shell reads `aria-expanded` to know what is open, so no list or picker has to report to it.
 - A page keeps room for the open bars while they are folded. Room that followed the fold would move the page.
 - Closing the filters at the end of a list makes the browser pull the page up. The scroll rule tells that from a

@@ -42,6 +42,9 @@ interface SearchFieldProps {
   id?: string;
 }
 
+/** never so tall that the field's border leaves the 65px bar */
+const fieldHeight = "min(2.25rem, 54px)";
+
 export default function SearchField({
   onSubmit,
   autoFocus,
@@ -265,6 +268,7 @@ export default function SearchField({
         placeholder="Search films"
         autoFocus={autoFocus}
         size="sm"
+        h={fieldHeight}
         minW="0"
         border="none"
         outline="none"
@@ -275,6 +279,7 @@ export default function SearchField({
       <IconButton
         type="submit"
         size="sm"
+        h={fieldHeight}
         variant="ghost"
         aria-label="Search"
         disabled={!trimmed}

@@ -1,9 +1,13 @@
 import { useSyncExternalStore } from "react";
-import { isPageHeldStill } from "./useFoldOnScroll";
+import { isPageHeldStill, onPageReleased } from "./pageHold";
 
 function subscribe(changed: () => void) {
     window.addEventListener("scroll", changed, { passive: true });
-    return () => window.removeEventListener("scroll", changed);
+    const stopWaiting = onPageReleased(changed);
+    return () => {
+        window.removeEventListener("scroll", changed);
+        stopWaiting();
+    };
 }
 
 let isAtTop = true;

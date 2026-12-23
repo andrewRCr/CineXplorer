@@ -29,8 +29,8 @@ import {
 import { TestProviders } from "@tests/helpers/test-providers";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
-import AccountControl from "../../navbar/AccountControl";
-import { BottomBar } from "../BottomBar";
+import AccountControl from "@/components/layout/navbar/AccountControl";
+import { BottomBar } from "@/components/layout/shell/BottomBar";
 
 const pages = [
   { name: "Home", path: "/", line: RiHome5Line, fill: RiHome5Fill },

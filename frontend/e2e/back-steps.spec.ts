@@ -396,7 +396,7 @@ test("a star hidden on a narrow screen gives way to the same person in Cast", as
     await expect(band).toHaveCount(0);
     const castLink = link(region(page, "Cast"), star.name);
     await expect(castLink).toBeFocused();
-    await expect(castLink).toBeInViewport({ ratio: 1 });
+    await expectInRoom(page, castLink, "The person shows between the bars");
 });
 
 test("Shift+Tab up a biography keeps every control below the bar", async ({

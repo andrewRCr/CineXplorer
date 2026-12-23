@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useFoldOnScroll } from "../useFoldOnScroll";
+import { useFoldOnScroll } from "@/hooks/useFoldOnScroll";
 
 const windowHeight = 800;
 
@@ -75,16 +75,23 @@ describe("folding", () => {
         expect(onScrollDown).toHaveBeenCalledTimes(2);
     });
 
-    it("reads the position once for all the scrolls of a frame", () => {
-        const onScrollDown = vi.fn();
-        renderFold({ onScrollDown });
-        vi.stubGlobal("scrollY", 300);
+    it("reads the position once for all the scrolls of a frame, where the last one left it", () => {
+        const fold = renderFold({});
+        let reads = 0;
+        let y = 0;
+        Object.defineProperty(window, "scrollY", {
+            configurable: true,
+            get: () => {
+                reads += 1;
+                return y;
+            },
+        });
         act(() => {
-            window.dispatchEvent(new Event("scroll"));
-            window.dispatchEvent(new Event("scroll"));
+            for (y of [100, 300]) window.dispatchEvent(new Event("scroll"));
             vi.advanceTimersToNextFrame();
         });
-        expect(onScrollDown).toHaveBeenCalledOnce();
+        expect(reads).toBe(1);
+        expect(fold.current.folded).toBe(true);
     });
 
     it("stays open while it isn't enabled, and starts open once it is again", () => {
@@ -217,21 +224,22 @@ describe("a page that shortens at its end", () => {
 });
 
 describe("a page a dialog holds still", () => {
-    const pinAndReturn = (y: number) => {
-        document.body.setAttribute("data-scroll-lock", "");
-        scrollTo(0);
-        vi.stubGlobal("scrollY", y);
-        document.body.removeAttribute("data-scroll-lock");
-        scrollTo(y);
-    };
+    const hold = () => document.body.setAttribute("data-scroll-lock", "");
 
-    it("stays folded through the jump to the top and back", () => {
+    /** the dialog puts the page at `y` and lets it go, which no scroll has to follow */
+    const letGoAt = (y: number) =>
+        act(async () => {
+            document.body.removeAttribute("data-scroll-lock");
+            vi.stubGlobal("scrollY", y);
+        });
+
+    it("stays folded through the jump to the top and back", async () => {
         const fold = renderFold({});
         scrollTo(600);
-        document.body.setAttribute("data-scroll-lock", "");
+        hold();
         scrollTo(0);
         expect(fold.current.folded).toBe(true);
-        document.body.removeAttribute("data-scroll-lock");
+        await letGoAt(600);
         scrollTo(600);
         expect(fold.current.folded).toBe(true);
         scrollTo(586);
@@ -240,30 +248,94 @@ describe("a page a dialog holds still", () => {
         expect(fold.current.folded).toBe(false);
     });
 
-    it("stays open through it, and calls nothing", () => {
+    it("stays open through it, and calls nothing", async () => {
         const onScrollDown = vi.fn();
         const fold = renderFold({ onScrollDown });
         scrollTo(600);
         scrollTo(500);
         onScrollDown.mockClear();
-        pinAndReturn(500);
+        hold();
+        scrollTo(0);
+        await letGoAt(500);
+        scrollTo(500);
         expect(fold.current.folded).toBe(false);
         expect(onScrollDown).not.toHaveBeenCalled();
         scrollTo(515);
         expect(fold.current.folded).toBe(true);
     });
 
-    it("measures from the page's place when opened while the page is held", () => {
+    it("measures from the page's place when opened while the page is held", async () => {
         const fold = renderFold({});
         scrollTo(600);
-        document.body.setAttribute("data-scroll-lock", "");
+        hold();
         vi.stubGlobal("scrollY", 0);
         act(() => fold.current.open());
-        vi.stubGlobal("scrollY", 600);
-        document.body.removeAttribute("data-scroll-lock");
+        await letGoAt(600);
         scrollTo(614);
         expect(fold.current.folded).toBe(false);
         scrollTo(615);
         expect(fold.current.folded).toBe(true);
     });
+
+    it("keeps count of a turn it had begun", async () => {
+        const fold = renderFold({});
+        scrollTo(600);
+        scrollTo(590);
+        hold();
+        scrollTo(0);
+        await letGoAt(590);
+        scrollTo(586);
+        expect(fold.current.folded).toBe(true);
+        scrollTo(585);
+        expect(fold.current.folded).toBe(false);
+    });
+
+    it.each([0, 199])(
+        "opens where the page is let go %ipx down, with no scroll to say so",
+        async (y) => {
+            const fold = renderFold({});
+            scrollTo(600);
+            hold();
+            await letGoAt(y);
+            expect(fold.current.folded).toBe(false);
+        },
+    );
+
+    it("stays folded where the page is let go further up, and measures from there", async () => {
+        const fold = renderFold({});
+        scrollTo(600);
+        hold();
+        await letGoAt(400);
+        expect(fold.current.folded).toBe(true);
+        scrollTo(386);
+        expect(fold.current.folded).toBe(true);
+        scrollTo(385);
+        expect(fold.current.folded).toBe(false);
+    });
+
+    it.each([
+        ["is put back", 400, 400],
+        ["then moves up", 380, 380],
+        ["then moves down", 401, 400],
+    ])(
+        "starts open when enabled under the dialog, and stays so as the page %s",
+        async (_, first, from) => {
+            const { result, rerender } = renderHook(
+                ({ enabled }) =>
+                    useFoldOnScroll({ enabled, isHeld: () => false }),
+                { initialProps: { enabled: false } },
+            );
+            scrollTo(400);
+            hold();
+            scrollTo(0);
+            rerender({ enabled: true });
+            await letGoAt(400);
+            scrollTo(first);
+            expect(result.current.folded).toBe(false);
+            scrollTo(from + 14);
+            expect(result.current.folded).toBe(false);
+            scrollTo(from + 15);
+            expect(result.current.folded).toBe(true);
+        },
+    );
 });

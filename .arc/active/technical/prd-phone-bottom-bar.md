@@ -101,7 +101,8 @@ it uses (`direction`, `onNavigate`).
 - Each link is at least 48px by 48px (`touchTarget`, which is set in `rem` and grows with the browser's text size). The
   pill is 12px taller than its links, and the links share its width equally. The tint behind the current icon fills its
   link's 48px height, up to 56px wide.
-- A focused link's ring, 2px wide and 2px clear of the link, shows whole inside the pill.
+- A focused link's ring, 2px wide and 2px clear of the link, shows whole inside the pill. So a link is never taller than
+  it is wide: where large text narrows the links, their height follows, or the ring would cross the pill's round ends.
 - Where five 48px links don't fit, as at a large text size, the pill first gives up its 12px at the sides, then its
   links narrow, never below 24px (WCAG 2.5.8).
 
@@ -116,8 +117,8 @@ behind it with its saturation raised by half (`blur(18px) saturate(1.5)`).
   | Marquee | 72% | 80% |
   | GitHub Primer | 81% | 87% |
   | IBM Carbon | 83% | 90% |
-  | GitLab Pajamas | 87% | 88% |
-  | Material Design 3 | 72% | 82% |
+  | GitLab Pajamas | 87% | 89% |
+  | Material Design 3 | 72% | 83% |
 
 - It is solid `layer-01` where the browser has no `backdrop-filter`, where the visitor asks for reduced transparency
   (`prefers-reduced-transparency`), and on the top bar while phone search is open (R11) and while the page is at its
@@ -139,8 +140,9 @@ white and in its solid form, in every palette and mode:
 | Focus rings | `ring` | The surface | 3:1 |
 | The search field's border | `border-strong-01` | The solid surface only | 3:1 |
 
-`resolveColorStack` already composites layers this way. A disabled control has no floor, as the search field's own
-button is while the field is empty (WCAG 1.4.3, 1.4.11).
+`resolveColorStack` already composites layers this way. A browser keeps each blend in whole channels and can round them
+down, so a pair has to reach its floor by the exact sum and by the rounded one. A disabled control has no floor, as the
+search field's own button is while the field is empty (WCAG 1.4.3, 1.4.11).
 
 ### The top bar
 
@@ -148,14 +150,17 @@ button is while the field is empty (WCAG 1.4.3, 1.4.11).
 the account control. Signed out there is no Log, and the account control is the Sign in link.
 
 - **Search films** takes Remix's icon (`RiSearchLine`).
-- **Log** is an icon button named "Log a film", a pen (`LuPen`, 22px). It opens the shared log dialog (`useLogDialog`),
-  as the drawer's button does today. It shows only once the visitor is known to be signed in.
-- **The account control** keeps its menu, which holds Sign out alone.
+- **Log** is an icon button named "Log a film", a pen (`LuPen`) the size of the bar's other icons, 20px at the default
+  text size. It opens the shared log dialog (`useLogDialog`), as the drawer's button does today. It shows only once the
+  visitor is known to be signed in.
+- **The account control** keeps its menu, which holds Sign out alone. Its button is named by the visitor's username, and
+  "Account" until that has loaded.
 - The bar stays 65px tall (`layout-navbar`), its full width, at every text size.
 
 **R8.** The top bar's buttons, Close search among them, and the Sign in link are round-ended and at least 48px by 48px,
-their highlight drawn only on hover, press or focus. They are never taller than the bar. "Sign in" ends at least 16px
-from the bar's right edge, as `phone-width.spec.ts` checks today.
+their highlight drawn only on hover, press or focus. At a large text size they stop growing 4px short of the bar's
+edges, above and below, so a focus ring shows whole. "Sign in" ends at least 16px from the bar's right edge, as
+`phone-width.spec.ts` checks today.
 
 **R9.** Where the row would overflow, at a large text size or a high zoom, the wordmark shows its image alone and keeps
 "CineXplorer" as its name. If the row still overflows, its controls narrow, never below 24px.
@@ -169,9 +174,9 @@ button if the shell is folded.
 bar in place of its other controls, and closing it returns focus to Search films. While it is open the top bar is
 solid, since the field's border reads only against a solid bar. Close search is one of the bar's buttons (R8). The
 field keeps today's look: its own Search button stays 36px at the default text size, and the field shows focus by its
-border, as the app's text fields do. Its suggestions can reach the bottom of the screen, and lie over the pill. A
-search sent from a sign-in page opens the results with focus on the page's body, as today, since `BaseLayout` builds
-the page frame anew between the sign-in pages and the rest.
+border, as the app's text fields do. It never grows past the bar. Its suggestions can reach the bottom of the screen,
+and lie over the pill. A search sent from a sign-in page opens the results with focus on the page's body, as today,
+since `BaseLayout` builds the page frame anew between the sign-in pages and the rest.
 
 ### Folding
 
@@ -239,7 +244,10 @@ picker returns focus as it closes, that control still shows.
 - **Movement while a dialog holds the page still.** On iPhones Chakra's dialogs pin the page, which reads as a jump to
   the top, and put it back as they close (`@zag-js/remove-scroll`, which marks the body with `data-scroll-lock`). The
   shell doesn't read this movement at all, though the pinned page reads as its top, and carries on from the position it
-  had before.
+  had before. A window that changed size under the dialog, as a turned phone's does, can leave the page somewhere else,
+  or too short to scroll, with no scroll to say so. So the shell, the top bar's surface (R5) and back to top (R26) look
+  at the page's place once more as the dialog lets it go. If it has changed, the shell opens where R14 has it open near
+  the top; otherwise it stays as it was, and measures the next scroll from there.
 
 The filter bar on tablets and wide screens gets both rules with the shared code, and R16's 15px after a press of back
 to top or once one of its three lists closes. So there, too, it no longer comes back by itself when closing the
@@ -252,11 +260,11 @@ advanced filters shortens a page at its end, unless that leaves the page less th
 - If focus is inside any of them as the shell folds, it moves to the folded button first, and they hide after.
 - Nothing that returns focus late, as Chakra's lists do a frame after they close, can put it on a hidden control, since
   an `inert` control can't take focus.
-- On a phone the pill's links are `inert` as well while the advanced filters are open and reach below the pill's top
-  edge, as they do in a short window (§ 6). That is judged from the filter bar's measured height (R24) and the pill's
-  place, again whenever either changes. The links come back as the filters start to close, like any hidden part that
-  starts to show, or as soon as there is room. If the window shrinks while one of them has focus, that focus is let go,
-  as it is when a window becomes wide (R19).
+- In every narrow window the pill's links are `inert` as well while the advanced filters are open and reach below the
+  pill's top edge, as they do on a short phone (§ 6) or a short tablet window with large text. That is judged from the
+  filter bar's measured height (R24) and the pill's place, again whenever either changes. The links come back as the
+  filters start to close, like any hidden part that starts to show, or as soon as there is room. If the window shrinks
+  while one of them has focus, that focus is let go, as it is when a window becomes wide (R19).
 
 **R19.** Folded, the bar is one round button, as tall as the pill and with its surface, 12px in from the screen's left
 and 12px above its foot, plus the safe-area inset.
@@ -306,7 +314,8 @@ Tab, or a scroll's target, comes to rest clear of the open bars with its focus r
 
 - **At its top, at every width:** the top bar's height and 8px. On the catalog's pages, also the filter bar's height as
   drawn (R24).
-- **At its foot:** 8px, and in a narrow window the bar's clearance too.
+- **At its foot:** 8px, and in a narrow window the bar's clearance too. While back to top shows there, also its height
+  and the 12px under it, since it lies over the last button of a card at a row's end.
 
 It is one rule on the page's content, reaching every element that can take focus or be a scroll's target, since an
 element doesn't inherit a scroll margin. It takes the place of the margins set one by one today: `clearOfTheBar` and
@@ -345,14 +354,15 @@ The limits:
 
 - **Routine notices** (`Toaster`), in a narrow window, sit 12px above the pill's open position, folded or not. While
   the back-to-top button shows, they sit 12px above its open position instead. Today they sit the footer's height token
-  and `spacing-4` up (`bottomOffset`), 80px at the default text size.
+  and `spacing-4` up (`bottomOffset`), 80px at the default text size. A window too short for its usual gap gives up the
+  gap before a notice's top goes out of the window. Below `md` a notice has no least width, so large text wraps in it.
 - **Beside the film page's open pop-up,** `noticeBottom` places them. In a narrow window it also counts the pill's open
   position, at the top bar's rank: a notice gives up its gap before it covers either bar, covers one bar before both,
   and covers a bar before the pop-up's button or controls. Both bars count where they sit when open, folded or not, the
   top bar by its height token as today, so a notice doesn't move with a fold. Beside a pop-up that holds the page, as
   the phone's sheet does, neither bar costs anything, as for the top bar today.
 - **Priority notices** (`PriorityToaster`) stay where they are, under the top bar's place, folded or not.
-- In a wide window nothing changes.
+- In a wide window nothing else changes.
 
 **R26.** The back-to-top button (`BackToTopButton`) is 48px square in a narrow window and stays 24px from the right. It
 sits 12px above the pill while the shell is open. While it is folded, the button drops level with the folded button,
@@ -418,8 +428,14 @@ Chromium:
   (800×1024), it doesn't fold.
 - With the filter bar slid away at 800×1024, shortening the window to 800×390 brings it back, and both bars stay open.
   Lengthening a folded one to 800×1024 opens the shell.
-- At 320px wide, and with 20px and 24px default text, both bars fit the screen and every control on them is at least
-  24px.
+- At 320px wide, and with 20px and 24px default text, both bars fit the screen, every control on them is at least 24px,
+  and its focus ring shows whole. The bottom bar's links and the search field are checked at 32px too.
+- Turned from 844×390 to 390×844 under the log dialog, an empty History too short to scroll has the shell open and its
+  top bar solid as the dialog closes. At 800×700, shortened to 800×390 under it, Explore keeps the shell open and focus
+  on Log until the page moves 15px down.
+- At 800×480 with 24px text, the open advanced filters put the pill's links out of reach, as at 375×553.
+- A card's last action, brought under back to top and then reached by Tab, stops clear of it, at four narrow sizes.
+- A routine notice shows whole, its Close button included, at 640×240 with 24px text and at 320×680 with 20px.
 
 **R30.** Other browser specs follow the shell:
 
@@ -615,8 +631,9 @@ state they share and what has to clear them don't work apart.
   line of the overview as well, on 26. A short scroll brings the button out on all of them. _ADR:_ `none`; it changes
   nothing.
 - **D16: notices keep clear of the open bar, folded or not, and back to top moves with the bar** (R25, R26), over
-  notices that move as the bar folds, and over a back-to-top button left hanging above a folded one. Beside a pop-up
-  both bars have one rank, over a separate one for the pill, since both are navigation hidden for a moment. _ADR:_
+  notices that move as the bar folds, and over a back-to-top button left hanging above a folded one. The page keeps room
+  for the button while it shows (R23), over leaving it on top of what Tab reaches. Beside a pop-up both bars have one
+  rank, over a separate one for the pill, since both are navigation hidden for a moment. _ADR:_
   ADR-068 for what keeps clear of the bar and what moves with it; the distances and the rank are `none`, tactical.
 - **D17: Log returns focus to its own button** (R10), as the wide bar's does. _ADR:_ ADR-068.
 - **D18: the pen alone for Log** (R7), over the wide bar's plus, which reads as "add", and over the underlined pen the
@@ -786,3 +803,11 @@ None.
   measured there, which is more of a tall poster than it said. R20 says what its rule means for a page reached while the
   shell is folded, where the filters had come back open: they close where the page comes back scrolled down, and stay
   open where it starts at its top. No criterion and no decision changes.
+- **2026-12-23,** from the code review, on the Owner's approval of each correction. A window that changes size under a
+  dialog no longer leaves the shell folded, or the top bar see-through, where the page ends up at its top (R17). Focus
+  stops clear of back to top (R23, D16). The pill's links are out of reach behind open filters on tablets as well as
+  phones, as goal 4 already asked (R18). Large text no longer cuts off a focus ring, the search field or a notice (R4,
+  R8, R11, R25). The contrast check allows for a browser's rounding, which makes two light surfaces one point more solid
+  (R5, R6). Log's pen is the size it was seen and approved at on the iPhone, 20px and not 22px, and the account button
+  has a name while the profile loads (R7). R29 lists the checks. No criterion changes, and no decision changes its
+  disposition; ADR-068 says what D16 and R18 now do.

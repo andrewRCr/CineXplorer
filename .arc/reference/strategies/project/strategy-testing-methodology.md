@@ -885,9 +885,10 @@ and account scenarios use 1280×800. Six specs start at 360×800 and cover the p
 - `phone-top-bar.spec.ts`: inline search, the account menu, and Log's focus return, across resizes too
 - `phone-bottom-bar.spec.ts`: the five links, current-page marks and return after sign-in, Home opening at its top, and
   both bars' surfaces, reduced transparency included
-- `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded
+- `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded, and notices in short
+  windows and with large text
 - `phone-fold.spec.ts`: folding and reopening, focus transfer and inert bars, grid rendering after a fold, links covered
-  by advanced filters, landscape phones, tablets and reduced motion
+  by advanced filters, a window that changes size under a dialog, landscape phones, tablets and reduced motion
 - `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
   closing on a scroll
 
@@ -1091,7 +1092,8 @@ only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `ge
 as a fixture helper: it holds the lookups for what has no role or accessible name, such as the focused element,
 decorative images, a tooltip's arrow and the Library's date slots; the reads of text lines, letters and paint inside a
 found element; and the reads that reach past a found element, such as its ancestors, the page's width and scroll extent,
-and the fades a tooltip starts.
+and the fades a tooltip starts. `phone-shell.ts` counts as one too: it holds the site's bars, found while they are
+hidden, and the reads of the room they leave, their motion and the films between them.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
 first labelled field on the auth forms. The tracking journey also scans the entry dialog, and the rating spec scans

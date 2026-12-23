@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   act,
   fireEvent,
@@ -13,7 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import BrowseControlsSection from "@/components/movie/collection/BrowseControlsSection";
-import { DEFAULT_BROWSE_PARAMS } from "@/constants/browseDefaults";
+import NavBar from "@/components/layout/navbar/NavBar";
+import { BottomBar } from "@/components/layout/shell/BottomBar";
+import { ShellProvider } from "@/components/layout/shell/ShellProvider";
+import { useMovieCollectionState } from "@/hooks/movie/useMovieCollectionState";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
@@ -27,43 +29,37 @@ import { createMockMovieSuggestion } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { mockViewport } from "@tests/helpers/viewport";
-import NavBar from "../../navbar/NavBar";
-import { BottomBar } from "../BottomBar";
-import { ShellProvider } from "../ShellProvider";
 
 const phone = [390, 844] as const;
 const tablet = [800, 1024] as const;
 
+/** Explore with a year and a rating asked for, which brings its filters open */
+const filtered = "/browse?minYear=1990&maxYear=2010&minRating=6&maxRating=9";
+
 function Address() {
-  return <output aria-label="Address">{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return (
+    <output aria-label="Address">
+      {pathname}
+      {search}
+    </output>
+  );
 }
 
 /** jsdom gives nothing a box, so what is drawn is said. only the list's length is read */
 const drawn = [new DOMRect()] as unknown as DOMRectList;
 
-const changeFilters = vi.fn();
-const applied = {
-  ...DEFAULT_BROWSE_PARAMS,
-  minYear: "1990",
-  maxYear: "2010",
-  minRating: "6",
-  maxRating: "9",
-};
-
-let browseParams = DEFAULT_BROWSE_PARAMS;
-/** whether a page brings its filters open, as Explore does for an address that carries some */
-let areFiltersOpenAtFirst = false;
-
+/** Explore's filters, kept in the address as its page keeps them */
 function Filters() {
-  const [open, setOpen] = useState(areFiltersOpenAtFirst);
+  const state = useMovieCollectionState();
   return (
     <BrowseControlsSection
       showControls
-      isAdvancedPanelOpen={open}
-      browseParams={browseParams}
-      onBrowseParamsChange={changeFilters}
-      onToggleAdvancedPanel={() => setOpen((value) => !value)}
-      onSetAdvancedPanelOpen={setOpen}
+      isAdvancedPanelOpen={state.isAdvancedPanelOpen}
+      browseParams={state.browseParams}
+      onBrowseParamsChange={state.onBrowseParamsChange}
+      onToggleAdvancedPanel={state.toggleAdvancedPanel}
+      onSetAdvancedPanelOpen={state.setIsAdvancedPanelOpen}
     />
   );
 }
@@ -92,6 +88,7 @@ function renderShell(
                 />
               </Routes>
               <Link to="/">To Home</Link>
+              <Link to={filtered}>To filtered Explore</Link>
               <button>On the page</button>
               <Address />
               <BottomBar />
@@ -144,9 +141,8 @@ function expectOpen() {
 beforeEach(() => {
   clearBrowserAuth();
   authHandlers();
-  changeFilters.mockClear();
-  browseParams = DEFAULT_BROWSE_PARAMS;
-  areFiltersOpenAtFirst = false;
+  // where a tab remembers that a visitor closed the filters
+  sessionStorage.clear();
   vi.stubGlobal("scrollY", 0);
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
     5000,
@@ -581,9 +577,6 @@ describe("what keeps the shell open", () => {
 });
 
 describe("a fold with the advanced filters open", () => {
-  beforeEach(() => {
-    browseParams = applied;
-  });
   const advanced = () =>
     screen.getByRole("button", { name: "Advanced filters", hidden: true });
   const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
@@ -594,13 +587,17 @@ describe("a fold with the advanced filters open", () => {
     if (!found) throw new Error(`Missing field ${index}`);
     return found;
   };
+  /** types over what a field holds, without emptying it first */
+  const typeOver = (index: number, value: string) =>
+    userEvent.type(field(index), value, {
+      initialSelectionStart: 0,
+      initialSelectionEnd: field(index).value.length,
+    });
 
   it("drops the edits, moves focus to the folded button, closes the filters, then hides the bar", async () => {
-    const user = userEvent.setup();
-    renderShell(phone);
-    await user.click(advanced());
-    await user.clear(field(0));
-    await user.type(field(0), "1995");
+    renderShell(phone, filtered);
+    await typeOver(0, "1995");
+    expect(field(0)).toHaveValue(1995);
     // a field keeps the bars open while it has focus
     act(() => advanced().focus());
     const asFocusMoved: object[] = [];
@@ -624,45 +621,61 @@ describe("a fold with the advanced filters open", () => {
     expectFolded();
   });
 
+  const address = () => screen.getByLabelText("Address");
+  // past the wait after which a field applies what was typed
+  const waitForEdits = () =>
+    act(() => new Promise((resolve) => setTimeout(resolve, 650)));
+
   it.each([
-    ["year", 0, "1995"],
-    ["rating", 2, "7"],
-  ])("drops a %s that isn't applied yet", async (_, index, edit) => {
+    ["year", 0, "1995", 1990],
+    ["rating", 2, "7", 6],
+  ])(
+    "drops a %s that isn't applied yet, and asks for the same films",
+    async (_, index, edit, before) => {
+      const user = userEvent.setup();
+      renderShell(phone, filtered);
+      await typeOver(index, edit);
+      expect(field(index)).toHaveValue(Number(edit));
+      act(() => field(index).blur());
+      await scrollTo(400);
+      await waitForEdits();
+      expectFolded();
+      expect(address()).toHaveTextContent(filtered);
+
+      await user.click(foldedButton() ?? document.body);
+      await user.click(advanced());
+      expect(drawer()).not.toHaveAttribute("inert");
+      expect(field(index)).toHaveValue(before);
+    },
+  );
+
+  it("keeps a year taken off by emptying its field, which applies at once, and drops what was typed after", async () => {
     const user = userEvent.setup();
-    renderShell(phone);
-    await user.click(advanced());
-    const before = field(index).value;
-    // an emptied field takes its filter off at once, and only what is typed waits
-    await user.clear(field(index));
-    changeFilters.mockClear();
-    await user.type(field(index), edit);
-    act(() => field(index).blur());
-    expect(changeFilters).not.toHaveBeenCalled();
+    renderShell(phone, filtered);
+    await user.clear(field(0));
+    const withoutYear = "/browse?maxYear=2010&minRating=6&maxRating=9";
+    expect(address()).toHaveTextContent(withoutYear);
+    await user.type(field(0), "1995");
+    act(() => field(0).blur());
     await scrollTo(400);
-    // past the wait after which a field applies what was typed
-    await act(() => new Promise((resolve) => setTimeout(resolve, 650)));
-    expect(changeFilters).not.toHaveBeenCalled();
+    await waitForEdits();
     expectFolded();
+    expect(address()).toHaveTextContent(withoutYear);
 
     await user.click(foldedButton() ?? document.body);
     await user.click(advanced());
-    expect(drawer()).not.toHaveAttribute("inert");
-    expect(field(index)).toHaveValue(Number(before));
+    expect(field(0)).toHaveValue(null);
   });
 });
 
 describe("filters a page brings open while the bars are folded", () => {
   const drawer = () => screen.getByTestId("collapsible-sub-nav-drawer");
-  beforeEach(() => {
-    browseParams = applied;
-    areFiltersOpenAtFirst = true;
-  });
 
   it("close where the page is down at its earlier place", async () => {
     const user = userEvent.setup();
     renderShell(phone, "/movie/550");
     await scrollTo(400);
-    await user.click(screen.getByRole("link", { name: "To Explore" }));
+    await user.click(screen.getByRole("link", { name: "To filtered Explore" }));
     await waitFor(() => expect(drawer()).toHaveAttribute("inert"));
     expectFolded();
     await user.click(foldedButton() ?? document.body);
@@ -676,7 +689,7 @@ describe("filters a page brings open while the bars are folded", () => {
     renderShell(phone, "/movie/550");
     await scrollTo(400);
     vi.stubGlobal("scrollY", 0);
-    await user.click(screen.getByRole("link", { name: "To Explore" }));
+    await user.click(screen.getByRole("link", { name: "To filtered Explore" }));
     await scrollTo(0);
     expectOpen();
     expect(drawer()).not.toHaveAttribute("inert");
@@ -709,7 +722,8 @@ describe("the bottom bar's links under open filters", () => {
   it.each([
     ["a phone", 375, 553, true],
     ["a phone tall enough for both", 390, 664, false],
-    ["a tablet", 768, 553, false],
+    ["a tablet", 768, 553, true],
+    ["a tablet tall enough for both", 768, 664, false],
   ])("on %s", async (_, width, height, covered) => {
     layOut(() => height);
     const user = userEvent.setup();
@@ -760,7 +774,9 @@ describe("around a folded shell", () => {
     await user.click(log);
     const dialog = await screen.findByRole("dialog", { name: "Review or log" });
     // the page is let go a moment before the dialog closes, and moves
-    document.body.removeAttribute("data-scroll-lock");
+    await act(async () => {
+      document.body.removeAttribute("data-scroll-lock");
+    });
     await scrollTo(400);
     expectFolded();
     vi.spyOn(log, "getClientRects").mockReturnValue(drawn);

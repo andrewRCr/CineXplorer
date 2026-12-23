@@ -126,6 +126,8 @@ export function BottomBar() {
         data-testid="bottom-bar-links"
         inert={areLinksOutOfReach}
         h="100%"
+        align="center"
+        containerType="inline-size"
         p={`calc(${room} - 1px)`}
         borderRadius="full"
         overflow="hidden"
@@ -142,7 +144,8 @@ export function BottomBar() {
               asChild
               flex="1 1 0"
               minW="24px"
-              h="100%"
+              // no taller than its fifth of the row is wide, or its ring would cross the pill's round end
+              h="min(100%, 20cqw)"
               justifyContent="center"
               borderRadius="full"
               color={current ? "tertiary" : "on-muted"}

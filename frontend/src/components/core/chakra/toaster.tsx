@@ -278,9 +278,11 @@ export const Toaster = () => {
             lg: bottomOffset,
           },
         }}
-        // override the default bottom: 0
+        // override the default bottom: 0. a window too short for the usual gap gives it up before a notice's top.
         style={{
-          bottom: obstacle ? besidePopUp(obstacle) : "var(--usual-bottom)",
+          bottom: obstacle
+            ? besidePopUp(obstacle)
+            : `min(var(--usual-bottom), 100dvh - ${toasts}px)`,
           top: "auto",
         }}
       >

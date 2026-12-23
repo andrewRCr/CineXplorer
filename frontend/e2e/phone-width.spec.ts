@@ -4,11 +4,13 @@ import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
-import { boxOf } from "./page-geometry";
+import { signInToHome } from "./login";
+import { boxOf, focused, overlaps } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import {
     expectInRoom,
     expectInsideViewport,
+    isFocusInShell,
     openShell,
     pageLink,
     pageRoom,
@@ -17,7 +19,7 @@ import {
     scrollPageBy,
     settledShell,
 } from "./phone-shell";
-import { expectSettledBelowTheBar } from "./settled-focus";
+import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
 
@@ -37,7 +39,7 @@ async function expectTabStopShows(
     height: number,
     message: string,
 ) {
-    const stop = page.locator(":focus");
+    const stop = focused(page);
     if (browserName === "firefox") {
         // it leaves a control it focuses where it is while enough of it is in the window, a bar over it or not
         let previous = NaN;
@@ -199,6 +201,73 @@ for (const { width, height } of [
     });
 }
 
+test("a film's last action stops clear of back to top as Tab reaches it", async ({
+    page,
+}, info) => {
+    test.skip(target.name !== "local", "the films are served locally");
+    await signInToHome(page, info);
+    const backToTop = page.getByRole("button", {
+        name: "Scroll to top",
+        exact: true,
+    });
+    for (const [width, height] of [
+        [360, 800],
+        [410, 800],
+        [640, 400],
+        [800, 1024],
+    ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto("/browse");
+        const films = page.getByRole("article");
+        await expect(films.first()).toBeVisible();
+        await scrollPageBy(page, 1500);
+        await openShell(page);
+        // the film at the row's end that is nearest the button, brought so far that its last action lies under it
+        const button = await boxOf(backToTop);
+        const nearest = await films.evaluateAll((found, y) => {
+            const end = Math.max(
+                ...found.map((film) => film.getBoundingClientRect().right),
+            );
+            const away = found.map((film) => {
+                const { right, bottom } = film.getBoundingClientRect();
+                return right < end - 1 ? Infinity : Math.abs(bottom - y);
+            });
+            return away.indexOf(Math.min(...away));
+        }, button.y);
+        const title =
+            (await films.nth(nearest).getAttribute("aria-label")) ?? "";
+        const film = page.getByRole("article", { name: title, exact: true });
+        const action = film.getByRole("button", { name: /^Review or log/ });
+        const { y } = await boxOf(action);
+        await scrollPageBy(page, y - button.y + 20);
+        await scrollPageBy(page, -20);
+        await openShell(page);
+        await expect(backToTop).toBeVisible();
+        expect(
+            overlaps(await withRing(action), await withRing(backToTop)),
+            `${title}'s last action starts under the button at ${width}×${height}`,
+        ).toBe(true);
+
+        await film
+            .getByRole("link")
+            .first()
+            .evaluate((link: HTMLElement) =>
+                link.focus({ preventScroll: true }),
+            );
+        await tabTo(page, action);
+        await expectSettledBelowTheBar(
+            page,
+            action,
+            height,
+            `${title}'s last action shows between the bars`,
+        );
+        expect(
+            overlaps(await withRing(action), await withRing(backToTop)),
+            `${title}'s last action is clear of the button at ${width}×${height}`,
+        ).toBe(false);
+    }
+});
+
 test("focus entering the top bar or the filter bar leaves the page where it is", async ({
     page,
 }) => {
@@ -268,10 +337,6 @@ for (const { width, height, kind } of [
                 : `/person/${film.cast?.[0]?.id}`,
         );
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        const inShell = () =>
-            page
-                .locator(":focus")
-                .evaluate((element) => element.closest("header, nav") !== null);
         const settle = (stop: number, key: string) =>
             expectTabStopShows(
                 page,
@@ -284,7 +349,7 @@ for (const { width, height, kind } of [
         await pageLink(page, "Home").focus();
         for (let stop = 0; stop < 12; stop += 1) {
             await page.keyboard.press("Shift+Tab");
-            expect(await inShell()).toBe(false);
+            expect(await isFocusInShell(page)).toBe(false);
             await settle(stop, "Shift+Tab");
         }
 
@@ -296,7 +361,7 @@ for (const { width, height, kind } of [
             .focus();
         for (let stop = 0; stop < 12; stop += 1) {
             await page.keyboard.press("Tab");
-            expect(await inShell()).toBe(false);
+            expect(await isFocusInShell(page)).toBe(false);
             await settle(stop, "Tab");
         }
     });

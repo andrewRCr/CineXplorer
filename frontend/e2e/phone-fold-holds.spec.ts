@@ -1,7 +1,7 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { signInToHome } from "./login";
-import { topOf } from "./page-geometry";
+import { focused, topOf } from "./page-geometry";
 import {
     expectShellOpen,
     filterBar,
@@ -9,6 +9,7 @@ import {
     foldedButton,
     openExplore,
     scrollPageBy,
+    topBar,
 } from "./phone-shell";
 import { target } from "./target";
 
@@ -95,17 +96,20 @@ test("the account menu closes as the page scrolls, and its button stays in view 
     await scanPage(page, info);
 });
 
-test("a list that gives focus back after the bars have folded doesn't put it on what is hidden", async ({
+test("a list closed as the page scrolls past the fold leaves focus on nothing the fold hides", async ({
     page,
 }) => {
     await openExplore(page);
-    // found by its place, which holds while the bar is hidden: Genre comes first
-    const genre = filterBar(page).locator('[role="combobox"]').first();
+    const genre = filterBar(page).getByRole("combobox", {
+        name: "Genre",
+        exact: true,
+        includeHidden: true,
+    });
     await genre.click();
     await expect(genre).toHaveAttribute("aria-expanded", "true");
-    // closes the list and scrolls past the fold in the same frame, before the list gives focus back
-    await page.evaluate(async () => {
-        document.activeElement?.dispatchEvent(
+    // closes the list and scrolls past the fold in the same frame. the list gives focus back within the next ones
+    await focused(page).evaluate(async (list) => {
+        list.dispatchEvent(
             new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
         );
         for (let step = 0; step < 3; step += 1) {
@@ -116,12 +120,11 @@ test("a list that gives focus back after the bars have folded doesn't put it on 
     await expect(genre).toHaveAttribute("aria-expanded", "false");
     await scrollPageBy(page, 100);
     await expect(foldedButton(page)).toBeVisible();
-    expect(
-        await page
-            .locator("header, nav[aria-label='Film filters']")
-            .locator(":focus")
-            .count(),
-    ).toBe(0);
+    await expect(
+        topBar(page)
+            .or(filterBar(page))
+            .filter({ has: focused(page) }),
+    ).toHaveCount(0);
 });
 
 test("suggestions left open in a wide window don't stop a phone's bars folding", async ({

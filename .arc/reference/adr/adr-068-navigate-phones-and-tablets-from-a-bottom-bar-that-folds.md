@@ -10,6 +10,11 @@ On a narrow screen the drawer put each destination two taps away and hid which p
 the only way to reach Home from the bars. Putting pages at the foot of the screen brings them within reach of a
 thumb, but a bar at each edge takes room from the page, especially on a phone held sideways.
 
+Three earlier records set parts of what this one changes. ADR-044 gave narrow windows a one-row bar with a drawer,
+kept Home out of the links and underlined the current one in the accent color, and had the phone browser spec check
+that drawer. ADR-048 put "Log a film" in the drawer, and ADR-056 listed its links. This record replaces those parts.
+The rest of each stands, the wide bar included.
+
 ## Decision
 
 Put Home, Explore, Watchlist, Library and History in that order in a floating pill below the `lg` breakpoint. Phones
@@ -75,15 +80,16 @@ Pressing Show navigation restores focus to the current link or to Home, without 
 discards a year or rating edit still waiting to apply before moving focus and closing advanced filters. Otherwise the
 edit could apply after the fold, reopen the filters and send the list to its top.
 
-On a phone, the links also become `inert` while open advanced filters extend over the pill. Covered links could
-otherwise take focus unseen. Closing the filters when a link receives focus would come too late to keep a field
+In any narrow window, the links also become `inert` while open advanced filters extend over the pill. Covered links
+could otherwise take focus unseen. Closing the filters when a link receives focus would come too late to keep a field
 from applying an edit and could close an open list that is holding the shell open. Hiding links whenever advanced
 filters are open would take them away even when both bars fit.
 
-Keep room for the open bars through a fold. Changing the room with the fold would move the page. Give the footer
-room inside its own surface and set scroll margins on the content and footer for the top bar, the measured filter
-bar where present, and the open pill in narrow windows. A shared margin covers targets that individual margins
-missed. Scroll padding on the document can scroll the page when focus enters the sticky top bar itself.
+Keep room for the open bars through a fold. Changing the room with the fold would move the page. Give the footer room
+inside its own surface and set scroll margins on the content and footer for the top bar, the measured filter bar where
+present, and in narrow windows the open pill and Back to top while it shows. A shared margin covers targets that
+individual margins missed. Scroll padding on the document can scroll the page when focus enters the sticky top bar
+itself.
 
 Place routine notices above the open pill or the open position of Back to top when it shows. Priority notices stay
 below the open position of the top bar. This keeps a notice from moving with a fold. Beside a pop-up that leaves

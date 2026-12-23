@@ -40,7 +40,7 @@ export default function NavBar() {
       borderBottomStyle="solid"
       borderColor={{ base: "border-subtle-01", lg: "border-strong-01" }}
       // solid at the page's top, with nothing behind it to blur, so Safari can match the status area above to it. solid
-      // too while search is open, since the field's border reads only against the solid bar
+      // too while search is open, since the field's border reads only against the solid bar.
       css={{
         ...(isAtTop || isSearchOpen ? {} : { lgDown: barSurface }),
         transitionProperty: "transform",

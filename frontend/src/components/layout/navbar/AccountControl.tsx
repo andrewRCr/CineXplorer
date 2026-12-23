@@ -61,7 +61,7 @@ export default function AccountControl() {
           bg={{ base: "transparent", lg: "layer-01" }}
           css={barIconControl}
           color="foreground"
-          aria-label={user?.username}
+          aria-label={user?.username ?? "Account"}
           _hover={{ bg: "layer-hover-01" }}
           _active={{ bg: "layer-active-01" }}
           px="2"

@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { filterBarTransitions, filterDrawer } from "./phone-shell";
+import { target } from "./target";
 
 const filterRow = (page: Page) =>
     page.getByRole("navigation", { name: "Film filters", includeHidden: true });
@@ -307,6 +309,7 @@ const pageEnd = (page: Page) =>
 test("closing the advanced filters at the end of a list leaves the filter row away", async ({
     page,
 }) => {
+    test.skip(target.name !== "local", "the list's end is served locally");
     // reach the end of the whole list, its second page included
     await expect(async () => {
         await jumpTo(page, await pageEnd(page));
@@ -364,17 +367,8 @@ test("with reduced motion the filter row and its open filters go at once", async
     const advanced = control(page, "button", "Advanced filters");
     await advanced.click();
     await expect(advanced).toHaveAttribute("aria-expanded", "true");
-    const drawer = page.getByTestId("collapsible-sub-nav-drawer");
-    await expect(drawer).toHaveCSS("opacity", "1");
-    const moved = await page.evaluateHandle(() => {
-        const moved: string[] = [];
-        document.addEventListener("transitionrun", (event) => {
-            const id = (event.target as HTMLElement).dataset.testid;
-            if (id?.startsWith("collapsible-sub-nav"))
-                moved.push(`${id} ${event.propertyName}`);
-        });
-        return moved;
-    });
+    await expect(filterDrawer(page)).toHaveCSS("opacity", "1");
+    const moved = await filterBarTransitions(page);
 
     await jumpTo(page, 600);
     await expect(filterRow(page)).toHaveAttribute("inert");

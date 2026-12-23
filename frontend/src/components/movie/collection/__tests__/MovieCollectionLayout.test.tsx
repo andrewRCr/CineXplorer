@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { ShellProvider } from "@/components/layout/shell/ShellProvider";
 import { useShell } from "@/components/layout/shell/useShell";
-import MovieCollectionLayout from "../MovieCollectionLayout";
+import MovieCollectionLayout from "@/components/movie/collection/MovieCollectionLayout";
 
 const filterBar = () => screen.getByTestId("collapsible-sub-nav");
 

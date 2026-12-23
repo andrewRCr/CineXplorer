@@ -591,6 +591,24 @@ settled.
         - "Back" lands clear of the open bars on a poster pressed at the window's edge while they were folded, which
           `back-steps.spec.ts` now checks. Its case for a phone turned on its side counts the bottom bar's room too
 
+    - [x] **5.1.b What the code review found** (PRD amendment of 2026-12-23)
+        - **A page let go somewhere else (R17):** `pageHold.ts` tells the fold rule, the top bar's surface and back to top
+          when a dialog lets the page go, and each looks at the page's place again
+        - **Room for back to top (R23):** the frame carries `--back-to-top-room`, which the page's scroll margins add
+          while the button shows in a narrow window
+        - **Covered links (R18):** the pill's links are `inert` behind open filters in every narrow window
+        - **Large text and short windows (R4, R8, R11, R25):** links no taller than they are wide, top bar controls 4px
+          clear of its edges, a search field that stays in the bar, and notices that stay whole in the window
+        - **Contrast (R5, R6):** each pair passes by the exact sum and with each blend rounded down. GitLab Pajamas light
+          goes to 89% and Material Design 3 light to 83%
+        - **The account button** is named "Account" while the profile loads, and Log's pen has no size of its own (R7)
+        - **Tests:** the pending-edit tests keep the filters in the address, as the page does, and replace a value
+          without emptying the field first. One waits for a film only the test catalogue has, and now skips other
+          targets. Three checks were tightened, and the narrow specs' lookups moved to `phone-shell.ts` and
+          `page-geometry.ts`, where a bar that is missing fails the check
+        - **Records:** ADR-068 names the ADRs it replaces in part; `on-tertiary` is a required color, as the contrast
+          check already had it
+
 - [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
 
 ## Implementation Notes
@@ -616,7 +634,7 @@ settled.
   never a button: phone search takes the account button away and brings back a new one, and so does sign-in resolving.
   Each read finds the buttons there are
 - **Back to top reports whether it shows** to a store in `noticePlacement.ts`, and clears it as it hides or unmounts
-  (2.5). `Toaster` is the one reader
+  (2.5). `Toaster` reads it, and the frame, for the page's scroll margins (5.1.b)
 - **Two size tokens place the pill,** as ADR-007 has it for layout: `layout-bottom-bar`, its height (`3rem` and 12px),
   and `layout-bottom-bar-clearance`, that with its 12px lift and `env(safe-area-inset-bottom)`, 72px at the default text
   size. The bar, the footer, the scroll margins, the notices and back to top all use them, and no component repeats the
@@ -643,6 +661,9 @@ settled.
 - **A film card's touch menu can be open as the shell folds.** `CloseMenuOnScroll` closes it after 8px, but one opened
   just short of where the bars fold meets the fold first. It doesn't hold the shell, and its focus is in the menu,
   outside what a fold hides
+
+- **The palette files run outside Vite too.** `verify-theme-contrast.ts` loads `frontend/src/theme/color/`, where `@/`
+  isn't resolved, so what those files import from each other stays relative
 
 **Running the checks**
 
@@ -709,7 +730,7 @@ settled.
 - [x] 12. **Large text and small screens.** At 320px wide, at 20px and 24px default text, and at 200% zoom of a 1280px
   window, neither bar runs off the screen, and every control on them is at least 24px by 24px and named. (R4, R9)
   _Met: `phone-bottom-bar.spec.ts` and `phone-top-bar.spec.ts` at 320px with 16, 20 and 24px text, and at 640×400,
-  which is what a 1280px window gives a page at 200%._
+  which is what a 1280px window gives a page at 200%. Each control's focus ring is checked there too._
 - [x] 13. **Fallbacks.** With reduced motion the shell changes with no animation. With reduced transparency, or while
   phone search is open, the bar concerned is solid. (R5, R21)
   _Met: `phone-fold.spec.ts` for motion, `phone-bottom-bar.spec.ts` for the solid bars._
@@ -734,7 +755,7 @@ settled.
 - [x] 20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before
   its edit is applied, changes neither the address nor the results, and the field shows its earlier value when reopened.
   (R20)
-  _Met: `ShellProvider.test.tsx`, for a year and a rating._
+  _Met: `ShellProvider.test.tsx`, for a year and a rating, with the filters kept in the address._
 - [x] 21. **Folding, sooner.** At 360×800, a scroll down past 64px folds the shell to one button wherever focus is, but
   for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's
   top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and

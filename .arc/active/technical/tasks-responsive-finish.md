@@ -524,16 +524,16 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
       The weeks' columns were seen to fail apart from it, with the change taken out. `ReleaseCalendar.test.tsx` now
       checks the weeks' order, as `RecentlyWatched.test.tsx` did the viewings'; each was seen to fail on a reversed list
 
-- [ ] **3.9 Explore and Search say what failed, and the 404 breaks evenly — R40, R42**
+- [x] **3.9 Explore and Search say what failed, and the 404 breaks evenly — R40, R42**
 
     **Goal:** A grid that fails says so in the notices' voice, and no word of the 404 message stands alone.
 
-    - Change the tests that pin `GridErrorState`'s words first (`Browse.test.tsx`, `VirtualizedMovieGrid.test.tsx`,
-      `SequentialMovieGrid.test.tsx` and any other a search for its words finds); expect them to FAIL
-    - `GridErrorState.tsx`: "Couldn't load these films." in place of the error's own text, and "Try again" for "Retry"
-    - `NotFound.tsx`: the message's lines are balanced; before and after pictures at 390px and 1280px go with the
-      task's report
-    - `refused-page-paging.spec.ts` takes the new words where it presses the button
+    - The tests that pin `GridErrorState`'s words changed first, two checks that its button is gone among them: nine
+      failed, and so did both cases of `refused-page-paging.spec.ts`
+    - `GridErrorState.tsx`: "Couldn't load these films." in place of the error's own text, and "Try again" for "Retry".
+      The two grids and `useInfiniteMovies.ts` no longer pass the error along, since nothing shows it
+    - `NotFound.tsx`: the message's lines are balanced. At 1280px "moved." stood alone on the last line; the two lines
+      are now 285px and 219px. At 390px that address already broke evenly, and a shorter one now does too
 
 - [x] **3.10 The pages, dialogs and notices use one set of words — R43**
 

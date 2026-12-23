@@ -60,7 +60,6 @@ const VirtualizedMovieGrid = () => {
     isFetching,
     isFetchingNextPage,
     isFetchNextPageError,
-    error,
     isError,
     refetch,
   } = useInfiniteMovies({
@@ -146,7 +145,6 @@ const VirtualizedMovieGrid = () => {
   const showHeader = hasMovies || isLoading;
   const errorState = isError && (
     <GridErrorState
-      error={error}
       onRetry={() => {
         if (isFetching) return;
         if (isFetchNextPageError) void fetchNextPage();

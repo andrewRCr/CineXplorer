@@ -157,14 +157,15 @@ describe("SequentialMovieGrid", () => {
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
 
-  it("shows a network error and displays movies after a retry", async () => {
+  it("says the films couldn't load after a network error and displays them after a retry", async () => {
     serveBrowse(() => firstPage);
     server.use(http.get(browseUrl, () => HttpResponse.error(), { once: true }));
     const user = userEvent.setup();
     renderGrid();
 
-    const retry = await screen.findByRole("button", { name: "Retry" });
-    expect(screen.getByText(/network error/i)).toBeVisible();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByText("Couldn't load these films.")).toBeVisible();
+    expect(screen.queryByText(/network error/i)).not.toBeInTheDocument();
     await user.click(retry);
     expect(
       await screen.findByRole("article", { name: "Movie 1" }),

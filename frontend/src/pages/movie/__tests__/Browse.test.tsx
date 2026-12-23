@@ -462,7 +462,7 @@ describe("catalog headers and release tabs", () => {
       if (state === "empty")
         await screen.findByText("No films match your filters.");
       if (state === "failed")
-        await screen.findByRole("button", { name: "Retry" });
+        await screen.findByRole("button", { name: "Try again" });
       if (state === "loaded") await screen.findByText("20 results");
       expect(
         screen.getByRole("heading", { level: 1, name: "Popular films" }),
@@ -502,7 +502,7 @@ describe("catalog headers and release tabs", () => {
       renderCatalog("/search?query=Alien");
       if (state === "empty")
         await screen.findByText("No films match your filters.");
-      else await screen.findByRole("button", { name: "Retry" });
+      else await screen.findByRole("button", { name: "Try again" });
       expect(
         screen.getByRole("heading", {
           level: 1,

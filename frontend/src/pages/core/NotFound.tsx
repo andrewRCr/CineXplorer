@@ -37,6 +37,7 @@ const NotFound = () => {
           textAlign="center"
           mb={8}
           maxW="500px"
+          textWrap="balance"
         >
           The page{" "}
           <Text as="span" fontWeight="semibold" color="foreground">

@@ -55,7 +55,7 @@ describe("VirtualizedMovieGrid paging errors", () => {
     sessionStorage.clear();
   });
 
-  it("keeps the results, stops requesting the refused page and resumes after Retry", async () => {
+  it("keeps the results, stops requesting the refused page and resumes after Try again", async () => {
     let allowSecondPage = false;
     const cursors = serveBrowse((cursor) => {
       if (cursor === null) return browsePage(1, 3, 260, 7);
@@ -66,7 +66,7 @@ describe("VirtualizedMovieGrid paging errors", () => {
     const user = userEvent.setup();
     renderBrowseGrid("/browse", <VirtualizedMovieGrid />);
 
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 2000)));
     expect(cursors).toEqual([null, "7"]);
     const firstMovie = screen.getByRole("article", { name: "Movie 1" });
@@ -83,7 +83,7 @@ describe("VirtualizedMovieGrid paging errors", () => {
     ).toBeVisible();
     expect(cursors).toEqual([null, "7", "7", "13"]);
     expect(
-      screen.queryByRole("button", { name: "Retry" }),
+      screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
   });
 
@@ -104,19 +104,21 @@ describe("VirtualizedMovieGrid paging errors", () => {
       </>,
     );
 
-    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeVisible();
     await user.click(screen.getByRole("link", { name: "Adventure results" }));
 
     expect(
       await screen.findByRole("article", { name: "Movie 28" }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Retry" }),
+      screen.queryByRole("button", { name: "Try again" }),
     ).not.toBeInTheDocument();
     expect(cursors).toEqual([null, "7", null, "7"]);
   });
 
-  it("refetches the loaded pages on Retry after a reload fails", async () => {
+  it("refetches the loaded pages on Try again after a reload fails", async () => {
     vi.stubGlobal("innerHeight", 240);
     let phase: "first load" | "failed reload" | "recovered" = "first load";
     const cursors = serveBrowse((cursor) => {
@@ -142,7 +144,7 @@ describe("VirtualizedMovieGrid paging errors", () => {
     await screen.findByRole("article", { name: "Movie 21" });
     phase = "failed reload";
     await user.click(screen.getByRole("button", { name: "Reload results" }));
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.getByRole("article", { name: "Movie 21" })).toBeVisible();
     expect(cursors).toEqual([null, "2", null, "2"]);
 
@@ -171,7 +173,7 @@ describe("VirtualizedMovieGrid paging errors", () => {
     failFirstPage = true;
     renderBrowseGrid("/browse", <VirtualizedMovieGrid />, returning);
 
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     expect(retry).toBeVisible();
     expect(window.scrollY).toBe(0);
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
@@ -219,7 +221,7 @@ describe("VirtualizedMovieGrid paging errors", () => {
 
     phase = "return";
     renderBrowseGrid("/browse", <VirtualizedMovieGrid />, returning);
-    const retry = await screen.findByRole("button", { name: "Retry" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
     expect(window.scrollY).toBe(820);
     // the initial scroll guard must finish before a new position can be saved
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 360)));

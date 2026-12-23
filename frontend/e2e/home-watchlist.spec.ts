@@ -1,5 +1,6 @@
 import { gate } from "../tests/helpers/web-locks";
 import {
+    createMockCatalogueFilm,
     createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
@@ -500,6 +501,83 @@ for (const [from, to] of [
         await scanPage(page, info);
     });
 }
+
+test("keeps Home still while a film below the watchlist is marked, and catches up on return", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    // a list that empties is the most the page can move
+    const film = { ...watchlistFilm("Only film", false), backdrop_path: null };
+    const { tmdb_id, title, user_movie_data } = film;
+    let films = [film];
+    await supplyWatchlist(page, () => films);
+    await page.route("**/api/movies/now-playing?*", (route) =>
+        route.fulfill({
+            json: createMockMoviePage([
+                {
+                    ...createMockCatalogueFilm({ tmdb_id, title }),
+                    user_movie_data,
+                },
+            ]),
+        }),
+    );
+    await page.route(`**/api/user-movie-data/${tmdb_id}`, (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        expect(route.request().postDataJSON()).toMatchObject({
+            user_on_watchlist: false,
+        });
+        films = [];
+        return route.fulfill({
+            json: mockMovieSave(
+                createMockUserMovieData({ tmdb_id, user_on_watchlist: false }),
+                { user_on_watchlist: true },
+            ),
+        });
+    });
+    await signIn(page, info);
+    // some browsers hold the page's place as what is above it changes, and Safari doesn't
+    await page.addStyleTag({ content: "* { overflow-anchor: none; }" });
+    const watchlist = page.getByRole("region", {
+        name: "Your watchlist",
+        exact: true,
+    });
+    await expect(watchlist.getByRole("article")).toBeVisible();
+    const card = page
+        .getByRole("region", { name: "Popular in theaters", exact: true })
+        .getByRole("article")
+        .first();
+    const mark = card.getByRole("button", {
+        name: "Watchlist",
+        exact: true,
+    });
+    await expect(mark).toHaveAttribute("aria-pressed", "true");
+    await mark.focus();
+    await expect(mark).toBeFocused();
+    const before = await boxOf(card);
+    const readAgain = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+            url.pathname.endsWith("/api/user-movie-data/movies") &&
+            url.searchParams.get("sort") === "queue"
+        );
+    });
+    await page.keyboard.press("Enter");
+    await readAgain;
+    await expect(
+        page.getByText("Removed from watchlist", { exact: true }),
+    ).toBeVisible();
+    await expect(watchlist.getByRole("article")).toBeVisible();
+    expect(await boxOf(card)).toEqual(before);
+
+    await watchlist.getByRole("link", { name: "See all" }).click();
+    // the address changes first, and Home stays until the next page is there to show
+    await expect(
+        page.getByRole("heading", { level: 1, name: "Watchlist", exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(card).toBeVisible();
+    await expect(watchlist).toBeHidden();
+});
 
 test("pages Home's desktop row by whole cards and leaves the whole list ring when Next reaches the end", async ({
     page,

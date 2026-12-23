@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { MovieListItem, MovieListResponse } from "@/types/movie";
+import type { MovieListResponse } from "@/types/movie";
 import { Box } from "@chakra-ui/react";
 import { useRowCardLayout } from "@/components/movie/useRowCardLayout";
 import { LIST_LEAVES_OUT } from "@/components/movie/cardMark";
@@ -24,6 +24,7 @@ import {
 } from "@/components/movie/library/movieListFocus";
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { PrepareCardLogReturnFocus } from "@/components/movie/MovieCardActions";
+import { useSteadyWatchlist } from "./useSteadyWatchlist";
 
 interface WatchlistOrder {
   ids: number[];
@@ -34,8 +35,6 @@ interface FilmFocusTarget {
   id: number;
   control?: MovieListControl;
 }
-
-const noFilms: MovieListItem[] = [];
 
 function focusAfterChange(
   previous: WatchlistOrder,
@@ -69,12 +68,15 @@ function revealOnceFocused(element: HTMLElement | null) {
 
 export function WatchlistSection({
   result,
+  below,
   headingRef,
 }: {
   result: UseQueryResult<MovieListResponse>;
+  /** where the page's cards under this section save from */
+  below: symbol;
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
-  const films = result.data?.results ?? noFilms;
+  const films = useSteadyWatchlist(result, below);
   const [first, ...rest] = films;
   const backdropPath = first?.backdrop_path;
   const lead = backdropPath ? first.tmdb_id : undefined;

@@ -200,6 +200,14 @@ export const areTokensExpired = (): boolean => {
     return false;
 };
 
+/** removes the authentication tokens kept for this tab alone, leaving any that every tab shares */
+export const clearTabTokens = () => {
+    sessionStorage.removeItem("access_token");
+    sessionStorage.removeItem("refresh_token");
+    sessionStorage.removeItem("token_expiration");
+    sessionStorage.removeItem("isAuthenticated");
+};
+
 /**
  * removes authentication tokens from both storages.
  * note: HTTP-only refresh token cookie must be cleared by backend.
@@ -210,8 +218,5 @@ export const clearAuthTokens = () => {
     localStorage.removeItem("token_expiration");
     localStorage.removeItem("isAuthenticated");
 
-    sessionStorage.removeItem("access_token");
-    sessionStorage.removeItem("refresh_token");
-    sessionStorage.removeItem("token_expiration");
-    sessionStorage.removeItem("isAuthenticated");
+    clearTabTokens();
 };

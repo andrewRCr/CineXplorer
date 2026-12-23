@@ -11,6 +11,7 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { AuthStateProps } from "@/types/auth-state";
 import { WatchlistSection } from "./WatchlistSection";
 import { WhatsOn } from "./WhatsOn";
+import { SaveOrigin } from "@/hooks/movie/saveOrigin";
 
 type HomeSet = "visitor" | "nothing-saved";
 let greetedAt: number | undefined;
@@ -50,6 +51,7 @@ function SettledHome({
   activity: UseQueryResult<ActivityPage>;
 }) {
   const [greet] = useState(() => greetedAt !== generation);
+  const [belowWatchlist] = useState(() => Symbol("below Home's watchlist"));
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     greetedAt = generation;
@@ -76,10 +78,16 @@ function SettledHome({
           Films you add to your watchlist will show up here.
         </Text>
       ) : (
-        <WatchlistSection result={watchlist} headingRef={heading} />
+        <WatchlistSection
+          result={watchlist}
+          below={belowWatchlist}
+          headingRef={heading}
+        />
       )}
-      <RecentlyWatched result={activity} />
-      <WhatsOn />
+      <SaveOrigin value={belowWatchlist}>
+        <RecentlyWatched result={activity} />
+        <WhatsOn />
+      </SaveOrigin>
     </Container>
   );
 }

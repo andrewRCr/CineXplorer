@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import {
     mutationOptions,
     MutationObserver,
@@ -23,6 +24,7 @@ import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
+import { SaveOrigin } from "./saveOrigin";
 
 import {
     movieWriteKey,
@@ -109,6 +111,7 @@ export const saveMutationOptions = (
                                       ...(record.reversed
                                           ? { silent: true }
                                           : { undo: true }),
+                                      origin: variables.origin,
                                       change,
                                   })
                                   .catch(() => {});
@@ -194,13 +197,47 @@ export function useConfirmedMovieRecords() {
     });
 }
 
+/** each write of a film that hasn't failed, oldest first, with where on the page it was made */
+export function useMovieWrites() {
+    return useMutationState({
+        filters: {
+            mutationKey: movieWritesKey,
+            predicate: ({ state }) => state.status !== "error",
+        },
+        select: (mutation) => {
+            const write = movieWriteState(mutation);
+            const { variables, data, submittedAt } = write;
+            return {
+                film: Number(
+                    mutation.options.mutationKey?.[movieWritesKey.length],
+                ),
+                origin:
+                    variables?.kind === "save" ? variables.origin : undefined,
+                hasChangedWatchlist:
+                    !!data &&
+                    "before" in data &&
+                    data.before.user_on_watchlist !==
+                        confirmedMovieRecord(write)?.user_on_watchlist,
+                isPending: write.status === "pending",
+                isAdding:
+                    variables?.kind === "save" &&
+                    (variables.changes.user_on_watchlist === true ||
+                        variables.changes.user_next_up === true),
+                submittedAt,
+            };
+        },
+    });
+}
+
 const saveVariables = (
     changes: UserMovieDataPatchSchema,
     press?: true,
+    origin?: symbol,
 ): SaveVariables => ({
     kind: "save",
     changes,
     press,
+    origin,
     change: getChangeCount(),
 });
 
@@ -234,6 +271,7 @@ export function useUserMovieState(
     tmdbId: number | undefined,
     payload: UserMovieDataSchema | null | undefined,
 ) {
+    const origin = useContext(SaveOrigin);
     const mutation = useMutation(saveMutationOptions(tmdbId ?? 0));
     const writes = useMutationState({
         filters: { mutationKey: movieWriteKey(tmdbId), exact: true },
@@ -261,7 +299,7 @@ export function useUserMovieState(
     }
     const write = (changes: UserMovieDataPatchSchema, press?: true) => {
         if (tmdbId !== undefined)
-            mutation.mutate(saveVariables(changes, press));
+            mutation.mutate(saveVariables(changes, press, origin));
     };
     const press: MoviePress = (field, value) => write({ [field]: value }, true);
     return {

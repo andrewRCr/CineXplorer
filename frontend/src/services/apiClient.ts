@@ -267,11 +267,23 @@ async function refreshRequestToken(
     }
 }
 
+let requestHold: Promise<void> | null = null;
+
+/** keep new requests waiting until the returned function runs */
+export function holdRequests(): () => void {
+    let release = () => {};
+    requestHold = new Promise((resolve) => {
+        release = resolve;
+    });
+    return release;
+}
+
 // request interceptor: attach JWT access token (email/password), CSRF token, and pagination context
 apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
     const sessionVersion =
         config._authSessionVersion ?? getAuthSessionVersion();
     config._authSessionVersion = sessionVersion;
+    if (requestHold) await requestHold;
     assertAuthSessionVersion(sessionVersion, config.signal);
     // attach JWT access token from storage (email/password authentication only).
     // OAuth users authenticate via session cookie automatically (no Authorization header needed).

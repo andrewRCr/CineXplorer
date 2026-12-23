@@ -388,6 +388,58 @@ test("Explore keeps titles opening at once as the pointer moves from a closing t
     await expectOpen(tooltip(page, secondTitle));
 });
 
+test("Escape finishes a title's exit fade when it interrupts the entrance", async ({
+    page,
+}, info) => {
+    const scope = await openList(page, info, "/browse", { signedIn: false });
+    const fades = await page.evaluateHandle((title) => {
+        const events: string[] = [];
+        for (const type of [
+            "animationstart",
+            "animationend",
+            "animationcancel",
+        ] as const) {
+            document.addEventListener(
+                type,
+                (event) => {
+                    const node = event.target;
+                    if (
+                        !(node instanceof HTMLElement) ||
+                        node.getAttribute("role") !== "tooltip" ||
+                        node.textContent?.trim() !== title
+                    )
+                        return;
+                    events.push(`${type}:${event.animationName}`);
+                    if (
+                        type === "animationstart" &&
+                        event.animationName === "fade-in"
+                    ) {
+                        // close on the next frame, while the entrance is still running
+                        requestAnimationFrame(() => {
+                            node.dispatchEvent(
+                                new KeyboardEvent("keydown", {
+                                    key: "Escape",
+                                    bubbles: true,
+                                }),
+                            );
+                        });
+                    }
+                },
+                { capture: true },
+            );
+        }
+        return events;
+    }, firstTitle);
+
+    await poster(scope, firstTitle).hover();
+    await expect
+        .poll(() => fades.jsonValue())
+        .toContain("animationstart:fade-in");
+    await expect(tooltip(page, firstTitle)).toBeHidden(fade);
+    expect(await fades.jsonValue()).toContain("animationend:fade-out");
+    await fades.dispose();
+});
+
 test("Explore keeps its title on Tab scroll", async ({ page }, info) => {
     await page.setViewportSize({ width: 1040, height: 460 });
     await openList(page, info, "/browse", { signedIn: false });

@@ -632,10 +632,12 @@ describe("a fold with the advanced filters open", () => {
     renderShell(phone);
     await user.click(advanced());
     const before = field(index).value;
+    // an emptied field takes its filter off at once, and only what is typed waits
     await user.clear(field(index));
-    await user.type(field(index), edit);
     changeFilters.mockClear();
+    await user.type(field(index), edit);
     act(() => field(index).blur());
+    expect(changeFilters).not.toHaveBeenCalled();
     await scrollTo(400);
     // past the wait after which a field applies what was typed
     await act(() => new Promise((resolve) => setTimeout(resolve, 650)));

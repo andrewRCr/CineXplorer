@@ -290,19 +290,27 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
         await settledShell(page);
         await page.waitForTimeout(400);
         await expect(foldedButton(page)).toBeVisible();
-        const { tops, foot } = await page.evaluate(() => ({
-            tops: [...document.querySelectorAll("article")]
+        // the films in view, from the window's top to its foot or the footer, with no room anywhere for a row between
+        const gaps = await page.evaluate(() => {
+            const films = [...document.querySelectorAll("article")]
                 .map((film) => film.getBoundingClientRect())
                 .filter(({ bottom, top }) => bottom > 0 && top < innerHeight)
-                .map(({ top }) => Math.round(top)),
-            foot: innerHeight,
-        }));
-        const rows = [...new Set(tops)].sort((a, b) => a - b);
-        const [firstRow = Infinity, secondRow = Infinity] = rows;
-        expect(rows.length).toBeGreaterThan(1);
-        // drawn from the window's top: no row fits above the first
-        expect(firstRow).toBeLessThan(secondRow - firstRow);
-        expect(firstRow).toBeLessThan(foot);
+                .sort((a, b) => a.top - b.top);
+            const footer = document.querySelector("footer");
+            const end = Math.min(
+                innerHeight,
+                footer?.getBoundingClientRect().top ?? innerHeight,
+            );
+            const found = [];
+            let reached = 0;
+            for (const { top, bottom } of films) {
+                found.push(top - reached);
+                reached = Math.max(reached, bottom);
+            }
+            return { rows: [...found, end - reached], films: films.length };
+        });
+        expect(gaps.films).toBeGreaterThan(2);
+        expect(Math.max(...gaps.rows)).toBeLessThan(100);
     }
     await scanPage(page, info);
 });

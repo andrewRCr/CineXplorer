@@ -265,7 +265,8 @@ async function expectTopBarHolds(page: Page, names: string[]) {
     for (const name of names) {
         const control = banner
             .getByRole("button", { name, exact: true })
-            .or(banner.getByRole("link", { name, exact: true }));
+            .or(banner.getByRole("link", { name, exact: true }))
+            .or(banner.getByRole("combobox", { name, exact: true }));
         await expect(control).toBeVisible();
         const box = await boxOf(control);
         expect(
@@ -327,7 +328,10 @@ test("the top bar's controls are full touch targets that stay on small and enlar
         ["Search films", "Sign in"],
     );
     await banner.getByRole("button", { name: "Search films" }).click();
-    await expectSizes(["Search", "Close search"], ["Close search"]);
+    await expectSizes(
+        ["Search films", "Search", "Close search"],
+        ["Close search"],
+    );
     await banner.getByRole("button", { name: "Close search" }).click();
 
     await submitSignIn(page, info);

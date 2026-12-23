@@ -135,6 +135,8 @@ test("at 390px wide the first film starts below the open advanced filters", asyn
     const closedHeight = (await filterBar.boundingBox())?.height ?? 0;
     await advanced.click();
     await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    // the filters take a moment to open to their full height
+    await settledShell(page);
     await expect
         .poll(async () => (await filterBar.boundingBox())?.height)
         .toBeGreaterThan(closedHeight + 200);
@@ -230,8 +232,8 @@ test("the footer's last line scrolls clear of the bottom bar", async ({
     await expectInRoom(
         page,
         page
-            .getByText("This product uses the TMDB API", { exact: false })
-            .last(),
+            .getByRole("contentinfo")
+            .getByText("Logo image by", { exact: false }),
         "The footer's last line shows above the bar at the page's end",
     );
 });

@@ -1086,3 +1086,52 @@ def test_infinite_scroll_shows_every_qualifying_title_when_a_page_tops_up(
     assert sorted(shown) == [*range(2, 41), *range(42, 81)], (
         "Every qualifying title appears exactly once"
     )
+
+
+@pytest.mark.parametrize("tops_up", [False, True], ids=["plain", "topped-up"])
+@patch(TMDB_CLIENT_GET)
+def test_repeating_a_browse_cursor_returns_the_same_films(
+    mock_tmdb_get: Mock, api_client: Client, tops_up: bool
+) -> None:
+    pages = {
+        page: [
+            create_tmdb_movie(movie_id, f"Movie {movie_id}", "2023-01-01", 8.0)
+            for movie_id in range((page - 1) * 20 + 1, page * 20 + 1)
+        ]
+        for page in range(1, 6)
+    }
+    if tops_up:
+        pages[2][0] = pages[1][-1]
+
+    following_cursor = 4 if tops_up else 3
+    pages[following_cursor][0] = pages[2][-1]
+
+    def tmdb_page(endpoint: str, params: dict[str, object] | None = None) -> ApiResponse:
+        page = cast(int, (params or {})["page"])
+        return create_mock_paginated_response(
+            pages[page], page=page, total_pages=5, total_results=100
+        )
+
+    mock_tmdb_get.side_effect = tmdb_page
+
+    initial = api_client.get(BROWSE_URL, {"page": 1})
+    assert initial.status_code == HTTPStatus.OK
+    assert initial.json()["next_tmdb_page_start"] == 2
+
+    continuation = {"page": 2, "tmdb_page_start": 2}
+    first = api_client.get(BROWSE_URL, continuation)
+    retry = api_client.get(BROWSE_URL, continuation)
+    assert first.status_code == HTTPStatus.OK
+    assert retry.status_code == HTTPStatus.OK
+
+    expected_ids = list(range(22, 61) if tops_up else range(21, 41))
+    assert [movie["tmdb_id"] for movie in first.json()["results"]] == expected_ids
+    assert [movie["tmdb_id"] for movie in retry.json()["results"]] == expected_ids
+    assert first.json()["next_tmdb_page_start"] == following_cursor
+    assert retry.json()["next_tmdb_page_start"] == following_cursor
+
+    following = api_client.get(BROWSE_URL, {"page": 3, "tmdb_page_start": following_cursor})
+    assert following.status_code == HTTPStatus.OK
+    following_ids = {movie["tmdb_id"] for movie in following.json()["results"]}
+    assert following_ids
+    assert following_ids.isdisjoint(expected_ids)

@@ -358,7 +358,7 @@ export function useAuth(): AuthStateProps {
                 await retireRefreshCookie(attempt);
                 return {
                     success: false,
-                    error: { status: 500, message: "Login failed" },
+                    error: { status: 500, message: "Sign-in failed" },
                 };
             }
 
@@ -372,14 +372,14 @@ export function useAuth(): AuthStateProps {
                 success: false,
                 error: {
                     status: 500,
-                    message: "Login failed: invalid server response",
+                    message: "Sign-in failed: invalid server response",
                 },
             };
         } catch (error: unknown) {
             logger.error("[useAuth] login() error", { error });
             const authError: AuthError = {
                 status: 500,
-                message: "Login failed",
+                message: "Sign-in failed",
             };
 
             if (error instanceof RetryableSessionReadError) {
@@ -396,7 +396,7 @@ export function useAuth(): AuthStateProps {
                 authError.message =
                     responseData?.detail ||
                     responseData?.error ||
-                    "Login failed";
+                    "Sign-in failed";
                 if (responseData?.code) authError.code = responseData.code;
                 if (responseData?.email) authError.email = responseData.email;
                 if (responseData?.resend_token)
@@ -420,7 +420,7 @@ export function useAuth(): AuthStateProps {
         } catch (error: unknown) {
             const authError: AuthError = {
                 status: 500,
-                message: "Registration failed",
+                message: "Account creation failed",
             };
 
             if (isAxiosError(error) && error.response) {
@@ -430,7 +430,7 @@ export function useAuth(): AuthStateProps {
                 authError.message =
                     responseData?.detail ||
                     responseData?.error ||
-                    "Registration failed";
+                    "Account creation failed";
                 if (responseData?.code) authError.code = responseData.code;
             } else if (error instanceof Error) {
                 authError.message = error.message;

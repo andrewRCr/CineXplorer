@@ -101,7 +101,7 @@ for (const phone of [true, false]) {
                     ),
                     "The pointer can't hover",
                 ).toBe(phone);
-                const username = page.getByLabel("Username or Email Address", {
+                const username = page.getByLabel("Username or email address", {
                     exact: true,
                 });
                 const password = page.getByLabel("Password", { exact: true });
@@ -114,7 +114,7 @@ for (const phone of [true, false]) {
                 await password.fill(target.password);
                 await submitLogin(page, info, () =>
                     page
-                        .getByRole("button", { name: "Login", exact: true })
+                        .getByRole("button", { name: "Sign in", exact: true })
                         .click(),
                 );
                 await expect(page).toHaveURL(

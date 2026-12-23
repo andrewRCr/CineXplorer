@@ -84,7 +84,7 @@ const MovieUserScore: React.FC<MovieUserScoreProps> = ({
       return isDetailed
         ? {
             label: `${score.toFixed(1)} · ${voteCount} ${voteCount === 1 ? "vote" : "votes"}`,
-            title: "TMDB Rating",
+            title: "TMDB rating",
           }
         : {
             label: "—",
@@ -92,7 +92,7 @@ const MovieUserScore: React.FC<MovieUserScoreProps> = ({
           };
     }
     const label = score.toFixed(1);
-    return { tier: scoreTier(Number(label), 7.5), label, title: "TMDB Rating" };
+    return { tier: scoreTier(Number(label), 7.5), label, title: "TMDB rating" };
   };
 
   return <ScoreChip {...getTmdbChip()} detailed={isDetailed} />;

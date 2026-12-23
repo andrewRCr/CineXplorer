@@ -152,7 +152,7 @@ describe("SequentialMovieGrid", () => {
     renderGrid();
 
     expect(
-      await screen.findByText("No movies found matching your filters."),
+      await screen.findByText("No films match your filters."),
     ).toBeVisible();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });

@@ -1088,7 +1088,7 @@ describe("password sign-in completion", () => {
       ),
     );
     await user.type(
-      screen.getByRole("textbox", { name: "Username or Email Address" }),
+      screen.getByRole("textbox", { name: "Username or email address" }),
       "viewer",
     );
     await user.type(
@@ -1096,7 +1096,7 @@ describe("password sign-in completion", () => {
       "password",
     );
     try {
-      await user.click(screen.getByRole("button", { name: "Login" }));
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
       await actUntil("the password profile request", () => entered.wait);
       await waitFor(() =>
         expect(screen.getByLabelText("Session reads")).toHaveTextContent("1"),
@@ -1670,7 +1670,7 @@ describe("settled sign-out reload", () => {
         expect(sessionStorage.getItem("access_token")).toBeNull();
         await expectRetiredSave(view, running);
         expect(
-          screen.queryByText("You've been logged out."),
+          screen.queryByText("You've been signed out."),
         ).not.toBeInTheDocument();
         await act(async () => {
           held.release();
@@ -1678,7 +1678,7 @@ describe("settled sign-out reload", () => {
         });
         expect(window.location.href).toBe("/login?signed_out=true");
         expect(
-          screen.queryByText("You've been logged out."),
+          screen.queryByText("You've been signed out."),
         ).not.toBeInTheDocument();
       } finally {
         held.release();

@@ -267,7 +267,7 @@ describe("VirtualizedMovieGrid", () => {
       expect(screen.getAllByRole("article")).toHaveLength(count);
       expect(screen.getByText("No more results")).toBeVisible();
       expect(
-        screen.queryByText("No movies found matching your filters."),
+        screen.queryByText("No films match your filters."),
       ).not.toBeInTheDocument();
       await waitForFetchDebounce();
       expect(cursors).toEqual([null]);
@@ -279,7 +279,7 @@ describe("VirtualizedMovieGrid", () => {
     renderGrid();
 
     expect(
-      await screen.findByText("No movies found matching your filters."),
+      await screen.findByText("No films match your filters."),
     ).toBeVisible();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });

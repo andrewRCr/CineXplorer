@@ -28,7 +28,7 @@ const NotFound = () => {
         </Heading>
 
         <Heading as="h2" size="xl" textAlign="center" mb={4}>
-          Page Not Found
+          Page not found
         </Heading>
 
         <Text
@@ -51,7 +51,7 @@ const NotFound = () => {
           </Button>
 
           <Button onClick={() => void navigate(-1)} variant="ghost" size="md">
-            Go Back
+            Go back
           </Button>
         </VStack>
       </Box>

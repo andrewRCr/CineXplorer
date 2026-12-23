@@ -25,15 +25,15 @@ for (const rememberMe of [false, true]) {
         test.setTimeout(90000);
         await page.goto("/login");
         await page
-            .getByLabel("Username or Email Address", { exact: true })
+            .getByLabel("Username or email address", { exact: true })
             .fill(tracking.username);
         await page
             .getByLabel("Password", { exact: true })
             .fill(tracking.password);
         if (rememberMe)
-            await page.getByText("Remember Me", { exact: true }).click();
+            await page.getByText("Remember me", { exact: true }).click();
         await submitLogin(page, info, () =>
-            page.getByRole("button", { name: "Login", exact: true }).click(),
+            page.getByRole("button", { name: "Sign in", exact: true }).click(),
         );
         const account = (tab: Page) =>
             tab.getByRole("button", { name: tracking.username });

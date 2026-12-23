@@ -27,7 +27,7 @@ const Forbidden = () => {
         </Heading>
 
         <Heading as="h2" size="xl" textAlign="center" mb={4}>
-          Access Denied
+          Access denied
         </Heading>
 
         <Text
@@ -51,7 +51,7 @@ const Forbidden = () => {
             variant="ghost"
             size="md"
           >
-            Sign In
+            Sign in
           </Button>
         </VStack>
       </Box>

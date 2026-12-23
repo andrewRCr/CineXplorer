@@ -132,7 +132,7 @@ export const PasswordResetDialog = ({
           <Dialog.Content bg="layer-01" maxW="400px">
             <Dialog.Header>
               <Dialog.Title>
-                {resetState === "error" ? "Reset Failed" : "Set New Password"}
+                {resetState === "error" ? "Reset failed" : "Set new password"}
               </Dialog.Title>
             </Dialog.Header>
             <Dialog.Body pb={6}>
@@ -141,7 +141,7 @@ export const PasswordResetDialog = ({
                   <Text color="on-muted">Enter your new password below.</Text>
                   <FormField
                     name="password"
-                    label="New Password"
+                    label="New password"
                     type="password"
                     autoComplete="new-password"
                     value={password}
@@ -156,7 +156,7 @@ export const PasswordResetDialog = ({
                   />
                   <FormField
                     name="confirmPassword"
-                    label="Confirm Password"
+                    label="Confirm password"
                     type="password"
                     autoComplete="new-password"
                     value={confirmPassword}
@@ -183,7 +183,7 @@ export const PasswordResetDialog = ({
                     w="full"
                     size="lg"
                   >
-                    Reset Password
+                    Reset password
                   </Button>
                 </VStack>
               )}
@@ -200,7 +200,7 @@ export const PasswordResetDialog = ({
                   </Text>
                   {!isSignedIn && (
                     <Text fontSize="sm" color="on-muted" textAlign="center">
-                      You can now log in with your new password.
+                      You can now sign in with your new password.
                     </Text>
                   )}
                 </VStack>

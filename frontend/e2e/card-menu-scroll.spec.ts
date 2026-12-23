@@ -76,11 +76,11 @@ test("a card's open menu closes once its row is swiped, with focus on its button
 }, info) => {
     await page.goto("/login?next=%2F");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     const trigger = page
         .getByRole("region", { name: "Popular in theaters", exact: true })

@@ -65,7 +65,7 @@ const ForgotPassword = () => {
               If an account exists with that email address, we've sent password
               reset instructions. Check your inbox and spam folder.
             </Text>
-            <TextLink to={loginPath}>Back to login</TextLink>
+            <TextLink to={loginPath}>Back to sign in</TextLink>
           </VStack>
         </AuthFormCard>
       </Box>
@@ -100,7 +100,7 @@ const ForgotPassword = () => {
             </Text>
             <FormField
               name="email"
-              label="Email Address"
+              label="Email address"
               type="email"
               value={formik.values.email}
               error={formik.errors.email}

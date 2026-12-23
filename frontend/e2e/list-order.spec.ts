@@ -116,7 +116,7 @@ async function signIn(
     password: string,
 ) {
     await page.goto("/login");
-    const usernameField = page.getByLabel("Username or Email Address", {
+    const usernameField = page.getByLabel("Username or email address", {
         exact: true,
     });
     await expect(usernameField).toBeVisible();
@@ -124,7 +124,7 @@ async function signIn(
     await usernameField.fill(username);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
     await expect(
         page

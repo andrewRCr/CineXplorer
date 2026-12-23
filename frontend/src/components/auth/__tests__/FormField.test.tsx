@@ -6,7 +6,7 @@ it("describes an invalid input with its visible validation error", async () => {
   render(
     <FormField
       name="email"
-      label="Email Address"
+      label="Email address"
       type="email"
       value="invalid-email"
       error="Enter a valid email address"
@@ -14,7 +14,7 @@ it("describes an invalid input with its visible validation error", async () => {
       onChange={() => undefined}
     />,
   );
-  const input = screen.getByRole("textbox", { name: "Email Address" });
+  const input = screen.getByRole("textbox", { name: "Email address" });
   expect(input).toBeInvalid();
   expect(screen.getByText("Enter a valid email address")).toBeVisible();
   await waitFor(() =>

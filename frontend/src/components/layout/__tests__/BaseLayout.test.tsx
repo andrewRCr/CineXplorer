@@ -70,7 +70,7 @@ it("contains a page error between a working bar and footer", async () => {
     name: "Oops! Something went wrong",
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(screen.getByRole("button", { name: "Try Again" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   const banner = screen.getByRole("banner");
   const footer = screen.getByRole("contentinfo");
   expect(
@@ -108,7 +108,7 @@ it("retries a failed page in place", async () => {
   renderLayout(<RetryPage />);
   expect(screen.getByText("Oops! Something went wrong")).toBeVisible();
   fail = false;
-  await user.click(screen.getByRole("button", { name: "Try Again" }));
+  await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(
     screen.getByRole("heading", { name: "Ready after retry" }),
   ).toBeVisible();
@@ -169,7 +169,7 @@ it.each([null, "google", "github"])(
     renderLayout(<Page />);
     expect(screen.getByRole("banner")).toBeVisible();
     const message = provider
-      ? `Logging in with ${provider === "google" ? "Google" : "GitHub"}...`
+      ? `Signing in with ${provider === "google" ? "Google" : "GitHub"}...`
       : "Loading...";
     expect(screen.getByText(message)).toBeVisible();
     expect(screen.getByRole("contentinfo")).toBeVisible();

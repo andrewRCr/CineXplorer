@@ -124,7 +124,7 @@ async function expectResults(page: Page, text: string) {
     await expect(
         page.getByRole("heading", {
             level: 1,
-            name: `Search Results for "${text}"`,
+            name: `Search results for "${text}"`,
             exact: true,
         }),
     ).toBeVisible();

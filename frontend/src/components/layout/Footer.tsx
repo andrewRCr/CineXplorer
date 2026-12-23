@@ -67,7 +67,7 @@ const Footer = () => {
           >
             <img
               src={tmdbLogo}
-              alt="TMDB Logo"
+              alt="TMDB logo"
               // EXCEPTION: external TMDB logo requires fixed height for brand compliance
               style={{ height: "18px", opacity: 0.7 }}
             />

@@ -121,7 +121,7 @@ test("Back to Results restores the position after reloading detail", async ({
         await page.goto("/browse");
         await expect(
             page.getByRole("article", {
-                name: "Loading Movie Title",
+                name: "Loading film title",
                 exact: true,
                 includeHidden: true,
             }),

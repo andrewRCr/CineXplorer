@@ -313,9 +313,9 @@ describe("MovieCard Component", () => {
       });
 
       const score = screen.getByText("8.5");
-      const explanation = within(score).getByText("TMDB Rating:");
+      const explanation = within(score).getByText("TMDB rating:");
       expect(isInaccessible(explanation)).toBe(false);
-      expect(score).toHaveTextContent("TMDB Rating: 8.5");
+      expect(score).toHaveTextContent("TMDB rating: 8.5");
       const style = getComputedStyle(score);
       expect(style.borderWidth).toMatch(/^(0px)?$/);
       expect(style.outlineStyle).toMatch(/^(none)?$/);

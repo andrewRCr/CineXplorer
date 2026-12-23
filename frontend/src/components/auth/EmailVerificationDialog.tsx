@@ -16,7 +16,7 @@ import {
  * link scanning from consuming tokens.
  *
  * states:
- * - pending: shows "Complete Verification" button
+ * - pending: shows "Complete verification" button
  * - verifying: shows spinner while API call in progress
  * - success: shows success message, auto-closes after delay
  * - error: shows error message with guidance, allows dismiss.
@@ -43,7 +43,7 @@ interface EmailVerificationDialogProps {
   verificationState: VerificationState;
   /** message to display (for success/error states) */
   verificationMessage: string;
-  /** handler for "Complete Verification" button click */
+  /** handler for "Complete verification" button click */
   onVerify: () => void;
   /** handler for dialog dismiss (cancel, close, or after success) */
   onDismiss: () => void;
@@ -73,8 +73,8 @@ export const EmailVerificationDialog = ({
             <Dialog.Header>
               <Dialog.Title>
                 {verificationState === "error"
-                  ? "Verification Failed"
-                  : "Verify Your Email"}
+                  ? "Verification failed"
+                  : "Verify your email"}
               </Dialog.Title>
             </Dialog.Header>
             <Dialog.Body pb={6}>
@@ -94,7 +94,7 @@ export const EmailVerificationDialog = ({
                     w="full"
                     size="lg"
                   >
-                    Complete Verification
+                    Complete verification
                   </Button>
                 </VStack>
               )}
@@ -117,7 +117,7 @@ export const EmailVerificationDialog = ({
                     {verificationMessage}
                   </Text>
                   <Text fontSize="sm" color="on-muted" textAlign="center">
-                    You can log in and request a new verification email if
+                    You can sign in and request a new verification email if
                     needed.
                   </Text>
                 </VStack>

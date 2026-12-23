@@ -222,7 +222,7 @@ describe("routeConfigHelper - search query consistency", () => {
             const config = getFetcherAndSource("/search", "?query=batman");
 
             expect(config.title).toEqual({
-                main: "Search Results",
+                main: "Search results",
                 secondary: ' for "batman"',
             });
         });
@@ -231,7 +231,7 @@ describe("routeConfigHelper - search query consistency", () => {
             const config = getFetcherAndSource("/search", "");
 
             expect(config.title).toEqual({
-                main: "Search Results",
+                main: "Search results",
                 secondary: undefined,
             });
         });

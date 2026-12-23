@@ -56,7 +56,7 @@ export async function signIn(
 ) {
     const input = controls(page, mode);
     await page.goto("/login");
-    const usernameField = page.getByLabel("Username or Email Address", {
+    const usernameField = page.getByLabel("Username or email address", {
         exact: true,
     });
     await expect(usernameField).toBeVisible();
@@ -65,7 +65,7 @@ export async function signIn(
     await input.type(page.getByLabel("Password", { exact: true }), password);
     await submitLogin(page, info, () =>
         input.activate(
-            page.getByRole("button", { name: "Login", exact: true }),
+            page.getByRole("button", { name: "Sign in", exact: true }),
         ),
     );
     await expect(

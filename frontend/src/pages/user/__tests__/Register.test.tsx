@@ -32,7 +32,7 @@ it("shows one page heading at the top of the registration form", () => {
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   expect(getComputedStyle(heading).position).not.toBe("absolute");
-  const email = screen.getByLabelText<HTMLInputElement>("Email Address", {
+  const email = screen.getByLabelText<HTMLInputElement>("Email address", {
     exact: true,
   });
   expect(email.form).toContainElement(heading);
@@ -44,8 +44,8 @@ it("shows one page heading at the top of the registration form", () => {
 it("tells a password manager what each registration field holds", () => {
   render(<Register />);
   for (const [label, holds] of [
-    ["Email Address", "email"],
-    ["CineXplorer Username", "username"],
+    ["Email address", "email"],
+    ["CineXplorer username", "username"],
     ["Password", "new-password"],
   ] as const)
     expect(screen.getByLabelText(label, { exact: true })).toHaveAttribute(
@@ -75,24 +75,24 @@ it("shows registration's progress on the button alone", async () => {
     </>,
   );
   await user.type(
-    screen.getByLabelText("Email Address", { exact: true }),
+    screen.getByLabelText("Email address", { exact: true }),
     "viewer@example.com",
   );
   await user.type(
-    screen.getByLabelText("CineXplorer Username", { exact: true }),
+    screen.getByLabelText("CineXplorer username", { exact: true }),
     "viewer",
   );
   await user.type(
     screen.getByLabelText("Password", { exact: true }),
     "Fresh-pass-42",
   );
-  await user.click(screen.getByRole("button", { name: "Register" }));
+  await user.click(screen.getByRole("button", { name: "Create account" }));
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Registering..." }),
+      screen.getByRole("button", { name: "Creating account..." }),
     ).toBeVisible(),
   );
-  expect(screen.queryByText("Creating account...")).not.toBeInTheDocument();
+  expect(screen.getAllByText("Creating account...")).toHaveLength(1);
   expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
   held.release();
   expect(await screen.findByRole("alert")).toBeVisible();
@@ -112,7 +112,7 @@ it("shows the account creation notice after the registration button", () => {
     "href",
     "/privacy",
   );
-  const button = screen.getByRole("button", { name: "Register" });
+  const button = screen.getByRole("button", { name: "Create account" });
   expect(
     button.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).not.toBe(0);

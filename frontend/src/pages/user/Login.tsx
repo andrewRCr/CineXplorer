@@ -292,7 +292,7 @@ const Login = () => {
 
     try {
       const response = await authService.verifyEmail(emailLink.token);
-      const notice = "Email verified. You can now log in.";
+      const notice = "Email verified. You can now sign in.";
       if (isLegalDocumentPath(window.location.pathname)) {
         priorityToaster.success({ title: notice });
         return;
@@ -370,11 +370,11 @@ const Login = () => {
       const clearedLink = ownsLink && clearEmailLink();
 
       const notice =
-        "Password reset. You can now log in with your new password.";
+        "Password reset. You can now sign in with your new password.";
       if (autoLoggedIn) {
         priorityToaster.success({
           title: "Password reset successfully!",
-          description: "You are now logged in.",
+          description: "You are now signed in.",
           duration: 4000,
         });
         if (clearedLink || dismissed) void navigate(ROUTES.HOME);
@@ -404,7 +404,7 @@ const Login = () => {
 
     // email verified redirect (from verification link)
     if (state.emailVerified === true) {
-      showNotice(message || "Email verified. You can now log in.");
+      showNotice(message || "Email verified. You can now sign in.");
       void navigate(location.pathname, { replace: true, state: {} });
     }
 
@@ -412,7 +412,7 @@ const Login = () => {
     if (state.registrationSuccess === true) {
       showNotice(
         message ||
-          "Account created! Please check your email to verify your account before logging in.",
+          "Account created! Please check your email to verify your account before signing in.",
       );
       void navigate(loginPathFor(returnTo), { replace: true, state: {} });
     }
@@ -432,7 +432,7 @@ const Login = () => {
   // session expired redirect (from 401 interceptor)
   useEffect(() => {
     if (searchParams.get("session_expired") === "true") {
-      showNotice("Session expired. Please log in again.", "info");
+      showNotice("Session expired. Please sign in again.", "info");
       // clear the param from URL to prevent re-showing on refresh
       window.history.replaceState({}, "", ROUTES.LOGIN);
     }
@@ -447,7 +447,7 @@ const Login = () => {
       current.search === location.search &&
       current.hash === location.hash
     ) {
-      showNotice("You've been logged out.");
+      showNotice("You've been signed out.");
       window.history.replaceState(window.history.state, "", ROUTES.LOGIN);
     }
   }, [authContext?.status, location, searchParams, showNotice]);
@@ -496,7 +496,7 @@ const Login = () => {
     return (
       <LoadingContent
         mode="content"
-        message={`Logging in with ${oauthProvider === "google" ? "Google" : "GitHub"}...`}
+        message={`Signing in with ${oauthProvider === "google" ? "Google" : "GitHub"}...`}
         icon={
           oauthProvider === "google" ? (
             <GoogleLogo size={64} />
@@ -565,7 +565,7 @@ const Login = () => {
             </Text>
             <FormField
               name="username"
-              label="Username or Email Address"
+              label="Username or email address"
               value={formik.values.username}
               error={formik.errors.username}
               touched={formik.touched.username}
@@ -626,7 +626,7 @@ const Login = () => {
               >
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Checkbox.Label fontSize="16px">Remember Me</Checkbox.Label>
+              <Checkbox.Label fontSize="16px">Remember me</Checkbox.Label>
             </Checkbox.Root>
             <Button
               mt={3}
@@ -634,9 +634,9 @@ const Login = () => {
               width="full"
               fontSize="16px"
               loading={formik.isSubmitting}
-              loadingText="Logging in..."
+              loadingText="Signing in..."
             >
-              Login
+              Sign in
             </Button>
 
             {/* divider */}
@@ -696,7 +696,7 @@ const Login = () => {
             >
               Don't have an account?{" "}
               <TextLink to={authPathFor("REGISTER", returnTo)}>
-                Register
+                Create account
               </TextLink>
             </Text>
           </VStack>

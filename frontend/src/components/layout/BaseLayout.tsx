@@ -17,7 +17,7 @@ function ContentLoading() {
   return (
     <LoadingContent
       mode="content"
-      message={`Logging in with ${google ? "Google" : "GitHub"}...`}
+      message={`Signing in with ${google ? "Google" : "GitHub"}...`}
       icon={
         google ? (
           <GoogleLogo size={64} />

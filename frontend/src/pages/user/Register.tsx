@@ -58,7 +58,7 @@ const Register = () => {
 
         if (response.success) {
           const message =
-            "Account created! Check your email to verify your account before logging in.";
+            "Account created! Check your email to verify your account before signing in.";
           // the browser address can change before the router commits the new visit
           if (
             currentVisit.current !== location ||
@@ -101,7 +101,7 @@ const Register = () => {
             </Text>
             <FormField
               name="email"
-              label="Email Address"
+              label="Email address"
               type="email"
               value={formik.values.email}
               error={formik.errors.email}
@@ -116,7 +116,7 @@ const Register = () => {
             />
             <FormField
               name="username"
-              label="CineXplorer Username"
+              label="CineXplorer username"
               value={formik.values.username}
               error={formik.errors.username}
               touched={formik.touched.username}
@@ -147,14 +147,14 @@ const Register = () => {
               width="full"
               fontSize="16px"
               loading={formik.isSubmitting}
-              loadingText="Registering..."
+              loadingText="Creating account..."
             >
-              Register
+              Create account
             </Button>
             <SignUpNotice />
             <Text mt="16px" textAlign="center" w="100%" fontSize="16px">
               Already have an account?{" "}
-              <TextLink to={loginPath}>Sign In</TextLink>
+              <TextLink to={loginPath}>Sign in</TextLink>
             </Text>
           </VStack>
         </form>

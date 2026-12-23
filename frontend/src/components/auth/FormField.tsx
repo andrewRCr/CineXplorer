@@ -14,7 +14,7 @@ import type { ReactNode, ChangeEvent, FocusEvent } from "react";
  * ```tsx
  * <FormField
  *   name="email"
- *   label="Email Address"
+ *   label="Email address"
  *   type="email"
  *   value={formik.values.email}
  *   error={formik.errors.email}

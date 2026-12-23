@@ -34,12 +34,12 @@ describe("Login email links", () => {
     startAt("/login?verify=old-key");
     try {
       await user.click(
-        await screen.findByRole("button", { name: "Complete Verification" }),
+        await screen.findByRole("button", { name: "Complete verification" }),
       );
       await received.wait;
       openLink("/login?verify=new-key");
       expect(
-        await screen.findByRole("button", { name: "Complete Verification" }),
+        await screen.findByRole("button", { name: "Complete verification" }),
       ).toBeVisible();
     } finally {
       response.release();
@@ -50,12 +50,12 @@ describe("Login email links", () => {
     ).rejects.toThrow();
     expect(window.location.search).toBe("?verify=new-key");
     const dialog = within(
-      screen.getByRole("dialog", { name: "Verify Your Email" }),
+      screen.getByRole("dialog", { name: "Verify your email" }),
     );
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByRole("textbox", signInField)).toHaveValue("");
     expect(
-      screen.queryByText("Email verified. You can now log in."),
+      screen.queryByText("Email verified. You can now sign in."),
     ).not.toBeInTheDocument();
   });
 
@@ -75,12 +75,12 @@ describe("Login email links", () => {
     const user = userEvent.setup();
     startAt("/login?verify=old-key");
     await user.click(
-      await screen.findByRole("button", { name: "Complete Verification" }),
+      await screen.findByRole("button", { name: "Complete verification" }),
     );
     await received.wait;
     openLink("/login?verify=new-key");
     const dialog = within(
-      await screen.findByRole("dialog", { name: "Verify Your Email" }),
+      await screen.findByRole("dialog", { name: "Verify your email" }),
     );
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(window.location.search).toBe(""));
@@ -91,7 +91,7 @@ describe("Login email links", () => {
     ).rejects.toThrow();
     expect(await screen.findByRole("textbox", signInField)).toHaveValue("");
     expect(
-      screen.queryByText("Email verified. You can now log in."),
+      screen.queryByText("Email verified. You can now sign in."),
     ).not.toBeInTheDocument();
   });
 
@@ -112,14 +112,14 @@ describe("Login email links", () => {
     startAt("/login?verify=late-key");
     try {
       await user.click(
-        await screen.findByRole("button", { name: "Complete Verification" }),
+        await screen.findByRole("button", { name: "Complete verification" }),
       );
       await received.wait;
       await user.keyboard("{Escape}");
       await waitFor(() =>
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
       );
-      await user.click(screen.getByRole("link", { name: "Register" }));
+      await user.click(screen.getByRole("link", { name: "Create account" }));
       expect(
         await screen.findByRole("heading", {
           level: 1,
@@ -132,7 +132,7 @@ describe("Login email links", () => {
 
     await expect(
       screen.findByText(
-        "Email verified. You can now log in.",
+        "Email verified. You can now sign in.",
         {},
         {
           timeout: 500,
@@ -159,11 +159,13 @@ describe("Login email links", () => {
     startAt("/login?verify=old-key");
     try {
       await user.click(
-        await screen.findByRole("button", { name: "Complete Verification" }),
+        await screen.findByRole("button", { name: "Complete verification" }),
       );
       await received.wait;
       await user.keyboard("{Escape}");
-      await user.click(await screen.findByRole("link", { name: "Register" }));
+      await user.click(
+        await screen.findByRole("link", { name: "Create account" }),
+      );
       await screen.findByRole("heading", {
         level: 1,
         name: "Create an account",
@@ -212,26 +214,26 @@ describe("Login email links", () => {
           profile.username,
         );
         await user.type(screen.getByLabelText("Password"), "testpass123");
-        await user.click(screen.getByRole("button", { name: "Login" }));
+        await user.click(screen.getByRole("button", { name: "Sign in" }));
         await received.wait;
-        expect(screen.getByText("Logging in...")).toBeVisible();
+        expect(screen.getByText("Signing in...")).toBeVisible();
         if (browserOnly) {
           window.history.pushState(window.history.state, "", path);
         } else {
           openLink(path);
           await user.click(
             await screen.findByRole("button", {
-              name: "Complete Verification",
+              name: "Complete verification",
             }),
           );
-          await screen.findByRole("dialog", { name: "Verification Failed" });
+          await screen.findByRole("dialog", { name: "Verification failed" });
         }
       } finally {
         response.release();
       }
 
       await waitFor(() =>
-        expect(screen.queryByText("Logging in...")).not.toBeInTheDocument(),
+        expect(screen.queryByText("Signing in...")).not.toBeInTheDocument(),
       );
       expect(window.location.pathname + window.location.search).toBe(
         browserOnly ? path : "/login?next=%2Fwatchlist",
@@ -240,7 +242,7 @@ describe("Login email links", () => {
         act(() => window.dispatchEvent(new PopStateEvent("popstate")));
       }
       const dialog = await screen.findByRole("dialog", {
-        name: browserOnly ? "Verify Your Email" : "Verification Failed",
+        name: browserOnly ? "Verify your email" : "Verification failed",
       });
       await user.click(
         within(dialog).getByRole("button", {
@@ -254,8 +256,8 @@ describe("Login email links", () => {
   );
 
   it.each([
-    ["verify", "Verify Your Email"],
-    ["reset", "Set New Password"],
+    ["verify", "Verify your email"],
+    ["reset", "Set new password"],
   ])(
     "keeps the browser's %s link when sign-in resolves before the route commits",
     async (action, name) => {

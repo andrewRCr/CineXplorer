@@ -82,7 +82,7 @@ test("signed-in cards fit the year, five stars and 10.0 on one line at supported
                 exact: true,
             });
             // the score's chip reads its label to assistive technology before the number
-            const score = card.getByText("TMDB Rating: 10.0", { exact: true });
+            const score = card.getByText("TMDB rating: 10.0", { exact: true });
             const poster = card.getByRole("link");
             await expect(yearLabel).toHaveText(year);
             await expect(

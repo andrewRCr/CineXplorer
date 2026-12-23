@@ -67,12 +67,12 @@ export async function serveStill(page: Page) {
 export async function signIn(page: Page, info: TestInfo) {
     await page.goto("/login");
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(target.username);
     await scanPage(page, info);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
     await submitLogin(page, info, () =>
-        page.getByRole("button", { name: "Login", exact: true }).click(),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
     );
 }
 

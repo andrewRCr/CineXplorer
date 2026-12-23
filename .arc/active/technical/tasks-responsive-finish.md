@@ -534,44 +534,29 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
       task's report
     - `refused-page-paging.spec.ts` takes the new words where it presses the button
 
-- [ ] **3.10 The pages, dialogs and notices use one set of words — R43**
+- [x] **3.10 The pages, dialogs and notices use one set of words — R43**
 
     **Goal:** Nothing outside the legal pages says "login", "register" or "movie", and every label is in sentence
     case.
 
-    - [ ] **3.10.a Change the tests and the browser helpers that pin the old words**
-        - `Login.test.tsx`, `Register.test.tsx`, `ForgotPassword.test.tsx`, the `LoginEmailLink*` tests, the `useAuth`
-          tests, `routeConfigResolver.search.test.ts`, and every spec and helper under `frontend/e2e` that finds a
-          control or a notice by the old words
-        - `frontend/tests/helpers/app-test.tsx`, whose `signInField` names Sign in's first field for every test that
-          finds it: it takes "Username or email address"
-        - The search for the old words finds the rest (Running the checks): "Search Results for" is also in
-          `App.search.fixtures.ts`, `SignInLayout.test.tsx` and `Browse.test.tsx`, and "No movies found" in four grid
-          and Explore tests
-        - Expect tests to FAIL initially
+    - [x] **3.10.a Change the tests and the browser helpers that pin the old words**
+        - Every test, helper and browser spec that found a control, a notice or a heading by the old words takes the new
+          ones: 110 tests failed first
+        - Two checks would have passed or failed for the wrong reason and changed shape: Register's progress is counted
+          once, since its button now says the words the check looked for elsewhere, and `phone-width.spec.ts` finds
+          Search's heading by its new words
 
-    - [ ] **3.10.b Change the words - tests should now PASS**
-        - "Sign in", "sign out" and "Create account": `Login.tsx` (its buttons and its five notices), `Register.tsx`,
-          `ForgotPassword.tsx`, `EmailVerificationDialog.tsx`, `PasswordResetDialog.tsx` and `useAuth.ts`
-        - Each is a like-for-like swap that keeps the rest of its sentence: "You can now sign in.", "You are now signed
-          in.", "Session expired. Please sign in again.", "You've been signed out.", "Back to sign in", "Sign-in
-          failed", and "Creating account..." while Register waits
-        - "Logging in" goes the same way, though a search for "log in" misses it: "Signing in..." on the button,
-          "Signing in with Google..." and "before signing in" (`Login.tsx`, `Register.tsx`, `BaseLayout.tsx`).
-          `pages/user/TestLogin.tsx` is a page for development and keeps its words
-        - Sentence case: "Email address", "Username or email address", "Remember me", "New password", "Set new
-          password", "Reset password", "Page not found" (`NotFound.tsx`), "Access denied" (`Forbidden.tsx`), "Go
-          back", "Search results for" (`routeConfigResolver.ts`)
-        - Those are where to start. Read every label, heading, button, placeholder and accessible name in
-          `frontend/src`, outside tests, `pages/legal` and `pages/dev`, for a capital after its first word:
-          `Forbidden.tsx`'s and `Register.tsx`'s "Sign In", `Register.tsx`'s "CineXplorer Username",
-          `EmailVerificationDialog.tsx`'s "Verify Your Email", "Verification Failed" and "Complete Verification", and
-          `PasswordResetDialog.tsx`'s "Reset Failed" and "Confirm Password" are among them. The names of pages and
-          lists keep their capitals, and so do Explore's filters
+    - [x] **3.10.b Change the words**
+        - "Sign in", "sign out" and "Create account": `Login.tsx` (its buttons, its five notices and its link to
+          Register), `Register.tsx`, `ForgotPassword.tsx`, `EmailVerificationDialog.tsx`, `PasswordResetDialog.tsx`,
+          `BaseLayout.tsx`, `useAuth.ts` and `useOAuthFlow.ts`. Each keeps the rest of its sentence
+        - `useAuth.ts`'s "Registration failed", shown when the server gives no reason, is "Account creation failed"
+        - Sentence case for every label, heading and button outside `pages/legal` and `pages/dev`, the crash page's
+          (`ErrorBoundary.tsx`), Search's heading, and the score chip's and the TMDB logo's names among them
         - "Film": `GridEmptyState.tsx` says "No films match your filters." over "Try fewer or different filters.", and
           the loading card's placeholder title (`gridConstants.ts`) follows
-        - Search every string in `frontend/src` outside tests, `pages/legal` and `pages/dev` for the old words before
-          calling it done; Explore's filters, TMDB's "TV Movie", addresses and "Logged" stay
+        - Kept: Explore's filters, "TV Movie", addresses, "Logged", and "Back to Results", whose last word is also the
+          place's name, shown alone beside the arrow. `TestLogin.tsx` is a page for development and keeps its words
         - The film's and a person's page wait for 7.4
 
 - [ ] **3.11 Register's alert sits in its card, and Sign in's keeps its text in its column — R18**

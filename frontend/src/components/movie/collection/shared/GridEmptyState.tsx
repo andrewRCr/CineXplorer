@@ -16,10 +16,10 @@ export const GridEmptyState = () => {
   return (
     <Box textAlign="center" py={12}>
       <Text fontSize="lg" color="on-muted" mb={0}>
-        No movies found matching your filters.
+        No films match your filters.
       </Text>
       <Text fontSize="sm" color="on-muted">
-        Try adjusting your search criteria or filters.
+        Try fewer or different filters.
       </Text>
     </Box>
   );

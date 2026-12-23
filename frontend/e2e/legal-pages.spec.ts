@@ -316,9 +316,9 @@ test("an encoded fragment for the navbar opens the legal document at the top", a
 
 const viewer = { id: 123, username: "legal-reader", email_verified: true };
 const registered =
-    "Account created! Check your email to verify your account before logging in.";
-const verified = "Email verified. You can now log in.";
-const reset = "Password reset. You can now log in with your new password.";
+    "Account created! Check your email to verify your account before signing in.";
+const verified = "Email verified. You can now sign in.";
+const reset = "Password reset. You can now sign in with your new password.";
 
 async function holdResponse(
     page: Page,
@@ -362,12 +362,12 @@ async function openLegalFooterLink(page: Page, label = "Privacy Policy") {
 
 async function submitPasswordSignIn(page: Page) {
     await page
-        .getByLabel("Username or Email Address", { exact: true })
+        .getByLabel("Username or email address", { exact: true })
         .fill(viewer.username);
     await page
         .getByLabel("Password", { exact: true })
         .fill("Not-a-real-password!");
-    await page.getByRole("button", { name: "Login", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
 test.describe("account actions completing on a legal page", () => {
@@ -380,7 +380,7 @@ test.describe("account actions completing on a legal page", () => {
         const signIn = await holdResponse(page, "/api/token/", session);
         await page.goto("/login?next=%2Fwatchlist");
         await expect(
-            page.getByRole("button", { name: "Login", exact: true }),
+            page.getByRole("button", { name: "Sign in", exact: true }),
         ).toBeVisible();
         await scanPage(page, info);
         await submitPasswordSignIn(page);
@@ -412,16 +412,16 @@ test.describe("account actions completing on a legal page", () => {
         );
         await page.goto("/register");
         await expect(
-            page.getByRole("button", { name: "Register", exact: true }),
+            page.getByRole("button", { name: "Create account", exact: true }),
         ).toBeVisible();
         await scanPage(page, info);
-        await page.getByLabel("CineXplorer Username").fill(viewer.username);
-        await page.getByLabel("Email Address").fill("legal-reader@example.com");
+        await page.getByLabel("CineXplorer username").fill(viewer.username);
+        await page.getByLabel("Email address").fill("legal-reader@example.com");
         await page
             .getByLabel("Password", { exact: true })
             .fill("Not-a-real-password!");
         await page
-            .getByRole("button", { name: "Register", exact: true })
+            .getByRole("button", { name: "Create account", exact: true })
             .click();
         try {
             await registration.requested;
@@ -441,7 +441,7 @@ test.describe("account actions completing on a legal page", () => {
             name: "email verification",
             query: "verify",
             endpoint: "/api/verify-email/",
-            button: "Complete Verification",
+            button: "Complete verification",
             status: 200,
             message: verified,
         },
@@ -449,7 +449,7 @@ test.describe("account actions completing on a legal page", () => {
             name: "password reset",
             query: "reset",
             endpoint: "/_allauth/browser/v1/auth/password/reset",
-            button: "Reset Password",
+            button: "Reset password",
             status: 401,
             message: reset,
         },
@@ -466,10 +466,10 @@ test.describe("account actions completing on a legal page", () => {
             await page.goto(`/login?${action.query}=fixture-key`);
             if (action.query === "reset") {
                 await page
-                    .getByLabel("New Password", { exact: true })
+                    .getByLabel("New password", { exact: true })
                     .fill("Not-a-real-password!");
                 await page
-                    .getByLabel("Confirm Password", { exact: true })
+                    .getByLabel("Confirm password", { exact: true })
                     .fill("Not-a-real-password!");
             }
             await page
@@ -504,7 +504,7 @@ test.describe("account actions completing on a legal page", () => {
         });
         await page.goto("/login?next=%2Fprivacy");
         await expect(
-            page.getByRole("button", { name: "Login", exact: true }),
+            page.getByRole("button", { name: "Sign in", exact: true }),
         ).toBeVisible();
         await scanPage(page, info);
         await submitPasswordSignIn(page);
@@ -619,7 +619,7 @@ test.describe("account actions completing on a legal page", () => {
             );
             await page.goto("/login?next=%2Fbrowse");
             await expect(
-                page.getByRole("button", { name: "Login", exact: true }),
+                page.getByRole("button", { name: "Sign in", exact: true }),
             ).toBeVisible();
             await scanPage(page, info);
             await submitPasswordSignIn(page);

@@ -19,7 +19,11 @@ from django.http import HttpRequest
 from ninja import Query, Router
 from ninja.errors import Throttled
 
-from apps.authentication.auth_ninja import get_current_user_optional, optional_session_auth
+from apps.authentication.auth_ninja import (
+    InvalidBearerTokenError,
+    get_current_user_optional,
+    optional_session_auth,
+)
 
 from .helpers import (
     enrich_movie_list_with_user_movie_data,
@@ -68,6 +72,12 @@ _now_playing_throttle = MovieReadThrottle("movie-now-playing")
 _upcoming_throttle = MovieReadThrottle("movie-upcoming")
 _detail_throttle = MovieReadThrottle("movie-detail")
 _person_detail_throttle = MovieReadThrottle("person-detail")
+_genres_throttle = MovieReadThrottle("movie-genres")
+_popular_keywords_throttle = MovieReadThrottle("keyword-popular")
+_keyword_search_throttle = MovieReadThrottle("keyword-search")
+_popular_people_throttle = MovieReadThrottle("person-popular")
+_people_search_throttle = MovieReadThrottle("person-search")
+_featured_throttle = MovieReadThrottle("movie-featured")
 
 # create separate router instances for logical grouping
 movies_router = Router(tags=["movies"])
@@ -77,10 +87,15 @@ people_router = Router(tags=["people"])
 
 
 def _get_throttled_catalog_user(
-    request: HttpRequest, throttle: MovieReadThrottle
+    request: HttpRequest, throttle: MovieReadThrottle, *, ignore_invalid_bearer: bool = False
 ) -> AbstractUser | None:
     # resolve sign-in after Ninja validates the query, preserving the order of errors
-    user = get_current_user_optional(request)
+    try:
+        user = get_current_user_optional(request)
+    except InvalidBearerTokenError:
+        if not ignore_invalid_bearer:
+            raise
+        user = None
     request.auth = user  # pyright: ignore[reportAttributeAccessIssue] - Ninja adds auth at runtime
     if not throttle.allow_request(request):
         raise Throttled(wait=ceil(throttle.wait()))
@@ -124,6 +139,7 @@ FilterParams = Query[MovieDiscoverFilterSchema]
 @genres_router.get("", response=list[GenreSchema], auth=None)
 def get_movie_genres(request: HttpRequest):
     """Retrieve the list of available movie genres from TMDB."""
+    _get_throttled_catalog_user(request, _genres_throttle, ignore_invalid_bearer=True)
     return _movie_service.get_movie_genres()
 
 
@@ -138,12 +154,14 @@ def get_popular_keywords(
     params: PaginationParams,
 ):
     """Retrieve popular keywords with pagination."""
+    _get_throttled_catalog_user(request, _popular_keywords_throttle, ignore_invalid_bearer=True)
     return _keyword_service.get_popular_keywords(page=params.page or 1)
 
 
 @keywords_router.get("/search", response=KeywordListResponseSchema, auth=None)
 def search_keywords(request: HttpRequest, query: str):
     """Search for keywords by query string."""
+    _get_throttled_catalog_user(request, _keyword_search_throttle, ignore_invalid_bearer=True)
     return _keyword_service.search_keywords(query)
 
 
@@ -158,12 +176,14 @@ def get_popular_people(
     params: PaginationParams,
 ):
     """Retrieve popular people (actors, directors, etc.) with pagination."""
+    _get_throttled_catalog_user(request, _popular_people_throttle, ignore_invalid_bearer=True)
     return _people_service.get_popular_people(page=params.page or 1)
 
 
 @people_router.get("/search", response=PersonListResponseSchema, auth=None)
 def search_people(request: HttpRequest, query: str):
     """Search for people by query string."""
+    _get_throttled_catalog_user(request, _people_search_throttle, ignore_invalid_bearer=True)
     return _people_service.search_people(query)
 
 
@@ -363,6 +383,7 @@ def browse_movies(
 @movies_router.get("/featured", response=FeaturedMovieSchema, auth=None)
 def get_featured_movie(request: HttpRequest, film: int | None = None) -> FeaturedMovieSchema:
     """Serve one classic film for the homepage."""
+    _get_throttled_catalog_user(request, _featured_throttle, ignore_invalid_bearer=True)
     return _movie_service.get_featured_movie(film)
 
 

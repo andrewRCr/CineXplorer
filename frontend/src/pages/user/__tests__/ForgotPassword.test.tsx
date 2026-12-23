@@ -63,7 +63,9 @@ describe("password-reset request outcomes", () => {
         });
         expect(priorityToaster.getVisibleToasts()).toHaveLength(0);
         expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
-        expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+        expect(
+          screen.queryByText("Something went wrong."),
+        ).not.toBeInTheDocument();
       } else {
         expect(
           await screen.findByRole("heading", {

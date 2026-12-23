@@ -198,7 +198,10 @@ describe("resending from an unverified sign-in", () => {
       ).toBeVisible();
       if (outcome !== 503)
         expect(screen.queryByText(failureMessage)).not.toBeInTheDocument();
-      else expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+      else
+        expect(
+          screen.queryByText("Something went wrong."),
+        ).not.toBeInTheDocument();
     },
   );
 

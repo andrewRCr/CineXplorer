@@ -261,7 +261,7 @@ it("shows a save error if Don't restore fails", async () => {
     within(feedback).getByRole("button", { name: "Don't restore" }),
   );
   const failed = await screen.findByRole("status", {
-    name: "Failed to save changes",
+    name: "Couldn't save your changes.",
   });
   expect(failed).toBeVisible();
   expect(

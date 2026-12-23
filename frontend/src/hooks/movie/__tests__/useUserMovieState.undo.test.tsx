@@ -63,9 +63,9 @@ it("an ordinary save error offers no retry action", async () => {
   render(<NextUpControl />);
   await user.click(screen.getByRole("button", { name: "Leave Next Up" }));
   const failed = await screen.findByRole("status", {
-    name: "Failed to save changes",
+    name: "Couldn't save your changes.",
   });
-  expect(failed).toHaveTextContent("Please try again.");
+  expect(failed).toHaveTextContent("Try again.");
   expect(requests).toEqual([remove]);
   expect(
     within(failed).queryByRole("button", { name: "Try again" }),
@@ -102,10 +102,10 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
     });
     await user.click(within(saved).getByRole("button", { name: "Undo" }));
     const failed = await screen.findByRole("status", {
-      name: "Failed to save changes",
+      name: "Couldn't save your changes.",
     });
     await act(async () => vi.advanceTimersByTimeAsync(64));
-    expect(failed).toHaveTextContent("Please try again.");
+    expect(failed).toHaveAccessibleDescription("");
     expect(
       within(failed).getByRole("button", { name: "Try again" }),
     ).toBeVisible();
@@ -155,7 +155,7 @@ function WatchedControl() {
 
 it("a restore refused because the film must stay watched says why, without a retry", async () => {
   const requests: unknown[] = [];
-  const refusal = "A film with logged viewings stays watched.";
+  const refusal = "Delete this film's entries first.";
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
       requests.push(await request.json());
@@ -172,7 +172,7 @@ it("a restore refused because the film must stay watched says why, without a ret
   });
   await user.click(within(saved).getByRole("button", { name: "Undo" }));
   const refused = await screen.findByRole("status", {
-    name: "Couldn't change Watched",
+    name: "Couldn't change Watched.",
   });
   expect(refused).toHaveTextContent(refusal);
   expect(requests).toHaveLength(2);

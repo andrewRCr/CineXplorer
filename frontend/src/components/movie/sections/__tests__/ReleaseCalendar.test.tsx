@@ -153,7 +153,7 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
     within(region).getByRole("heading", { level: 2, name: "Most anticipated" }),
   ).toBeInTheDocument();
   await screen.findByRole("article", { name: "Theater read 1" });
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   const button = within(region).getByRole("button", { name: "Retry" });
   await userEvent.setup().click(button);
   await waitFor(() => expect(button).toHaveAttribute("aria-disabled", "true"));
@@ -169,7 +169,7 @@ it("keeps failures quiet and retries the calendar alone while its sibling stays 
   ).toBeInTheDocument();
   expect(calendarReads).toBe(2);
   expect(theaterReads).toBe(1);
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
 });
 
 it("shows opening weeks, dates, first genres, posters and Home links", async () => {

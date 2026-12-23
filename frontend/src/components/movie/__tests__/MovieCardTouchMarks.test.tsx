@@ -124,7 +124,7 @@ it("says nothing of a mark whose save fails while the touch menu shows it, and l
     answer: failedSave,
   });
   await user.click(mark("Like"));
-  await screen.findByText("Failed to save changes");
+  await screen.findByText("Couldn't save your changes.");
   await waitFor(() => expect(mark("Like")).not.toBeChecked());
   await pause(700);
   expect(menu).toBeVisible();
@@ -151,7 +151,7 @@ it("takes a mark off the poster as its save fails", async () => {
     () => expect(within(card).queryByText("Liked")).not.toBeInTheDocument(),
     { timeout: 600 },
   );
-  await screen.findByText("Failed to save changes");
+  await screen.findByText("Couldn't save your changes.");
   // the error speaks for itself. clearing the live region could take a newer message with it
   expect(announced).toEqual(["Liked"]);
 });

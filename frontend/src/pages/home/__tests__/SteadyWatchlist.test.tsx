@@ -406,7 +406,7 @@ it("keeps Retry through a failed save further down", async () => {
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   home.site.failSaves = true;
   await home.press(furtherDown, 2);
-  await screen.findByText("Failed to update watchlist");
+  await screen.findByText("Couldn't update your watchlist.");
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   expect(home.watchlist()).toEqual([]);
 });
@@ -492,7 +492,7 @@ it("keeps a film taken off further down while putting it back there is unfinishe
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
   home.site.failSaves = true;
   release();
-  await screen.findByText("Failed to update watchlist");
+  await screen.findByText("Couldn't update your watchlist.");
   expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
 });
 

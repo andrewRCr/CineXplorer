@@ -1365,9 +1365,9 @@ async function expectRetiredSave(
   expect(view.libraries).toBe(before);
   expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
   expect(
-    screen.queryByText("Failed to update watchlist"),
+    screen.queryByText("Couldn't update your watchlist."),
   ).not.toBeInTheDocument();
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   expect(view.result.current.state.user_on_watchlist).toBe(false);
 }
 
@@ -1593,7 +1593,7 @@ describe("user ownership changes", () => {
       );
       held.release();
       await waitFor(() =>
-        expect(screen.getByText("Server error")).toBeVisible(),
+        expect(screen.getByText("Something went wrong.")).toBeVisible(),
       );
       expect(view.result.current.auth.status).toBe("authenticated");
       expect(localStorage.getItem("access_token")).toBe(stored);

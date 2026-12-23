@@ -257,7 +257,7 @@ it.each([true, false])(
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     if (!success)
       await waitFor(() =>
-        expect(screen.getByText("Failed to save entry")).toBeVisible(),
+        expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
       );
     await waitFor(() => expect(events).toEqual(["create", "delete"]));
   },
@@ -309,8 +309,7 @@ function answerLogWrites() {
     if (entries.length)
       return HttpResponse.json(
         {
-          detail:
-            "Remove your rating and entries before marking this film unwatched.",
+          detail: "Delete this film's entries first.",
         },
         { status: 409 },
       );
@@ -453,10 +452,10 @@ it("retries a log's failed restore without deleting the entry again", async () =
   });
   await user.click(within(logged).getByRole("button", { name: "Undo" }));
   const failed = await screen.findByRole("status", {
-    name: "Failed to update watchlist",
+    name: "Couldn't update your watchlist.",
   });
   await act(async () => vi.advanceTimersByTimeAsync(64));
-  expect(failed).toHaveTextContent("Please try again.");
+  expect(failed).toHaveAccessibleDescription("");
   const restore = {
     method: "PATCH",
     body: {
@@ -519,7 +518,7 @@ it.each(["refused", "lost"] as const)(
     const logged = await logEntry(user);
     await user.click(within(logged).getByRole("button", { name: "Undo" }));
     const failed = await screen.findByRole("status", {
-      name: "Failed to save entry",
+      name: "Couldn't save your changes.",
     });
     await waitFor(() => expect(failed).toBeVisible());
     await waitFor(() => expect(logged).not.toBeInTheDocument());
@@ -558,11 +557,11 @@ it("failed saves retain the dialog and typed review", async () => {
   );
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
-    expect(screen.getByText("Failed to save entry")).toBeVisible(),
+    expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
   );
   expect(
-    screen.getByRole("status", { name: "Failed to save entry" }),
-  ).toHaveAccessibleDescription("Please try again.");
+    screen.getByRole("status", { name: "Couldn't save your changes." }),
+  ).toHaveAccessibleDescription("Try again.");
   expect(screen.getByRole("dialog", { name: "Review or log" })).toBeVisible();
   expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
     "Keep my review",
@@ -577,7 +576,7 @@ const saveButton = () => screen.getByRole("button", { name: "Save" });
 const dialog = () => screen.getByRole("dialog", { name: "Review or log" });
 const failedSave = () =>
   screen.findByRole("status", {
-    name: /^(Couldn't confirm the save|Failed to save entry)$/,
+    name: /^(Couldn't confirm the save|Couldn't save your changes)\.$/,
   });
 
 it.each(["open", "closed"] as const)(
@@ -603,7 +602,7 @@ it.each(["open", "closed"] as const)(
     }
     response.release();
     const failed = await failedSave();
-    expect(failed).toHaveAccessibleName("Couldn't confirm the save");
+    expect(failed).toHaveAccessibleName("Couldn't confirm the save.");
     expect(failed).toHaveAccessibleDescription(
       form === "open" ? openMessage : closedMessage,
     );
@@ -941,7 +940,7 @@ it.each(["close", "change user"] as const)(
       );
       expect(counts).toEqual(beforeClose);
       expect(
-        screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+        screen.queryByRole("status", { name: "Couldn't confirm the save." }),
       ).not.toBeInTheDocument();
     }
     expect(recordReads()).toBe(0);
@@ -1002,7 +1001,7 @@ it("reuses the lost save notice and removes it when a retry succeeds", async () 
   );
   await openLog(user);
   const notices = () =>
-    screen.getAllByRole("status", { name: "Couldn't confirm the save" });
+    screen.getAllByRole("status", { name: "Couldn't confirm the save." });
   await user.click(saveButton());
   await failedSave();
   await waitFor(() => expect(saveButton()).toBeEnabled());
@@ -1013,7 +1012,7 @@ it("reuses the lost save notice and removes it when a retry succeeds", async () 
   await user.click(saveButton());
   await screen.findByRole("status", { name: "Logged" });
   expect(
-    screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+    screen.queryByRole("status", { name: "Couldn't confirm the save." }),
   ).not.toBeInTheDocument();
   expect(recordReads()).toBe(0);
 });
@@ -1059,7 +1058,7 @@ it.each(["retry the first film", "close"] as const)(
       await waitFor(() => expect(saveButton()).toBeEnabled());
     };
     const notices = () =>
-      screen.queryAllByRole("status", { name: "Couldn't confirm the save" });
+      screen.queryAllByRole("status", { name: "Couldn't confirm the save." });
     await openLog(user);
     await user.click(saveButton());
     const first = await failedSave();
@@ -1141,7 +1140,7 @@ it("rereads on close without bringing back a notice that has gone", async () => 
   act(() => toaster.remove());
   await waitFor(() =>
     expect(
-      screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+      screen.queryByRole("status", { name: "Couldn't confirm the save." }),
     ).not.toBeInTheDocument(),
   );
   await user.click(within(dialog()).getByRole("button", { name: "Close" }));
@@ -1151,7 +1150,7 @@ it("rereads on close without bringing back a notice that has gone", async () => 
     ).toHaveTextContent("1"),
   );
   expect(
-    screen.queryByRole("status", { name: "Couldn't confirm the save" }),
+    screen.queryByRole("status", { name: "Couldn't confirm the save." }),
   ).not.toBeInTheDocument();
   expect(recordReads()).toBe(0);
 });
@@ -1197,7 +1196,9 @@ it.each(["edit", "delete"] as const)(
       );
     }
     expect(
-      await screen.findByRole("status", { name: "Failed to save entry" }),
-    ).toHaveAccessibleDescription("Please try again.");
+      await screen.findByRole("status", {
+        name: "Couldn't save your changes.",
+      }),
+    ).toHaveAccessibleDescription("Try again.");
   },
 );

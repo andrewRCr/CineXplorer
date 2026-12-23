@@ -359,7 +359,9 @@ for (const page of pages) {
       if (readFirst) {
         expect(queryClient.isMutating()).toBe(1);
       } else {
-        await screen.findByRole("status", { name: "Failed to save changes" });
+        await screen.findByRole("status", {
+          name: "Couldn't save your changes.",
+        });
         await waitFor(() => expect(queryClient.isMutating()).toBe(0));
         await user.keyboard("Film");
         expect(

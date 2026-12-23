@@ -516,7 +516,7 @@ it("a refused rating restores the confirmed stars and shows the save error", asy
     .setup()
     .click(within(group()).getByRole("radio", { name: "5 stars" }));
   await waitFor(() =>
-    expect(screen.getByText("Failed to save changes")).toBeVisible(),
+    expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
   );
   expect(
     within(group()).getByRole("radio", { checked: true }),

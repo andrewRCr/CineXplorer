@@ -282,7 +282,7 @@ it("reports an entry failure and keeps the prior record", async () => {
     await view.result.current.createEntry(body).catch(() => {});
   });
   await waitFor(() =>
-    expect(screen.getByText("Failed to save entry")).toBeVisible(),
+    expect(screen.getByText("Couldn't save your changes.")).toBeVisible(),
   );
   expect(view.result.current.state).toEqual(createMockUserMovieData());
 });
@@ -311,7 +311,10 @@ it.each([
     const write = () =>
       answer === "lost"
         ? HttpResponse.error()
-        : HttpResponse.json({ detail: "Refused" }, { status: answer });
+        : HttpResponse.json(
+            { detail: answer === 400 ? "Add a date or a review." : "Refused" },
+            { status: answer },
+          );
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/1/entries/7`, write),
       http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, write),
@@ -355,10 +358,12 @@ it.each([
       // the form reports a review changed elsewhere
       if (answer !== 409)
         expect(
-          await screen.findByRole("status", { name: "Failed to save entry" }),
+          await screen.findByRole("status", {
+            name: "Couldn't save your changes.",
+          }),
         ).toHaveAccessibleDescription(
           // the server says which of an entry's rules the change would break
-          answer === 400 ? "Refused" : "Please try again.",
+          answer === 400 ? "Add a date or a review." : "Try again.",
         );
       const times = rereads ? 2 : 1;
       await waitFor(() =>
@@ -370,7 +375,9 @@ it.each([
         ),
       );
       expect(
-        screen.queryAllByRole("status", { name: "Failed to save entry" }),
+        screen.queryAllByRole("status", {
+          name: "Couldn't save your changes.",
+        }),
       ).toHaveLength(answer === 409 ? 0 : 1);
     } finally {
       lists.forEach((unsubscribe) => unsubscribe());
@@ -452,7 +459,7 @@ it.each(["mounted", "multiple", "unmounted", "offline"] as const)(
       expect(client.getMutationCache().getAll()).toHaveLength(0);
       expect(posts).toBe(0);
       expect(
-        screen.queryByText("Failed to save entry"),
+        screen.queryByText("Couldn't save your changes."),
       ).not.toBeInTheDocument();
       if (mode !== "unmounted") {
         expect(view.result.current.isPending).toBe(false);
@@ -507,7 +514,9 @@ it("aborts an entry already in transport and ignores its obsolete response", asy
     });
     await waitFor(() => expect(aborted).toBe(true));
     expect(view.result.current.state).toEqual(createMockUserMovieData());
-    expect(screen.queryByText("Failed to save entry")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't save your changes."),
+    ).not.toBeInTheDocument();
   } finally {
     release.release();
     view.unmount();

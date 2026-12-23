@@ -191,7 +191,7 @@ it("keeps a failed join in the pool and appends it on retry", async () => {
   const add = within(card).getByRole("button", { name: addName });
   expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
   await user.click(add);
-  await screen.findByRole("status", { name: "Failed to save changes" });
+  await screen.findByRole("status", { name: "Couldn't save your changes." });
   expect(card).toBeVisible();
   const row = screen.getByRole("region", { name: "Next Up" });
   expect(

@@ -119,44 +119,25 @@ as one line, and "Undo"'s name, wait for 4.4.
           stands by itself. `fullListMessage` and `restoredLabels` are gone
         - Built and committed with 1.2: they share the table and the function
 
-- [ ] **1.4 A failure says what failed, then what to do — R2**
+- [x] **1.4 A failure says what failed, then what to do — R2**
 
     **Goal:** Every failed save, entry or request reads as one bold sentence and one of advice, with no "Try again."
     beside a "Try again" button.
 
-    - [ ] **1.4.a Change the tests**
-        - `useUserMovieState.feedback.test.tsx`, `useUserMovieState.undo.test.tsx`, `useUserMovieState.test.tsx` and
-          `useUserMovieState.ownership.test.tsx`: "Couldn't update your watchlist." or "Couldn't save your changes.",
-          then "Try again."; a failed Undo's notice has the "Try again" button and no second sentence; "Couldn't
-          change Watched.", then the server's sentence
-        - A refused Watched is answered with the server's own three sentences in R2's words, after a press and
-          after an Undo. The made-up ones go from `useUserMovieState.feedback.test.tsx`,
-          `useUserMovieState.undo.test.tsx` and `EntryDialogHost.feedback.test.tsx`
-        - The backend's `test_save_service.py` and `test_user_movie_data_api.py`
-          (`backend/apps/user_movie_data/tests/integration/`) pin today's three sentences: each takes R2's
-        - `useMovieEntries.test.tsx` and `EntryDialogHost.feedback.test.tsx`: an entry that can't be saved or deleted
-          says "Couldn't save your changes. Try again."
-        - An entry the server refuses says "Couldn't save your changes.", then its reason: "Add a date or a review.",
-          "A rewatch needs a date." or "The date can't be in the future." The backend's `test_entries_api.py` and
-          `test_entry_service.py` pin today's three, and the made-up reasons in `useMovieEntries.test.tsx` and
-          `FilmPageWriteRefresh.test.tsx` become the server's own
-        - "This review was changed elsewhere." and its two lines of advice keep their words
-        - `apiClient.test.ts`: a server failure says "Something went wrong. Try again later." `Watchlist.test.tsx`
-          shows that notice, and `useListMove.test.tsx` checks it doesn't show beside a failed move's: both look for
-          the new words
-        - `EntryForm.test.tsx`: "Couldn't confirm the save." with today's two lines of advice; `retried-log.spec.ts`
-          matches that title to its end
-        - A failed move keeps today's line (`useListMove`)
-        - Expect tests to FAIL initially
+    - [x] **1.4.a Change the tests**
+        - Every test that shows a failed save, entry or request takes R2's words, `retried-log.spec.ts` among them; the
+          search for the old words found the ones the task didn't name. All that show a notice failed on the old words
+        - A failed Undo's notice has "Try again" as its button and no second sentence
+        - The refusals tests had made up for Watched are now the server's own, as is the reason a refused entry gives
+          in `useMovieEntries.test.tsx`. `FilmPageWriteRefresh.test.tsx`'s only guards its own stand-in server and stays
+        - `test_save_service.py`, `test_user_movie_data_api.py`, `test_entries_api.py` and `test_entry_service.py` take
+          the server's six sentences
 
-    - [ ] **1.4.b Write the words - tests should now PASS**
-        - `useUserMovieState.ts` (`onError`), `useMovieEntries.ts`, `apiClient.ts` and `EntryForm.tsx`
-        - `movie_state_rules.py` (`backend/apps/user_movie_data/services/`) and `user_movie_entry_service.py`
-          beside it each take R2's three sentences. They are the backend files this work edits, so this task's checks
-          take in the backend's for that app. "Provide at least one entry field" stays: the form never sends an empty
-          edit
-        - A full list isn't a failure to word here: 1.3 has it
-        - The search for the old words finds the rest (Running the checks)
+    - [x] **1.4.b Write the words**
+        - `useUserMovieState.ts`, `useMovieEntries.ts`, `apiClient.ts` and `EntryForm.tsx`; "This review was changed
+          elsewhere." and its advice keep their words
+        - `movie_state_rules.py` and `user_movie_entry_service.py` take R2's six sentences, the only backend change in
+          this work. "Provide at least one entry field" stays: the form never sends an empty edit
         - The sign-in pages' notices keep their words until 3.10
 
 - [ ] **1.5 The log dialog's notices use the same words — R2**

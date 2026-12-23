@@ -551,8 +551,8 @@ it.each([
   },
   {
     detail: "This film can't be saved.",
-    title: "Failed to save changes",
-    description: "Please try again.",
+    title: "Couldn't save your changes.",
+    description: "Try again.",
   },
 ])(
   'a Favorites add refused with "$detail" leaves the film unchanged and says "$title"',
@@ -862,15 +862,16 @@ it.each([true, false])(
     ).not.toBeInTheDocument();
     if (!success)
       await waitFor(() =>
-        expect(screen.getByText("Failed to update watchlist")).toBeVisible(),
+        expect(
+          screen.getByText("Couldn't update your watchlist."),
+        ).toBeVisible(),
       );
   },
 );
 
 it("a refused watched unmark explains the conflict and keeps the film watched", async () => {
   const initial = createMockUserMovieData({ user_watched: true });
-  const reason =
-    "Remove your rating and entries before marking this film unwatched.";
+  const reason = "Clear the rating and delete this film's entries first.";
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
       HttpResponse.json({ detail: reason }, { status: 409 }),
@@ -879,7 +880,7 @@ it("a refused watched unmark explains the conflict and keeps the film watched", 
   const user = renderProbe(initial, { user_watched: false });
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
-    expect(screen.getByText("Couldn't change Watched")).toBeVisible(),
+    expect(screen.getByText("Couldn't change Watched.")).toBeVisible(),
   );
   expect(screen.getByText(reason)).toBeVisible();
   expect(screen.getByRole("status", { name: "Film state" })).toHaveTextContent(

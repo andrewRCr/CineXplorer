@@ -395,8 +395,8 @@ apiClient.interceptors.response.use(
         ) {
             toaster.error({
                 id: "server-error",
-                title: "Server error",
-                description: "Please try again later.",
+                title: "Something went wrong.",
+                description: "Try again later.",
                 closable: true,
             });
             // continue to reject the error so callers can still handle it

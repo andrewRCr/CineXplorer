@@ -141,8 +141,8 @@ export const saveMutationOptions = (
             if (change !== getChangeCount()) return;
             const title =
                 "user_on_watchlist" in variables.changes
-                    ? "Failed to update watchlist"
-                    : "Failed to save changes";
+                    ? "Couldn't update your watchlist."
+                    : "Couldn't save your changes.";
             const conflict = getErrorStatus(error) === 409;
             const message = getErrorMessage(error);
             // a film with logged viewings stays watched; retrying can't change that
@@ -152,7 +152,6 @@ export const saveMutationOptions = (
                 toaster.error({
                     id: createSaveToastId(),
                     title,
-                    description: "Please try again.",
                     duration: Infinity,
                     closable: true,
                     action: {
@@ -178,8 +177,8 @@ export const saveMutationOptions = (
             }
             toaster.error({
                 id: createSaveToastId(),
-                title: refusedUnmark ? "Couldn't change Watched" : title,
-                description: refusedUnmark ? message : "Please try again.",
+                title: refusedUnmark ? "Couldn't change Watched." : title,
+                description: refusedUnmark ? message : "Try again.",
             });
         },
     });

@@ -529,7 +529,7 @@ it("shows a section failure without the global error toast", async () => {
   expect(
     await screen.findByText("Couldn't load these films."),
   ).toBeInTheDocument();
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
 });
 
 function ReadWatchlistSection({

@@ -251,15 +251,15 @@ describe("shared movie saves", () => {
       );
       await waitFor(() =>
         expect(
-          screen.getAllByText("Failed to update watchlist").length,
+          screen.getAllByText("Couldn't update your watchlist.").length,
         ).toBeGreaterThan(0),
       );
     },
   );
   it.each([
-    [500, "Watchlist", "Failed to update watchlist"],
-    [429, "Watchlist", "Failed to update watchlist"],
-    [429, "Like", "Failed to save changes"],
+    [500, "Watchlist", "Couldn't update your watchlist."],
+    [429, "Watchlist", "Couldn't update your watchlist."],
+    [429, "Like", "Couldn't save your changes."],
   ] as const)("rolls back %s on %s", async (status, button, title) => {
     server.use(
       http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
@@ -276,10 +276,10 @@ describe("shared movie saves", () => {
     await user.click(screen.getByRole("button", { name: button }));
     await waitFor(() => expect(screen.getByText(title)).toBeVisible());
     expect(shown()).toEqual(payload);
-    expect(screen.getByText("Please try again.")).toBeVisible();
+    expect(screen.getByText("Try again.")).toBeVisible();
     if (status === 500)
       await waitFor(() =>
-        expect(screen.getByText("Server error")).toBeVisible(),
+        expect(screen.getByText("Something went wrong.")).toBeVisible(),
       );
   });
   it.each([true, false])(
@@ -333,7 +333,7 @@ describe("shared movie saves", () => {
       await waitFor(() =>
         expect(
           screen.getByText(
-            success ? "Added to watchlist." : "Failed to update watchlist",
+            success ? "Added to watchlist." : "Couldn't update your watchlist.",
           ),
         ).toBeVisible(),
       );

@@ -984,9 +984,9 @@ describe("MovieCard watchlist saves", () => {
         .setup()
         .click(await screen.findByRole("button", { name: "Watchlist" }));
       expect(
-        await screen.findByText("Failed to update watchlist"),
+        await screen.findByText("Couldn't update your watchlist."),
       ).toBeInTheDocument();
-      expect(screen.getByText("Please try again.")).toBeInTheDocument();
+      expect(screen.getByText("Try again.")).toBeInTheDocument();
       await waitFor(() =>
         expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled(),
       );

@@ -341,7 +341,7 @@ export function EntryForm({
       attempt.notice = createSaveToastId();
       toaster.error({
         id: attempt.notice,
-        title: "Couldn't confirm the save",
+        title: "Couldn't confirm the save.",
         description: formOpen.current ? openAdvice : closedAdvice,
       });
     } finally {

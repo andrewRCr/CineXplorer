@@ -139,7 +139,7 @@ it.each([200, 429])(
     expect(counts.library).toBe(before);
     expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
     expect(
-      screen.queryByText("Failed to update watchlist"),
+      screen.queryByText("Couldn't update your watchlist."),
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText("watchlist")).toHaveTextContent("false");
   },
@@ -167,12 +167,16 @@ it("dismisses save toasts and preserves the server-error toast and session", asy
   await waitFor(() =>
     expect(screen.getByText("Added to watchlist.")).toBeVisible(),
   );
-  act(() => toaster.error({ id: "server-error", title: "Server error" }));
+  act(() =>
+    toaster.error({ id: "server-error", title: "Something went wrong." }),
+  );
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await waitFor(() =>
     expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument(),
   );
-  await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
+  await waitFor(() =>
+    expect(screen.getByText("Something went wrong.")).toBeVisible(),
+  );
   await waitFor(() =>
     expect(screen.getByLabelText("reads")).toHaveTextContent("[2,3,1]"),
   );
@@ -213,7 +217,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
   );
   const unrelatedIds = Array.from({ length: 22 }, (_, i) => `unrelated-${i}`);
   act(() => {
-    toaster.error({ id: "server-error", title: "Server error" });
+    toaster.error({ id: "server-error", title: "Something went wrong." });
     for (const id of unrelatedIds)
       toaster.error({ id, title: "Unrelated error" });
   });
@@ -230,7 +234,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
   expect(
     screen.queryByRole("button", { name: "Undo" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByText("Server error")).toBeVisible();
+  expect(screen.getByText("Something went wrong.")).toBeVisible();
   act(() => {
     for (const id of unrelatedIds) toaster.remove(id);
     toaster.info({ id: "queue-probe", title: "Slots reopened" });
@@ -278,9 +282,9 @@ it("does not dispatch a save retired while mutation setup yields", async () => {
   );
   await waitFor(() => expect(running?.state.status).toBe("error"));
   expect(requests).toBe(0);
-  expect(screen.queryByText("Server error")).not.toBeInTheDocument();
+  expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
   expect(
-    screen.queryByText("Failed to update watchlist"),
+    screen.queryByText("Couldn't update your watchlist."),
   ).not.toBeInTheDocument();
 });
 

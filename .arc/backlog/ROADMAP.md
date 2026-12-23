@@ -144,6 +144,7 @@ later work unit keeps them green.
   Archive: `reference/archive/2026-q4/technical/21_watchlist-queue/`
 - **Responsive and global finish:** a mobile pass, page titles, Open Graph tags, a favicon, the footer and an
   accessibility spot-check
+  In progress: the responsive finish (`tasks-responsive-finish.md`).
 - **Profile and Settings:** Profile made minimal, Settings removed
 - **Demo account,** so visitors can try the app without registering
 - **Launch:** production deployment, and the README and screenshots reconciled with what shipped, including a

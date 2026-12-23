@@ -66,7 +66,7 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with popular people
 
         Raises:
-            InvalidInputError or UpstreamError: if the request is refused or fails, or brings no data
+            InvalidInputError or UpstreamError: if the request is refused, fails or brings no data
             ValidationError: if the data has the wrong shape
 
         Example:
@@ -93,7 +93,7 @@ class PeopleService(BaseTMDBService):
             PersonListResponseSchema with person search results
 
         Raises:
-            InvalidInputError or UpstreamError: if the request is refused or fails, or brings no data
+            InvalidInputError or UpstreamError: if the request is refused, fails or brings no data
             ValidationError: if the data has the wrong shape
 
         Example:

@@ -7,12 +7,15 @@ in the abstract base API client class.
 # pyright: reportPrivateUsage=false
 # testing protected methods (_safe_headers_dict) is intentional in unit tests
 
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Event, Thread
 from unittest.mock import Mock, patch
 
 import pytest
 import requests
 
 from apps.core.services.base_api_client import BaseApiClient
+from apps.core.tests.test_helpers import closed_local_port
 
 # exception text as requests renders it, quoting the request URL with its query string
 QUOTED_URL_ERROR = (
@@ -35,6 +38,53 @@ class ConcreteApiClient(BaseApiClient):
             return {}
         # remove 'secret' key for testing
         return {k: v for k, v in params.items() if k != "secret"}
+
+
+@pytest.mark.parametrize(
+    ("stalls", "status", "message"),
+    [
+        (True, 504, "API request timed out"),
+        (False, 502, "API request failed"),
+    ],
+    ids=["stalled-body", "dropped-body"],
+)
+def test_partial_response_transport_failure(stalls: bool, status: int, message: str) -> None:
+    release = Event()
+
+    class PartialReply(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Length", "20")
+            self.end_headers()
+            self.wfile.write(b'{"page":')
+            self.wfile.flush()
+            if stalls:
+                release.wait(timeout=5)
+
+    with HTTPServer(("127.0.0.1", 0), PartialReply) as server:
+        worker = Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            client = ConcreteApiClient(f"http://127.0.0.1:{server.server_port}", timeout=1)
+            with client.session:
+                result = client.get("movies")
+        finally:
+            release.set()
+            server.shutdown()
+            worker.join()
+
+    assert result.status_code == status
+    assert result.error_message == message
+
+
+def test_refused_connection_is_a_bad_gateway() -> None:
+    client = ConcreteApiClient(f"http://127.0.0.1:{closed_local_port()}", timeout=1)
+
+    with client.session:
+        result = client.get("movies")
+
+    assert result.status_code == 502
+    assert result.error_message == "API connection failed"
 
 
 class TestBaseApiClientInit:

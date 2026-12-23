@@ -786,6 +786,34 @@ it("replaces a review changed elsewhere even while the log still shows this form
   ]);
 });
 
+it("checks later saves against its own text once a lost replacement shows in the log", async () => {
+  const { store } = storedReview();
+  const received = answerEdits(409, "lost", "lost");
+  const user = await openEdit();
+  await rewrite(user, "Rewritten here");
+  store("Rewritten elsewhere");
+  await saveTimes(user, received, 1);
+  await pageShows("Stored review", "Rewritten elsewhere");
+  store("Rewritten here");
+  await saveTimes(user, received, 2);
+  await pageShows("Stored review", "Rewritten here");
+
+  // the next save never arrives, and the log then shows a version no one here has been told about
+  await rewrite(user, "Rewritten again");
+  store("A third version");
+  await saveTimes(user, received, 3);
+  await pageShows("Stored review", "A third version");
+  await saveTimes(user, received, 4);
+
+  const again = { review: "Rewritten again", review_was: "Rewritten here" };
+  expect(received).toEqual([
+    { review: "Rewritten here", review_was: entry.review, time_zone },
+    { review: "Rewritten here", time_zone },
+    { ...again, time_zone },
+    { ...again, time_zone },
+  ]);
+});
+
 it("keeps an edit usable when the reread after a lost answer fails too", async () => {
   let online = true;
   server.use(

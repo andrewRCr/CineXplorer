@@ -86,8 +86,9 @@ export function EntryForm({
     () => new Map<number, EntryField[]>(),
   );
   // a changed review replaces only the one the form opened with, or this form's own once the log shows that an
-  // unconfirmed save landed; after the visitor hears that it was changed elsewhere, it replaces any
+  // unconfirmed save landed; after the visitor hears that it was changed elsewhere, it replaces any until then
   const reviewCheck = useRef({
+    was: entry?.review ?? null,
     waived: false,
     unconfirmed: new Set<string | null>(),
   });
@@ -190,6 +191,16 @@ export function EntryForm({
       attempts.current.get(film.tmdbId)?.entries ?? log.data.entries;
     setValue("rewatch", isRewatch(entries, values.watchedOn));
   }, [film, entry, log.data, values.watchedOn, setValue]);
+  useEffect(() => {
+    if (!entry || !log.data) return;
+    const stored =
+      log.data.entries.find(({ id }) => id === entry.id)?.review ?? null;
+    // a save that got no answer turns out to have landed, so later saves are checked against its text
+    if (reviewCheck.current.unconfirmed.has(stored)) {
+      reviewCheck.current.was = stored;
+      reviewCheck.current.waived = false;
+    }
+  }, [entry, log.data]);
   const reviewDirty =
     values.review !== (entry?.review ?? "") || changes.includes("review");
   useEffect(
@@ -261,15 +272,10 @@ export function EntryForm({
       };
       const saved = { dateOn: values.dateOn, sent };
       if (entry) {
-        const { waived, unconfirmed } = reviewCheck.current;
-        const stored =
-          log.data.entries.find(({ id }) => id === entry.id)?.review ?? null;
-        const own = unconfirmed.has(stored);
+        const { waived, was } = reviewCheck.current;
         const { before, record } = await writes.editEntry(entry.id, {
           ...data,
-          ...(sends("review") && (own || !waived)
-            ? { review_was: own ? stored : entry.review }
-            : {}),
+          ...(sends("review") && !waived ? { review_was: was } : {}),
         });
         if (owner === getChangeCount())
           onSaved({ kind: "edit", before, record, ...saved });
@@ -312,7 +318,8 @@ export function EntryForm({
       }
       if (entry && isReviewConflict(error)) {
         keepSending(["review"]);
-        reviewCheck.current = { waived: true, unconfirmed: new Set() };
+        reviewCheck.current.waived = true;
+        reviewCheck.current.unconfirmed.clear();
         toaster.error({
           id: createSaveToastId(),
           title: "This review was changed elsewhere.",
@@ -320,7 +327,9 @@ export function EntryForm({
             ? "Save again to replace it."
             : "Your changes weren't saved.",
         });
-        // Save stays off for a moment, so the rest of a double click doesn't answer a notice no one has read
+        // the save is over, though Save stays off for a moment, so the rest of a double click doesn't answer a notice
+        // no one has read
+        onSavingChange(false);
         await new Promise((resolve) => setTimeout(resolve, 1000));
       }
       if (!attempt || !isLostCreate(error)) return;

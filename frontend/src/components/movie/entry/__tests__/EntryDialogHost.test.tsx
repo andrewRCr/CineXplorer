@@ -777,6 +777,28 @@ it("a save that fails under the open question leaves the discard question", asyn
   }
 });
 
+it("a review found changed elsewhere brings the discard question while Save is still off", async () => {
+  const { user, fail, question } = await saveHeldReview(true);
+  try {
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await question();
+    fail(409);
+    await screen.findByRole("status", {
+      name: "This review was changed elsewhere.",
+    });
+    await screen.findByRole(
+      "alertdialog",
+      { name: "Discard your review?" },
+      { timeout: 500 },
+    );
+    expect(
+      screen.getByRole("button", { name: "Saving…", hidden: true }),
+    ).toBeDisabled();
+  } finally {
+    fail(409);
+  }
+});
+
 it("reopening after saving a changed review has no discard prompt", async () => {
   server.use(
     http.post(`${apiBaseUrl}/user-movie-data/1/entries`, () =>

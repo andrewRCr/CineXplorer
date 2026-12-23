@@ -2,15 +2,22 @@ import tmdbLogo from "../../assets/tmdb_logo_alt_short.svg";
 import { Box, HStack, Text, VStack } from "@chakra-ui/react";
 import { TextLink, ThemeSelector } from "@/components/common";
 import { ROUTES } from "@/constants/routes";
+import { clearOfTheBars } from "@/theme/scroll-margin";
 import { ColorModeButton } from "../core/chakra/color-mode";
 
 const Footer = () => {
   return (
     <Box
       as="footer"
+      css={clearOfTheBars}
       w="100%"
       bg="layer-01"
-      py={2}
+      pt={2}
+      // a narrow window's floating bar lies over the page's end, so the last line can scroll clear of it
+      pb={{
+        base: "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + var(--chakra-spacing-2))",
+        lg: 2,
+      }}
       textAlign="center"
       borderTop="1px solid"
       borderColor="border-strong-01"

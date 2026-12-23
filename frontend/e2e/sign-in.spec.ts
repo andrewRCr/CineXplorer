@@ -1,6 +1,7 @@
 import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
-import { submitLogin } from "./login";
+import { pressSignOut, submitLogin } from "./login";
+import { pageRoom } from "./phone-shell";
 import { target } from "./target";
 import type { Locator, Page } from "@playwright/test";
 
@@ -44,7 +45,10 @@ for (const [link, path, prompt, back] of [
 }
 
 async function alertLayout(page: Page, alert: Locator) {
-    const [box, usernameLabel, passwordLabel, username, password, banner] =
+    const viewport = page.viewportSize();
+    const room =
+        viewport && viewport.width < 1024 ? await pageRoom(page) : undefined;
+    const [box, usernameLabel, passwordLabel, username, password, barFoot] =
         await Promise.all([
             alert.boundingBox(),
             page
@@ -58,16 +62,19 @@ async function alertLayout(page: Page, alert: Locator) {
                 .getByLabel("Username or Email Address", { exact: true })
                 .boundingBox(),
             page.getByLabel("Password", { exact: true }).boundingBox(),
-            page.getByRole("banner").boundingBox(),
+            room?.top ??
+                page
+                    .getByRole("banner")
+                    .boundingBox()
+                    .then((banner) => banner && banner.y + banner.height),
         ]);
-    const viewport = page.viewportSize();
     if (
         !box ||
         !usernameLabel ||
         !passwordLabel ||
         !username ||
         !password ||
-        !banner ||
+        barFoot === null ||
         !viewport
     ) {
         throw new Error(
@@ -78,11 +85,14 @@ async function alertLayout(page: Page, alert: Locator) {
         box,
         usernameLabel,
         passwordLabel,
-        withinViewport: box.x >= 0 && box.x + box.width <= viewport.width,
+        withinViewport:
+            box.x >= 0 &&
+            box.x + box.width <= viewport.width &&
+            (!room || (box.y >= room.top && box.y + box.height <= room.bottom)),
         beforeFields:
             box.y + box.height <=
             Math.min(usernameLabel.y, passwordLabel.y, username.y, password.y),
-        belowBanner: box.y >= banner.y + banner.height,
+        belowBanner: box.y >= barFoot,
         noHorizontalOverflow: await page.evaluate(
             () =>
                 document.documentElement.scrollWidth <=
@@ -320,9 +330,7 @@ for (const rememberMe of [false, true]) {
                     new URL("/api/logout/", target.baseURL).href &&
                 response.request().method() === "POST",
         );
-        await page
-            .getByRole("menuitem", { name: "Sign out", exact: true })
-            .click();
+        await pressSignOut(page);
         const response = await logoutResponse;
         expect(response.ok(), `Logout returned HTTP ${response.status()}`).toBe(
             true,

@@ -1,8 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import type { components } from "@/types/api";
 import { gate } from "../tests/helpers/web-locks";
+import { createMockMovieSuggestion } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
+import { paintsAt } from "./page-geometry";
+import { bottomBar } from "./phone-shell";
 import { expectLongCreditInside, servePosters } from "./suggestion-rows";
 import { target } from "./target";
 import { tabTo } from "./tracking-input";
@@ -416,4 +419,38 @@ test("shrinking the window keeps the keyboard-highlighted row in view", async ({
     await expect(last).toHaveAttribute("id", rowId);
     await expect(field(page)).toHaveAttribute("aria-activedescendant", rowId);
     expect(await scrollY()).toBe(160);
+});
+
+test("suggestions that reach the bottom bar on a phone are drawn over it", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const title =
+        "A Long and Winding Account of the Voyage Home as Told by Those Who Waited";
+    await page.route(
+        (url) => suggestionURL(url, titlePart),
+        (route) =>
+            route.fulfill({
+                json: Array.from({ length: 8 }, (_, index) =>
+                    createMockMovieSuggestion({
+                        tmdb_id: index + 1,
+                        title: `${title}, Part ${index + 1}`,
+                    }),
+                ),
+            }),
+    );
+    await openBrowse(page);
+    await banner(page).getByRole("button", { name: "Search films" }).click();
+    await field(page).fill(titlePart);
+    await expect(list(page)).toBeVisible();
+    const [rows, bar] = await Promise.all([
+        bounds(list(page)),
+        bounds(bottomBar(page)),
+    ]);
+    const meeting = {
+        x: rows.x + rows.width / 2,
+        y: bar.y + bar.height / 2,
+    };
+    expect(rows.y + rows.height).toBeGreaterThan(meeting.y);
+    expect(await paintsAt(list(page), meeting)).toBe(true);
 });

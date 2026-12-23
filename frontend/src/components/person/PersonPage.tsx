@@ -7,7 +7,6 @@ import { pageContainerProps } from "@/components/layout/pageContainer";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
 import { BackToCollectionLink } from "@/components/navigation";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import type { PersonDetail } from "@/types/movie";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { KnownFor } from "./KnownFor";
@@ -25,16 +24,7 @@ interface PersonPageProps {
 
 export function PersonPage(props: PersonPageProps) {
   return (
-    <Box
-      w="full"
-      flex="1"
-      css={{
-        "& :is(a, button, [tabindex])": {
-          scrollMarginTop: clearOfTheBar,
-          scrollMarginBottom: ringRoom,
-        },
-      }}
-    >
+    <Box w="full" flex="1">
       <BackStepPageName value={props.person?.name}>
         <PersonPageContent {...props} />
       </BackStepPageName>

@@ -239,7 +239,11 @@ privacy section links, and phone-width overflow. `search-suggestions.spec.ts` fi
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;
 the tracking journey also scans the entry dialog, and rating checks scan the phone's film controls sheet. `scanPage`
 waits for finite motion inside dialogs and notification regions before its audit. `background.spec.ts` checks startup
-backgrounds, the CSS fallback without JavaScript, and mode and palette changes. The phone shell runs at 360×800.
+backgrounds, the CSS fallback without JavaScript, and mode and palette changes. At 360×800,
+six specs check the phone shell. `phone-bottom-bar.spec.ts` has the links, sign-in return and current mark,
+`phone-top-bar.spec.ts` the search, account and Log controls, `phone-width.spec.ts` content and footer clearance, and
+`phone-notices.spec.ts` notices and back to top. `phone-fold.spec.ts` has folding with focus transfer, in landscape and
+on tablets too, and `phone-fold-holds.spec.ts` what keeps the bars open, a filter field in use included.
 Tracking journeys run at 1280px with mouse
 or keyboard and 390px with touch, opening the film controls sheet for Watchlist. Rating checks cover the first
 click/tap, cancelled touch and clearing: by a second tap on touch at 390px (in the sheet) and 1280px, the stars
@@ -248,14 +252,14 @@ and 800px, where the focused star draws the ring token's 2px ring 2px clear and 
 with the controls across a breakpoint, settling below the bar. Under a long title, an 800×300 menu opened from the
 keyboard shows the focused Watched and its ring inside it, and Review or log closed by Escape after narrowing from
 1280px to 390px returns focus to the controls button below the bar.
-At 800px a notice from a menu open low rests just above it and its button, following them as the page
-scrolls, with the stars free to press, and from a menu open high at the window's usual foot below it, its Undo taking
-a press; at 800×460, 844×390 (also under a long title) and 800×300, at ten readings as the page scrolls, no place in
-the window would give up less, judged to within a pixel by what notices keep clear of, in order: the menu, then the
-button, the bar and their gap. At 390×205 under a long title, where the phone's sheet fills the window, its stars take
-a press while a notice shows at the window's top. These two specs create
-and clean up isolated development records, keeping authentication and writes real; their catalogue fixtures read
-persisted tracking state. They inherit the checkout's Compose project and CI's overrides, and skip staging.
+At 800px a notice from a menu open low follows just above the menu and its button as the page scrolls. From a
+menu open high it rests 12px above the open bottom bar, with Undo in reach. At 800×460, 844×390 (also under a long
+title) and 800×300, ten readings during scroll check the priority of what a notice clears: the menu, its button,
+the two bars at their open positions, then the gap from the menu and button. At 390×205 under a long title, the
+modal sheet gives bar overlap no penalty, and its stars take a press while a notice shows at the window's top.
+These two specs create and clean up isolated development records, keeping authentication and writes real. Their
+catalogue fixtures read persisted tracking state. They inherit the checkout's Compose project and CI's overrides,
+and skip staging.
 The local-only `card-layout.spec.ts` checks the poster and single metadata line at 194px and 138px, the hover outline
 and reduced-motion zoom behavior, pointer targets, the poster, place badge and list action clear of the header as Tab
 reaches them on a card it half covers, the place badge's focus halo, and a press on one badge that ends another's edit.

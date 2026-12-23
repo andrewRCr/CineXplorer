@@ -3,10 +3,13 @@ import { Outlet, useLocation } from "react-router";
 import { Box } from "@chakra-ui/react";
 import GoogleLogo from "@/assets/GoogleLogo";
 import GitHubLogo from "@/assets/GitHubLogo";
+import { clearOfTheBars } from "@/theme/scroll-margin";
 import { signInRoute } from "@/utilities/returnPath";
 import ErrorBoundary from "@/components/core/ErrorBoundary";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import NavBar from "./navbar/NavBar";
+import { BottomBar } from "./shell/BottomBar";
+import { ShellProvider } from "./shell/ShellProvider";
 import Footer from "./Footer";
 import LoadingContent from "./LoadingContent";
 
@@ -36,15 +39,15 @@ export default function BaseLayout() {
   const authPage = signInRoute(location.pathname);
   return (
     <EntryDialogHost>
-      <Box
-        key={authPage ? "auth" : "app"}
-        minH="100vh"
-        display="flex"
-        flexDirection="column"
-        bg="background"
-      >
+      <ShellProvider key={authPage ? "auth" : "app"}>
         <NavBar />
-        <Box flex="1" minW="0" display="flex" flexDirection="column">
+        <Box
+          flex="1"
+          minW="0"
+          display="flex"
+          flexDirection="column"
+          css={clearOfTheBars}
+        >
           <ErrorBoundary
             resetKey={`${location.pathname}${location.search}`}
             showErrorDetails={import.meta.env.MODE === "development"}
@@ -55,7 +58,10 @@ export default function BaseLayout() {
           </ErrorBoundary>
         </Box>
         <Footer />
-      </Box>
+        <Box display={{ base: "block", lg: "none" }}>
+          <BottomBar />
+        </Box>
+      </ShellProvider>
     </EntryDialogHost>
   );
 }

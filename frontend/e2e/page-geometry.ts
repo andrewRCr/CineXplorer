@@ -77,6 +77,34 @@ export function hasFocus(element: Locator) {
     return element.evaluate((target) => target.matches(":focus"));
 }
 
+/** puts focus at the page's very start, so the next Tab takes the page's first stop, and Shift+Tab goes round its end */
+export async function focusPageStart(page: Page) {
+    await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
+        document.body.tabIndex = -1;
+        document.body.focus({ preventScroll: true });
+        document.body.removeAttribute("tabindex");
+    });
+}
+
+/** gives the page a browser's own text size, in pixels, until it is loaded again */
+export async function setTextSize(page: Page, size: number) {
+    await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+    }, size);
+}
+
+/** the drawing inside an icon button */
+export function iconOf(button: Locator) {
+    return button.locator("svg");
+}
+
+/** what dims the page behind an open dialog */
+export function dialogBackdrop(page: Page) {
+    return page.locator('[data-scope="dialog"][data-part="backdrop"]');
+}
+
 /** whether the pointer is over a found element */
 export function underPointer(element: Locator) {
     return element.evaluate((target) => target.matches(":hover"));
@@ -84,7 +112,7 @@ export function underPointer(element: Locator) {
 
 /**
  * waits until a menu has finished opening. Playwright scrolls the page to reach an item that is still moving, which a
- * finger never does, and a film card's menu closes as the page scrolls.
+ * finger never does, and a film card's menu and the account's close as the page scrolls.
  */
 export async function menuOpened(menu: Locator) {
     // the menu is first drawn above the window, before it is placed
@@ -345,3 +373,12 @@ export async function paintedBoxes(control: Locator): Promise<Rect[]> {
 export function dateSlots(scope: Locator) {
     return scope.getByTestId("film-date-slot");
 }
+
+/** a found element's bottom edge in the window, in whole pixels */
+export const footOf = async (part: Locator) => {
+    const { y, height } = await boxOf(part);
+    return Math.round(y + height);
+};
+
+/** a found element's top edge in the window, in whole pixels */
+export const topOf = async (part: Locator) => Math.round((await boxOf(part)).y);

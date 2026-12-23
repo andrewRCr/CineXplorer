@@ -11,6 +11,7 @@ import {
     placeholderText,
     underPointer,
 } from "./page-geometry";
+import { pageRoom } from "./phone-shell";
 import { longestTitle, placeholderTitles } from "./placeholder-titles";
 import { target } from "./target";
 import {
@@ -32,7 +33,11 @@ test.use({
     },
 });
 
-async function tapTargetEdges(page: Page, control: Locator) {
+async function tapTargetEdges(
+    page: Page,
+    control: Locator,
+    room?: Awaited<ReturnType<typeof pageRoom>>,
+) {
     await control.scrollIntoViewIfNeeded();
     const box = await visibleBox(control);
     expect(box.width).toBeGreaterThanOrEqual(48);
@@ -43,6 +48,11 @@ async function tapTargetEdges(page: Page, control: Locator) {
         [0, -22],
         [0, 22],
     ] as const) {
+        const y = box.y + box.height / 2 + dy;
+        if (room) {
+            expect(y).toBeGreaterThanOrEqual(room.top);
+            expect(y).toBeLessThan(room.bottom);
+        }
         await control.evaluate((element) => {
             element.removeAttribute("data-touch-hit");
             // record the actual click target without changing the card for the next tap
@@ -62,10 +72,7 @@ async function tapTargetEdges(page: Page, control: Locator) {
                 { capture: true, once: true },
             );
         });
-        await page.touchscreen.tap(
-            box.x + box.width / 2 + dx,
-            box.y + box.height / 2 + dy,
-        );
+        await page.touchscreen.tap(box.x + box.width / 2 + dx, y);
         await expect(control).toHaveAttribute("data-touch-hit", "true");
     }
 }
@@ -92,7 +99,7 @@ test.describe("touch targets", () => {
             name: "Actions for Pool film",
             exact: true,
         });
-        await tapTargetEdges(page, trigger);
+        await tapTargetEdges(page, trigger, await pageRoom(page));
         await trigger.tap();
         const menu = page.getByRole("menu");
         await expect(menu).toBeVisible();
@@ -232,7 +239,7 @@ test.describe("touch targets", () => {
         const badgeBox = await visibleBox(badge);
         expect(badgeBox.x - posterBox.x).toBeCloseTo(6);
         expect(badgeBox.y - posterBox.y).toBeCloseTo(6);
-        await tapTargetEdges(page, badge);
+        await tapTargetEdges(page, badge, await pageRoom(page));
 
         await markSelectionOnNextClick(page);
         await badge.tap();
@@ -241,7 +248,7 @@ test.describe("touch targets", () => {
         const fieldBox = await visibleBox(field);
         expect(fieldBox.x).toBeCloseTo(badgeBox.x);
         expect(fieldBox.y).toBeCloseTo(badgeBox.y);
-        await tapTargetEdges(page, field);
+        await tapTargetEdges(page, field, await pageRoom(page));
         await expect(page).toHaveURL(/\/watchlist$/);
     });
 
@@ -314,17 +321,21 @@ test.describe("touch targets", () => {
         }
         if (!partial) throw new Error("No Next Up card shows its number cut");
         // a tap on the number itself, where a locator's tap would first scroll the whole badge into view
-        const numberBox = await boxOf(
-            partial.getByRole("button", { name: /^Place of / }),
-        );
+        const number = partial.getByRole("button", { name: /^Place of / });
         return {
             row,
             card: partial,
             field: partial.getByRole("textbox", { name: /^Place of / }),
             rowBox,
             rowEnd,
-            tapNumber: () =>
-                page.touchscreen.tap(numberBox.x + 12, numberBox.y + 12),
+            tapNumber: async () => {
+                const box = await boxOf(number);
+                const room = await pageRoom(page);
+                const y = box.y + 12;
+                expect(y).toBeGreaterThanOrEqual(room.top);
+                expect(y).toBeLessThan(room.bottom);
+                await page.touchscreen.tap(box.x + 12, y);
+            },
         };
     }
 

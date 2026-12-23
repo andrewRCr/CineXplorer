@@ -102,6 +102,7 @@ Tokens are organized by semantic purpose, not visual appearance:
 
 - `background` / `foreground` - Base page layer
 - `layer-01` / `layer-02` / `layer-03` - Elevation hierarchy
+- `bar-surface` - Translucent `layer-01` for the narrow top and bottom bars
 - `popover` / `on-popover` - Overlay content
 
 **Action/emphasis tokens:**
@@ -132,65 +133,64 @@ across themes while maintaining its semantic meaning as "highest emphasis action
 
 **Source of truth:** `frontend/src/theme/color/types.ts`
 
-The `UnifiedTheme` interface defines ~72 canonical tokens that all theme adapters must implement. This interface serves
-as the contract between themes and components.
+The `UnifiedTheme` interface defines 71 canonical tokens, including six optional roles. It serves as the contract
+between themes and components.
 
 **Interface location:** `frontend/src/theme/color/types.ts`
 
 **Key sections:**
 
-1. **Core Structure** (~7 tokens)
+1. **Core Structure** (8 tokens)
     - `background`, `foreground`
-    - `layer-01`, `layer-02`, `layer-03`
+    - `layer-01`, `layer-02`, `layer-03`, `bar-surface`
     - `popover`, `on-popover`
 
-2. **Border Hierarchy** (~5 tokens)
-    - `border-subtle-00`, `border-subtle-02`
+2. **Border Hierarchy** (6 tokens)
+    - `border-subtle-00`, `border-subtle-01`, `border-subtle-02`
     - `border-strong-01`, `border-strong-02`, `border-strong-03`
 
-3. **Shadows** (~3 tokens)
+3. **Shadows** (3 tokens)
     - `shadow-sm`, `shadow-md`, `shadow-lg`
 
-4. **Layer Interactions** (~6 tokens)
+4. **Layer Interactions** (6 tokens)
     - `layer-hover-01`, `layer-hover-02`
     - `layer-selected-01`, `layer-selected-02`
     - `layer-active-01`, `layer-active-02`
 
-5. **Semantic Colors** (~8 tokens)
+5. **Semantic Colors** (8 tokens)
     - `primary`, `on-primary`
     - `secondary`, `on-secondary`
     - `tertiary`, `on-tertiary`
     - `muted`, `on-muted`
 
-6. **Button Patterns** (~8 tokens)
+6. **Button Patterns** (8 tokens)
     - `button-outline`, `on-button-outline`
     - `button-outline-primary`, `on-button-outline-primary`
     - `button-subtle`, `on-button-subtle`
     - `button-subtle-selected`, `on-button-subtle-selected`
 
-7. **Status Colors** (~8 tokens)
+7. **Status Colors** (8 tokens)
     - `success`, `on-success`
     - `warning`, `on-warning`
     - `destructive`, `on-destructive`
     - `info`, `on-info`
 
-8. **Brand Colors** (~6 optional tokens)
+8. **Brand Colors** (6 optional tokens)
     - `brand?`, `on-brand?`
     - `brandSecondary?`, `on-brandSecondary?`
     - `brandTertiary?`, `on-brandTertiary?`
 
-9. **Color Interactions** (~6 tokens)
+9. **Color Interactions** (6 tokens)
     - `primary-hover`, `primary-active`
     - `secondary-hover`, `secondary-active`
     - `tertiary-hover`, `tertiary-active`
 
-10. **Movie-Specific** (~6 tokens)
-    - `rating`, `on-rating`
+10. **Movie-Specific** (5 tokens)
     - `badge`, `on-badge`
     - `drag-active`, `drop-zone`
     - `imdb-gold`
 
-11. **UI Elements** (~1 token)
+11. **UI Elements** (1 token)
     - `ring`
 
 12. **Overlays** (2 tokens)
@@ -202,7 +202,10 @@ as the contract between themes and components.
 14. **Removed Aliases** (no runtime tokens)
     - Use `tertiary` and the canonical `on-*` roles instead
 
-**Total:** ~72 tokens (including optional brand tokens)
+**Total:** 71 tokens (65 required, six optional: the brand colors and their `on-*` pairs)
+
+Each palette and mode sets the opacity of its `layer-01` color for `bar-surface`. Contrast checks cover
+the foreground, icons, focus rings and current-page tint over black and white, with `layer-01` as the solid fallback.
 
 **Adapter implementation:**
 
@@ -394,6 +397,9 @@ The card's touch menu dots use white `on-backdrop` over `backdrop`, a 70% black 
 the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case. The
 badge a mark shows on its poster has the same colors, and its gold icon is held to 3:1 the same way.
 
+A browser keeps each blend of see-through layers in whole channels and can round them down, which can take a pair that
+just passes under its floor. The check works each pair out both ways, exact and rounded down, and counts the lesser.
+
 **WCAG AAA (Aspirational):**
 
 - **Normal text:** 7:1 contrast ratio
@@ -484,7 +490,12 @@ All interactive components use keyboard-only focus rings via recipes or wrapper 
 
 ### Interactive Element Sizing
 
-**Minimum touch target:** 48×48 pixels (WCAG guideline)
+**Default touch target:** 48×48 pixels
+
+The bottom bar's links and the narrow top bar's buttons use 3rem touch targets at the default text size. The
+bottom bar gives up its side insets before its links narrow. The top bar lets the wordmark show its image alone
+first, and caps control height at the row's height. Where space is tight, the controls can narrow to 24px.
+The search field's own submit button is 36px at the default text size.
 
 ```tsx
 // ❌ Too small (24×24px)
@@ -539,12 +550,12 @@ Fast lookup cheat sheet for common token choices.
 
 ### Token Count by Category
 
-**Total canonical tokens:** ~72 (across UnifiedTheme interface)
+**Total canonical tokens:** 71 (65 required, six optional)
 
 **Breakdown:**
 
-- **Core structure:** 7 (background, foreground, layer-01/02/03, popover pair)
-- **Border hierarchy:** 5 (border-subtle-00/02, border-strong-01/02/03)
+- **Core structure:** 8 (background, foreground, layer-01/02/03, bar-surface, popover pair)
+- **Border hierarchy:** 6 (border-subtle-00/01/02, border-strong-01/02/03)
 - **Fields:** 4 (field-01/02/03, field-popover: in light mode the layer one step above a field's surface; ADR-065)
 - **Shadows:** 3 (shadow-sm/md/lg)
 - **Layer interactions:** 6 (layer-hover/selected/active × 2 layers)
@@ -553,8 +564,8 @@ Fast lookup cheat sheet for common token choices.
 - **Status colors:** 8 (success, warning, destructive, info with `on-*` pairs)
 - **Brand colors:** 6 optional (brand/brandSecondary/brandTertiary with `on-*` pairs)
 - **Color interactions:** 6 (primary/secondary/tertiary hover/active)
-- **Movie-specific:** 6 (rating, badge, drag-active, drop-zone pairs)
-- **UI elements:** 2 (border, ring)
+- **Movie-specific:** 5 (imdb-gold, badge and on-badge, drag-active, drop-zone)
+- **UI elements:** 1 (ring)
 - **Overlays:** 2 (backdrop and foreground pair)
 - **Removed aliases:** No runtime tokens, including the removed legacy `input` name
 
@@ -601,7 +612,7 @@ Fast lookup cheat sheet for common token choices.
 ```
 1. Status/alert? → success/warning/destructive/info + on-*
 2. Button? → Check Component Styling Strategy for variant selection
-3. Surface? → background/layer-01/layer-02/layer-03
+3. Surface? → background/layer-01/layer-02/layer-03, or bar-surface for narrow navigation
 4. Interactive text? → tertiary + tertiary-hover
 5. TMDB score? → Card: plain dot and number at 10+ votes, plain dash below. Film page: outlined dot chip at 10+ votes,
    filled neutral chip below. Dot tier follows the displayed value (success/foreground/destructive).

@@ -171,6 +171,11 @@ frontend/
     ├── movie-detail.spec.ts
     ├── back-to-results.spec.ts
     ├── phone-width.spec.ts
+    ├── phone-top-bar.spec.ts
+    ├── phone-bottom-bar.spec.ts
+    ├── phone-notices.spec.ts
+    ├── phone-fold.spec.ts
+    ├── phone-fold-holds.spec.ts
     ├── background.spec.ts
     ├── axe-motion.spec.ts
     ├── legal-pages.spec.ts
@@ -865,8 +870,8 @@ import { createMockUser } from '@/test/helpers/mocks';
 
 The browser suite in `frontend/e2e/` covers sign-up, sign-in and sign-out, browse pagination, Search's first row kept
 drawn while any of it shows under a long query at 320px (local only), filtered movie detail,
-Back to Results after reloading detail, the phone shell's drawer, search and account menu, the signed-in Watchlist,
-Library and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
+Back to Results after reloading detail, the phone shell's top and bottom bars, the signed-in Watchlist, Library
+and History journey in `library.spec.ts`, and finding a film from the bar's suggestions in
 `search-suggestions.spec.ts`.
 `list-order.spec.ts` uses seeded films to check Next Up and Favorites, ordering by number and dragging, mark
 reversal, saved order after reload, Next Up's order on Home and a focused first poster's whole focus ring inside the
@@ -874,7 +879,22 @@ row. It scans the pages it reaches, including open
 Arrange and picker states, and skips staging. Before merge, run it once each in WebKit and Firefox (ADR-056).
 `background.spec.ts` checks the page background: the first frame before React loads, the CSS fallback with JavaScript
 disabled, and mode and palette changes without reloading. The CI tier runs in Chromium without test retries; navigation
-and account scenarios use 1280×800, and `phone-width.spec.ts` uses 360×800, signed out and signed in.
+and account scenarios use 1280×800. Six specs start at 360×800 and cover the phone shell; their shared steps are in
+`phone-shell.ts`:
+
+- `phone-width.spec.ts`: pages fit a phone, and their films, controls, focus and footer come clear of the bars
+- `phone-top-bar.spec.ts`: inline search, the account menu, and Log's focus return, across resizes too
+- `phone-bottom-bar.spec.ts`: the five links, current-page marks and return after sign-in, Home opening at its top, and
+  both bars' surfaces, reduced transparency included
+- `phone-notices.spec.ts`: where notices and back to top sit, with the bars open and folded, and notices in short
+  windows and with large text
+- `phone-fold.spec.ts`: folding and reopening, focus transfer and inert bars, grid rendering after a fold, links covered
+  by advanced filters, a window that changes size under a dialog, landscape phones, tablets and reduced motion
+- `phone-fold-holds.spec.ts`: what holds the shell open, a filter field being typed in included, and the account menu
+  closing on a scroll
+
+The top bar's and the bottom bar's also check 320px widths and enlarged text.
+
 `tracking-journey.spec.ts` runs two logged viewings with mouse and keyboard at 1280px, and touch at 390px, checking
 watchlist contents, separate entry reviews/ratings, focus restoration and persisted current rating. The touch journey
 opens the film controls sheet to change Watchlist and again to verify the mark on return.
@@ -888,11 +908,12 @@ it settles below the bar. Under a long title, an
 800×300 menu opened from the keyboard shows the focused Watched and its ring inside it, and Review or log opened from the
 1280px panel and closed by Escape after narrowing to 390px returns focus to the controls button below the bar.
 At 800px a notice raised from a menu open low rests just above it and its button, follows them as the page scrolls
-and leaves the stars free to press; from a menu open high it rests at the window's usual foot, below the menu, its
-button and the bar, and its Undo takes a press. At 800×460, 844×390 (also under a long title) and 800×300, at ten
-readings as the page scrolls, no place in the window would give up less, judged to within a pixel by what notices
-keep clear of, in order: the menu, then the button, the bar and their gap. At 390×205 under a long title, where the
-phone's sheet fills the window, its stars take a press while a notice shows at the window's top.
+and leaves the stars free to press. From a menu open high it rests 12px above the open bottom bar and its Undo
+takes a press. At 800×460, 844×390 (also under a long title) and 800×300, ten readings during scroll compare the
+observed placement with the best available one, allowing for pixel rounding. Notices protect the menu first,
+then its opener, then the open positions of the two bars (one overlap before two), then the gap from the menu and
+opener. At 390×205 under a long title, the modal sheet gives bar overlap no penalty, and its
+stars take a press while a notice shows at the window's top.
 `film-picker.spec.ts` edits a title in Log's film picker with the keyboard and mouse at 1280px: opening the list
 keeps the caret where it was put, and Home and End move the caret rather than highlighting a film. It skips
 staging.
@@ -1017,8 +1038,9 @@ person's films, roles and best-known films from the films' own casts and crews b
   last returns to Explore with its filters and position. Separate cases return to a film beyond the first view of "Known
   for", one in an opened biography and one in a filtered grid, and return from the loading and error states.
 - A refresh keeps the steps and opens at the top, a new tab leads to the collection, and the browser's own Back opens at
-  the top. A phone turned on its side lands with the link in the room there is, and a name in the credits band gives way
-  to the same person in the cast row at 390px. Shift+Tab up a person's page leaves each control below the bar, and a long
+  the top. A phone turned on its side lands with the link in the room there is, and a poster pressed at the window's top
+  or foot while a phone's bars were folded lands clear of the open ones. A name in the credits band gives way to the
+  same person in the cast row at 390px. Shift+Tab up a person's page leaves each control below the bar, and a long
   "Back" label is cut at 320px with its accessible name whole. Run this spec once each in WebKit and Firefox before
   merge.
 
@@ -1071,7 +1093,8 @@ only by `filter`, `first`, `last`, or `nth`. CSS and XPath selector strings, `ge
 as a fixture helper: it holds the lookups for what has no role or accessible name, such as the focused element,
 decorative images, a tooltip's arrow and the Library's date slots; the reads of text lines, letters and paint inside a
 found element; and the reads that reach past a found element, such as its ancestors, the page's width and scroll extent,
-and the fades a tooltip starts.
+and the fades a tooltip starts. `phone-shell.ts` counts as one too: it holds the site's bars, found while they are
+hidden, and the reads of the room they leave, their motion and the films between them.
 
 Each journey spec scans each distinct reached page with axe after its ready check: a heading or result count, or the
 first labelled field on the auth forms. The tracking journey also scans the entry dialog, and the rating spec scans

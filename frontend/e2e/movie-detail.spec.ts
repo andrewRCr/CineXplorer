@@ -5,6 +5,7 @@ import { fullMovieDetail } from "./catalogue";
 import { filmStill, serveFilmImages } from "./film-images";
 import { centerInWindow } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
+import { expectInRoom } from "./phone-shell";
 import { expectSecondClickIgnored } from "./row-arrows";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { test, expect } from "./fixtures";
@@ -946,7 +947,7 @@ test.describe("film artwork", () => {
         await waitForArtwork(page, still, poster);
         const more = page.getByRole("button", { name: "Read more" });
         await tabTo(page, more);
-        await expect(more).toBeInViewport({ ratio: 1 });
+        await expectInRoom(page, more, "Tab brings Read more into view");
 
         await page.keyboard.press("Enter");
         const less = page.getByRole("button", { name: "Show less" });
@@ -1352,6 +1353,40 @@ test.describe("film artwork", () => {
             deviceScaleFactor: 3,
         });
 
+        test("the controls button ends clear of the bottom bar on the first screen", async ({
+            page,
+        }) => {
+            // one director, so the button ends where it does on a film with a short credit line
+            const crew = film.crew ?? [];
+            const director = crew.find(({ job }) => job === "Director");
+            const shortCredit = {
+                ...film,
+                crew: crew.filter(
+                    (person) =>
+                        person.job !== "Director" || person === director,
+                ),
+            };
+            await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
+                route.fulfill({ json: shortCredit }),
+            );
+            await serveFilmImages(page);
+            const { still, poster } = await openFilm(page);
+            await waitForArtwork(page, still, poster);
+            await page.evaluate(() =>
+                document.fonts.ready.then(() => undefined),
+            );
+            const button = page.getByRole("button", {
+                name: "Mark, rate or log",
+                exact: true,
+            });
+            const [box, scrollY] = await Promise.all([
+                bounds(button),
+                page.evaluate(() => window.scrollY),
+            ]);
+            // the window's height less the open bar's 72px and room for the button's focus ring
+            expect(box.bottom + scrollY).toBeLessThanOrEqual(764);
+        });
+
         test("shows a cropped still behind the back link and poster on phone and tablet", async ({
             page,
         }, info) => {
@@ -1474,13 +1509,11 @@ test.describe("film artwork", () => {
             const readMore = page.getByRole("button", { name: "Read more" });
             const showLess = page.getByRole("button", { name: "Show less" });
             await expect(readMore).toBeVisible();
-            const [buttonBox, overviewBox, readMoreBox, scrollY] =
-                await Promise.all([
-                    bounds(button),
-                    bounds(overview),
-                    bounds(readMore),
-                    page.evaluate(() => window.scrollY),
-                ]);
+            const [buttonBox, overviewBox, readMoreBox] = await Promise.all([
+                bounds(button),
+                bounds(overview),
+                bounds(readMore),
+            ]);
             expect
                 .soft(
                     Math.abs(
@@ -1496,12 +1529,6 @@ test.describe("film artwork", () => {
                     "Gap below the overview",
                 )
                 .toBe(12);
-            expect
-                .soft(
-                    buttonBox.bottom + scrollY,
-                    "The controls button fits on the first screen",
-                )
-                .toBeLessThanOrEqual(844);
             const [taglineBox, factsBox] = await Promise.all([
                 bounds(page.getByText(film.tagline ?? "", { exact: true })),
                 factsBounds(page),

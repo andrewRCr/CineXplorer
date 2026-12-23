@@ -107,6 +107,7 @@ const ForgotPassword = () => {
               touched={formik.touched.email}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
+              autoComplete="email"
               autoFocus
             />
 

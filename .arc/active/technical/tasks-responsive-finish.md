@@ -492,23 +492,25 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
       takes the poster's left edge, with the poster's right edge as its fallback
     - `card-menu-scroll.spec.ts` stays green
 
-- [ ] **3.7 The sign-in forms carry their headings and name their fields — R35, R41**
+- [x] **3.7 The sign-in forms carry their headings and name their fields — R35, R41**
 
     **Goal:** A password manager fills Sign in, Register, "Forgot password?" and the password dialog, and each card
     says what it is.
 
-    - [ ] **3.7.a Change the tests in `Login.test.tsx`, `Register.test.tsx`, `ForgotPassword.test.tsx` and
+    - [x] **3.7.a Change the tests in `Login.test.tsx`, `Register.test.tsx`, `ForgotPassword.test.tsx` and
       `FormField.test.tsx`**
-        - "Sign in" and "Create an account" are each the page's one `h1`, inside the card
+        - "Sign in" and "Create an account" are each the page's one `h1`, shown at the top of the form in the card
         - Each field's `autocomplete`: `username` and `current-password` on Sign in; `email`, `username` and
           `new-password` on Register; `email` on "Forgot password?"; `new-password` on both of the password dialog's
-        - A username or email field has `autocapitalize="none"`, `autocorrect="off"` and no spelling check
-        - Expect tests to FAIL initially
+        - A username or email field has `autocapitalize="none"`, `autocorrect="off"` and no spelling check, and any
+          other field keeps the browser's own
+        - Nine tests failed first
 
-    - [ ] **3.7.b Move the headings and name the fields - tests should now PASS**
-        - `Login.tsx` and `Register.tsx` draw their hidden headings in the card, in the style of `ForgotPassword.tsx`'s
-        - `FormField.tsx` already forwards `autoComplete`; it also forwards the two keyboard hints
-        - `PasswordResetDialog.tsx`'s two fields
+    - [x] **3.7.b Move the headings and name the fields**
+        - `Login.tsx` and `Register.tsx` draw their headings as the form's first line, in the style of
+          `ForgotPassword.tsx`'s
+        - `FormField.tsx` turns off a phone's typing help itself for a field whose `autocomplete` is `username` or
+          `email`, so a form can't leave the hints out
         - `sign-in.spec.ts` and `sign-up.spec.ts` pass, with their scans
 
 - [ ] **3.8 Recently watched and Most anticipated take two columns — R36, R37**

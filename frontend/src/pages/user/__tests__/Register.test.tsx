@@ -24,15 +24,34 @@ afterEach(() => {
   clearBrowserAuth();
 });
 
-it("gives the registration form one visually hidden page heading", () => {
+it("shows one page heading at the top of the registration form", () => {
   render(<Register />);
   const heading = screen.getByRole("heading", {
     name: "Create an account",
     level: 1,
   });
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-  expect(getComputedStyle(heading).position).toBe("absolute");
-  expect(getComputedStyle(heading).width).toBe("1px");
+  expect(getComputedStyle(heading).position).not.toBe("absolute");
+  const email = screen.getByLabelText<HTMLInputElement>("Email Address", {
+    exact: true,
+  });
+  expect(email.form).toContainElement(heading);
+  expect(heading.compareDocumentPosition(email)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
+it("tells a password manager what each registration field holds", () => {
+  render(<Register />);
+  for (const [label, holds] of [
+    ["Email Address", "email"],
+    ["CineXplorer Username", "username"],
+    ["Password", "new-password"],
+  ] as const)
+    expect(screen.getByLabelText(label, { exact: true })).toHaveAttribute(
+      "autocomplete",
+      holds,
+    );
 });
 
 it("shows registration's progress on the button alone", async () => {

@@ -44,6 +44,13 @@ import type { ReactNode, ChangeEvent, FocusEvent } from "react";
  * ```
  */
 
+// a phone would otherwise capitalize or correct what has to be typed exactly
+const accountNameHints = {
+  autoCapitalize: "none",
+  autoCorrect: "off",
+  spellCheck: false,
+} as const;
+
 interface FormFieldProps {
   /** field name used by the form */
   name: string;
@@ -71,7 +78,7 @@ interface FormFieldProps {
   minH?: string;
   /** placeholder text for the input */
   placeholder?: string;
-  /** HTML autocomplete attribute */
+  /** what the field holds, for a password manager. "username" and "email" also turn off a phone's typing help */
   autoComplete?: string;
   /** maximum character length */
   maxLength?: number;
@@ -129,6 +136,8 @@ export const FormField = ({
           onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          {...((autoComplete === "username" || autoComplete === "email") &&
+            accountNameHints)}
           maxLength={maxLength}
           disabled={disabled}
         />

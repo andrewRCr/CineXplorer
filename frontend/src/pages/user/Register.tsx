@@ -1,5 +1,5 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
-import { Box, Button, VStack, Text, VisuallyHidden } from "@chakra-ui/react";
+import { Box, Button, VStack, Text } from "@chakra-ui/react";
 import {
   TextLink,
   FloatingAlert,
@@ -93,12 +93,12 @@ const Register = () => {
       justifyContent="center"
       paddingY="32px"
     >
-      <VisuallyHidden asChild>
-        <h1>Create an account</h1>
-      </VisuallyHidden>
       <AuthFormCard>
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
+            <Text as="h1" fontSize="20px" fontWeight="semibold">
+              Create an account
+            </Text>
             <FormField
               name="email"
               label="Email Address"
@@ -111,6 +111,7 @@ const Register = () => {
                 setRegistrationError("");
               }}
               onBlur={formik.handleBlur}
+              autoComplete="email"
               autoFocus
             />
             <FormField
@@ -124,6 +125,7 @@ const Register = () => {
                 setRegistrationError("");
               }}
               onBlur={formik.handleBlur}
+              autoComplete="username"
             />
             <FormField
               name="password"
@@ -137,6 +139,7 @@ const Register = () => {
                 setRegistrationError("");
               }}
               onBlur={formik.handleBlur}
+              autoComplete="new-password"
             />
 
             <Button

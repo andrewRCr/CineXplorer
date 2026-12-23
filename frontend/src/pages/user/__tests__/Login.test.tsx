@@ -469,6 +469,8 @@ describe("notices the sign-in page opens with", () => {
     });
     const password = within(dialog).getByLabelText("New Password");
     const confirm = within(dialog).getByLabelText("Confirm Password");
+    for (const field of [password, confirm])
+      expect(field).toHaveAttribute("autocomplete", "new-password");
     await waitFor(() => expect(confirm).toBeVisible());
     await user.type(password, "Fresh-pass-42");
     await user.type(confirm, "Fresh-pass-42");
@@ -687,13 +689,29 @@ describe("the sign-in page heading", () => {
     );
   }
 
-  it("gives the form one visually hidden heading", async () => {
+  it("shows one heading at the top of the form", async () => {
     renderSignIn();
-    await screen.findByRole("textbox", { name: "Username or Email Address" });
+    const username = await screen.findByRole<HTMLInputElement>("textbox", {
+      name: "Username or Email Address",
+    });
     const heading = screen.getByRole("heading", { level: 1, name: "Sign in" });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(getComputedStyle(heading).position).toBe("absolute");
-    expect(getComputedStyle(heading).width).toBe("1px");
+    expect(getComputedStyle(heading).position).not.toBe("absolute");
+    expect(username.form).toContainElement(heading);
+    expect(heading.compareDocumentPosition(username)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("tells a password manager which account the form signs in to", async () => {
+    renderSignIn();
+    expect(
+      await screen.findByRole("textbox", { name: "Username or Email Address" }),
+    ).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("Password", { exact: true })).toHaveAttribute(
+      "autocomplete",
+      "current-password",
+    );
   });
 
   it.each(["google", "github"])(

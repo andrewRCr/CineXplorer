@@ -1,15 +1,7 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
 import { isRecord } from "@/utilities/typeGuards";
 import { ROUTES } from "@/constants/routes";
-import {
-  Box,
-  VStack,
-  Text,
-  HStack,
-  Checkbox,
-  Button,
-  VisuallyHidden,
-} from "@chakra-ui/react";
+import { Box, VStack, Text, HStack, Checkbox, Button } from "@chakra-ui/react";
 import { TextLink, FloatingAlert } from "@/components/common";
 import {
   AuthFormCard,
@@ -531,9 +523,6 @@ const Login = () => {
       justifyContent="center"
       paddingY="32px"
     >
-      <VisuallyHidden asChild>
-        <h1>Sign in</h1>
-      </VisuallyHidden>
       <AuthFormCard>
         {/* the card's one alert. screen readers hear notices through the app's live region (useLoginAlerts) and errors
             through their own role="alert". */}
@@ -571,6 +560,9 @@ const Login = () => {
 
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
+            <Text as="h1" fontSize="20px" fontWeight="semibold">
+              Sign in
+            </Text>
             <FormField
               name="username"
               label="Username or Email Address"
@@ -582,6 +574,7 @@ const Login = () => {
                 clearAlert();
               }}
               onBlur={formik.handleBlur}
+              autoComplete="username"
               autoFocus
             />
             <FormField
@@ -596,6 +589,7 @@ const Login = () => {
                 clearAlert();
               }}
               onBlur={formik.handleBlur}
+              autoComplete="current-password"
               mt={3}
             >
               <TextLink

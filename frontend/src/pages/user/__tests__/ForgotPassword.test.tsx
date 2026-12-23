@@ -80,8 +80,11 @@ describe("password-reset request outcomes", () => {
   );
 });
 
-it("gives the reset form one page heading", () => {
+it("gives the reset form one page heading and an email field a browser can fill", () => {
   render(<ForgotPassword />);
+  expect(
+    screen.getByRole("textbox", { name: "Email Address" }),
+  ).toHaveAttribute("autocomplete", "email");
   expect(
     screen.getByRole("heading", { level: 1, name: "Reset your password" }),
   ).toBeVisible();

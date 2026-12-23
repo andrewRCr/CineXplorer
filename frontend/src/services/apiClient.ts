@@ -287,6 +287,13 @@ async function refreshRequestToken(
     }
 }
 
+let getShownUser: () => number | undefined = () => undefined;
+
+/** say how to read whom the page shows; the server refuses a request that would act as anyone else */
+export function setShownUser(read: typeof getShownUser): void {
+    getShownUser = read;
+}
+
 let requestHold: Promise<void> | null = null;
 
 /** keep new requests waiting until the returned function runs */
@@ -368,6 +375,8 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
 
     // CSRF initialization also yields; do not dispatch work from an older sign-in
     assertAuthSessionVersion(sessionVersion, config.signal);
+    const shown = getShownUser();
+    if (shown !== undefined) config.headers["X-Shown-User"] = shown;
     return config;
 });
 
@@ -400,6 +409,16 @@ apiClient.interceptors.response.use(
                 closable: true,
             });
             // continue to reject the error so callers can still handle it
+        }
+
+        // someone else is signed in now, so the page loads afresh as them
+        if (
+            error.response?.status === 412 &&
+            error.config?.headers.has("X-Shown-User")
+        ) {
+            retirePage();
+            window.location.reload();
+            throw new CanceledError("The page is reloading");
         }
 
         if (!error.config) throw error;

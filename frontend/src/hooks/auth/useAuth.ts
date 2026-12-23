@@ -33,7 +33,13 @@ import {
     getCsrfToken,
 } from "@/utilities/csrfTokenFetcher";
 import { ROUTES } from "@/constants/routes";
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+    useState,
+    useEffect,
+    useLayoutEffect,
+    useCallback,
+    useRef,
+} from "react";
 import { matchPath, useNavigate, useLocation } from "react-router";
 import type {
     AuthStateProps,
@@ -54,6 +60,7 @@ import {
     invalidateAuthSession,
     refreshAccessToken,
     isRenewalRefusal,
+    setShownUser,
 } from "@/services/apiClient";
 import { isCancel } from "axios";
 import logger from "@/services/logger";
@@ -257,6 +264,11 @@ export function useAuth(): AuthStateProps {
         session.isError,
     ]);
 
+    // set before any effect sends a request
+    useLayoutEffect(() => {
+        const { queryKey } = sessionQuery();
+        setShownUser(() => client.getQueryData(queryKey)?.id ?? undefined);
+    }, [client]);
     const tellOtherTabs = useSharedSignOut();
     const logout = useCallback(async () => {
         // check authentication pattern BEFORE clearing tokens

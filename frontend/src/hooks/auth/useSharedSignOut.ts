@@ -59,7 +59,9 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
                 const after = await client.fetchQuery(fresh);
                 // a sign-in or sign-out made here meanwhile has done its own clearing
                 if (change !== getChangeCount()) return;
-                if (after?.id !== before?.id) void changeOfUser(client);
+                if (after?.id === before?.id) return;
+                if (before && after) reloadPage();
+                else void changeOfUser(client);
             } catch (error) {
                 logger.debug("[useSharedSignOut] Session read replaced", {
                     error,

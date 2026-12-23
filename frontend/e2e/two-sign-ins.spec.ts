@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page, TestInfo } from "@playwright/test";
-import { listOrderAccount } from "./list-order-account";
+import { listOrderAccount, startSession } from "./list-order-account";
 import { submitLogin } from "./login";
 import { target } from "./target";
 import { expect, test } from "./tracking-fixture";
@@ -19,6 +19,16 @@ async function signIn(
     rememberMe: boolean,
 ) {
     await tab.goto("/login");
+    await submitForm(tab, info, account, rememberMe);
+}
+
+/** sign in with the form the tab already shows */
+async function submitForm(
+    tab: Page,
+    info: TestInfo,
+    account: Account,
+    rememberMe: boolean,
+) {
     await tab
         .getByLabel("Username or Email Address", { exact: true })
         .fill(account.username);
@@ -27,6 +37,24 @@ async function signIn(
     await submitLogin(tab, info, () =>
         tab.getByRole("button", { name: "Login", exact: true }).click(),
     );
+    await expect(shows(tab, account)).toBeVisible();
+}
+
+/** come back to the sign-in page from GitHub, which leaves the browser a session cookie */
+async function returnFromProvider(tab: Page, account: Account) {
+    await tab.context().addCookies([
+        {
+            name: "sessionid",
+            value: startSession(account),
+            url: target.baseURL,
+            httpOnly: true,
+            sameSite: "Lax",
+        },
+    ]);
+    await tab.evaluate(() =>
+        sessionStorage.setItem("oauth_in_progress", "github"),
+    );
+    await tab.goto("/login");
     await expect(shows(tab, account)).toBeVisible();
 }
 
@@ -193,6 +221,60 @@ for (const someoneElse of [false, true]) {
             await page.waitForLoadState();
             expect(loads).toBe(1);
             await expect(page).toHaveURL(new RegExp(`/movie/${tracking.id}$`));
+        } finally {
+            listOrderAccount("remove", second);
+        }
+    });
+}
+
+for (const { theirs, now } of [
+    { theirs: "remembered", now: "through GitHub" },
+    { theirs: "through GitHub", now: "remembered" },
+    { theirs: "through GitHub", now: "through GitHub" },
+]) {
+    test(`a page saves nothing for someone who signed in since (first person ${theirs}, second ${now})`, async ({
+        page,
+        context,
+        tracking,
+    }, info) => {
+        test.setTimeout(90000);
+        const second: Account = {
+            username: `second-${randomUUID()}`,
+            password: randomUUID(),
+        };
+        listOrderAccount("create", second);
+        const enter = (tab: Page, account: Account, how: string) =>
+            how === "remembered"
+                ? submitForm(tab, info, account, true)
+                : returnFromProvider(tab, account);
+        try {
+            // the second person's sign-in form was open before anyone signed in
+            const other = await context.newPage();
+            await other.goto("/login");
+            await page.goto("/login");
+            await enter(page, tracking, theirs);
+            await page.goto(`/movie/${tracking.id}`);
+            await expect(shows(page, tracking)).toBeVisible();
+            const watchlist = watchlistIn(page);
+            await expect(watchlist).toHaveAttribute("aria-pressed", "false");
+            await enter(other, second, now);
+
+            await page.bringToFront();
+            await expect(shows(page, tracking)).toBeVisible();
+            const answered = page.waitForResponse(
+                (response) =>
+                    new URL(response.url()).pathname ===
+                        `/api/user-movie-data/${tracking.id}` &&
+                    response.request().method() === "PATCH",
+            );
+            await watchlist.click();
+            expect((await answered).status()).toBe(412);
+
+            // the page loads again as the second person, with nothing saved for them
+            await expect(shows(page, second)).toBeVisible({ timeout: 15000 });
+            await expect(shows(page, tracking)).toHaveCount(0);
+            await expect(page).toHaveURL(new RegExp(`/movie/${tracking.id}$`));
+            await expect(watchlist).toHaveAttribute("aria-pressed", "false");
         } finally {
             listOrderAccount("remove", second);
         }

@@ -6,6 +6,7 @@
 				request>uri regexp "[?].*$" ""
 				request>headers>Referer delete
 				request>headers>X-Csrftoken delete
+				request>headers>X-Shown-User delete
 			}
 		}
 	}

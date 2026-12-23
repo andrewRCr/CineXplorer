@@ -90,9 +90,9 @@ with the page's address, and `Login` goes on to it (`returnPathFrom`). On a deto
 while the sign-in check is still running. The wide bar still shows a signed-out visitor Explore alone.
 
 **R3.** The bar shows in every narrow window, on every page that has the site's header, sign-in, register and forgot
-password included. From `lg` the wide bar shows, unchanged but for how its account menu closes (R15). CSS switches
-between them, as it switches the two top rows today (`NavBar`). `NavDrawer` goes, with the parts of `MainNavLinks` only
-it uses (`direction`, `onNavigate`).
+password included. From `lg` the wide bar shows, unchanged but for how its account menu closes (R15) and its search
+field's height at large text (R11). CSS switches between them, as it switches the two top rows today (`NavBar`).
+`NavDrawer` goes, with the parts of `MainNavLinks` only it uses (`direction`, `onNavigate`).
 
 **R4.** The pill's shape:
 
@@ -359,7 +359,8 @@ The limits:
   the back-to-top button shows, they sit 12px above its open position instead. Today they sit the footer's height token
   and `spacing-4` up (`bottomOffset`), 80px at the default text size. A window too short for its usual gap gives up the
   gap before a notice's top goes out of the window. Where the notices showing don't all fit, the newest stays whole and
-  the oldest go off the top. Below `md` a notice has no least width, so large text wraps in it.
+  the oldest go off the top. If the newest is itself taller than the window, its top stays, with its title and Close,
+  and its foot is cut off. Below `md` a notice has no least width, so large text wraps in it.
 - **Beside the film page's open pop-up,** `noticeBottom` places them. In a narrow window it also counts the pill's open
   position, at the top bar's rank: a notice gives up its gap before it covers either bar, covers one bar before both,
   and covers a bar before the pop-up's button or controls. Both bars count where they sit when open, folded or not, the
@@ -640,9 +641,10 @@ state they share and what has to clear them don't work apart.
   nothing.
 - **D16: notices keep clear of the open bar, folded or not, and back to top moves with the bar** (R25, R26), over
   notices that move as the bar folds, and over a back-to-top button left hanging above a folded one. The page keeps room
-  for the button while it shows (R23), over leaving it on top of what Tab reaches. Beside a pop-up both bars have one
-  rank, over a separate one for the pill, since both are navigation hidden for a moment. _ADR:_
-  ADR-068 for what keeps clear of the bar and what moves with it; the distances and the rank are `none`, tactical.
+  for the button while it shows and the window has the height (R23), over leaving it on top of what Tab reaches. Beside
+  a pop-up both bars have one rank, over a separate one for the pill, since both are navigation hidden for a moment.
+  _ADR:_ ADR-068 for what keeps clear of the bar and what moves with it; the distances and the rank are `none`,
+  tactical.
 - **D17: Log returns focus to its own button** (R10), as the wide bar's does. _ADR:_ ADR-068.
 - **D18: the pen alone for Log** (R7), over the wide bar's plus, which reads as "add", and over the underlined pen the
   cards use, which sits low beside the search icon. _ADR:_ `none`, tactical.
@@ -826,3 +828,5 @@ None.
   which are lower at large text. R25, § 5 and D24 now name the two limits that hold in a wide window too, for notices in
   a short one and for the search field at large text. R29 lists the checks. No criterion changes, and no decision
   changes its disposition.
+- **2026-12-23,** from the check of those, on the Owner's approval. Wording only: R3 names the wide search field's
+  limit, D16 the short window's, and R25 says what shows of a notice taller than its window.

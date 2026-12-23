@@ -140,19 +140,39 @@ export async function settledShell(page: Page) {
     );
 }
 
-/** each movement now running in the bars: the bar it is in, the top bar or a navigation by name, and its length (ms) */
-export function barMotion(page: Page) {
-    return bars(page).evaluateAll((found) =>
-        found.flatMap((bar) =>
-            bar
-                .getAnimations({ subtree: true })
-                .filter((animation) => animation.playState === "running")
-                .map((animation) => ({
-                    bar: bar.getAttribute("aria-label") ?? "Top bar",
-                    duration: Number(animation.effect?.getTiming().duration),
-                })),
-        ),
-    );
+/**
+ * from now on, each movement that starts in the bars, as "Main: width 240ms" for a bar's own and "in Main: opacity
+ * 240ms" for a part of it. noted as it starts, so a slow machine can't look too late. read them with `jsonValue()`.
+ */
+export function barMovements(page: Page) {
+    return page.evaluateHandle(() => {
+        const started: string[] = [];
+        const note = (target: EventTarget | null, name: string) => {
+            if (!(target instanceof HTMLElement)) return;
+            const bar = target.closest("header, nav");
+            if (!bar) return;
+            const movement = target
+                .getAnimations()
+                .find((animation) =>
+                    animation instanceof CSSTransition
+                        ? animation.transitionProperty === name
+                        : animation instanceof CSSAnimation &&
+                          animation.animationName === name,
+                );
+            const label = bar.getAttribute("aria-label") ?? "Top bar";
+            const duration = Number(movement?.effect?.getTiming().duration);
+            started.push(
+                `${target === bar ? "" : "in "}${label}: ${name} ${duration}ms`,
+            );
+        };
+        document.addEventListener("transitionrun", (event) =>
+            note(event.target, event.propertyName),
+        );
+        document.addEventListener("animationstart", (event) =>
+            note(event.target, event.animationName),
+        );
+        return started;
+    });
 }
 
 /** from now on, each transition the filter bar and its advanced filters start; read them with `jsonValue()` */

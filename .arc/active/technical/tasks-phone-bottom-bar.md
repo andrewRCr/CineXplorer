@@ -612,7 +612,8 @@ settled.
         - **Short windows (R23):** the room for back to top gives way before a control's own room between the bars
           (`scroll-margin.ts`)
         - **More notices than fit (R25):** the newest stays whole, at every width (`toaster.tsx`)
-        - **Tests:** the check of the bars' motion names the bars that move, so one that jumps fails it
+        - **Tests:** the check of the bars' motion notes each bar's own movement as it starts, so one that jumps fails
+          it, and a slow machine can't look too late
         - **Two tests that could fail on a slow machine:** back to top's is one test for each window, and the bar's
           sign-out waits for the reloaded page's notice, since the live region still holds the last one's words
         - **The PRD** gives the pill's height at large text and the two limits that hold in a wide window too

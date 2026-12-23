@@ -16,7 +16,7 @@ import {
 } from "./page-geometry";
 import {
     barAndFilmTops,
-    barMotion,
+    barMovements,
     bottomBar,
     expectShellOpen,
     filterBar,
@@ -200,24 +200,29 @@ test("the bars fold and open together, and at once with reduced motion", async (
     page,
 }) => {
     await openExplore(page);
+    const moved = await barMovements(page);
     await scrollPageBy(page, 600);
     // the page's icon crosses over from its link to the button, so it never shows twice
     const button = foldedButton(page);
     expect(await compositeOpacity(iconOf(button), button)).toBeLessThan(1);
-    const motion = await barMotion(page);
-    expect(new Set(motion.map(({ bar }) => bar))).toEqual(
-        new Set(["Top bar", "Film filters", "Main"]),
-    );
-    expect(new Set(motion.map(({ duration }) => duration))).toEqual(
-        new Set([240]),
-    );
     await settledShell(page);
+    const movements = await moved.jsonValue();
+    // each bar itself, not only what is in it
+    expect(movements).toEqual(
+        expect.arrayContaining([
+            "Top bar: transform 240ms",
+            "Film filters: transform 240ms",
+            "Main: left 240ms",
+            "Main: width 240ms",
+        ]),
+    );
+    expect(movements.filter((moved) => !moved.endsWith(" 240ms"))).toEqual([]);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    const movedReduced = await barMovements(page);
     await scrollPageBy(page, -20);
-    expect(await barMotion(page)).toEqual([]);
     await expectShellOpen(page);
     await scrollPageBy(page, 200);
-    expect(await barMotion(page)).toEqual([]);
+    expect(await movedReduced.jsonValue()).toEqual([]);
     expect((await boxOf(bottomBar(page))).width).toBe(60);
 });
 

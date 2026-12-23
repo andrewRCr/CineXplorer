@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import {
   act,
   render,
@@ -18,6 +18,7 @@ import type {
   UserMovieDataSchema,
 } from "@/services/userMovieDataService";
 import { clearBrowserAuth } from "@tests/helpers/auth";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { gate } from "@tests/helpers/web-locks";
 import { mockMovieSave, createMockUserMovieData } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
@@ -258,77 +259,61 @@ it.each<ListCase>([
 
 it.each([
   {
-    name: "adding to Next Up lasts eight seconds when it also adds to the watchlist",
-    initial: {},
-    accepted: onNextUp,
-    changes: { user_next_up: true },
-    title: "Added to Next Up.",
-    duration: 8000,
-  },
-  {
-    name: "adding to Favorites lasts four seconds when already liked",
+    name: "a notice with Undo stays eight seconds after one change",
     initial: liked,
     accepted: favorite,
     changes: { user_favorite: true },
     title: "Added to Favorites.",
-    duration: 4000,
-  },
-  {
-    name: "unliking a favorite lasts eight seconds",
-    initial: favorite,
-    accepted: { user_watched: true },
-    changes: { user_liked: false },
-    title: "Like removed.",
     duration: 8000,
   },
   {
-    name: "marking watched lasts eight seconds when it removes a watchlist film",
+    name: "a notice with Undo stays eight seconds after several changes",
     initial: { user_on_watchlist: true },
     accepted: { user_watched: true },
     changes: { user_watched: true },
     title: "Watched.",
     duration: 8000,
   },
+  {
+    name: "a notice with nothing to undo stays four seconds",
+    initial: {},
+    accepted: {},
+    changes: { user_on_watchlist: false },
+    title: "Removed from watchlist.",
+    duration: 4000,
+  },
 ])("$name", async ({ initial, accepted, changes, title, duration }) => {
-  // feed the toast clock frames at explicit times, leaving user events and MSW on real timers
-  const frames = new Map<number, FrameRequestCallback>();
-  let now = 0;
-  let nextFrame = 0;
-  vi.spyOn(performance, "now").mockImplementation(() => now);
-  vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(
-    (callback) => {
-      frames.set(++nextFrame, callback);
-      return nextFrame;
-    },
-  );
-  vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
-    frames.delete(id);
-  });
-  const frameAt = async (time: number) => {
-    now = time;
-    const pending = [...frames];
-    await act(async () => {
-      for (const [id, callback] of pending) {
-        if (frames.delete(id)) callback(time);
-      }
-    });
-  };
+  const clock = holdToastClock();
   const record = createMockUserMovieData(initial);
-  server.use(
-    http.patch(saveUrl, () =>
-      HttpResponse.json(
-        mockMovieSave(createMockUserMovieData(accepted), record),
-      ),
-    ),
-  );
+  answerSaves(mockMovieSave(createMockUserMovieData(accepted), record));
   const user = renderProbe(record, changes);
   await user.click(screen.getByRole("button", { name: "Save" }));
-  // frames are fed by hand here, so the toast is found before it shows
-  const saved = await screen.findByRole("status", { name: title });
-  await frameAt(duration - 1);
-  expect(saved).toHaveAttribute("data-state", "open");
-  await frameAt(duration);
-  expect(saved).toHaveAttribute("data-state", "closed");
+  await clock.expectToLast(
+    await screen.findByRole("status", { name: title }),
+    duration,
+  );
+});
+
+it("an Undo's own notice stays four seconds, however many lists it changed", async () => {
+  const clock = holdToastClock();
+  const initial = createMockUserMovieData(onNextUp);
+  const departed = createMockUserMovieData();
+  answerSaves(
+    mockMovieSave(departed, initial),
+    mockMovieSave(initial, departed),
+  );
+  const user = renderProbe(initial, { user_on_watchlist: false });
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  const saved = await screen.findByRole("status", {
+    name: "Removed from watchlist.",
+  });
+  await user.click(within(saved).getByRole("button", { name: "Undo" }));
+  const restored = await screen.findByRole("status", {
+    name: "Added to Next Up.",
+  });
+  // focus left in the notices holds their time
+  await user.click(document.body);
+  await clock.expectToLast(restored, 4000);
 });
 
 it("only the Watched Undo restores the watchlist when Like is queued behind it", async () => {

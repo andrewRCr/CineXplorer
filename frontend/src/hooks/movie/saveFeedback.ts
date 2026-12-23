@@ -50,7 +50,8 @@ const membershipTitle = (membership: Membership, record: UserMovieState) =>
 const changedFields = (before: UserMovieState, record: UserMovieState) =>
     fields.filter((field) => before[field] !== record[field]);
 
-const durationFor = (count: number) => (count > 1 ? 8000 : undefined);
+/** how long a notice with a button stays, in milliseconds; one without keeps its type's own time */
+export const buttonNoticeDuration = 8000;
 
 const fullListTitle = (list: OrderedMovieList) => `${listNames[list]} is full.`;
 
@@ -155,7 +156,6 @@ export function saveFeedback(
     return {
         title: saveTitle(record, sent, membership),
         description,
-        duration: durationFor(changed.length),
         shouldToast:
             membership !== undefined ||
             sent.user_rating === null ||
@@ -220,7 +220,6 @@ export function reversalFeedback(
             ? fullListTitle("favorites")
             : saveTitle(record, sent, membership),
         description: description || undefined,
-        duration: durationFor(changed.length),
         shouldToast:
             membership !== undefined ||
             sent.user_rating === null ||
@@ -252,6 +251,5 @@ export function undoFeedback(record: UserMovieDataSaveResponse) {
     return {
         title,
         description: description.join(" ") || undefined,
-        duration: durationFor(changed.length),
     };
 }

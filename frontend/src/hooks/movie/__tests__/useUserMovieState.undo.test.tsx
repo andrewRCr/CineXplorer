@@ -11,6 +11,7 @@ import {
 } from "@tests/helpers/test-renderer";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl } from "@/config/baseUrls";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
@@ -153,7 +154,7 @@ function WatchedControl() {
   );
 }
 
-it("a restore refused because the film must stay watched says why, without a retry", async () => {
+it("a restore refused because the film must stay watched says why for eight seconds, without a retry", async () => {
   const requests: unknown[] = [];
   const refusal = "Delete this film's entries first.";
   server.use(
@@ -164,6 +165,7 @@ it("a restore refused because the film must stay watched says why, without a ret
       return HttpResponse.json({ detail: refusal }, { status: 409 });
     }),
   );
+  const clock = holdToastClock();
   const user = userEvent.setup();
   render(<WatchedControl />);
   await user.click(screen.getByRole("button", { name: "Mark watched" }));
@@ -180,4 +182,7 @@ it("a restore refused because the film must stay watched says why, without a ret
   expect(
     within(refused).queryByRole("button", { name: "Try again" }),
   ).not.toBeInTheDocument();
+  // focus left in the notices holds their time
+  await user.click(document.body);
+  await clock.expectToLast(refused, 8000);
 });

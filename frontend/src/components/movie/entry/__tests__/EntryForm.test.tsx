@@ -29,6 +29,7 @@ import {
   createMockMovieSuggestion,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { gate } from "@tests/helpers/web-locks";
 import { server } from "@tests/mocks/server";
 import { EntryForm, type EntrySavedResult } from "../EntryForm";
@@ -747,6 +748,22 @@ it.each(["as typed", "typed back to how it opened"] as const)(
     ]);
   },
 );
+
+it("says a review was changed elsewhere for eight seconds", async () => {
+  const { store } = storedReview();
+  const received = answerEdits(409);
+  const user = await openEdit();
+  await rewrite(user, "Rewritten here");
+  store("Rewritten elsewhere");
+  const clock = holdToastClock();
+  await saveTimes(user, received, 1);
+  await clock.expectToLast(
+    await screen.findByRole("status", {
+      name: "This review was changed elsewhere.",
+    }),
+    8000,
+  );
+});
 
 it("keeps a review changed elsewhere through a double click on Save", async () => {
   const { store } = storedReview();

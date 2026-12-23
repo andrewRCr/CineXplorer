@@ -150,25 +150,23 @@ as one line, and "Undo"'s name, wait for 4.4.
     - The dialog's tests, `FilmPageWriteRefresh.test.tsx`, the tracking journey's test and `tracking-journey.spec.ts`
       take the new words, and those that show a notice failed on the old ones
 
-- [ ] **1.6 A notice stays 8 seconds with a button or an error, and 4 without — R4**
+- [x] **1.6 A notice stays 8 seconds with a button or an error, and 4 without — R4**
 
     **Goal:** How long a notice stays follows its button, not how many things changed.
 
-    - [ ] **1.6.a Change the tests**
-        - `useUserMovieState.feedback.test.tsx` and `useUserMovieState.press.test.tsx`: a notice with "Undo" or "Don't
-          restore" stays 8 seconds and one without a button 4, however many things changed, where more than one change
-          gives 8 today
-        - `useUserMovieState.undo.test.tsx`: a film's failed Undo still stays until it is closed, with "Try again"; a
-          refused Watched is an error like any other, and stays 8
-        - `EntryDialogHost.feedback.test.tsx`: the log dialog's notices follow the same rule, and a log that can't be
-          deleted (`useMovieEntries`) stays 8, as does a review changed elsewhere (`EntryForm`)
-        - Expect tests to FAIL initially
+    - [x] **1.6.a Change the tests**
+        - A notice with "Undo" stays 8 seconds after one change as after several, and an Undo's own notice stays 4,
+          however many lists it changed: these failed on the old times. So did a log's notice, and one saved mark's from
+          the log dialog, in `entryDialogFeedback.test.tsx`, which is new
+        - What already held is now checked too: 8 seconds with "Don't restore", for a refused Watched, for a log that
+          can't be deleted and for a review changed elsewhere; 4 for a second press or an edited entry with no button.
+          A film's failed Undo still waits to be closed
+        - The clock those tests run by hand is one helper, `toastClock.ts`
 
-    - [ ] **1.6.b Set the times where the notices are raised - tests should now PASS**
-        - `durationFor` goes from `saveFeedback.ts`; `useUserMovieState.ts` and `entryDialogFeedback.ts` give 8 seconds
-          to a notice with a button and leave the rest to the notices' own times, 4 seconds and 8 for an error
-        - `toaster.tsx` isn't edited before the bottom bar has merged (§ 6)
-        - What pauses a notice's time stays as it is: the pointer or focus in the notices, and a hidden page
+    - [x] **1.6.b Set the times where the notices are raised**
+        - `durationFor` is gone. `useUserMovieState.ts` and `entryDialogFeedback.ts` give `buttonNoticeDuration`, 8
+          seconds, to a notice with a button and leave the rest to the notices' own times
+        - `toaster.tsx` isn't edited, and what pauses a notice's time stays as it is
 
 - [ ] **1.7 Check a press shows its short notice — R1, R2** (`tracking-journey.spec.ts`, `list-order.spec.ts`,
   `rating-selection.spec.ts`)

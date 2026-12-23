@@ -18,6 +18,7 @@ import type {
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import { clearBrowserAuth } from "@tests/helpers/auth";
 import { createMockUserMovieData, mockMovieSave } from "@tests/mocks/movieData";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { server } from "@tests/mocks/server";
 
 type Press =
@@ -267,4 +268,35 @@ it("shows a save error if Don't restore fails", async () => {
   expect(
     within(failed).queryByRole("button", { name: "Try again" }),
   ).not.toBeInTheDocument();
+});
+
+it.each([
+  {
+    name: "eight seconds with Don't restore",
+    before: liked,
+    restored: nextUp,
+    mark: { field: "user_liked", value: false },
+    title: "Like removed.",
+    duration: 8000,
+  },
+  {
+    name: "four seconds without a button",
+    before: { user_on_watchlist: true },
+    restored: {},
+    mark: { field: "user_on_watchlist", value: false },
+    title: "Removed from watchlist.",
+    duration: 4000,
+  },
+] as const)("a second press's notice stays $name", async (testCase) => {
+  const clock = holdToastClock();
+  const before = createMockUserMovieData(testCase.before);
+  answerSaves({
+    ...mockMovieSave(createMockUserMovieData(testCase.restored), before),
+    reversed: true,
+  });
+  await press(before, testCase.mark);
+  await clock.expectToLast(
+    await screen.findByRole("status", { name: testCase.title }),
+    testCase.duration,
+  );
 });

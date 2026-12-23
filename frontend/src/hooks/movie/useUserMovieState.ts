@@ -24,6 +24,7 @@ import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
+    buttonNoticeDuration,
     fullListNotices,
     fullNextUpFeedback,
     reversalFeedback,
@@ -103,7 +104,7 @@ export const saveMutationOptions = (
                 : isNextUpFull
                   ? fullNextUpFeedback(record)
                   : saveFeedback(record.before, record, variables.changes);
-            const { shouldToast, title, description, duration } = feedback;
+            const { shouldToast, title, description } = feedback;
             if (!shouldToast) return;
             const changes =
                 "undo" in feedback ? feedback.undo : feedback.discard;
@@ -111,7 +112,7 @@ export const saveMutationOptions = (
                 id: createSaveToastId(),
                 title,
                 description,
-                duration,
+                duration: changes ? buttonNoticeDuration : undefined,
                 action: changes
                     ? {
                           label: record.reversed ? "Don't restore" : "Undo",

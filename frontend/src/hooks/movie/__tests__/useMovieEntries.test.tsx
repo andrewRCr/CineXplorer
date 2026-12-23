@@ -33,6 +33,7 @@ import {
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
+import { holdToastClock } from "@tests/helpers/toastClock";
 import { server } from "@tests/mocks/server";
 import { saveMutationOptions, useUserMovieState } from "../useUserMovieState";
 import { entryMutationOptions, useMovieEntries } from "../useMovieEntries";
@@ -644,4 +645,21 @@ it("shared entry options reject a write belonging to an earlier user", async () 
   ).rejects.toSatisfy(isCancel);
   expect(requests).toBe(0);
   client.clear();
+});
+
+it("a log that can't be deleted says so for eight seconds", async () => {
+  server.use(
+    http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, () =>
+      HttpResponse.json({ detail: "Refused" }, { status: 429 }),
+    ),
+  );
+  const view = await mount();
+  const clock = holdToastClock();
+  await act(async () => {
+    await view.result.current.deleteEntry(7).catch(() => {});
+  });
+  await clock.expectToLast(
+    await screen.findByRole("status", { name: "Couldn't save your changes." }),
+    8000,
+  );
 });

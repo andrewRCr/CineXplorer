@@ -563,9 +563,12 @@ person with everything and for one with a single film, the 200-film grid drawing
     - From here the closing workflow goes on at `archive-completed.md` § 1b. If the merge falls on a later day, the last
       commit before it corrects both dates
 
-- [ ] **5.2 Prove criterion 16 on staging** (after the merge; load `archive-completed.md` § 9)
+- [x] **5.2 Prove criterion 16 on staging** (after the merge; load `archive-completed.md` § 9)
 
     **Goal:** Real people, with TMDB's own credits and biographies, are shown to read as the PRD says they do.
+
+    - Checked signed out in Chromium, at 1280px and on an emulated phone at 390px, after `main`'s CI had deployed the merge
+      (`e5f24e2e`, run 51218080382) and its smoke tests had passed there. The evidence is under criterion 16
 
 ## Implementation Notes
 
@@ -682,8 +685,14 @@ its evidence recorded before the work is archived.
 
 ### Proven live
 
-- [ ] 16. **On staging after the merge,** at 1280px and on a phone: Greta Gerwig's page, opened from _Barbie_'s credit
+- [x] 16. **On staging after the merge,** at 1280px and on a phone: Greta Gerwig's page, opened from _Barbie_'s credit
   line, has _Barbie_, _Lady Bird_ and _Little Women_ first in "Known for", and reads "Writer, Director, Actor". Martin
   Scorsese's films number in the tens and not the hundreds. A biography from Wikipedia links its article. A person with
   several hundred films opens, filters and scrolls without a blank row. A walk of film, person, film returns by "Back"
   to each link pressed. The privacy policy there gives the date of the merge. (Goals 1 to 8)
+    - _Met:_ 5.2, at both widths. Greta Gerwig's page, from _Barbie_'s credit line, reads "Writer, Director, Actor" and
+      opens "Known for" with _Barbie_, _Lady Bird_ and _Little Women_. Martin Scorsese has 84 films. Tom Hanks's biography
+      links his article and its license. Mel Blanc's 1,009 films and Georges Méliès's 210 showed no blank row at any of
+      about 40 stops down the page, 12 for Méliès's at 1280px, and Méliès's filter works. A walk of film, person, film,
+      person came back by "Back" to each of its three links, focused and with no movement. The policy and the terms are
+      dated December 22, 2026, the day of the merge.

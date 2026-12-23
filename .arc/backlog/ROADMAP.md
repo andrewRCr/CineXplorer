@@ -120,7 +120,7 @@ later work unit keeps them green.
 ### 3. After Those
 
 - **Movie detail redesign** ✅ (2026-12-18): the film's still, one place to mark it from, cast and crew rows and a
-  layout for phone, tablet and desktop; names are text, and the film links to its full cast and crew on TMDB.
+  layout for phone, tablet and desktop; the film links to its full cast and crew on TMDB.
   Archive: `reference/archive/2026-q4/technical/22_movie-detail-redesign/`
 - **Film cards** ✅ (2026-12-21): every film shown as its poster with one line for the year, the visitor's mark and the
   score; the full title opens over the poster, and every list sizes its cards by one rule.
@@ -128,6 +128,9 @@ later work unit keeps them green.
 - **Still-focus** ✅ (2026-12-22): the server finds the main face or figure in a film's still, and the film page and
   Home's large card place the still by it, so they stop cutting faces off.
   Archive: `reference/archive/2026-q4/technical/24_still-focus/`
+- **Person pages** ✅ (2026-12-22): every name on a film's page opens that person's page, with who they are, what they
+  are best known for and their films; "Back" retraces the visitor's steps to the link they pressed.
+  Archive: `reference/archive/2026-q4/technical/25_person-pages/`
 - **Core user-movie UIs** ✅ (2026-11-15): watched, liked, rating and review controls on cards and the detail page,
   the Library for watched films, History at `/history` (a private timeline of viewings, reviews and the visitor's
   own changes), and the Watchlist as a poster grid. **Log** is their rating screen: one form for watched, the date,
@@ -173,12 +176,10 @@ Everything in Stage 4 above.
 Each goes back in, in this order, as progress shows room:
 
 1. Similar movies on the detail page
-2. Person pages: in progress (`technical/person-pages`), built as ready, and launch doesn't wait for it (until it
-   merges, names are text, and the film links to its full cast and crew on TMDB)
-3. Password feedback on the sign-up form
-4. Search-page filters
-5. Error reporting
-6. Two more palettes: Gruvbox and Rouge
+2. Password feedback on the sign-up form
+3. Search-page filters
+4. Error reporting
+5. Two more palettes: Gruvbox and Rouge
 
 ### Cut
 

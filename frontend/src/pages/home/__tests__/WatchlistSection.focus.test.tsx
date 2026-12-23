@@ -105,6 +105,100 @@ const filmLink = (region: HTMLElement, id: number) =>
     name: new RegExp(`(?:^|\\s)Film ${id}(?:\\s|$)`),
   });
 
+/** Home's watchlist as the server lists it, once this film's Next Up save is answered */
+function saveNextUp(id: number, nextUp: boolean, saved: () => void) {
+  server.use(
+    http.patch(`${apiBaseUrl}/user-movie-data/${id}`, () => {
+      saved();
+      return HttpResponse.json(
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: id,
+            user_on_watchlist: true,
+            user_next_up: nextUp,
+          }),
+          { user_on_watchlist: true, user_next_up: !nextUp },
+        ),
+      );
+    }),
+  );
+}
+
+it.each([
+  {
+    change: "joins Next Up",
+    initial: [movie(1), movie(2), movie(3)],
+    next: [movie(3, { nextUp: true }), movie(1), movie(2)],
+    pressed: "Add Film 3 to Next Up",
+    after: "Move Film 3 out of Next Up",
+  },
+  {
+    change: "moves out of Next Up",
+    initial: [movie(3, { nextUp: true }), movie(2, { nextUp: true }), movie(1)],
+    next: [movie(2, { nextUp: true }), movie(1), movie(3)],
+    pressed: "Move Film 3 out of Next Up",
+    after: "Add Film 3 to Next Up",
+  },
+])(
+  "keeps focus on a film's Next Up control as it $change and moves along the row",
+  async ({ initial, next, pressed, after }) => {
+    const home = visitHomeWatchlist(initial);
+    saveNextUp(3, after.startsWith("Move"), () => home.setFilms(next));
+    const region = await homeWatchlist();
+    within(rowCard(region, 3)).getByRole("button", { name: pressed }).focus();
+    await home.user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        within(region)
+          .getAllByRole("article")
+          .map((card) => card.getAttribute("aria-label")),
+      ).toEqual(next.map(({ title }) => title)),
+    );
+    await waitFor(() =>
+      expect(
+        within(rowCard(region, 3)).getByRole("button", { name: after }),
+      ).toHaveFocus(),
+    );
+  },
+);
+
+it("keeps focus on the menu button of a film added to Next Up from its menu", async () => {
+  mockViewport(390, 800, true);
+  const home = visitHomeWatchlist([movie(1), movie(2)]);
+  saveNextUp(2, true, () =>
+    home.setFilms([movie(2, { nextUp: true }), movie(1)]),
+  );
+  const region = await homeWatchlist();
+  await home.user.click(
+    within(region).getByRole("button", { name: "Actions for Film 2" }),
+  );
+  await home.user.click(
+    await screen.findByRole("menuitem", { name: "Add to Next Up" }),
+  );
+  await waitFor(() =>
+    expect(within(region).getAllByRole("article")[0]).toHaveAccessibleName(
+      "Film 2",
+    ),
+  );
+  await waitFor(() =>
+    expect(
+      within(region).getByRole("button", { name: "Actions for Film 2" }),
+    ).toHaveFocus(),
+  );
+});
+
+it("follows a film to the large card's link when joining Next Up puts it there", async () => {
+  const home = visitHomeWatchlist([still(1), still(2)]);
+  saveNextUp(2, true, () => home.setFilms([still(2), still(1)]));
+  const region = await homeWatchlist();
+  within(rowCard(region, 2))
+    .getByRole("button", { name: "Add Film 2 to Next Up" })
+    .focus();
+  await home.user.keyboard("{Enter}");
+  await waitFor(() => expect(rowCard(region, 1)).toBeVisible());
+  await waitFor(() => expect(filmLink(region, 2)).toHaveFocus());
+});
+
 const removalCases = [
   {
     destination: "the next film's control",

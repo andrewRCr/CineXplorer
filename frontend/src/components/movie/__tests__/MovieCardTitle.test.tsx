@@ -536,9 +536,9 @@ describe("the open title", () => {
     const title = titleOf(first.title);
     if (!title) throw new Error("The title must be open");
     await user.hover(title);
-    await tabTo(controlOf(first.title, "Watched"));
+    await tabTo(controlOf(first.title, `Add ${first.title} to Next Up`));
     await wait(0);
-    expect(titleOf("Watched")).toBeVisible();
+    expect(titleOf("Add to Next Up")).toBeVisible();
     expect(titleOf(first.title)).not.toBeInTheDocument();
   });
 });

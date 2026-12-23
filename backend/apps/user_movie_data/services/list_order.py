@@ -15,7 +15,7 @@ from apps.user_movie_data.models import UserMovieData
 from apps.user_movie_data.schemas import OrderedMovieListName, UserMovieStateSchema
 from apps.users.models import User
 
-LIST_CAPACITY = 100
+LIST_CAPACITY = 10
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class _MovieList:
     rank: str
     companion: str
     companion_required: str
+    refuses_when_full: bool
 
 
 _LISTS = (
@@ -38,6 +39,7 @@ _LISTS = (
         "next_up_rank",
         "user_on_watchlist",
         "Next Up requires a film on the watchlist.",
+        refuses_when_full=False,
     ),
     _MovieList(
         "Favorites",
@@ -47,6 +49,7 @@ _LISTS = (
         "favorite_rank",
         "user_liked",
         "Favorites requires a liked film.",
+        refuses_when_full=True,
     ),
 )
 
@@ -146,7 +149,11 @@ def apply_list_joins(
     *,
     undo: bool,
 ) -> list[OrderedMovieListName]:
-    """insert memberships in locked order, returning lists an Undo couldn't rejoin"""
+    """insert memberships in locked order, returning the full lists that left the film out
+
+    the rest of the save goes on, so a film a full Next Up leaves out still joins the watchlist.
+    a full Favorites refuses the save instead, unless it is an Undo, which restores the rest.
+    """
     full_lists: list[OrderedMovieListName] = []
     for join in joins:
         movie_list = join.movie_list
@@ -158,10 +165,10 @@ def apply_list_joins(
             key=attrgetter(movie_list.rank, "movie_id"),
         )
         if len(members) >= LIST_CAPACITY:
-            if undo:
-                full_lists.append(movie_list.key)
-                continue
-            raise ConflictError(f"{movie_list.name} holds up to {LIST_CAPACITY} films.")
+            if movie_list.refuses_when_full and not undo:
+                raise ConflictError(f"{movie_list.name} is full.")
+            full_lists.append(movie_list.key)
+            continue
 
         position = join.position
         if position is None and undo:

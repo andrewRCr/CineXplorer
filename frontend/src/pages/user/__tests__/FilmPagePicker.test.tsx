@@ -647,18 +647,42 @@ async function paint() {
   });
 }
 
-it("does not scroll after a refused add", async () => {
-  const { user, input, row, controls } =
-    await visitWithScrollableRow(watchlist);
-  controls.full = true;
-  await choose(user, input, "Fourth Film");
-  await waitFor(() =>
-    expect(screen.getByText("Next Up holds up to 100 films.")).toBeVisible(),
-  );
-  await paint();
-  expect(row.scrollLeft).toBe(0);
-  expect(input).toHaveFocus();
-});
+it.each([
+  {
+    film: "Fourth Film",
+    from: "already on the watchlist",
+    title: "Next Up is full",
+    description: "Move a film out to make room.",
+  },
+  {
+    film: "New Film",
+    from: "not on the watchlist yet",
+    title: "Added to watchlist",
+    description: "Next Up is full.",
+  },
+])(
+  "keeps a film $from in the pool when Next Up is full, with the row and focus where they were",
+  async ({ film, title, description }) => {
+    const { user, input, row, controls } =
+      await visitWithScrollableRow(watchlist);
+    controls.full = true;
+    await choose(user, input, film, "Film");
+    const notice = await screen.findByRole("status", { name: title });
+    expect(notice).toHaveAccessibleDescription(description);
+    expect(
+      await within(screen.getByRole("grid", { name: "Films" })).findByRole(
+        "article",
+        { name: film },
+      ),
+    ).toBeVisible();
+    await paint();
+    expect(
+      within(row).queryByRole("article", { name: film }),
+    ).not.toBeInTheDocument();
+    expect(row.scrollLeft).toBe(0);
+    expect(input).toHaveFocus();
+  },
+);
 
 it("does not scroll when the saved film has left before the current read", async () => {
   const { user, input, row, controls } =

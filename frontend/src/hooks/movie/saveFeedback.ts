@@ -81,6 +81,8 @@ export function saveFeedback(
     const removedWatchlist =
         ruleChanged("user_on_watchlist") && !record.user_on_watchlist;
     const removedNextUp = ruleChanged("user_next_up") && !record.user_next_up;
+    const joinedWatchlist =
+        ruleChanged("user_on_watchlist") && record.user_on_watchlist;
     const removedFavorite =
         ruleChanged("user_favorite") && !record.user_favorite;
     const clearedLike = ruleChanged("user_liked") && !record.user_liked;
@@ -99,6 +101,7 @@ export function saveFeedback(
         .join(" and ");
     const description =
         [
+            joinedWatchlist && "Also on your watchlist.",
             watchedAndRemovals && `Also ${watchedAndRemovals}.`,
             clearedLike && "Your like was removed.",
             removedFavorite && "Also removed from Favorites.",
@@ -128,6 +131,24 @@ export function saveFeedback(
         undo: changed.length ? undo : undefined,
     };
 }
+
+/** an add to a full Next Up still puts the film on the watchlist, which is then all there is to undo */
+export const fullNextUpFeedback = (record: UserMovieDataSaveResponse) => ({
+    ...saveFeedback(record.before, record, { user_on_watchlist: true }),
+    description: "Next Up is full.",
+});
+
+/** the notices for an add that a full list left without effect */
+export const fullListNotices = {
+    next_up: {
+        title: "Next Up is full",
+        description: "Move a film out to make room.",
+    },
+    favorites: {
+        title: "Favorites is full",
+        description: "Remove a film to make room.",
+    },
+} satisfies Record<OrderedMovieList, { title: string; description: string }>;
 
 const restoredLabels = (record: UserMovieState) => ({
     user_watched: record.user_watched ? "watched" : "not watched",

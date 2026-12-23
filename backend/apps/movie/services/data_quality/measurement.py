@@ -309,10 +309,10 @@ class _MeasurementTracker(DeduplicationTracker):
         super().__init__(session_id=f"quality-measurement-{uuid.uuid4().hex}")
         self._recorded_params: list[HashableParams] = []
 
-    def add_returned_ids(self, params: HashableParams, ids: list[int]) -> None:
+    def add_returned_ids(self, params: HashableParams, ids: list[int], *, cursor: int) -> None:
         if ids:
             self._recorded_params.append(params)
-        super().add_returned_ids(params, ids)
+        super().add_returned_ids(params, ids, cursor=cursor)
 
     def clear_recorded_sessions(self) -> None:
         """clear each filter combination used, including across a date-window change"""

@@ -23,6 +23,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
     fetchMovieDetail,
     fetchPaginatedMovies,
+    fetchPeopleService,
     fetchSearchMoviesService,
     getFeaturedMovie,
     getMovieSuggestions,
@@ -30,7 +31,7 @@ import {
     getUpcomingMovies,
 } from "@/services/movieService";
 import { homeReadOptions, homeSectionOptions } from "@/services/homeRequests";
-import type { MovieDetail, MoviePickerItem } from "@/types/movie";
+import type { MovieDetail, MoviePickerItem, PersonDetail } from "@/types/movie";
 import type { BrowseParams } from "@/types/browseTypes";
 
 export const virtualizedMoviesKey = (
@@ -65,6 +66,20 @@ export const movieDetailQuery = (tmdbId: number) =>
         queryKey: ["movies", "detail", tmdbId] as const,
         queryFn: ({ signal }) =>
             readWithSignal(signal, fetchMovieDetail().get<MovieDetail>(tmdbId)),
+    });
+
+export const personDetailQuery = (tmdbId: number) =>
+    queryOptions({
+        queryKey: ["people", "detail", tmdbId] as const,
+        queryFn: async ({ signal }) => {
+            if (!Number.isSafeInteger(tmdbId)) {
+                throw new Error("Invalid person ID");
+            }
+            return readWithSignal(
+                signal,
+                fetchPeopleService.get<PersonDetail>(tmdbId),
+            );
+        },
     });
 
 export const libraryQuery = (

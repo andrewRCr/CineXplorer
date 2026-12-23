@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from copy import deepcopy
 from datetime import timedelta
@@ -11,6 +12,7 @@ from uuid import uuid4
 import pytest
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.core.serializers.json import DjangoJSONEncoder
 from django.test import Client, override_settings
 from django.urls import get_resolver
 from django.utils import timezone
@@ -28,13 +30,22 @@ from apps.movie.tests.tmdb_test_builders import (
     create_tmdb_movie_detail,
 )
 from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
+from config.api import api
 
 pytestmark = pytest.mark.django_db
 
 CATALOG_READS = ("search", "browse", "now-playing", "upcoming")
 # a film page is counted as the catalog's lists are, by account or address
 COUNTED_READS = (*CATALOG_READS, "film")
-LIMITED_READS = (*COUNTED_READS, "suggestions")
+PUBLIC_DATA_PATHS = {
+    "genres": "/api/genres",
+    "keywords": "/api/keywords",
+    "keyword-search": "/api/keywords/search",
+    "people": "/api/people",
+    "people-search": "/api/people/search",
+    "featured": "/api/movies/featured",
+}
+LIMITED_READS = (*COUNTED_READS, "suggestions", "person", *PUBLIC_DATA_PATHS)
 ADDRESS = "192.0.2.10"
 OTHER_ADDRESS = "192.0.2.11"
 MOVIE_ID = 99001
@@ -58,7 +69,9 @@ def isolated_counters() -> Iterator[None]:
 def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     calls: list[str] = []
 
-    def respond(_client: TMDBApiClient, endpoint: str, params: dict[str, object]) -> ApiResponse:
+    def respond(
+        _client: TMDBApiClient, endpoint: str, params: dict[str, object] | None = None
+    ) -> ApiResponse:
         calls.append(endpoint)
         if endpoint.startswith("movie/"):
             movie_id = int(endpoint.removeprefix("movie/"))
@@ -68,9 +81,30 @@ def tmdb_catalog(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             data: dict[str, object] = detail.model_dump(mode="json")
             data["credits"] = {"cast": [], "crew": []}
             return ApiResponse(status_code=200, data=data)
+        if endpoint == "genre/movie/list":
+            return ApiResponse(status_code=200, data={"genres": [{"id": 18, "name": "Drama"}]})
+        if endpoint in {"keyword/popular", "search/keyword", "person/popular", "search/person"}:
+            return ApiResponse(
+                status_code=200,
+                data={
+                    "page": 1,
+                    "total_pages": 1,
+                    "total_results": 1,
+                    "results": [{"id": 1, "name": "Crossing"}],
+                },
+            )
+        if endpoint == "person/71001":
+            return ApiResponse(
+                status_code=200,
+                data={
+                    "id": 71001,
+                    "name": "Ada Marlow",
+                    "movie_credits": {"cast": [], "crew": []},
+                },
+            )
         assert endpoint in {"search/movie", "discover/movie"}
         # put the film inside the requested release window, including upcoming releases
-        release_date = str(params.get("primary_release_date.gte", "2026-11-10"))
+        release_date = str((params or {}).get("primary_release_date.gte", "2026-11-10"))
         movie = create_tmdb_movie(MOVIE_ID, "The Crossing", release_date, 8.0, vote_count=500)
         payload = create_paginated_tmdb_response([movie]).model_dump(mode="json")
         return ApiResponse(status_code=200, data=payload)
@@ -88,12 +122,18 @@ def stills(monkeypatch: pytest.MonkeyPatch) -> StillStub:
 
 
 def read_url(endpoint: str) -> str:
+    if endpoint == "person":
+        return "/api/people/71001"
+    if endpoint in PUBLIC_DATA_PATHS:
+        return PUBLIC_DATA_PATHS[endpoint]
     return f"/api/movies/{MOVIE_ID if endpoint == 'film' else endpoint}"
 
 
 def read_params(endpoint: str) -> dict[str, str]:
     if endpoint == "search":
         return {"query": "The Crossing"}
+    if endpoint in {"keyword-search", "people-search"}:
+        return {"query": "Crossing"}
     if endpoint == "suggestions":
         return {"query": "a"}
     return {}
@@ -104,7 +144,7 @@ def make_reads(client: Client, endpoint: str, count: int) -> None:
         assert client.get(read_url(endpoint), read_params(endpoint)).status_code == 200
 
 
-@pytest.mark.parametrize("endpoint", COUNTED_READS)
+@pytest.mark.parametrize("endpoint", [*COUNTED_READS, *PUBLIC_DATA_PATHS])
 def test_address_is_limited_on_the_61st_request_until_the_next_minute(
     endpoint: str, tmdb_catalog: list[str]
 ) -> None:
@@ -115,6 +155,7 @@ def test_address_is_limited_on_the_61st_request_until_the_next_minute(
     with freeze_time("2026-11-10 12:00:43") as clock:
         make_reads(client, endpoint, 60)
         tmdb_calls = len(tmdb_catalog)
+        assert tmdb_calls >= 60
         refused = same_address.get(url, read_params(endpoint))
 
         assert refused.status_code == 429
@@ -143,7 +184,7 @@ def test_a_refused_film_page_costs_no_request_and_no_download(
     assert stills.requested == [f"/{MOVIE_ID}.jpg"]
 
 
-@pytest.mark.parametrize("endpoint", COUNTED_READS)
+@pytest.mark.parametrize("endpoint", [*COUNTED_READS, *PUBLIC_DATA_PATHS])
 @pytest.mark.parametrize("mode", ["bearer", "session"])
 def test_accounts_at_one_address_have_separate_limits(
     endpoint: str, mode: Literal["bearer", "session"]
@@ -240,3 +281,38 @@ def test_unusable_bearer_gets_401_or_falls_back_to_a_valid_session(
     [movie] = accepted.json()["results"]
     assert movie["tmdb_id"] == MOVIE_ID
     assert movie["user_movie_data"]["user_on_watchlist"] is True
+
+
+def test_each_public_movie_get_has_a_limit_test() -> None:
+    schema = json.loads(json.dumps(api.get_openapi_schema(), cls=DjangoJSONEncoder))
+    public_tags = {"movies", "genres", "keywords", "people"}
+    public_paths = {
+        path
+        for path, operations in schema["paths"].items()
+        if public_tags.intersection(operations.get("get", {}).get("tags", []))
+    }
+    fixture_paths = {
+        "film": "/api/movies/{tmdb_id}",
+        "person": "/api/people/{person_id}",
+    }
+    assert public_paths == {
+        fixture_paths.get(endpoint, read_url(endpoint)) for endpoint in LIMITED_READS
+    }
+
+
+@pytest.mark.parametrize("endpoint", PUBLIC_DATA_PATHS)
+def test_public_reads_with_an_invalid_bearer_count_toward_the_address_limit(
+    endpoint: str, tmdb_catalog: list[str]
+) -> None:
+    client = Client(REMOTE_ADDR=ADDRESS)
+    url = read_url(endpoint)
+    params = read_params(endpoint)
+    make_reads(client, endpoint, 59)
+
+    accepted = client.get(url, params, HTTP_AUTHORIZATION="Bearer invalid")
+
+    assert accepted.status_code == 200
+    tmdb_calls = len(tmdb_catalog)
+    refused = client.get(url, params)
+    assert refused.status_code == 429
+    assert len(tmdb_catalog) == tmdb_calls

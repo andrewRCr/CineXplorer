@@ -32,6 +32,7 @@ import { libraryMoviesResponse } from "@tests/mocks/handlers/user-movies";
 import { homeWindowQuery, homeWatchlistQuery } from "@/lib/queries";
 import { movie, prepareWatchlistTests } from "./watchlistSectionTestSupport";
 
+const below = Symbol("below the section");
 const filmOneName = /(?:^|\s)Film 1(?:\s|$)/;
 
 prepareWatchlistTests();
@@ -542,7 +543,7 @@ function ReadWatchlistSection({
       {refreshable && (
         <button onClick={() => void result.refetch()}>Refresh watchlist</button>
       )}
-      <WatchlistSection result={result} />
+      <WatchlistSection result={result} below={below} />
     </>
   );
 }

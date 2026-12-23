@@ -1,0 +1,150 @@
+import type { Ref } from "react";
+import { Box, Link, Stack } from "@chakra-ui/react";
+import { useSearchParams } from "react-router";
+import { TextLink } from "@/components/common";
+import {
+  CollapsibleText,
+  type CollapsibleTextHandle,
+} from "@/components/core/CollapsibleText";
+import {
+  BackStepPlace,
+  useBackStepLink,
+} from "@/components/navigation/useBackStepLink";
+import { detailLinkQuery } from "@/lib/detailLinkQuery";
+import type { PersonDetail } from "@/types/movie";
+import { biographyLinks } from "./biographyLinks";
+
+interface CreditLinkProps {
+  href: string;
+  children: string;
+  destination: string;
+}
+
+function CreditLink({ href, children, destination }: CreditLinkProps) {
+  return (
+    <Link
+      display="inline"
+      variant="underline"
+      color="on-muted"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${children}, opens ${destination} in a new tab`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function WikipediaCredit({
+  name,
+  credit,
+}: {
+  name: string;
+  credit: NonNullable<PersonDetail["wikipedia"]>;
+}) {
+  const { article, license_version: license } = credit;
+  const wikipediaUrl = article
+    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(article)}`
+    : `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(name)}`;
+
+  return (
+    <span>
+      From{" "}
+      <CreditLink
+        href={wikipediaUrl}
+        destination={article ? "the Wikipedia article" : "Wikipedia search"}
+      >
+        Wikipedia
+      </CreditLink>
+      ,{" "}
+      <CreditLink
+        href={`https://creativecommons.org/licenses/by-sa/${license}/`}
+        destination={`the CC BY-SA ${license} license`}
+      >
+        CC BY-SA
+      </CreditLink>
+    </span>
+  );
+}
+
+function FilmTitle({ id, title }: { id: number; title: string }) {
+  const [searchParams] = useSearchParams();
+  const to = `/movie/${id}${detailLinkQuery(searchParams)}`;
+  const stepLink = useBackStepLink(to, id);
+  return (
+    <TextLink
+      to={to}
+      {...stepLink}
+      color="inherit"
+      display="inline"
+      _hover={{ color: "inherit" }}
+    >
+      {title}
+    </TextLink>
+  );
+}
+
+function LinkedBiography({
+  biography,
+  films,
+}: Pick<PersonDetail, "biography" | "films">) {
+  return (
+    <BackStepPlace value="biography">
+      {biographyLinks(biography, films).map((part) =>
+        part.type === "film" ? (
+          <FilmTitle
+            key={part.film.tmdb_id}
+            id={part.film.tmdb_id}
+            title={part.text}
+          />
+        ) : (
+          part.text
+        ),
+      )}
+    </BackStepPlace>
+  );
+}
+
+export function Biography({
+  person,
+  textRef,
+}: {
+  person: PersonDetail;
+  textRef?: Ref<CollapsibleTextHandle>;
+}) {
+  const { biography, films, id, name, wikipedia } = person;
+  const tmdb = (
+    <CreditLink
+      href={`https://www.themoviedb.org/person/${id}`}
+      destination="TMDB"
+    >
+      More on TMDB
+    </CreditLink>
+  );
+
+  // the span keeps the link as wide as its text
+  if (!biography.trim()) return <span>{tmdb}</span>;
+
+  return (
+    <Stack gap="2" overflowWrap="anywhere">
+      <CollapsibleText
+        ref={textRef}
+        text={biography}
+        linkedText={<LinkedBiography biography={biography} films={films} />}
+        preserveLineBreaks
+        actions={
+          <Box ms="auto" textAlign="end" fontSize="sm" color="on-muted">
+            {wikipedia && (
+              <>
+                <WikipediaCredit name={name} credit={wikipedia} />{" "}
+                <span aria-hidden="true">·</span>{" "}
+              </>
+            )}
+            {tmdb}
+          </Box>
+        }
+      />
+    </Stack>
+  );
+}

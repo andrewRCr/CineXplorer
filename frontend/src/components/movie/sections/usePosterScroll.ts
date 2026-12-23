@@ -27,8 +27,28 @@ function lastStart(element: HTMLUListElement, layout: CardLayout) {
     return Math.max(0, element.childElementCount - layout.count);
 }
 
-/** keep native scrolling aligned to whole cards as the viewport and films change */
-export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
+const rowMoves = new WeakMap<Element, (item: Element) => void>();
+
+/** bring the card containing a landing link into view in any poster row */
+export function movePosterRowToLink(link: HTMLAnchorElement) {
+    const item = link.closest("li");
+    if (item?.parentElement) rowMoves.get(item.parentElement)?.(item);
+}
+
+function focusedIndex(element: HTMLUListElement) {
+    return Array.from(element.children).findIndex((item) =>
+        item.contains(document.activeElement),
+    );
+}
+
+/**
+ * keep native scrolling aligned to whole cards as the viewport and films change. with `keepsFocusInView`, a card in
+ * view that has focus stays in view when the row's width changes.
+ */
+export function usePosterScroll(
+    columnLayout: (width: number) => CardLayout,
+    { keepsFocusInView = false }: { keepsFocusInView?: boolean } = {},
+) {
     const list = useRef<HTMLUListElement | null>(null);
     const revealFrame = useRef(0);
     const layout = useRef<CardLayout | null>(null);
@@ -37,6 +57,8 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
     const [edges, setEdges] = useState({ atStart: true, atEnd: true });
     // the row stood at its last stop with films before it when last measured
     const onLastPage = useRef(false);
+    // the first card in view when last measured
+    const firstInView = useRef(0);
     const measure = useCallback(() => {
         const element = list.current;
         if (!element) return;
@@ -58,9 +80,17 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
                     previous.count !== next.count)
             ) {
                 // a row on its last page stays there: a wider row has already clamped the offset against the old cards
-                const first = onLastPage.current
+                let first = onLastPage.current
                     ? lastStart(element, next)
                     : Math.round(offset / previous.stride);
+                const focused = keepsFocusInView ? focusedIndex(element) : -1;
+                // a card the visitor scrolled out of view stays out of it
+                if (
+                    focused >= firstInView.current &&
+                    focused < firstInView.current + previous.count &&
+                    (focused < first || focused >= first + next.count)
+                )
+                    first = focused;
                 element.scrollLeft =
                     Math.min(first, lastStart(element, next)) * next.stride;
             }
@@ -68,6 +98,10 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
         const atStart = element.scrollLeft <= 1;
         const maxScroll = element.scrollWidth - element.clientWidth;
         const current = layout.current;
+        if (current)
+            firstInView.current = Math.round(
+                element.scrollLeft / current.stride,
+            );
         const lastStop = current
             ? Math.min(maxScroll, lastStart(element, current) * current.stride)
             : maxScroll;
@@ -78,7 +112,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
                 ? previous
                 : { atStart, atEnd },
         );
-    }, []);
+    }, [keepsFocusInView]);
     useLayoutEffect(() => {
         if (calculateLayout.current === columnLayout) return;
         calculateLayout.current = columnLayout;
@@ -90,6 +124,25 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             layout.current = null;
             if (!element) return;
             measure();
+            rowMoves.set(element, (item) => {
+                const current = layout.current;
+                if (!current) return;
+                window.cancelAnimationFrame(revealFrame.current);
+                const index = Array.from(element.children).indexOf(item);
+                const left = index * current.stride;
+                const first = element.scrollLeft;
+                const visible =
+                    left >= first &&
+                    left + current.cardWidth <=
+                        first + rowContentWidth(element);
+                element.scrollTo({
+                    left: visible
+                        ? first
+                        : Math.min(index, lastStart(element, current)) *
+                          current.stride,
+                    behavior: "instant",
+                });
+            });
             const observer = new ResizeObserver(measure);
             observer.observe(element);
             const children = new MutationObserver(measure);
@@ -97,6 +150,7 @@ export function usePosterScroll(columnLayout: (width: number) => CardLayout) {
             element.addEventListener("scroll", measure, { passive: true });
             return () => {
                 window.cancelAnimationFrame(revealFrame.current);
+                rowMoves.delete(element);
                 observer.disconnect();
                 children.disconnect();
                 element.removeEventListener("scroll", measure);

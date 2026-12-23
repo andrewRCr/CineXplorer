@@ -6,11 +6,32 @@ export function measuredCollectionGeometry(
     scheduleMeasurement: (deliver: () => void) => void = queueMicrotask,
 ) {
     let measurable = true;
+    let gridTop = 0;
+    const pageObservers = new Set<(blockSize: number) => void>();
     class MeasuredRowsObserver implements ResizeObserver {
         private targets = new Set<Element>();
+        private notifyPage = (blockSize: number) =>
+            this.deliver(document.body, blockSize);
+
         constructor(private callback: ResizeObserverCallback) {}
+        private deliver(target: Element, blockSize: number) {
+            const size = { blockSize, inlineSize: 374 };
+            this.callback(
+                [
+                    {
+                        target,
+                        borderBoxSize: [size],
+                        contentBoxSize: [size],
+                        devicePixelContentBoxSize: [size],
+                        contentRect: target.getBoundingClientRect(),
+                    },
+                ],
+                this,
+            );
+        }
         observe(target: Element) {
             this.targets.add(target);
+            if (target === document.body) pageObservers.add(this.notifyPage);
             // the real virtualizer waits for ResizeObserver while the visitor scrolls
             if (
                 !(target instanceof HTMLElement) ||
@@ -19,32 +40,22 @@ export function measuredCollectionGeometry(
                 return;
             scheduleMeasurement(() => {
                 if (!this.targets.has(target) || !measurable) return;
-                const size = { blockSize: 300, inlineSize: 374 };
-                this.callback(
-                    [
-                        {
-                            target,
-                            borderBoxSize: [size],
-                            contentBoxSize: [size],
-                            devicePixelContentBoxSize: [size],
-                            contentRect: target.getBoundingClientRect(),
-                        },
-                    ],
-                    this,
-                );
+                this.deliver(target, 300);
             });
         }
         unobserve(target: Element) {
             this.targets.delete(target);
+            if (target === document.body) pageObservers.delete(this.notifyPage);
         }
         disconnect() {
             this.targets.clear();
+            pageObservers.delete(this.notifyPage);
         }
     }
     vi.stubGlobal("ResizeObserver", MeasuredRowsObserver);
-    // keep viewport coordinates consistent with a container at document position zero
+    // keep viewport coordinates consistent with the grid's document position
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        () => new DOMRect(0, -window.scrollY, 374, 0),
+        () => new DOMRect(0, gridTop - window.scrollY, 374, 0),
     );
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
         function (this: HTMLElement) {
@@ -68,6 +79,13 @@ export function measuredCollectionGeometry(
         },
     );
     return {
+        resizePageAboveGrid: (height: number) => {
+            gridTop = height;
+            for (const notify of pageObservers)
+                scheduleMeasurement(() => {
+                    if (pageObservers.has(notify)) notify(height);
+                });
+        },
         stopMeasuring: () => {
             measurable = false;
         },

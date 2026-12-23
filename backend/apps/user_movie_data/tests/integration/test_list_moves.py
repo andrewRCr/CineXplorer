@@ -92,6 +92,21 @@ def test_move_renumbers_members_and_returns_the_film(
     assert _places(user, list_name) == list(zip(expected_order, range(1, 5), strict=True))
 
 
+def test_move_reorders_a_list_over_ten(signed_in: tuple[Client, User], list_name: str) -> None:
+    client, user = signed_in
+    flag = "next_up" if list_name == "next_up" else "favorite"
+    for rank, movie_id in enumerate([*range(601, 612), 550], start=1):
+        create_user_movie_data(
+            user, create_movie(movie_id), **{f"user_{flag}": True, f"{flag}_rank": rank}
+        )
+
+    response = json_put(client, MOVE_URL, {"list": list_name, "position": 2})
+
+    assert response.status_code == 200
+    expected_order = [601, 550, *range(602, 612)]
+    assert _places(user, list_name) == list(zip(expected_order, range(1, 13), strict=True))
+
+
 @pytest.mark.usefixtures("listed_films")
 @pytest.mark.parametrize(
     "fields",

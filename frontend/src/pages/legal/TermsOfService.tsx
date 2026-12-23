@@ -7,7 +7,7 @@ export default function TermsOfService() {
   return (
     <LegalDocument
       title="CineXplorer Terms of Service"
-      effectiveDate="November 20, 2026"
+      effectiveDate="December 22, 2026"
     >
       <Text>
         These terms cover your use of CineXplorer, a free movie-discovery
@@ -83,8 +83,9 @@ export default function TermsOfService() {
         Film information and images come from The Movie Database (TMDB). This
         product uses the TMDB API but is not endorsed or certified by TMDB.
         TMDB's terms govern their content, and posters and other images belong
-        to their owners. We can't promise the film information is complete or
-        correct.
+        to their owners. Some biographies come from Wikipedia. Those are marked,
+        and the license named beside them applies instead. We can't promise the
+        film information is complete or correct.
       </Text>
       <LegalHeading as="h2">7. Availability</LegalHeading>
       <Text>

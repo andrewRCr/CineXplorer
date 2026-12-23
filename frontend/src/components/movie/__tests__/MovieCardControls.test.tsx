@@ -15,7 +15,7 @@ import {
   LuPlus,
   LuX,
 } from "react-icons/lu";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { render, screen, within, waitFor } from "@tests/helpers/test-renderer";
@@ -27,6 +27,7 @@ import {
 } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import type { UserMovieDataSchema } from "@/services/userMovieDataService";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import { LiveAnnouncer } from "@/components/core/LiveAnnouncer";
@@ -231,28 +232,53 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
   },
 );
 
+const favorites = { kind: "leave", list: "favorites" } as const;
+const favorite = { user_favorite: true, user_liked: true, user_watched: true };
+
 it.each([
   {
+    card: "a pool card",
     control: { kind: "join-next-up" },
     marks: { user_on_watchlist: true },
     name: "Add Test Movie to Next Up",
+    tip: "Add to Next Up",
     Icon: LuPlus,
   },
   {
+    card: "a Next Up card",
     control: { kind: "leave", list: "next_up" },
     marks: { user_on_watchlist: true, user_next_up: true },
     name: "Move Test Movie out of Next Up",
+    tip: "Move out of Next Up",
     Icon: LuX,
   },
   {
-    control: { kind: "leave", list: "favorites" },
-    marks: { user_favorite: true, user_liked: true, user_watched: true },
+    card: "a Favorites card",
+    control: favorites,
+    marks: favorite,
     name: "Remove Test Movie from Favorites",
+    tip: "Remove from Favorites",
+    Icon: LuX,
+  },
+  {
+    card: "a card of a film in no list",
+    control: undefined,
+    marks: {},
+    name: "Add Test Movie to Next Up",
+    tip: "Add to Next Up",
+    Icon: LuPlus,
+  },
+  {
+    card: "a card of a film in Next Up",
+    control: undefined,
+    marks: { user_on_watchlist: true, user_next_up: true },
+    name: "Move Test Movie out of Next Up",
+    tip: "Move out of Next Up",
     Icon: LuX,
   },
 ] as const)(
-  "shows $name in the corner with the bar",
-  async ({ control, marks, name, Icon }) => {
+  "shows $name in the corner of $card with the bar",
+  async ({ control, marks, name, tip, Icon }) => {
     render(
       <Harness>
         <MovieCard
@@ -270,6 +296,9 @@ it.each([
     const button = within(card).getByRole("button", { name });
     expect(button).toContainHTML(renderToStaticMarkup(<Icon />));
     expect(bar).not.toContainElement(button);
+    expect(
+      within(card).getAllByRole("button", { name: /Next Up|Favorites/ }),
+    ).toEqual([button]);
     const style = getComputedStyle(button);
     expect(style).toMatchObject({
       position: "absolute",
@@ -294,6 +323,92 @@ it.each([
     expect(button).toHaveFocus();
     expect(getComputedStyle(button).opacity).toBe("1");
     expect(getComputedStyle(bar).opacity).toBe("1");
+    expect(await screen.findByRole("tooltip", { name: tip })).toBeVisible();
+    expect(button).toHaveAccessibleDescription(tip);
+  },
+);
+
+it.each([
+  {
+    answer: "is saved",
+    reply: (joined: UserMovieDataSchema) =>
+      HttpResponse.json(mockMovieSave(joined)),
+    settled: "Move Test Movie out of Next Up",
+    tip: "Move out of Next Up",
+    onWatchlist: true,
+  },
+  {
+    answer: "finds Next Up full",
+    reply: (joined: UserMovieDataSchema) =>
+      HttpResponse.json({
+        ...mockMovieSave({ ...joined, user_next_up: false }),
+        full_lists: ["next_up"],
+      }),
+    settled: "Add Test Movie to Next Up",
+    tip: "Add to Next Up",
+    onWatchlist: true,
+  },
+  {
+    answer: "fails",
+    reply: () => HttpResponse.json({ detail: "Not saved" }, { status: 400 }),
+    settled: "Add Test Movie to Next Up",
+    tip: "Add to Next Up",
+    onWatchlist: false,
+  },
+])(
+  "changes the corner control as it is pressed, and settles it once the save $answer",
+  async ({ reply, settled, tip, onWatchlist }) => {
+    const requests: unknown[] = [];
+    const saving = gate();
+    onTestFinished(() => saving.release());
+    const joined = createMockUserMovieData({
+      tmdb_id: 550,
+      user_on_watchlist: true,
+      user_next_up: true,
+    });
+    server.use(
+      http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+        requests.push(await request.json());
+        await saving.wait;
+        return reply(joined);
+      }),
+    );
+    render(
+      <Harness>
+        <MovieCard
+          movie={createMockMovieListItem({
+            tmdb_id: 550,
+            user_movie_data: null,
+          })}
+        />
+      </Harness>,
+    );
+    const user = userEvent.setup();
+    const control = await screen.findByRole("button", {
+      name: "Add Test Movie to Next Up",
+    });
+    await user.click(control);
+    await waitFor(() =>
+      expect(control).toHaveAccessibleName("Move Test Movie out of Next Up"),
+    );
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          user_next_up: true,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      ]),
+    );
+    saving.release();
+    await waitFor(() => expect(control).toHaveAccessibleName(settled));
+    await screen.findByRole("button", {
+      name: "Watchlist",
+      pressed: onWatchlist,
+    });
+    expect(control).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(await screen.findByRole("tooltip", { name: tip })).toBeVisible();
   },
 );
 
@@ -458,6 +573,99 @@ it("shows the film and a row of stacked icon labels before the list action", asy
   ).toBeVisible();
   await waitFor(() => expect(menu).not.toBeInTheDocument());
 });
+
+it.each([
+  {
+    card: "a film in no list",
+    marks: {},
+    items: ["Add to Next Up"],
+    pressed: { user_next_up: true },
+  },
+  {
+    card: "a film in Next Up",
+    marks: { user_on_watchlist: true, user_next_up: true },
+    items: ["Move out of Next Up"],
+    pressed: { user_next_up: false },
+  },
+  {
+    card: "a Favorites film",
+    control: favorites,
+    marks: favorite,
+    items: ["Add to Next Up", "Remove from Favorites"],
+    pressed: { user_next_up: true },
+  },
+  {
+    card: "a Favorites film in Next Up",
+    control: favorites,
+    marks: { ...favorite, user_on_watchlist: true, user_next_up: true },
+    items: ["Move out of Next Up", "Remove from Favorites"],
+    pressed: { user_next_up: false },
+  },
+])(
+  "puts the list actions of $card under its menu's marks, and closes the menu at once",
+  async ({ control, marks, items, pressed }) => {
+    hoverDevice(false);
+    const record = createMockUserMovieData({ tmdb_id: 550, ...marks });
+    const requests: unknown[] = [];
+    server.use(
+      http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+        requests.push(await request.json());
+        return HttpResponse.json(
+          mockMovieSave(
+            { ...record, ...pressed, user_on_watchlist: true },
+            record,
+          ),
+        );
+      }),
+    );
+    render(
+      <Harness>
+        <MovieCard
+          movie={createMockMovieListItem({
+            tmdb_id: 550,
+            user_movie_data: record,
+          })}
+          listControl={control}
+        />
+      </Harness>,
+    );
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole("button", {
+      name: "Actions for Test Movie",
+    });
+    await user.click(trigger);
+    const menu = await screen.findByRole("menu");
+    const names = ["Review or log", ...items];
+    const found = within(menu).getAllByRole("menuitem");
+    expect(found).toHaveLength(names.length);
+    for (const [index, name] of names.entries())
+      expect(found[index]).toHaveAccessibleName(name);
+    // a mark's change shows in the menu for half a second first; this one's doesn't
+    await user.click(
+      within(menu).getByRole("menuitem", {
+        name: pressed.user_next_up ? "Add to Next Up" : "Move out of Next Up",
+      }),
+    );
+    expect(menu).toHaveAttribute("data-state", "closed");
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          ...pressed,
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      ]),
+    );
+    const card = screen.getByRole("article", { name: "Test Movie" });
+    expect(within(card).queryByText(/watchlist|Next Up/i)).toBeNull();
+    await user.click(trigger);
+    expect(
+      within(await screen.findByRole("menu")).getByRole("menuitem", {
+        name: pressed.user_next_up ? "Move out of Next Up" : "Add to Next Up",
+      }),
+    ).toBeVisible();
+  },
+);
 
 it("walks the touch menu by arrow key in reading order", async () => {
   hoverDevice(false);

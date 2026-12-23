@@ -80,8 +80,17 @@ it("shows cast with its film link, then crew, then the visitor's log", async () 
   expect(filmmaker).toHaveTextContent("Director, Writer");
 
   const links = screen.getAllByRole("link");
-  for (const link of links)
-    expect(link).not.toHaveAttribute("href", /\/person\//);
+  expect(within(actor).getByRole("link", { name: "Actor" })).toHaveAttribute(
+    "href",
+    "/person/1",
+  );
+  const filmmakerLinks = screen.getAllByRole("link", { name: "Filmmaker" });
+  expect(filmmakerLinks).toHaveLength(2);
+  expect(filmmakerLinks).toContain(
+    within(filmmaker).getByRole("link", { name: "Filmmaker" }),
+  );
+  for (const link of filmmakerLinks)
+    expect(link).toHaveAttribute("href", "/person/2");
   expect(
     links.filter((link) =>
       link.getAttribute("href")?.startsWith("https://www.themoviedb.org/"),

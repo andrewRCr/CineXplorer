@@ -1,11 +1,10 @@
-"""Protocol-based Redis adapter for type-safe atomic SET operations.
+"""Protocol-based Redis adapter for type-safe atomic sorted-set operations.
 
-provides a typed interface for atomic Redis SET operations (SADD, SMEMBERS, DEL,
-EXPIRE) through Django's cache backend. all type-unsafe access to Django internals
-and redis-py's sync/async return types are isolated in the adapter implementation.
+provides a typed interface for atomic Redis sorted-set operations through Django's cache backend.
+The adapter isolates type-unsafe access to Django and redis-py's sync/async return types.
 
 architecture:
-    - AtomicSetOperations Protocol defines the type-safe interface
+    - AtomicSortedSetOperations Protocol defines the type-safe interface
     - DjangoRedisAdapter implements the Protocol, handling all type conversions
     - business logic depends only on the Protocol, achieving zero type ignores
 
@@ -19,8 +18,8 @@ usage:
 
     client = get_atomic_set_client()
     if client is not None:
-        client.sadd_and_expire("my_set", 1, 2, 3, seconds=3600)
-        members = client.smembers("my_set")  # returns set[int]
+        client.zadd_min_and_expire("my_set", 1, 2, 3, score=1, seconds=3600)
+        members = client.members_before_score("my_set", 2)  # returns set[int]
         client.delete("my_set")
 """
 
@@ -35,24 +34,24 @@ from redis.exceptions import RedisError
 logger = logging.getLogger("cinexplorer.redis")
 
 
-class AtomicSetOperations(Protocol):
-    """type-safe interface for atomic Redis SET operations.
+class AtomicSortedSetOperations(Protocol):
+    """type-safe interface for atomic Redis sorted-set operations.
 
     this Protocol defines the contract for session-based pagination tracking.
     any implementation (real Redis adapter, mock, fake) can satisfy this interface.
 
-    all methods are designed for integer set operations, as our use case is
-    tracking TMDB movie IDs.
+    members and scores are integers for session pagination.
     """
 
-    def sadd_and_expire(self, key: str, *values: int, seconds: int) -> int:
-        """atomically add integer values to a set and set its time-to-live.
+    def zadd_min_and_expire(self, key: str, *values: int, score: int, seconds: int) -> int:
+        """atomically store the lowest score for each value and refresh the TTL.
 
         both happen or neither does, even when the caller stops waiting for Redis.
 
         Args:
             key: Redis key name
             *values: integer values to add
+            score: score to use if the member is new or its current score is higher
             seconds: TTL in seconds
 
         Returns:
@@ -60,11 +59,12 @@ class AtomicSetOperations(Protocol):
         """
         ...
 
-    def smembers(self, key: str) -> set[int]:
-        """get all members of a set as integers
+    def members_before_score(self, key: str, score: int) -> set[int]:
+        """get members with scores strictly below the given score
 
         Args:
             key: Redis key name
+            score: exclusive upper bound
 
         Returns:
             set of integer values, or empty set if key doesn't exist
@@ -84,10 +84,10 @@ class AtomicSetOperations(Protocol):
 
 
 class DjangoRedisAdapter:
-    """adapter implementing AtomicSetOperations using Django's Redis cache.
+    """adapter implementing AtomicSortedSetOperations using Django's Redis cache.
 
     ALL type ignores are contained in this class. business logic that depends
-    on AtomicSetOperations has zero type ignores.
+    on AtomicSortedSetOperations has zero type ignores.
 
     type ignores explained:
     - attr-defined: Django cache doesn't expose _cache or get_client() in types
@@ -112,19 +112,19 @@ class DjangoRedisAdapter:
         cache_backend = cache._cache  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         return cache_backend.get_client(write=True)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
 
-    def sadd_and_expire(self, key: str, *values: int, seconds: int) -> int:
-        """atomically add values to a set and set its TTL"""
+    def zadd_min_and_expire(self, key: str, *values: int, score: int, seconds: int) -> int:
+        """write the minimum observed member scores and TTL in one transaction"""
         if not values:
             return 0
         pipeline = self._client.pipeline(transaction=True)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
-        pipeline.sadd(key, *values)  # pyright: ignore[reportUnknownMemberType]
+        pipeline.zadd(key, dict.fromkeys(values, score), lt=True)  # pyright: ignore[reportUnknownMemberType]
         pipeline.expire(key, seconds)  # pyright: ignore[reportUnknownMemberType]
         added, _ = pipeline.execute()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
         return int(added)  # pyright: ignore[reportUnknownArgumentType]
 
-    def smembers(self, key: str) -> set[int]:
-        """get all members of a set as integers"""
-        raw_result = self._client.smembers(key)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
+    def members_before_score(self, key: str, score: int) -> set[int]:
+        """get members with scores strictly below the given score"""
+        raw_result = self._client.zrange(key, 0, score - 1, byscore=True)  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
         # Redis returns bytes, convert to int
         return {int(member) for member in raw_result}  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
 
@@ -134,21 +134,21 @@ class DjangoRedisAdapter:
         return bool(result)  # pyright: ignore[reportUnknownArgumentType]
 
 
-def get_atomic_set_client() -> AtomicSetOperations | None:
-    """factory function to get an AtomicSetOperations implementation.
+def get_atomic_set_client() -> AtomicSortedSetOperations | None:
+    """factory function to get an AtomicSortedSetOperations implementation.
 
     returns None if Redis is unavailable (graceful degradation).
     callers should handle None by falling back to degraded behavior
     (e.g., skip cross-page deduplication).
 
     Returns:
-        AtomicSetOperations implementation, or None if unavailable
+        AtomicSortedSetOperations implementation, or None if unavailable
 
     Example:
         client = get_atomic_set_client()
         if client is not None:
-            seen_ids = client.smembers("pagination:session123")
-            client.sadd_and_expire("pagination:session123", 1, 2, 3, seconds=3600)
+            seen_ids = client.members_before_score("pagination:session123", 2)
+            client.zadd_min_and_expire("pagination:session123", 1, 2, 3, score=1, seconds=3600)
     """
     try:
         return DjangoRedisAdapter()

@@ -161,6 +161,100 @@ describe.each([390, 1280])("the marks at %i px", (width) => {
   );
 });
 
+describe.each([
+  { form: "the phone's sheet", width: 390 },
+  { form: "the tablet's pop-up", width: 800 },
+  { form: "the desktop panel", width: 1280 },
+])("Next Up in $form", ({ width }) => {
+  it.each([
+    {
+      film: "in no list",
+      marks: {},
+      name: "Add to Next Up",
+      after: "Move out of Next Up",
+    },
+    {
+      film: "in Next Up",
+      marks: { user_on_watchlist: true, user_next_up: true },
+      name: "Move out of Next Up",
+      after: "Add to Next Up",
+    },
+  ])(
+    'says "$name" for a film $film, and "$after" once pressed',
+    async ({ marks, name, after }) => {
+      mockViewport(width, 900);
+      const record = createMockUserMovieData({ tmdb_id: 550, ...marks });
+      const user_next_up = !record.user_next_up;
+      const requests: unknown[] = [];
+      server.use(
+        http.patch(`${apiBaseUrl}/user-movie-data/550`, async ({ request }) => {
+          requests.push(await request.json());
+          return HttpResponse.json(
+            mockMovieSave(
+              { ...record, user_on_watchlist: true, user_next_up },
+              record,
+            ),
+          );
+        }),
+      );
+      show(<FilmPanel movie={{ ...film, user_movie_data: record }} />);
+      const user = userEvent.setup();
+      const panel =
+        width < 1024
+          ? await openControls(user)
+          : screen.getByRole("region", { name: "Your film" });
+      const control = within(panel).getByRole("button", { name: /Next Up/ });
+      expect(control).toHaveAccessibleName(name);
+      await waitFor(() => expect(control).not.toHaveAttribute("aria-disabled"));
+      const marksRow = within(panel).getByRole("button", { name: "Watchlist" });
+      const stars = within(panel).getByRole("radiogroup");
+      expect(marksRow.compareDocumentPosition(control)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(control.compareDocumentPosition(stars)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      await user.click(control);
+      await waitFor(() => expect(control).toHaveAccessibleName(after));
+      await waitFor(() =>
+        expect(requests).toEqual([
+          {
+            user_next_up,
+            time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+        ]),
+      );
+      await waitFor(() =>
+        expect(marksRow).toHaveAttribute("aria-pressed", "true"),
+      );
+      expect(control).toHaveAccessibleName(after);
+      expect(control).toHaveFocus();
+      expect(panel).toBeVisible();
+    },
+  );
+
+  it("explains sign-in when it is pressed signed out", async () => {
+    clearBrowserAuth();
+    mockViewport(width, 900);
+    show(<FilmPanel movie={film} />);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Session")).toHaveTextContent("anonymous"),
+    );
+    const user = userEvent.setup();
+    const panel =
+      width < 1024
+        ? await openControls(user)
+        : screen.getByRole("region", { name: "Your film" });
+    const control = within(panel).getByRole("button", {
+      name: "Add to Next Up",
+    });
+    expect(control).toHaveAttribute("aria-disabled", "true");
+    await user.click(control);
+    expect(within(panel).getByRole("status")).toHaveTextContent("Sign in to");
+    expect(control).toHaveAccessibleName("Add to Next Up");
+  });
+});
+
 afterEach(() => act(() => toaster.remove()));
 
 it("pressing Watchlist again puts the film back in the watchlist and Next Up", async () => {
@@ -310,7 +404,13 @@ it.each(["anonymous", "resolving"])(
       const user = userEvent.setup();
       const panel = await openControls(user);
       expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
-      for (const name of ["Watched", "Like", "Watchlist", "Review or log"]) {
+      for (const name of [
+        "Watched",
+        "Like",
+        "Watchlist",
+        "Add to Next Up",
+        "Review or log",
+      ]) {
         const control = within(panel).getByRole("button", { name });
         expect(control).toHaveAttribute("aria-disabled", "true");
         await user.click(control);

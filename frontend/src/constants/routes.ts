@@ -14,6 +14,7 @@ export const ROUTES = {
     UPCOMING: "/browse/upcoming",
     SEARCH_RESULTS: "/search",
     MOVIE_DETAIL: "/movie/:id",
+    PERSON_DETAIL: "/person/:id",
     LOGIN: "/login",
     REGISTER: "/register",
     FORGOT_PASSWORD: "/forgot-password",

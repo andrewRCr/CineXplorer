@@ -86,23 +86,28 @@ parameters. This is the general-purpose discovery endpoint with zero presets.
 """
 
 
+def enrich_movie_list_with_user_movie_data[MovieItem: MovieListItemSchema](
+    movies: list[MovieItem], user: AbstractBaseUser | None
+) -> list[MovieItem]:
+    """enrich a list while preserving the type of its films"""
+    return _enrichment_service.enrich_movies_with_user_movie_data(movies, user)
+
+
 def enrich_response_with_user_movie_data(
     response: MovieListResponseSchema,
     user: AbstractBaseUser | None,
 ) -> MovieListResponseSchema:
     """enrich a response using the user resolved before pagination and fetching"""
-    response.results = _enrichment_service.enrich_movies_with_user_movie_data(
-        response.results, user
-    )
+    response.results = enrich_movie_list_with_user_movie_data(response.results, user)
     return response
 
 
-def enrich_single_movie_with_user_movie_data(
-    movie: MovieListItemSchema,
+def enrich_single_movie_with_user_movie_data[MovieItem: MovieListItemSchema](
+    movie: MovieItem,
     user: AbstractBaseUser | None,
-) -> MovieListItemSchema:
+) -> MovieItem:
     """enrich a movie using the user resolved before fetching its details"""
-    enriched_list = _enrichment_service.enrich_movies_with_user_movie_data([movie], user)
+    enriched_list = enrich_movie_list_with_user_movie_data([movie], user)
     return enriched_list[0]
 
 

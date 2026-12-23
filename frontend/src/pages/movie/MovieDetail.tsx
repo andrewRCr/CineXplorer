@@ -1,49 +1,19 @@
-import { useCallback, useLayoutEffect, useRef } from "react";
 import { Heading, Spinner, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { DetailPageState } from "@/components/layout/DetailPageState";
+import { useDetailPageState } from "@/components/layout/useDetailPageState";
 import { FilmDetail } from "@/components/movie/detail/FilmDetail";
+import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { movieDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
 
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
   const filmId = Number(id);
-  const {
-    data: movie,
-    error,
-    isPending: isLoading,
-  } = useQuery(movieDetailQuery(filmId));
-
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [filmId]);
-
-  // each state of the page has its own Back link; focus on one as the next state of the same film replaces it moves
-  // to the next one, unless something else has taken focus since. The link's router merges refs without cleanups,
-  // so the ref hears of a link leaving as null, and of every render as the same link leaving and coming back.
-  const backLink = useRef<HTMLAnchorElement | null>(null);
-  const heldFocusFor = useRef<number | null>(null);
-  const backLinkRef = useCallback(
-    (link: HTMLAnchorElement | null) => {
-      if (!link) {
-        heldFocusFor.current =
-          document.activeElement === backLink.current ? filmId : null;
-        return;
-      }
-      if (link === backLink.current) heldFocusFor.current = null;
-      backLink.current = link;
-    },
-    [filmId],
-  );
-  useLayoutEffect(() => {
-    const film = heldFocusFor.current;
-    heldFocusFor.current = null;
-    const focused = document.activeElement;
-    if (film === filmId && (!focused || focused === document.body))
-      backLink.current?.focus();
-  }, [filmId, isLoading, error, movie]);
+  const detail = useQuery(movieDetailQuery(filmId));
+  const { data: movie, error, isPending: isLoading } = detail;
+  const backLinkRef = useDetailPageState(filmId, detail);
 
   if (isLoading) {
     return (
@@ -84,6 +54,8 @@ export default function MovieDetail() {
   }
 
   return (
-    <FilmDetail key={movie.tmdb_id} movie={movie} backLinkRef={backLinkRef} />
+    <BackStepPageName value={movie.title}>
+      <FilmDetail key={movie.tmdb_id} movie={movie} backLinkRef={backLinkRef} />
+    </BackStepPageName>
   );
 }

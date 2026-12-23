@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { type ReactElement } from "react";
 import { render, type RenderOptions } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router";
+import { MemoryRouter, Routes, Route, type InitialEntry } from "react-router";
 import { TestProviders } from "./test-providers";
 import type { SystemContext } from "@chakra-ui/react";
 
@@ -30,7 +30,7 @@ export interface RenderWithRoutesOptions extends Omit<
    * additional initial entries for history stack
    * useful for testing back button behavior
    */
-  initialEntries?: string[];
+  initialEntries?: InitialEntry[];
 }
 
 /**

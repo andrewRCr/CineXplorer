@@ -3131,6 +3131,39 @@
         ]
       }
     },
+    "/api/people/{person_id}": {
+      "get": {
+        "operationId": "apps_movie_api_get_person_detail",
+        "summary": "Get Person Detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person_id",
+            "schema": {
+              "title": "Person Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDetailSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Retrieve a person's profile and films with the signed-in visitor's marks.\n\nReturns 400 when TMDB rejects the request, 404 when the person is missing,\n422 when the ID is invalid, and 429 with Retry-After when the limit is reached.\nReturns 502 for invalid data or other upstream failures, 503 when TMDB is busy,\nand 504 when TMDB times out.",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/api/user-movie-data/movies": {
       "get": {
         "operationId": "apps_user_movie_data_api_get_user_movies",
@@ -6609,6 +6642,306 @@
           "name"
         ],
         "title": "PersonSchema",
+        "type": "object"
+      },
+      "PersonDetailSchema": {
+        "description": "A person's profile, biography, credited films and ranked highlights.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Path"
+          },
+          "birthday": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthday"
+          },
+          "place_of_birth": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Of Birth"
+          },
+          "deathday": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deathday"
+          },
+          "biography": {
+            "title": "Biography",
+            "type": "string"
+          },
+          "wikipedia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WikipediaCreditSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "actor",
+                "director",
+                "writer",
+                "cinematographer",
+                "editor",
+                "composer"
+              ],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "known_for": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Known For",
+            "type": "array"
+          },
+          "films": {
+            "items": {
+              "$ref": "#/components/schemas/PersonFilmSchema"
+            },
+            "title": "Films",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "profile_path",
+          "birthday",
+          "place_of_birth",
+          "deathday",
+          "biography",
+          "wikipedia",
+          "roles",
+          "known_for",
+          "films"
+        ],
+        "title": "PersonDetailSchema",
+        "type": "object"
+      },
+      "PersonFilmSchema": {
+        "description": "A film with the person's roles, characters and release status.",
+        "properties": {
+          "tmdb_id": {
+            "title": "Tmdb Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "poster_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Path"
+          },
+          "backdrop_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backdrop Path"
+          },
+          "backdrop_aim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StillAimSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Date"
+          },
+          "vote_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vote Average"
+          },
+          "vote_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vote Count"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime"
+          },
+          "genre_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Genre Ids",
+            "type": "array"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview"
+          },
+          "user_movie_data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserMovieDataSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roles": {
+            "items": {
+              "enum": [
+                "actor",
+                "director",
+                "writer",
+                "cinematographer",
+                "editor",
+                "composer"
+              ],
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "characters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "released": {
+            "title": "Released",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tmdb_id",
+          "title",
+          "roles",
+          "characters",
+          "released"
+        ],
+        "title": "PersonFilmSchema",
+        "type": "object"
+      },
+      "WikipediaCreditSchema": {
+        "description": "The article named in a biography's Wikipedia credit and its license version.",
+        "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article"
+          },
+          "license_version": {
+            "enum": [
+              "3.0",
+              "4.0"
+            ],
+            "title": "License Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "article",
+          "license_version"
+        ],
+        "title": "WikipediaCreditSchema",
         "type": "object"
       },
       "LibraryQuerySchema": {

@@ -91,6 +91,22 @@ export function CardLogFocusScope({
   return <CardLogReturnFocus value={prepare}>{children}</CardLogReturnFocus>;
 }
 
+function getNextUpAction(
+  state: UserMovieDataSchema,
+  title: string,
+  save: MovieCardActionsProps["save"],
+) {
+  const isListed = state.user_next_up;
+  return {
+    name: isListed ? "Move out of Next Up" : "Add to Next Up",
+    label: isListed
+      ? `Move ${title} out of Next Up`
+      : `Add ${title} to Next Up`,
+    onActivate: () => save({ user_next_up: !isListed }),
+    icon: isListed ? LuX : LuPlus,
+  };
+}
+
 function getListAction(
   control: MovieCardListControl | undefined,
   state: UserMovieDataSchema | null | undefined,
@@ -101,21 +117,11 @@ function getListAction(
   if (!control || !state) return;
   if (control.kind === "join-next-up") {
     if (!state.user_on_watchlist || state.user_next_up) return;
-    return {
-      name: "Add to Next Up",
-      label: `Add ${title} to Next Up`,
-      onActivate: () => save({ user_next_up: true }),
-      icon: LuPlus,
-    };
+    return getNextUpAction(state, title, save);
   }
   if (control.list === "next_up") {
     if (!state.user_next_up) return;
-    return {
-      name: "Move out of Next Up",
-      label: `Move ${title} out of Next Up`,
-      onActivate: () => save({ user_next_up: false }),
-      icon: LuX,
-    };
+    return getNextUpAction(state, title, save);
   }
   if (!state.user_favorite) return;
   return {
@@ -169,6 +175,15 @@ export function MovieCardActions({
     save,
     press,
   );
+  // on every other card, Favorites included, the film's own state says whether it's in Next Up
+  const isNextUpFromList =
+    listControl?.kind === "join-next-up" || listControl?.list === "next_up";
+  const listActions = [
+    isNextUpFromList ? undefined : getNextUpAction(state, movie.title, save),
+    listAction,
+  ].filter((action) => action !== undefined);
+  // the corner has room for one, and a Favorites card's is its own
+  const cornerAction = listActions.at(-1);
   const actions = [
     {
       name: "Watched",
@@ -351,17 +366,18 @@ export function MovieCardActions({
                   </Text>
                 )}
               </Box>
-              {listAction && (
+              {listActions.map(({ name, icon: Icon, onActivate }) => (
                 <Menu.Item
                   {...touchTarget}
-                  value="list-membership"
-                  valueText={listAction.name}
-                  onSelect={listAction.onActivate}
+                  key={name}
+                  value={name}
+                  valueText={name}
+                  onSelect={onActivate}
                 >
-                  <listAction.icon />
-                  {listAction.name}
+                  <Icon />
+                  {name}
                 </Menu.Item>
-              )}
+              ))}
             </Menu.Content>
           </Menu.Positioner>
         </Portal>
@@ -385,14 +401,14 @@ export function MovieCardActions({
         },
       }}
     >
-      {listAction && (
+      {cornerAction && (
         <Tooltip
-          content={listAction.name}
+          content={cornerAction.name}
           positioning={{ placement: "top" }}
           onOpenChange={noteNameShown}
         >
           <IconButton
-            aria-label={listAction.label}
+            aria-label={cornerAction.label}
             data-list-membership=""
             position="absolute"
             top="6px"
@@ -405,9 +421,9 @@ export function MovieCardActions({
             _hover={{ bg: "popover", color: "tertiary" }}
             onPointerOver={holdUnlessMoved}
             onPointerMove={holdUnlessMoved}
-            onClick={listAction.onActivate}
+            onClick={cornerAction.onActivate}
           >
-            <listAction.icon />
+            <cornerAction.icon />
           </IconButton>
         </Tooltip>
       )}

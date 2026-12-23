@@ -42,9 +42,9 @@ export function setupAppTest() {
   });
 }
 
-export function startAt(path: string) {
+export function startAt(path: string, state?: unknown) {
   // the test environment supplies a writable location; keep its path aligned with browser history
-  window.history.replaceState({}, "", path);
+  window.history.replaceState(state ? { usr: state } : {}, "", path);
   return render(
     <ThemeSelectProvider>
       <TestProviders>

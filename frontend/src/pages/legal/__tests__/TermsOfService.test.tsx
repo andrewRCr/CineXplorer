@@ -57,3 +57,11 @@ it("links to the privacy policy and the contact email", () => {
     expect(address).toHaveAttribute("href", `mailto:${email}`);
   }
 });
+
+it("puts a biography from Wikipedia under the license named beside it", () => {
+  renderTerms();
+
+  expect(screen.getByRole("main")).toHaveTextContent(
+    "TMDB's terms govern their content, and posters and other images belong to their owners. Some biographies come from Wikipedia. Those are marked, and the license named beside them applies instead.",
+  );
+});

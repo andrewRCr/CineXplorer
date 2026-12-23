@@ -442,7 +442,7 @@ for (const width of [1280, 360, 800]) {
             }
 
             const beforeStars = panel.getByRole("button", {
-                name: width === 1280 ? "Watchlist" : "Review or log",
+                name: "Add to Next Up",
                 exact: true,
             });
             await beforeStars.focus();

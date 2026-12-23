@@ -6,7 +6,8 @@ import { ROUTES } from "@/constants/routes";
 const AppLayout = () => {
   const home = useMatch(ROUTES.HOME);
   const movieDetail = useMatch(ROUTES.MOVIE_DETAIL);
-  return home || movieDetail ? (
+  const personDetail = useMatch(ROUTES.PERSON_DETAIL);
+  return home || movieDetail || personDetail ? (
     <Outlet />
   ) : (
     <Container {...pageContainerProps} flex="1">

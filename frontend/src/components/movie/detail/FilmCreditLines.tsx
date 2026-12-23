@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Stack, Text } from "@chakra-ui/react";
+import { BackStepPlace } from "@/components/navigation/useBackStepLink";
 import type { FilmCredits, Person } from "./filmCredits";
 import { PersonName } from "./PersonName";
 
@@ -101,11 +102,13 @@ export function FilmCreditLine({
 }: FilmCreditLineProps) {
   if (!directors.people.length) return null;
   return (
-    <CreditLine
-      label={merged ? "Written and directed by" : "Directed by"}
-      {...directors}
-      fitNames={fitNames}
-    />
+    <BackStepPlace value="directors">
+      <CreditLine
+        label={merged ? "Written and directed by" : "Directed by"}
+        {...directors}
+        fitNames={fitNames}
+      />
+    </BackStepPlace>
   );
 }
 
@@ -131,9 +134,15 @@ export function FilmCreditsBand({
       py="3.5"
       gap="1.5"
     >
-      {showWriters && <CreditLine label="Written by" {...writers} fitNames />}
+      {showWriters && (
+        <BackStepPlace value="writers">
+          <CreditLine label="Written by" {...writers} fitNames />
+        </BackStepPlace>
+      )}
       {stars.length > 0 && (
-        <CreditLine label="Starring" people={stars} fitNames />
+        <BackStepPlace value="stars">
+          <CreditLine label="Starring" people={stars} fitNames />
+        </BackStepPlace>
       )}
     </Stack>
   );

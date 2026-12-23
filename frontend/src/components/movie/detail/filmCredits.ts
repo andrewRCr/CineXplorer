@@ -14,6 +14,7 @@ export interface FilmCredits {
     crew: (Person & { groups: string[] })[];
 }
 
+// keep the TMDB jobs aligned with _CREW_ROLES in person_films.py
 const crewJobs = {
     Director: ["Director"],
     Writer: ["Writer", "Screenplay"],

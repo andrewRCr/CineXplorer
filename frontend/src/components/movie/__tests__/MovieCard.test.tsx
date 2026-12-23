@@ -730,7 +730,7 @@ describe("MovieCard Component", () => {
       expect(href).toContain("query=test%20query");
     });
 
-    it("preserves filter params from URL search params but strips page", () => {
+    it("preserves filters from the URL but strips role and pagination", () => {
       // this test simulates the component reading from useSearchParams()
       // MovieCard should read filter params from URL and preserve them
       // but NOT page params (infinite scroll migration)
@@ -743,15 +743,16 @@ describe("MovieCard Component", () => {
         <MovieCard {...defaultProps} movie={testMovie} />,
         {
           initialRoute:
-            "/popular?page=1&from=popular&minYear=1980&maxYear=1990&genres=28,12&minRating=7.0&maxRating=10.0&sortBy=vote_average.desc",
+            "/popular?page=1&tmdb_page_start=3&role=cast&from=popular&minYear=1980&maxYear=1990&genres=28,12&minRating=7.0&maxRating=10.0&sortBy=vote_average.desc",
         },
       );
 
       const link = posterLink(testMovie.title);
       const href = link?.getAttribute("href") || "";
 
-      // page params should NOT be preserved (infinite scroll)
       expect(href).not.toContain("page=");
+      expect(href).not.toContain("tmdb_page_start=");
+      expect(href).not.toContain("role=");
       // filter params should be preserved
       expect(href).toContain("minYear=1980");
       expect(href).toContain("maxYear=1990");

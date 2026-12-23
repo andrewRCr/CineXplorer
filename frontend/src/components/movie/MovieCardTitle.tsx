@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { useBackStepLink } from "@/components/navigation/useBackStepLink";
 import {
   cardTitleOpenDelay,
   enterCardZone,
@@ -21,6 +22,7 @@ import { pointerMoved } from "./pointerRest";
 
 // how long the pointer may take to cross from the poster to its title, or back
 const LEAVE_MS = 150;
+const TITLE_FADE_IN = "fade-in";
 // what opens a tooltip of its own on focus: the library's triggers, and the cards' posters
 const TOOLTIP_OWNER =
   '[data-scope="tooltip"][data-part="trigger"], [data-card-title]';
@@ -32,8 +34,25 @@ function stop(timer: Timer) {
   timer.current = undefined;
 }
 
+function keepExitFade(node: HTMLDivElement | null) {
+  if (!node) return;
+  const onAnimationCancel = (event: AnimationEvent) => {
+    // the tooltip treats a cancellation on its content as the end of the exit
+    if (
+      event.target === node &&
+      event.animationName === TITLE_FADE_IN &&
+      node.dataset.state === "closed"
+    )
+      event.stopImmediatePropagation();
+  };
+  node.addEventListener("animationcancel", onAnimationCancel, true);
+  return () =>
+    node.removeEventListener("animationcancel", onAnimationCancel, true);
+}
+
 interface MovieCardTitleProps {
   title: string;
+  movieId: number;
   /** the film's page */
   to: string;
   draggable?: boolean;
@@ -50,11 +69,13 @@ interface MovieCardTitleProps {
  */
 export function MovieCardTitle({
   title,
+  movieId,
   to,
   draggable,
   posterOnly,
   children,
 }: MovieCardTitleProps) {
+  const stepLink = useBackStepLink(to, movieId);
   const [wanted, setWanted] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const linkId = useId();
@@ -188,6 +209,7 @@ export function MovieCardTitle({
 
   return (
     <Tooltip
+      ref={keepExitFade}
       detached
       ids={{ trigger: linkId, content: contentId }}
       content={title}
@@ -210,7 +232,7 @@ export function MovieCardTitle({
         // the library leaves pointer events off a tooltip it doesn't track; the card tracks the pointer on its title
         style: { pointerEvents: "auto" },
         // the shared tooltip style also scales; the title fades by opacity alone
-        _open: { animationName: "fade-in", animationDuration: "200ms" },
+        _open: { animationName: TITLE_FADE_IN, animationDuration: "200ms" },
         _closed: { animationName: "fade-out", animationDuration: "200ms" },
         onPointerEnter(event: PointerEvent<HTMLDivElement>) {
           // a title fading out holds no pointer
@@ -232,6 +254,7 @@ export function MovieCardTitle({
         data-card-title=""
         aria-describedby={open ? contentId : undefined}
         to={to}
+        {...stepLink}
         draggable={draggable}
         style={{ display: "block", textDecoration: "none" }}
         onFocus={(event) => {
@@ -261,7 +284,10 @@ export function MovieCardTitle({
           else stop(wait);
         }}
         // Enter opens the film with no press
-        onClick={hide}
+        onClick={(event) => {
+          hide();
+          stepLink?.onClick(event);
+        }}
       >
         {children}
       </Link>

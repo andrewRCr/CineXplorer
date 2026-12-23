@@ -16,9 +16,10 @@ understanding why certain movies are excluded.
 3. [Backend Filter Pipeline](#backend-filter-pipeline)
 4. [Vote Count Policy](#vote-count-policy)
 5. [Completeness Policy](#completeness-policy)
-6. [TMDB API Quirks](#tmdb-api-quirks)
-7. [Content Pool Depletion](#content-pool-depletion)
-8. [Key Files Reference](#key-files-reference)
+6. [A Person's Credits](#a-persons-credits)
+7. [TMDB API Quirks](#tmdb-api-quirks)
+8. [Content Pool Depletion](#content-pool-depletion)
+9. [Key Files Reference](#key-files-reference)
 
 ---
 
@@ -317,6 +318,28 @@ Niche content has higher rejection rates due to less community attention on TMDB
 
 ---
 
+## A Person's Credits
+
+Located in `person_films.py`. A person's page shows the films in TMDB's `movie_credits` that pass these rules, then the
+[backend filters](#backend-filter-pipeline) with no minimum of votes, which would empty a little-known person's page.
+
+| Rule              | What it leaves out                                                                                                                                           |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Counted work      | Crew jobs other than director, writer, cinematographer, editor and composer                                                                                  |
+| Adult films       | A film flagged `adult` or `softcore` on any of the person's credits, whatever else they did on it, since a person's credits can't ask TMDB to leave them out |
+| Parts as oneself  | "Self", "Himself", "Herself", "Themself", "Themselves" or the person's own name, in a documentary, TV movie or music film                                    |
+| Reused recordings | A character with a word starting "archiv", but for "Archivist" and "Archives"                                                                                |
+| Unnamed parts     | An acting credit with no character, in a documentary                                                                                                         |
+
+The adult rule drops the film. Every other rule drops the credit, and the film stays for any other that counts. The jobs
+behind each role are listed twice and change together: `_CREW_ROLES` here, and `crewJobs` in `filmCredits.ts` for the
+film page.
+
+`wikipedia_credit.py` takes TMDB's credit to Wikipedia off the end or the start of a biography, in every form TMDB
+uses, and gives the article and license for the page to name.
+
+---
+
 ## TMDB API Quirks
 
 ### certification_country Required
@@ -411,6 +434,8 @@ TMDB: 353 movies
 | `param_transformer.py`    | `backend/apps/movie/services/api_boundary/`      | TMDB param transformation           |
 | `query_params.py`         | `backend/apps/movie/services/tmdb_api_boundary/` | Query parameter handling            |
 | `browseParamMapper.ts`    | `frontend/src/utilities/`                        | Frontend → API param mapping        |
+| `person_films.py`         | `backend/apps/movie/services/`                   | A person's films, roles, best known |
+| `wikipedia_credit.py`     | `backend/apps/movie/services/`                   | A biography's credit to Wikipedia   |
 | `blacklist.csv`           | `backend/apps/movie/data/`                       | Blacklist source of truth           |
 | `blacklist_file.py`       | `backend/apps/movie/services/data_quality/`      | Blacklist file read, write, sync    |
 | `blacklist_rules.py`      | `backend/apps/movie/services/data_quality/`      | Blacklist rules and TMDB fetch      |

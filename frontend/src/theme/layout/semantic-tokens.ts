@@ -22,6 +22,9 @@ export const layoutSemanticTokens = {
          */
         "layout-navbar": { value: "65px" },
 
+        /** the visible name beside the back arrow */
+        "layout-back-link-label": { value: "320px" },
+
         /**
          * footer layout token
          * references foundation token - same on all breakpoints

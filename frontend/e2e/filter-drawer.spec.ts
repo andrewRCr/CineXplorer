@@ -12,6 +12,39 @@ for (const path of ["/browse", "/browse/", "/browse/upcoming"]) {
     });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+    test(`loading results stay readable in ${colorScheme} mode`, async ({
+        page,
+    }, info) => {
+        await page.emulateMedia({ colorScheme });
+        let releaseFilms: (() => void) | undefined;
+        const filmsHeld = new Promise<void>((resolve) => {
+            releaseFilms = resolve;
+        });
+        await page.route(
+            (url) => url.pathname === "/api/movies/upcoming",
+            async (route) => {
+                await filmsHeld;
+                await route.fallback();
+            },
+        );
+        try {
+            await page.goto("/browse/upcoming");
+            await expect(page.locator("html")).toHaveClass(
+                new RegExp(`\\b${colorScheme}\\b`),
+            );
+            const loading = page.getByText("Loading results...", {
+                exact: true,
+            });
+            await expect(loading).toBeVisible();
+            await scanPage(page, info);
+            await expect(loading).toHaveCSS("opacity", "1");
+        } finally {
+            releaseFilms?.();
+        }
+    });
+}
+
 test("Tab moves from the filter row to the catalogue while the drawer is closed", async ({
     page,
 }) => {

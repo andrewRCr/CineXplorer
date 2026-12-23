@@ -86,33 +86,35 @@ function expectNoListControls(card: HTMLElement) {
 }
 
 it.each(["/", "/library", "/browse"])(
-  "keeps Next Up actions off cards on %s",
+  "offers Next Up in the corner of cards on %s",
   async (path) => {
     const user = visit(path, true);
     const card = await screen.findByRole("article", { name: "Film 2" });
     await user.hover(card);
-    await within(card).findByRole("button", { name: "Watchlist" });
-    expectNoListControls(card);
+    expect(
+      await within(card).findByRole("button", {
+        name: "Add Film 2 to Next Up",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: /^Place of / }),
+    ).not.toBeInTheDocument();
   },
 );
 
 it.each(["/", "/library", "/browse"])(
-  "keeps Next Up items out of card menus on %s",
+  "offers Next Up in card menus on %s",
   async (path) => {
     const user = visit(path, false);
     const card = await screen.findByRole("article", { name: "Film 2" });
     await user.click(
       await within(card).findByRole("button", { name: "Actions for Film 2" }),
     );
-    const menu = await screen.findByRole("menu");
     expect(
-      within(menu).getByRole("menuitem", { name: "Review or log" }),
-    ).toBeVisible();
-    expect(
-      within(menu).queryByRole("menuitem", {
-        name: /^(Add to|Move out of) Next Up$/,
+      within(await screen.findByRole("menu")).getByRole("menuitem", {
+        name: "Add to Next Up",
       }),
-    ).not.toBeInTheDocument();
+    ).toBeVisible();
   },
 );
 

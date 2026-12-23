@@ -300,17 +300,17 @@ TanStack Query automatically sets `hasNextPage` based on `getNextPageParam`:
 
 ### Infinite Scroll Pattern
 
-VirtualizedMovieGrid uses Intersection Observer to trigger `fetchNextPage()` when user scrolls near bottom:
+`CardGrid` reports the last row it draws, and VirtualizedMovieGrid fetches the next page once that is one of the last
+two:
 
 ```typescript
-const observer = new IntersectionObserver(
-    (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-            fetchNextPage();
-        }
-    },
-    { threshold: 0.1, rootMargin: "100px" }
-);
+useEffect(() => {
+    if (!hasNextPage || isFetching || isFetchingNextPage || isError || rowCount === 0) return;
+    if (lastRowIndex < rowCount - 2) return;
+
+    const timer = setTimeout(() => void fetchNextPage(), FETCH_DEBOUNCE);
+    return () => clearTimeout(timer);
+}, [lastRowIndex, rowCount, hasNextPage, isFetching, isFetchingNextPage, isError, fetchNextPage]);
 ```
 
 ---
@@ -325,23 +325,25 @@ Movie grids can contain hundreds or thousands of items. Without virtualization:
 - Memory usage grows linearly with results
 - Scroll performance degrades significantly
 
-With virtualization, only visible rows are rendered (typically 3-5 rows + 2 overscan).
+With virtualization, only visible rows are rendered (those in the window, and one more above and below).
 
 ### Implementation
 
-**Primary component:** `VirtualizedMovieGrid` using `@tanstack/react-virtual`
+**Shared part:** `CardGrid` using `@tanstack/react-virtual`. `VirtualizedMovieGrid` draws Explore's and Search's rows
+through it and adds the paging; a person's page gives it all of their films at once.
 
 ```typescript
 // Window-based virtualizer (scrolls with page, not internal container)
 const virtualizer = useWindowVirtualizer({
     count: Math.ceil(movies.length / columns),
-    estimateSize: () => rowHeight,
-    overscan: 2,  // Render 2 rows above/below viewport
+    estimateSize: () => rowHeight,  // computed, never measured
+    gap: ROW_GAP,
+    scrollMargin,  // the grid's distance from the top of the page
 });
 
-// Only render visible rows
+// Only render visible rows. A row's start counts from the top of the page, and its box from the top of the grid
 {virtualizer.getVirtualItems().map((virtualRow) => (
-    <GridRow key={virtualRow.key} style={{ transform: `translateY(${virtualRow.start}px)` }}>
+    <GridRow key={virtualRow.key} style={{ transform: `translateY(${virtualRow.start - scrollMargin}px)` }}>
         {/* Render movies for this row */}
     </GridRow>
 ))}
@@ -349,14 +351,21 @@ const virtualizer = useWindowVirtualizer({
 
 ### Configuration
 
-| Parameter     | Value | Rationale                              |
-|---------------|-------|----------------------------------------|
-| `overscan`    | 2     | Smooth scrolling without visible pop-in|
-| `estimateSize`| 340px | Approximate row height for card + gap  |
+| Parameter      | Value                                            | Rationale                                             |
+|----------------|--------------------------------------------------|-------------------------------------------------------|
+| `estimateSize` | The poster, `CARD_TEXT_HEIGHT` and any line      | Rows are never measured, so they never shift          |
+|                | under the card (`underCard`)                     |                                                       |
+| `gap`          | `ROW_GAP`                                        | The space between rows                                |
+| `scrollMargin` | Measured again when the page changes height      | Something opening above the grid moves it             |
+| `overscan`     | The library's default, 1                         | A row on each side is ready before it scrolls in      |
+
+The virtualizer keeps the row heights it had, even when the number of rows stays the same, so `CardGrid` tells it to
+measure again whenever its row height changes.
 
 ### When to Use
 
-- **VirtualizedMovieGrid**: Browse, search, any large result set (primary implementation)
+- **VirtualizedMovieGrid**: Browse, search, any large result set that loads by the page (primary implementation)
+- **CardGrid**: A large set that arrives whole, such as a person's films
 - **SequentialMovieGrid**: Reference only (button-based sequential pagination)
 
 ---
@@ -463,6 +472,7 @@ Small pools are expected for:
 | `paginated.py`              | `backend/apps/movie/services/pipelines/`           | Buffer mechanism, cursor calculation       |
 | `deduplication_tracker.py`  | `backend/apps/movie/services/`                     | Redis-based session tracking               |
 | `useInfiniteMovies.ts`      | `frontend/src/hooks/movie/`                        | TanStack Query infinite scroll             |
+| `CardGrid.tsx`              | `frontend/src/components/movie/collection/shared/` | Draws only the rows near the window        |
 | `VirtualizedMovieGrid.tsx`  | `frontend/src/components/movie/collection/`        | Primary grid - virtualized infinite scroll |
 | `SequentialMovieGrid.tsx`   | `frontend/src/components/movie/collection/`        | Reference - button-based pagination        |
 | `scrollPersistence.ts`      | `frontend/src/components/movie/collection/shared/` | sessionStorage scroll position helpers     |

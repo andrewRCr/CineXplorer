@@ -48,7 +48,7 @@ it.each([
   { width: 800, band: true },
   { width: 1280, band: true },
 ])(
-  "shows plain-text names in the directing credit, available band and rows at $width px",
+  "links the directing credit, available band and both rows at $width px",
   async ({ width, band }) => {
     await show(width, { cast, crew });
 
@@ -69,34 +69,45 @@ it.each([
     ] as const) {
       const row = within(screen.getByRole("region", { name: rowName }));
       for (const { id, name } of people) {
-        const rowName = row.getByText(name, { exact: true });
-        expect(rowName).toBeVisible();
+        const rowLink = row.getByRole("link", { name });
+        expect(rowLink).toBeVisible();
+        expect(rowLink).toHaveAttribute("href", `/person/${id}`);
+        const rowName = within(rowLink).getByText(name, { exact: true });
+        credited.push(rowLink);
         const creditNames = screen
           .getAllByText(name, { exact: true })
           .filter((element) => element !== rowName);
         expect(creditNames).toHaveLength(creditIds.includes(id) ? 1 : 0);
-        credited.push(...creditNames);
+        if (creditIds.includes(id)) {
+          const link = screen
+            .getAllByRole("link", { name })
+            .find((link) => link !== rowLink);
+          const creditName = creditNames[0];
+          if (!link || !creditName)
+            throw new Error(`Missing the credit link for ${name}`);
+          expect(link).toHaveAttribute("href", `/person/${id}`);
+          expect(link).toContainElement(creditName);
+          credited.push(link);
+        }
       }
     }
 
-    // Tab passes every credited name, and anything wrapped around one, through the whole page
+    // Tab reaches each credit and the film's external link
     const user = userEvent.setup();
     const moreOnTmdb = screen.getByRole("link", { name: /^More on TMDB/ });
-    let reachedMoreOnTmdb = false;
+    const reached = new Set<Element>();
     for (let press = 0; press < 80; press++) {
       await user.tab();
       // the focused element may have no role to query it by
       // eslint-disable-next-line testing-library/no-node-access
       const focused = document.activeElement;
-      if (focused === moreOnTmdb) reachedMoreOnTmdb = true;
+      if (focused) reached.add(focused);
       if (focused === document.body) break;
-      for (const name of credited) expect(focused).not.toContainElement(name);
     }
-    expect(reachedMoreOnTmdb).toBe(true);
+    for (const link of [...credited, moreOnTmdb])
+      expect(reached.has(link)).toBe(true);
 
     const links = screen.getAllByRole("link");
-    for (const link of links)
-      expect(link).not.toHaveAttribute("href", /\/person\//);
     expect(
       links.filter((link) =>
         link.getAttribute("href")?.startsWith("https://www.themoviedb.org/"),

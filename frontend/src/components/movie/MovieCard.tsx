@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSearchParams } from "react-router";
+import { detailLinkQuery } from "@/lib/detailLinkQuery";
 import { type MovieListItem } from "@/types/movie";
 import {
   MovieCardActions,
@@ -100,31 +101,10 @@ const MovieCard = ({
     };
   }, []);
 
-  // build query string preserving filter parameters (not pagination)
-  const queryString = useMemo(() => {
-    const params: Record<string, string> = {};
-    searchParams.forEach((value, key) => {
-      // skip pagination params - infinite scroll doesn't use them
-      if (key === "page" || key === "tmdb_page_start") return;
-      if (value) {
-        params[key] = value;
-      }
-    });
-
-    // props override URL - source and query only
-    if (source) {
-      params.from = source;
-    }
-    if (query) {
-      params.query = query;
-    }
-
-    const queryStr = Object.entries(params)
-      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-      .join("&");
-
-    return queryStr ? `?${queryStr}` : "";
-  }, [searchParams, source, query]);
+  const queryString = useMemo(
+    () => detailLinkQuery(searchParams, source, query),
+    [searchParams, source, query],
+  );
 
   const posterPath = movie.poster_path ?? null;
   const posterUrl =
@@ -170,6 +150,7 @@ const MovieCard = ({
       >
         <MovieCardTitle
           title={movie.title}
+          movieId={movie.tmdb_id}
           to={`/movie/${movie.tmdb_id}${queryString}`}
           draggable={draggable}
           posterOnly={posterOnly}

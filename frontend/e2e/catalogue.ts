@@ -1,5 +1,6 @@
 import type { components } from "@/types/api";
 import { mockReleaseDate } from "../tests/mocks/movieData";
+import { createPersonCatalogue } from "./person-catalogue";
 
 export type MoviePage = components["schemas"]["MovieListResponseSchema"];
 type Movie = components["schemas"]["MovieListItemSchema"];
@@ -138,6 +139,12 @@ export function fullMovieDetail(id: number): Detail {
     };
 }
 
+const personCatalogue = createPersonCatalogue(
+    fullMovieDetail(1),
+    fullMovieDetail(8),
+    movieDetail,
+);
+
 function homeCatalogueResponse(url: URL): object | undefined {
     if (url.pathname === "/api/movies/featured")
         return {
@@ -234,7 +241,12 @@ function catalogueResponse(
     }
     if (url.pathname === "/api/movies/browse") return browse(url);
     const detail = /^\/api\/movies\/(\d+)$/.exec(url.pathname);
-    if (detail) return fullMovieDetail(Number(detail[1]));
+    if (detail) {
+        const id = Number(detail[1]);
+        return personCatalogue.extraFilms.get(id) ?? fullMovieDetail(id);
+    }
+    const person = /^\/api\/people\/(\d+)$/.exec(url.pathname);
+    if (person) return personCatalogue.people.get(Number(person[1]));
     if (url.pathname === "/api/genres") {
         return [] satisfies components["schemas"]["GenreSchema"][];
     }

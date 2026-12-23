@@ -37,8 +37,6 @@ export interface GridHeaderProps {
   resultText: string;
   /** optional pagination controls to render on the right side */
   paginationControls?: ReactNode;
-  /** whether data is currently loading (dims the text) */
-  isLoading?: boolean;
   /** whether result count and pagination are visible; the title stays present */
   visible?: boolean;
 }
@@ -52,7 +50,6 @@ export interface GridHeaderProps {
  * <GridHeader
  *   title="Browse"
  *   resultText="Showing 40 results"
- *   isLoading={isLoading}
  *   visible={hasResults}
  * />
  *
@@ -61,7 +58,6 @@ export interface GridHeaderProps {
  * <GridHeader
  *   resultText="Showing 1-20 of 500 results"
  *   paginationControls={<SequentialPaginationCtrl {...props} />}
- *   isLoading={isLoading}
  *   visible={hasResults}
  * />
  * ```
@@ -71,7 +67,6 @@ export function GridHeader({
   children,
   resultText,
   paginationControls,
-  isLoading = false,
   visible = true,
 }: GridHeaderProps) {
   const hasTitle = !!title;
@@ -115,7 +110,7 @@ export function GridHeader({
         <Text
           {...resultTextStyles}
           minWidth="150px"
-          opacity={visible ? (isLoading ? 0.6 : 1) : 0}
+          opacity={visible ? 1 : 0}
           pointerEvents={visible ? "auto" : "none"}
           transition="opacity 0.2s ease"
         >
@@ -127,7 +122,7 @@ export function GridHeader({
       {hasTitle ? (
         <Text
           {...resultTextStyles}
-          opacity={visible ? (isLoading ? 0.6 : 1) : 0}
+          opacity={visible ? 1 : 0}
           pointerEvents={visible ? "auto" : "none"}
           transition="opacity 0.2s ease"
         >
@@ -148,7 +143,7 @@ export function GridHeader({
           {...resultTextStyles}
           minWidth="150px"
           textAlign="right"
-          opacity={visible ? (isLoading ? 0.6 : 1) : 0}
+          opacity={visible ? 1 : 0}
           pointerEvents={visible ? "auto" : "none"}
           transition="opacity 0.2s ease"
         >

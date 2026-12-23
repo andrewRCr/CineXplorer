@@ -139,7 +139,6 @@ const SequentialMovieGrid = () => {
       <GridHeader
         resultText={resultText}
         paginationControls={paginationControls}
-        isLoading={isLoading}
         visible={showHeaderFooter}
       />
 

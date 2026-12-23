@@ -232,7 +232,6 @@ const VirtualizedMovieGrid = () => {
       <GridHeader
         title={!renderPageHeader ? normalizedTitle : undefined}
         resultText={resultText}
-        isLoading={isLoading}
         visible={showHeader}
       >
         <CatalogWindowTabs />

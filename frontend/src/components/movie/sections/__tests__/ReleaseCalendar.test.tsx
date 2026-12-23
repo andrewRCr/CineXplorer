@@ -231,3 +231,40 @@ it("shows opening weeks, dates, first genres, posters and Home links", async () 
   );
   expect(within(region).getByText("and 3 more")).toBeInTheDocument();
 });
+
+it("lists the opening weeks soonest first", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-13T12:00:00Z"));
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/upcoming`, () =>
+      HttpResponse.json(
+        createMockMoviePage(
+          [21, 7, 28, 14].map((days) =>
+            createMockCatalogueFilm({
+              tmdb_id: days,
+              title: `Opening in ${days} days`,
+              release_date: mockReleaseDate(days),
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  render(
+    <ReleaseCalendar
+      title="Most anticipated"
+      query={homeWindowQuery("upcoming")}
+    />,
+  );
+  const region = screen.getByRole("region", { name: "Most anticipated" });
+  const weeks = await within(region).findAllByRole("heading", { level: 3 });
+  expect(weeks.map((week) => week.textContent)).toEqual([
+    "Week of November 16",
+    "Week of November 23",
+    "Week of November 30",
+    "Week of December 7",
+  ]);
+});

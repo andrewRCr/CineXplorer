@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { gate } from "../tests/helpers/web-locks";
 import {
     createMockCatalogueFilm,
@@ -830,5 +831,82 @@ for (const { width, density, size, nextUp } of [
                 held.release();
             }
         });
+    });
+}
+
+/** each item's row by its top, its row by its foot, and its column, all counted from 0 */
+async function gridPlaces(items: Locator) {
+    const boxes = await items.evaluateAll((elements) =>
+        elements.map((element) => {
+            const { left, top, bottom } = element.getBoundingClientRect();
+            return [top, bottom, left].map(Math.round);
+        }),
+    );
+    const order = [0, 1, 2].map((edge) =>
+        [...new Set(boxes.map((box) => box[edge]))].sort((a, b) => a - b),
+    );
+    return boxes.map((box) =>
+        box.map((value, edge) => order[edge].indexOf(value)),
+    );
+}
+
+/** the places of items that fill a number of columns row by row, each row's items ending level */
+function readAcross(count: number, columns: number) {
+    return Array.from({ length: count }, (_, index) => {
+        const row = Math.floor(index / columns);
+        return [row, row, index % columns];
+    });
+}
+
+for (const { width, weekColumns } of [
+    { width: 820, weekColumns: 2 },
+    { width: 1280, weekColumns: 4 },
+]) {
+    test(`reads Home's recent viewings across two columns and its opening weeks across ${weekColumns} at ${width}px`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height: 844 });
+        await supplyWatchlist(page, () => []);
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: 5,
+                    results: Array.from({ length: 5 }, (_, index) => ({
+                        id: index + 1,
+                        tmdb_id: id + index,
+                        // the first title wraps, so its row is taller than its neighbor's text
+                        title: index
+                            ? `Viewing ${index + 1}`
+                            : "A long title that wraps again and again ".repeat(
+                                  4,
+                              ),
+                        watched_on: `2026-11-${14 - index}`,
+                        rewatch: false,
+                        rating: null,
+                        review: null,
+                        poster_path: null,
+                        release_date: "2020-01-01",
+                    })),
+                },
+            }),
+        );
+        await signIn(page, info);
+        const viewings = page
+            .getByRole("region", { name: "Recently watched", exact: true })
+            .getByRole("listitem");
+        const weeks = ancestor(
+            page
+                .getByRole("region", { name: "Most anticipated", exact: true })
+                .getByRole("heading", { level: 3 }),
+        );
+        await expect(viewings).toHaveCount(5);
+        await expect(weeks).toHaveCount(4);
+        await expect.poll(() => gridPlaces(viewings)).toEqual(readAcross(5, 2));
+        await expect
+            .poll(() => gridPlaces(weeks))
+            .toEqual(readAcross(4, weekColumns));
+        await scanPage(page, info);
     });
 }

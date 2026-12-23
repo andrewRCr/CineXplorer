@@ -513,15 +513,16 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           `email`, so a form can't leave the hints out
         - `sign-in.spec.ts` and `sign-up.spec.ts` pass, with their scans
 
-- [ ] **3.8 Recently watched and Most anticipated take two columns — R36, R37**
+- [x] **3.8 Recently watched and Most anticipated take two columns — R36, R37**
 
     **Goal:** From `md` up Home's two lists use the width they have.
 
-    - `RecentlyWatched.test.tsx` and `ReleaseCalendar.test.tsx` first: the lists keep their order, read across.
-      jsdom applies media queries at 1024×768, so the columns themselves are checked by a case in
-      `home-watchlist.spec.ts`, at 820px and 1280px. Expect the cases to FAIL initially
-    - `RecentlyWatched.tsx`: two columns from `md` up, newest first
-    - `ReleaseCalendar.tsx`: two columns of weeks from `md` to `lg`, where it has one today
+    - `RecentlyWatched.tsx`: two columns from `md` up, newest first, read across. Each viewing keeps its own bottom
+      line, and the lines in a row sit level
+    - `ReleaseCalendar.tsx`: two columns of weeks from `md` to `lg`, where it had one
+    - A new case in `home-watchlist.spec.ts` checks the columns at 820px and 1280px, and failed first on the viewings.
+      The weeks' columns were seen to fail apart from it, with the change taken out. `ReleaseCalendar.test.tsx` now
+      checks the weeks' order, as `RecentlyWatched.test.tsx` did the viewings'; each was seen to fail on a reversed list
 
 - [ ] **3.9 Explore and Search say what failed, and the 404 breaks evenly — R40, R42**
 

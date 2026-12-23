@@ -1204,10 +1204,14 @@ on any poster:
 </Box>
 ```
 
-**Tokens:** `backdrop` / `on-backdrop`. The contrast check judges the dots painted over the overlay over white, the
-lightest poster, at the 3:1 that non-text marks need.
+**The badge a mark shows on its poster** (`MarkBadge`) uses the same pair, with the icon of a mark that is on in
+`imdb-gold`. It carries the `dark` class, so it takes the dark mode's bright gold in either mode.
 
-**Use cases:** The card's touch menu button. The hover bar and the list action sit on solid `popover` instead.
+**Tokens:** `backdrop` / `on-backdrop`, and `imdb-gold`. The contrast check judges them painted over the overlay over
+white, the lightest poster, at the 3:1 that non-text marks need.
+
+**Use cases:** The card's touch menu button and the mark's badge. The hover bar and the list action sit on solid
+`popover` instead.
 
 ### Drag and Drop Interactions
 

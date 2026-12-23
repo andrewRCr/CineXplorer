@@ -275,7 +275,8 @@ and 12px above its foot, plus the safe-area inset.
 
 - Folding closes them, as scrolling down does today. In order: every edit in their year and rating fields not yet
   applied is dropped (`discardUnappliedEdits`, on `AdvancedFiltersPanelHandle`); focus moves to the folded button
-  (R18); the filters close; the filter bar hides.
+  (R18); the filters close; the filter bar hides. A page that brings its filters open while the shell is folded, as
+  Explore does on the way back from a film, has them closed too.
 - A year or rating field holds a phone's shell while it has focus (R15), so what a fold there can drop is an edit still
   waiting to apply once focus has left. A field left with an unfinished or out-of-range value corrects it and applies it
   as focus leaves (`YearSelector`, `RatingSelector`), before any fold.
@@ -323,8 +324,9 @@ The limits:
   entirely hidden, as it can be today. The Advanced filters button closes them and leaves the shell open. A scroll down
   past R14's distance, while nothing R15 names holds the shell, a focused year or rating field included, closes them and
   on a phone folds the shell, which leaves the folded button (R19).
-- Firefox leaves a focused control where it is while most of it shows, so part of it can stay under a bar: 15px of a
-  48px control, as measured. It scrolls to one that is mostly hidden.
+- Firefox leaves a focused control where it is while enough of it is in the window, a bar over it or not, so part of it
+  can stay under a bar: 15px of a 48px control, and at most 208px of a film's poster, 277px tall with its ring, as
+  measured. None of the controls measured was entirely hidden.
 
 **R24.** The filter bar's height is measured, not estimated.
 
@@ -779,3 +781,6 @@ None.
   away from its top. R33 and § 6 name two focus moves not checked on an iPhone. Criterion 26 replaces 2, since two of
   the wide bar's specs now wait for that menu. The phone spec had grown to 1,588 lines and is now six (R29, D26). D29's
   tap is recorded in ADR-068, and no other disposition changes.
+- **2026-12-22,** from the criteria's independent check, on the Owner's approval: R23's limit for Firefox gives what was
+  measured there, which is more of a tall poster than it said. R20 says what its rule means for a page reached while the
+  shell is folded, where the filters had come back open. No criterion and no decision changes.

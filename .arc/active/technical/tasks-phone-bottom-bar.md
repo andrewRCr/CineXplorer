@@ -567,6 +567,18 @@ settled.
       `frontend/src/components/movie/collection/MovieCollectionLayout.tsx`,
       `frontend/src/components/layout/CollapsibleSubNav.tsx` and `frontend/src/components/layout/BaseLayout.tsx`
 
+    - [x] **5.1.R What the full run and the independent check found**
+        - **Filters open behind folded bars (criterion 5):** Back to Results from a film left folded brought a filtered
+          list back with its filters open and the shell still folded. Show navigation then drew them over the page, and
+          in a short window focus was lost. The shell now closes filters that come open while it is folded
+        - **Home's check on real films (criterion 18):** it opened a film only the test catalogue has. It takes one from
+          Explore now, and the phone specs pass on TMDB's films
+        - **Firefox:** seven of the phone specs' cases failed there. Six allow for R23's limit, as R30 asks, and one
+          leaves out a Tab route Firefox doesn't have
+        - **Five checks tightened:** the footer's last line, the first film under fully open filters, every row after a
+          fold at a list's end, the search field's size on small screens, and a typed filter still waiting as the
+          shell folds. Each fails with its own fault put in
+
 - [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
 
 ## Implementation Notes

@@ -407,8 +407,8 @@ def test_unchanged_flag_preserves_order_and_other_save_fields_apply(
     assert list(UserMovieChange.objects.values_list("field", "turned_on")) == [("rating", True)]
 
 
-def _fill_list(user: User, list_name: str) -> None:
-    for rank in range(1, 101):
+def _fill_list(user: User, list_name: str, films: int = 10) -> None:
+    for rank in range(1, films + 1):
         _member(user, 600 + rank, list_name, rank)
 
 
@@ -474,12 +474,13 @@ def test_join_uses_the_end_or_supplied_position(
     assert _order(user, list_name) == expected
 
 
+@pytest.mark.parametrize("films", [10, 12], ids=["full", "over-full"])
 def test_undo_into_full_list_restores_other_fields(
-    signed_in: tuple[Client, User], list_name: str
+    signed_in: tuple[Client, User], list_name: str, films: int
 ) -> None:
     client, user = signed_in
     target = create_user_movie_data(user, movie=None, **{f"{list_name}_rank": 3})
-    _fill_list(user, list_name)
+    _fill_list(user, list_name, films)
     original_order = _order(user, list_name)
     companion, full_name = (
         ("user_on_watchlist", "next_up") if list_name == "next_up" else ("user_liked", "favorites")
@@ -568,36 +569,114 @@ def test_undo_rejoins_next_up_when_favorites_is_full(signed_in: tuple[Client, Us
     assert target.favorite_rank == 1
 
 
-@pytest.mark.parametrize("stored", ["record", "card", "neither"])
-def test_full_list_refuses_the_entire_save(
-    signed_in: tuple[Client, User], list_name: str, stored: str, tmdb: TMDBStub
+def test_list_takes_a_tenth_film(signed_in: tuple[Client, User], list_name: str) -> None:
+    client, user = signed_in
+    _fill_list(user, list_name, 9)
+    create_movie()
+
+    response = json_patch(client, URL, {f"user_{list_name}": True})
+
+    assert response.status_code == 201
+    assert response.json()[f"user_{list_name}"] is True
+    assert response.json()["full_lists"] == []
+    assert _order(user, list_name) == [*range(601, 610), 550]
+
+
+@pytest.mark.parametrize("position", [None, 1], ids=["last", "placed"])
+@pytest.mark.parametrize("films", [10, 12], ids=["full", "over-full"])
+def test_full_next_up_puts_the_film_on_the_watchlist_alone(
+    signed_in: tuple[Client, User], films: int, position: int | None
 ) -> None:
     client, user = signed_in
-    _fill_list(user, list_name)
+    _fill_list(user, "next_up", films)
+    payload: dict[str, object] = {"user_next_up": True}
+    if position is not None:
+        payload["next_up_position"] = position
+
+    response = json_patch(client, URL, payload)
+
+    assert response.status_code == 201
+    state = response.json()
+    assert state["full_lists"] == ["next_up"]
+    assert state["user_next_up"] is False
+    assert state["user_on_watchlist"] is True
+    assert _order(user, "next_up") == list(range(601, 601 + films))
+    record = UserMovieData.objects.get(user=user, movie_id=550)
+    assert record.next_up_rank is None
+    assert record.watchlist_added_at is not None
+    assert list(UserMovieChange.objects.values_list("record", "field", "turned_on")) == [
+        (record.pk, "watchlist", True)
+    ]
+
+
+def test_full_next_up_leaves_a_watchlist_film_as_it_was(signed_in: tuple[Client, User]) -> None:
+    client, user = signed_in
+    _fill_list(user, "next_up")
+    with freeze_time("2020-01-01"):
+        create_user_movie_data(user, user_on_watchlist=True, next_up_rank=3)
+    records = UserMovieData.objects.filter(user=user).order_by("pk")
+    unchanged = ("user_on_watchlist", "watchlist_added_at", "user_next_up", "next_up_rank")
+    before = list(records.values(*unchanged))
+
+    response = json_patch(client, URL, {"user_next_up": True})
+
+    assert response.status_code == 200
+    assert response.json()["full_lists"] == ["next_up"]
+    assert response.json()["user_next_up"] is False
+    assert response.json()["before"]["user_on_watchlist"] is True
+    assert list(records.values(*unchanged)) == before
+    assert not UserMovieChange.objects.exists()
+
+
+def test_full_next_up_saves_the_other_fields_sent_with_it(signed_in: tuple[Client, User]) -> None:
+    client, user = signed_in
+    _fill_list(user, "next_up")
+
+    response = json_patch(client, URL, {"user_next_up": True, "user_rating": 7})
+
+    assert response.status_code == 201
+    state = response.json()
+    assert state["full_lists"] == ["next_up"]
+    assert state["user_next_up"] is False
+    assert state["user_on_watchlist"] is True
+    assert state["user_rating"] == 7
+    assert state["user_watched"] is True
+
+
+@pytest.mark.parametrize("films", [10, 12], ids=["full", "over-full"])
+@pytest.mark.parametrize("stored", ["record", "card", "neither"])
+def test_full_favorites_refuses_the_entire_save(
+    signed_in: tuple[Client, User], stored: str, films: int, tmdb: TMDBStub
+) -> None:
+    client, user = signed_in
+    _fill_list(user, "favorite", films)
     if stored == "record":
         create_user_movie_data(user, user_watched=True, user_rating=4)
     elif stored == "card":
         create_movie()
     records = UserMovieData.objects.filter(user=user).order_by("pk")
     before = list(records.values())
-    label = "Next Up" if list_name == "next_up" else "Favorites"
 
     response = json_patch(
-        client, URL, {f"user_{list_name}": True, f"{list_name}_position": 1, "user_rating": 7}
+        client, URL, {"user_favorite": True, "favorite_position": 1, "user_rating": 7}
     )
 
     assert response.status_code == 409
-    assert response.json() == {"detail": f"{label} holds up to 100 films."}
+    assert response.json() == {"detail": "Favorites is full."}
     assert tmdb.requested_ids == ([550] if stored == "neither" else [])
     assert Movie.objects.filter(pk=550).exists()
     assert list(records.values()) == before
     assert not UserMovieChange.objects.exists()
 
 
-def test_joining_two_lists_is_refused_if_either_is_full(signed_in: tuple[Client, User]) -> None:
+@pytest.mark.parametrize("ranked", [1, 10], ids=["next-up-has-room", "both-full"])
+def test_joining_two_lists_is_refused_when_favorites_is_full(
+    signed_in: tuple[Client, User], ranked: int
+) -> None:
     client, user = signed_in
     _fill_list(user, "favorite")
-    _member(user, 801, "next_up", 1)
+    for rank in range(1, ranked + 1):
+        _member(user, 800 + rank, "next_up", rank)
     records = UserMovieData.objects.filter(user=user).order_by("pk")
     before = list(records.values())
 
@@ -606,7 +685,50 @@ def test_joining_two_lists_is_refused_if_either_is_full(signed_in: tuple[Client,
     )
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "Favorites holds up to 100 films."}
+    assert response.json() == {"detail": "Favorites is full."}
     assert Movie.objects.filter(pk=550).exists()
     assert list(records.values()) == before
     assert not UserMovieChange.objects.exists()
+
+
+def test_joining_two_lists_joins_favorites_when_next_up_is_full(
+    signed_in: tuple[Client, User],
+) -> None:
+    client, user = signed_in
+    _fill_list(user, "next_up")
+    _member(user, 801, "favorite", 1)
+
+    response = json_patch(client, URL, {"user_next_up": True, "user_favorite": True})
+
+    assert response.status_code == 201
+    state = response.json()
+    assert state["full_lists"] == ["next_up"]
+    assert state["user_next_up"] is False
+    assert state["user_on_watchlist"] is True
+    assert state["user_favorite"] is True
+    assert _order(user, "next_up") == list(range(601, 611))
+    assert _order(user, "favorite") == [801, 550]
+
+
+@pytest.mark.parametrize("undo", [False, True], ids=["save", "undo"])
+def test_a_list_over_ten_takes_a_film_once_it_holds_nine(
+    signed_in: tuple[Client, User], list_name: str, undo: bool
+) -> None:
+    client, user = signed_in
+    _fill_list(user, list_name, 12)
+    create_movie()
+
+    def join() -> bool:
+        response = json_patch(client, URL, {f"user_{list_name}": True, "undo": undo})
+        refused = list_name == "favorite" and response.status_code == 409
+        return not refused and response.json()[f"user_{list_name}"]
+
+    for leaving in (612, 611):
+        left = json_patch(client, f"/api/user-movie-data/{leaving}", {f"user_{list_name}": False})
+        assert left.status_code == 200
+        assert join() is False
+        assert _order(user, list_name) == list(range(601, leaving))
+    json_patch(client, "/api/user-movie-data/610", {f"user_{list_name}": False})
+
+    assert join() is True
+    assert _order(user, list_name) == [*range(601, 610), 550]

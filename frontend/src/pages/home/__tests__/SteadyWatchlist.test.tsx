@@ -52,6 +52,8 @@ async function visitHome(
     /** how often the watchlist has been read */
     reads: 0,
     watched: new Set(watched),
+    nextUp: new Set<number>(),
+    isNextUpFull: false,
     failSaves: false,
     /** holds a film's save until its gate opens */
     held: new Map<number, Promise<void>>(),
@@ -121,23 +123,28 @@ async function visitHome(
         const watched =
           changes.user_watched ?? (wasWatched || changes.user_liked === true);
         const saved =
-          changes.user_on_watchlist ?? (wasSaved && (wasWatched || !watched));
+          changes.user_on_watchlist ??
+          (changes.user_next_up || (wasSaved && (wasWatched || !watched)));
+        const isLeftOut = changes.user_next_up === true && site.isNextUpFull;
+        if (changes.user_next_up && !isLeftOut) site.nextUp.add(id);
         if (watched) site.watched.add(id);
         else site.watched.delete(id);
         const others = site.ids.filter((other) => other !== id);
         if (saved !== wasSaved) site.ids = saved ? [id, ...others] : others;
         await site.late.get(id);
-        return HttpResponse.json(
-          mockMovieSave(
+        return HttpResponse.json({
+          ...mockMovieSave(
             createMockUserMovieData({
               tmdb_id: id,
               user_on_watchlist: saved,
+              user_next_up: site.nextUp.has(id),
               user_watched: watched,
               user_liked: changes.user_liked ?? false,
             }),
             { user_on_watchlist: wasSaved },
           ),
-        );
+          full_lists: isLeftOut ? ["next_up"] : [],
+        });
       },
     ),
   );
@@ -327,6 +334,36 @@ it("keeps out a film added further down that the list shows before its save is a
   await home.comeBack();
   await waitFor(() => expect(home.watchlist()).toEqual(["Film 1", "Film 3"]));
 });
+
+it.each([
+  { list: "has room", isNextUpFull: false, notice: "Added to Next Up" },
+  { list: "is full", isNextUpFull: true, notice: "Added to watchlist" },
+])(
+  "keeps out a film added to Next Up further down when it $list, until the next visit",
+  async ({ isNextUpFull, notice }) => {
+    const home = await visitHome([1, 3]);
+    home.site.isNextUpFull = isNextUpFull;
+    const release = holdSaves(home, 2);
+    const card = within(
+      screen.getByRole("region", { name: furtherDown }),
+    ).getByRole("article", { name: "Film 2" });
+    await home.user.click(
+      within(card).getByRole("button", { name: "Add Film 2 to Next Up" }),
+    );
+    await within(card).findByRole("button", {
+      name: "Move Film 2 out of Next Up",
+    });
+    expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
+    release();
+    await screen.findByRole("status", { name: notice });
+    await home.lastRead("films 2 1 3");
+    expect(home.watchlist()).toEqual(["Film 1", "Film 3"]);
+    await home.comeBack();
+    await waitFor(() =>
+      expect(home.watchlist()).toEqual(["Film 2", "Film 1", "Film 3"]),
+    );
+  },
+);
 
 it("keeps Retry through a failed save further down", async () => {
   const home = await visitHome([1]);

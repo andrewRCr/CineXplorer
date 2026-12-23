@@ -23,7 +23,13 @@ import {
 import { toaster } from "@/components/core/chakra/toaster";
 import { getErrorMessage, getErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
-import { reversalFeedback, saveFeedback, undoFeedback } from "./saveFeedback";
+import {
+    fullListNotices,
+    fullNextUpFeedback,
+    reversalFeedback,
+    saveFeedback,
+    undoFeedback,
+} from "./saveFeedback";
 import { SaveOrigin } from "./saveOrigin";
 
 import {
@@ -83,9 +89,20 @@ export const saveMutationOptions = (
                     toaster.success({ id: createSaveToastId(), ...feedback });
                 return;
             }
+            const isNextUpFull =
+                !record.reversed && record.full_lists.includes("next_up");
+            if (isNextUpFull && record.before.user_on_watchlist) {
+                toaster.error({
+                    id: createSaveToastId(),
+                    ...fullListNotices.next_up,
+                });
+                return;
+            }
             const feedback = record.reversed
                 ? reversalFeedback(record, variables.changes)
-                : saveFeedback(record.before, record, variables.changes);
+                : isNextUpFull
+                  ? fullNextUpFeedback(record)
+                  : saveFeedback(record.before, record, variables.changes);
             const { shouldToast, title, description, duration } = feedback;
             if (!shouldToast) return;
             const changes =
@@ -152,16 +169,10 @@ export const saveMutationOptions = (
                 });
                 return;
             }
-            const fullList = conflict
-                ? ["Next Up", "Favorites"].find((name) =>
-                      message.startsWith(`${name} holds up to `),
-                  )
-                : undefined;
-            if (fullList) {
+            if (conflict && message === "Favorites is full.") {
                 toaster.error({
                     id: createSaveToastId(),
-                    title: `Couldn't add to ${fullList}`,
-                    description: message,
+                    ...fullListNotices.favorites,
                 });
                 return;
             }

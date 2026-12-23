@@ -226,7 +226,7 @@ def test_reversal_restores_the_state_and_removes_only_the_marks_history(
 
 
 def _fill_favorites(user: User) -> None:
-    for rank in range(1, 101):
+    for rank in range(1, 11):
         create_user_movie_data(
             user, create_movie(1000 + rank), user_favorite=True, favorite_rank=rank
         )

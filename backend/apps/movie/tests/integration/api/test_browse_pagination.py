@@ -14,6 +14,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 from django.test import Client
+from redis import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 from apps.core.services.api_response import ApiResponse
 from apps.core.tests.test_helpers import HTTPStatus
@@ -1135,3 +1137,35 @@ def test_repeating_a_browse_cursor_returns_the_same_films(
     following_ids = {movie["tmdb_id"] for movie in following.json()["results"]}
     assert following_ids
     assert following_ids.isdisjoint(expected_ids)
+
+
+@patch(TMDB_CLIENT_GET)
+def test_browse_continuation_tops_up_when_redis_read_fails(
+    mock_tmdb_get: Mock, api_client: Client
+) -> None:
+    pages = {
+        2: [
+            create_tmdb_movie(movie_id, f"Movie {movie_id}", "2023-01-01", 8.0)
+            for movie_id in [21, *range(21, 40)]
+        ],
+        3: [
+            create_tmdb_movie(movie_id, f"Movie {movie_id}", "2023-01-01", 8.0)
+            for movie_id in range(39, 59)
+        ],
+    }
+
+    def tmdb_page(endpoint: str, params: dict[str, object] | None = None) -> ApiResponse:
+        page = cast(int, (params or {})["page"])
+        return create_mock_paginated_response(
+            pages[page], page=page, total_pages=4, total_results=80
+        )
+
+    mock_tmdb_get.side_effect = tmdb_page
+
+    with patch.object(Redis, "zrange", side_effect=RedisConnectionError("read failed")):
+        response = api_client.get(BROWSE_URL, {"page": 2, "tmdb_page_start": 2})
+
+    assert response.status_code == HTTPStatus.OK
+    body = response.json()
+    assert [movie["tmdb_id"] for movie in body["results"]] == list(range(21, 59))
+    assert body["next_tmdb_page_start"] == 4

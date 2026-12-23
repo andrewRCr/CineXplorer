@@ -1,11 +1,11 @@
-import type { Page, TestInfo } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { scanPage } from "./axe";
 import { movieDetail, moviePage } from "./catalogue";
 import type { components } from "@/types/api";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
-import { dateSlots } from "./page-geometry";
+import { boxOf, dateSlots, underPointer } from "./page-geometry";
 import { target } from "./target";
 
 const FIRST_FILM = 2000000001;
@@ -361,4 +361,128 @@ test("save from Explore and log from Watchlist across the Library", async ({
         history.getByRole("link", { name: firstTitle, exact: true }).first(),
     ).toBeVisible();
     await expect(history.getByText(review, { exact: true })).toBeVisible();
+});
+
+/** serves the Library three films, or none under a filter when told so, and no favorites */
+async function serveLibrary(page: Page, { filteredEmpty = false } = {}) {
+    await page.route("**/api/user-movie-data/movies?*", (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        if (params.get("favorite") === "true")
+            return route.fulfill({ json: createMockMoviePage([]) });
+        if (params.get("watched") !== "true") return route.fallback();
+        const filtered = params.has("liked") || params.has("rated");
+        return route.fulfill({
+            json: createMockMoviePage(
+                filteredEmpty && filtered
+                    ? []
+                    : moviePage(FIRST_FILM, 3).results,
+            ),
+        });
+    });
+}
+
+/** the color a token gives beside a control, at an opacity when given one */
+function tokenColor(control: Locator, token: string, percent?: number) {
+    return control.evaluate(
+        (element, { token, percent }) => {
+            const color = `var(--chakra-colors-${token})`;
+            const probe = document.createElement("span");
+            probe.style.color =
+                percent === undefined
+                    ? color
+                    : `color-mix(in srgb, ${color} ${percent}%, transparent)`;
+            element.after(probe);
+            const result = getComputedStyle(probe).color;
+            probe.remove();
+            return result;
+        },
+        { token, percent },
+    );
+}
+
+/** a control's background once the pointer is over it and its color has stopped changing */
+async function fillUnderPointer(control: Locator) {
+    await control.hover();
+    await expect.poll(() => underPointer(control)).toBe(true);
+    return control.evaluate(async (element) => {
+        await Promise.allSettled(
+            element.getAnimations().map((animation) => animation.finished),
+        );
+        return getComputedStyle(element).backgroundColor;
+    });
+}
+
+test("Liked and Rated turn gold in place, and only one that is off deepens under the pointer", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name !== "local",
+        "The filtered Library uses local film fixtures",
+    );
+    await serveLibrary(page);
+    await signIn(page, info, "/library");
+
+    const grid = page.getByRole("grid", { name: /^Films$/ });
+    await expect(grid).toBeVisible();
+    const liked = page.getByRole("button", { name: "Liked", exact: true });
+    const rated = page.getByRole("button", { name: "Rated", exact: true });
+    const places = () =>
+        Promise.all(
+            [
+                page.getByRole("heading", { name: "Watched", exact: true }),
+                liked,
+                rated,
+                page.getByRole("combobox", { name: "Sort by" }),
+            ].map(boxOf),
+        );
+    const off = await tokenColor(liked, "foreground", 6);
+    const deeper = await tokenColor(liked, "foreground", 12);
+    const on = await tokenColor(liked, "imdb-gold", 28);
+    const edge = await tokenColor(liked, "imdb-gold");
+    const before = await places();
+
+    for (const filter of [liked, rated]) {
+        await expect(filter).toHaveCSS("background-color", off);
+        expect(await fillUnderPointer(filter)).toBe(deeper);
+        await filter.click();
+        await expect(filter).toHaveAttribute("aria-pressed", "true");
+        expect(await fillUnderPointer(filter)).toBe(on);
+        expect(await places()).toEqual(before);
+        await expect(filter).toHaveCSS("border-top-color", edge);
+        await expect(grid).toBeVisible();
+        await scanPage(page, info);
+    }
+    // the pointer is on Rated, so this one shows its color at rest
+    await expect(liked).toHaveCSS("background-color", on);
+
+    await liked.click();
+    await expect(liked).toHaveAttribute("aria-pressed", "false");
+    expect(await fillUnderPointer(liked)).toBe(deeper);
+    expect(await places()).toEqual(before);
+    await expect(grid).toBeVisible();
+    await scanPage(page, info);
+});
+
+test("Clear filters keeps the subtle button's own colors under the pointer", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name !== "local",
+        "The filtered Library uses local film fixtures",
+    );
+    await serveLibrary(page, { filteredEmpty: true });
+    await signIn(page, info, "/library?liked=true");
+
+    const clear = page.getByRole("button", {
+        name: "Clear filters",
+        exact: true,
+    });
+    await expect(clear).toHaveCSS(
+        "background-color",
+        await tokenColor(clear, "button-subtle"),
+    );
+    expect(await fillUnderPointer(clear)).toBe(
+        await tokenColor(clear, "secondary-hover"),
+    );
+    await scanPage(page, info);
 });

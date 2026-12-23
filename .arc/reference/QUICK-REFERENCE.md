@@ -231,9 +231,9 @@ E2E_BASE_URL=https://localhost:{SITE_PORT} arc-offload npm run test:e2e -- e2e/b
 
 The Chromium specs use catalogue fixtures locally and have no test retries. `browse.spec.ts` also keeps Search's
 first row drawn while any of it shows under a long query at 320px, locally only. `library.spec.ts` covers the
-signed-in Watchlist, Library and History journey. `list-order.spec.ts` covers Next Up and Favorites, mark reversal,
-order after reload and on Home, and a focused poster's whole focus ring in the row. It skips staging and also runs
-once each in WebKit and Firefox before merge.
+signed-in Watchlist, Library and History journey, and the size and colors of the Library's filters, locally only.
+`list-order.spec.ts` covers Next Up and Favorites, mark reversal, order after reload and on Home, and a focused
+poster's whole focus ring in the row. It skips staging and also runs once each in WebKit and Firefox before merge.
 `legal-pages.spec.ts` checks the public pages from the Home footer,
 privacy section links, and phone-width overflow. `search-suggestions.spec.ts` finds and opens a film from the bar's
 suggestions, signed out, by keyboard at desktop width and by touch at 360×800. Journeys scan reached pages with axe;

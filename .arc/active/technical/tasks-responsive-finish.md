@@ -452,32 +452,30 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           pointer fields at this task's stop, and each handoff carries it on, since 8.7 runs it again
         - Record the median here. Over 1,100ms stops the task: the cause is found before anything else is built on it
 
-- [ ] **3.5 The Library's Liked and Rated take the filter's two colors — R14**
+- [x] **3.5 The Library's Liked and Rated take the filter's two colors — R14**
 
     **Goal:** A filter that is on is gold with a gold edge, one that is off is quiet, and turning one on or off moves
     nothing.
 
-    - [ ] **3.5.a Write tests**
-        - A new `frontend/src/theme/recipes/__tests__/button-selected.test.tsx`, comparing computed colors with the
-          tokens' as `button-expanded.test.tsx` does: a subtle button that is on has `imdb-gold/28` behind text in the
-          text color, and a 1px `imdb-gold` edge; one that is off has `foreground/6`; a subtle button given no
-          `selected` keeps today's look
-        - `library.spec.ts`: Liked and Rated are the same size on and off, and turning one on moves nothing beside it.
-          Under a real pointer, one that is off deepens to `foreground/12` and one that is on doesn't change, while
-          "Clear filters" keeps the hover it has today
-        - Expect tests to FAIL initially
+    - [x] **3.5.a Write tests**
+        - A new `button-selected.test.tsx` compares computed colors with the tokens': on, off, and a subtle button given
+          no `selected`, which keeps today's look
+        - `library.spec.ts`: Liked and Rated keep their size and place on and off, only one that is off deepens under
+          the pointer, and "Clear filters" keeps its own hover
+        - On and off failed first on the old colors. What held already was seen to fail with a 2px edge and the old
+          default put back
 
-    - [ ] **3.5.b Change the shared selected style in `frontend/src/theme/recipes/button.ts` - tests should now PASS**
-        - The recipe defaults `selected` to `false`, so a button that can't be selected looks like one that is off.
-          The default goes, and the two fills apply only to a button given `selected`
-        - Under the pointer, off deepens to `foreground/12` and on doesn't change
-        - `button-subtle-selected` and `on-button-subtle-selected` are read by no component after this. They stay
-          defined until 7.8, which takes them out with their contrast pairs; no token is new
+    - [x] **3.5.b Change the shared selected style in `frontend/src/theme/recipes/button.ts`**
+        - The default for `selected` is gone, and the two fills apply only to a button given it. The gold edge sets a
+          color alone: every button already has a clear edge as wide
+        - `button-subtle-selected` and `on-button-subtle-selected` are read by no component now. They stay defined until
+          7.8, which takes them out with their contrast pairs; no token is new. An example in
+          `frontend/src/theme/color/types.ts` still names one, and goes with them
         - `FilmPanel.tsx` passes `selected` to its three marks, so their tiles take these colors until 5.1 gives them
-          circles. Nothing merges in between
-        - The theme page follows: its examples (`ButtonPatternsSection.tsx`), and its palette buttons
-          (`ThemeDebug.tsx`), which read the two tokens directly today and take `selected` instead. The contrast pairs
-          wait for 7.8
+          circles, and "Log" beside them keeps the old fill. `PersonFilms.tsx` passes it too, so a person's role filters
+          have the colors already; 7.2 adds their browser case
+        - The theme page follows: its examples, with one that can't be selected, and its palette buttons, which take
+          `selected` in place of the two tokens
 
 - [ ] **3.6 A card's touch menu lines up with its own poster — R32**
 

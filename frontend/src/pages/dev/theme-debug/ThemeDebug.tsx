@@ -106,19 +106,7 @@ export default function ThemeDebug() {
                   onClick={() => setTheme(t)}
                   size="sm"
                   variant="subtle"
-                  bg={theme === t ? "button-subtle-selected" : "button-subtle"}
-                  color={
-                    theme === t
-                      ? "on-button-subtle-selected"
-                      : "on-button-subtle"
-                  }
-                  _hover={{
-                    bg:
-                      theme === t
-                        ? "button-subtle-selected"
-                        : "secondary-hover",
-                  }}
-                  _active={{ bg: "secondary-active" }}
+                  selected={theme === t}
                 >
                   {THEME_SHORT_NAMES[t]}
                 </Button>

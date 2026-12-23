@@ -139,8 +139,7 @@ export const buttonRecipe = defineRecipe({
              * subtle variant: low-emphasis button with optional selection state
              * - uses button-subtle background (layer-appropriate)
              * - hover: secondary-hover (12% foreground overlay)
-             * - selected state uses button-subtle-selected tokens
-             * - compound variants handle selection state
+             * - given `selected`, on or off, the compound variants set its colors
              */
             subtle: {
                 _expanded: { bg: "secondary-hover", color: "on-button-subtle" },
@@ -191,8 +190,8 @@ export const buttonRecipe = defineRecipe({
         },
 
         /**
-         * selected state for subtle button variant
-         * used with compound variants to control selection styling
+         * whether a subtle button that can be selected is on or off
+         * without it, the button keeps the subtle variant's own colors
          */
         selected: {
             true: {},
@@ -203,23 +202,37 @@ export const buttonRecipe = defineRecipe({
     /**
      * compound variants for context-specific styling
      *
-     * selected subtle button:
-     * - uses button-subtle-selected background
-     * - uses on-button-subtle-selected text color
-     * - no hover state change (maintains selected appearance)
+     * subtle button given `selected`:
+     * - on: gold tint with a gold edge, unchanged on hover
+     * - off: faint tint of the text color, deeper on hover
+     * - the edge only takes a color, since every button has a transparent one as wide
      */
     compoundVariants: [
         {
             variant: "subtle",
+            selected: false,
+            css: {
+                bg: "foreground/6",
+                color: "foreground",
+                _hover: {
+                    bg: "foreground/12",
+                    _disabled: {
+                        bg: "foreground/6",
+                    },
+                },
+            },
+        },
+        {
+            variant: "subtle",
             selected: true,
             css: {
-                bg: "button-subtle-selected",
-                color: "on-button-subtle-selected",
+                bg: "imdb-gold/28",
+                color: "foreground",
+                borderColor: "imdb-gold",
                 _hover: {
-                    bg: "button-subtle-selected",
-                    color: "on-button-subtle-selected",
+                    bg: "imdb-gold/28",
                     _disabled: {
-                        bg: "button-subtle-selected",
+                        bg: "imdb-gold/28",
                     },
                 },
             },
@@ -228,6 +241,5 @@ export const buttonRecipe = defineRecipe({
 
     defaultVariants: {
         variant: "solid",
-        selected: false,
     },
 });

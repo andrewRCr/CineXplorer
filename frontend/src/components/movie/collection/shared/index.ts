@@ -20,6 +20,7 @@ export {
 } from "./scrollStorage";
 
 // UI components
+export { CardGrid, type CardGridRows } from "./CardGrid";
 export { GridErrorState } from "./GridErrorState";
 export { GridEmptyState } from "./GridEmptyState";
 export { GridSkeletonLoader } from "./GridSkeletonLoader";

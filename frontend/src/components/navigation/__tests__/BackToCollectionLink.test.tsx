@@ -1,5 +1,13 @@
 import userEvent from "@testing-library/user-event";
-import { useLocation } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
+import { http, HttpResponse } from "msw/http";
+import type { BackStep } from "@/components/navigation/backSteps";
+import { apiBaseUrl } from "@/config/baseUrls";
+import MovieDetail from "@/pages/movie/MovieDetail";
+import PersonDetail from "@/pages/person/PersonDetail";
+import { styleSystem } from "@tests/helpers/theme-styles";
+import { gate } from "@tests/helpers/web-locks";
+import { server } from "@tests/mocks/server";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { within } from "@testing-library/react";
 /**
@@ -19,7 +27,7 @@ import { within } from "@testing-library/react";
 
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@tests/helpers/test-renderer";
-import { BackToCollectionLink } from "../BackToCollectionLink";
+import { BackToCollectionLink } from "@/components/navigation/BackToCollectionLink";
 
 // =============================================================================
 // helpers
@@ -172,6 +180,18 @@ describe("BackToCollectionLink", () => {
       const href = getLinkHref();
       expect(href).not.toContain("tmdb_page_start=");
       expect(href).toContain("minYear=2020");
+    });
+
+    it("excludes the person role from the collection address", () => {
+      const searchParams = createSearchParams({
+        from: "browse",
+        genres: "28",
+        role: "cast",
+      });
+
+      render(<BackToCollectionLink searchParams={searchParams} />);
+
+      expect(getLinkHref()).toBe("/browse?genres=28");
     });
 
     it("excludes from param from query string", () => {
@@ -475,6 +495,7 @@ function ReturnLocation() {
         {location.pathname}
         {location.search}
       </output>
+      <output aria-label="Returned state">{JSON.stringify(state)}</output>
       <output aria-label="Restore scroll">
         {String(
           typeof state === "object" &&
@@ -497,4 +518,236 @@ it("returns directly to Home without collection parameters", () => {
     "href",
     "/",
   );
+});
+
+const firstStep: BackStep = {
+  address: "/movie/41?from=browse&genres=28",
+  name: "Low Tide",
+  link: { place: "directors", id: 71 },
+  top: 135.25,
+};
+const lastStep: BackStep = {
+  address: "/person/71?from=browse&genres=28&role=director",
+  name: "Ada Marlow",
+  link: { place: "films", id: 42 },
+  top: -12.5,
+};
+
+function JourneyBack() {
+  const [searchParams] = useSearchParams();
+  return (
+    <>
+      <BackToCollectionLink searchParams={searchParams} />
+      <ReturnLocation />
+    </>
+  );
+}
+
+function expectReturn(address: string, state: unknown) {
+  expect(
+    screen.getByRole("status", { name: "Returned address" }).textContent,
+  ).toBe(address);
+  const output = screen.getByRole("status", { name: "Returned state" });
+  expect(JSON.parse(output.textContent || "null")).toEqual(state);
+}
+
+it("retraces two pages and returns to the collection with scroll restoration", async () => {
+  const user = userEvent.setup();
+  const start = "/movie/42?from=browse&genres=28";
+  renderWithRoutes(
+    [
+      { path: "/movie/:id", element: <JourneyBack /> },
+      { path: "/person/:id", element: <JourneyBack /> },
+      {
+        path: "/browse",
+        element: <ReturnLocation />,
+      },
+    ],
+    {
+      initialEntries: [
+        {
+          pathname: "/movie/42",
+          search: "?from=browse&genres=28",
+          state: { steps: [firstStep, lastStep] },
+        },
+      ],
+    },
+  );
+
+  const back = screen.getByRole("link", { name: "Back to Ada Marlow" });
+  expect(back).toHaveAttribute("href", lastStep.address);
+  await user.keyboard("{Control>}");
+  await user.click(back);
+  await user.keyboard("{/Control}");
+  expectReturn(start, { steps: [firstStep, lastStep] });
+
+  await user.click(back);
+  expectReturn(lastStep.address, {
+    steps: [firstStep],
+    landing: { link: lastStep.link, top: lastStep.top },
+  });
+  await user.click(screen.getByRole("link", { name: "Back to Low Tide" }));
+  expectReturn(firstStep.address, {
+    steps: [],
+    landing: { link: firstStep.link, top: firstStep.top },
+  });
+  await user.click(screen.getByRole("link", { name: "Back to Results" }));
+  expectReturn("/browse?genres=28", { restoreScroll: true });
+});
+
+it.each([
+  { reason: "unrelated state", state: { normalizedFrom: "old" } },
+  {
+    reason: "one damaged step",
+    state: { steps: [{ ...firstStep, top: "135" }, lastStep] },
+  },
+  {
+    reason: "an empty list with a landing",
+    state: { steps: [], landing: { link: firstStep.link, top: firstStep.top } },
+  },
+])("returns to the named collection for $reason", async ({ state }) => {
+  const user = userEvent.setup();
+  renderWithRoutes(
+    [
+      { path: "/person/:id", element: <JourneyBack /> },
+      {
+        path: "/library",
+        element: <ReturnLocation />,
+      },
+    ],
+    {
+      initialEntries: [
+        {
+          pathname: "/person/71",
+          search: "?from=library&liked=true&role=director",
+          state,
+        },
+      ],
+    },
+  );
+
+  await user.click(screen.getByRole("link", { name: "Back to Library" }));
+  expectReturn("/library?liked=true", { restoreScroll: true });
+});
+
+const detailStates = [
+  {
+    resource: "movies",
+    path: "/movie/42",
+    title: "Movie",
+    page: <MovieDetail />,
+  },
+  {
+    resource: "people",
+    path: "/person/71",
+    title: "Person",
+    page: <PersonDetail />,
+  },
+].flatMap((detail) =>
+  (["loading", "not found", "error"] as const).map((view) => ({
+    ...detail,
+    view,
+  })),
+);
+
+it.each(detailStates)(
+  "follows the same step while $title is $view",
+  async ({ resource, path, title, page, view }) => {
+    const user = userEvent.setup();
+    const held = gate();
+    const previous = { ...firstStep, address: "/movie/41?from=browse" };
+    const match = path.startsWith("/movie/") ? "/movie/:id" : "/person/:id";
+    server.use(
+      http.get(
+        `${apiBaseUrl}/${resource}/${path.split("/").at(-1)}`,
+        async () => {
+          if (view === "loading") await held.wait;
+          return HttpResponse.json(
+            { detail: "The catalogue is unavailable." },
+            {
+              status: view === "not found" ? 404 : 503,
+            },
+          );
+        },
+      ),
+    );
+
+    try {
+      renderWithRoutes(
+        [
+          { path: match, element: page },
+          {
+            path: "/movie/41",
+            element: <ReturnLocation />,
+          },
+        ],
+        {
+          initialEntries: [
+            {
+              pathname: path,
+              search: "?from=browse",
+              state: { steps: [previous] },
+            },
+          ],
+        },
+      );
+      if (view === "loading") {
+        expect(
+          screen.queryByRole("heading", { level: 1 }),
+        ).not.toBeInTheDocument();
+      } else {
+        const name =
+          view === "not found"
+            ? `${title} Not Found`
+            : `Error Loading ${title}`;
+        expect(await screen.findByRole("heading", { name })).toBeVisible();
+      }
+      await user.click(screen.getByRole("link", { name: "Back to Low Tide" }));
+
+      expectReturn(previous.address, {
+        steps: [],
+        landing: { link: previous.link, top: previous.top },
+      });
+    } finally {
+      held.release();
+    }
+  },
+);
+
+const longName =
+  "The Last Lantern Keeper on the Far Side of the River After Midnight";
+
+it("uses the whole accessible name for a long step", () => {
+  renderWithRoutes([{ path: "/person/:id", element: <JourneyBack /> }], {
+    initialEntries: [
+      {
+        pathname: "/person/71",
+        state: { steps: [{ ...firstStep, name: longName }] },
+      },
+    ],
+  });
+  const link = screen.getByRole("link", {
+    name: `Back to ${longName}`,
+  });
+  expect(within(link).getByText(longName, { exact: true })).toBeInTheDocument();
+});
+
+it("caps the visible label at 320px and gives overflowing text an ellipsis", () => {
+  render(
+    <BackToCollectionLink
+      searchParams={new URLSearchParams()}
+      label={`Back to ${longName}`}
+    />,
+    { system: styleSystem },
+  );
+  const link = screen.getByRole("link", {
+    name: `Back to ${longName}`,
+  });
+  const place = within(link).getByText(longName, { exact: true });
+  expect(place).toHaveStyle({
+    "max-width": "320px",
+    overflow: "hidden",
+    "text-overflow": "ellipsis",
+    "white-space": "nowrap",
+  });
 });

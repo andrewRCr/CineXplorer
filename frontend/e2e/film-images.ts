@@ -13,9 +13,10 @@ const images = {
     w342: standIn(342, 513),
     w500: standIn(500, 750),
     w185: standIn(185, 277.5),
+    h632: standIn(421, 632),
 };
 
-/** intercept the still, poster and credit images with decodable stand-ins */
+/** intercept stills, posters and portraits with decodable stand-ins */
 export async function serveFilmImages(
     page: Page,
     { still = "load" }: { still?: "load" | "hold" | "fail" } = {},

@@ -11,6 +11,7 @@ import { authHandlers, clearBrowserAuth } from "@tests/helpers/auth";
 it.each([
   [ROUTES.HOME, "/", false],
   [ROUTES.MOVIE_DETAIL, "/movie/550", false],
+  [ROUTES.PERSON_DETAIL, "/person/710", false],
   ["/other", "/other", true],
 ])(
   "applies the page container only to ordinary routes: %s at %s",

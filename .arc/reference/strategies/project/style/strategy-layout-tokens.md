@@ -56,7 +56,8 @@ export const layoutFoundations = {
 Semantic dimensions identify a structural role. The one-row bar is 65px, including its border, at every
 breakpoint. The floating bar's height is one 3rem touch target plus 12px. Its clearance also includes the 12px
 lift and bottom safe-area inset. Footer padding and page scroll margins reserve this clearance at narrow widths,
-with the shell open or folded. The scroll margins add room for back to top while it shows there.
+with the shell open or folded. The scroll margins add room for back to top while it shows there and
+the window has the height for it.
 
 ```typescript
 export const layoutSemanticTokens = {

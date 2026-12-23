@@ -264,7 +264,7 @@ The project checks backend behavior, frontend components, and complete browser j
   mark, sign-in return and Home opening at its top; `phone-top-bar.spec.ts` search, the account menu, and Log and its
   focus return; `phone-width.spec.ts` content and footer clearance; `phone-notices.spec.ts` notices and back to top;
   `phone-fold.spec.ts` folding and focus transfer, in landscape and on tablets too; and `phone-fold-holds.spec.ts` what
-  keeps the bars open. Enlarged text is checked in the first two.
+  keeps the bars open. All but the last check enlarged text too.
   `legal-pages.spec.ts` checks the public legal pages
   from Home, including the privacy policy at 360×800 and its in-page and direct section links.
   `search-suggestions.spec.ts` finds and opens a film from the bar's suggestions, signed out, by keyboard at desktop

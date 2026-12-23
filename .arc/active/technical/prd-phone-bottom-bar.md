@@ -99,8 +99,8 @@ it uses (`direction`, `onNavigate`).
 - It is a capsule 60px tall, 12px in from the screen's sides and 12px above its foot, plus
   `env(safe-area-inset-bottom)`. It is never wider than 440px, and is centered.
 - Each link is at least 48px by 48px (`touchTarget`, which is set in `rem` and grows with the browser's text size). The
-  pill is 12px taller than its links, and the links share its width equally. The tint behind the current icon fills its
-  link's 48px height, up to 56px wide.
+  pill is 12px taller than a link of that height, and the links share its width equally. The tint behind the current
+  icon fills its link's height, up to 56px wide.
 - A focused link's ring, 2px wide and 2px clear of the link, shows whole inside the pill. So a link is never taller than
   it is wide: where large text narrows the links, their height follows, or the ring would cross the pill's round ends.
 - Where five 48px links don't fit, as at a large text size, the pill first gives up its 12px at the sides, then its
@@ -174,9 +174,9 @@ button if the shell is folded.
 bar in place of its other controls, and closing it returns focus to Search films. While it is open the top bar is
 solid, since the field's border reads only against a solid bar. Close search is one of the bar's buttons (R8). The
 field keeps today's look: its own Search button stays 36px at the default text size, and the field shows focus by its
-border, as the app's text fields do. It never grows past the bar. Its suggestions can reach the bottom of the screen,
-and lie over the pill. A search sent from a sign-in page opens the results with focus on the page's body, as today,
-since `BaseLayout` builds the page frame anew between the sign-in pages and the rest.
+border, as the app's text fields do. It never grows past the bar, in a wide window either. Its suggestions can reach the
+bottom of the screen, and lie over the pill. A search sent from a sign-in page opens the results with focus on the
+page's body, as today, since `BaseLayout` builds the page frame anew between the sign-in pages and the rest.
 
 ### Folding
 
@@ -315,7 +315,8 @@ Tab, or a scroll's target, comes to rest clear of the open bars with its focus r
 - **At its top, at every width:** the top bar's height and 8px. On the catalog's pages, also the filter bar's height as
   drawn (R24).
 - **At its foot:** 8px, and in a narrow window the bar's clearance too. While back to top shows there, also its height
-  and the 12px under it, since it lies over the last button of a card at a row's end.
+  and the 12px under it, since it lies over the last button of a card at a row's end. A short window gives up that last
+  part first, to keep 3rem between the margins for a control. With less, the browser can leave one behind the bars.
 
 It is one rule on the page's content, reaching every element that can take focus or be a scroll's target, since an
 element doesn't inherit a scroll margin. It takes the place of the margins set one by one today: `clearOfTheBar` and
@@ -330,6 +331,8 @@ The limits:
 
 - Where the room between the bars is too small for the control, as for a film's poster on a phone on its side, Tab
   never leaves it entirely hidden (WCAG 2.4.11). Which part shows is the browser's choice.
+- Where a short window has given up back to top's room, the button can lie over a control at a row's end, and at a large
+  text size can cover it.
 - Where open advanced filters leave 16px or less between the filter bar and the pill, a control behind them can be
   entirely hidden, as it can be today. The Advanced filters button closes them and leaves the shell open. A scroll down
   past R14's distance, while nothing R15 names holds the shell, a focused year or rating field included, closes them and
@@ -355,14 +358,15 @@ The limits:
 - **Routine notices** (`Toaster`), in a narrow window, sit 12px above the pill's open position, folded or not. While
   the back-to-top button shows, they sit 12px above its open position instead. Today they sit the footer's height token
   and `spacing-4` up (`bottomOffset`), 80px at the default text size. A window too short for its usual gap gives up the
-  gap before a notice's top goes out of the window. Below `md` a notice has no least width, so large text wraps in it.
+  gap before a notice's top goes out of the window. Where the notices showing don't all fit, the newest stays whole and
+  the oldest go off the top. Below `md` a notice has no least width, so large text wraps in it.
 - **Beside the film page's open pop-up,** `noticeBottom` places them. In a narrow window it also counts the pill's open
   position, at the top bar's rank: a notice gives up its gap before it covers either bar, covers one bar before both,
   and covers a bar before the pop-up's button or controls. Both bars count where they sit when open, folded or not, the
   top bar by its height token as today, so a notice doesn't move with a fold. Beside a pop-up that holds the page, as
   the phone's sheet does, neither bar costs anything, as for the top bar today.
 - **Priority notices** (`PriorityToaster`) stay where they are, under the top bar's place, folded or not.
-- In a wide window nothing else changes.
+- In a wide window only the two rules for a window too short are new: when the gap goes, and which notice stays.
 
 **R26.** The back-to-top button (`BackToTopButton`) is 48px square in a narrow window and stays 24px from the right. It
 sits 12px above the pill while the shell is open. While it is folded, the button drops level with the folded button,
@@ -435,7 +439,10 @@ Chromium:
   on Log until the page moves 15px down.
 - At 800×480 with 24px text, the open advanced filters put the pill's links out of reach, as at 375×553.
 - A card's last action, brought under back to top and then reached by Tab, stops clear of it, at four narrow sizes.
-- A routine notice shows whole, its Close button included, at 640×240 with 24px text and at 320×680 with 20px.
+- With back to top showing, a film's buttons rest between the bars as Tab and Shift+Tab reach them at 320×256, which is
+  what a 1280×1024 window gives a page at 400% zoom, and at 800×300 with 24px text.
+- A routine notice shows whole, its Close button included, at 640×240 with 24px text and at 320×680 with 20px. Of more
+  notices than fit, the newest shows whole at 640×300 and at 1280×300.
 
 **R30.** Other browser specs follow the shell:
 
@@ -490,8 +497,9 @@ What a result can change is in § 6.
   take most of its screen; both are later work. This work changes where the filter bar hides in a narrow window and
   what keeps it showing on a phone. At every width it changes the room measured for it, its motion (R21) and two
   details of its scroll rule (R16, R17).
-- **The notices' wording,** where they sit in a wide window, and reaching a notice's action from inside a dialog.
-- **The wide bar's look, links and Log button.**
+- **The notices' wording,** where they sit in a wide window but for one too short for them (R25), and reaching a
+  notice's action from inside a dialog.
+- **The wide bar's look, links and Log button,** but for its search field at a large text size (R11).
 - **The wordmark and logo.** The top bar keeps today's.
 - **New pages,** such as one gathering the personal pages, or a search page.
 - **Search as a full screen or a dialog on phones,** or animating its opening.
@@ -657,8 +665,9 @@ state they share and what has to clear them don't work apart.
 - **D23: the top bar stays 65px and full width, restyled** (R5, R7 to R9), over a floating pill of its own, which moves
   the edge the filter bar and the priority notices measure from. Its controls narrow before anything is dropped but the
   wordmark's text. _ADR:_ ADR-068.
-- **D24: phone search unchanged but for a solid bar and a 48px Close button** (R11), the solid bar since its field's
-  border falls to 2.21:1 on a bar at 90%. _ADR:_ ADR-068 restates the search in the row; ADR-053 covers the
+- **D24: phone search unchanged but for a solid bar, a 48px Close button and a field that stays inside the bar at large
+  text** (R11), the solid bar since its field's border falls to 2.21:1 on a bar at 90%. The wide bar's field is the same
+  component and takes the same limit. _ADR:_ ADR-068 restates the search in the row; ADR-053 covers the
   suggestions.
 - **D25: the bar still while typing** (R27), over hiding it when a field takes focus, which moves the page's foot as
   the keyboard opens. _ADR:_ `none`; it meets none of the criteria.
@@ -811,3 +820,9 @@ None.
   (R5, R6). Log's pen is the size it was seen and approved at on the iPhone, 20px and not 22px, and the account button
   has a name while the profile loads (R7). R29 lists the checks. No criterion changes, and no decision changes its
   disposition; ADR-068 says what D16 and R18 now do.
+- **2026-12-23,** from the check of those corrections, on the Owner's approval of each. The room for back to top was too
+  much for a short window, where Tab could leave a control behind the top bars. It now gives way first (R23). Of more
+  notices than fit, the newest stays in view, where it was the oldest (R25). R4 gave the pill's height by its links',
+  which are lower at large text. R25, § 5 and D24 now name the two limits that hold in a wide window too, for notices in
+  a short one and for the search field at large text. R29 lists the checks. No criterion changes, and no decision
+  changes its disposition.

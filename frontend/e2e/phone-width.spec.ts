@@ -5,7 +5,7 @@ import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { signInToHome } from "./login";
-import { boxOf, focused, overlaps } from "./page-geometry";
+import { boxOf, focused, overlaps, setTextSize } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import {
     expectInRoom,
@@ -201,21 +201,21 @@ for (const { width, height } of [
     });
 }
 
-test("a film's last action stops clear of back to top as Tab reaches it", async ({
-    page,
-}, info) => {
-    test.skip(target.name !== "local", "the films are served locally");
-    await signInToHome(page, info);
-    const backToTop = page.getByRole("button", {
-        name: "Scroll to top",
-        exact: true,
-    });
-    for (const [width, height] of [
-        [360, 800],
-        [410, 800],
-        [640, 400],
-        [800, 1024],
-    ]) {
+for (const [width, height] of [
+    [360, 800],
+    [410, 800],
+    [640, 400],
+    [800, 1024],
+] as const) {
+    test(`a film's last action stops clear of back to top as Tab reaches it at ${width}×${height}`, async ({
+        page,
+    }, info) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        await signInToHome(page, info);
+        const backToTop = page.getByRole("button", {
+            name: "Scroll to top",
+            exact: true,
+        });
         await page.setViewportSize({ width, height });
         await page.goto("/browse");
         const films = page.getByRole("article");
@@ -265,8 +265,66 @@ test("a film's last action stops clear of back to top as Tab reaches it", async 
             overlaps(await withRing(action), await withRing(backToTop)),
             `${title}'s last action is clear of the button at ${width}×${height}`,
         ).toBe(false);
-    }
-});
+    });
+}
+
+// the first is a 1280×1024 window at 400% zoom
+for (const { width, height, text } of [
+    { width: 320, height: 256, text: 16 },
+    { width: 800, height: 300, text: 24 },
+]) {
+    test(`a film's buttons stop between the bars in a short window, with back to top showing, at ${width}×${height} with ${text}px text`, async ({
+        page,
+        browserName,
+    }, info) => {
+        test.skip(target.name !== "local", "the films are served locally");
+        test.slow();
+        await signInToHome(page, info);
+        await page.setViewportSize({ width, height });
+        await page.goto("/browse");
+        const films = page.getByRole("article");
+        await expect(films.first()).toBeVisible();
+        await setTextSize(page, text);
+        await scrollPageBy(page, 1500);
+        await openShell(page);
+        const backToTop = page.getByRole("button", {
+            name: "Scroll to top",
+            exact: true,
+        });
+        await expect(backToTop).toBeVisible();
+        const inView = await films.evaluateAll((all) =>
+            all.findIndex((film) => film.getBoundingClientRect().bottom > 0),
+        );
+        await films
+            .nth(inView)
+            .getByRole("link")
+            .first()
+            .evaluate((link: HTMLElement) =>
+                link.focus({ preventScroll: true }),
+            );
+        let buttons = 0;
+        for (const key of ["Shift+Tab", "Tab"])
+            for (let stop = 0; stop < 8; stop += 1) {
+                await page.keyboard.press(key);
+                // a poster is taller than the room these windows have
+                if (
+                    !(await focused(page).evaluate((control) =>
+                        control.matches("article button"),
+                    ))
+                )
+                    continue;
+                buttons += 1;
+                await expectTabStopShows(
+                    page,
+                    browserName,
+                    height,
+                    `stop ${stop + 1} by ${key} shows between the bars`,
+                );
+            }
+        expect(buttons).toBeGreaterThan(8);
+        await expect(backToTop).toBeVisible();
+    });
+}
 
 test("focus entering the top bar or the filter bar leaves the page where it is", async ({
     page,

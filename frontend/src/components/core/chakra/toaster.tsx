@@ -213,9 +213,13 @@ const GroupToaster = ChakraToaster as React.ForwardRefExoticComponent<
   ToasterProps & React.RefAttributes<HTMLDivElement>
 >;
 
-/** the stacked height of the toasts showing in a toaster's group, which lays them out by position, not by flow */
-function useToastsHeight(group: HTMLElement | null) {
-  const [height, setHeight] = useState(0);
+/**
+ * the height of the toasts showing in a toaster's group, stacked and of the newest alone. the group lays them out by
+ * position, not by flow, with the newest first.
+ */
+function useToastHeights(group: HTMLElement | null) {
+  const [stacked, setStacked] = useState(0);
+  const [newest, setNewest] = useState(0);
   useEffect(() => {
     if (!group) return;
     const measure = () => {
@@ -223,7 +227,8 @@ function useToastsHeight(group: HTMLElement | null) {
         toast instanceof HTMLElement ? toast.offsetHeight : 0,
       ).filter((toastHeight) => toastHeight > 0);
       const gap = parseFloat(getComputedStyle(group).getPropertyValue("--gap"));
-      setHeight(
+      setNewest(toasts[0] ?? 0);
+      setStacked(
         toasts.reduce((sum, toastHeight) => sum + toastHeight, 0) +
           (gap || 0) * Math.max(toasts.length - 1, 0),
       );
@@ -238,7 +243,7 @@ function useToastsHeight(group: HTMLElement | null) {
     });
     return () => changed.disconnect();
   }, [group]);
-  return height;
+  return { stacked, newest };
 }
 
 /**
@@ -249,7 +254,7 @@ export const Toaster = () => {
   const obstacle = useNoticeObstacle();
   const backToTopShown = useBackToTopShown();
   const [group, setGroup] = useState<HTMLDivElement | null>(null);
-  const toasts = useToastsHeight(group);
+  const { stacked, newest } = useToastHeights(group);
   // beside an open pop-up, toasts take the place that covers least of it, and of the bars unless the pop-up already
   // holds the page
   const besidePopUp = (popUp: NonNullable<typeof obstacle>) => {
@@ -263,7 +268,7 @@ export const Toaster = () => {
             tokenPixels("--chakra-spacing-4")
           : popUp.window - pill + narrowGap,
       gap: tokenPixels("--chakra-spacing-4"),
-      notices: toasts,
+      notices: stacked,
     })}px`;
   };
   return (
@@ -278,11 +283,12 @@ export const Toaster = () => {
             lg: bottomOffset,
           },
         }}
-        // override the default bottom: 0. a window too short for the usual gap gives it up before a notice's top.
+        // override the default bottom: 0. a window too short for the usual gap gives it up before a notice's top, and
+        // one too short for every notice keeps the newest.
         style={{
           bottom: obstacle
             ? besidePopUp(obstacle)
-            : `min(var(--usual-bottom), 100dvh - ${toasts}px)`,
+            : `min(var(--usual-bottom), max(100dvh - ${stacked}px, min(0px, 100dvh - ${newest}px)))`,
           top: "auto",
         }}
       >

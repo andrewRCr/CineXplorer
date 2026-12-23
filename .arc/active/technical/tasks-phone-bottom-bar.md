@@ -608,6 +608,14 @@ settled.
           `page-geometry.ts`, where a bar that is missing fails the check
         - **Records:** ADR-068 names the ADRs it replaces in part; `on-tertiary` is a required color, as the contrast
           check already had it
+    - [x] **5.1.c What the check of those fixes found** (PRD amendment of 2026-12-23, the second)
+        - **Short windows (R23):** the room for back to top gives way before a control's own room between the bars
+          (`scroll-margin.ts`)
+        - **More notices than fit (R25):** the newest stays whole, at every width (`toaster.tsx`)
+        - **Tests:** the check of the bars' motion names the bars that move, so one that jumps fails it
+        - **Two tests that could fail on a slow machine:** back to top's is one test for each window, and the bar's
+          sign-out waits for the reloaded page's notice, since the live region still holds the last one's words
+        - **The PRD** gives the pill's height at large text and the two limits that hold in a wide window too
 
 - [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
 

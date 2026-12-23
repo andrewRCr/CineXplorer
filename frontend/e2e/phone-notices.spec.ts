@@ -3,6 +3,7 @@ import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { test, expect } from "./fixtures";
+import { signInToHome } from "./login";
 import { boxOf, footOf, setTextSize, topOf } from "./page-geometry";
 import {
     bottomBar,
@@ -65,6 +66,38 @@ for (const { width, height, text } of [
             ratio: 1,
         });
         await expect(notice.getByRole("button")).toBeInViewport({ ratio: 1 });
+    });
+
+for (const width of [640, 1280])
+    test(`the newest of more notices than fit shows whole at ${width}×300`, async ({
+        page,
+    }, info) => {
+        await signInToHome(page, info);
+        await page.setViewportSize({ width, height: 300 });
+        await openExplore(page);
+        await page.route("**/api/user-movie-data/**", (route) =>
+            route.request().method() === "PATCH"
+                ? route.fulfill({ status: 500, json: { detail: "Failed" } })
+                : route.fallback(),
+        );
+        const mark = (film: number, name: string) =>
+            page
+                .getByRole("article")
+                .nth(film)
+                .getByRole("button", { name, exact: true })
+                .press("Enter");
+        await mark(0, "Watchlist");
+        await mark(1, "Watchlist");
+        const earlier = page.getByRole("status", {
+            name: /^(Server error|Failed to update watchlist)/,
+        });
+        await expect(earlier).toHaveCount(3);
+        await mark(1, "Like");
+        const newest = page.getByRole("status", {
+            name: /^Failed to save changes/,
+        });
+        await expect(newest).toBeInViewport({ ratio: 1 });
+        await expect(earlier).toHaveCount(3);
     });
 
 test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({

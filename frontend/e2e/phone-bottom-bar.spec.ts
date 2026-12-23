@@ -77,9 +77,10 @@ test("the bottom bar opens each page, by way of sign-in for the personal ones", 
         if (name === "History") break;
         await account.click();
         await pressSignOut(page);
-        // signing out ends on a page loaded anew, which says so, and a press before then is lost
+        // signing out ends on a page loaded anew, and a press before then is lost. only that page has the notice to
+        // dismiss: what a screen reader hears can still be there from the last time.
         await expect(
-            page.getByRole("status").getByText("You've been logged out."),
+            page.getByRole("button", { name: "Dismiss", exact: true }),
         ).toBeVisible();
     }
 

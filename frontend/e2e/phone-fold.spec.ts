@@ -204,9 +204,13 @@ test("the bars fold and open together, and at once with reduced motion", async (
     // the page's icon crosses over from its link to the button, so it never shows twice
     const button = foldedButton(page);
     expect(await compositeOpacity(iconOf(button), button)).toBeLessThan(1);
-    const durations = await barMotion(page);
-    expect(durations.length).toBeGreaterThanOrEqual(5);
-    expect(new Set(durations)).toEqual(new Set([240]));
+    const motion = await barMotion(page);
+    expect(new Set(motion.map(({ bar }) => bar))).toEqual(
+        new Set(["Top bar", "Film filters", "Main"]),
+    );
+    expect(new Set(motion.map(({ duration }) => duration))).toEqual(
+        new Set([240]),
+    );
     await settledShell(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await scrollPageBy(page, -20);

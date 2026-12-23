@@ -28,7 +28,7 @@ both bars.
   are where a browser can't blur or the visitor asks for less transparency.
 - **Room for the bars:** the filter bar's height is measured, so the first film starts below open filters at every
   width. One rule for scroll margins (`scroll-margin.ts`) replaces those set component by component, person pages
-  included. In a narrow window it keeps focus clear of back to top too.
+  included. In a narrow window it keeps focus clear of back to top too, unless the window is too short for both.
 - **Around the bars:** notices rest above the open bar, back to top moves with the fold, and a scroll or a finger's tap
   outside closes the account menu.
 - **Home opens at its top** on each visit, but for the browser's Back and Forward.

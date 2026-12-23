@@ -140,16 +140,17 @@ export async function settledShell(page: Page) {
     );
 }
 
-/** how long each movement now running in the bars takes (ms) */
+/** each movement now running in the bars: the bar it is in, the top bar or a navigation by name, and its length (ms) */
 export function barMotion(page: Page) {
     return bars(page).evaluateAll((found) =>
         found.flatMap((bar) =>
             bar
                 .getAnimations({ subtree: true })
                 .filter((animation) => animation.playState === "running")
-                .map((animation) =>
-                    Number(animation.effect?.getTiming().duration),
-                ),
+                .map((animation) => ({
+                    bar: bar.getAttribute("aria-label") ?? "Top bar",
+                    duration: Number(animation.effect?.getTiming().duration),
+                })),
         ),
     );
 }

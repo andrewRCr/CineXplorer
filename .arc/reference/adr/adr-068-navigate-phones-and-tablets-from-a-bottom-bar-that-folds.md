@@ -87,9 +87,10 @@ filters are open would take them away even when both bars fit.
 
 Keep room for the open bars through a fold. Changing the room with the fold would move the page. Give the footer room
 inside its own surface and set scroll margins on the content and footer for the top bar, the measured filter bar where
-present, and in narrow windows the open pill and Back to top while it shows. A shared margin covers targets that
-individual margins missed. Scroll padding on the document can scroll the page when focus enters the sticky top bar
-itself.
+present, and in narrow windows the open pill and Back to top while it shows. Room for Back to top gives way first
+in a short window, where margins too large for it can leave a control behind the bars. A shared margin covers
+targets that individual margins missed. Scroll padding on the document can scroll the page when focus enters the
+sticky top bar itself.
 
 Place routine notices above the open pill or the open position of Back to top when it shows. Priority notices stay
 below the open position of the top bar. This keeps a notice from moving with a fold. Beside a pop-up that leaves

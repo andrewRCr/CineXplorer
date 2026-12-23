@@ -388,6 +388,27 @@ test("Explore keeps titles opening at once as the pointer moves from a closing t
     await expectOpen(tooltip(page, secondTitle));
 });
 
+test("Escape finishes a title's exit fade when it interrupts the entrance", async ({
+    page,
+}, info) => {
+    const scope = await openList(page, info, "/browse", { signedIn: false });
+    const fades = await tooltipFades(page, firstTitle, {
+        escapeOnEntrance: true,
+    });
+
+    await poster(scope, firstTitle).hover();
+    await expect
+        .poll(async () => (await fades.jsonValue()).starts.open)
+        .toEqual(["fade-in", "0.2s"]);
+    await expect(tooltip(page, firstTitle)).toBeHidden(fade);
+    const { starts, canceled, finished } = await fades.jsonValue();
+    expect(canceled).toContain("fade-in");
+    expect(finished).not.toContain("fade-in");
+    expect(starts.closed).toEqual(["fade-out", "0.2s"]);
+    expect(finished).toContain("fade-out");
+    await fades.dispose();
+});
+
 test("Explore keeps its title on Tab scroll", async ({ page }, info) => {
     await page.setViewportSize({ width: 1040, height: 460 });
     await openList(page, info, "/browse", { signedIn: false });
@@ -695,7 +716,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await page.keyboard.press("Escape");
         await expect(tip).toBeHidden(fade);
         await expect
-            .poll(() => samples.jsonValue())
+            .poll(async () => (await samples.jsonValue()).starts)
             .toEqual({
                 open: ["fade-in", "0.2s"],
                 closed: ["fade-out", "0.2s"],

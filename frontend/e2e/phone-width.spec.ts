@@ -37,12 +37,21 @@ async function expectTabStopShows(
     message: string,
 ) {
     const stop = page.locator(":focus");
-    if (browserName === "firefox")
+    if (browserName === "firefox") {
         // it leaves a control it focuses where it is while enough of it is in the window, a bar over it or not
+        let previous = NaN;
         await expect
-            .poll(() => shownBetweenBars(page, stop), { message })
-            .toBeGreaterThan(0);
-    else await expectSettledBelowTheBar(page, stop, height, message);
+            .poll(
+                async () => {
+                    const shown = await shownBetweenBars(page, stop);
+                    const still = shown === previous;
+                    previous = shown;
+                    return still && shown > 0;
+                },
+                { message },
+            )
+            .toBe(true);
+    } else await expectSettledBelowTheBar(page, stop, height, message);
 }
 
 test("film detail fits a 360px phone and passes its accessibility scan", async ({

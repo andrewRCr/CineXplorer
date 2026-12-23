@@ -260,6 +260,15 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
                 behavior: "instant",
             }),
         );
+    // the whole list, so that its end stays where it is
+    const listHeight = () =>
+        page.evaluate(() => document.documentElement.scrollHeight);
+    await expect(async () => {
+        const before = await listHeight();
+        await toEnd();
+        await page.waitForTimeout(500);
+        expect(await listHeight()).toBe(before);
+    }).toPass({ timeout: 15000 });
     for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await page.emulateMedia({ reducedMotion });
         await toEnd();
@@ -269,18 +278,20 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
         await advanced.click();
         await expect(advanced).toHaveAttribute("aria-expanded", "true");
         await settledShell(page);
-        await scrollPageBy(page, -40);
-        await scrollPageBy(page, 40);
         await toEnd();
         await expect(foldedButton(page)).toBeVisible();
         await expect(advanced).toHaveAttribute("aria-expanded", "false");
         if (reducedMotion === "reduce") {
-            // nothing is still on its way
+            // nothing is still on its way. films far above the window can leave the page meanwhile
             const places = () =>
                 page.evaluate(() =>
-                    [...document.querySelectorAll("header, nav, article")].map(
-                        (part) => part.getBoundingClientRect().top,
-                    ),
+                    [...document.querySelectorAll("header, nav, article")]
+                        .map((part) => ({
+                            isFilm: part.matches("article"),
+                            box: part.getBoundingClientRect(),
+                        }))
+                        .filter(({ isFilm, box }) => !isFilm || box.bottom > 0)
+                        .map(({ box }) => box.top),
                 );
             const at = await places();
             await scrollPageBy(page, 0);

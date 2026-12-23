@@ -97,7 +97,10 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
             .getByRole("contentinfo")
             .getByRole("link", { name: "Privacy Policy" })
             .click();
-        await expect(page).toHaveURL(/\/privacy$/);
+        // the page goes to its top as it arrives, which can come after its address
+        await expect(
+            page.getByRole("heading", { level: 1, name: /Privacy Policy$/ }),
+        ).toBeVisible();
     } finally {
         reply.release();
     }
@@ -105,6 +108,8 @@ test("a priority notice sits below the top bar, and stays there as the bar goes"
     await expect(notice).toBeVisible();
     await expect.poll(() => topOf(notice)).toBe(65 + 16);
     await foldShell(page);
+    // it may still be sliding in, or start to move with the bar
+    await page.waitForTimeout(600);
     expect(await topOf(notice)).toBe(65 + 16);
 });
 

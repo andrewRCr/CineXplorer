@@ -4,7 +4,13 @@ import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
-import { pressSignOut, submitSignIn, signInToHome } from "./login";
+import {
+    fillSignIn,
+    pressSignOut,
+    signInToHome,
+    submitLogin,
+    submitSignIn,
+} from "./login";
 import { boxOf } from "./page-geometry";
 import {
     bottomBar,
@@ -70,8 +76,9 @@ test("the bottom bar opens each page, by way of sign-in for the personal ones", 
         if (name === "History") break;
         await account.click();
         await pressSignOut(page);
+        // signing out ends on a page loaded anew, which says so, and a press before then is lost
         await expect(
-            page.getByRole("banner").getByRole("link", { name: "Sign in" }),
+            page.getByRole("status").getByText("You've been logged out."),
         ).toBeVisible();
     }
 
@@ -127,11 +134,13 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     };
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto("/login");
+    await fillSignIn(page);
     await page
         .getByRole("button", { name: "Login", exact: true })
         .evaluate((login) => login.scrollIntoView({ block: "start" }));
     const homeAfterSignIn = await followHome();
-    await submitSignIn(page, info);
+    // by the keyboard, since a click can scroll the page to reach the button
+    await submitLogin(page, info, () => page.keyboard.press("Enter"));
     await expect.poll(() => pathOf(page)).toBe("/");
     await expectAlwaysAtTop(homeAfterSignIn);
 

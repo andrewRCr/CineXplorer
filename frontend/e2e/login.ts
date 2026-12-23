@@ -46,12 +46,17 @@ export async function pressSignOut(page: Page) {
     await menu.getByRole("menuitem", { name: "Sign out", exact: true }).click();
 }
 
-/** fills and sends the sign-in form on the page */
-export async function submitSignIn(page: Page, info: TestInfo) {
+/** fills the sign-in form on the page, and leaves focus in it */
+export async function fillSignIn(page: Page) {
     await page
         .getByLabel("Username or Email Address", { exact: true })
         .fill(target.username);
     await page.getByLabel("Password", { exact: true }).fill(target.password);
+}
+
+/** fills and sends the sign-in form on the page */
+export async function submitSignIn(page: Page, info: TestInfo) {
+    await fillSignIn(page);
     await submitLogin(page, info, () =>
         page.getByRole("button", { name: "Login", exact: true }).click(),
     );

@@ -3,7 +3,7 @@
 **Type:** Technical
 **Form:** detailed · PRD
 **Class:** Heavy
-**Status:** Ready for Implementation
+**Status:** Complete
 **Created:** 2026-12-21
 
 ---
@@ -276,7 +276,8 @@ and 12px above its foot, plus the safe-area inset.
 - Folding closes them, as scrolling down does today. In order: every edit in their year and rating fields not yet
   applied is dropped (`discardUnappliedEdits`, on `AdvancedFiltersPanelHandle`); focus moves to the folded button
   (R18); the filters close; the filter bar hides. A page that brings its filters open while the shell is folded, as
-  Explore does on the way back from a film, has them closed too.
+  Explore does on the way back from a film, has them closed too where it comes back scrolled down. One that starts at
+  its top opens the shell, and its filters stay open.
 - A year or rating field holds a phone's shell while it has focus (R15), so what a fold there can drop is an edit still
   waiting to apply once focus has left. A field left with an unfinished or out-of-range value corrects it and applies it
   as focus leaves (`YearSelector`, `RatingSelector`), before any fold.
@@ -783,4 +784,5 @@ None.
   tap is recorded in ADR-068, and no other disposition changes.
 - **2026-12-22,** from the criteria's independent check, on the Owner's approval: R23's limit for Firefox gives what was
   measured there, which is more of a tall poster than it said. R20 says what its rule means for a page reached while the
-  shell is folded, where the filters had come back open. No criterion and no decision changes.
+  shell is folded, where the filters had come back open: they close where the page comes back scrolled down, and stay
+  open where it starts at its top. No criterion and no decision changes.

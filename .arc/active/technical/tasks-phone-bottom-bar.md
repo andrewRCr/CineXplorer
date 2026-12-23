@@ -4,7 +4,7 @@
 **Created:** 2026-12-21
 **Branch:** `technical/phone-bottom-bar`
 **Base Branch:** `main`
-**Status:** In Progress
+**Status:** Complete
 
 ## Overview
 
@@ -556,7 +556,7 @@ settled.
 
 ### **Phase 5:** Verification
 
-- [ ] **5.1 Verify the work** (load `archive-completed.md` § 1; criterion 22 is proven after the merge)
+- [x] **5.1 Verify the work** (evidence is with each Success Criterion; criterion 22 is proven after the merge)
 
     - ADR-068 is set `Accepted` with its date
     - `list-order.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts` and `card-placeholder.spec.ts` run once each in
@@ -570,7 +570,8 @@ settled.
     - [x] **5.1.R What the full run and the independent check found**
         - **Filters open behind folded bars (criterion 5):** Back to Results from a film left folded brought a filtered
           list back with its filters open and the shell still folded. Show navigation then drew them over the page, and
-          in a short window focus was lost. The shell now closes filters that come open while it is folded
+          in a short window focus was lost. The shell now closes filters that come open while it is folded, unless the
+          page starts at its top, which opens the shell
         - **Home's check on real films (criterion 18):** it opened a film only the test catalogue has. It takes one from
           Explore now, and the phone specs pass on TMDB's films
         - **Firefox:** seven of the phone specs' cases failed there. Six allow for R23's limit, as R30 asks, and one
@@ -578,6 +579,9 @@ settled.
         - **Five checks tightened:** the footer's last line, the first film under fully open filters, every row after a
           fold at a list's end, the search field's size on small screens, and a typed filter still waiting as the
           shell folds. Each fails with its own fault put in
+        - **Five timing gaps in the phone specs, from the check of these fixes and the run in all three browsers:** each
+          check now waits for what it reads. One was a press on the bar in the moment before sign-out's reload,
+          which is lost, as on `main`
 
 - [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
 
@@ -653,72 +657,96 @@ settled.
 
 ### Implemented
 
-- [ ] 1. **One tap to each page.** At 360×800, signed in and signed out, each of the five links is on the screen, at
+- [x] 1. **One tap to each page.** At 360×800, signed in and signed out, each of the five links is on the screen, at
   least 48px by 48px, and opens its page, or signed out, sign-in and then that page for the personal ones. The page's
   own link has `aria-current="page"`, and none has it on a film's page. (R1 to R4)
+  _Met: `phone-bottom-bar.spec.ts`, signed in and by way of sign-in; the size, the current mark and a film's page
+  included._
 - [~] 2. _Replaced by criterion 26 (PRD amendment of 2026-12-22, independent review)._ **The drawer is gone.** No Open
   menu button at any width, and no `NavDrawer` in the code. From 1024px the wide bar's specs pass unchanged. (R3)
-- [ ] 3. **Log.** Signed in, one press on the top bar's Log opens the dialog, and closing it returns focus there, with
+- [x] 3. **Log.** Signed in, one press on the top bar's Log opens the dialog, and closing it returns focus there, with
   the page scrolled too. Signed out there is no Log. (R7, R10)
+  _Met: `phone-top-bar.spec.ts`, from a scrolled page too, and with no Log signed out._
 - [~] 4. _Replaced by criterion 19 (PRD amendment of 2026-12-22, filter fields)._ **Folding.** At 360×800, a scroll down
   past 200px folds the shell to one button wherever focus is; a scroll up of 15px, the page's top, back to top and a
   press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not at 800×1024. (R12 to
   R16)
-- [ ] 5. **Nothing hidden is reachable.** While folded, Tab from the page reaches no control of the pill's links, the
+- [x] 5. **Nothing hidden is reachable.** While folded, Tab from the page reaches no control of the pill's links, the
   top bar or the filter bar, and a script's `focus()` on one leaves focus where it was. Focus inside them moves to the
   folded button as they hide. After the button is pressed, focus is on the current page's link, or Home's. At 375×553,
   with the advanced filters open over the pill, its links can't take focus. (R18, R19)
-- [ ] 6. **The state holds.** A fold at the end of a list with the advanced filters open stays folded, with every row in
+  _Met: `phone-fold.spec.ts`: hidden controls refuse focus, focus moves to the button and on to the link, and open
+  filters at 375×553; 5.1.R's fix covers filters that a page brings open._
+- [x] 6. **The state holds.** A fold at the end of a list with the advanced filters open stays folded, with every row in
   view drawn. Component tests show a held page's jump and return changing nothing. (R17, R24)
+  _Met: `phone-fold.spec.ts` at the list's real end; `useFoldOnScroll.test.ts` for the held page._
 - [~] 7. _Replaced by criterion 20 (PRD amendment of 2026-12-22, filter fields)._ **Unapplied edits.** A fold during an
   edit in a year or a rating field, valid or not, changes neither the address nor the results, and the fields show their
   earlier values when reopened. (R20)
-- [ ] 8. **Clear of the bars.** At 390×680 and 800×680, controls reached by Tab and Shift+Tab, one near each end of the
+- [x] 8. **Clear of the bars.** At 390×680 and 800×680, controls reached by Tab and Shift+Tab, one near each end of the
   page included, rest between the open bars with their rings, in Chromium. On Explore they rest below the filter bar as
   well. A control taller than the room is partly in it. Focus entering the top bar leaves the page where it is. (R23)
-- [ ] 9. **The page's foot and the first film.** The footer's last line can be scrolled above the pill. With the
+  _Met: `phone-width.spec.ts` at both sizes by Tab and Shift+Tab, and a poster at 844×390._
+- [x] 9. **The page's foot and the first film.** The footer's last line can be scrolled above the pill. With the
   advanced filters open at 390px wide, the first film starts below them. (R22, R24)
-- [ ] 10. **Notices and back to top.** At 360×800 a routine notice ends 12px above the open pill, or above the
+  _Met: `phone-width.spec.ts`, to the footer's real last line and under fully open filters._
+- [x] 10. **Notices and back to top.** At 360×800 a routine notice ends 12px above the open pill, or above the
   back-to-top button while that shows. `rating-selection.spec.ts` finds no better place for a notice beside the pop-up
   with both bars counted. Folded, the back-to-top button is level with the folded button, and with the advanced filters
   open it isn't shown. (R25, R26)
-- [ ] 11. **Contrast.** The contrast check passes R6's pairs over black, over white and solid, in all ten palettes and
+  _Met: `phone-notices.spec.ts` and `rating-selection.spec.ts`._
+- [x] 11. **Contrast.** The contrast check passes R6's pairs over black, over white and solid, in all ten palettes and
   modes, and fails if any `bar-surface` value is lowered by 5 points. (R5, R6)
-- [ ] 12. **Large text and small screens.** At 320px wide, at 20px and 24px default text, and at 200% zoom of a 1280px
+  _Met: the contrast check, and `contrast-checks.test.ts` with every value lowered._
+- [x] 12. **Large text and small screens.** At 320px wide, at 20px and 24px default text, and at 200% zoom of a 1280px
   window, neither bar runs off the screen, and every control on them is at least 24px by 24px and named. (R4, R9)
-- [ ] 13. **Fallbacks.** With reduced motion the shell changes with no animation. With reduced transparency, or while
+  _Met: `phone-bottom-bar.spec.ts` and `phone-top-bar.spec.ts` at 320px with 16, 20 and 24px text, and at 640×400,
+  which is what a 1280px window gives a page at 200%._
+- [x] 13. **Fallbacks.** With reduced motion the shell changes with no animation. With reduced transparency, or while
   phone search is open, the bar concerned is solid. (R5, R21)
-- [ ] 14. **Accessibility scans.** The browser specs' scans pass, open and folded, with no new baseline entry.
-- [ ] 15. **Documents.** ADR-068 is accepted, and the status lines of ADR-044, ADR-048 and ADR-056 name what it
+  _Met: `phone-fold.spec.ts` for motion, `phone-bottom-bar.spec.ts` for the solid bars._
+- [x] 14. **Accessibility scans.** The browser specs' scans pass, open and folded, with no new baseline entry.
+  _Met: the browser specs' scans, open and folded, in both modes; the baseline is unchanged._
+- [x] 15. **Documents.** ADR-068 is accepted, and the status lines of ADR-044, ADR-048 and ADR-056 name what it
   replaces. A search of the current strategies and reference documents finds no passage still describing the drawer or
   the phone menu. It leaves out the ADRs and the archive, which keep their text. (R32)
+  _Met: ADR-068 is accepted, ADR-044, ADR-048 and ADR-056 name it, and the search finds nothing._
 - [~] 16. _Replaced by criterion 23 (PRD amendment of 2026-12-22, no keyboard)._ **The hand check.** R33's list is done
   on an iPhone and on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
-- [ ] 18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press
+- [x] 18. **Home opens at its top.** At 360×640, after signing in from a sign-in page scrolled down, and after a press
   of the bar's Home link on a film's page scrolled down, Home is at its top with the bars open, and stays there as its
   films load. (R34)
+  _Met: `phone-bottom-bar.spec.ts` reads every frame from Home's first; it passes on TMDB's films too._
 
 - [~] 19. _Replaced by criterion 21 (PRD amendment of 2026-12-22, folding sooner)._ **Folding, with a filter field
   held.** At 360×800, a scroll down past 200px folds the shell to one button wherever focus is, but for a year or a
   rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's top, back to top
   and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and not at 800×1024.
   (R12 to R16)
-- [ ] 20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before
+- [x] 20. **Unapplied edits.** Component tests show that a fold just after focus leaves a year or a rating field, before
   its edit is applied, changes neither the address nor the results, and the field shows its earlier value when reopened.
   (R20)
-- [ ] 21. **Folding, sooner.** At 360×800, a scroll down past 64px folds the shell to one button wherever focus is, but
+  _Met: `ShellProvider.test.tsx`, for a year and a rating._
+- [x] 21. **Folding, sooner.** At 360×800, a scroll down past 64px folds the shell to one button wherever focus is, but
   for a year or a rating field, which keeps it and the filters open until focus leaves. A scroll up of 15px, the page's
   top, back to top and a press on the button each open it. Each thing R15 lists keeps it open. It folds at 844×390 and
   not at 800×1024, where the filter bar alone still hides, past 200px. (R12 to R16)
-- [ ] 23. **The hand check, with no keyboard on the iPhone.** R33's list is done on an iPhone, by touch and with
+  _Met: `phone-fold.spec.ts` and `phone-fold-holds.spec.ts` at the three sizes; `useFoldOnScroll.test.ts` for 15px,
+  64px and 200px._
+- [x] 23. **The hand check, with no keyboard on the iPhone.** R33's list is done on an iPhone, by touch and with
   VoiceOver, and on Android's emulator, each result is recorded, and anything § 6 says it changes is settled. (R33)
-- [ ] 24. **The top bar at the page's top.** At 360×800 the top bar is solid at the page's top, see-through once the page
+  _Met: Phase 4's table has a result, or the amendment that drops it, for every line._
+- [x] 24. **The top bar at the page's top.** At 360×800 the top bar is solid at the page's top, see-through once the page
   has scrolled, and solid again back at the top. The bottom bar is see-through throughout. (R5)
-- [ ] 25. **The account menu.** At 360×800 a scroll closes the open account menu, focus returns to its button, and the
+  _Met: `phone-bottom-bar.spec.ts`._
+- [x] 25. **The account menu.** At 360×800 a scroll closes the open account menu, focus returns to its button, and the
   bars stay for 15px more. A finger's tap outside it closes it and follows no link under the finger. (R15, R16)
-- [ ] 26. **The drawer is gone, and the wide bar kept.** No Open menu button at any width, and no `NavDrawer` in the
+  _Met: `phone-fold-holds.spec.ts` for the scroll; `AccountControl.test.tsx` for the tap outside, tried in Chromium at
+  360×800 as well._
+- [x] 26. **The drawer is gone, and the wide bar kept.** No Open menu button at any width, and no `NavDrawer` in the
   code. From 1024px the wide bar's specs pass, changed only to wait until the account menu has opened before they press
   in it. (R3, R15)
+  _Met: a search of the code; from 1024px the specs differ from `main`'s only in the wait for the menu._
 
 ### Proven live
 

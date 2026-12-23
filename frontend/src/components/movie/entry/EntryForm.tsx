@@ -200,7 +200,8 @@ export function EntryForm({
       reviewCheck.current.was = stored;
       reviewCheck.current.waived = false;
     }
-  }, [entry, log.data]);
+    // data is the same object after a read that finds nothing new, so the time of the read counts too
+  }, [entry, log.data, log.dataUpdatedAt]);
   const reviewDirty =
     values.review !== (entry?.review ?? "") || changes.includes("review");
   useEffect(

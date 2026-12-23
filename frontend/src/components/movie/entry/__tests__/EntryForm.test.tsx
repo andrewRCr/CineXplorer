@@ -529,7 +529,7 @@ function PageLog() {
 }
 /** serves the log with whatever review was stored last, and counts its reads */
 function storedReview() {
-  let review = entry.review;
+  let review: string | null = entry.review;
   let reads = 0;
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
@@ -538,7 +538,7 @@ function storedReview() {
     }),
   );
   return {
-    store: (text: string) => {
+    store: (text: string | null) => {
       review = text;
     },
     reads: () => reads,
@@ -811,6 +811,35 @@ it("checks later saves against its own text once a lost replacement shows in the
     { review: "Rewritten here", time_zone },
     { ...again, time_zone },
     { ...again, time_zone },
+  ]);
+});
+
+it("checks later saves once a lost one shows in a log that reads the same as before", async () => {
+  const { store, reads } = storedReview();
+  const received = answerEdits(409, "lost");
+  const user = await openEdit();
+  await rewrite(user, "Rewritten here");
+  store(null);
+  await saveTimes(user, received, 1);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("status", { name: "Stored review" }),
+    ).toBeEmptyDOMElement(),
+  );
+  // the visitor clears the review too, and that lands
+  await user.clear(reviewBox());
+  const before = reads();
+  // the clock stands still here, and only the time tells this read from the last
+  vi.setSystemTime(Date.now() + 1000);
+  await saveTimes(user, received, 2);
+  await waitFor(() => expect(reads()).toBeGreaterThan(before));
+
+  await rewrite(user, "Second thoughts");
+  await saveTimes(user, received, 3);
+  expect(received).toEqual([
+    { review: "Rewritten here", review_was: entry.review, time_zone },
+    { review: null, time_zone },
+    { review: "Second thoughts", review_was: null, time_zone },
   ]);
 });
 

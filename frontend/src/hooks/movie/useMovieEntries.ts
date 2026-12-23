@@ -10,8 +10,8 @@ import {
     createMovieEntry,
     editMovieEntry,
     deleteMovieEntry,
-    type EntryCreateInput,
     type EntryCreateResponse,
+    type EntryEditInput,
     type EntryEditResponse,
     type EntryInput,
     type EntryWriteResponse,
@@ -24,6 +24,7 @@ import {
 } from "@/lib/session";
 import { isRenewalFailure } from "@/services/apiClient";
 import { toaster } from "@/components/core/chakra/toaster";
+import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
     movieWriteOptions,
@@ -54,8 +55,11 @@ export function mayHaveLanded(error: unknown) {
     );
 }
 
-/** once a form with a lost create closes, reread the logs and lists and update each film's page */
-export function refreshAfterLostCreate(
+/** the server refuses an edit whose review is no longer the one it started from */
+export const isReviewConflict = (error: unknown) => hasErrorStatus(error, 409);
+
+/** reread the logs and lists and update each film's page, as when a write's outcome is unknown */
+export function refreshFilms(
     client: QueryClient,
     change: number,
     films: number[],
@@ -121,21 +125,37 @@ export const entryMutationOptions = (
             }
             refreshEntryReads(client);
         },
-        onError: (error, variables) => {
+        onError: (error, variables, _context, { client }) => {
             if (variables.change !== getChangeCount()) return;
-            if (variables.operation === "create" && isLostCreate(error)) return;
-            toaster.error({
-                id: createSaveToastId(),
-                title: "Failed to save entry",
-                description: "Please try again.",
-            });
+            const { operation } = variables;
+            if (operation === "create" && isLostCreate(error)) return;
+            const conflict = operation === "edit" && isReviewConflict(error);
+            // the form reports a conflict itself, since what to do next depends on whether it is still open
+            if (!conflict)
+                toaster.error({
+                    id: createSaveToastId(),
+                    title: "Failed to save entry",
+                    // the server says which of an entry's rules the change would break
+                    description: hasErrorStatus(error, 400)
+                        ? getErrorMessage(error)
+                        : "Please try again.",
+                });
+            // the page may be showing an entry that has since changed or gone
+            if (
+                operation !== "create" &&
+                (conflict ||
+                    mayHaveLanded(error) ||
+                    hasErrorStatus(error, 400) ||
+                    hasErrorStatus(error, 404))
+            )
+                refreshFilms(client, variables.change, [tmdbId]);
         },
     });
 
 export function useMovieEntries(tmdbId: number) {
     const observerOwner = useRef<number | undefined>(undefined);
     const mutation = useMutation(entryMutationOptions(tmdbId));
-    const withTimeZone = <T extends EntryInput>(data: T) => ({
+    const withTimeZone = <T extends object>(data: T) => ({
         ...data,
         time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
@@ -186,14 +206,14 @@ export function useMovieEntries(tmdbId: number) {
     }
     return {
         isPending: mutation.isPending,
-        createEntry: (data: Omit<EntryCreateInput, "time_zone">) =>
+        createEntry: (data: EntryInput) =>
             writeEntry({
                 kind: "entry",
                 operation: "create",
                 data: withTimeZone(data),
                 change: getChangeCount(),
             }),
-        editEntry: (entryId: number, data: EntryInput) =>
+        editEntry: (entryId: number, data: Omit<EntryEditInput, "time_zone">) =>
             writeEntry({
                 kind: "entry",
                 operation: "edit",

@@ -456,6 +456,7 @@ def test_enrichment_handles_multiple_movies_efficiently(
         "valid",
         "valid_lowercase",
         "provider",
+        "expired_beside_provider",
     ],
 )
 def test_public_movie_reads_do_not_silently_discard_bearer_authentication(
@@ -467,12 +468,13 @@ def test_public_movie_reads_do_not_silently_discard_bearer_authentication(
     movie = create_movie_stub(101)
     create_user_movie_data(user=user, movie=movie, user_on_watchlist=True)
     access = AccessToken.for_user(cast(AbstractBaseUser, user))
-    if auth_state in {"expired", "provider"}:
+    if auth_state in {"expired", "expired_beside_provider"}:
         access.payload["exp"] = int((timezone.now() - timedelta(seconds=5)).timestamp())
     credential = "not-a-token" if auth_state == "malformed" else str(access)
     scheme = "bearer" if auth_state == "valid_lowercase" else "Bearer"
     header = "Bearer " if auth_state == "empty" else f"{scheme} {credential}"
-    if auth_state == "provider":
+    headers = {} if auth_state == "provider" else {"Authorization": header}
+    if auth_state in {"provider", "expired_beside_provider"}:
         api_client.force_login(cast(AbstractBaseUser, user))
     detail = endpoint.endswith("/101")
     page = create_mock_paginated_response(
@@ -494,8 +496,8 @@ def test_public_movie_reads_do_not_silently_discard_bearer_authentication(
         patch(TMDB_CLIENT_GET, return_value=page) as tmdb_get,
         patch(TMDB_CLIENT_GET_MOVIE_DETAILS, return_value=detail_response) as tmdb_details,
     ):
-        response = api_client.get(endpoint, HTTP_AUTHORIZATION=header)
-    if auth_state in {"expired", "malformed", "empty"}:
+        response = api_client.get(endpoint, headers=headers)
+    if auth_state in {"expired", "malformed", "empty", "expired_beside_provider"}:
         assert response.status_code == 401
         assert response.json() == {"detail": "Invalid authentication credentials"}
         assert response["WWW-Authenticate"] == 'Bearer error="invalid_token"'

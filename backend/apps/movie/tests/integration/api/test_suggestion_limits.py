@@ -130,21 +130,26 @@ def test_visitors_behind_one_proxy_have_separate_limits(monkeypatch: pytest.Monk
     assert other.get(URL, {"query": "a"}).status_code == 429
 
 
-def test_bearer_session_and_invalid_bearer_with_session_share_one_limit() -> None:
+def test_bearer_and_session_share_one_limit() -> None:
     user = create_user()
     bearer = signed_client(user, "bearer")
     session = signed_client(user, "session")
-    fallback = signed_client(user, "session")
     session.defaults["REMOTE_ADDR"] = "192.0.2.11"
-    fallback.defaults["REMOTE_ADDR"] = "192.0.2.12"
-    fallback.defaults["HTTP_AUTHORIZATION"] = INVALID_BEARER
 
-    make_suggestions(bearer, 58)
+    make_suggestions(bearer, 59)
     make_suggestions(session, 1)
-    make_suggestions(fallback, 1)
 
-    for client in (bearer, session, fallback):
+    for client in (bearer, session):
         assert client.get(URL, {"query": "a"}).status_code == 429
+
+
+def test_invalid_bearer_is_refused_beside_a_valid_session() -> None:
+    client = signed_client(create_user(), "session")
+
+    refused = client.get(URL, {"query": "a"}, HTTP_AUTHORIZATION=INVALID_BEARER)
+
+    assert refused.status_code == 401
+    assert client.get(URL, {"query": "a"}).status_code == 200
 
 
 def test_cached_short_and_refused_requests_all_count(tmdb_searches: list[str]) -> None:

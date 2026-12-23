@@ -106,7 +106,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
           );
         },
       ),
-      http.put(
+      http.patch(
         `${apiBaseUrl}/user-movie-data/1/entries/7`,
         async ({ request }) => {
           events.push({ method: "edit", body: await request.json() });
@@ -354,7 +354,7 @@ it("reports only an edit's own changes, not marks changed in another tab", async
     http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
       HttpResponse.json({ record: shown, entries: [entry] }),
     ),
-    http.put(
+    http.patch(
       `${apiBaseUrl}/user-movie-data/1/entries/7`,
       async ({ request }) => {
         edits.push(await request.json());
@@ -405,7 +405,7 @@ it.each([false, true])(
       http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
         HttpResponse.json({ record: shown, entries: [entry] }),
       ),
-      http.put(
+      http.patch(
         `${apiBaseUrl}/user-movie-data/1/entries/7`,
         async ({ request }) => {
           edits.push(await request.json());
@@ -1176,7 +1176,7 @@ it.each(["edit", "delete"] as const)(
     });
     server.use(
       http.get(logPath, () => HttpResponse.json({ record, entries: [entry] })),
-      http.put(`${logPath}/7`, () => HttpResponse.error()),
+      http.patch(`${logPath}/7`, () => HttpResponse.error()),
       http.post(logPath, () =>
         HttpResponse.json(mockEntryCreate({ entry, record }, record), {
           status: 201,

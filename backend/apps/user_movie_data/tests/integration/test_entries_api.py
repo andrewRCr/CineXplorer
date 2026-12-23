@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 from django.core.serializers.json import DjangoJSONEncoder
+from django.http import HttpResponse
 from django.test import Client
 
 from apps.core.models import Movie
@@ -259,14 +260,14 @@ def test_creating_an_entry_leaves_next_up_when_it_removes_the_watchlist_flag(
     assert target.next_up_rank == 2
 
 
-@pytest.mark.parametrize("method", ["post", "put"], ids=["create", "edit"])
+@pytest.mark.parametrize("method", ["post", "patch"], ids=["create", "edit"])
 def test_writing_an_entry_with_liked_false_leaves_favorites(
     signed_in: tuple[Client, User], method: str
 ) -> None:
     client, user = signed_in
     target = create_user_movie_data(user, user_favorite=True, favorite_rank=8)
     create_user_movie_data(user, create_movie(601), user_favorite=True, favorite_rank=3)
-    if method == "put":
+    if method == "patch":
         created = client.post(URL, BODY, content_type="application/json")
         assert created.status_code == 201
         url = f"{URL}/{created.json()['entry']['id']}"
@@ -277,7 +278,7 @@ def test_writing_an_entry_with_liked_false_leaves_favorites(
         url, {**BODY, "liked": False}, content_type="application/json"
     )
 
-    assert response.status_code == (200 if method == "put" else 201)
+    assert response.status_code == (200 if method == "patch" else 201)
     state = response.json()["record"]
     assert state["user_liked"] is False
     assert state["user_favorite"] is False
@@ -316,7 +317,7 @@ def test_editing_an_entry_without_liked_leaves_a_like_changed_elsewhere(
         == 200
     )
 
-    response = client.put(
+    response = client.patch(
         f"{URL}/{created.json()['entry']['id']}",
         {**WITHOUT_LIKED, "review": "Edited"},
         content_type="application/json",
@@ -361,7 +362,7 @@ def test_editing_an_entry_with_a_null_like_is_422(signed_in: tuple[Client, User]
     entry_id = client.post(URL, BODY, content_type="application/json").json()["entry"]["id"]
     before = UserMovieData.objects.values().get()
 
-    response = client.put(
+    response = client.patch(
         f"{URL}/{entry_id}", {**BODY, "liked": None}, content_type="application/json"
     )
 
@@ -487,9 +488,15 @@ def test_edit_and_delete_return_entry_and_updated_record(signed_in: tuple[Client
     client, _ = signed_in
     created = client.post(URL, {**BODY, "rewatch": True}, content_type="application/json").json()
     entry_id = created["entry"]["id"]
-    response = client.put(
+    response = client.patch(
         f"{URL}/{entry_id}",
-        {"review": "Only review", "liked": False, "time_zone": "America/Chicago"},
+        {
+            "watched_on": None,
+            "rating": None,
+            "review": "Only review",
+            "liked": False,
+            "time_zone": "America/Chicago",
+        },
         content_type="application/json",
     )
     assert response.status_code == 200
@@ -533,7 +540,7 @@ def test_edit_returns_film_state_from_immediately_before_the_write(
     )
     assert marked.status_code == 200
 
-    response = client.put(
+    response = client.patch(
         f"{URL}/{entry_id}", {**BODY, "liked": False}, content_type="application/json"
     )
 
@@ -551,7 +558,7 @@ def test_edit_returns_film_state_from_immediately_before_the_write(
     assert edited["record"]["user_favorite"] is False
 
 
-@pytest.mark.parametrize("method", ["put", "delete"])
+@pytest.mark.parametrize("method", ["patch", "delete"])
 @pytest.mark.parametrize("target", ["other-user", "other-film", "missing"])
 def test_entry_writes_hide_unowned_entries(
     signed_in: tuple[Client, User], method: str, target: str
@@ -575,14 +582,14 @@ def test_entry_writes_hide_unowned_entries(
     assert entry.review == "Private"
 
 
-@pytest.mark.parametrize("method", ["put", "delete"])
+@pytest.mark.parametrize("method", ["patch", "delete"])
 def test_entry_writes_require_authentication(method: str) -> None:
     response = getattr(Client(), method)(f"{URL}/1", BODY, content_type="application/json")
     assert response.status_code == 401
     assert response.json() == {"detail": "Unauthorized"}
 
 
-@pytest.mark.parametrize("method", ["put", "delete"])
+@pytest.mark.parametrize("method", ["patch", "delete"])
 @pytest.mark.parametrize("entry_id", ["0", "-1", "bad"])
 def test_entry_writes_validate_id(
     signed_in: tuple[Client, User], method: str, entry_id: str
@@ -596,27 +603,178 @@ def test_entry_writes_validate_id(
     )
 
 
+NO_CONTENT = "Provide a viewing date or a review"
+UNDATED_REWATCH = "A rewatch requires a viewing date"
+
+
 @pytest.mark.parametrize(
-    "changes",
+    ("stored", "changes", "message"),
     [
-        {"watched_on": None, "review": None},
-        {"watched_on": None, "rewatch": True},
-        {"watched_on": "2999-01-01"},
+        ({}, {"watched_on": None, "review": None}, NO_CONTENT),
+        ({"review": None}, {"watched_on": None}, NO_CONTENT),
+        ({"watched_on": None}, {"review": " "}, NO_CONTENT),
+        ({}, {"watched_on": None, "rewatch": True}, UNDATED_REWATCH),
+        ({"watched_on": None}, {"rewatch": True}, UNDATED_REWATCH),
+        ({}, {"watched_on": "2999-01-01"}, "A viewing date cannot be in the future"),
+        ({}, {}, "Provide at least one entry field"),
     ],
 )
 def test_edit_invalid_semantics_change_nothing(
-    signed_in: tuple[Client, User], changes: dict[str, object]
+    signed_in: tuple[Client, User],
+    stored: dict[str, object],
+    changes: dict[str, object],
+    message: str,
 ) -> None:
     client, _ = signed_in
-    entry_id = client.post(URL, BODY, content_type="application/json").json()["entry"]["id"]
-    before_entry = UserMovieEntry.objects.values().get(pk=entry_id)
-    before_record = UserMovieData.objects.values().get()
-    response = client.put(
-        f"{URL}/{entry_id}", {**BODY, **changes}, content_type="application/json"
-    )
+    entry_id = create_entry(client, **stored)
+    before = stored_rows()
+    response = edit_entry(client, entry_id, **changes)
     assert response.status_code == 400
-    assert UserMovieEntry.objects.values().get(pk=entry_id) == before_entry
-    assert UserMovieData.objects.values().get() == before_record
+    assert response.json() == {"detail": message}
+    assert stored_rows() == before
+
+
+def create_entry(client: Client, **fields: object) -> int:
+    created = client.post(URL, {**BODY, **fields}, content_type="application/json")
+    assert created.status_code == 201
+    return created.json()["entry"]["id"]
+
+
+def edit_entry(client: Client, entry_id: int, **fields: object) -> HttpResponse:
+    return client.patch(
+        f"{URL}/{entry_id}", {"time_zone": "UTC", **fields}, content_type="application/json"
+    )
+
+
+def stored_rows() -> list[dict[str, object]]:
+    return [
+        *UserMovieEntry.objects.values(),
+        *UserMovieData.objects.values(),
+        *UserMovieChange.objects.values(),
+    ]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"watched_on": "2020-03-03"},
+        {"rating": 3},
+        {"review": "Edited"},
+        {"rewatch": False},
+        {"watched_on": None, "rewatch": False},
+        {"rating": None},
+        {"review": None},
+    ],
+)
+def test_an_edit_changes_only_the_fields_it_sends(
+    signed_in: tuple[Client, User], change: dict[str, object]
+) -> None:
+    client, _ = signed_in
+    entry_id = create_entry(client, rewatch=True)
+    elsewhere = {"watched_on": "2020-02-02", "rating": 9, "review": "Elsewhere", "rewatch": True}
+    assert edit_entry(client, entry_id, **elsewhere).status_code == 200
+
+    response = edit_entry(client, entry_id, **change)
+
+    assert response.status_code == 200
+    assert response.json()["entry"] == {
+        "id": entry_id,
+        "tmdb_id": 550,
+        **elsewhere,
+        **change,
+    }
+    assert client.get(URL).json()["entries"] == [response.json()["entry"]]
+
+
+def test_taking_the_date_off_clears_a_stored_rewatch(signed_in: tuple[Client, User]) -> None:
+    client, _ = signed_in
+    entry_id = create_entry(client, rewatch=True)
+
+    response = edit_entry(client, entry_id, watched_on=None)
+
+    assert response.status_code == 200
+    assert response.json()["entry"]["watched_on"] is None
+    assert response.json()["entry"]["rewatch"] is False
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"rewatch": None},
+        {"rating": 11},
+        {"review": "New", "review_was": "bad\x00review"},
+        {"review": "New", "review_was": "x" * 10001},
+        {"rating": 3, "review_was": "Review"},
+        {"rating": 3, "time_zone": None},
+    ],
+)
+def test_edit_invalid_shape_is_422(
+    signed_in: tuple[Client, User], fields: dict[str, object]
+) -> None:
+    client, _ = signed_in
+    entry_id = create_entry(client)
+    before = stored_rows()
+    response = edit_entry(client, entry_id, **fields)
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], str)
+    assert stored_rows() == before
+
+
+@pytest.mark.parametrize(
+    ("stored", "review", "review_was"),
+    [
+        ("Elsewhere", "Mine", "Opened with"),
+        ("Elsewhere", "Mine", None),
+        ("Elsewhere", None, "Opened with"),
+        (None, "Mine", "Opened with"),
+    ],
+)
+def test_an_edit_of_a_review_changed_elsewhere_changes_nothing(
+    signed_in: tuple[Client, User],
+    stored: str | None,
+    review: str | None,
+    review_was: str | None,
+) -> None:
+    client, _ = signed_in
+    entry_id = create_entry(client, review=stored)
+    before = stored_rows()
+
+    refused = edit_entry(
+        client, entry_id, review=review, review_was=review_was, rating=2, liked=False
+    )
+
+    assert refused.status_code == 409
+    assert refused.json() == {"detail": "This review was changed elsewhere."}
+    assert stored_rows() == before
+    replaced = edit_entry(client, entry_id, review=review, rating=2, liked=False)
+    assert replaced.status_code == 200
+    assert replaced.json()["entry"]["review"] == review
+
+
+@pytest.mark.parametrize(
+    ("stored", "review", "review_was"),
+    [
+        ("Opened with", "Mine", "Opened with"),
+        ("Mine", "Mine", "Opened with"),
+        (None, "Mine", None),
+        (None, "Mine", " \n"),
+        (None, " ", "Opened with"),
+    ],
+)
+def test_an_edit_saves_over_the_review_it_started_from_or_its_own(
+    signed_in: tuple[Client, User],
+    stored: str | None,
+    review: str,
+    review_was: str | None,
+) -> None:
+    client, _ = signed_in
+    entry_id = create_entry(client, review=stored)
+
+    response = edit_entry(client, entry_id, review=review, review_was=review_was, rating=2)
+
+    assert response.status_code == 200
+    assert response.json()["entry"]["review"] == (review.strip() or None)
+    assert response.json()["entry"]["rating"] == 2
 
 
 def test_record_delete_removes_entries(signed_in: tuple[Client, User]) -> None:
@@ -635,8 +793,13 @@ def test_openapi_entry_edit_and_delete_contract() -> None:
         for key, value in schema["paths"].items()
         if key.endswith("/user-movie-data/{tmdb_id}/entries/{entry_id}")
     )
+    assert set(path) == {"patch", "delete"}
+    body = schema["components"]["schemas"]["UserMovieEntryEditSchema"]
+    assert body["required"] == ["time_zone"]
+    for flag in ("rewatch", "liked"):
+        assert body["properties"][flag] == {"title": flag.capitalize(), "type": "boolean"}
     for method, statuses in [
-        ("put", {200, 400, 401, 403, 404, 422, 429}),
+        ("patch", {200, 400, 401, 403, 404, 409, 422, 429}),
         ("delete", {200, 401, 403, 404, 422}),
     ]:
         responses = path[method]["responses"]

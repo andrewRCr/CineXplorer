@@ -76,16 +76,13 @@ export type EntryCreateResponse =
     components["schemas"]["UserMovieEntryCreateResponseSchema"];
 export type EntryEditResponse =
     components["schemas"]["UserMovieEntryEditResponseSchema"];
-export type EntryWriteInput = Pick<
-    components["schemas"]["UserMovieEntryWriteSchema"],
+export type EntryCreateInput = Pick<
+    components["schemas"]["UserMovieEntryCreateSchema"],
     "time_zone"
 > &
-    Partial<
-        Omit<components["schemas"]["UserMovieEntryWriteSchema"], "time_zone">
-    >;
-export type EntryInput = Omit<EntryWriteInput, "time_zone">;
-export type EntryCreateInput = EntryWriteInput &
-    Pick<components["schemas"]["UserMovieEntryCreateSchema"], "draft_id">;
+    Partial<components["schemas"]["UserMovieEntryCreateSchema"]>;
+export type EntryInput = Omit<EntryCreateInput, "time_zone">;
+export type EntryEditInput = components["schemas"]["UserMovieEntryEditSchema"];
 
 export const createMovieEntry = (
     tmdbId: number,
@@ -100,10 +97,10 @@ export const createMovieEntry = (
 export const editMovieEntry = (
     tmdbId: number,
     entryId: number,
-    data: EntryWriteInput,
+    data: EntryEditInput,
     config?: AxiosRequestConfig,
 ) =>
-    apiClient.put<EntryEditResponse>(
+    apiClient.patch<EntryEditResponse>(
         `/user-movie-data/${tmdbId}/entries/${entryId}`,
         data,
         config,

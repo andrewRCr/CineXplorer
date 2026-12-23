@@ -12,7 +12,7 @@ from django.urls import reverse
 from apps.core.models import Movie
 from apps.core.tests.test_helpers import authenticate_client, create_user, get_csrf_token
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
-from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
+from apps.user_movie_data.schemas import UserMovieEntryEditSchema, UserMovieEntryWriteSchema
 from apps.user_movie_data.services.user_movie_entry_service import UserMovieEntryService
 from apps.user_movie_data.tests.test_helpers import create_movie, create_user_movie_data
 
@@ -87,13 +87,18 @@ def test_record_delete_waits_for_entry_writer(deletion_path: str, entry_operatio
             pending_delete = pool.submit(delete_record)
             wait_for_deleter()
             service = UserMovieEntryService()
-            payload = UserMovieEntryWriteSchema(
-                review="Written while deletion waits", liked=False, time_zone="UTC"
-            )
+            review = "Written while deletion waits"
             if entry is None:
-                service.create(user, movie_id, payload)
+                service.create(
+                    user, movie_id, UserMovieEntryWriteSchema(review=review, time_zone="UTC")
+                )
             else:
-                service.edit(user, movie_id, entry.pk, payload)
+                service.edit(
+                    user,
+                    movie_id,
+                    entry.pk,
+                    UserMovieEntryEditSchema(review=review, time_zone="UTC"),
+                )
         status = pending_delete.result(timeout=20)
 
     assert status == (204 if deletion_path == "api" else 302)

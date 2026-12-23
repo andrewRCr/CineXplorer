@@ -5,13 +5,13 @@ from datetime import UTC, date, datetime
 import pytest
 from freezegun import freeze_time
 
-from apps.core.exceptions import DomainError, InvalidInputError
+from apps.core.exceptions import ConflictError, DomainError, InvalidInputError
 from apps.core.models import Movie
 from apps.core.tests.test_helpers import create_user
 from apps.movie.tests.tmdb_stub import TMDBStub
 from apps.movie.tests.tmdb_test_builders import create_tmdb_movie_detail
 from apps.user_movie_data.models import UserMovieData, UserMovieEntry
-from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
+from apps.user_movie_data.schemas import UserMovieEntryEditSchema, UserMovieEntryWriteSchema
 from apps.user_movie_data.services.user_movie_entry_service import UserMovieEntryService
 from apps.user_movie_data.tests.test_helpers import create_user_movie_data
 from apps.users.models import User
@@ -40,6 +40,10 @@ def body(**changes: object) -> UserMovieEntryWriteSchema:
     return UserMovieEntryWriteSchema.model_validate(
         {"watched_on": "2020-01-01", "liked": False, "time_zone": "UTC", **changes}
     )
+
+
+def edit_body(**changes: object) -> UserMovieEntryEditSchema:
+    return UserMovieEntryEditSchema.model_validate({"time_zone": "UTC", **changes})
 
 
 def test_first_entry_fetches_card_once_and_retains_viewing(
@@ -294,10 +298,11 @@ def test_edit_current_rating_and_summary(
         user,
         550,
         target.pk,
-        body(
+        edit_body(
             watched_on=watched_on,
             rating=rating,
             review="Corrected",
+            rewatch=False,
             liked=False,
             time_zone="Pacific/Kiritimati",
         ),
@@ -320,7 +325,7 @@ def test_edit_current_rating_and_summary(
     assert result.record.has_entries
 
 
-def test_edit_replaces_omitted_nullable_fields_and_sets_liked(
+def test_edit_keeps_omitted_fields_and_sets_liked(
     service: UserMovieEntryService, user: User
 ) -> None:
     record = create_user_movie_data(user, user_watched=True, user_rating=7)
@@ -337,22 +342,106 @@ def test_edit_replaces_omitted_nullable_fields_and_sets_liked(
             user,
             550,
             entry.pk,
-            UserMovieEntryWriteSchema(
-                liked=True, time_zone="America/Chicago", review="Only review"
-            ),
+            edit_body(liked=True, time_zone="America/Chicago", review="Only review"),
         )
         record.refresh_from_db()
         assert record.liked_added_at == datetime(2020, 2, 1, 12, tzinfo=UTC)
     entry.refresh_from_db()
     assert (entry.watched_on, entry.rating, entry.rewatch, entry.review, entry.made_on) == (
-        None,
-        None,
-        False,
+        date(2020, 1, 1),
+        7,
+        True,
         "Only review",
         date(2020, 1, 1),
     )
     assert record.user_rating == 7
-    assert result.record.last_logged_on is None
+    assert result.record.last_logged_on == date(2020, 1, 1)
+
+
+def test_a_date_that_makes_an_entry_latest_makes_its_stored_rating_current(
+    service: UserMovieEntryService, user: User
+) -> None:
+    record = create_user_movie_data(user, user_watched=True, user_rating=3)
+    older = UserMovieEntry.objects.create(
+        record=record, watched_on=date(2020, 1, 1), rating=5, made_on=date(2020, 1, 1)
+    )
+    UserMovieEntry.objects.create(
+        record=record, watched_on=date(2020, 1, 2), rating=7, made_on=date(2020, 1, 2)
+    )
+
+    service.edit(user, 550, older.pk, edit_body(watched_on="2020-01-03"))
+
+    record.refresh_from_db()
+    assert record.user_rating == 5
+
+
+def test_a_stored_date_past_the_callers_today_is_not_rechecked(
+    service: UserMovieEntryService, user: User
+) -> None:
+    record = create_user_movie_data(user, user_watched=True)
+    entry = UserMovieEntry.objects.create(
+        record=record, watched_on=date(2020, 1, 2), made_on=date(2020, 1, 2)
+    )
+    with freeze_time("2020-01-01 12:00:00"):
+        service.edit(user, 550, entry.pk, edit_body(rating=8, time_zone="America/Chicago"))
+        with pytest.raises(InvalidInputError, match="A viewing date cannot be in the future"):
+            service.edit(
+                user,
+                550,
+                entry.pk,
+                edit_body(watched_on="2020-01-02", time_zone="America/Chicago"),
+            )
+    entry.refresh_from_db()
+    assert (entry.watched_on, entry.rating) == (date(2020, 1, 2), 8)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_edit_checks_the_review_stored_once_an_earlier_write_commits(
+    service: UserMovieEntryService, user: User
+) -> None:
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from django.db import close_old_connections, connection, transaction
+
+    record = create_user_movie_data(user, user_watched=True)
+    entry = UserMovieEntry.objects.create(record=record, review="First", made_on=date(2020, 1, 1))
+
+    def edit() -> int:
+        close_old_connections()
+        try:
+            service.edit(user, 550, entry.pk, edit_body(review="Mine", review_was="First"))
+            return 200
+        except ConflictError:
+            return 409
+        finally:
+            connection.close()
+
+    def wait_for_editor() -> None:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_stat_clear_snapshot()")
+                cursor.execute(
+                    "SELECT count(*) FROM pg_stat_activity "
+                    "WHERE datname = current_database() AND pid <> pg_backend_pid() "
+                    "AND wait_event_type = 'Lock'"
+                )
+                row = cursor.fetchone()
+            if row is not None and row[0] >= 1:
+                return
+            time.sleep(0.01)
+        raise AssertionError("The edit did not wait for the earlier write")
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            UserMovieData.objects.select_for_update().get(pk=record.pk)
+            pending = pool.submit(edit)
+            wait_for_editor()
+            UserMovieEntry.objects.filter(pk=entry.pk).update(review="Elsewhere")
+        assert pending.result(timeout=20) == 409
+    entry.refresh_from_db()
+    assert entry.review == "Elsewhere"
 
 
 def test_delete_keeps_record_facts_and_updates_summary(

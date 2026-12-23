@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw/http";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import { holdRequests } from "@/services/apiClient";
 import { server } from "../mocks/server";
 
 export const profile = {
@@ -12,11 +13,16 @@ export const profile = {
     full_name: "Movie Viewer",
 };
 
-export function token(exp = Math.floor(Date.now() / 1000) + 300): string {
-    return `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${btoa(JSON.stringify({ exp, user_id: profile.id, token_type: "access" }))}.signature`;
+export function token(
+    exp = Math.floor(Date.now() / 1000) + 300,
+    user = profile.id,
+): string {
+    return `${btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))}.${btoa(JSON.stringify({ exp, user_id: user, token_type: "access" }))}.signature`;
 }
 
 export function clearBrowserAuth(): void {
+    // an ended sign-in keeps its page's requests waiting, and here one page serves every test
+    holdRequests()();
     localStorage.clear();
     sessionStorage.clear();
     for (const cookie of document.cookie.split(";")) {

@@ -756,17 +756,21 @@ It runs in four steps:
 4. **Report stale cards.** It fails with stale TMDB IDs last when any card has no refresh time or is more than seven days
    old. Recent transient failures can be retried the next night without failing the freshness check.
 
-A movie removed from TMDB is not deleted or blanked automatically. Its unchanged card eventually makes the freshness
-check fail, and its ID remains in the alert until a person settles it in the Django admin:
+A movie removed from TMDB keeps its last stored card. Once the card is stale, the freshness check fails and lists its
+TMDB ID in the maintenance alert.
 
-1. Confirm TMDB removed the movie or changed its ID, rather than responding incorrectly to many lookups.
-2. To discard the movie and its users' records, delete its Movie row in the admin. That deletion cascades to all
-   associated user-movie records.
-3. To preserve user records, add the replacement movie's row if necessary. For each user who already has a record
-   on the replacement movie, merge the two records' state deliberately, resolving rating/review/date differences.
-   Move the remaining records to the replacement movie, then delete the obsolete Movie row.
-4. Run maintenance again and confirm its success heartbeat and journal. An existing freshness failure can mask a
-   later failed step or missed night, so settle it promptly.
+1. Confirm that TMDB removed the movie or changed its ID. Check whether other movie lookups are also failing before
+   treating it as a removal.
+2. In Django admin, find the old Movie row by its TMDB ID and inspect its delete confirmation. Deleting the movie
+   deletes every user's record for it, including their marks, list positions, ratings, viewing and review entries,
+   and the history of their changes.
+3. If the confirmation lists any user records, leave the old movie in place. The admin can add a replacement Movie
+   row. Its user-movie records screen only supports viewing and deleting records, and moving them to a replacement
+   requires a separate tool that does not exist yet. The old ID will still fail the nightly freshness check. Read
+   the maintenance journal each night for new stale IDs, other errors, or a missed run, since the existing failure
+   can hide those.
+4. If the confirmation shows no user records, delete the obsolete Movie row. Run maintenance again and confirm its
+   success heartbeat and journal.
 
 ## Logs, restarts and persistent state
 

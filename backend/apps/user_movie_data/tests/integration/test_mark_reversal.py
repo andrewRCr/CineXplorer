@@ -359,7 +359,7 @@ def test_press_saves_anew_after_an_interruption(
         assert json_post(client, ENTRIES, ENTRY_WRITE).status_code == 201
     elif intervention == "entry-edit":
         assert entry is not None
-        assert json_put(client, f"{ENTRIES}/{entry.pk}", ENTRY_WRITE).status_code == 200
+        assert json_patch(client, f"{ENTRIES}/{entry.pk}", ENTRY_WRITE).status_code == 200
     elif intervention == "record-delete":
         assert client.delete(URL).status_code == 204
     elif intervention == "cache-loss":

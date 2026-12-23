@@ -166,6 +166,7 @@ frontend/
     ├── film-picker.spec.ts
     ├── sign-in.spec.ts
     ├── sign-out-tabs.spec.ts
+    ├── two-sign-ins.spec.ts
     ├── browse.spec.ts
     ├── movie-detail.spec.ts
     ├── back-to-results.spec.ts

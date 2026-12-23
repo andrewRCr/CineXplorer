@@ -265,7 +265,7 @@ def test_record_saves_entry_creates_and_edits_share_limit(mode: str) -> None:
             response = client.post(f"{URL}/entries", payload, content_type="application/json")
             assert response.status_code == 201
         else:
-            response = client.put(
+            response = client.patch(
                 f"{URL}/entries/{entry.pk}", payload, content_type="application/json"
             )
             assert response.status_code == 200

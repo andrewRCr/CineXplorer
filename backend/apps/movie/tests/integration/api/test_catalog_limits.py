@@ -249,7 +249,7 @@ def test_missing_or_unusable_session_without_bearer_gets_anonymous_results(
 
 @pytest.mark.parametrize("endpoint", CATALOG_READS)
 @pytest.mark.parametrize("credential", ["invalid", "expired"])
-def test_unusable_bearer_gets_401_or_falls_back_to_a_valid_session(
+def test_unusable_bearer_gets_401_even_with_a_valid_session(
     endpoint: str, credential: str
 ) -> None:
     client = Client(REMOTE_ADDR=ADDRESS)
@@ -275,8 +275,9 @@ def test_unusable_bearer_gets_401_or_falls_back_to_a_valid_session(
     assert invalid_page.json()["code"] == "validation_error"
 
     client.force_login(auth_user)
-    accepted = client.get(url, params, HTTP_AUTHORIZATION=header)
 
+    assert client.get(url, params, HTTP_AUTHORIZATION=header).status_code == 401
+    accepted = client.get(url, params)
     assert accepted.status_code == 200
     [movie] = accepted.json()["results"]
     assert movie["tmdb_id"] == MOVIE_ID

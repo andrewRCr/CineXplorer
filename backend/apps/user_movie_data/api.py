@@ -27,8 +27,8 @@ from apps.user_movie_data.schemas import (
     UserMovieEntryCreateResponseSchema,
     UserMovieEntryCreateSchema,
     UserMovieEntryEditResponseSchema,
+    UserMovieEntryEditSchema,
     UserMovieEntryWriteResponseSchema,
-    UserMovieEntryWriteSchema,
     UserMovieListMoveSchema,
 )
 from apps.user_movie_data.services.service_factory import (
@@ -211,7 +211,7 @@ def create_movie_entry(
     )
 
 
-@user_movie_data_router.put(
+@user_movie_data_router.patch(
     "/{tmdb_id}/entries/{entry_id}",
     throttle=[
         SaveThrottle(limit=30, window_seconds=60),
@@ -223,6 +223,7 @@ def create_movie_entry(
         401: ErrorResponseSchema,
         403: ErrorResponseSchema,
         404: ErrorResponseSchema,
+        409: ErrorResponseSchema,
         422: ErrorResponseSchema,
         429: ErrorResponseSchema,
     },
@@ -231,7 +232,7 @@ def edit_movie_entry(
     request: HttpRequest,
     tmdb_id: PositiveTMDBId,
     entry_id: PositiveTMDBId,
-    payload: UserMovieEntryWriteSchema,
+    payload: UserMovieEntryEditSchema,
 ) -> UserMovieEntryEditResponseSchema:
     return _entry_service.edit(get_current_user(request), tmdb_id, entry_id, payload)
 

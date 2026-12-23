@@ -61,7 +61,7 @@ def request_data(case: str, entry: UserMovieData) -> tuple[str, str, dict[str, o
             record=entry, watched_on=date(2020, 1, 1), rating=5, made_on=date(2020, 1, 1)
         )
         return (
-            "put" if case == "session_entry_edit" else "delete",
+            "patch" if case == "session_entry_edit" else "delete",
             f"/api/user-movie-data/{entry.movie.tmdb_id}/entries/{child.pk}",
             {"review": "Review", "rating": 8, "liked": False, "time_zone": "UTC"},
         )

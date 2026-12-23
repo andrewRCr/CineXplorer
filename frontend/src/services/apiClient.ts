@@ -7,10 +7,10 @@ import axios, {
     type InternalAxiosRequestConfig,
 } from "axios";
 import {
-    clearAuthTokens,
+    clearEndedSignIn,
     getAuthTokens,
-    getCurrentStorageType,
     getTokenExpiration,
+    isSameUser,
     setAuthTokens,
 } from "@/utilities/tokenUtils";
 import {
@@ -101,7 +101,18 @@ export function invalidateAuthSession(): void {
     pendingRefresh = null;
 }
 
+/**
+ * the browser holds one refresh cookie for all its tabs, so it renews whoever signed in last. a tab whose own sign-in
+ * it no longer renews has been refused, whoever the new token is for
+ */
+class RenewedForSomeoneElseError extends Error {
+    constructor() {
+        super("The browser's sign-in now belongs to someone else");
+    }
+}
+
 export function isRenewalRefusal(error: unknown): boolean {
+    if (error instanceof RenewedForSomeoneElseError) return true;
     const status = axios.isAxiosError(error)
         ? error.response?.status
         : undefined;
@@ -109,17 +120,21 @@ export function isRenewalRefusal(error: unknown): boolean {
 }
 
 export function isRenewalResponse(error: unknown): boolean {
+    if (error instanceof RenewedForSomeoneElseError) return true;
     // the interceptor rebinds error.config to its caller; response.config still names the renewal
     return (
         axios.isAxiosError(error) && error.response?.config.url === refreshUrl
     );
 }
 
-/** renew a password session once per tab, serializing rotating cookies across tabs */
+/**
+ * renew a password session once per tab, serializing rotating cookies across tabs. a token for anyone but the person
+ * being renewed is neither stored nor reused
+ */
 export function refreshAccessToken(): Promise<string> {
     if (pendingRefresh) return pendingRefresh;
 
-    const { access_token: startingToken } = getAuthTokens();
+    const { access_token: startingToken, storage } = getAuthTokens();
     if (!startingToken)
         return Promise.reject(new Error("No password session to refresh"));
     const sessionVersion = getAuthSessionVersion();
@@ -133,11 +148,12 @@ export function refreshAccessToken(): Promise<string> {
             throw new CanceledError("Authentication session changed");
     };
     const startingExpiry = getTokenExpiration(startingToken);
-    const storage = getCurrentStorageType();
 
     const renew = async (): Promise<string> => {
         assertCurrentSession();
         const { access_token: currentToken } = getAuthTokens();
+        if (currentToken && !isSameUser(currentToken, startingToken))
+            throw new RenewedForSomeoneElseError();
         const currentExpiry = currentToken
             ? getTokenExpiration(currentToken)
             : null;
@@ -176,6 +192,8 @@ export function refreshAccessToken(): Promise<string> {
                 "Token refresh did not return a valid access token",
             );
         }
+        if (!isSameUser(data.access_token, startingToken))
+            throw new RenewedForSomeoneElseError();
         setAuthTokens(data.access_token, storage);
         return data.access_token;
     };
@@ -224,6 +242,7 @@ export function isRenewalFailure(error: unknown): boolean {
 async function refreshRequestToken(
     sessionVersion: number,
     request: AuthRequestConfig,
+    expiredToken: string,
 ): Promise<string> {
     assertAuthSessionVersion(sessionVersion, request.signal);
     try {
@@ -250,7 +269,8 @@ async function refreshRequestToken(
             !canHandlePasswordFailure(sessionVersion, request.signal)
         )
             throw failure;
-        clearAuthTokens();
+        clearEndedSignIn(expiredToken);
+        retirePage();
         if (isLegalDocumentPath(window.location.pathname)) {
             // re-read the session and discard the old account's in-memory data
             window.location.reload();
@@ -278,6 +298,17 @@ export function holdRequests(): () => void {
     return release;
 }
 
+/**
+ * send nothing more from a page that shows someone whose sign-in has ended, since any the browser has left is someone
+ * else's. the caller loads another page, and this one loads afresh if Back restores it
+ */
+export function retirePage(): void {
+    holdRequests();
+    window.addEventListener("pageshow", ({ persisted }) => {
+        if (persisted) window.location.reload();
+    });
+}
+
 // request interceptor: attach JWT access token (email/password), CSRF token, and pagination context
 apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
     const sessionVersion =
@@ -298,7 +329,11 @@ apiClient.interceptors.request.use(async (config: AuthRequestConfig) => {
     ) {
         // this request has used its one renewal, even if the server later refuses it
         config._retry = true;
-        access_token = await refreshRequestToken(sessionVersion, config);
+        access_token = await refreshRequestToken(
+            sessionVersion,
+            config,
+            access_token,
+        );
     }
     if (access_token) {
         config.headers.Authorization = `Bearer ${access_token}`;
@@ -390,10 +425,17 @@ apiClient.interceptors.response.use(
                 throw error;
             }
 
+            // a request is only ever repeated as the person who sent it
+            const sent = originalRequest.headers.Authorization;
+            if (typeof sent === "string" && !isSameUser(sent, access_token)) {
+                throw error;
+            }
+
             originalRequest._retry = true;
             const renewedToken = await refreshRequestToken(
                 sessionVersion,
                 originalRequest,
+                access_token,
             );
             // retry failures must not clear a successfully renewed session
             originalRequest.headers.Authorization = `Bearer ${renewedToken}`;

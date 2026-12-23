@@ -50,38 +50,37 @@ the film back with "Added to Next Up."
 table and examples the tests follow to the letter. Nothing here edits `toaster.tsx`: drawing the press and its effects
 as one line, and "Undo"'s name, wait for 4.4.
 
-- [ ] **1.1 Read what "Add to Next Up" and the lists of 10 films leave — R47**
+- [x] **1.1 Read what "Add to Next Up" and the lists of 10 films leave — R47**
 
     **Goal:** The words, a card's touch menu and the film panel are built on as that work merged them.
 
-    - [ ] **1.1.a Bring `main` in, with that work and #366 on it**
-        - On the Owner's word, as any merge. Both change `useUserMovieState.ts`: #366 puts where on the page a save
-          was made in its variables, and "Add to Next Up" changes `onSuccess`, `onError` and `saveFeedback.ts`
-        - The frontend's tests, and `list-order.spec.ts`, `tracking-journey.spec.ts`, `rating-selection.spec.ts` and
-          `card-touch.spec.ts`, pass on the merged code before anything is built on it
-        - `main` has the pages for people too (#369), so the first merge of `main` brings them in, this one or a
-          sooner one. It makes the search for the old words over their tests (Running the checks), and
-          `person-page.spec.ts` and `back-steps.spec.ts` pass with the rest
+    - [x] **1.1.a Bring `main` in, with that work and #366 on it**
+        - `main` came in twice, both times without a conflict. The first was at `c500d852` (`f97b29c7`). It brings #366,
+          "Add to Next Up" (#371) and the pages for people (#369), with #368, #370, #372 and #374
+        - On the merged code the frontend's 5,190 tests pass, and so do the 89 cases of `list-order.spec.ts`,
+          `tracking-journey.spec.ts`, `rating-selection.spec.ts`, `card-touch.spec.ts`, `person-page.spec.ts` and
+          `back-steps.spec.ts`
+        - The search for the old words finds them in tests the merge brought: `add-to-next-up.spec.ts`,
+          `SteadyWatchlist.test.tsx`, `PersonFilms.test.tsx`, `PersonFilms.count.test.tsx` and
+          `PersonDetail.walk.test.tsx`. Nothing changes yet: each goes with the task that changes its words, and
+          `add-to-next-up.spec.ts`, which pins the notices of 1.2 and 1.3, runs with their checks
+        - The second was at `8a7fde51` (`2647e554`), for the edited log (#375), which 1.4 to 1.6, 3.2 and 3.3 build on.
+          It also brings each tab's own sign-in (#373) and a guide's steps (#377). On that code
+          the frontend's 5,242 tests pass, and the specs of the entry dialog and of signing in: `edited-log.spec.ts`,
+          `entry-like.spec.ts`, `retried-log.spec.ts`, `tracking-journey.spec.ts`, `two-sign-ins.spec.ts`,
+          `sign-in.spec.ts` and `sign-out-tabs.spec.ts`
 
-    - [ ] **1.1.b Read the merged code against R2 and these tasks**
-        - A full list after a press, in `saveFeedback.ts` and `useUserMovieState.ts`: "Favorites is full" then "Remove
-          a film to make room."; "Added to watchlist" then "Next Up is full.", with Undo; and "Next Up is full" then
-          "Move a film out to make room.", with no button. Their first sentences merge without a period, which 1.3
-          adds. An Undo that finds Next Up or Favorites full merges in its old words, "Next Up is full, so this
-          film wasn't added back." and the same of Favorites: the notice's one line, or its second after a list
-          the Undo did change, as in "Added to watchlist" then "Next Up is full, so this film wasn't added back."
-          1.3 changes both to R2's
-        - A card's touch menu (`MovieCardActions.tsx`): the action's item under the marks, one line that doesn't
-          name the watchlist, and two such items on a Favorites card, whose corner with a mouse stays "Remove from
-          Favorites". 2.3, 3.6 and 8.2 build on these rows
-        - The film panel and both pop-ups (`FilmPanel.tsx`): the full-width outline button on a row of its own
-          between the marks and the stars, its words wrapping at larger text. 5.1 and 5.6 leave it as it is
-        - The notice after an "Add to Next Up" that put a film on both lists: "Added to Next Up" then "Also on your
-          watchlist.", R1's exception, which 1.2 keeps. Its Undo takes the film off both, and merges as "Moved out of
-          Next Up" then "Also removed from your watchlist.", which 1.3 shortens to R2's "Moved out of Next Up. Off
-          your watchlist." If that Undo does anything else, bring it to the Owner
-        - Read 1.2 to 3.12 again against the merged files, and bring any task the merge has made wrong to the Owner
-          before building on it
+    - [x] **1.1.b Read the merged code against R2 and these tasks**
+        - "Add to Next Up" merged as § 6 and these tasks describe it: the words of a full list after a press, after an
+          Undo and after a second press (`saveFeedback.ts`, `useUserMovieState.ts`); the notice of an add that put a
+          film on both lists, whose Undo takes it off both and does nothing else; a card's touch menu, with one line
+          under the marks and two on a Favorites card (`MovieCardActions.tsx`); and the film panel's full-width button
+          on a row of its own between the marks and the stars (`FilmPanel.tsx`)
+        - Every file 1.2 to 3.12 name is where they say. #373 changes `apiClient.ts` and `useAuth.ts`, which 1.4 and
+          3.10 edit, but no notice or words in them
+        - The edited log (#375) brought words R2 didn't have: a refused entry's reason, the notice that a review was
+          changed elsewhere, and the "Still saving your review" question. The Owner settled each, and the PRD's
+          amendment, 1.4, 1.6, 3.2 and 7.1.b carry them
 
 - [ ] **1.2 A save's notice names the press, then what else changed — R1, R2**
 
@@ -166,6 +165,11 @@ as one line, and "Undo"'s name, wait for 4.4.
           (`backend/apps/user_movie_data/tests/integration/`) pin today's three sentences: each takes R2's
         - `useMovieEntries.test.tsx` and `EntryDialogHost.feedback.test.tsx`: an entry that can't be saved or deleted
           says "Couldn't save your changes. Try again."
+        - An entry the server refuses says "Couldn't save your changes.", then its reason: "Add a date or a review.",
+          "A rewatch needs a date." or "The date can't be in the future." The backend's `test_entries_api.py` and
+          `test_entry_service.py` pin today's three, and the made-up reasons in `useMovieEntries.test.tsx` and
+          `FilmPageWriteRefresh.test.tsx` become the server's own
+        - "This review was changed elsewhere." and its two lines of advice keep their words
         - `apiClient.test.ts`: a server failure says "Something went wrong. Try again later." `Watchlist.test.tsx`
           shows that notice, and `useListMove.test.tsx` checks it doesn't show beside a failed move's: both look for
           the new words
@@ -176,8 +180,10 @@ as one line, and "Undo"'s name, wait for 4.4.
 
     - [ ] **1.4.b Write the words - tests should now PASS**
         - `useUserMovieState.ts` (`onError`), `useMovieEntries.ts`, `apiClient.ts` and `EntryForm.tsx`
-        - `movie_state_rules.py` (`backend/apps/user_movie_data/services/`) takes R2's three sentences. It is the one
-          backend file this work edits, so this task's checks take in the backend's for that app
+        - `movie_state_rules.py` (`backend/apps/user_movie_data/services/`) and `user_movie_entry_service.py`
+          beside it each take R2's three sentences. They are the backend files this work edits, so this task's checks
+          take in the backend's for that app. "Provide at least one entry field" stays: the form never sends an empty
+          edit
         - A full list isn't a failure to word here: 1.3 has it
         - The search for the old words finds the rest (Running the checks)
         - The sign-in pages' notices keep their words until 3.10
@@ -202,7 +208,7 @@ as one line, and "Undo"'s name, wait for 4.4.
         - `useUserMovieState.undo.test.tsx`: a film's failed Undo still stays until it is closed, with "Try again"; a
           refused Watched is an error like any other, and stays 8
         - `EntryDialogHost.feedback.test.tsx`: the log dialog's notices follow the same rule, and a log that can't be
-          deleted (`useMovieEntries`) stays 8
+          deleted (`useMovieEntries`) stays 8, as does a review changed elsewhere (`EntryForm`)
         - Expect tests to FAIL initially
 
     - [ ] **1.6.b Set the times where the notices are raised - tests should now PASS**
@@ -405,9 +411,10 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
     hold, and their top edge stays put while they are open.
 
     - [ ] **3.2.a Write the cases in a new `phone-dialogs.spec.ts`**
-        - The log dialog, "Discard your review?", "Delete this entry?", the email dialog waiting, verifying, done and
-          failed, and the password dialog with its form, sending, done and failed, at 16px and 24px text in windows of
-          320×640 and 390×844
+        - The log dialog, "Discard your review?" and "Still saving your review", which share one dialog
+          (`EntryDialogHost`), "Delete this entry?", the email dialog waiting, verifying, done and failed, and the
+          password dialog with its form, sending, done and failed, at 16px and 24px text in windows of 320×640 and
+          390×844
         - The password dialog's form once more with each field showing the longest message its validation has, as
           2.6.a asks of the pages; it has four today, two to a field. Neither lies over the label or field under it,
           and the top edge stays put as they appear
@@ -420,7 +427,8 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           can be reached by scrolling
         - Turning "Watched on" off, and sending a password, leave the top edge where it was; a dialog that grows moves
           up only to keep clear of the window's foot
-        - The buttons of "Discard your review?" and "Delete this entry?" wrap inside the dialog at 24px and 320px
+        - The buttons of "Discard your review?", "Still saving your review" and "Delete this entry?" wrap inside the
+          dialog at 24px and 320px
         - The page behind every dialog is blurred by 4px, Arrange's included; behind a phone's film pop-up it isn't
         - At 820px and 16px text each dialog has today's size and place. At 24px text `md` starts at 1152px, so 820px
           takes the phone's layout
@@ -1122,7 +1130,8 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
           read failed, and each not found (R42); the Watchlist, the Library with
           its lists, and History's entries and changes, each full and as a new account has it; Arrange; "Add a
           film"; a card's touch menu; the log dialog new, editing and with "Change", its film picker's suggestions
-          with a query typed, and its two confirmations; Sign in, its alert after a sign-in with an address not
+          with a query typed, and its three confirmations (a review to discard, one still
+          saving, and an entry to delete); Sign in, its alert after a sign-in with an address not
           yet verified (3.11), Register, Register's alert after a refused sign-up (3.11) and "Forgot password?"; the
           email and password dialogs in each state; the two legal pages;
           the 404 and forbidden pages; and a notice with a button, one without and a failed Undo's

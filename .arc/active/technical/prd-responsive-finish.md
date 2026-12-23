@@ -12,6 +12,7 @@
 - ⏳ Depends on, in small part: the new wordmark and logo (`technical/wordmark-logo`, ADR-076)
 - ✅ Builds on: "Add to Next Up" on a film's card and the film panel, with lists of 10 films (#371, ADR-075), merged
   2026-12-23
+- ✅ Builds on: an edited log that sends only what changed (#375, ADR-078), merged 2026-12-23
 - ✅ Builds on: the pages for people (#369, ADR-069 and ADR-070), merged 2026-12-22
 - ✅ Builds on: the change that closes a card's touch menu after a mark (#363, ADR-074), merged 2026-12-22
 - ✅ Builds on: Home's row arrows at the rows' edges (#362), merged 2026-12-22
@@ -125,6 +126,8 @@ offers, stay as they are (ADR-055).
   | The watchlist couldn't be changed | "Couldn't update your watchlist. Try again." |
   | Any other mark, or an entry, couldn't be saved or deleted | "Couldn't save your changes. Try again." |
   | A film with a rating or an entry can't be unwatched | "Couldn't change Watched.", then the server's sentence, shortened here from today's (`movie_state_rules.py`): "Clear the rating first.", "Delete this film's entries first." or "Clear the rating and delete this film's entries first." |
+  | An entry the server refuses for what it would become (#375) | "Couldn't save your changes.", then the server's sentence, shortened from today's (`user_movie_entry_service.py`): "Add a date or a review.", "A rewatch needs a date." or "The date can't be in the future." |
+  | A review changed elsewhere since its form opened (`EntryForm`, #375) | Today's words: "This review was changed elsewhere.", then "Save again to replace it.", or "Your changes weren't saved." once the form is closed |
   | The server failed (`apiClient`) | "Something went wrong. Try again later." |
   | A log's outcome is unknown | "Couldn't confirm the save." and today's advice (`EntryForm`) |
   | A move in a list failed | Today's line (`useListMove`) |
@@ -275,7 +278,7 @@ caption on a person's page (`FilmCreditLine`).
 | The film pop-up's four marks (`FilmPanel`) | 24px at 320px | "Watched" and "Watchlist" are cut, and the labels meet | They wrap to two rows where the four don't fit |
 | The log dialog (`EntryFormFields`) | 20px at 320px; 24px at 320px and 390px | "Rewatch", beside the date, is cut off, and at 24px and 320px so is "Clear", beside the stars | Rewatch drops under the date, and Clear stands over the stars (R22) |
 | The log dialog's film, where it can be changed (`EntryForm`) | 20px at 320px; 24px at 320px and 390px | "Change", beside the title, runs off the edge | Change drops under the title where the two don't fit side by side |
-| The buttons of "Discard your review?" (`EntryDialogHost`) and "Delete this entry?" (`DeleteEntryConfirmation`) | 24px at 320px | "Keep editing" runs off the left edge, and with R23's room "Cancel" would too | The buttons wrap |
+| The buttons of "Discard your review?" and "Still saving your review" (`EntryDialogHost`) and "Delete this entry?" (`DeleteEntryConfirmation`) | 24px at 320px | "Keep editing" runs off the left edge, and with R23's room "Cancel" would too | The buttons wrap |
 | The account menu (`AccountControl`) | 20px at 320px; 24px at 320px and 390px | "Sign out" runs off the edge | Checked again in the bottom bar's top row, which stops the page widening, and kept inside the window |
 | Notices | 16px and up at 320px; 20px and up on any phone | They run off the left edge, and a button squeezes the text | R3 |
 | Home's large card (`LargeFilmCard`) | 20px and up at every width; a very long title from 16px at 320px | The title's lines stay 28px or 38px apart while its letters grow, so at 24px they run into each other and the last is clipped. A long title loses its first lines | The lines' spacing and the card's height grow with the text: never under today's 260px, or 320px from `lg`, and 16.25rem or 20rem above that. A title past its line limit is cut at its end, never its start |
@@ -346,8 +349,8 @@ neighbor that is closer, and may reach further on one side than on another.
 
 ### Dialogs
 
-**R23.** On a phone, the log dialog and the dialogs that discard a review, delete an entry, verify an email address and
-reset a password have room around them:
+**R23.** On a phone, the log dialog and the dialogs that discard a review (or say it is still saving), delete an entry,
+verify an email address and reset a password have room around them:
 
 - Each keeps 16px from the window's sides, and its own sides take 16px, so a 320px window leaves 256px for a form.
 - Each is as tall as what it holds, and sits a little above the middle: the height left over is split two parts above to
@@ -606,7 +609,7 @@ For the looks R11, R14 and R15 describe, the lowest contrasts are 7.3 to 1 for t
 - A phone's on-screen keyboard over the log dialog. If it hides the field or Save, the dialog takes its height from the
   part of the window the keyboard leaves, as search's suggestions do (`visualViewport` in `SearchField`).
 
-**No stored state,** and the API changes only in the words of the three refusals R2 gives, so the privacy policy and
+**No stored state,** and the API changes only in the words of the six refusals R2 gives, so the privacy policy and
 terms don't change.
 
 **Size.** About 5,500 to 7,500 changed lines, in one pull request. It stays one piece of work: its parts change the same
@@ -780,3 +783,8 @@ None.
   settled each: R2 gives the server's three sentences for a refused Watched, shortened and with their periods so the
   longest takes three lines at 360px, the one backend change in this work; and R7 says the notices a dialog reaches are
   those at the window's foot.
+- **2026-12-23, after #375 merged:** An edited log now sends only what changed, and brings words this document didn't
+  have. The Owner settled both. A refused edit gives the server's reason, so R2 gives three more of its sentences,
+  shortened: a second backend file, and § 6 counts six refusals. The notice that a review was changed elsewhere keeps
+  its words and joins R2's failures. "Still saving your review", which the dialog that discards a review can now ask,
+  joins R18's row for its buttons and R23's dialogs, and so R44's reading. Wording only, so no independent review.

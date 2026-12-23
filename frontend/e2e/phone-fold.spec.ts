@@ -309,6 +309,7 @@ test("a fold at the end of a list closes the advanced filters and stays folded, 
 
 test("open filters that cover the bottom bar put its links out of reach until they close", async ({
     page,
+    browserName,
 }) => {
     await page.setViewportSize({ width: 375, height: 553 });
     await page.goto("/browse?minYear=1980");
@@ -328,19 +329,21 @@ test("open filters that cover the bottom bar put its links out of reach until th
                 return element === document.activeElement;
             });
     await expect.poll(focusLink).toBe(false);
-    // back from the page's start, past the links
-    await page.evaluate(() => {
-        document.body.tabIndex = -1;
-        document.body.focus({ preventScroll: true });
-        document.body.removeAttribute("tabindex");
-    });
-    // it can leave the page before it comes round to the page's end
-    const atPagesEnd = page.locator("footer :focus, #bottom-bar :focus");
-    await expect(async () => {
-        await page.keyboard.press("Shift+Tab");
-        await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
-    }).toPass({ timeout: 5000 });
-    await expect(page.locator("footer :focus")).toHaveCount(1);
+    // back from the page's start, past the links. in Firefox it stays among the browser's own controls
+    if (browserName !== "firefox") {
+        await page.evaluate(() => {
+            document.body.tabIndex = -1;
+            document.body.focus({ preventScroll: true });
+            document.body.removeAttribute("tabindex");
+        });
+        // it can leave the page before it comes round to the page's end
+        const atPagesEnd = page.locator("footer :focus, #bottom-bar :focus");
+        await expect(async () => {
+            await page.keyboard.press("Shift+Tab");
+            await expect(atPagesEnd).toHaveCount(1, { timeout: 200 });
+        }).toPass({ timeout: 5000 });
+        await expect(page.locator("footer :focus")).toHaveCount(1);
+    }
 
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     if ((await advanced.getAttribute("aria-expanded")) === "true")

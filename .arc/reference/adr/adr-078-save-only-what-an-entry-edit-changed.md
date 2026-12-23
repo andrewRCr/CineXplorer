@@ -33,13 +33,16 @@ since the rest of it may have changed meanwhile. Taking the date off takes the r
 
 **A changed review is checked against the stored one.** The edit sends the review the form opened with beside the new
 one, as `review_was`. When the stored review is neither of them, the server answers 409 and changes nothing. The form
-keeps what was typed and says that the review was changed elsewhere and that saving again replaces it, and its later
-saves go without the check. If the form was closed meanwhile, the notice says that the changes weren't saved.
-`review_was` is optional: a client that leaves it out replaces the review.
+keeps what was typed and says that the review was changed elsewhere and that saving again replaces it. Save stays off
+for a second, so the second click of a double click isn't taken for an answer, and later saves go without the check. One
+of those may lose its answer: once the log shows that it landed, the check is made again, against its text. If the form
+was closed meanwhile, the notice says that the changes weren't saved. `review_was` is optional: a client that leaves it
+out replaces the review.
 
 **A save whose outcome is unknown may have landed.** Once one has sent a field, the form sends that field with every
 later save while it stays open, as ADR-063 has it for Like. After an edit or a deletion that may have landed, or one for
-an entry that is gone, the film's log, its lists and the marks on its page are read again.
+an entry that is gone, the film's log, its lists and the marks on its page are read again. So they are after an edit
+the server refuses for what the entry would become, and the notice gives the server's reason.
 
 Creating an entry still sends all of it, and so does saving a lost log again
 ([ADR-059](adr-059-recognize-a-retried-log-by-its-drafts-id.md)).
@@ -50,7 +53,7 @@ Creating an entry still sends all of it, and so does saving a lost log again
 
 - Changes made to different fields of an entry, in different places, all survive.
 - A rewritten review is never replaced unless the visitor was told and saved again.
-- After a lost answer the page shows what the server has.
+- After a lost answer the film's log shows what the server has.
 
 ### Negative
 
@@ -60,4 +63,5 @@ Creating an entry still sends all of it, and so does saving a lost log again
   elsewhere.
 - After a lost answer, a review typed further can be told once that it was changed elsewhere, when the log couldn't be
   read again and the first save had landed.
+- After a lost answer the film's panel can keep earlier marks, if this tab had saved the film before (ADR-059's limit).
 - A tab opened before this change can't save an edit until it reloads.

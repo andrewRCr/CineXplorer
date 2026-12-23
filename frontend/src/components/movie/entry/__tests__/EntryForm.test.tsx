@@ -746,6 +746,26 @@ it.each(["as typed", "typed back to how it opened"] as const)(
   },
 );
 
+it("keeps a review changed elsewhere through a double click on Save", async () => {
+  const { store } = storedReview();
+  const received = answerEdits(409);
+  await openEdit();
+  // the refusal comes back between the two clicks
+  const user = userEvent.setup({ delay: 150 });
+  await rewrite(userEvent.setup(), "Rewritten here");
+  store("Rewritten elsewhere");
+
+  await user.dblClick(saveButton());
+
+  await screen.findByRole("status", {
+    name: "This review was changed elsewhere.",
+  });
+  await waitFor(() => expect(saveButton()).toBeEnabled(), { timeout: 2000 });
+  expect(received).toHaveLength(1);
+  await saveTimes(user, received, 2);
+  expect(received[1]).toEqual({ review: "Rewritten here", time_zone });
+});
+
 it("replaces a review changed elsewhere even while the log still shows this form's earlier text", async () => {
   const { store } = storedReview();
   const received = answerEdits("lost", 409, "lost");

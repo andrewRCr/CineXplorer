@@ -292,7 +292,8 @@ it.each([
   { operation: "edit", answer: 502, rereads: true },
   { operation: "edit", answer: 404, rereads: true },
   { operation: "edit", answer: 409, rereads: true },
-  { operation: "edit", answer: 400, rereads: false },
+  { operation: "edit", answer: 400, rereads: true },
+  { operation: "edit", answer: 429, rereads: false },
   { operation: "delete", answer: "lost", rereads: true },
   { operation: "delete", answer: 502, rereads: true },
   { operation: "delete", answer: 404, rereads: true },
@@ -355,7 +356,10 @@ it.each([
       if (answer !== 409)
         expect(
           await screen.findByRole("status", { name: "Failed to save entry" }),
-        ).toHaveAccessibleDescription("Please try again.");
+        ).toHaveAccessibleDescription(
+          // the server says which of an entry's rules the change would break
+          answer === 400 ? "Refused" : "Please try again.",
+        );
       const times = rereads ? 2 : 1;
       await waitFor(() =>
         expect(reads).toEqual({ library: times, film: times, activity: times }),

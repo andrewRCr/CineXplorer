@@ -320,6 +320,8 @@ export function EntryForm({
             ? "Save again to replace it."
             : "Your changes weren't saved.",
         });
+        // Save stays off for a moment, so the rest of a double click doesn't answer a notice no one has read
+        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
       if (!attempt || !isLostCreate(error)) return;
       if (!attempt.notice && formOpen.current)

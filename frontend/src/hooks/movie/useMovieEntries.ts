@@ -24,7 +24,7 @@ import {
 } from "@/lib/session";
 import { isRenewalFailure } from "@/services/apiClient";
 import { toaster } from "@/components/core/chakra/toaster";
-import { hasErrorStatus } from "@/utilities/axiosErrorUtils";
+import { getErrorMessage, hasErrorStatus } from "@/utilities/axiosErrorUtils";
 import { invalidateWatchlistAfterWrite } from "./movieReadInvalidation";
 import {
     movieWriteOptions,
@@ -135,12 +135,18 @@ export const entryMutationOptions = (
                 toaster.error({
                     id: createSaveToastId(),
                     title: "Failed to save entry",
-                    description: "Please try again.",
+                    // the server says which of an entry's rules the change would break
+                    description: hasErrorStatus(error, 400)
+                        ? getErrorMessage(error)
+                        : "Please try again.",
                 });
             // the page may be showing an entry that has since changed or gone
             if (
                 operation !== "create" &&
-                (conflict || mayHaveLanded(error) || hasErrorStatus(error, 404))
+                (conflict ||
+                    mayHaveLanded(error) ||
+                    hasErrorStatus(error, 400) ||
+                    hasErrorStatus(error, 404))
             )
                 refreshFilms(client, variables.change, [tmdbId]);
         },

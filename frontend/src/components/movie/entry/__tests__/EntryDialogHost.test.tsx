@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { act, render, screen, waitFor } from "@tests/helpers/test-renderer";
+import {
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@tests/helpers/test-renderer";
 import { render as rawRender } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
@@ -19,6 +25,7 @@ import { TestProviders } from "@tests/helpers/test-providers";
 import { authHandlers, clearBrowserAuth, token } from "@tests/helpers/auth";
 import {
   mockEntryCreate,
+  mockEntryEdit,
   mockMovieSave,
   createMockMovieSuggestion,
   createMockUserMovieData,
@@ -607,6 +614,166 @@ it("shows save progress and leaves a newly opened draft intact when an earlier s
   } finally {
     held.release();
     view.unmount();
+  }
+});
+
+async function saveHeldReview(edit: boolean) {
+  const held = gate();
+  let refusal: number | undefined;
+  const record = createMockUserMovieData({
+    user_watched: true,
+    has_entries: true,
+  });
+  const saved = { ...entry, review: "Being saved" };
+  const answer = (response: object, status: number) => async () => {
+    await held.wait;
+    return refusal
+      ? HttpResponse.json({ detail: "Refused" }, { status: refusal })
+      : HttpResponse.json(response, { status });
+  };
+  server.use(
+    http.post(
+      `${apiBaseUrl}/user-movie-data/1/entries`,
+      answer(mockEntryCreate({ entry: saved, record }), 201),
+    ),
+    http.patch(
+      `${apiBaseUrl}/user-movie-data/1/entries/7`,
+      answer(mockEntryEdit({ entry: saved, record }, record), 200),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <EntryDialogHost>
+      <Opener edit={edit} />
+    </EntryDialogHost>,
+  );
+  await user.click(screen.getByRole("button", { name: "Open entry" }));
+  const review = screen.getByRole("textbox", { name: "Review" });
+  await waitFor(() => expect(review).toBeEnabled());
+  await user.clear(review);
+  await user.type(review, "Being saved");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("button", { name: "Saving…" });
+  return {
+    user,
+    land: () => held.release(),
+    fail: (status = 429) => {
+      refusal = status;
+      held.release();
+    },
+    question: () =>
+      screen.findByRole("alertdialog", { name: "Still saving your review" }),
+  };
+}
+const noDialogs = () =>
+  waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+it.each([
+  { method: "Cancel", edit: true },
+  { method: "Close", edit: false },
+  { method: "Escape", edit: true },
+])(
+  "$method during a changed review's save says so, and closing leaves the save running (editing: $edit)",
+  async ({ method, edit }) => {
+    const { user, land, question } = await saveHeldReview(edit);
+    try {
+      const close = async () => {
+        if (method === "Escape") await user.keyboard("{Escape}");
+        else await user.click(screen.getByRole("button", { name: method }));
+      };
+      await close();
+      expect(await question()).toHaveAccessibleDescription(
+        "If the save fails, what you typed will be lost.",
+      );
+      await user.click(screen.getByRole("button", { name: "Keep open" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+      expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
+        "Being saved",
+      );
+      await close();
+      await user.click(
+        within(await question()).getByRole("button", { name: "Close" }),
+      );
+      await noDialogs();
+      land();
+      await waitFor(() =>
+        expect(
+          screen.getByText(edit ? "Entry updated" : "Logged"),
+        ).toBeVisible(),
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      land();
+    }
+  },
+);
+
+it("says a review changed elsewhere wasn't saved once its form is closed", async () => {
+  const { user, fail, question } = await saveHeldReview(true);
+  try {
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(await question()).getByRole("button", { name: "Close" }),
+    );
+    await noDialogs();
+    fail(409);
+    expect(
+      await screen.findByRole("status", {
+        name: "This review was changed elsewhere.",
+      }),
+    ).toHaveAccessibleDescription("Your changes weren't saved.");
+  } finally {
+    fail(409);
+  }
+});
+
+it("a save that lands closes its form and the open question", async () => {
+  const { user, land, question } = await saveHeldReview(true);
+  try {
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await question();
+    land();
+    await waitFor(() =>
+      expect(screen.getByText("Entry updated")).toBeVisible(),
+    );
+    await noDialogs();
+  } finally {
+    land();
+  }
+});
+
+it("a save that fails under the open question leaves the discard question", async () => {
+  const { user, fail, question } = await saveHeldReview(true);
+  try {
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await question();
+    fail();
+    const discard = await screen.findByRole("alertdialog", {
+      name: "Discard your review?",
+    });
+    expect(discard).toHaveAccessibleDescription(
+      "Your changes to this review will be lost.",
+    );
+    expect(
+      within(discard).getByRole("button", { name: "Discard" }),
+    ).toBeVisible();
+    await user.click(
+      within(discard).getByRole("button", { name: "Keep editing" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("textbox", { name: "Review" })).toHaveValue(
+      "Being saved",
+    );
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  } finally {
+    fail();
   }
 });
 

@@ -63,6 +63,7 @@ function Probe(options: Partial<EntryDialogOptions>) {
         onSaved={(value) => setSaved((previous) => [...previous, value])}
         onCancel={() => setCancelled(true)}
         onReviewDirtyChange={setDirty}
+        onSavingChange={() => {}}
       />
       <output aria-label="Saved">{JSON.stringify(saved)}</output>
       <output aria-label="Cancelled">{String(cancelled)}</output>
@@ -124,7 +125,7 @@ it("cannot submit a private draft under a new owner before the form unmounts", a
   log();
   const requests: unknown[] = [];
   server.use(
-    http.put(
+    http.patch(
       `${apiBaseUrl}/user-movie-data/1/entries/7`,
       async ({ request }) => {
         requests.push(await request.json());
@@ -180,7 +181,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
     };
     server.use(
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, handler),
-      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, handler),
+      http.patch(`${apiBaseUrl}/user-movie-data/1/entries/7`, handler),
       http.patch(`${apiBaseUrl}/user-movie-data/1`, handler),
     );
     const user = userEvent.setup();
@@ -211,19 +212,20 @@ it.each(["dated", "review", "save", "edit"] as const)(
             user_rating: null,
             time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           }
-        : {
-            watched_on:
-              kind === "review"
-                ? null
-                : kind === "edit"
-                  ? entry.watched_on
-                  : "2026-11-14",
-            rating: 7,
-            review: kind === "dated" ? null : "A new review",
-            ...(kind === "review" ? {} : { rewatch: kind === "dated" }),
-            time_zone: zone,
-            ...(kind === "edit" ? {} : { draft_id: expect.any(String) }),
-          },
+        : kind === "edit"
+          ? {
+              review: "A new review",
+              review_was: entry.review,
+              time_zone: zone,
+            }
+          : {
+              watched_on: kind === "review" ? null : "2026-11-14",
+              rating: 7,
+              review: kind === "dated" ? null : "A new review",
+              ...(kind === "review" ? {} : { rewatch: true }),
+              time_zone: zone,
+              draft_id: expect.any(String),
+            },
     ]);
     expect(savedResults()[0]).toEqual({
       kind: kind === "dated" || kind === "review" ? "create" : kind,
@@ -293,7 +295,7 @@ it.each(["dated", "edit"] as const)(
           );
         },
       ),
-      http.put(
+      http.patch(
         `${apiBaseUrl}/user-movie-data/1/entries/7`,
         async ({ request }) => {
           received.push(await request.json());
@@ -329,7 +331,7 @@ it.each(["dated", "edit", "save"] as const)(
     };
     server.use(
       http.post(`${apiBaseUrl}/user-movie-data/1/entries`, capture),
-      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, capture),
+      http.patch(`${apiBaseUrl}/user-movie-data/1/entries/7`, capture),
       http.patch(`${apiBaseUrl}/user-movie-data/1`, capture),
     );
     const user = userEvent.setup();
@@ -371,7 +373,7 @@ it.each(["edit", "save"] as const)(
       return received.length === 1 ? HttpResponse.error() : saved();
     };
     server.use(
-      http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
+      http.patch(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
         answer(request, () =>
           HttpResponse.json(mockEntryEdit({ entry, record }, record)),
         ),
@@ -420,7 +422,7 @@ it.each([
       : HttpResponse.error();
   };
   server.use(
-    http.put(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
+    http.patch(`${apiBaseUrl}/user-movie-data/1/entries/7`, ({ request }) =>
       answer(request, () =>
         HttpResponse.json(mockEntryEdit({ entry, record }, record)),
       ),
@@ -468,7 +470,7 @@ it.each(["before the save is sent", "after the save's 401"] as const)(
           ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
           : HttpResponse.json({ access_token: renewed });
       }),
-      http.put(
+      http.patch(
         `${apiBaseUrl}/user-movie-data/1/entries/7`,
         async ({ request }) => {
           received.push(await request.json());
@@ -492,6 +494,301 @@ it.each(["before the save is sent", "after the save's 401"] as const)(
     expect(saveButton()).toBeDisabled();
   },
 );
+
+const time_zone = "America/Chicago";
+const reviewBox = () => screen.getByRole("textbox", { name: "Review" });
+type User = ReturnType<typeof userEvent.setup>;
+
+/** answers each edit in turn: "lost" gets no answer, a status refuses it, and any later one is saved */
+function answerEdits(...answers: ("lost" | number)[]) {
+  const received: unknown[] = [];
+  server.use(
+    http.patch(
+      `${apiBaseUrl}/user-movie-data/1/entries/7`,
+      async ({ request }) => {
+        received.push(await request.json());
+        const answer = answers[received.length - 1];
+        if (answer === "lost") return HttpResponse.error();
+        if (answer)
+          return HttpResponse.json({ detail: "Refused" }, { status: answer });
+        return HttpResponse.json(mockEntryEdit({ entry, record }, record));
+      },
+    ),
+  );
+  return received;
+}
+/** the page's own read of the log, as the film page shows it behind the form */
+function PageLog() {
+  const { data, status } = useQuery(movieEntriesQuery(1));
+  return (
+    <>
+      <output aria-label="Stored review">{data?.entries[0]?.review}</output>
+      <output aria-label="Log read">{status}</output>
+    </>
+  );
+}
+/** serves the log with whatever review was stored last, and counts its reads */
+function storedReview() {
+  let review = entry.review;
+  let reads = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
+      reads++;
+      return HttpResponse.json({ record, entries: [{ ...entry, review }] });
+    }),
+  );
+  return {
+    store: (text: string) => {
+      review = text;
+    },
+    reads: () => reads,
+  };
+}
+async function openEdit(opened = entry) {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Probe entry={opened} />
+      <PageLog />
+    </>,
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "Liked" })).toBeChecked(),
+  );
+  return user;
+}
+async function saveTimes(user: User, received: unknown[], times: number) {
+  await user.click(saveButton());
+  await waitFor(() => expect(received).toHaveLength(times));
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+}
+async function rewrite(user: User, review: string) {
+  await user.clear(reviewBox());
+  await user.type(reviewBox(), review);
+}
+async function setDate(user: User, date: string) {
+  await user.clear(dateInput());
+  await user.type(dateInput(), date);
+}
+const toggle = (user: User, role: string, name: string) =>
+  user.click(screen.getByRole(role, { name }));
+async function moveRating(user: User, key: "{ArrowLeft}" | "{ArrowRight}") {
+  act(() => screen.getByRole("radio", { checked: true }).focus());
+  await user.keyboard(key);
+}
+const pageShows = (label: string, text: string) =>
+  waitFor(() =>
+    expect(screen.getByRole("status", { name: label })).toHaveTextContent(text),
+  );
+
+it.each<{
+  field: string;
+  opened?: Partial<typeof entry>;
+  change: (user: User) => Promise<void>;
+  sent: object;
+}>([
+  {
+    field: "date",
+    change: (user) => setDate(user, "2026-11-10"),
+    sent: { watched_on: "2026-11-10" },
+  },
+  {
+    field: "date taken off a rewatch",
+    opened: { rewatch: true },
+    change: (user) => toggle(user, "switch", "Watched on"),
+    sent: { watched_on: null },
+  },
+  {
+    field: "rewatch",
+    change: (user) => toggle(user, "checkbox", "Rewatch"),
+    sent: { rewatch: true },
+  },
+  {
+    field: "rating",
+    change: (user) => toggle(user, "button", "Clear"),
+    sent: { rating: null },
+  },
+  {
+    field: "cleared review",
+    change: (user) => user.clear(reviewBox()),
+    sent: { review: null, review_was: entry.review },
+  },
+  {
+    field: "Like",
+    change: (user) => toggle(user, "checkbox", "Liked"),
+    sent: { liked: false },
+  },
+])(
+  "an edit sends only the field the visitor changed ($field)",
+  async ({ opened, change, sent }) => {
+    const shown = { ...entry, ...opened };
+    log({ record, entries: [shown] });
+    const received = answerEdits();
+    const user = await openEdit(shown);
+    expect(saveButton()).toBeDisabled();
+    await change(user);
+    await user.click(saveButton());
+    await waitFor(() => expect(savedResults()).toHaveLength(1));
+    expect(received).toEqual([{ ...sent, time_zone }]);
+  },
+);
+
+it("a first review says that the entry had none", async () => {
+  const noReview = { ...entry, review: null };
+  log({ record, entries: [noReview] });
+  const received = answerEdits();
+  const user = userEvent.setup();
+  render(<Probe entry={noReview} />);
+  await waitFor(() => expect(reviewBox()).toBeEnabled());
+  await user.type(reviewBox(), "At last");
+  await user.click(saveButton());
+  await waitFor(() => expect(received).toHaveLength(1));
+  expect(received[0]).toEqual({
+    review: "At last",
+    review_was: null,
+    time_zone,
+  });
+});
+
+it("keeps sending every field a lost save sent, even set back to how it opened", async () => {
+  log();
+  const received = answerEdits("lost");
+  const user = await openEdit();
+  await setDate(user, "2026-11-10");
+  await toggle(user, "checkbox", "Rewatch");
+  await moveRating(user, "{ArrowRight}");
+  await saveTimes(user, received, 1);
+  await setDate(user, entry.watched_on);
+  await toggle(user, "checkbox", "Rewatch");
+  await moveRating(user, "{ArrowLeft}");
+  await saveTimes(user, received, 2);
+  expect(received).toEqual([
+    { watched_on: "2026-11-10", rewatch: true, rating: 8, time_zone },
+    { watched_on: entry.watched_on, rewatch: false, rating: 7, time_zone },
+  ]);
+});
+
+it("sends Rewatch again when the date comes back after a lost save took it off", async () => {
+  const rewatch = { ...entry, rewatch: true };
+  log({ record, entries: [rewatch] });
+  const received = answerEdits("lost");
+  const user = await openEdit(rewatch);
+  await toggle(user, "switch", "Watched on");
+  await saveTimes(user, received, 1);
+  await toggle(user, "switch", "Watched on");
+  expect(screen.getByRole("checkbox", { name: "Rewatch" })).toBeChecked();
+  await saveTimes(user, received, 2);
+  expect(received).toEqual([
+    { watched_on: null, time_zone },
+    { watched_on: entry.watched_on, rewatch: true, time_zone },
+  ]);
+});
+
+it.each([true, false])(
+  "checks a review against the lost save's text only once the log shows it (landed: %s)",
+  async (landed) => {
+    const { store, reads } = storedReview();
+    const received = answerEdits("lost");
+    const user = await openEdit();
+    await rewrite(user, "Second thoughts");
+    store(landed ? "Second thoughts" : entry.review);
+    const before = reads();
+    await saveTimes(user, received, 1);
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await rewrite(user, entry.review);
+    expect(
+      screen.getByRole("status", { name: "Dirty review" }),
+    ).toHaveTextContent("true");
+    await saveTimes(user, received, 2);
+    expect(received[1]).toEqual({
+      review: entry.review,
+      review_was: landed ? "Second thoughts" : entry.review,
+      time_zone,
+    });
+  },
+);
+
+it.each(["as typed", "typed back to how it opened"] as const)(
+  "keeps a review changed elsewhere until the visitor saves again (%s)",
+  async (draft) => {
+    const { store } = storedReview();
+    const received = answerEdits(409, 429);
+    const user = await openEdit();
+    await rewrite(user, "Rewritten here");
+    await toggle(user, "checkbox", "Rewatch");
+    store("Rewritten elsewhere");
+    await saveTimes(user, received, 1);
+    await pageShows("Stored review", "Rewritten elsewhere");
+    expect(
+      await screen.findByRole("status", {
+        name: "This review was changed elsewhere.",
+      }),
+    ).toHaveAccessibleDescription("Save again to replace it.");
+    expect(screen.queryByText("Failed to save entry")).not.toBeInTheDocument();
+    expect(reviewBox()).toHaveValue("Rewritten here");
+    expect(savedResults()).toEqual([]);
+
+    const review = draft === "as typed" ? "Rewritten here" : entry.review;
+    if (draft !== "as typed") await rewrite(user, review);
+    await toggle(user, "checkbox", "Rewatch");
+    await saveTimes(user, received, 2);
+    await saveTimes(user, received, 3);
+    expect(received).toEqual([
+      {
+        review: "Rewritten here",
+        review_was: entry.review,
+        rewatch: true,
+        time_zone,
+      },
+      { review, time_zone },
+      { review, time_zone },
+    ]);
+  },
+);
+
+it("replaces a review changed elsewhere even while the log still shows this form's earlier text", async () => {
+  const { store } = storedReview();
+  const received = answerEdits("lost", 409, "lost");
+  const user = await openEdit();
+  await rewrite(user, "Landed");
+  store("Landed");
+  await saveTimes(user, received, 1);
+  await pageShows("Stored review", "Landed");
+  await rewrite(user, "Then this");
+  await saveTimes(user, received, 2);
+  await saveTimes(user, received, 3);
+  await saveTimes(user, received, 4);
+  expect(received).toEqual([
+    { review: "Landed", review_was: entry.review, time_zone },
+    { review: "Then this", review_was: "Landed", time_zone },
+    { review: "Then this", time_zone },
+    { review: "Then this", time_zone },
+  ]);
+});
+
+it("keeps an edit usable when the reread after a lost answer fails too", async () => {
+  let online = true;
+  server.use(
+    http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () =>
+      online
+        ? HttpResponse.json({ record, entries: [entry] })
+        : HttpResponse.error(),
+    ),
+  );
+  const received = answerEdits("lost");
+  const user = await openEdit();
+  await user.type(reviewBox(), "!");
+  online = false;
+  await user.click(saveButton());
+  await pageShows("Log read", "error");
+  expect(reviewBox()).toBeEnabled();
+  expect(
+    screen.queryByText("Couldn't load this film's log."),
+  ).not.toBeInTheDocument();
+  await user.click(saveButton());
+  await waitFor(() => expect(savedResults()).toHaveLength(1));
+  expect(received).toHaveLength(2);
+});
 
 it("leaves the rating out of a marks-only save after a refused review carried one", async () => {
   log();

@@ -40,13 +40,17 @@ than to lower, which would take films from people.
 
 ## Decision
 
-**Every signed-in film card and every film's page offers Next Up.** A film outside it can be added, which also puts it
-on the watchlist, and a film in it can be moved out, which leaves it there. On a card the action is ADR-061's list
-action: the control in the poster's top corner with a mouse, and an item below the marks in the touch menu, which
-closes the menu at once. A Favorites card keeps its corner for leaving Favorites and has both actions in its touch
-menu. On a film's page it is a button on its own line under the marks. Its words are the same wherever it is and don't
-mention the watchlist; when the press put the film there, the notice adds "Also on your watchlist.", and its Undo takes
-both back.
+**Every film's page offers Next Up to a signed-in visitor, and so does every poster card, except a Favorites card used
+with a mouse.** A film outside it can be added, which also puts it on the watchlist, and a film in it can be moved out,
+which leaves it there. On a card the action is ADR-061's list action: the control in the poster's top corner with a
+mouse, and an item below the marks in the touch menu, which closes the menu at once. On a film's page it is a button on
+its own line under the marks. Its words are the same wherever it is and don't mention the watchlist; when the press put
+the film there, the notice adds "Also on your watchlist.", and its Undo takes both back.
+
+A Favorites card keeps its corner for leaving Favorites, and its touch menu has both actions. A film there has been
+watched already, so it is an unlikely one to want next. Home's large card
+([ADR-062](adr-062-lead-homes-watchlist-with-the-films-still.md)) isn't a poster card: it stays one link to the film's
+page, with no controls of its own.
 
 **Next Up and Favorites hold ten films each.**
 
@@ -68,7 +72,7 @@ The rest of ADR-054 stands: how the lists are stored, joined, left, moved and lo
 
 ### Positive
 
-- A film can go to the front of the watchlist from wherever a visitor finds it, in one press.
+- A film can go to the front of the watchlist from almost anywhere a visitor finds it, in one press.
 - A short Next Up keeps saying what comes next, and a short Favorites which films matter most.
 - A film that doesn't fit is still saved, with nothing for the visitor to repeat.
 - A move or a save renumbers and locks far fewer rows.

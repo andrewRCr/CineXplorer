@@ -32,8 +32,9 @@ function holdInPlace(
 /**
  * Home's watchlist as it stands during one visit. it sits above the page's other films, so a mark on one of those would
  * grow or shrink it and move the page under the visitor's finger, and not every browser makes up for that. a film that
- * such a mark puts on the watchlist or takes off it therefore stays out, or keeps its place, until the next visit or
- * until it is marked somewhere other than `below`. every other change shows once the list has been read again.
+ * such a mark puts on the watchlist, takes off it or moves along it therefore stays out, or keeps its place, until the
+ * next visit or until it is marked somewhere other than `below`. every other change shows once the list has been read
+ * again.
  */
 export function useSteadyWatchlist(
     { data, dataUpdatedAt }: UseQueryResult<MovieListResponse>,

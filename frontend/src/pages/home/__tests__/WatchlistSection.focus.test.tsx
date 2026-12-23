@@ -111,10 +111,14 @@ function saveNextUp(id: number, nextUp: boolean, saved: () => void) {
     http.patch(`${apiBaseUrl}/user-movie-data/${id}`, () => {
       saved();
       return HttpResponse.json(
-        mockMovieSave(movie(id, { nextUp }).user_movie_data!, {
-          user_on_watchlist: true,
-          user_next_up: !nextUp,
-        }),
+        mockMovieSave(
+          createMockUserMovieData({
+            tmdb_id: id,
+            user_on_watchlist: true,
+            user_next_up: nextUp,
+          }),
+          { user_on_watchlist: true, user_next_up: !nextUp },
+        ),
       );
     }),
   );

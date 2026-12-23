@@ -105,7 +105,8 @@ those patterns, preventing ad-hoc implementations that would need refactoring la
 
 - **Next Up** holds up to 10 ranked watchlist films in a sideways row. Enter a number or drag to reorder.
   Arrange shows the whole list, with numbers, drag handles and remove buttons. On phones, dragging is in Arrange.
-- **Later** is the paginated grid of the rest of the watchlist. Any film's card or page can add it to Next Up.
+- **Later** is the paginated grid of the rest of the watchlist. Every film's page, and nearly every film card, can add
+  the film to Next Up.
 - **Add a film**: a "+" in Next Up's header opens into a search field, and choosing a film adds it to Next Up, which
   also puts it on the watchlist. Home shows Next Up first, then Later newest first.
 

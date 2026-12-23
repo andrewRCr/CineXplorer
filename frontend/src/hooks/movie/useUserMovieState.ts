@@ -218,17 +218,20 @@ export function useMovieWrites() {
         select: (mutation) => {
             const write = movieWriteState(mutation);
             const { variables, data, submittedAt } = write;
+            const record = confirmedMovieRecord(write);
             return {
                 film: Number(
                     mutation.options.mutationKey?.[movieWritesKey.length],
                 ),
                 origin:
                     variables?.kind === "save" ? variables.origin : undefined,
+                // Next Up comes first on the watchlist, so joining or leaving it moves a film there
                 hasChangedWatchlist:
                     !!data &&
                     "before" in data &&
-                    data.before.user_on_watchlist !==
-                        confirmedMovieRecord(write)?.user_on_watchlist,
+                    (data.before.user_on_watchlist !==
+                        record?.user_on_watchlist ||
+                        data.before.user_next_up !== record?.user_next_up),
                 isPending: write.status === "pending",
                 isAdding:
                     variables?.kind === "save" &&

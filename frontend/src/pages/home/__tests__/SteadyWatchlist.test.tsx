@@ -61,6 +61,11 @@ async function visitHome(
     late: new Map<number, Promise<void>>(),
   };
   const isSaved = (id: number) => site.ids.includes(id);
+  /** the watchlist's films in the server's order, Next Up first */
+  const inOrder = () => [
+    ...site.nextUp,
+    ...site.ids.filter((id) => !site.nextUp.has(id)),
+  ];
   server.use(
     http.get(`${apiBaseUrl}/user-movie-data/movies`, () => {
       site.reads += 1;
@@ -68,11 +73,12 @@ async function visitHome(
         ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
         : HttpResponse.json(
             createMockMoviePage(
-              site.ids.map((id) => ({
+              inOrder().map((id) => ({
                 ...movie(id),
                 user_movie_data: createMockUserMovieData({
                   tmdb_id: id,
                   user_on_watchlist: true,
+                  user_next_up: site.nextUp.has(id),
                   user_watched: site.watched.has(id) || site.rated.includes(id),
                   user_rating: site.rated.includes(id) ? 8 : null,
                 }),
@@ -90,6 +96,7 @@ async function visitHome(
               user_movie_data: createMockUserMovieData({
                 tmdb_id: id,
                 user_on_watchlist: isSaved(id),
+                user_next_up: site.nextUp.has(id),
                 user_watched: site.watched.has(id),
               }),
             }),
@@ -118,6 +125,7 @@ async function visitHome(
         if (site.failSaves)
           return HttpResponse.json({ detail: "Not saved" }, { status: 400 });
         const wasSaved = isSaved(id);
+        const wasNextUp = site.nextUp.has(id);
         const wasWatched = site.watched.has(id);
         // a Like marks a film watched, and a film leaves the watchlist as it is first marked watched
         const watched =
@@ -127,6 +135,7 @@ async function visitHome(
           (changes.user_next_up || (wasSaved && (wasWatched || !watched)));
         const isLeftOut = changes.user_next_up === true && site.isNextUpFull;
         if (changes.user_next_up && !isLeftOut) site.nextUp.add(id);
+        if (changes.user_next_up === false || !saved) site.nextUp.delete(id);
         if (watched) site.watched.add(id);
         else site.watched.delete(id);
         const others = site.ids.filter((other) => other !== id);
@@ -141,7 +150,7 @@ async function visitHome(
               user_watched: watched,
               user_liked: changes.user_liked ?? false,
             }),
-            { user_on_watchlist: wasSaved },
+            { user_on_watchlist: wasSaved, user_next_up: wasNextUp },
           ),
           full_lists: isLeftOut ? ["next_up"] : [],
         });
@@ -364,6 +373,30 @@ it.each([
     );
   },
 );
+
+it("keeps its order while a film on it joins or leaves Next Up further down, until the next visit", async () => {
+  const home = await visitHome([1, 2, 3]);
+  const pressCorner = async (name: string) =>
+    home.user.click(
+      await within(
+        screen.getByRole("region", { name: furtherDown }),
+      ).findByRole("button", { name }),
+    );
+  await pressCorner("Add Film 3 to Next Up");
+  await home.lastRead("films 3 1 2");
+  expect(home.watchlist()).toEqual(["Film 1", "Film 2", "Film 3"]);
+  await home.comeBack();
+  await waitFor(() =>
+    expect(home.watchlist()).toEqual(["Film 3", "Film 1", "Film 2"]),
+  );
+  await pressCorner("Move Film 3 out of Next Up");
+  await home.lastRead("films 1 2 3");
+  expect(home.watchlist()).toEqual(["Film 3", "Film 1", "Film 2"]);
+  await home.comeBack();
+  await waitFor(() =>
+    expect(home.watchlist()).toEqual(["Film 1", "Film 2", "Film 3"]),
+  );
+});
 
 it("keeps Retry through a failed save further down", async () => {
   const home = await visitHome([1]);

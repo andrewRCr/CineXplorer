@@ -641,7 +641,11 @@ it.each([
     for (const [index, name] of names.entries())
       expect(found[index]).toHaveAccessibleName(name);
     // a mark's change shows in the menu for half a second first; this one's doesn't
-    await user.click(found[1]!);
+    await user.click(
+      within(menu).getByRole("menuitem", {
+        name: pressed.user_next_up ? "Add to Next Up" : "Move out of Next Up",
+      }),
+    );
     expect(menu).toHaveAttribute("data-state", "closed");
     await waitFor(() => expect(menu).not.toBeInTheDocument());
     await waitFor(() =>

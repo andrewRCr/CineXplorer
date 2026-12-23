@@ -49,6 +49,25 @@ async function isWatchlisted(tab: Page, token: string | null, film: number) {
     return record.user_on_watchlist;
 }
 
+/** make the tab's own token look expired, so its next use has to renew it first */
+const expireOwnToken = (tab: Page) =>
+    tab.evaluate(() => {
+        const token = sessionStorage.getItem("access_token") ?? "";
+        const [header, claims = "", signature] = token.split(".");
+        const expired = btoa(
+            JSON.stringify({ ...JSON.parse(atob(claims)), exp: 1 }),
+        );
+        sessionStorage.setItem(
+            "access_token",
+            [header, expired, signature].join("."),
+        );
+    });
+
+const watchlistIn = (tab: Page) =>
+    tab
+        .getByRole("region", { name: "Your film" })
+        .getByRole("button", { name: "Watchlist", exact: true });
+
 for (const rememberMe of [false, true]) {
     test(`a tab saves only as the person it shows (second person remembered: ${rememberMe})`, async ({
         page,
@@ -72,9 +91,7 @@ for (const rememberMe of [false, true]) {
             const theirs = await storedToken(other);
 
             await page.bringToFront();
-            const watchlist = page
-                .getByRole("region", { name: "Your film" })
-                .getByRole("button", { name: "Watchlist", exact: true });
+            const watchlist = watchlistIn(page);
             const saved = page.waitForResponse(
                 (response) =>
                     new URL(response.url()).pathname ===
@@ -87,18 +104,7 @@ for (const rememberMe of [false, true]) {
             expect(await isWatchlisted(page, own, tracking.id)).toBe(true);
             expect(await isWatchlisted(page, theirs, tracking.id)).toBe(false);
 
-            // make the tab's own token look expired, so its next save has to renew it first
-            await page.evaluate(() => {
-                const token = sessionStorage.getItem("access_token") ?? "";
-                const [header, claims = "", signature] = token.split(".");
-                const expired = btoa(
-                    JSON.stringify({ ...JSON.parse(atob(claims)), exp: 1 }),
-                );
-                sessionStorage.setItem(
-                    "access_token",
-                    [header, expired, signature].join("."),
-                );
-            });
+            await expireOwnToken(page);
             await watchlist.click();
 
             if (rememberMe) {
@@ -129,3 +135,61 @@ for (const rememberMe of [false, true]) {
         }
     });
 }
+
+test("a restored page shows nobody until it knows whose sign-in is left", async ({
+    page,
+    context,
+    tracking,
+}, info) => {
+    test.setTimeout(90000);
+    const second: Account = {
+        username: `second-${randomUUID()}`,
+        password: randomUUID(),
+    };
+    listOrderAccount("create", second);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    try {
+        await signIn(page, info, tracking, false);
+        await page.goto(`/movie/${tracking.id}`);
+        await expect(shows(page, tracking)).toBeVisible();
+        const other = await context.newPage();
+        await signIn(other, info, second, true);
+        const theirs = await storedToken(other);
+
+        await page.bringToFront();
+        await page.route("**/api/profile/", async (route) => {
+            await held;
+            await route.continue();
+        });
+        await expireOwnToken(page);
+        const reading = page.waitForRequest("**/api/profile/");
+        // not every browser keeps the page in memory under test, so this stands in for Back
+        await page.evaluate(() =>
+            window.dispatchEvent(
+                new PageTransitionEvent("pageshow", { persisted: true }),
+            ),
+        );
+        await reading;
+        await expect(shows(page, tracking)).toHaveCount(0);
+        await expect(watchlistIn(page)).toHaveAttribute(
+            "aria-disabled",
+            "true",
+        );
+        await watchlistIn(page).click({ force: true });
+        expect(await isWatchlisted(page, theirs, tracking.id)).toBe(false);
+
+        release();
+        await expect(shows(page, second)).toBeVisible();
+        await expect(watchlistIn(page)).toHaveAttribute(
+            "aria-pressed",
+            "false",
+        );
+        expect(await isWatchlisted(page, theirs, tracking.id)).toBe(false);
+    } finally {
+        release();
+        listOrderAccount("remove", second);
+    }
+});

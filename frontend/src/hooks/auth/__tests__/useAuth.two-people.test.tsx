@@ -1,10 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
 import { apiBaseUrl } from "@/config/baseUrls";
+import AuthContextProvider from "@/components/auth/AuthContextProvider";
+import AccountControl from "@/components/layout/navbar/AccountControl";
+import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { useAuth } from "@/hooks/auth/useAuth";
+import { movieDetailQuery } from "@/lib/queries";
 import apiClient, { invalidateAuthSession } from "@/services/apiClient";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import {
@@ -14,6 +19,9 @@ import {
   token,
 } from "@tests/helpers/auth";
 import { TestProviders } from "@tests/helpers/test-providers";
+import { mockViewport } from "@tests/helpers/viewport";
+import { gate } from "@tests/helpers/web-locks";
+import { createMockMovieDetail } from "@tests/mocks/movieData";
 import { server } from "@tests/mocks/server";
 
 const newcomer = { ...profile, id: 8, username: "newcomer" };
@@ -63,6 +71,11 @@ function Tab() {
       {status}: {user?.username ?? "nobody"}, films: {films.data ?? "loading"}
     </div>
   );
+}
+
+function Film() {
+  const film = useQuery(movieDetailQuery(1));
+  return film.data ? <FilmPanel movie={film.data} /> : null;
 }
 
 const openTab = () =>
@@ -121,4 +134,74 @@ describe("a tab with its own sign-in, once someone else signs in from another ta
       expect(localStorage.getItem("access_token")).toBe(theirs);
     });
   });
+
+  it.each(["its idle check", "Back restores it"])(
+    "shows nobody and saves nothing while someone else's sign-in is being read (%s)",
+    async (trigger) => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      mockViewport(1280, 900);
+      const reading = gate();
+      const answer = gate();
+      const saves: unknown[] = [];
+      server.use(
+        http.get(`${apiBaseUrl}/movies/1`, () =>
+          HttpResponse.json(createMockMovieDetail()),
+        ),
+        http.patch(`${apiBaseUrl}/user-movie-data/1`, async ({ request }) => {
+          saves.push(await request.json());
+          return HttpResponse.json({}, { status: 503 });
+        }),
+      );
+      setAuthTokens(token(), "sessionStorage");
+      render(
+        <TestProviders>
+          <MemoryRouter initialEntries={["/movie/1"]}>
+            <AuthContextProvider>
+              <AccountControl />
+              <Film />
+            </AuthContextProvider>
+          </MemoryRouter>
+        </TestProviders>,
+      );
+      await screen.findByRole("button", { name: profile.username });
+      await screen.findByRole("button", { name: "Watchlist" });
+      server.use(
+        http.get(`${apiBaseUrl}/profile/`, async () => {
+          reading.release();
+          await answer.wait;
+          return HttpResponse.json(newcomer);
+        }),
+      );
+      setAuthTokens(token(inSeconds(280), newcomer.id), "localStorage");
+      setAuthTokens(token(1), "sessionStorage");
+
+      await act(async () => {
+        if (trigger === "its idle check")
+          await vi.advanceTimersByTimeAsync(60_000);
+        else
+          window.dispatchEvent(
+            new PageTransitionEvent("pageshow", { persisted: true }),
+          );
+        await reading.wait;
+      });
+      try {
+        expect(
+          await screen.findByRole("link", { name: "Sign in" }),
+        ).toBeVisible();
+        expect(
+          screen.queryByRole("button", { name: profile.username }),
+        ).not.toBeInTheDocument();
+        await userEvent.click(
+          await screen.findByRole("button", { name: "Watchlist" }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(saves).toEqual([]);
+      } finally {
+        answer.release();
+      }
+      expect(
+        await screen.findByRole("button", { name: newcomer.username }),
+      ).toBeVisible();
+    },
+  );
 });

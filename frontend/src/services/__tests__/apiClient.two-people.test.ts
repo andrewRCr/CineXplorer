@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { apiBaseUrl } from "@/config/baseUrls";
 import apiClient, {
@@ -27,10 +27,6 @@ beforeEach(() => {
     window.location.search = "";
     window.location.hash = "";
     sent = [];
-});
-afterEach(() => {
-    // the browser fires this as it shows a page again, which lets waiting requests go
-    window.dispatchEvent(new Event("pageshow"));
 });
 
 /** serve films to one token alone, and renew every sign-in as the newcomer, whose cookie the browser now holds */
@@ -88,21 +84,33 @@ describe("a tab with its own sign-in beside someone else's", () => {
         );
     });
 
-    it("sends nothing as someone else while the page leaves", async () => {
-        serve(newcomers);
-        setAuthTokens(token(1), "sessionStorage");
-        setAuthTokens(newcomers, "localStorage");
-        await expect(apiClient.get("/personal-films")).rejects.toThrow();
+    // someone signed in with Google or GitHub leaves no token here, and the server would answer as them
+    it.each([true, false])(
+        "sends nothing more once its sign-in ends, even after Back (someone else's token left: %s)",
+        async (remembered) => {
+            const show = async (persisted: boolean) => {
+                window.dispatchEvent(
+                    new PageTransitionEvent("pageshow", { persisted }),
+                );
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            };
+            serve(newcomers);
+            setAuthTokens(token(1), "sessionStorage");
+            if (remembered) setAuthTokens(newcomers, "localStorage");
+            await expect(apiClient.get("/personal-films")).rejects.toThrow();
 
-        const next = apiClient.get("/personal-films");
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        expect(sent).toEqual([]);
+            void apiClient.get("/personal-films").catch(() => {});
+            // a page that was still loading is shown once more as it leaves
+            await show(false);
+            expect(sent).toEqual([]);
+            expect(window.location.reload).not.toHaveBeenCalled();
 
-        // Back can restore the page from the browser's memory, and it reads its session again
-        window.dispatchEvent(new Event("pageshow"));
-        await next;
-        expect(sent).toEqual([`Bearer ${newcomers}`]);
-    });
+            // Back can restore it from the browser's memory, still showing whose sign-in ended
+            await show(true);
+            expect(sent).toEqual([]);
+            expect(window.location.reload).toHaveBeenCalled();
+        },
+    );
 
     it("doesn't repeat a refused request as someone else", async () => {
         const own = token();

@@ -270,11 +270,12 @@ async function refreshRequestToken(
         )
             throw failure;
         clearEndedSignIn(expiredToken);
-        if (getAuthTokens().access_token) {
-            // someone else's sign-in is left, and this page still shows the person whose sign-in ended. nothing more is
-            // sent from it unless Back restores it, when it reads its session again
-            window.addEventListener("pageshow", holdRequests(), { once: true });
-        }
+        // this page still shows the person whose sign-in ended, and any the browser has left is someone else's, so
+        // nothing more is sent from it. it loads afresh if Back restores it
+        holdRequests();
+        window.addEventListener("pageshow", ({ persisted }) => {
+            if (persisted) window.location.reload();
+        });
         if (isLegalDocumentPath(window.location.pathname)) {
             // re-read the session and discard the old account's in-memory data
             window.location.reload();

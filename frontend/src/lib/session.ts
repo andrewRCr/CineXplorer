@@ -193,7 +193,10 @@ export async function readSession(
                     throw new RetryableSessionReadError(error);
                 }
                 clearEndedSignIn(access_token);
-                if (firstRead) void changeOfUser(client);
+                // show nobody until the read below answers, so nothing is saved as whoever's the browser has left
+                const shown = client.getQueryData(sessionKey);
+                if (shown) client.setQueryData(sessionKey, null);
+                if (firstRead || shown) void changeOfUser(client);
                 // a sign-in someone else left for every tab is then this tab's, as it is a new tab's
                 if (getAuthTokens().access_token)
                     return await readSession(client, firstRead, signal);

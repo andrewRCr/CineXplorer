@@ -183,10 +183,12 @@ On a refusal, the session read and idle check land anonymous, or as someone else
 run the change-of-user step described below. A failed retry of the original API request does not invalidate a successful
 refresh.
 
-While someone else's sign-in is left, the page still shows the person whose sign-in ended until it reloads. Its new API
-requests wait (`holdRequests`), and a request the server refused is repeated only with a token for the person who sent
-it, so nothing is saved to someone else's account meanwhile. After a refusal on load or in the idle check, the tab reads
-its session again in place, since the sign-in that is left is then its own, as it is a new tab's.
+When a request's renewal is refused, the page still shows the person whose sign-in ended until it reloads, and whatever
+sign-in the browser has left, a provider's session included, is someone else's. The page's new API requests wait from
+then on (`holdRequests`), and it reloads if Back restores it from the browser's memory. A request the server refused is
+repeated only with a token for the person who sent it. After a refusal on load, on a restored page or in the idle check,
+the tab shows nobody at once, so nothing can be saved, then reads its session again in place when someone else's
+remembered sign-in is left, since that is then its own, as it is a new tab's.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;

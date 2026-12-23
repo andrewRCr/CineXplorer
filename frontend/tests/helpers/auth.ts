@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw/http";
 import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
+import { holdRequests } from "@/services/apiClient";
 import { server } from "../mocks/server";
 
 export const profile = {
@@ -20,6 +21,8 @@ export function token(
 }
 
 export function clearBrowserAuth(): void {
+    // an ended sign-in keeps its page's requests waiting, and here one page serves every test
+    holdRequests()();
     localStorage.clear();
     sessionStorage.clear();
     for (const cookie of document.cookie.split(";")) {

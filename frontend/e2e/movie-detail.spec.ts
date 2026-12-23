@@ -3,8 +3,10 @@ import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { filmStill, serveFilmImages } from "./film-images";
+import { centerInWindow } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import { expectInRoom } from "./phone-shell";
+import { expectSecondClickIgnored } from "./row-arrows";
 import { expectSettledBelowTheBar, withRing } from "./settled-focus";
 import { test, expect } from "./fixtures";
 import { color, tabTo } from "./tracking-input";
@@ -343,7 +345,7 @@ function creditLine(scope: Page | Locator, label: string) {
 }
 
 function creditPerson(line: Locator, name: string) {
-    return line.getByText(name, { exact: true });
+    return line.getByRole("link", { name, exact: true });
 }
 
 async function expectCreditLine(
@@ -353,14 +355,22 @@ async function expectCreditLine(
     names: string[],
     count?: number,
     wraps = false,
+    { cast, crew }: Pick<typeof film, "cast" | "crew"> = film,
 ) {
     const line = creditLine(scope, label);
     await expect(line).toHaveText(
         `${label} ${names.join(", ")}${count === undefined ? "" : ` +${count}`}`,
     );
-    await expect(line.getByRole("link")).toHaveCount(0);
-    for (const name of names)
-        await expect(creditPerson(line, name)).toBeVisible();
+    await expect(line.getByRole("link")).toHaveCount(names.length);
+    for (const name of names) {
+        const link = creditPerson(line, name);
+        const person = [...(cast ?? []), ...(crew ?? [])].find(
+            (credit) => credit.name === name,
+        );
+        if (!person) throw new Error(`Expected ${name} in the film's credits`);
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute("href", `/person/${person.id}`);
+    }
     const counts = line.getByText(/^\s*\+\d+$/);
     if (count === undefined) {
         await expect(counts).toHaveCount(0);
@@ -514,22 +524,43 @@ async function expectWholeCrewName(page: Page) {
         .toBe(true);
 }
 
-async function expectKeyboardScrollsPeopleRows(page: Page) {
-    for (const name of ["Cast", "Crew"]) {
-        const list = page
-            .getByRole("region", { name, exact: true })
-            .getByRole("list", { name, exact: true });
-        const scrollLeft = () => list.evaluate((element) => element.scrollLeft);
-        await list.focus();
-        await expect(list).toBeFocused();
-        const before = await scrollLeft();
-        await page.keyboard.press("ArrowRight");
-        await expect
-            .poll(scrollLeft, {
-                message: `ArrowRight scrolls the ${name} list`,
-            })
-            .toBeGreaterThan(before);
-    }
+function peopleList(page: Page, name: string) {
+    return page
+        .getByRole("region", { name, exact: true })
+        .getByRole("list", { name, exact: true });
+}
+
+function rowOffset(list: Locator) {
+    return list.evaluate((element) => element.scrollLeft);
+}
+
+async function expectWholePersonRing(list: Locator, person: Locator) {
+    await expect(person).toHaveCSS("outline-style", "solid");
+    await expect(person).toHaveCSS("outline-width", "2px");
+    await expect(person).toHaveCSS("outline-offset", "2px");
+    await expect(person).toHaveCSS(
+        "outline-color",
+        await color(person, "ring"),
+    );
+    const name = await person.getAttribute("href");
+    await expect
+        .poll(
+            async () => {
+                const [port, ring] = await Promise.all([
+                    bounds(list),
+                    withRing(person),
+                ]);
+                return Math.max(
+                    0,
+                    port.left - ring.left,
+                    ring.right - port.right,
+                    port.top - ring.top,
+                    ring.bottom - port.bottom,
+                );
+            },
+            { message: `The whole focus ring for ${name} fits inside the row` },
+        )
+        .toBeLessThanOrEqual(0.5);
 }
 
 async function expectCastSnaps(page: Page) {
@@ -930,83 +961,192 @@ test.describe("film artwork", () => {
         );
     });
 
-    test("focus narrowing hands from a row's arrow to its list settles in view, and the list scrolls", async ({
-        page,
-    }) => {
-        await page.setViewportSize({ width: 1280, height: 680 });
-        await serveFilmImages(page);
-        await openFilm(page);
-        const crew = page.getByRole("region", { name: "Crew", exact: true });
-        const next = crew.getByRole("button", { name: "Next crew" });
-        // reach the arrow by Tab from the page's top, which scrolls only as far as each stop needs
-        for (
-            let presses = 0;
-            presses < 40 &&
-            !(await next.evaluate(
-                (element) => element === document.activeElement,
-            ));
-            presses += 1
-        )
-            await page.keyboard.press("Tab");
-        await expect(next).toBeFocused();
-
-        await page.setViewportSize({ width: 390, height: 680 });
-        const list = crew.getByRole("list", { name: "Crew", exact: true });
-        await expect(list).toBeFocused();
-        await expectSettledBelowTheBar(
+    for (const end of [true, false]) {
+        const cause = end ? "at its end" : "on narrowing to 390px";
+        test(`a row's arrow hands focus to the first whole person ${cause}`, async ({
             page,
-            list,
-            680,
-            "The focused crew list settles in view",
-        );
-        const scrollLeft = () => list.evaluate((element) => element.scrollLeft);
-        const before = await scrollLeft();
-        await page.keyboard.press("ArrowRight");
-        await expect
-            .poll(scrollLeft, { message: "ArrowRight scrolls the crew list" })
-            .toBeGreaterThan(before);
-        await expectInRoom(page, list, "The crew list stays in view");
-    });
+        }) => {
+            await page.setViewportSize({ width: 1280, height: 680 });
+            await serveFilmImages(page);
+            await openFilm(page);
+            const crew = page.getByRole("region", {
+                name: "Crew",
+                exact: true,
+            });
+            const next = crew.getByRole("button", { name: "Next crew" });
+            const list = peopleList(page, "Crew");
+            await tabTo(page, next);
 
-    test("the people lists' focus ring is 2px wide, 2px clear of them, and inside the page", async ({
+            const targetOffset = end
+                ? await list.evaluate(
+                      (row) => row.scrollWidth - row.clientWidth,
+                  )
+                : await rowOffset(list);
+            if (end) {
+                await page.keyboard.press("Enter");
+            } else {
+                await page.setViewportSize({ width: 390, height: 680 });
+            }
+            await expect(next).toHaveCount(0);
+            await expect
+                .poll(async () =>
+                    Math.abs((await rowOffset(list)) - targetOffset),
+                )
+                .toBeLessThanOrEqual(1);
+
+            const port = await bounds(list);
+            const first = await list.getByRole("listitem").evaluateAll(
+                (items, { left, right }) =>
+                    items.findIndex((item) => {
+                        const box = item.getBoundingClientRect();
+                        return (
+                            box.left >= left - 0.5 && box.right <= right + 0.5
+                        );
+                    }),
+                port,
+            );
+            expect(first).toBeGreaterThanOrEqual(0);
+            const person = list
+                .getByRole("listitem")
+                .nth(first)
+                .getByRole("link");
+            await expect(person).toBeFocused();
+            await expectSettledBelowTheBar(
+                page,
+                person,
+                680,
+                "The focused person settles in view",
+            );
+            await expectWholePersonRing(list, person);
+            expect(
+                Math.abs((await rowOffset(list)) - targetOffset),
+            ).toBeLessThanOrEqual(1);
+        });
+    }
+
+    test("each cast and crew member is one Tab stop with a whole ring", async ({
         page,
     }) => {
         await serveFilmImages(page);
-        for (const { width, name } of [
-            { width: 1280, name: "Cast" },
-            { width: 390, name: "Crew" },
-        ]) {
+        for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 800 });
             await openFilm(page);
-            const list = page
-                .getByRole("region", { name, exact: true })
-                .getByRole("list", { name, exact: true });
-            await list.focus();
-            await expect(list).toHaveCSS("outline-style", "solid");
-            await expect(list).toHaveCSS("outline-width", "2px");
-            await expect(list).toHaveCSS("outline-offset", "2px");
-            await expect(list).toHaveCSS(
-                "outline-color",
-                await color(list, "ring"),
+            for (const [name, people] of [
+                ["Cast", film.cast ?? []],
+                ["Crew", film.crew ?? []],
+            ] as const) {
+                const list = peopleList(page, name);
+                const items = list.getByRole("listitem");
+                await expect(items).toHaveCount(people.length);
+                await expect(list.getByRole("link")).toHaveCount(people.length);
+                let revealed = false;
+                for (const [index, person] of people.entries()) {
+                    const link = items
+                        .nth(index)
+                        .getByRole("link", { name: person.name, exact: true });
+                    await expect(link).toHaveAttribute(
+                        "href",
+                        `/person/${person.id}`,
+                    );
+                    const [port, card] = await Promise.all([
+                        bounds(list),
+                        bounds(link),
+                    ]);
+                    const wasClipped = card.right > port.right;
+                    const before = await rowOffset(list);
+                    if (index === 0) {
+                        await tabTo(page, link);
+                    } else {
+                        await page.keyboard.press("Tab");
+                    }
+                    await expect(link).toBeFocused();
+                    await expectWholePersonRing(list, link);
+                    if (wasClipped) {
+                        expect(await rowOffset(list)).toBeGreaterThan(before);
+                        revealed = true;
+                    }
+                }
+                expect(revealed).toBe(true);
+                await page.keyboard.press("Tab");
+                expect(
+                    await list.evaluate((element) =>
+                        element.contains(document.activeElement),
+                    ),
+                ).toBe(false);
+            }
+        }
+    });
+
+    for (const name of ["Cast", "Crew"]) {
+        test(`a press on a ${name} member at the row's edge opens that person`, async ({
+            page,
+        }) => {
+            await serveFilmImages(page);
+            await page.setViewportSize({ width: 390, height: 800 });
+            await openFilm(page);
+            const list = peopleList(page, name);
+            await centerInWindow(list);
+            const links = list.getByRole("link");
+            const port = await bounds(list);
+            let index = 0;
+            while ((await bounds(links.nth(index))).right <= port.right)
+                index++;
+            const edge = links.nth(index);
+            const card = await bounds(edge);
+            expect(card.left).toBeLessThan(port.right - 10);
+            const address = await edge.getAttribute("href");
+            const before = await rowOffset(list);
+
+            await page.mouse.move((card.left + port.right) / 2, card.top + 40);
+            await page.mouse.down();
+            await expect(edge).toBeFocused();
+            await page.waitForTimeout(500);
+            expect(await rowOffset(list)).toBe(before);
+            await page.mouse.up();
+            await expect(page).toHaveURL(new RegExp(`${address}$`));
+        });
+
+        test(`a quick second click on a ${name} arrow that has just gone leaves the page as it is`, async ({
+            page,
+        }) => {
+            await serveFilmImages(page);
+            await page.setViewportSize({ width: 1280, height: 800 });
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await openFilm(page);
+            await expectSecondClickIgnored(
+                page,
+                page.getByRole("region", { name, exact: true }),
+                name.toLowerCase(),
             );
-            const ring = {
-                ...(await withRing(list)),
-                page: await page.evaluate(
-                    () => document.documentElement.clientWidth,
-                ),
-            };
-            expect
-                .soft(
-                    ring.left,
-                    `The ${name} ring clears the window's left edge`,
-                )
-                .toBeGreaterThanOrEqual(0);
-            expect
-                .soft(
-                    ring.right,
-                    `The ${name} ring clears the window's right edge`,
-                )
-                .toBeLessThanOrEqual(ring.page);
+        });
+    }
+
+    test("a person who has focus stays in the row's view as the window narrows", async ({
+        page,
+    }) => {
+        await serveFilmImages(page);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await openFilm(page);
+        for (const name of ["Cast", "Crew"] as const) {
+            await page.setViewportSize({ width: 1280, height: 800 });
+            const list = peopleList(page, name);
+            const link = list.getByRole("link").nth(6);
+            await link.focus();
+            expect(await rowOffset(list)).toBe(0);
+            await page.setViewportSize({ width: 390, height: 800 });
+            await expect
+                .poll(async () => {
+                    const [port, card] = await Promise.all([
+                        bounds(list),
+                        bounds(link),
+                    ]);
+                    return (
+                        card.left >= port.left - 0.5 &&
+                        card.right <= port.right + 0.5
+                    );
+                })
+                .toBe(true);
+            await expect(link).toBeFocused();
         }
     });
 
@@ -1154,7 +1294,6 @@ test.describe("film artwork", () => {
             )
             .toBeGreaterThanOrEqual(24);
         await expectWholeCrewName(page);
-        await expectKeyboardScrollsPeopleRows(page);
         await expectWordmarkAlignment(frame, 1280);
         await scanPage(page, info);
         await page
@@ -1679,18 +1818,17 @@ test.describe("film artwork", () => {
             ({ job }) =>
                 !["Director", "Writer", "Screenplay"].includes(job ?? ""),
         );
+        const served = {
+            ...film,
+            crew: [
+                { id: 901, name: longName, job: "Director" },
+                { id: 902, name: "Ana Ruiz", job: "Writer" },
+                { id: 903, name: "Bo Li", job: "Screenplay" },
+                ...otherCrew,
+            ],
+        };
         await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
-            route.fulfill({
-                json: {
-                    ...film,
-                    crew: [
-                        { id: 901, name: longName, job: "Director" },
-                        { id: 902, name: "Ana Ruiz", job: "Writer" },
-                        { id: 903, name: "Bo Li", job: "Screenplay" },
-                        ...otherCrew,
-                    ],
-                },
-            }),
+            route.fulfill({ json: served }),
         );
         for (const width of [1024, 1280]) {
             await page.setViewportSize({ width, height: 800 });
@@ -1704,11 +1842,17 @@ test.describe("film artwork", () => {
                 [longName],
                 undefined,
                 width === 1024,
+                served,
             );
-            await expectCreditLine(page, band, "Written by", [
-                "Ana Ruiz",
-                "Bo Li",
-            ]);
+            await expectCreditLine(
+                page,
+                band,
+                "Written by",
+                ["Ana Ruiz", "Bo Li"],
+                undefined,
+                false,
+                served,
+            );
             await expectCreditLine(page, band, "Starring", starNames);
         }
     });
@@ -1802,25 +1946,24 @@ test.describe("film artwork", () => {
             ({ job }) =>
                 !["Director", "Writer", "Screenplay"].includes(job ?? ""),
         );
+        const served = {
+            ...film,
+            crew: [
+                ...directors.map((name, index) => ({
+                    id: 901 + index,
+                    name,
+                    job: "Director",
+                })),
+                ...writers.map((name, index) => ({
+                    id: 911 + index,
+                    name,
+                    job: "Writer",
+                })),
+                ...otherCrew,
+            ],
+        };
         await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
-            route.fulfill({
-                json: {
-                    ...film,
-                    crew: [
-                        ...directors.map((name, index) => ({
-                            id: 901 + index,
-                            name,
-                            job: "Director",
-                        })),
-                        ...writers.map((name, index) => ({
-                            id: 911 + index,
-                            name,
-                            job: "Writer",
-                        })),
-                        ...otherCrew,
-                    ],
-                },
-            }),
+            route.fulfill({ json: served }),
         );
         const { still, poster } = await openFilm(page);
         await waitForArtwork(page, still, poster);
@@ -1830,6 +1973,8 @@ test.describe("film artwork", () => {
             "Directed by",
             directors.slice(0, 1),
             1,
+            false,
+            served,
         );
         await expectCreditLine(
             page,
@@ -1837,6 +1982,8 @@ test.describe("film artwork", () => {
             "Written by",
             writers.slice(0, 1),
             1,
+            false,
+            served,
         );
     });
 
@@ -1859,22 +2006,21 @@ test.describe("film artwork", () => {
                 ({ job }) =>
                     !["Director", "Writer", "Screenplay"].includes(job ?? ""),
             );
+            const served = {
+                ...film,
+                crew: [
+                    ...names.flatMap((name, index) =>
+                        ["Director", "Screenplay"].map((job) => ({
+                            id: 901 + index,
+                            name,
+                            job,
+                        })),
+                    ),
+                    ...otherCrew,
+                ],
+            };
             await page.route(`**/api/movies/${film.tmdb_id}`, (route) =>
-                route.fulfill({
-                    json: {
-                        ...film,
-                        crew: [
-                            ...names.flatMap((name, index) =>
-                                ["Director", "Screenplay"].map((job) => ({
-                                    id: 901 + index,
-                                    name,
-                                    job,
-                                })),
-                            ),
-                            ...otherCrew,
-                        ],
-                    },
-                }),
+                route.fulfill({ json: served }),
             );
             await serveFilmImages(page);
             const { still, poster } = await openFilm(page);
@@ -1911,6 +2057,7 @@ test.describe("film artwork", () => {
                 names.slice(0, 1),
                 names.length === 2 ? 1 : undefined,
                 true,
+                served,
             );
             const band = creditsBand(page);
             await expect(creditLine(band, "Written by")).toHaveCount(0);

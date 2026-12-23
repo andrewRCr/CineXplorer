@@ -291,7 +291,7 @@ targets. Its artwork and scroll navigation cases skip staging. The local catalog
 film's own ID and title, and `serveFilmImages` supplies stand-in stills, posters and people photos, including a
 held or failed still. Desktop checks at 1280px cover reserved still space and edges, poster alignment and overlap,
 the panel under the poster, the credit line between the title and the year, facts to the right, whole credit names as
-text, the longest crew name in full, focus and Right Arrow scrolling on both people lists, the panel's marks as three
+links, the longest crew name in full, each person in the cast and crew rows as one Tab stop, the panel's marks as three
 tiles of one width, and Review or log's mouse height. Axe scans run in both color modes, the band grows at 1600px and
 2560px, and a failed still leaves the back link first.
 At 390px and 3× scale, the spec checks the cropped `w1280` band, the back link over it and poster overlapping it,
@@ -310,10 +310,15 @@ colour at 1280px and 390px, standing out from it at 3:1, in both modes at 1280px
 and `w500` at 2×, and narrowing from 1280px to 390px leaves the focused controls button in view; focus moved by
 widening, or by Escape from a menu under the bar, rests below the bar, its ring whole. Focus on More on TMDB
 settles below the bar as a 390×844 window turns to 844×390, Show less and its ring stay in view after Tab and Enter
-on Read more at 390×720, and narrowing from 1280px with a crew arrow reached by Tab leaves the crew list focused in
-view, scrolling with Right Arrow. The people lists' focus ring is the ring token's, 2px wide and 2px clear. At 1280px
-the full film's directors and its writers are too long for one line together, and an overlong pair of each shows its
-first name and +1.
+on Read more at 390×720, and a people row's arrow that goes out of reach, at the row's end or on narrowing from 1280px,
+hands focus to the first person wholly in view. A press on someone at a row's edge opens them, and a quick second click
+where an arrow has just gone does nothing. At 1280px the full film's directors and its writers are too long for one line
+together, and an overlong pair of each shows its first name and +1.
+`person-page.spec.ts` goes from Explore to a film, by a name in each place to that person and on to another film, by
+mouse, keyboard and touch. It checks the person's page at 1280px, 800px, 390px and 360px, full and nearly empty, its
+biography, "Known for" by keyboard and mouse, and a grid of 200 films. `back-steps.spec.ts` checks that "Back" lands on
+the link pressed at each step of a walk between films and people, within 2px of its old height and focused, then returns
+to Explore as it was. Run it once each in WebKit and Firefox before merge. Both skip staging.
 At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
 first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row

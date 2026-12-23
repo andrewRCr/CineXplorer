@@ -583,6 +583,13 @@ settled.
           check now waits for what it reads. One was a press on the bar in the moment before sign-out's reload,
           which is lost, as on `main`
 
+    - [x] **5.1.a Fit the person pages from `main` to the bars**
+        - `PersonPage` gives up its own scroll margins for the page's one rule (R23), as the film page did, and Explore's
+          grid is `main`'s shared `CardGrid`, which measures again when content above it moves, as R24 needs
+        - No page is current in the bar on a person's page, and controls near each end of one rest between the bars
+        - "Back" lands clear of the open bars on a poster pressed at the window's edge while they were folded, which
+          `back-steps.spec.ts` now checks. Its case for a phone turned on its side counts the bottom bar's room too
+
 - [ ] **5.2 Prove criterion 22 on staging** (after the merge; load `archive-completed.md` § 9)
 
 ## Implementation Notes

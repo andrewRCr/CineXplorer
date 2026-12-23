@@ -5,7 +5,7 @@ tests session-based cross-page deduplication via Redis cache:
 - session scoping: user isolation via different session IDs
 - context ID: multi-tab isolation via X-Pagination-Context header
 - params hash: deterministic hashing of BrowseServiceParams
-- atomic operations: SADD/SMEMBERS/DEL for thread safety
+- atomic operations: ZADD/a score range/DEL for thread safety
 
 all tests mock the AtomicSetOperations Protocol interface, not the raw Redis
 client. the adapter handles bytes↔int conversion internally.
@@ -35,11 +35,11 @@ def mock_client() -> MagicMock:
     """create a mock AtomicSetOperations client for isolated unit testing.
 
     returns a MagicMock that simulates the AtomicSetOperations Protocol interface.
-    unlike raw Redis, smembers returns set[int] (adapter handles conversion).
+    unlike raw Redis, members_before_score returns set[int] (adapter handles conversion).
     """
     client = MagicMock()
-    client.smembers.return_value = set()  # default: empty set of ints
-    client.sadd_and_expire.return_value = 0  # default: no new elements added
+    client.members_before_score.return_value = set()  # default: empty set of ints
+    client.zadd_min_and_expire.return_value = 0  # default: no new elements added
     client.delete.return_value = False  # default: key didn't exist
     return client
 
@@ -82,14 +82,14 @@ class TestGetReturnedIds:
         scenario: first request for a session with no prior pagination.
         expected: return empty set (no IDs have been returned yet).
         """
-        mock_client.smembers.return_value = set()  # no cached data
+        mock_client.members_before_score.return_value = set()  # no cached data
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="new_session")
-            result = manager.get_returned_ids(sample_params)
+            result = manager.get_returned_ids(sample_params, before_cursor=2)
 
         assert result == set()
-        mock_client.smembers.assert_called_once()
+        mock_client.members_before_score.assert_called_once()
 
     def test_retrieves_stored_ids_correctly(
         self,
@@ -103,11 +103,11 @@ class TestGetReturnedIds:
         """
         # protocol adapter returns set[int] directly (not bytes)
         stored_ids = {1, 2, 3, 4, 5, 10, 15, 20, 100, 129}
-        mock_client.smembers.return_value = stored_ids
+        mock_client.members_before_score.return_value = stored_ids
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="existing_session")
-            result = manager.get_returned_ids(sample_params)
+            result = manager.get_returned_ids(sample_params, before_cursor=2)
 
         assert result == stored_ids
         assert isinstance(result, set)
@@ -121,20 +121,20 @@ class TestAddReturnedIds:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """test add_returned_ids() stores movie IDs via Redis SADD.
+        """test add_returned_ids() stores movie IDs via Redis ZADD.
 
         scenario: first page returns movie IDs 1-20.
-        expected: IDs stored via SADD for this session + params combination.
+        expected: IDs stored via ZADD for this session + params combination.
         """
         new_ids = list(range(1, 21))  # [1, 2, ..., 20]
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.add_returned_ids(sample_params, new_ids)
+            manager.add_returned_ids(sample_params, new_ids, cursor=1)
 
-        # verify SADD was called with all IDs
-        mock_client.sadd_and_expire.assert_called_once()
-        call_args = mock_client.sadd_and_expire.call_args
+        # verify ZADD was called with all IDs
+        mock_client.zadd_min_and_expire.assert_called_once()
+        call_args = mock_client.zadd_min_and_expire.call_args
         # first arg is key, rest are IDs
         added_ids = set(call_args[0][1:])
         assert added_ids == set(new_ids)
@@ -147,20 +147,20 @@ class TestAddReturnedIds:
         """test add_returned_ids() appends to existing IDs (page 2 scenario).
 
         scenario: page 1 returned IDs 1-20, page 2 returns 21-40.
-        expected: SADD adds new IDs to existing set (atomic, no read needed).
+        expected: ZADD adds new IDs to existing set (atomic, no read needed).
 
-        note: with atomic SADD, we don't need to read existing IDs first.
+        note: with atomic ZADD, we don't need to read existing IDs first.
         Redis handles the union internally.
         """
         new_ids = list(range(21, 41))  # [21, 22, ..., 40]
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.add_returned_ids(sample_params, new_ids)
+            manager.add_returned_ids(sample_params, new_ids, cursor=1)
 
-        # verify SADD was called (atomic add, no read required)
-        mock_client.sadd_and_expire.assert_called_once()
-        call_args = mock_client.sadd_and_expire.call_args
+        # verify ZADD was called (atomic add, no read required)
+        mock_client.zadd_min_and_expire.assert_called_once()
+        call_args = mock_client.zadd_min_and_expire.call_args
         added_ids = set(call_args[0][1:])
         assert added_ids == set(new_ids)
 
@@ -172,16 +172,16 @@ class TestAddReturnedIds:
         """test add_returned_ids() handles duplicate IDs in input gracefully.
 
         scenario: input list contains duplicate IDs (shouldn't happen, but defensive).
-        expected: SADD handles duplicates naturally (set semantics).
+        expected: ZADD handles duplicates naturally (set semantics).
         """
         ids_with_dupes = [1, 2, 3, 1, 2, 3, 4, 5]
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.add_returned_ids(sample_params, ids_with_dupes)
+            manager.add_returned_ids(sample_params, ids_with_dupes, cursor=1)
 
-        # SADD called - Redis handles dedup internally
-        mock_client.sadd_and_expire.assert_called_once()
+        # ZADD called - Redis handles dedup internally
+        mock_client.zadd_min_and_expire.assert_called_once()
 
 
 class TestClearSession:
@@ -221,11 +221,11 @@ class TestSessionTTL:
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.add_returned_ids(sample_params, new_ids)
+            manager.add_returned_ids(sample_params, new_ids, cursor=1)
 
         # verify the IDs were added with a TTL of 3600 seconds
-        mock_client.sadd_and_expire.assert_called_once()
-        ttl = mock_client.sadd_and_expire.call_args.kwargs["seconds"]
+        mock_client.zadd_min_and_expire.assert_called_once()
+        ttl = mock_client.zadd_min_and_expire.call_args.kwargs["seconds"]
         assert ttl == 3600, f"Expected TTL of 3600 seconds (1 hour), got {ttl}"
 
 
@@ -243,7 +243,7 @@ class TestGracefulDegradation:
         """
         with patch(GET_CLIENT_PATH, return_value=None):
             manager = DeduplicationTracker(session_id="test_session")
-            result = manager.get_returned_ids(sample_params)
+            result = manager.get_returned_ids(sample_params, before_cursor=2)
 
         assert result == set()
 
@@ -259,7 +259,7 @@ class TestGracefulDegradation:
         with patch(GET_CLIENT_PATH, return_value=None):
             manager = DeduplicationTracker(session_id="test_session")
             # should not raise exception
-            manager.add_returned_ids(sample_params, [1, 2, 3])
+            manager.add_returned_ids(sample_params, [1, 2, 3], cursor=1)
 
     def test_clear_silently_fails_when_redis_unavailable(
         self,
@@ -296,20 +296,20 @@ class TestSessionScoping:
         """
         cache_keys_used: list[str] = []
 
-        def capture_key(key: str, *args: int, seconds: int) -> int:
+        def capture_key(key: str, *args: int, score: int, seconds: int) -> int:
             cache_keys_used.append(key)
             return len(args)  # return number of IDs added
 
-        mock_client.sadd_and_expire.side_effect = capture_key
+        mock_client.zadd_min_and_expire.side_effect = capture_key
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             # user 1
             manager1 = DeduplicationTracker(session_id="user1_session_abc")
-            manager1.add_returned_ids(sample_params, [1, 2, 3])
+            manager1.add_returned_ids(sample_params, [1, 2, 3], cursor=1)
 
             # user 2
             manager2 = DeduplicationTracker(session_id="user2_session_xyz")
-            manager2.add_returned_ids(sample_params, [4, 5, 6])
+            manager2.add_returned_ids(sample_params, [4, 5, 6], cursor=1)
 
         assert len(cache_keys_used) == 2
         assert cache_keys_used[0] != cache_keys_used[1], "Session isolation violated"
@@ -326,17 +326,17 @@ class TestSessionScoping:
         """
         cache_keys_used: list[str] = []
 
-        def capture_key_smembers(key: str) -> set[int]:
+        def capture_key_for_score(key: str, score: int) -> set[int]:
             cache_keys_used.append(key)
             return set()
 
-        mock_client.smembers.side_effect = capture_key_smembers
+        mock_client.members_before_score.side_effect = capture_key_for_score
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="same_session")
-            manager.get_returned_ids(sample_params)
-            manager.get_returned_ids(sample_params)
-            manager.get_returned_ids(sample_params)
+            manager.get_returned_ids(sample_params, before_cursor=2)
+            manager.get_returned_ids(sample_params, before_cursor=2)
+            manager.get_returned_ids(sample_params, before_cursor=2)
 
         assert len(cache_keys_used) == 3
         assert all(k == cache_keys_used[0] for k in cache_keys_used), "Same key expected"
@@ -355,16 +355,16 @@ class TestSessionScoping:
 
         cache_keys_used: list[str] = []
 
-        def capture_key(key: str, *args: int, seconds: int) -> int:
+        def capture_key(key: str, *args: int, score: int, seconds: int) -> int:
             cache_keys_used.append(key)
             return len(args)
 
-        mock_client.sadd_and_expire.side_effect = capture_key
+        mock_client.zadd_min_and_expire.side_effect = capture_key
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="same_session")
-            manager.add_returned_ids(params1, [1, 2, 3])
-            manager.add_returned_ids(params2, [4, 5, 6])
+            manager.add_returned_ids(params1, [1, 2, 3], cursor=1)
+            manager.add_returned_ids(params2, [4, 5, 6], cursor=1)
 
         assert len(cache_keys_used) == 2
         assert cache_keys_used[0] != cache_keys_used[1], "Params isolation violated"
@@ -390,20 +390,20 @@ class TestContextIdIsolation:
         """
         cache_keys_used: list[str] = []
 
-        def capture_key(key: str, *args: int, seconds: int) -> int:
+        def capture_key(key: str, *args: int, score: int, seconds: int) -> int:
             cache_keys_used.append(key)
             return len(args)
 
-        mock_client.sadd_and_expire.side_effect = capture_key
+        mock_client.zadd_min_and_expire.side_effect = capture_key
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             # tab 1
             manager1 = DeduplicationTracker(session_id="user_session", context_id="tab1_uuid")
-            manager1.add_returned_ids(sample_params, [1, 2, 3])
+            manager1.add_returned_ids(sample_params, [1, 2, 3], cursor=1)
 
             # tab 2
             manager2 = DeduplicationTracker(session_id="user_session", context_id="tab2_uuid")
-            manager2.add_returned_ids(sample_params, [4, 5, 6])
+            manager2.add_returned_ids(sample_params, [4, 5, 6], cursor=1)
 
         assert len(cache_keys_used) == 2
         assert cache_keys_used[0] != cache_keys_used[1], "Context isolation violated"
@@ -420,16 +420,16 @@ class TestContextIdIsolation:
         """
         cache_keys_used: list[str] = []
 
-        def capture_key_smembers(key: str) -> set[int]:
+        def capture_key_for_score(key: str, score: int) -> set[int]:
             cache_keys_used.append(key)
             return set()
 
-        mock_client.smembers.side_effect = capture_key_smembers
+        mock_client.members_before_score.side_effect = capture_key_for_score
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="user_session", context_id="tab1")
-            manager.get_returned_ids(sample_params)
-            manager.get_returned_ids(sample_params)
+            manager.get_returned_ids(sample_params, before_cursor=2)
+            manager.get_returned_ids(sample_params, before_cursor=2)
 
         assert len(cache_keys_used) == 2
         assert cache_keys_used[0] == cache_keys_used[1]
@@ -446,18 +446,18 @@ class TestContextIdIsolation:
         """
         cache_keys_used: list[str] = []
 
-        def capture_key(key: str, *args: int, seconds: int) -> int:
+        def capture_key(key: str, *args: int, score: int, seconds: int) -> int:
             cache_keys_used.append(key)
             return len(args)
 
-        mock_client.sadd_and_expire.side_effect = capture_key
+        mock_client.zadd_min_and_expire.side_effect = capture_key
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager1 = DeduplicationTracker(session_id="same_session", context_id="context_A")
-            manager1.add_returned_ids(sample_params, [1, 2, 3])
+            manager1.add_returned_ids(sample_params, [1, 2, 3], cursor=1)
 
             manager2 = DeduplicationTracker(session_id="same_session", context_id="context_B")
-            manager2.add_returned_ids(sample_params, [4, 5, 6])
+            manager2.add_returned_ids(sample_params, [4, 5, 6], cursor=1)
 
         assert cache_keys_used[0] != cache_keys_used[1]
 
@@ -471,15 +471,15 @@ class TestContextIdIsolation:
         scenario: request without X-Pagination-Context header (legacy client).
         expected: works correctly, context_id defaults to empty string.
         """
-        mock_client.smembers.return_value = set()
+        mock_client.members_before_score.return_value = set()
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             # no context_id provided (defaults to empty string)
             manager = DeduplicationTracker(session_id="test_session")
-            result = manager.get_returned_ids(sample_params)
+            result = manager.get_returned_ids(sample_params, before_cursor=2)
 
         assert result == set()
-        mock_client.smembers.assert_called_once()
+        mock_client.members_before_score.assert_called_once()
 
     def test_explicit_empty_context_id_same_as_default(
         self,
@@ -493,20 +493,20 @@ class TestContextIdIsolation:
         """
         cache_keys_used: list[str] = []
 
-        def capture_key_smembers(key: str) -> set[int]:
+        def capture_key_for_score(key: str, score: int) -> set[int]:
             cache_keys_used.append(key)
             return set()
 
-        mock_client.smembers.side_effect = capture_key_smembers
+        mock_client.members_before_score.side_effect = capture_key_for_score
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             # without context_id (default)
             manager1 = DeduplicationTracker(session_id="test_session")
-            manager1.get_returned_ids(sample_params)
+            manager1.get_returned_ids(sample_params, before_cursor=2)
 
             # with explicit empty context_id
             manager2 = DeduplicationTracker(session_id="test_session", context_id="")
-            manager2.get_returned_ids(sample_params)
+            manager2.get_returned_ids(sample_params, before_cursor=2)
 
         assert cache_keys_used[0] == cache_keys_used[1]
 
@@ -533,16 +533,16 @@ class TestParamsHash:
 
         cache_keys_used: list[str] = []
 
-        def capture_key_smembers(key: str) -> set[int]:
+        def capture_key_for_score(key: str, score: int) -> set[int]:
             cache_keys_used.append(key)
             return set()
 
-        mock_client.smembers.side_effect = capture_key_smembers
+        mock_client.members_before_score.side_effect = capture_key_for_score
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.get_returned_ids(params1)
-            manager.get_returned_ids(params2)
+            manager.get_returned_ids(params1, before_cursor=2)
+            manager.get_returned_ids(params2, before_cursor=2)
 
         assert cache_keys_used[0] == cache_keys_used[1], "Same params should hash equally"
 
@@ -561,17 +561,17 @@ class TestParamsHash:
 
         cache_keys_used: list[str] = []
 
-        def capture_key_smembers(key: str) -> set[int]:
+        def capture_key_for_score(key: str, score: int) -> set[int]:
             cache_keys_used.append(key)
             return set()
 
-        mock_client.smembers.side_effect = capture_key_smembers
+        mock_client.members_before_score.side_effect = capture_key_for_score
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.get_returned_ids(params1)
-            manager.get_returned_ids(params2)
-            manager.get_returned_ids(params3)
+            manager.get_returned_ids(params1, before_cursor=2)
+            manager.get_returned_ids(params2, before_cursor=2)
+            manager.get_returned_ids(params3, before_cursor=2)
 
         # all three should be different
         assert len(set(cache_keys_used)) == 3, "Different params should generate different keys"
@@ -591,16 +591,16 @@ class TestParamsHash:
 
         cache_keys_used: list[str] = []
 
-        def capture_key_smembers(key: str) -> set[int]:
+        def capture_key_for_score(key: str, score: int) -> set[int]:
             cache_keys_used.append(key)
             return set()
 
-        mock_client.smembers.side_effect = capture_key_smembers
+        mock_client.members_before_score.side_effect = capture_key_for_score
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.get_returned_ids(params_minimal)
-            manager.get_returned_ids(params_explicit_none)
+            manager.get_returned_ids(params_minimal, before_cursor=2)
+            manager.get_returned_ids(params_explicit_none, before_cursor=2)
 
         assert cache_keys_used[0] == cache_keys_used[1], "None values should not affect hash"
 
@@ -613,63 +613,63 @@ class TestParamsHash:
 class TestAtomicRedisOperations:
     """tests for atomic Redis operations (race condition prevention).
 
-    these tests verify that add_returned_ids() uses atomic SADD operation
+    these tests verify that add_returned_ids() uses atomic ZADD operation
     rather than read-modify-write (get -> union -> set), which has race conditions.
 
     without atomic operations, concurrent requests can lose data:
     - request A reads {1-20}, Request B reads {1-20} (before A writes)
     - A writes {1-40}, B writes {1-20, 41-60} -> IDs {21-40} lost!
 
-    with SADD, both requests atomically add their IDs - no data loss.
+    with ZADD, both requests atomically add their IDs - no data loss.
     """
 
-    def test_add_returned_ids_uses_atomic_sadd(
+    def test_add_returned_ids_uses_atomic_zadd(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """test add_returned_ids() uses atomic SADD command.
+        """test add_returned_ids() uses atomic ZADD command.
 
         scenario: add IDs to session.
-        expected: implementation calls SADD directly (not get -> union -> set).
+        expected: implementation calls ZADD directly (not get -> union -> set).
         """
-        mock_client.sadd_and_expire.return_value = 3  # number of new elements added
+        mock_client.zadd_min_and_expire.return_value = 3  # number of new elements added
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            manager.add_returned_ids(sample_params, [1, 2, 3])
+            manager.add_returned_ids(sample_params, [1, 2, 3], cursor=1)
 
-        # verify SADD was called (atomic operation)
-        mock_client.sadd_and_expire.assert_called_once()
-        call_args = mock_client.sadd_and_expire.call_args
+        # verify ZADD was called (atomic operation)
+        mock_client.zadd_min_and_expire.assert_called_once()
+        call_args = mock_client.zadd_min_and_expire.call_args
 
         # first arg is the key, rest are the IDs to add
-        assert 1 in call_args[0] or 1 in call_args[0][1:], "SADD should include ID 1"
-        assert 2 in call_args[0] or 2 in call_args[0][1:], "SADD should include ID 2"
-        assert 3 in call_args[0] or 3 in call_args[0][1:], "SADD should include ID 3"
+        assert 1 in call_args[0] or 1 in call_args[0][1:], "ZADD should include ID 1"
+        assert 2 in call_args[0] or 2 in call_args[0][1:], "ZADD should include ID 2"
+        assert 3 in call_args[0] or 3 in call_args[0][1:], "ZADD should include ID 3"
 
         # verify TTL was set
         assert call_args.kwargs["seconds"] == 3600
+        assert call_args.kwargs["score"] == 1
 
-    def test_get_returned_ids_uses_smembers(
+    def test_get_returned_ids_uses_score_range(
         self,
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """test get_returned_ids() uses SMEMBERS command.
+        """test get_returned_ids() uses a score range command.
 
         scenario: retrieve IDs from session.
-        expected: implementation calls SMEMBERS to get set members.
+        expected: implementation calls a score range to get set members.
         """
         # protocol adapter returns set[int] directly
-        mock_client.smembers.return_value = {1, 2, 3}
+        mock_client.members_before_score.return_value = {1, 2, 3}
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
-            result = manager.get_returned_ids(sample_params)
+            result = manager.get_returned_ids(sample_params, before_cursor=2)
 
-        # verify SMEMBERS was called
-        mock_client.smembers.assert_called_once()
+        assert mock_client.members_before_score.call_args.args[1] == 2
 
         # verify result is a set of integers
         assert result == {1, 2, 3}
@@ -698,32 +698,32 @@ class TestAtomicRedisOperations:
         mock_client: MagicMock,
         sample_params: BrowseServiceParams,
     ) -> None:
-        """test concurrent add operations preserve all IDs (SADD is atomic).
+        """test concurrent add operations preserve all IDs (ZADD is atomic).
 
         scenario: two "concurrent" requests add different IDs to same session.
         expected: all IDs preserved (no data loss from race condition).
 
         note: this simulates the concurrent scenario by calling add_returned_ids
-        twice with the underlying mock tracking cumulative SADD calls.
+        twice with the underlying mock tracking cumulative ZADD calls.
         True concurrency testing would require threading, but this verifies
         the implementation uses the atomic pattern.
         """
         added_ids: list[int] = []
 
-        def track_sadd(key: str, *ids: int, seconds: int) -> int:
+        def track_zadd(key: str, *ids: int, score: int, seconds: int) -> int:
             added_ids.extend(ids)
             return len(ids)
 
-        mock_client.sadd_and_expire.side_effect = track_sadd
+        mock_client.zadd_min_and_expire.side_effect = track_zadd
 
         with patch(GET_CLIENT_PATH, return_value=mock_client):
             manager = DeduplicationTracker(session_id="test_session")
 
             # simulate two "concurrent" requests adding different IDs
-            manager.add_returned_ids(sample_params, [1, 2, 3, 4, 5])
-            manager.add_returned_ids(sample_params, [6, 7, 8, 9, 10])
+            manager.add_returned_ids(sample_params, [1, 2, 3, 4, 5], cursor=1)
+            manager.add_returned_ids(sample_params, [6, 7, 8, 9, 10], cursor=1)
 
-        # with atomic SADD, all IDs should be added (no overwrite/loss)
+        # with atomic ZADD, all IDs should be added (no overwrite/loss)
         assert set(added_ids) == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, (
-            "Atomic SADD should preserve all IDs from both requests"
+            "Atomic ZADD should preserve all IDs from both requests"
         )

@@ -44,6 +44,7 @@ def tmdb_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
         "/api/genres",  # typed validator
         "/api/movies/now-playing",  # typed paginated validator
         "/api/movies/550",  # error mapper, movie details
+        "/api/people/71001",
         "/api/keywords",  # error mapper, validated response helper
     ],
 )
@@ -67,6 +68,7 @@ def test_unreachable_tmdb_returns_a_fixed_bad_gateway(api_client: Client, path: 
         "/api/movies/search?query=heat",
         "/api/movies/550",
         "/api/people/search?query=mann",
+        "/api/people/71001",
         "/api/keywords/search?query=heist",
     ],
 )

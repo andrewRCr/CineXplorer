@@ -9,6 +9,7 @@ import { expectThreePeopleAndPart } from "./people-rows";
 import {
     expectInRoom,
     expectInsideViewport,
+    openShell,
     pageLink,
     pageRoom,
     readScroll,
@@ -247,19 +248,25 @@ test("the footer's last line scrolls clear of the bottom bar", async ({
     );
 });
 
-for (const { width, height } of [
-    { width: 360, height: 800 },
-    { width: 390, height: 680 },
-    { width: 800, height: 680 },
+for (const { width, height, kind } of [
+    { width: 360, height: 800, kind: "film" },
+    { width: 390, height: 680, kind: "film" },
+    { width: 800, height: 680, kind: "film" },
+    { width: 390, height: 680, kind: "person" },
 ]) {
-    test(`controls near each end of a film's page rest between the bars as Tab reaches them at ${width}×${height}`, async ({
+    test(`controls near each end of a ${kind}'s page rest between the bars as Tab reaches them at ${width}×${height}`, async ({
         page,
         browserName,
     }) => {
-        test.skip(target.name !== "local", "the film is served locally");
+        test.skip(target.name !== "local", "the page is served locally");
         await page.setViewportSize({ width, height });
         await serveFilmImages(page);
-        await page.goto(`/movie/${fullMovieDetail(1).tmdb_id}`);
+        const film = fullMovieDetail(1);
+        await page.goto(
+            kind === "film"
+                ? `/movie/${film.tmdb_id}`
+                : `/person/${film.cast?.[0]?.id}`,
+        );
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         const inShell = () =>
             page
@@ -281,7 +288,8 @@ for (const { width, height } of [
             await settle(stop, "Shift+Tab");
         }
 
-        // on from the top bar's last control, with the page left at its end
+        // on from the top bar's last control, with the page left near its end, where the bars can have folded
+        await openShell(page);
         await page
             .getByRole("banner")
             .getByRole("link", { name: "Sign in", exact: true })

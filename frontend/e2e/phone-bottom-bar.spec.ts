@@ -158,14 +158,20 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     await expectAlwaysAtTop(homeAfterFilm);
 });
 
-test("no page is current in the bottom bar on a film's page", async ({
+test("no page is current in the bottom bar on a film's page or a person's", async ({
     page,
 }) => {
-    test.skip(target.name !== "local", "the film is served locally");
+    test.skip(target.name !== "local", "the pages are served locally");
     await serveFilmImages(page);
-    await page.goto(`/movie/${fullMovieDetail(1).tmdb_id}`);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expectBottomBar(page, null);
+    const film = fullMovieDetail(1);
+    for (const path of [
+        `/movie/${film.tmdb_id}`,
+        `/person/${film.cast?.[0]?.id}`,
+    ]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectBottomBar(page, null);
+    }
 });
 
 // a browser's text size and its zoom both leave less room for the same bar

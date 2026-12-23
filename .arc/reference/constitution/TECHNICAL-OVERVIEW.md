@@ -97,9 +97,9 @@ The frontend is a single-page application (SPA) built with React.
   (no hardcoded colors). See [Color Token System](../strategies/project/style/strategy-color-tokens.md) and
   [Component Styling Strategy](../strategies/project/style/strategy-component-styling.md) for implementation patterns.
 - **Routing**: `react-router-dom v7` is used for all client-side routing. `/watchlist`, `/library` and `/history` are
-  separate signed-in pages. The wide bar links to Explore and adds the three personal pages when signed in.
-  Below `lg`, the floating bar links to Home, Explore, Watchlist, Library and History. A signed-out visit to a
-  personal page goes through sign-in and returns to that page.
+  separate signed-in pages. `/movie/:id` and `/person/:id` are public. The wide bar links to Explore and adds the three
+  personal pages when signed in. Below `lg`, the floating bar links to Home, Explore, Watchlist, Library and History. A
+  signed-out visit to a personal page goes through sign-in and returns to that page.
 - **State Management**: Global state, such as the user's authentication status, is managed using React's built-in
   Context API (`AuthContext`). Component-level state is managed with standard React hooks (`useState`, `useReducer`).
   A more complex, unified state management system is in place for the movie filter controls, handling shared state
@@ -175,6 +175,8 @@ The backend uses a layered architecture with class-based services for all busine
 **Key services** (see `strategy-service-layer.md` for complete inventory):
 
 - `MovieService` - TMDB integration (discovery, search, details)
+- `PeopleService` - People search, and a person's details with the films their acting and main crew credits bring in
+  (`strategy-data-quality.md`, "A Person's Credits")
 - `UserMovieDataService` - Partial movie-state saves and database-served Library pages
 - `UserMovieEntryService` - Private viewing and review history, with writes serialized on the film record
 - `AuthenticationService` - Security-critical auth operations
@@ -275,8 +277,9 @@ The project checks backend behavior, frontend components, and complete browser j
   `serveFilmImages` provides stand-in stills, posters and credit photos and can hold or fail the still.
   At 1280px the desktop case checks the reserved still area and full-width edges, poster alignment and overlap,
   the panel under the poster, the credit line between the title and the year, and the facts to the right of the
-  overview. It checks whole credit names as text, the longest crew name in full, focus and Right Arrow scrolling on each
-  people list, the panel's three marks as tiles of one width with room inside them, and Review or log's mouse height.
+  overview. It checks whole credit names as links, the longest crew name in full, each person in the cast and crew rows
+  as one Tab stop with a whole focus ring, the panel's three marks as tiles of one width with room inside them, and
+  Review or log's mouse height.
   It scans both color modes with axe and checks the band's growth at 1600px and 2560px. With a failed still, the page
   starts with the back link.
   At 390px and 3× scale it checks the cropped `w1280` still, the overlaid back link and poster overlap, wrapping
@@ -298,10 +301,21 @@ The project checks backend behavior, frontend components, and complete browser j
   from 1280px to 390px leaves the focused controls button in view, and focus moved by widening a scrolled page, or by
   Escape from a menu scrolled under the bar, rests below the bar, its ring whole. Focus on More on TMDB settles below
   the bar as a 390×844 window turns to 844×390, and Show less and its ring stay in view after Tab and Enter on Read
-  more at 390×720. Narrowing from 1280px with a crew arrow reached by Tab leaves the crew list focused in view,
-  scrolling with Right Arrow. The people lists draw the ring token's 2px focus ring 2px clear. At 1280px the full
+  more at 390×720. A people row's arrow that goes out of reach, at the row's end or on narrowing from 1280px, hands
+  focus to the first person wholly in view without moving the row. A mouse press on someone at a row's edge leaves the row
+  still, and a quick second click where an arrow has just gone does nothing. At 1280px the full
   film's directors and its writers are too long for one line together, and an overlong pair of each shows its first
   name and +1.
+  `person-page.spec.ts` goes from Explore to a film, by a name in each place on it to that person's page, and on to
+  another film, by mouse and keyboard at 1280px and touch at 390px. It checks the page's order, sizes and fit at 1280px,
+  800px, 390px and 360px for a person with everything and one with a single film, scans both color modes at 1280px and
+  390px, opens the four-line biography, and scrolls and filters a grid of 200 films that never holds 40 cards. In "Known
+  for" it checks Tab, presses, a second click on an arrow and a narrowing window. `back-steps.spec.ts` walks from
+  filtered Explore through a film, a person, a second film and a second person, then checks that each "Back" lands on
+  the link pressed, within 2px of its old height and focused, below a long biography too, and that the last returns to
+  Explore as it was. It covers a film in "Known for", an opened biography and a filtered grid, and a refresh, a new tab,
+  the browser's own Back, a turned phone, a link gone at a narrower width, Shift+Tab up the page and a long label. It
+  also runs once each in WebKit and Firefox before merge.
   At 360px, `phone-width.spec.ts` checks that the page fits its body and the button and sheet controls fit the
   viewport. It scans the page and open sheet, using the full fixture locally and the first Browse film on staging.
   A separate local phone case checks for three whole cast entries and part of a fourth.
@@ -309,10 +323,9 @@ The project checks backend behavior, frontend components, and complete browser j
   or browsable stack; `staging` uses live data and a verified test account, skips sign-up and the saved-film journey,
   disables traces/screenshots, and uploads no artifacts. List ordering, tracking, rating, the seven
   card and watchlist specs above and the Search grid check
-  also skip staging, as do the film artwork and scroll navigation cases in `movie-detail.spec.ts` and all of
-  `still-placement.spec.ts`. The cast
-  scrollbar case is the only case in `page-width.spec.ts` that skips staging. The reload scenario supplies its own
-  catalogue fixtures in both targets;
+  also skip staging, as do `person-page.spec.ts`, `back-steps.spec.ts`, the film artwork and scroll navigation cases in
+  `movie-detail.spec.ts` and all of `still-placement.spec.ts`. The cast scrollbar case is the only case in
+  `page-width.spec.ts` that skips staging. The reload scenario supplies its own catalogue fixtures in both targets;
   `background.spec.ts` supplies Home's three reads in both targets so its console checks never depend on live TMDB
 - **Command**: `node scripts/stack-check.mjs e2e` from the checkout's root builds a throwaway stack, runs the specs and
   removes the stack. To iterate on one spec, start the worktree's browsable stack (`node scripts/worktree.mjs browse`)

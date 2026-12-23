@@ -254,12 +254,13 @@ export default function PrivacyPolicy() {
           existing-account notice described under Email. The attempt counts even
           if delivery fails. It counts saves to your lists, and moves within
           Next Up and Favorites, by account. It counts requests for film
-          suggestions, searches, film pages and film lists (browse, now playing
-          and upcoming) by account when you're signed in and by IP address when
-          you're signed out. For password session renewal, the server counts by
-          the account tied to a valid signed-in session cookie when one is
-          present, and by IP address otherwise. Each count ends within a minute
-          to a day of the last request it counted, depending on the limit.
+          suggestions, searches, film pages, film lists (browse, now playing and
+          upcoming) and person pages by account when you're signed in and by IP
+          address when you're signed out. For password session renewal, the
+          server counts by the account tied to a valid signed-in session cookie
+          when one is present, and by IP address otherwise. Each count ends
+          within a minute to a day of the last request it counted, depending on
+          the limit.
         </List.Item>
       </List.Root>
       <LegalHeading as="h3">Email</LegalHeading>
@@ -348,6 +349,11 @@ export default function PrivacyPolicy() {
           text, until you close the tab;
         </List.Item>
         <List.Item>
+          the films and people you came through and your place on each,
+          including any search text in those pages' addresses, until you close
+          the tab;
+        </List.Item>
+        <List.Item>
           a marker that a Google or GitHub sign-in is in progress, until you
           close the tab;
         </List.Item>
@@ -366,6 +372,10 @@ export default function PrivacyPolicy() {
           through.
         </List.Item>
       </List.Root>
+      <Text>
+        Reopening a closed tab, or restoring your browser's last session, can
+        bring back what is kept until you close the tab.
+      </Text>
       <LegalHeading as="h2">Who else handles your data</LegalHeading>
       <List.Root ps={6} gap={2}>
         <List.Item>

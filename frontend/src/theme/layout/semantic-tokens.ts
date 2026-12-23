@@ -22,6 +22,9 @@ export const layoutSemanticTokens = {
          */
         "layout-navbar": { value: "65px" },
 
+        /** the visible name beside the back arrow */
+        "layout-back-link-label": { value: "320px" },
+
         /**
          * bottom bar layout token
          * the narrow window's floating bar: a full-size touch target and 6px on each side of it, folded or open

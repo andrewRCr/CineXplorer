@@ -58,10 +58,16 @@ function expectLine(
   if (!line) throw new Error(`Missing "${label}" credit line`);
   const content = within(line);
   expect(content.getByText(label, { exact: true })).toBeVisible();
+  expect(content.getAllByRole("link")).toHaveLength(names.length);
   for (const name of names) {
-    expect(content.getByText(name, { exact: true })).toBeVisible();
+    const credit = [...cast, ...directors, ...writers].find(
+      (credit) => credit.name === name,
+    );
+    const link = content.getByRole("link", { name });
+    expect(link).toBeVisible();
+    expect(link).toHaveAttribute("href", `/person/${credit?.id}`);
+    expect(link.textContent).toBe(name);
   }
-  expect(content.queryByRole("link")).not.toBeInTheDocument();
   expect(line).toHaveTextContent(
     `${label} ${names.join(", ")}${more ? ` +${more}` : ""}`,
   );

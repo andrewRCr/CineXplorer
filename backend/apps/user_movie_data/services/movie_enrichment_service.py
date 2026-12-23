@@ -11,13 +11,13 @@ from apps.user_movie_data.models import UserMovieData
 class MovieEnrichmentService:
     """return new movie schemas enriched from the requesting user's rows"""
 
-    def enrich_movies_with_user_movie_data(
-        self, movies: list[MovieListItemSchema], user: AbstractBaseUser | None
-    ) -> list[MovieListItemSchema]:
+    def enrich_movies_with_user_movie_data[MovieItem: MovieListItemSchema = MovieListItemSchema](
+        self, movies: list[MovieItem], user: AbstractBaseUser | None
+    ) -> list[MovieItem]:
         """enrich movie schemas with user movie data.
 
         for authenticated users, this method bulk-queries UserMovieData records
-        and creates new MovieListItemSchema instances with the user_movie_data field
+        and copies the input schemas with the user_movie_data field
         populated. for unauthenticated users, returns movies unchanged
         (user_movie_data field remains None).
 
@@ -72,7 +72,7 @@ class MovieEnrichmentService:
         }
 
         # create new enriched movie instances (non-mutating approach)
-        enriched_movies: list[MovieListItemSchema] = []
+        enriched_movies: list[MovieItem] = []
         for movie in movies:
             user_movie_data = user_data_map.get(movie.tmdb_id)
 

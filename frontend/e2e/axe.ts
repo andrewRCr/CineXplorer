@@ -116,7 +116,7 @@ export async function scanPage(page: Page, info: TestInfo): Promise<void> {
     ).toHaveCount(1);
     const violations = await scanWhenSettled(page);
     const path = new URL(page.url()).pathname;
-    const route = /^\/movie\/\d+$/.test(path) ? "/movie/:id" : path;
+    const route = path.replace(/^\/(movie|person)\/\d+$/, "/$1/:id");
     const unexpected = [];
     for (const violation of violations) {
         const entry = axeBaseline.find(

@@ -65,21 +65,21 @@ def test_shown_films_expire_when_redis_stops_answering_mid_write() -> None:
     location = urlsplit(redis_url)
     target = (location.hostname or "redis", location.port or 6379)
     caches = deepcopy(settings.CACHES)
-    with relay_withholding_replies(target, b"SADD") as port:
+    with relay_withholding_replies(target, b"ZADD") as port:
         caches["default"]["LOCATION"] = f"redis://127.0.0.1:{port}{location.path}"
         with override_settings(CACHES=caches):
-            tracker.add_returned_ids(params, [1, 2, 3])
+            tracker.add_returned_ids(params, [1, 2, 3], cursor=1)
 
     # redis-py leaves from_url's optional **kwargs untyped
     redis_client = Redis.from_url(redis_url, decode_responses=True)  # pyright: ignore[reportUnknownMemberType]
     try:
         # Redis ran the write it never answered
-        assert tracker.get_returned_ids(params) == {1, 2, 3}
+        assert tracker.get_returned_ids(params, before_cursor=2) == {1, 2, 3}
         # Redis leaves scan_iter's key type unspecified
         scanned = cast(
             "Iterator[str]",
             redis_client.scan_iter(  # pyright: ignore[reportUnknownMemberType]
-                match=f"pagination_session:{session_id}:*"
+                match=f"pagination_session:v2:{session_id}:*"
             ),
         )
         [key] = scanned
@@ -89,3 +89,18 @@ def test_shown_films_expire_when_redis_stops_answering_mid_write() -> None:
     finally:
         tracker.clear_session(params)
         redis_client.close()
+
+
+def test_tracker_uses_the_earliest_cursor_when_pages_arrive_out_of_order() -> None:
+    tracker = DeduplicationTracker(session_id=f"out-of-order-{uuid4().hex}")
+    params = BrowseServiceParams()
+    try:
+        tracker.add_returned_ids(params, [20, 30], cursor=3)
+        tracker.add_returned_ids(params, [10, 20], cursor=2)
+        tracker.add_returned_ids(params, [10, 30], cursor=4)
+
+        assert tracker.get_returned_ids(params, before_cursor=2) == set()
+        assert tracker.get_returned_ids(params, before_cursor=3) == {10, 20}
+        assert tracker.get_returned_ids(params, before_cursor=4) == {10, 20, 30}
+    finally:
+        tracker.clear_session(params)

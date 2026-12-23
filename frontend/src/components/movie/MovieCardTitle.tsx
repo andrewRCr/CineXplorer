@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { useBackStepLink } from "@/components/navigation/useBackStepLink";
 import {
   cardTitleOpenDelay,
   enterCardZone,
@@ -34,6 +35,7 @@ function stop(timer: Timer) {
 
 interface MovieCardTitleProps {
   title: string;
+  movieId: number;
   /** the film's page */
   to: string;
   draggable?: boolean;
@@ -50,11 +52,13 @@ interface MovieCardTitleProps {
  */
 export function MovieCardTitle({
   title,
+  movieId,
   to,
   draggable,
   posterOnly,
   children,
 }: MovieCardTitleProps) {
+  const stepLink = useBackStepLink(to, movieId);
   const [wanted, setWanted] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const linkId = useId();
@@ -232,6 +236,7 @@ export function MovieCardTitle({
         data-card-title=""
         aria-describedby={open ? contentId : undefined}
         to={to}
+        {...stepLink}
         draggable={draggable}
         style={{ display: "block", textDecoration: "none" }}
         onFocus={(event) => {
@@ -261,7 +266,10 @@ export function MovieCardTitle({
           else stop(wait);
         }}
         // Enter opens the film with no press
-        onClick={hide}
+        onClick={(event) => {
+          hide();
+          stepLink?.onClick(event);
+        }}
       >
         {children}
       </Link>

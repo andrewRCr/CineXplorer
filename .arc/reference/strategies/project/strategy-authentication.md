@@ -188,11 +188,12 @@ sign-in the browser has left, a provider's session included, is someone else's. 
 then on (`retirePage`), and it reloads if Back restores it from the browser's memory. A request the server refused is
 repeated only with a token for the person who sent it.
 
-A page never changes from one person to another in place; it loads afresh, so everything on it belongs to the person it
-shows. When the idle check or a session read is refused while the page shows someone, it stops the same way and reloads
-where it is (`reloadPage`). So does a page Back restores, when the sign-in in use is no longer that of the person it
-shows (`isSignInShown`). A refusal on load, before anyone is shown, clears the sign-in that ended and reads the session
-again in place when someone else's remembered sign-in is left, since that is then the tab's own, as it is a new tab's.
+A page whose tab's own sign-in has ended doesn't change to someone else in place; it loads afresh, so everything on it
+belongs to the person it shows. When the idle check or a session read is refused while the page shows someone, it stops
+the same way and reloads where it is (`reloadPage`). So does a page Back restores, when the sign-in in use is no longer
+that of the person it shows (`isSignInShown`). A refusal on load, before anyone is shown, clears the sign-in that ended
+and reads the session again in place when someone else's remembered sign-in is left, since that is then the tab's own,
+as it is a new tab's.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;
@@ -515,12 +516,12 @@ credential/version/cancellation rule in Token Refresh Flow above.
 stale, and does not refetch on mount, focus or reconnect. Its first read receives the initial route's provider-return
 context. On a provider return it asks allauth first and invalidates prior authentication work before clearing stored
 password tokens if it finds the provider's user. Otherwise it renews an expired stored token and reads the password
-profile, or asks allauth when no token exists. A refusal clears stored tokens and ends that read: the refresh
-endpoint's `400` or `401`, or the profile read's `401` or `403`. Any other failure of a password read keeps the stored
-token and retries with the query client's backoff (1 s, doubling to at most 30 s between tries), pausing while the
-browser is offline. The status meanwhile stays `resolving`, or `authenticated` with a current stored token and sign-in
-flag. A provider-return read does not retry. Cancellation or an obsolete authentication-session version cannot land or
-clear credentials.
+profile, or asks allauth when no token exists. A refusal (the refresh endpoint's `400` or `401`, or the profile read's
+`401` or `403`) clears the sign-in that ended, and the page goes on as Token Refresh Flow above describes. Any other
+failure of a password read keeps the stored token and retries with the query client's backoff (1 s, doubling to at most
+30 s between tries), pausing while the browser is offline. The status meanwhile stays `resolving`, or `authenticated`
+with a current stored token and sign-in flag. A provider-return read does not retry. Cancellation or an obsolete
+authentication-session version cannot land or clear credentials.
 
 The status derives from the query: a profile is `authenticated`, `null` is `anonymous`. While the first read is
 pending, it is `authenticated` only with a current stored token and sign-in flag, and `resolving` otherwise.

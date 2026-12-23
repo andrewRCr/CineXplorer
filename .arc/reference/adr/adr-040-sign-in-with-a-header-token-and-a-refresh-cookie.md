@@ -67,15 +67,15 @@ reads their state from allauth's session endpoint.
   ([ADR-028](adr-028-use-three-state-sign-in-status.md)).
 
 **Amendment (2026-12-23):** Two people can sign in from different tabs of one browser, since a sign-in without "Remember
-me" is kept for its tab alone and a new tab then shows nobody signed in. A tab acts only as the person it shows. It uses
-its own access token before the one every tab shares, and never takes a renewed token for someone else. The browser's
-one refresh cookie belongs to whoever signed in last, so an earlier person's tab works until its access token needs
-renewing, at most five minutes, and then its sign-in ends: the page sends nothing more and loads afresh, and if the
-later person chose to be remembered, the tab becomes theirs, as a new tab would be. A page never changes from one person
-to another in place, so everything on it belongs to the person it shows. A refresh cookie for each tab, which would keep
-both signed in side by side, was not taken: it would change how the server issues, renews and revokes sign-ins for the
-sake of two people using one browser at once. The server uses a provider's session only for a request that sends no
-access token. One it refuses answers `401`, since the session can be someone else's.
+me" is kept for its tab alone and a new tab then shows nobody signed in. A tab with such a sign-in of its own acts only
+as the person it shows. It uses its own access token before the one every tab shares, and never takes a renewed token
+for someone else. The browser's one refresh cookie belongs to whoever signed in last, so an earlier person's tab works
+until its access token needs renewing, at most five minutes, and then its sign-in ends: the page sends nothing more and
+loads afresh, and if the later person chose to be remembered, the tab becomes theirs, as a new tab would be. The page
+doesn't change to the later person in place, so everything on it belongs to the person it shows. A refresh cookie for
+each tab, which would keep both signed in side by side, was not taken: it would change how the server issues, renews and
+revokes sign-ins for the sake of two people using one browser at once. The server uses a provider's session only for a
+request that sends no access token. One it refuses answers `401`, since the session can be someone else's.
 
 ## References
 

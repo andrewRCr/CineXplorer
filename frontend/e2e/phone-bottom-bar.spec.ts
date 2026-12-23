@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
+import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
@@ -90,9 +91,10 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     const followHome = () =>
         page.evaluateHandle(() => {
             const leaving = document.querySelector("h1");
-            const seen = { frames: 0, furthest: 0, folded: false };
+            const seen = { from: 0, frames: 0, furthest: 0, folded: false };
             const look = () => {
-                if (!leaving?.isConnected) {
+                if (leaving?.isConnected) seen.from = window.scrollY;
+                else {
                     if (document.querySelector("h1")) {
                         seen.frames += 1;
                         seen.furthest = Math.max(seen.furthest, window.scrollY);
@@ -117,7 +119,9 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
         await expect(page.getByRole("article").first()).toBeVisible();
         // long enough for the browser to go back to the earlier place once the films are drawn
         await page.waitForTimeout(1000);
-        const { frames, ...rest } = await home.jsonValue();
+        const { from, frames, ...rest } = await home.jsonValue();
+        // far enough down the page before it for the bars to fold there
+        expect(from).toBeGreaterThan(100);
         expect(frames).toBeGreaterThan(0);
         expect(rest).toEqual({ furthest: 0, folded: false });
     };
@@ -126,19 +130,20 @@ test("Home opens at its top with the bars open, from sign-in and from a page scr
     await page
         .getByRole("button", { name: "Login", exact: true })
         .evaluate((login) => login.scrollIntoView({ block: "start" }));
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
     const homeAfterSignIn = await followHome();
     await submitSignIn(page, info);
     await expect.poll(() => pathOf(page)).toBe("/");
     await expectAlwaysAtTop(homeAfterSignIn);
 
-    await page.goto("/movie/1");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const film = await firstBrowseFilm(page);
+    await page.goto(`/movie/${film.tmdb_id}`);
+    await expect(
+        page.getByRole("heading", { level: 1, name: film.title, exact: true }),
+    ).toBeVisible();
     await page.evaluate(() =>
         window.scrollBy({ top: 700, behavior: "instant" }),
     );
     await openShell(page);
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
     const homeAfterFilm = await followHome();
     await pageLink(page, "Home").click();
     await expectAlwaysAtTop(homeAfterFilm);

@@ -168,14 +168,17 @@ as one line, and "Undo"'s name, wait for 4.4.
           seconds, to a notice with a button and leave the rest to the notices' own times
         - `toaster.tsx` isn't edited, and what pauses a notice's time stays as it is
 
-- [ ] **1.7 Check a press shows its short notice — R1, R2** (`tracking-journey.spec.ts`, `list-order.spec.ts`,
+- [x] **1.7 Check a press shows its short notice — R1, R2** (`tracking-journey.spec.ts`, `list-order.spec.ts`,
   `rating-selection.spec.ts`)
 
     **Goal:** The phase's exit criterion is shown in a browser, on the code as it stands.
 
-    - No case marks a film Watched from Next Up and undoes it today: `list-order.spec.ts` gains the exit criterion's
-      case, written in 1.2 and 1.3 and seen to fail there
-    - Record what ran and the result
+    - `list-order.spec.ts` marks a Next Up film Watched and puts it back with Undo, the exit criterion's case; it was
+      seen to fail on the old words
+    - On the code of 1.6 the three specs pass, with `retried-log.spec.ts`, `edited-log.spec.ts` and
+      `entry-like.spec.ts`, which read the notices of 1.4 to 1.6: 48 cases. `add-to-next-up.spec.ts` and
+      `home-watchlist.spec.ts` pass on the code of 1.3, whose notices they read
+    - The backend's `user_movie_data` tests pass on the code of 1.4: 737
 
 ### **Phase 2:** Text sizes hold where nothing waits
 

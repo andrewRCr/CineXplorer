@@ -151,22 +151,20 @@ def test_entry_write_records_rating_on_its_own_day(
     user: User, tmdb: TMDBStub, operation: str
 ) -> None:
     from apps.user_movie_data.models import UserMovieEntry
-    from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
+    from apps.user_movie_data.schemas import UserMovieEntryEditSchema, UserMovieEntryWriteSchema
     from apps.user_movie_data.services.user_movie_entry_service import UserMovieEntryService
 
     service = UserMovieEntryService(tmdb_client=tmdb)
-    payload = UserMovieEntryWriteSchema(
-        review="Seen", rating=8, liked=False, time_zone="Pacific/Auckland"
-    )
+    fields = {"review": "Seen", "rating": 8, "liked": False, "time_zone": "Pacific/Auckland"}
     with freeze_time("2020-01-01 12:00:00"):
         if operation == "create":
-            service.create(user, 550, payload)
+            service.create(user, 550, UserMovieEntryWriteSchema.model_validate(fields))
         else:
             record = create_user_movie_data(user, user_watched=True, user_rating=7)
             entry = UserMovieEntry.objects.create(
                 record=record, review="Before", rating=7, made_on=date(2020, 1, 1)
             )
-            service.edit(user, 550, entry.pk, payload)
+            service.edit(user, 550, entry.pk, UserMovieEntryEditSchema.model_validate(fields))
     assert rows() == [("rating", True, 8, True)]
     assert UserMovieChange.objects.get().made_on == date(2020, 1, 2)
 
@@ -174,20 +172,20 @@ def test_entry_write_records_rating_on_its_own_day(
 @pytest.mark.parametrize("operation", ["create", "edit"])
 def test_entry_write_records_like_removal(user: User, tmdb: TMDBStub, operation: str) -> None:
     from apps.user_movie_data.models import UserMovieEntry
-    from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
+    from apps.user_movie_data.schemas import UserMovieEntryEditSchema, UserMovieEntryWriteSchema
     from apps.user_movie_data.services.user_movie_entry_service import UserMovieEntryService
 
     record = create_user_movie_data(user, user_watched=True, user_liked=True)
     service = UserMovieEntryService(tmdb_client=tmdb)
-    payload = UserMovieEntryWriteSchema(review="Seen", liked=False, time_zone="Pacific/Auckland")
+    fields = {"review": "Seen", "liked": False, "time_zone": "Pacific/Auckland"}
     with freeze_time("2020-01-01 12:00:00"):
         if operation == "create":
-            service.create(user, 550, payload)
+            service.create(user, 550, UserMovieEntryWriteSchema.model_validate(fields))
         else:
             entry = UserMovieEntry.objects.create(
                 record=record, review="Before", made_on=date(2020, 1, 1)
             )
-            service.edit(user, 550, entry.pk, payload)
+            service.edit(user, 550, entry.pk, UserMovieEntryEditSchema.model_validate(fields))
     assert rows() == [("liked", False, None, True)]
     assert UserMovieChange.objects.get().made_on == date(2020, 1, 2)
 
@@ -242,7 +240,7 @@ def test_entry_review_edit_or_delete_records_nothing(
     user: User, tmdb: TMDBStub, operation: str
 ) -> None:
     from apps.user_movie_data.models import UserMovieEntry
-    from apps.user_movie_data.schemas import UserMovieEntryWriteSchema
+    from apps.user_movie_data.schemas import UserMovieEntryEditSchema
     from apps.user_movie_data.services.user_movie_entry_service import UserMovieEntryService
 
     record = create_user_movie_data(user, user_watched=True, user_rating=8)
@@ -255,7 +253,7 @@ def test_entry_review_edit_or_delete_records_nothing(
             user,
             550,
             entry.pk,
-            UserMovieEntryWriteSchema(review="After", rating=8, liked=False, time_zone="UTC"),
+            UserMovieEntryEditSchema(review="After", rating=8, liked=False, time_zone="UTC"),
         )
     else:
         service.delete(user, 550, entry.pk)

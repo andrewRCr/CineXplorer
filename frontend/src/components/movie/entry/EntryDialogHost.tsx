@@ -53,6 +53,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
   const [closedLocallyId, setClosedLocallyId] = useState<number | null>(null);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const sequence = useRef(0);
   const active = useRef<Opening | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -68,6 +69,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
       setOpen(false);
       setReviewDirty(false);
       setDiscardOpen(false);
+      setSaving(false);
     };
     if (request.owner !== getChangeCount() || request.signal.aborted) {
       retire();
@@ -121,6 +123,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     setRequest(opening);
     setReviewDirty(false);
     setDiscardOpen(false);
+    setSaving(false);
     setOpen(true);
   }, []);
   const value = useMemo(() => ({ open }), [open]);
@@ -137,6 +140,12 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     },
     [owns, request],
   );
+  const savingChanged = useCallback(
+    (saving: boolean) => {
+      if (owns(request)) setSaving(saving);
+    },
+    [owns, request],
+  );
   const closeLocally = (opening: Opening | null) => {
     setClosedLocallyId(opening?.id ?? null);
     setOpen(false);
@@ -146,6 +155,19 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
     if (reviewDirty) setDiscardOpen(true);
     else closeLocally(request);
   };
+  const question = saving
+    ? {
+        title: "Still saving your review",
+        text: "If the save fails, what you typed will be lost.",
+        stay: "Keep open",
+        leave: "Close",
+      }
+    : {
+        title: "Discard your review?",
+        text: "Your changes to this review will be lost.",
+        stay: "Keep editing",
+        leave: "Discard",
+      };
   // The navbar supplies a target that follows the viewport, including after sign-in.
   const returnToNavbar =
     request !== null &&
@@ -232,6 +254,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
                     onSaved={(result) => saved(result, request)}
                     onCancel={requestClose}
                     onReviewDirtyChange={reviewChanged}
+                    onSavingChange={savingChanged}
                   />
                 )}
               </Dialog.Body>
@@ -260,12 +283,10 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
           <Dialog.Positioner>
             <Dialog.Content bg="layer-01" color="foreground">
               <Dialog.Header>
-                <Dialog.Title>Discard your review?</Dialog.Title>
+                <Dialog.Title>{question.title}</Dialog.Title>
               </Dialog.Header>
               <Dialog.Body>
-                <Dialog.Description>
-                  Your changes to this review will be lost.
-                </Dialog.Description>
+                <Dialog.Description>{question.text}</Dialog.Description>
               </Dialog.Body>
               <Dialog.Footer>
                 <Button
@@ -274,7 +295,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
                     if (owns(request)) setDiscardOpen(false);
                   }}
                 >
-                  Keep editing
+                  {question.stay}
                 </Button>
                 <Button
                   onClick={() => {
@@ -284,7 +305,7 @@ export function EntryDialogHost({ children }: { children: ReactNode }) {
                     closeLocally(request);
                   }}
                 >
-                  Discard
+                  {question.leave}
                 </Button>
               </Dialog.Footer>
             </Dialog.Content>

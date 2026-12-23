@@ -69,3 +69,6 @@ unchanged-draft rule that also compared the film's current Like.
 
 **Amendment (2026-12-15):** [ADR-066](adr-066-confirm-entry-edits-from-server-state.md) records the edit response's
 `before` snapshot and the confirmation rule that uses it.
+
+**Amendment (2026-12-23):** [ADR-078](adr-078-save-only-what-an-entry-edit-changed.md) extends this rule to every field
+of an entry edit, and checks a changed review against the stored one.

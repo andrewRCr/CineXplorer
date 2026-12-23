@@ -110,7 +110,9 @@ going against its design and making upgrades difficult.
 | **Refresh Token** | HTTP-only cookie  | 14 days   | JavaScript CANNOT read | Automatic token refresh, XSS-proof     |
 | **CSRF Token**    | Cookie (readable) | 52 weeks  | JavaScript can read    | CSRF protection for unsafe methods     |
 
-The access token goes to local storage when the user asks to be remembered, and to session storage otherwise.
+The access token goes to local storage when the user asks to be remembered, and to session storage otherwise. A tab
+uses its own token, in session storage, before the one every tab shares, so someone who signs in from another tab
+doesn't take over a tab that already has a sign-in of its own.
 The same choice controls the refresh cookie: remembered sign-ins set a 14-day cookie, while other sign-ins omit
 Max-Age and Expires so the cookie lasts for the browser session. A new sign-in defaults to not remembered when the
 optional request field is omitted. The signed refresh token carries this choice, and each replacement token and
@@ -129,14 +131,15 @@ behavior. The refresh token's own 14-day validity and the access token's 5-minut
 The session query renews an expired stored access token through `refreshAccessToken` before reading the profile.
 `useAuth` also calls that shared renewal at its 60-second idle check. Password users remain signed in when renewal
 succeeds. Only a refusal ends a current session: the refresh endpoint answers `400` for a missing, invalid or expired
-token or one whose user no longer exists, and `401` for a revoked one or one whose account is inactive. A refusal clears
-stored tokens and lands an anonymous session. Any other failure (a `5xx`, a `429` or a network error) keeps the stored
-token: the idle check tries again a minute later, and the session read retries (below). When a refresh fails
-unexpectedly, such as a database error while checking or recording revocation, the endpoint answers `503` with a fixed
-message, sets no cookie and logs only the error's type. Issuing the new refresh token and revoking the old one succeed
-or fail together, so after a failed revocation only the old token can renew. Provider sessions have no access token and
-never request a refresh. No timer renews a token ahead of its expiry. Before the first session read lands, a current
-stored token and sign-in flag give an immediate authenticated status; otherwise the status is resolving
+token or one whose user no longer exists, and `401` for a revoked one or one whose account is inactive. A renewed token
+for someone else counts as a refusal too (below). A refusal clears the sign-in it ended and lands an anonymous session,
+or the session of someone else whose remembered sign-in is left. Any other failure (a `5xx`, a `429` or a network error)
+keeps the stored token: the idle check tries again a minute later, and the session read retries (below). When a refresh
+fails unexpectedly, such as a database error while checking or recording revocation, the endpoint answers `503` with a
+fixed message, sets no cookie and logs only the error's type. Issuing the new refresh token and revoking the old one
+succeed or fail together, so after a failed revocation only the old token can renew. Provider sessions have no access
+token and never request a refresh. No timer renews a token ahead of its expiry. Before the first session read lands, a
+current stored token and sign-in flag give an immediate authenticated status; otherwise the status is resolving
 ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect renews a credential; profile and
 provider-session data are read by the query.
 
@@ -148,13 +151,13 @@ anonymous log reporting bypass both interceptor renewal paths. A previous sessio
 recovery or registration, replace an authentication response, or make background reporting redirect to sign-in.
 These calls retain their normal response handling and CSRF protection.
 
-For personalized public movie reads, a supplied Bearer credential that cannot authenticate through JWT or the
-provider session receives `401` with a Bearer `invalid_token` challenge. Authentication resolves once at endpoint
-entry, before pagination state or movie fetching, and enrichment reuses that result. A refused request therefore
-cannot consume unseen movies before a renewed retry. Requests without a Bearer credential can still browse
-anonymously, and valid provider sessions still personalize responses. This server-side check is the
-fallback when a device clock runs behind or an access token expires in transit; the client's expiry check avoids
-that extra refused request when its clock agrees. Token lifetime and validation leeway are unchanged.
+For personalized public movie reads, a supplied Bearer credential that cannot authenticate receives `401` with a Bearer
+`invalid_token` challenge. Authentication resolves once at endpoint entry, before pagination state or movie fetching,
+and enrichment reuses that result. A refused request therefore cannot consume unseen movies before a renewed retry.
+Requests without a Bearer credential can still browse anonymously, and valid provider sessions still personalize
+responses to requests that send none. This server-side check is the fallback when a device clock runs behind or an
+access token expires in transit; the client's expiry check avoids that extra refused request when its clock agrees.
+Token lifetime and validation leeway are unchanged.
 
 The session read, idle check and both API client interceptors call the same exported `refreshAccessToken()` function.
 It returns
@@ -165,13 +168,32 @@ Otherwise the function sends `POST /api/auth/refresh` with credentials and CSRF,
 refresh cookie. A valid response replaces the access token in the original browser storage; a session-storage
 sign-in stays in session storage. Without Web Locks, the pending promise still coordinates callers in one tab.
 
-Only this function posts a refresh. When the refresh endpoint refuses a current session's renewal (`400` or `401`),
-the interceptors clear the credentials. They reload the current legal URL to read the session afresh and discard the
-old account's cached data. On other routes they redirect to sign-in with `session_expired=true` and the safe current
-path, query and fragment in `next`, using `loginPathFor`. Sign-in pages are excluded from the return path. Any other
-renewal failure keeps the credentials, and the original request fails with it. On a refusal, the session read and idle
-check land anonymous and run the change-of-user step described below. A failed retry of the original API request does
-not invalidate a successful refresh.
+The browser holds one refresh cookie for all its tabs, and it belongs to whoever signed in last. When someone else has
+signed in from another tab, a renewal answers with their token. `refreshAccessToken` compares each token's `user_id`
+with the one it is renewing, and neither stores nor reuses a token for anyone else: it fails as a refusal instead. So a
+tab signed in without "Remember me" keeps acting as the person it shows until its token needs renewing, at most five
+minutes, and then its sign-in ends. The other person's token, and the rotated cookie, stay as they are.
+
+Only this function posts a refresh. When the refresh endpoint refuses a current session's renewal (`400` or `401`), the
+interceptors clear the sign-in that ended (`clearEndedSignIn`), leaving someone else's. They reload the current legal
+URL to read the session afresh and discard the old account's cached data. On other routes they redirect to sign-in with
+`session_expired=true` and the safe current path, query and fragment in `next`, using `loginPathFor`. Sign-in pages are
+excluded from the return path. Any other renewal failure keeps the credentials, and the original request fails with it.
+On a refusal, a page's first session read lands anonymous, or as someone else whose remembered sign-in is left, and runs
+the change-of-user step described below. A failed retry of the original API request does not invalidate a successful
+refresh.
+
+When a request's renewal is refused, the page still shows the person whose sign-in ended until it reloads, and whatever
+sign-in the browser has left, a provider's session included, is someone else's. The page's new API requests wait from
+then on (`retirePage`), and it reloads if Back restores it from the browser's memory. A request the server refused is
+repeated only with a token for the person who sent it.
+
+A page whose tab's own sign-in has ended doesn't change to someone else in place; it loads afresh, so everything on it
+belongs to the person it shows. When the idle check or a session read is refused while the page shows someone, it stops
+the same way and reloads where it is (`reloadPage`). So does a page Back restores, when the sign-in in use is no longer
+that of the person it shows (`isSignInShown`). A refusal on load, before anyone is shown, clears the sign-in that ended
+and reads the session again in place when someone else's remembered sign-in is left, since that is then the tab's own,
+as it is a new tab's.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;
@@ -388,8 +410,8 @@ const apiClient = axios.create({
 - Django Ninja authentication required on protected endpoints
 - `JWTSessionAuth` is the API-wide default (`NinjaAPI(auth=jwt_session_auth)` in `backend/config/api.py`). Public
   operations opt out with `auth=None`. The exception is `GET /movies/suggestions`, whose optional sign-in
-  (`optional_session_auth`) lets its limit count by account, or by address when signed out: an invalid Bearer token
-  falls back to the provider session, and without one the request answers `401`.
+  (`optional_session_auth`) lets its limit count by account, or by address when signed out. An invalid Bearer token
+  answers `401`.
 - Automatic 401 response if unauthenticated
 
 **Example**:
@@ -417,7 +439,7 @@ from django.http import HttpRequest
 from ninja.security.http import HttpAuthBase
 
 class JWTSessionAuth(HttpAuthBase):
-    """Authenticate a Bearer access token, falling back to the Django session."""
+    """Authenticate a Bearer access token, or the Django session when none is sent."""
 
     openapi_scheme = "bearer"
 
@@ -426,15 +448,17 @@ class JWTSessionAuth(HttpAuthBase):
         return self.authenticate(request)
 
     def authenticate(self, request: HttpRequest) -> AbstractUser | None:
-        # 1. A valid access token in the Authorization header (password users)
-        # 2. Otherwise an authenticated request.user from the session (Google and GitHub users)
+        # 1. The access token in the Authorization header (password users)
+        # 2. Without one, an authenticated request.user from the session (Google and GitHub users)
         ...
 
 jwt_session_auth = JWTSessionAuth()
 ```
 
-The access token is read only from the `Authorization` header. A missing or invalid token falls through to the
-session; with neither, the operation answers `401`.
+The access token is read only from the `Authorization` header. A request without a Bearer token uses the session; with
+neither, the operation answers `401`. A token that is sent but refused also answers `401`, whatever the session: the
+browser's session can belong to someone else who signed in with Google or GitHub from another tab, and the client
+renews its own token or signs the tab out.
 
 **Hybrid Authentication** (one class serves both patterns):
 
@@ -450,7 +474,7 @@ def get_user_movies(request: HttpRequest):
 ```
 
 `get_current_user` and `get_current_user_optional` run the same check, raising `401` or returning `None` when
-neither credential is present.
+neither credential is present. A refused Bearer token raises `401` from both.
 
 Headless mode disables allauth's HTML views and keeps its OAuth callbacks. The allauth URL map sets the frontend
 destinations for password recovery, registration and OAuth errors. The account adapter supplies confirmation links.
@@ -492,12 +516,12 @@ credential/version/cancellation rule in Token Refresh Flow above.
 stale, and does not refetch on mount, focus or reconnect. Its first read receives the initial route's provider-return
 context. On a provider return it asks allauth first and invalidates prior authentication work before clearing stored
 password tokens if it finds the provider's user. Otherwise it renews an expired stored token and reads the password
-profile, or asks allauth when no token exists. A refusal clears stored tokens and ends that read: the refresh
-endpoint's `400` or `401`, or the profile read's `401` or `403`. Any other failure of a password read keeps the stored
-token and retries with the query client's backoff (1 s, doubling to at most 30 s between tries), pausing while the
-browser is offline. The status meanwhile stays `resolving`, or `authenticated` with a current stored token and sign-in
-flag. A provider-return read does not retry. Cancellation or an obsolete authentication-session version cannot land or
-clear credentials.
+profile, or asks allauth when no token exists. A refusal (the refresh endpoint's `400` or `401`, or the profile read's
+`401` or `403`) clears the sign-in that ended, and the page goes on as Token Refresh Flow above describes. Any other
+failure of a password read keeps the stored token and retries with the query client's backoff (1 s, doubling to at most
+30 s between tries), pausing while the browser is offline. The status meanwhile stays `resolving`, or `authenticated`
+with a current stored token and sign-in flag. A provider-return read does not retry. Cancellation or an obsolete
+authentication-session version cannot land or clear credentials.
 
 The status derives from the query: a profile is `authenticated`, `null` is `anonymous`. While the first read is
 pending, it is `authenticated` only with a current stored token and sign-in flag, and `resolving` otherwise.
@@ -544,7 +568,7 @@ Session writers cancel any in-flight session read before replacing it:
   provider's cookie works until the server ends the session.
 
   The second message goes out when the server has answered, before the first tab's full load. Every tab then resets its
-  lists, since a tab showing someone else, or nobody, may have read them with the sign-in that ended. If the first tab
+  lists, since a tab with no sign-in of its own may have read them with the sign-in that ended. If the first tab
   closes before that message, each tab lets its requests go and resets its lists five seconds after the first one. On
   the second message every tab also reads its session again, and runs the change-of-user step when the user differs. A
   session read under way finishes first, since it may be a sign-in's own, and another follows, since its answer may
@@ -552,11 +576,12 @@ Session writers cancel any in-flight session read before replacing it:
   user a tab already shows, and the read retries.
 
   A page the browser holds in memory can miss both messages, so one that Back restores (`pageshow` with `persisted`)
-  reads its session again too. A sign-in kept for one tab alone outlives a sign-out that tab misses, or one made while
-  either tab was still reading its profile, until its access token expires or its renewal is refused.
-- Refused idle renewal writes `null` and runs the change-of-user step only while its original authentication version
-  and user ownership remain current, checked before and after canceling the session read. An older renewal cannot
-  clear a provider session that landed while it was pending.
+  reads its session again too, or reloads when the person it shows is no longer signed in here. A sign-in kept for one
+  tab alone outlives a sign-out that tab misses, or one made while either tab was still reading its profile, until its
+  access token expires or its renewal is refused.
+- Refused idle renewal reloads the page, which then shows nobody, or someone else whose sign-in is left, only while its
+  original authentication version and user ownership remain current, checked before and after canceling the session
+  read. An older renewal cannot clear a provider session that landed while it was pending.
 
 The change-of-user step advances this tab's save ownership count, detaches and aborts the old save-generation
 controller, clears its mutation cache, removes its visible and queued save toasts and resets every query except the
@@ -607,7 +632,7 @@ version and passes the original request to `refreshRequestToken`. Its refresh br
 const sessionVersion = originalRequest._authSessionVersion ?? getAuthSessionVersion();
 assertAuthSessionVersion(sessionVersion, originalRequest.signal);
 originalRequest._retry = true;
-const renewedToken = await refreshRequestToken(sessionVersion, originalRequest);
+const renewedToken = await refreshRequestToken(sessionVersion, originalRequest, access_token);
 originalRequest.headers.Authorization = `Bearer ${renewedToken}`;
 return apiClient(originalRequest);
 ```
@@ -619,9 +644,9 @@ Credential clearing and an expired-session redirect require `canHandlePasswordFa
 password credentials, no resolution owner and an uncancelled originating request. The retry above runs only after
 renewal succeeds, outside failure handling.
 
-`refreshAccessToken` owns the shared transport, CSRF initialization and token storage. It accepts only a `200`
-response with a nonempty string `access_token`. Failure releases the shared pending promise so a later operation
-can attempt renewal. OAuth users hold no access token, so their `401` responses never enter this branch.
+`refreshAccessToken` owns the shared transport, CSRF initialization and token storage. It accepts only a `200` response
+with a nonempty string `access_token` for the person being renewed. Failure releases the shared pending promise so a
+later operation can attempt renewal. OAuth users hold no access token, so their `401` responses never enter this branch.
 
 ---
 
@@ -710,7 +735,7 @@ All endpoints authenticated by `JWTSessionAuth` support both authentication patt
 | `GET /api/user-movie-data/movies`                       | JWT or Session | Same as above                                                                   |
 | `GET`, `PATCH`, `DELETE /api/user-movie-data/{tmdb_id}` | JWT or Session | Same as above                                                                   |
 
-`JWTSessionAuth` checks the Bearer header first, then the session. Handlers read the user from
+`JWTSessionAuth` checks the Bearer header, or the session when no Bearer token is sent. Handlers read the user from
 `get_current_user(request)`, since `request.user` comes only from the session, never from the token.
 
 ---
@@ -750,13 +775,15 @@ Fast OAuth feels broken without minimum display time.
 browser storage. Password sign-in uses local storage when “Remember me” is selected and session storage otherwise;
 renewal preserves that choice. The default is local storage.
 
-`getAuthTokens()` returns `{ access_token, storage }`, checking local storage, then session storage. Both the getter
-and setter remove obsolete `refresh_token` keys from local and session storage, including
-when no access token exists. The getter runs during authentication initialization, so existing browser copies are
-removed on load without signing the user out. Refresh credentials are issued and rotated only in an HttpOnly cookie;
-JavaScript neither reads nor stores them.
+`getAuthTokens()` returns `{ access_token, storage }`, checking session storage, this tab's own, then local storage. The
+sign-in flag, the expiration fallback and a renewal's storage follow that same choice. Both the getter and setter remove
+obsolete `refresh_token` keys from local and session storage, including when no access token exists. The getter runs
+during authentication initialization, so existing browser copies are removed on load without signing the user out.
+Refresh credentials are issued and rotated only in an HttpOnly cookie; JavaScript neither reads nor stores them.
 
-`clearAuthTokens()` clears the access credentials and obsolete refresh copies from both storage locations.
+`clearAuthTokens()` clears the access credentials and obsolete refresh copies from both storage locations. After a
+refusal, `clearEndedSignIn(token)` clears only a sign-in for that token's user, and `isSameUser` compares two tokens'
+users without verifying them.
 `areTokensExpired()` checks the stored access-token expiration.
 
 ---
@@ -796,7 +823,8 @@ JavaScript neither reads nor stores them.
    (`backend/apps/authentication/tests/integration/test_access_token_transport.py`):
    - An access cookie does not authenticate; the Bearer header does
    - The removed refresh route issues and rotates nothing
-   - A provider session authenticates without a valid Bearer token
+   - A provider session authenticates a request without a Bearer token
+   - A refused Bearer token doesn't act as the provider session
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

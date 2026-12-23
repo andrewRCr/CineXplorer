@@ -6,8 +6,9 @@ import PosterPlaceholder from "@/assets/PosterPlaceholder";
 import { MoviePicker } from "@/components/movie/MoviePicker";
 import {
   isLostCreate,
+  isReviewConflict,
   mayHaveLanded,
-  refreshAfterLostCreate,
+  refreshFilms,
   useMovieEntries,
 } from "@/hooks/movie/useMovieEntries";
 import {
@@ -19,7 +20,14 @@ import { createSaveToastId, getChangeCount } from "@/lib/session";
 import { toaster } from "@/components/core/chakra/toaster";
 import type { MoviePickerItem } from "@/types/movie";
 import { EntryFormFields } from "./EntryFormFields";
-import { localToday, isRewatch, type FormValues } from "./entryFormValues";
+import {
+  entryFields,
+  localToday,
+  isRewatch,
+  type EntryField,
+  type EntryFields,
+  type FormValues,
+} from "./entryFormValues";
 import type { EntryDialogOptions } from "@/contexts/EntryDialogContext";
 import type {
   MovieEntries,
@@ -39,6 +47,13 @@ type CreateAttempt = {
   pending: boolean;
   notice?: string;
 };
+const markFields: EntryField[] = ["rating", "liked"];
+const editFields: EntryField[] = [
+  "watched_on",
+  "review",
+  "rewatch",
+  ...markFields,
+];
 const openAdvice =
   "Check your connection and save again. It won't be logged twice.";
 const closedAdvice = "Check the film's log before you log it again.";
@@ -48,6 +63,7 @@ export interface EntryFormProps extends EntryDialogOptions {
   onSaved: (result: EntrySavedResult) => void;
   onCancel: () => void;
   onReviewDirtyChange: (dirty: boolean) => void;
+  onSavingChange: (saving: boolean) => void;
 }
 export function EntryForm({
   film: initialFilm,
@@ -58,16 +74,24 @@ export function EntryForm({
   onSaved,
   onCancel,
   onReviewDirtyChange,
+  onSavingChange,
 }: EntryFormProps) {
   const [owner] = useState(() => openingOwner ?? getChangeCount());
   const [draftId] = useState(() => crypto.randomUUID());
   const client = useQueryClient();
   const attempts = useRef(new Map<number, CreateAttempt>());
   const [lostFilms, setLostFilms] = useState(() => new Set<number>());
-  // a save whose outcome is unknown may have landed, so the marks it sent keep being sent for its film
-  const [marksSent, setMarksSent] = useState(
-    () => new Map<number, { liked: boolean; rating: boolean }>(),
+  // a save whose outcome is unknown may have landed, so the fields it sent keep being sent for its film
+  const [fieldsSent, setFieldsSent] = useState(
+    () => new Map<number, EntryField[]>(),
   );
+  // a changed review replaces only the one the form opened with, or this form's own once the log shows that an
+  // unconfirmed save landed; after the visitor hears that it was changed elsewhere, it replaces any until then
+  const reviewCheck = useRef({
+    was: entry?.review ?? null,
+    waived: false,
+    unconfirmed: new Set<string | null>(),
+  });
   const formOpen = useRef(false);
   useLayoutEffect(() => {
     formOpen.current = true;
@@ -89,7 +113,7 @@ export function EntryForm({
         // an in-flight retry will refresh once its outcome is known
         if (!pending) lost.push(tmdbId);
       }
-      if (lost.length) refreshAfterLostCreate(client, owner, lost);
+      if (lost.length) refreshFilms(client, owner, lost);
       byFilm.clear();
     };
   }, [client, owner]);
@@ -130,17 +154,22 @@ export function EntryForm({
     rewatch: watched.rewatch ?? defaults.rewatch,
     liked: watched.liked ?? defaults.liked,
   };
-  // Like and the rating count as changed against what the form opened with, not marks saved since, and
-  // always once a save whose outcome is unknown sent them
+  // a field counts as changed against what the form opened with, not values saved since, and always once it is
+  // in fieldsSent. a new log always sends its own fields, so only the film's marks count there
   const openedWith = formState.defaultValues;
-  const marksChanged = (form: FormValues) => {
-    const sent = film ? marksSent.get(film.tmdbId) : undefined;
-    return {
-      liked: form.liked !== openedWith?.liked || sent?.liked === true,
-      rating: form.rating !== openedWith?.rating || sent?.rating === true,
+  const changedFields = (form: FormValues) => {
+    const fields = entryFields(form);
+    const opened: Partial<EntryFields> = {
+      rating: openedWith?.rating,
+      ...entry,
+      liked: openedWith?.liked,
     };
+    const sent = film ? fieldsSent.get(film.tmdbId) : undefined;
+    return (entry ? editFields : markFields).filter(
+      (field) => fields[field] !== opened[field] || sent?.includes(field),
+    );
   };
-  const marks = marksChanged(values);
+  const changes = changedFields(values);
   useEffect(() => {
     if (!film || !log.data || initialized.current === film.tmdbId) return;
     const current = getValues();
@@ -162,10 +191,26 @@ export function EntryForm({
       attempts.current.get(film.tmdbId)?.entries ?? log.data.entries;
     setValue("rewatch", isRewatch(entries, values.watchedOn));
   }, [film, entry, log.data, values.watchedOn, setValue]);
-  const startingReview = entry?.review ?? "";
+  useEffect(() => {
+    if (!entry || !log.data) return;
+    const stored =
+      log.data.entries.find(({ id }) => id === entry.id)?.review ?? null;
+    // a save that got no answer turns out to have landed, so later saves are checked against its text
+    if (reviewCheck.current.unconfirmed.has(stored)) {
+      reviewCheck.current.was = stored;
+      reviewCheck.current.waived = false;
+    }
+    // data is the same object after a read that finds nothing new, so the time of the read counts too
+  }, [entry, log.data, log.dataUpdatedAt]);
+  const reviewDirty =
+    values.review !== (entry?.review ?? "") || changes.includes("review");
   useEffect(
-    () => onReviewDirtyChange(values.review !== startingReview),
-    [values.review, startingReview, onReviewDirtyChange],
+    () => onReviewDirtyChange(reviewDirty),
+    [reviewDirty, onReviewDirtyChange],
+  );
+  useEffect(
+    () => onSavingChange(formState.isSubmitting),
+    [formState.isSubmitting, onSavingChange],
   );
   const dateValid =
     !values.dateOn ||
@@ -175,19 +220,12 @@ export function EntryForm({
     !values.dateOn &&
     !hasReview &&
     (entry || (film && lostFilms.has(film.tmdbId)));
-  const changed = entry
-    ? (values.dateOn ? values.watchedOn : null) !== entry.watched_on ||
-      values.rating !== entry.rating ||
-      (hasReview ? values.review : null) !== entry.review ||
-      (values.dateOn && values.rewatch) !== entry.rewatch ||
-      marks.liked
-    : values.dateOn || hasReview || marks.rating || marks.liked;
+  const changed =
+    changes.length > 0 || (!entry && (values.dateOn || hasReview));
+  // an edit's failed save reads the log again; when that fails too, the form keeps the log it has
+  const logFailed = entry ? log.isLoadingError : log.isError;
   const inert =
-    !film ||
-    !log.data ||
-    log.isPending ||
-    log.isError ||
-    formState.isSubmitting;
+    !film || !log.data || log.isPending || logFailed || formState.isSubmitting;
   const canSave =
     !inert &&
     dateValid &&
@@ -196,15 +234,16 @@ export function EntryForm({
     !needsEntryContent;
   const submit = async (values: FormValues) => {
     if (!canSave || !film || !log.data || owner !== getChangeCount()) return;
-    const sending = marksChanged(values);
+    const fields = entryFields(values);
+    const changes = changedFields(values);
     const sent: UserMovieDataPatchSchema = {
-      ...(sending.liked ? { user_liked: values.liked } : {}),
+      ...(changes.includes("liked") ? { user_liked: values.liked } : {}),
       ...(values.dateOn ? { user_watched: true } : {}),
     };
     let attempt: CreateAttempt | undefined;
     try {
       if (!entry && !values.dateOn && !values.review.trim()) {
-        if (sending.rating) sent.user_rating = values.rating;
+        if (changes.includes("rating")) sent.user_rating = values.rating;
         const record = await save.mutateAsync({
           kind: "save",
           changes: sent,
@@ -221,16 +260,24 @@ export function EntryForm({
           });
         return;
       }
+      const sends = (field: EntryField) =>
+        changes.includes(field) || (!entry && field !== "liked");
       const data = {
-        watched_on: values.dateOn ? values.watchedOn : null,
-        rating: values.rating,
-        review: values.review.trim() ? values.review : null,
-        ...(values.dateOn ? { rewatch: values.rewatch } : {}),
-        ...(sending.liked ? { liked: values.liked } : {}),
+        ...(sends("watched_on") ? { watched_on: fields.watched_on } : {}),
+        ...(sends("rating") ? { rating: fields.rating } : {}),
+        ...(sends("review") ? { review: fields.review } : {}),
+        ...(sends("rewatch") && values.dateOn
+          ? { rewatch: fields.rewatch }
+          : {}),
+        ...(sends("liked") ? { liked: fields.liked } : {}),
       };
       const saved = { dateOn: values.dateOn, sent };
       if (entry) {
-        const { before, record } = await writes.editEntry(entry.id, data);
+        const { waived, was } = reviewCheck.current;
+        const { before, record } = await writes.editEntry(entry.id, {
+          ...data,
+          ...(sends("review") && !waived ? { review_was: was } : {}),
+        });
         if (owner === getChangeCount())
           onSaved({ kind: "edit", before, record, ...saved });
         return;
@@ -256,15 +303,36 @@ export function EntryForm({
       }
     } catch (error) {
       if (owner !== getChangeCount()) return;
-      if (mayHaveLanded(error))
-        setMarksSent((films) =>
-          new Map(films).set(film.tmdbId, {
-            liked:
-              films.get(film.tmdbId)?.liked === true || "user_liked" in sent,
-            rating:
-              films.get(film.tmdbId)?.rating === true || "user_rating" in sent,
-          }),
+      const keepSending = (more: EntryField[]) =>
+        setFieldsSent((films) =>
+          new Map(films).set(film.tmdbId, [
+            ...(films.get(film.tmdbId) ?? []),
+            ...more,
+          ]),
         );
+      if (mayHaveLanded(error)) {
+        keepSending(
+          attempt ? changes.filter((field) => field === "liked") : changes,
+        );
+        if (changes.includes("review"))
+          reviewCheck.current.unconfirmed.add(fields.review);
+      }
+      if (entry && isReviewConflict(error)) {
+        keepSending(["review"]);
+        reviewCheck.current.waived = true;
+        reviewCheck.current.unconfirmed.clear();
+        toaster.error({
+          id: createSaveToastId(),
+          title: "This review was changed elsewhere.",
+          description: formOpen.current
+            ? "Save again to replace it."
+            : "Your changes weren't saved.",
+        });
+        // the save is over, though Save stays off for a moment, so the rest of a double click doesn't answer a notice
+        // no one has read
+        onSavingChange(false);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
       if (!attempt || !isLostCreate(error)) return;
       if (!attempt.notice && formOpen.current)
         setLostFilms((films) => new Set(films).add(film.tmdbId));
@@ -280,7 +348,7 @@ export function EntryForm({
       if (attempt) {
         attempt.pending = false;
         if (!formOpen.current && attempt.notice)
-          refreshAfterLostCreate(client, owner, [film.tmdbId]);
+          refreshFilms(client, owner, [film.tmdbId]);
       }
     }
   };
@@ -329,7 +397,7 @@ export function EntryForm({
         {film && log.isPending && (
           <Text role="status">Loading this film's log…</Text>
         )}
-        {film && log.isError && (
+        {film && logFailed && (
           <Box role="alert">
             <Text>Couldn't load this film's log.</Text>
             <Button type="button" onClick={() => void log.refetch()}>

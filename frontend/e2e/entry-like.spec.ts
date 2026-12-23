@@ -57,7 +57,7 @@ test("an entry edited in one tab keeps a Like made in another meanwhile", async 
 
     const edited = page.waitForRequest(
         (request) =>
-            request.method() === "PUT" &&
+            request.method() === "PATCH" &&
             new URL(request.url()).pathname.startsWith(
                 `/api/user-movie-data/${tracking.id}/entries/`,
             ),

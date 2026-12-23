@@ -8,7 +8,7 @@ from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core.exceptions import InvalidInputError, NotFoundError
+from apps.core.exceptions import ConflictError, InvalidInputError, NotFoundError
 from apps.core.pagination import paginate_queryset
 from apps.core.services.tmdb_api_client import TMDBApiClient
 from apps.core.utils.schemas import PaginatedResponse
@@ -20,6 +20,7 @@ from apps.user_movie_data.schemas import (
     UserMovieDataSchema,
     UserMovieEntryCreateResponseSchema,
     UserMovieEntryEditResponseSchema,
+    UserMovieEntryEditSchema,
     UserMovieEntrySchema,
     UserMovieEntryWriteResponseSchema,
     UserMovieEntryWriteSchema,
@@ -44,16 +45,16 @@ class UserMovieEntryService:
         self._records = UserMovieDataService(tmdb_client=self._tmdb_client)
 
     @staticmethod
-    def _validate(payload: UserMovieEntryWriteSchema) -> tuple[ZoneInfo, date]:
-        zone = ZoneInfo(payload.time_zone)
-        today = timezone.now().astimezone(zone).date()
-        if payload.watched_on is None and payload.review is None:
+    def _validate(entry: UserMovieEntryWriteSchema) -> None:
+        if entry.watched_on is None and entry.review is None:
             raise InvalidInputError("Provide a viewing date or a review")
-        if payload.rewatch and payload.watched_on is None:
+        if entry.rewatch and entry.watched_on is None:
             raise InvalidInputError("A rewatch requires a viewing date")
-        if payload.watched_on is not None and payload.watched_on > today:
+
+    @staticmethod
+    def _refuse_future(watched_on: date | None, zone: ZoneInfo) -> None:
+        if watched_on is not None and watched_on > timezone.now().astimezone(zone).date():
             raise InvalidInputError("A viewing date cannot be in the future")
-        return zone, today
 
     def _response(
         self, user: AbstractBaseUser, tmdb_id: int, entry: UserMovieEntry
@@ -70,7 +71,9 @@ class UserMovieEntryService:
         payload: UserMovieEntryWriteSchema,
         draft_id: UUID | None = None,
     ) -> UserMovieEntryCreateResponseSchema:
-        zone, _ = self._validate(payload)
+        zone = ZoneInfo(payload.time_zone)
+        self._validate(payload)
+        self._refuse_future(payload.watched_on, zone)
         movie = get_or_fetch_card(self._tmdb_client, tmdb_id)
         with transaction.atomic():
             record, _ = UserMovieData.objects.select_for_update().get_or_create(
@@ -148,13 +151,25 @@ class UserMovieEntryService:
         user: AbstractBaseUser,
         tmdb_id: int,
         entry_id: int,
-        payload: UserMovieEntryWriteSchema,
+        payload: UserMovieEntryEditSchema,
     ) -> UserMovieEntryEditResponseSchema:
-        zone, _ = self._validate(payload)
+        """change the fields sent, holding the entry they leave to the rules of a complete one"""
+        zone = ZoneInfo(payload.time_zone)
+        sent = payload.model_dump(exclude_unset=True)
+        if sent.keys() == {"time_zone"}:
+            raise InvalidInputError("Provide at least one entry field")
+        self._refuse_future(payload.watched_on, zone)
         with transaction.atomic():
             record, entry = self._locked_entry(user, tmdb_id, entry_id)
+            if "review_was" in sent and entry.review not in (payload.review_was, payload.review):
+                raise ConflictError("This review was changed elsewhere.")
+            stored = UserMovieEntrySchema.from_entry(entry, tmdb_id).model_dump()
+            edited = UserMovieEntryWriteSchema.model_validate({**stored, **sent})
+            if edited.watched_on is None and "rewatch" not in sent:
+                edited.rewatch = False
+            self._validate(edited)
             before = UserMovieStateSchema.from_record(record)
-            self._apply_edit(record, entry, payload, zone)
+            self._apply_edit(record, entry, edited, zone)
             written = self._response(user, tmdb_id, entry)
             return UserMovieEntryEditResponseSchema(
                 entry=written.entry, record=written.record, before=before

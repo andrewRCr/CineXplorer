@@ -39,7 +39,7 @@ def get_token_from_request(request: HttpRequest) -> tuple[str | None, str]:
 
 
 class JWTSessionAuth(HttpAuthBase):
-    """authenticate a Bearer access token, falling back to the Django session.
+    """authenticate a Bearer access token, or the Django session when none is sent.
 
     CsrfProtectionMiddleware owns CSRF validation for unsafe requests,
     including session-authenticated API operations.
@@ -55,8 +55,8 @@ class JWTSessionAuth(HttpAuthBase):
         """authenticate user from JWT token or Django session.
 
         two-pattern authentication priority:
-        1. Authorization header (Bearer token from localStorage - email/password users)
-        2. Django session (OAuth users via django-allauth)
+        1. Authorization header (Bearer token from browser storage - email/password users)
+        2. Django session (OAuth users via django-allauth), only when no Bearer token is sent
 
         this method is called by Django Ninja's security system and provides
         native integration with the framework.
@@ -105,8 +105,10 @@ class JWTSessionAuth(HttpAuthBase):
                     type(e).__name__,
                     extra={"error_type": type(e).__name__},
                 )
+            # the browser's session can belong to someone else, so a refused token never acts as it
+            return None
 
-        # fall back to Django session (OAuth users).
+        # without a token, use the Django session (OAuth users).
         # SessionMiddleware sets request.user to either authenticated User or AnonymousUser.
         # cast request.user to AbstractUser for type safety.
         user = cast(AbstractUser, request.user)  # pyright: ignore[reportUnknownMemberType]
@@ -115,7 +117,7 @@ class JWTSessionAuth(HttpAuthBase):
             logger.debug(f"Successfully authenticated user {username} (via Django session)")
             return user
 
-        logger.debug("No valid JWT token or session found")
+        logger.debug("No JWT token or session found")
         return None
 
 
@@ -127,7 +129,7 @@ jwt_session_auth = JWTSessionAuth()
 def get_current_user(request: HttpRequest) -> AbstractUser:
     """Django Ninja dependency function to get the authenticated user.
 
-    checks the Bearer header first, then the Django session.
+    checks the Bearer header, or the Django session when no Bearer token is sent.
 
     this function provides comprehensive error handling, logging, and integrates
     natively with Django Ninja's dependency injection system.
@@ -168,11 +170,11 @@ def get_current_user(request: HttpRequest) -> AbstractUser:
 def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
     """Django Ninja dependency function to optionally get the authenticated user.
 
-    checks the Bearer header first, then the Django session.
+    checks the Bearer header, or the Django session when no Bearer token is sent.
 
     anonymous reads remain public when no Bearer credential was supplied.
-    a supplied credential must authenticate through JWT or the provider session,
-    otherwise a 401 lets the client renew rather than silently lose user data.
+    a supplied credential must authenticate, otherwise a 401 lets the client renew
+    rather than silently lose user data.
     """
     try:
         user = jwt_session_auth.authenticate(request)

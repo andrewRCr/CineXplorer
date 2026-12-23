@@ -16,7 +16,12 @@ import { http, HttpResponse } from "msw/http";
 import { Toaster, toaster } from "@/components/core/chakra/toaster";
 import type { EntryWriteResponse } from "@/services/userMovieDataService";
 import { apiBaseUrl } from "@/config/baseUrls";
-import { activityQuery, libraryQuery, movieEntriesQuery } from "@/lib/queries";
+import {
+  activityQuery,
+  libraryQuery,
+  movieDetailQuery,
+  movieEntriesQuery,
+} from "@/lib/queries";
 import { beginUserChange, changeOfUser, getChangeCount } from "@/lib/session";
 import { TestProviders } from "@tests/helpers/test-providers";
 import { clearBrowserAuth } from "@tests/helpers/auth";
@@ -24,6 +29,7 @@ import {
   mockMovieSave,
   mockEntryCreate,
   mockEntryEdit,
+  createMockMovieDetail,
   createMockUserMovieData,
 } from "@tests/mocks/movieData";
 import { gate } from "@tests/helpers/web-locks";
@@ -189,7 +195,7 @@ it.each(["create", "edit", "delete"] as const)(
       operation === "create"
         ? http.post
         : operation === "edit"
-          ? http.put
+          ? http.patch
           : http.delete;
     let received: unknown;
     server.use(
@@ -280,6 +286,97 @@ it("reports an entry failure and keeps the prior record", async () => {
   );
   expect(view.result.current.state).toEqual(createMockUserMovieData());
 });
+
+it.each([
+  { operation: "edit", answer: "lost", rereads: true },
+  { operation: "edit", answer: 502, rereads: true },
+  { operation: "edit", answer: 404, rereads: true },
+  { operation: "edit", answer: 409, rereads: true },
+  { operation: "edit", answer: 400, rereads: true },
+  { operation: "edit", answer: 429, rereads: false },
+  { operation: "delete", answer: "lost", rereads: true },
+  { operation: "delete", answer: 502, rereads: true },
+  { operation: "delete", answer: 404, rereads: true },
+  { operation: "delete", answer: 429, rereads: false },
+] as const)(
+  "after a $operation answered $answer, rereads the log, its lists and the page's marks: $rereads",
+  async ({ operation, answer, rereads }) => {
+    const reads = { library: 0, film: 0, activity: 0 };
+    const emptyPage = {
+      page: 1,
+      total_pages: 0,
+      total_results: 0,
+      results: [],
+    };
+    const write = () =>
+      answer === "lost"
+        ? HttpResponse.error()
+        : HttpResponse.json({ detail: "Refused" }, { status: answer });
+    server.use(
+      http.patch(`${apiBaseUrl}/user-movie-data/1/entries/7`, write),
+      http.delete(`${apiBaseUrl}/user-movie-data/1/entries/7`, write),
+      http.get(`${apiBaseUrl}/user-movie-data/movies`, () => {
+        reads.library++;
+        return HttpResponse.json({ ...emptyPage, next_tmdb_page_start: null });
+      }),
+      http.get(`${apiBaseUrl}/user-movie-data/1/entries`, () => {
+        reads.film++;
+        return HttpResponse.json({ record, entries: [entry] });
+      }),
+      http.get(`${apiBaseUrl}/user-movie-data/entries`, () => {
+        reads.activity++;
+        return HttpResponse.json(emptyPage);
+      }),
+    );
+    const view = await mount();
+    const { client } = view.result.current;
+    const page = movieDetailQuery(1).queryKey;
+    const marks = createMockUserMovieData();
+    client.setQueryData(
+      page,
+      createMockMovieDetail({ user_movie_data: marks }),
+    );
+    const lists = [
+      new QueryObserver(client, libraryQuery({})).subscribe(() => {}),
+      new QueryObserver(client, movieEntriesQuery(1)).subscribe(() => {}),
+      new QueryObserver(client, activityQuery({})).subscribe(() => {}),
+    ];
+    try {
+      await waitFor(() =>
+        expect(reads).toEqual({ library: 1, film: 1, activity: 1 }),
+      );
+      await act(async () => {
+        await (
+          operation === "edit"
+            ? view.result.current.editEntry(7, { rating: 8 })
+            : view.result.current.deleteEntry(7)
+        ).catch(() => {});
+      });
+      // the form reports a review changed elsewhere
+      if (answer !== 409)
+        expect(
+          await screen.findByRole("status", { name: "Failed to save entry" }),
+        ).toHaveAccessibleDescription(
+          // the server says which of an entry's rules the change would break
+          answer === 400 ? "Refused" : "Please try again.",
+        );
+      const times = rereads ? 2 : 1;
+      await waitFor(() =>
+        expect(reads).toEqual({ library: times, film: times, activity: times }),
+      );
+      await waitFor(() =>
+        expect(client.getQueryData(page)?.user_movie_data).toEqual(
+          rereads ? record : marks,
+        ),
+      );
+      expect(
+        screen.queryAllByRole("status", { name: "Failed to save entry" }),
+      ).toHaveLength(answer === 409 ? 0 : 1);
+    } finally {
+      lists.forEach((unsubscribe) => unsubscribe());
+    }
+  },
+);
 
 it.each(["mounted", "multiple", "unmounted", "offline"] as const)(
   "settles retired queued entries and permits the next owner's write (%s)",

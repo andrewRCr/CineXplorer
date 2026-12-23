@@ -32,12 +32,8 @@ export function getTokenFromCookie(name: string): string | null {
     return null;
 }
 
-/**
- * decodes JWT payload and extracts expiration timestamp
- * @param token - JWT token string
- * @returns expiration Date or null if token is invalid
- */
-export function getTokenExpiration(token: string): Date | null {
+/** decode a JWT's payload without verifying it, or return null for a token that can't be read */
+function readClaims(token: string): Record<string, unknown> | null {
     try {
         // JWT structure: header.payload.signature
         const parts = token.split(".");
@@ -58,46 +54,44 @@ export function getTokenExpiration(token: string): Date | null {
         );
 
         const decoded: unknown = JSON.parse(jsonPayload);
-
-        // JWT exp claim is in seconds, Date expects milliseconds
-        if (
-            isRecord(decoded) &&
-            decoded.exp &&
-            typeof decoded.exp === "number"
-        ) {
-            return new Date(decoded.exp * 1000);
-        }
-
-        return null;
+        return isRecord(decoded) ? decoded : null;
     } catch {
         // invalid JWT format
         return null;
     }
 }
 
+/** whether a token was issued to this user, whose ID the token may carry as text; one with no ID matches no token */
+export const isTokenFor = (
+    token: string,
+    user: number | null | undefined,
+): boolean =>
+    typeof user === "number" &&
+    String(readClaims(token)?.user_id) === String(user);
+
+/**
+ * decodes JWT payload and extracts expiration timestamp
+ * @param token - JWT token string
+ * @returns expiration Date or null if token is invalid
+ */
+export function getTokenExpiration(token: string): Date | null {
+    const expiration = readClaims(token)?.exp;
+    // JWT exp claim is in seconds, Date expects milliseconds
+    return expiration && typeof expiration === "number"
+        ? new Date(expiration * 1000)
+        : null;
+}
+
+/** whether two access tokens are for the same person */
+export const isSameUser = (token: string, other: string): boolean =>
+    readClaims(token)?.user_id === readClaims(other)?.user_id;
+
 /**
  * returns whether the user is initially authenticated based on storage
  */
 export function getInitialAuthenticatedValue(): boolean {
-    const authenticated =
-        localStorage.getItem("isAuthenticated") ||
-        sessionStorage.getItem("isAuthenticated");
-    return authenticated !== null && authenticated === "true";
-}
-
-/**
- * returns the storage type currently being used for authentication
- */
-export function getCurrentStorageType(): TokenStorage {
-    if (localStorage.getItem("isAuthenticated") === "true") {
-        return "localStorage";
-    }
-
-    if (sessionStorage.getItem("isAuthenticated") === "true") {
-        return "sessionStorage";
-    }
-
-    return "localStorage"; // default
+    const { storage } = getAuthTokens();
+    return window[storage].getItem("isAuthenticated") === "true";
 }
 
 /** remove refresh-token copies left in browser storage by earlier clients */
@@ -140,8 +134,8 @@ export const setAuthTokens = (
  * gets the access token and removes obsolete refresh-token storage copies
  *
  * priority order (hybrid authentication):
- * 1. localStorage (remember-me=true)
- * 2. sessionStorage (remember-me=false)
+ * 1. sessionStorage (remember-me=false), this tab's own sign-in
+ * 2. localStorage (remember-me=true), which every tab shares and another tab can replace with someone else's
  *
  * note: refresh token is always in HTTP-only cookie (not accessible here)
  *
@@ -149,23 +143,11 @@ export const setAuthTokens = (
  */
 export const getAuthTokens = () => {
     clearLegacyRefreshTokens();
-    // prefer local storage, then the remember-me=false session storage
-    let accessToken = localStorage.getItem("access_token");
-
-    if (accessToken) {
-        return {
-            access_token: accessToken,
-            storage: "localStorage" as TokenStorage,
-        };
-    }
-
-    // check sessionStorage (fallback for remember-me=false)
-    accessToken = sessionStorage.getItem("access_token");
-
-    return {
-        access_token: accessToken,
-        storage: "sessionStorage" as TokenStorage,
-    };
+    const own = sessionStorage.getItem("access_token");
+    const shared = localStorage.getItem("access_token");
+    const storage: TokenStorage =
+        !own && shared ? "localStorage" : "sessionStorage";
+    return { access_token: own || shared, storage };
 };
 
 /**
@@ -173,13 +155,13 @@ export const getAuthTokens = () => {
  *
  * for hybrid authentication:
  * - decodes JWT and checks actual expiration timestamp
- * - fallback to localStorage timestamp if JWT parsing fails
+ * - fallback to the timestamp stored with the token if JWT parsing fails
  * - returns true if expired or unparseable (defensive approach)
  *
  * @returns true if tokens are expired or invalid
  */
 export const areTokensExpired = (): boolean => {
-    const { access_token } = getAuthTokens();
+    const { access_token, storage } = getAuthTokens();
 
     // no token = considered expired
     if (!access_token) return true;
@@ -190,8 +172,8 @@ export const areTokensExpired = (): boolean => {
         return Date.now() > jwtExpiration.getTime();
     }
 
-    // fallback to localStorage expiration timestamp
-    const expirationTime = localStorage.getItem("token_expiration");
+    // fallback to the stored expiration timestamp
+    const expirationTime = window[storage].getItem("token_expiration");
     if (expirationTime) {
         return Date.now() > parseInt(expirationTime);
     }
@@ -200,12 +182,23 @@ export const areTokensExpired = (): boolean => {
     return false;
 };
 
+const clearStoredTokens = (storage: TokenStorage) => {
+    window[storage].removeItem("access_token");
+    window[storage].removeItem("refresh_token");
+    window[storage].removeItem("token_expiration");
+    window[storage].removeItem("isAuthenticated");
+};
+
 /** removes the authentication tokens kept for this tab alone, leaving any that every tab shares */
-export const clearTabTokens = () => {
-    sessionStorage.removeItem("access_token");
-    sessionStorage.removeItem("refresh_token");
-    sessionStorage.removeItem("token_expiration");
-    sessionStorage.removeItem("isAuthenticated");
+export const clearTabTokens = () => clearStoredTokens("sessionStorage");
+
+/** removes a sign-in the server has ended from both storages, leaving someone else's */
+export const clearEndedSignIn = (endedToken: string) => {
+    for (const storage of ["sessionStorage", "localStorage"] as const) {
+        const stored = window[storage].getItem("access_token");
+        if (!stored || isSameUser(stored, endedToken))
+            clearStoredTokens(storage);
+    }
 };
 
 /**
@@ -213,10 +206,6 @@ export const clearTabTokens = () => {
  * note: HTTP-only refresh token cookie must be cleared by backend.
  */
 export const clearAuthTokens = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
-    localStorage.removeItem("token_expiration");
-    localStorage.removeItem("isAuthenticated");
-
-    clearTabTokens();
+    clearStoredTokens("localStorage");
+    clearStoredTokens("sessionStorage");
 };

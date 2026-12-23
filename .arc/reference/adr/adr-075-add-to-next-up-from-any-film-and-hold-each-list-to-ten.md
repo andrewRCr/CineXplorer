@@ -40,12 +40,12 @@ than to lower, which would take films from people.
 
 ## Decision
 
-**Every film's page offers Next Up to a signed-in visitor, and so does every poster card, except a Favorites card used
-with a mouse.** A film outside it can be added, which also puts it on the watchlist, and a film in it can be moved out,
-which leaves it there. On a card the action is ADR-061's list action: the control in the poster's top corner with a
-mouse, and an item below the marks in the touch menu, which closes the menu at once. On a film's page it is a button on
-its own line under the marks. Its words are the same wherever it is and don't mention the watchlist; when the press put
-the film there, the notice adds "Also on your watchlist.", and its Undo takes both back.
+**Every film's page offers Next Up to a signed-in visitor, and so does every poster card, except a Favorites card on a
+desktop, by mouse or keyboard.** A film outside it can be added, which also puts it on the watchlist, and a film in it
+can be moved out, which leaves it there. On a card the action is ADR-061's list action: the control in the poster's top
+corner with a mouse, and an item below the marks in the touch menu, which closes the menu at once. On a film's page it
+is a button on its own line under the marks. Its words are the same wherever it is and don't mention the watchlist; when
+the press put the film there, the notice adds "Also on your watchlist.", and its Undo takes both back.
 
 A Favorites card keeps its corner for leaving Favorites, and its touch menu has both actions. A film there has been
 watched already, so it is an unlikely one to want next. Home's large card
@@ -59,7 +59,9 @@ page, with no controls of its own.
   went on the watchlist and that Next Up is full or, when it was there already, that Next Up is full and a film has to
   move out.
 - A save that adds a film to a full Favorites is refused with 409 and changes nothing. The notice asks the visitor to
-  remove a film first.
+  remove a film first. An Undo, or a press that reverses the film's last mark
+  ([ADR-055](adr-055-reverse-a-films-last-mark-on-the-server.md)), isn't refused: it restores the rest and leaves the
+  film out of Favorites.
 - A list that already holds more than ten keeps its films, their order and their moves. It takes no more, by a save or
   by an Undo, until it holds nine or fewer.
 
@@ -74,7 +76,7 @@ The rest of ADR-054 stands: how the lists are stored, joined, left, moved and lo
 
 - A film can go to the front of the watchlist from almost anywhere a visitor finds it, in one press.
 - A short Next Up keeps saying what comes next, and a short Favorites which films matter most.
-- A film that doesn't fit is still saved, with nothing for the visitor to repeat.
+- A film that doesn't fit in Next Up is still saved to the watchlist, with nothing for the visitor to repeat.
 - A move or a save renumbers and locks far fewer rows.
 
 ### Negative

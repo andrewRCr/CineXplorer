@@ -15,7 +15,13 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
-import { LuChevronDown, LuLockKeyhole, LuPenLine } from "react-icons/lu";
+import {
+  LuChevronDown,
+  LuLockKeyhole,
+  LuPenLine,
+  LuPlus,
+  LuX,
+} from "react-icons/lu";
 import { markIcons } from "@/components/movie/markIcons";
 import { RatingStars } from "@/components/movie/RatingStars";
 import type { MovieDetail } from "@/types/movie";
@@ -65,7 +71,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   const lockId = useId();
   const triggerId = useId();
   const { status } = useAuthContext() ?? {};
-  const { state, press } = useUserMovieState(
+  const { state, press, save } = useUserMovieState(
     movie.tmdb_id,
     movie.user_movie_data,
   );
@@ -186,6 +192,30 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     </Button>
   );
 
+  const nextUp = (
+    <Button
+      variant="outline"
+      css={touchTarget}
+      scrollMarginTop={desktop ? clearOfTheBar : ringRoom}
+      scrollMarginBottom={desktop ? undefined : ringRoom}
+      w="full"
+      // larger text wraps, with room for two lines so the stars below stay put as the words change
+      h="auto"
+      minH="10"
+      px="1"
+      lineHeight="1.2"
+      whiteSpace="normal"
+      aria-disabled={!authenticated || undefined}
+      _disabled={{ opacity: 1 }}
+      onClick={() => {
+        if (allowAction()) save({ user_next_up: !state.user_next_up });
+      }}
+    >
+      {state.user_next_up ? <LuX /> : <LuPlus />}
+      {state.user_next_up ? "Move out of Next Up" : "Add to Next Up"}
+    </Button>
+  );
+
   const controls = (
     <>
       <Flex direction="column" gap="2" justify="center" align="center">
@@ -233,6 +263,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
           })}
           {!desktop && log}
         </Grid>
+        {nextUp}
         <Flex direction="column" gap="2" align="center" maxW="full" w="full">
           <FilmRating
             tmdbId={movie.tmdb_id}

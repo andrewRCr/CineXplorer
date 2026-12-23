@@ -72,6 +72,7 @@ export function pickerServer(films = seed()) {
     failCandidates: false,
     failList: false,
     omitId: undefined as number | undefined,
+    /** whether Next Up is full */
     full: false,
     beforeSave: async () => {},
     beforeList: async () => {},
@@ -161,11 +162,7 @@ export function pickerServer(films = seed()) {
         });
         expect(time_zone).toBeTruthy();
         await controls.beforeSave();
-        if (controls.full && marks.user_next_up)
-          return HttpResponse.json(
-            { detail: "Next Up holds up to 100 films." },
-            { status: 409 },
-          );
+        const isLeftOut = controls.full && marks.user_next_up === true;
         const before = movie.user_movie_data;
         const next = createMockUserMovieData({
           ...before,
@@ -173,6 +170,7 @@ export function pickerServer(films = seed()) {
           tmdb_id: movie.tmdb_id,
         });
         if (marks.user_next_up === true) next.user_on_watchlist = true;
+        if (isLeftOut) next.user_next_up = false;
         if (marks.user_favorite === true) {
           next.user_watched = next.user_liked = true;
           if (!before?.user_watched) next.user_on_watchlist = false;
@@ -189,7 +187,10 @@ export function pickerServer(films = seed()) {
         if (next.user_on_watchlist && !before?.user_on_watchlist)
           added.set(movie.tmdb_id, ++newest);
         movie.user_movie_data = next;
-        return HttpResponse.json(mockMovieSave(next, before));
+        return HttpResponse.json({
+          ...mockMovieSave(next, before),
+          full_lists: isLeftOut ? ["next_up"] : [],
+        });
       },
     ),
   );

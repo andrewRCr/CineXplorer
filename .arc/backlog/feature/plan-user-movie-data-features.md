@@ -103,13 +103,15 @@ those patterns, preventing ad-hoc implementations that would need refactoring la
 
 **Status:** In launch scope
 
-- **Next Up** holds up to 100 ranked watchlist films in a sideways row. Enter a number or drag to reorder.
+- **Next Up** holds up to 10 ranked watchlist films in a sideways row. Enter a number or drag to reorder.
   Arrange shows the whole list, with numbers, drag handles and remove buttons. On phones, dragging is in Arrange.
-- **Later** is the paginated grid of the rest of the watchlist. Its cards can add films to Next Up.
+- **Later** is the paginated grid of the rest of the watchlist. Every film's page, and nearly every film card, can add
+  the film to Next Up.
 - **Add a film**: a "+" in Next Up's header opens into a search field, and choosing a film adds it to Next Up, which
   also puts it on the watchlist. Home shows Next Up first, then Later newest first.
 
-ADR-054 covers the ordered lists. ADR-056 covers the personal pages and the drag hook.
+ADR-054 covers the ordered lists, and ADR-075 their limit and where a film can join Next Up. ADR-056 covers the
+personal pages and the drag hook.
 
 ---
 
@@ -117,7 +119,7 @@ ADR-054 covers the ordered lists. ADR-056 covers the personal pages and the drag
 
 **Status:** In launch scope (2026-11-14), designed and built with the watchlist's Next Up queue.
 
-- **Favorites** holds up to 100 ranked liked films in a sideways row above the Library's watched grid. Drag in
+- **Favorites** holds up to 10 ranked liked films in a sideways row above the Library's watched grid. Drag in
   the desktop row or use Arrange to enter a number, drag or remove a film.
 - **Add a film** adds a watched film or a search result. Favoriting a film likes it and marks it watched.
 - **Removal** keeps the like on an ordinary save. Unliking or unmarking Watched removes the favorite.

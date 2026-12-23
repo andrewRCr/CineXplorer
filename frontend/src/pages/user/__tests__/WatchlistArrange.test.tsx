@@ -590,7 +590,7 @@ it("keeps Arrange open after one removal and closes it after the last", async ()
   );
   await waitFor(() => expect(dialog).not.toBeVisible());
   const removalToasts = await screen.findAllByRole("status", {
-    name: "Moved out of Next Up",
+    name: "Moved out of Next Up.",
   });
   expect(removalToasts).toHaveLength(2);
   for (const removal of removalToasts)
@@ -803,7 +803,7 @@ it("moves focus to the next Arrange remove button, or the previous one at the en
   try {
     await user.click(remove(2));
     await waitFor(() => {
-      expect(screen.getByText("Moved out of Next Up")).toBeVisible();
+      expect(screen.getByText("Moved out of Next Up.")).toBeVisible();
       expect(heldRead.started).toBe(true);
     });
     expect(remove(2)).toHaveFocus();

@@ -1363,7 +1363,7 @@ async function expectRetiredSave(
   await waitFor(() => expect(running.state.status).toBe("error"));
   expect(isCancel(running.state.error)).toBe(true);
   expect(view.libraries).toBe(before);
-  expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+  expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
   expect(
     screen.queryByText("Failed to update watchlist"),
   ).not.toBeInTheDocument();
@@ -1533,7 +1533,7 @@ describe("user ownership changes", () => {
       view.saved.release();
       await waitFor(() => expect(running.state.status).toBe("success"));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       expect(view.result.current.state.user_on_watchlist).toBe(true);
       await waitFor(() => expect(view.libraries).toBe(2));
@@ -1554,14 +1554,14 @@ describe("user ownership changes", () => {
     view.saved.release();
     await waitFor(() => expect(running.state.status).toBe("success"));
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
     held.release();
     await waitFor(() =>
       expect(view.result.current.auth.status).toBe("anonymous"),
     );
     await waitFor(() =>
-      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument(),
+      expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument(),
     );
     expect(view.result.current.state.user_on_watchlist).toBe(false);
     expect(view.headers).toEqual([expect.stringContaining("Bearer "), null]);
@@ -1589,7 +1589,7 @@ describe("user ownership changes", () => {
       view.saved.release();
       await waitFor(() => expect(running.state.status).toBe("success"));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       held.release();
       await waitFor(() =>
@@ -1598,7 +1598,7 @@ describe("user ownership changes", () => {
       expect(view.result.current.auth.status).toBe("authenticated");
       expect(localStorage.getItem("access_token")).toBe(stored);
       expect(view.result.current.state.user_on_watchlist).toBe(true);
-      expect(screen.getByText("Added to watchlist")).toBeVisible();
+      expect(screen.getByText("Added to watchlist.")).toBeVisible();
       expect(view.headers).toEqual([expect.stringContaining("Bearer ")]);
       await waitFor(() => expect(reads).toBe(2), { timeout: 3500 });
       retry.release();
@@ -1606,7 +1606,7 @@ describe("user ownership changes", () => {
         expect(view.result.current.auth.user).toEqual(profile),
       );
       expect(view.result.current.state.user_on_watchlist).toBe(true);
-      expect(screen.getByText("Added to watchlist")).toBeVisible();
+      expect(screen.getByText("Added to watchlist.")).toBeVisible();
     } finally {
       held.release();
       retry.release();

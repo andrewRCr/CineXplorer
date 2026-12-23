@@ -246,7 +246,7 @@ for (const width of [390, 1280]) {
                     });
                     await expect(live).toHaveAttribute("aria-live", "polite");
                     const notice = live.getByRole("status", {
-                        name: "Rating cleared",
+                        name: "Rating cleared.",
                     });
                     await expect(notice).toBeVisible();
                     const sheetTop = (await box(panel)).y;
@@ -289,7 +289,7 @@ for (const width of [390, 1280]) {
                 await holdNextNotice(page);
                 await mark.tap();
                 const notice = page.getByRole("status", {
-                    name: "Added to watchlist",
+                    name: "Added to watchlist.",
                 });
                 const close = panel.getByRole("button", {
                     name: "Close",
@@ -335,7 +335,7 @@ for (const width of [390, 1280]) {
                 await saves.once(null, tapWhole);
                 await expect(checked).toHaveCount(0);
                 const notice = page.getByRole("status", {
-                    name: "Rating cleared",
+                    name: "Rating cleared.",
                 });
                 const undo = notice.getByRole("button", { name: "Undo" });
                 await saves.once(8, () => undo.tap(), true);

@@ -107,7 +107,7 @@ describe("shared movie saves", () => {
       );
       await user.click(screen.getByRole("button", { name: "Watchlist" }));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       if (unmounted) view.rerender(<Toaster key="toasts" />);
       await user.click(screen.getByRole("button", { name: "Undo" }));
@@ -115,7 +115,7 @@ describe("shared movie saves", () => {
       if (!unmounted) expect(shown()).not.toHaveProperty("undo");
       undo.release();
       await waitFor(() =>
-        expect(screen.getByText("Removed from watchlist")).toBeVisible(),
+        expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
       );
       await waitFor(() =>
         expect(
@@ -157,7 +157,7 @@ describe("shared movie saves", () => {
       await waitFor(() =>
         expect(
           screen.getByText(
-            onWatchlist ? "Added to watchlist" : "Removed from watchlist",
+            onWatchlist ? "Added to watchlist." : "Removed from watchlist.",
           ),
         ).toBeVisible(),
       );
@@ -333,7 +333,7 @@ describe("shared movie saves", () => {
       await waitFor(() =>
         expect(
           screen.getByText(
-            success ? "Added to watchlist" : "Failed to update watchlist",
+            success ? "Added to watchlist." : "Failed to update watchlist",
           ),
         ).toBeVisible(),
       );
@@ -370,7 +370,7 @@ describe("shared movie saves", () => {
     await user.click(screen.getByRole("button", { name: "Watchlist" }));
     await waitFor(() => expect(shown().user_on_watchlist).toBe(true));
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
     vi.useFakeTimers();
     view.rerender(<div />);

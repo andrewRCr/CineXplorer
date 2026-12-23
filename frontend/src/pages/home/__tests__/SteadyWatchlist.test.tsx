@@ -345,8 +345,8 @@ it("keeps out a film added further down that the list shows before its save is a
 });
 
 it.each([
-  { list: "has room", isNextUpFull: false, notice: "Added to Next Up" },
-  { list: "is full", isNextUpFull: true, notice: "Added to watchlist" },
+  { list: "has room", isNextUpFull: false, notice: "Added to Next Up." },
+  { list: "is full", isNextUpFull: true, notice: "Added to watchlist." },
 ])(
   "keeps out a film added to Next Up further down when it $list, until the next visit",
   async ({ isNextUpFull, notice }) => {

@@ -77,7 +77,7 @@ test("adds an Explore film from its card's corner", async ({
     await expectCornerName(page, join, add);
     await scanPage(page, info);
     await join.click();
-    await expectNotice(page, "Added to Next Up", "Also on your watchlist.");
+    await expectNotice(page, "Added to Next Up.", "Also on your watchlist.");
     const leave = card.getByRole("button", {
         name: `Move ${title} out of Next Up`,
     });
@@ -118,7 +118,7 @@ test.describe("on a phone", () => {
         await scanPage(page, info);
         await join.tap();
         await expect(menu).toBeHidden();
-        await expectNotice(page, "Added to Next Up");
+        await expectNotice(page, "Added to Next Up.");
         await openMenu(page, title, browserName);
         await expect(
             menu.getByRole("menuitem", { name: moveOut, exact: true }),
@@ -220,12 +220,12 @@ test("adds a film from its page in each form, with nothing moving as the button'
             );
             await scanPage(page, info);
             await nextUp.click();
-            await expectNotice(page, "Added to Next Up");
+            await expectNotice(page, "Added to Next Up.");
             await expect(nextUp).toHaveAccessibleName(moveOut);
             expect(await places()).toEqual(before);
             await scanPage(page, info);
             await nextUp.click();
-            await expectNotice(page, "Moved out of Next Up");
+            await expectNotice(page, "Moved out of Next Up.");
             await expect(nextUp).toHaveAccessibleName(add);
             expect(await places()).toEqual(before);
             await watchlist.click();
@@ -251,7 +251,7 @@ test("adds a film from its page in each form, with nothing moving as the button'
         await expectTextInside(nextUp);
         const starsBefore = await boxOf(stars);
         await nextUp.click();
-        await expectNotice(page, "Added to Next Up");
+        await expectNotice(page, "Added to Next Up.");
         await expect(nextUp).toHaveAccessibleName(moveOut);
         await animationsDone(nextUp);
         await expectTextInside(nextUp);
@@ -277,7 +277,7 @@ test.describe("with Next Up full", () => {
         await join.click();
         const added = await expectNotice(
             page,
-            "Added to watchlist",
+            "Added to watchlist.",
             "Next Up is full.",
         );
         await expect(join).toBeVisible();
@@ -286,14 +286,14 @@ test.describe("with Next Up full", () => {
         ).toHaveAttribute("aria-pressed", "true");
         await scanPage(page, info);
         await added.getByRole("button", { name: "Undo", exact: true }).click();
-        await expectNotice(page, "Removed from watchlist");
+        await expectNotice(page, "Removed from watchlist.");
 
         await join.click();
-        await expectNotice(page, "Added to watchlist", "Next Up is full.");
+        await expectNotice(page, "Added to watchlist.", "Next Up is full.");
         await join.click();
         const refused = await expectNotice(
             page,
-            "Next Up is full",
+            "Next Up is full.",
             "Move a film out to make room.",
         );
         await expect(refused.getByRole("button")).toHaveCount(0);

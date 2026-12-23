@@ -332,15 +332,13 @@ async function expectRemovalToast(reversed: boolean) {
   await waitFor(() => {
     const toast = screen
       .getAllByRole("status", {
-        name: "Removed from Favorites",
+        name: "Removed from Favorites.",
       })
       .find((status) => within(status).queryByRole("button", { name }));
     if (!toast) throw new Error(`Missing removal toast with ${name}`);
     expect(toast).toBeVisible();
     if (reversed)
-      expect(
-        within(toast).getByText("Also restored: not liked."),
-      ).toBeVisible();
+      expect(within(toast).getByText("Like removed.")).toBeVisible();
   });
 }
 

@@ -98,7 +98,7 @@ it.each([false, true])(
       if (undo) {
         act(() => view.result.current.save({ user_on_watchlist: true }));
         await waitFor(() =>
-          expect(screen.getByText("Added to watchlist")).toBeVisible(),
+          expect(screen.getByText("Added to watchlist.")).toBeVisible(),
         );
         await waitFor(() => expect(view.result.current.library).toBe(2));
       }
@@ -138,14 +138,14 @@ it.each([false, true])(
       expect(localStorage.getItem("access_token")).toBe(stored);
       expect(getAuthSessionVersion()).toBe(version);
       expect(window.location.href).toBe("http://localhost:3000/browse");
-      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+      expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
       expect(
         screen.queryByText("Failed to update watchlist"),
       ).not.toBeInTheDocument();
       restoreCookieStore();
       act(() => view.result.current.save({ user_on_watchlist: true }));
       await waitFor(() =>
-        expect(screen.getByText("Added to watchlist")).toBeVisible(),
+        expect(screen.getByText("Added to watchlist.")).toBeVisible(),
       );
       expect(patches).toBe(undo ? 2 : 1);
       expect(view.result.current.state.user_on_watchlist).toBe(true);
@@ -193,7 +193,7 @@ it("cancels a save retired during CSRF initialization without changing the authe
     expect(localStorage.getItem("access_token")).toBe(stored);
     expect(window.location.href).toBe("http://localhost:3000/browse");
     expect(view.libraries).toBe(2);
-    expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+    expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
     expect(
       screen.queryByText("Failed to update watchlist"),
     ).not.toBeInTheDocument();
@@ -282,7 +282,7 @@ it.each([
       expect(getAuthSessionVersion()).toBe(version);
       expect(window.location.href).toBe("http://localhost:3000/browse");
       expect(view.libraries).toBe(1);
-      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+      expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
       expect(
         screen.queryByText("Failed to update watchlist"),
       ).not.toBeInTheDocument();
@@ -338,7 +338,7 @@ it.each([200, 500])(
       expect(view.result.current.state.user_on_watchlist).toBe(false);
       expect(view.libraries).toBe(2);
       expect(window.location.href).toBe("http://localhost:3000/browse");
-      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+      expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
       expect(
         screen.queryByText("Failed to update watchlist"),
       ).not.toBeInTheDocument();
@@ -395,7 +395,7 @@ it.each(["provider", "password"] as const)(
       await waitFor(() => expect(view.result.current.library).toBe(2));
       expect(requests).toEqual([]);
       expect(view.result.current.state.user_on_watchlist).toBe(false);
-      expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+      expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
       expect(
         screen.queryByText("Failed to update watchlist"),
       ).not.toBeInTheDocument();

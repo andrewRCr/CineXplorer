@@ -644,11 +644,11 @@ describe("MovieDetail query and shared saves", () => {
     expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();
     release.release();
     await waitFor(() =>
-      expect(screen.getByText("Added to watchlist")).toBeVisible(),
+      expect(screen.getByText("Added to watchlist.")).toBeVisible(),
     );
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() =>
-      expect(screen.getByText("Removed from watchlist")).toBeVisible(),
+      expect(screen.getByText("Removed from watchlist.")).toBeVisible(),
     );
     expect(saves).toBe(2);
     expect(screen.getByRole("button", { name: "Watchlist" })).toBeEnabled();
@@ -802,7 +802,7 @@ it("shows a card save over a previously cached detail after the next list page l
   await waitFor(() => expect(nextReads).toBe(1));
   await user.click(screen.getByRole("button", { name: "Watchlist" }));
   await waitFor(() =>
-    expect(screen.getByText("Added to watchlist")).toBeVisible(),
+    expect(screen.getByText("Added to watchlist.")).toBeVisible(),
   );
   expect(firstReads).toBe(2);
   next.release();

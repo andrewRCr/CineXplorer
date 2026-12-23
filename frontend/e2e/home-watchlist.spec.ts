@@ -564,7 +564,7 @@ test("keeps Home still while a film below the watchlist is marked, and catches u
     await page.keyboard.press("Enter");
     await readAgain;
     await expect(
-        page.getByText("Removed from watchlist", { exact: true }),
+        page.getByText("Removed from watchlist.", { exact: true }),
     ).toBeVisible();
     await expect(watchlist.getByRole("article")).toBeVisible();
     expect(await boxOf(card)).toEqual(before);

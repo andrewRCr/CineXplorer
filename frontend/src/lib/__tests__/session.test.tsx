@@ -137,7 +137,7 @@ it.each([200, 429])(
       { user_on_watchlist: true, time_zone: timeZone },
     ]);
     expect(counts.library).toBe(before);
-    expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument();
+    expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument();
     expect(
       screen.queryByText("Failed to update watchlist"),
     ).not.toBeInTheDocument();
@@ -165,12 +165,12 @@ it("dismisses save toasts and preserves the server-error toast and session", asy
   );
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() =>
-    expect(screen.getByText("Added to watchlist")).toBeVisible(),
+    expect(screen.getByText("Added to watchlist.")).toBeVisible(),
   );
   act(() => toaster.error({ id: "server-error", title: "Server error" }));
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await waitFor(() =>
-    expect(screen.queryByText("Added to watchlist")).not.toBeInTheDocument(),
+    expect(screen.queryByText("Added to watchlist.")).not.toBeInTheDocument(),
   );
   await waitFor(() => expect(screen.getByText("Server error")).toBeVisible());
   await waitFor(() =>
@@ -222,10 +222,10 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
     expect(screen.getByLabelText("Completed saves")).toHaveTextContent("3"),
   );
   // unrelated notifications leave one slot, so two completed saves are queued
-  expect(screen.getAllByText("Added to watchlist")).toHaveLength(1);
+  expect(screen.getAllByText("Added to watchlist.")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await waitFor(() =>
-    expect(screen.queryAllByText("Added to watchlist")).toHaveLength(0),
+    expect(screen.queryAllByText("Added to watchlist.")).toHaveLength(0),
   );
   expect(
     screen.queryByRole("button", { name: "Undo" }),
@@ -236,7 +236,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
     toaster.info({ id: "queue-probe", title: "Slots reopened" });
   });
   await screen.findByText("Slots reopened");
-  expect(screen.queryAllByText("Added to watchlist")).toHaveLength(0);
+  expect(screen.queryAllByText("Added to watchlist.")).toHaveLength(0);
   expect(
     screen.queryByRole("button", { name: "Undo" }),
   ).not.toBeInTheDocument();

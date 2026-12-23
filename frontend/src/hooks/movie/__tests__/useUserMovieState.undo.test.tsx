@@ -90,7 +90,7 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
     render(<NextUpControl />);
     await user.click(screen.getByRole("button", { name: "Leave Next Up" }));
     const saved = await screen.findByRole("status", {
-      name: "Moved out of Next Up",
+      name: "Moved out of Next Up.",
     });
     vi.useFakeTimers({
       toFake: [
@@ -119,7 +119,7 @@ it.each(["retrying", "dismissing", "changing accounts"] as const)(
     if (exit === "retrying") {
       await user.click(retry);
       const restored = await screen.findByRole("status", {
-        name: "Added to Next Up",
+        name: "Added to Next Up.",
       });
       await act(async () => vi.advanceTimersByTimeAsync(64));
       expect(restored).toBeVisible();
@@ -168,7 +168,7 @@ it("a restore refused because the film must stay watched says why, without a ret
   render(<WatchedControl />);
   await user.click(screen.getByRole("button", { name: "Mark watched" }));
   const saved = await screen.findByRole("status", {
-    name: "Marked as watched",
+    name: "Watched.",
   });
   await user.click(within(saved).getByRole("button", { name: "Undo" }));
   const refused = await screen.findByRole("status", {

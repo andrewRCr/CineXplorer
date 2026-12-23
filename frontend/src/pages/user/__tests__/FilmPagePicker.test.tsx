@@ -651,13 +651,13 @@ it.each([
   {
     film: "Fourth Film",
     from: "already on the watchlist",
-    title: "Next Up is full",
+    title: "Next Up is full.",
     description: "Move a film out to make room.",
   },
   {
     film: "New Film",
     from: "not on the watchlist yet",
-    title: "Added to watchlist",
+    title: "Added to watchlist.",
     description: "Next Up is full.",
   },
 ])(
@@ -690,7 +690,7 @@ it("does not scroll when the saved film has left before the current read", async
   controls.omitId = 4;
   await choose(user, input, "Fourth Film");
   await waitFor(() =>
-    expect(screen.getByText("Added to Next Up")).toBeVisible(),
+    expect(screen.getByText("Added to Next Up.")).toBeVisible(),
   );
   await paint();
   expect(row.scrollLeft).toBe(0);

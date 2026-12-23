@@ -91,9 +91,18 @@ it.each<RestoreCase>([
     before: liked,
     restored: nextUp,
     mark: { field: "user_liked", value: false },
-    title: "Like removed",
-    description:
-      "Also restored: not watched, on your watchlist and in Next Up.",
+    title: "Like removed.",
+    description: "Not watched, back in Next Up.",
+    discard: { ...watched, user_next_up: false },
+    accepted: watched,
+  },
+  {
+    name: "clearing a first rating returns the film to Next Up and names the watchlist only through it",
+    before: { ...watched, user_rating: 8 },
+    restored: nextUp,
+    mark: { field: "user_rating", value: null },
+    title: "Rating cleared.",
+    description: "Not watched, back in Next Up.",
     discard: { ...watched, user_next_up: false },
     accepted: watched,
   },
@@ -102,9 +111,8 @@ it.each<RestoreCase>([
     before: { ...watched, user_rating: 8 },
     restored: { user_on_watchlist: true },
     mark: { field: "user_rating", value: null },
-    title: "Rating cleared",
-    description:
-      "Also restored: not watched and on your watchlist. Next Up is full, so this film wasn't added back.",
+    title: "Rating cleared.",
+    description: "Not watched, back on your watchlist. Next Up is full.",
     fullLists: ["next_up"],
     discard: watched,
     accepted: watched,
@@ -114,9 +122,8 @@ it.each<RestoreCase>([
     before: favorite,
     restored: nextUp,
     mark: { field: "user_favorite", value: false },
-    title: "Removed from Favorites",
-    description:
-      "Also restored: not watched, on your watchlist, in Next Up and not liked.",
+    title: "Removed from Favorites.",
+    description: "Not watched, back in Next Up, like removed.",
     discard: { ...liked, user_next_up: false },
     accepted: liked,
   },
@@ -125,8 +132,8 @@ it.each<RestoreCase>([
     before: {},
     restored: favorite,
     mark: { field: "user_watched", value: true },
-    title: "Marked as watched",
-    description: "Also restored: liked and in Favorites.",
+    title: "Watched.",
+    description: "Liked again, back in Favorites.",
     discard: { user_liked: false, user_favorite: false },
     accepted: watched,
   },
@@ -174,7 +181,7 @@ it.each([
     before: { user_on_watchlist: true },
     restored: {},
     mark: { field: "user_on_watchlist", value: false },
-    title: "Removed from watchlist",
+    title: "Removed from watchlist.",
     description: "",
     fullLists: [],
   },
@@ -183,8 +190,8 @@ it.each([
     before: liked,
     restored: liked,
     mark: { field: "user_favorite", value: true },
-    title: "Favorites is full, so this film wasn't added back.",
-    description: "",
+    title: "Favorites is full.",
+    description: "Not added back.",
     fullLists: ["favorites"],
   },
   {
@@ -192,8 +199,8 @@ it.each([
     before: watched,
     restored: liked,
     mark: { field: "user_liked", value: true },
-    title: "Liked",
-    description: "Favorites is full, so this film wasn't added back.",
+    title: "Liked.",
+    description: "Favorites is full.",
     fullLists: ["favorites"],
   },
 ] as const)("$name", async (testCase) => {
@@ -247,7 +254,9 @@ it("shows a save error if Don't restore fails", async () => {
   };
   answerSaves(reversal, "refused");
   const user = await press(before, { field: "user_liked", value: false });
-  const feedback = await screen.findByRole("status", { name: "Like removed" });
+  const feedback = await screen.findByRole("status", {
+    name: "Like removed.",
+  });
   await user.click(
     within(feedback).getByRole("button", { name: "Don't restore" }),
   );

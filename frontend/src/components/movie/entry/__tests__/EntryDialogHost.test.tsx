@@ -225,10 +225,10 @@ it("restores a watchlist press answered in another tab while the log dialog was 
       },
     },
   ]);
-  expect(logged).toHaveTextContent("Also removed from your watchlist.");
+  expect(logged).toHaveTextContent("Off your watchlist.");
   await waitFor(() =>
     expect(
-      screen.getByRole("status", { name: "Added to watchlist" }),
+      screen.getByRole("status", { name: "Added to watchlist." }),
     ).toBeVisible(),
   );
 });

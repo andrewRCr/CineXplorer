@@ -250,7 +250,7 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 exact: true,
             });
             await expect(
-                logged.getByText("Also removed from your watchlist.", {
+                logged.getByText("Off your watchlist.", {
                     exact: true,
                 }),
             ).toBeVisible();

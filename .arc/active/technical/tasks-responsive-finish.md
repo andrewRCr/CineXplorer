@@ -82,71 +82,42 @@ as one line, and "Undo"'s name, wait for 4.4.
           changed elsewhere, and the "Still saving your review" question. The Owner settled each, and the PRD's
           amendment, 1.4, 1.6, 3.2 and 7.1.b carry them
 
-- [ ] **1.2 A save's notice names the press, then what else changed — R1, R2**
+- [x] **1.2 A save's notice names the press, then what else changed — R1, R2**
 
     **Goal:** After any mark or list press, the notice's bold words name the press and its plain words name every
     further effect once, in R2's order, with nothing that plainly follows from another repeated.
 
-    - [ ] **1.2.a Change the tests of a save's notice in `useUserMovieState.feedback.test.tsx`**
-        - R2's four examples for a save: Watched on a film in Next Up; a first rating on a watchlist film; a watchlist
-          film added to Favorites; Watched turned off on a favorite
-        - Each press: "Watched.", "Not watched.", "Liked.", "Like removed.", "Rated.", "Rating cleared.", and the six
-          list presses, each ending in a period
-        - Each word for what else changed after a save: "marked watched", "off your watchlist", "out of Next Up" only
-          when the film stays on the watchlist, "liked", "like removed", "favorite removed" and, with the like, "like
-          and favorite removed"; joined by commas in R2's order, the first word capitalized
-        - A press with no further effect has no second sentence, and one that showed no notice still shows none
-        - R1's exception: with room in Next Up, "Add to Next Up" on a film that wasn't on the watchlist shows "Added
-          to Next Up. Also on your watchlist."; on a film already there, "Added to Next Up." alone. With Next Up full
-          the words are 1.3's
-        - Each word is tested through a save the server can answer with. No save leaves a film "out of Next Up" as a
-          further effect, so that word is checked in the formatter's own table of words, with no made-up answer
-        - `list-order.spec.ts` gains the first half of the phase's closing case: a film in Next Up marked Watched shows
-          "Watched. Off your watchlist." with Undo. 1.3 adds the Undo
-        - Expect tests to FAIL initially
+    - [x] **1.2.a Change the tests of a save's notice in `useUserMovieState.feedback.test.tsx`**
+        - The cases take R2's words, with its four examples among them, and gain two: a watchlist film added to
+          Favorites, and a film added to the watchlist alone. All failed on the old words
+        - `list-order.spec.ts`'s journey gains the phase's closing case, with its Undo (1.3): the first film in Next Up
+          is marked Watched, then put back in its place. It fails on the old words
+        - `saveFeedback.test.ts` is new and checks the words no answer of the server's reaches: "out of Next Up", and
+          a second press's "watched" and "rating restored"
 
-    - [ ] **1.2.b Write the words in `frontend/src/hooks/movie/saveFeedback.ts` - tests should now PASS**
-        - `saveTitle` gives the press; `saveFeedback` builds what else changed from one list of effects in R2's order,
-          which 1.3 reuses for a second press and an Undo
-        - `shouldToast`, `undo` and the button each notice offers stay as they are (ADR-055)
-        - "Also on your watchlist." is the "Add to Next Up" work's sentence and stays, with its period
-        - Every press now ends in a period, so search the tests, `frontend/tests` and `frontend/e2e` for each old
-          title and phrase and change what pins them: `FilmPanel.test.tsx`, `FilmRating.test.tsx`,
-          `FilmPageWriteRefresh.test.tsx` and `LibraryFavorites.test.tsx` among the tests, and
-          `tracking-journey.spec.ts`, `list-order.spec.ts` and `rating-selection.spec.ts` among the specs
+    - [x] **1.2.b Write the words in `frontend/src/hooks/movie/saveFeedback.ts`**
+        - One table, `effectWords`, holds the words after a save and after something is put back. One function,
+          `effectSentence`, puts them in R2's order and leaves out the watchlist or Next Up where the other says it
+        - Which presses show a notice, the button each offers and what Undo sends are as they were
+        - The search for the old words changed 29 test files and specs, `add-to-next-up.spec.ts` and
+          `home-watchlist.spec.ts` among those the task didn't name. A check that a word doesn't show now looks for the
+          new one. A poster's badge ("Liked", "Like removed") keeps its words
 
-- [ ] **1.3 A second press's notice, an Undo's and a full list's use the same words — R2**
+- [x] **1.3 A second press's notice, an Undo's and a full list's use the same words — R2**
 
     **Goal:** A restored mark, an Undo and a list that was full each read in the same short words as a save.
 
-    - [ ] **1.3.a Change the tests in `useUserMovieState.feedback.test.tsx`, which holds an Undo's and a full list's
+    - [x] **1.3.a Change the tests in `useUserMovieState.feedback.test.tsx`, which holds an Undo's and a full list's
       words, and `useUserMovieState.press.test.tsx`, which holds a second press's**
-        - A second press: R2's example "Rating cleared. Not watched, back in Next Up."; "back on your watchlist", "back
-          in Next Up" in place of the watchlist's words, "liked again" and "back in Favorites". No second press
-          restores Watched or a rating as a further effect, so "watched" and "rating restored" are checked in the
-          formatter's own table of words, with no made-up answer
-        - A second press that can't put a film back, the three cases `useUserMovieState.press.test.tsx` has: after a
-          restored effect, "Next Up is full."; alone, "Favorites is full. Not added back."; and after "Liked.",
-          "Favorites is full."
-        - An Undo names lists alone: the first list it changed is the press, taking Next Up, then Favorites, then the
-          watchlist, and any other list is what else changed, as in "Added to Next Up. Favorite removed." and, after
-          an "Add to Next Up" that put the film on both lists, "Moved out of Next Up. Off your watchlist."; after
-          one that found Next Up full, "Removed from watchlist." alone. A mark it changes isn't named, the like that
-          goes with a favorite included
-        - A full list after an Undo: "Next Up is full. Not added back." and "Favorites is full. Not added back.",
-          the first sentence bold; after another effect, the first sentence alone
-        - A full list after a press keeps the words 1.1 read, each sentence with its period: "Favorites is full.
-          Remove a film to make room."; "Added to watchlist. Next Up is full." with Undo; and "Next Up is full. Move a
-          film out to make room." with no button
-        - `list-order.spec.ts`'s closing case gains its Undo: the film goes back with "Added to Next Up."
-        - An Undo that changes no list shows a notice only where a full list kept the film out
-        - Expect tests to FAIL initially
+        - The cases take R2's words. `useUserMovieState.press.test.tsx` gains R2's example, "Rating cleared. Not
+          watched, back in Next Up."
 
-    - [ ] **1.3.b Write the words in `reversalFeedback`, `undoFeedback` and `fullListNotices` - tests should now
-      PASS**
-        - `restoredLabels` and `fullListMessage` take R2's words; `discard` and each notice's button stay as they are
-        - `fullListNotices` holds the two titles of a press that a full list left without effect, "Next Up is full"
-          and "Favorites is full": each takes its period there. "Added to watchlist." has its from 1.2
+    - [x] **1.3.b Write the words in `reversalFeedback`, `undoFeedback` and `fullListNotices`**
+        - Both build their second sentence with 1.2's function. An Undo passes it the lists alone, so a mark it changes
+          isn't named
+        - "Favorites is full." or "Next Up is full." alone is followed by "Not added back."; after another effect it
+          stands by itself. `fullListMessage` and `restoredLabels` are gone
+        - Built and committed with 1.2: they share the table and the function
 
 - [ ] **1.4 A failure says what failed, then what to do — R2**
 

@@ -243,7 +243,7 @@ it.each(["dated", "review", "save", "edit"] as const)(
         ...(kind === "dated" || kind === "edit" ? { user_watched: true } : {}),
       },
     });
-    expect(screen.queryByText("Rating cleared")).not.toBeInTheDocument();
+    expect(screen.queryByText("Rating cleared.")).not.toBeInTheDocument();
   },
 );
 

@@ -286,12 +286,10 @@ it.each(
   );
   if (clear) {
     const feedback = await screen.findByRole("status", {
-      name: "Rating cleared",
+      name: "Rating cleared.",
     });
     if (reversed) {
-      expect(feedback).toHaveAccessibleDescription(
-        "Also restored: not watched.",
-      );
+      expect(feedback).toHaveAccessibleDescription("Not watched.");
       expect(
         within(feedback).getByRole("button", { name: "Don't restore" }),
       ).toBeInTheDocument();
@@ -348,7 +346,7 @@ it.each(["zero", "Clear"])(
     // the answer and the toast arrive on the real clock once the save is sent
     vi.useRealTimers();
     await waitFor(() =>
-      expect(screen.getByText("Rating cleared")).toBeVisible(),
+      expect(screen.getByText("Rating cleared.")).toBeVisible(),
     );
     expect(
       screen.queryByRole("button", { name: "Clear rating" }),

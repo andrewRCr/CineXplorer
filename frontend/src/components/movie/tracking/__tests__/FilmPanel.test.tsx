@@ -300,16 +300,16 @@ it("pressing Watchlist again puts the film back in the watchlist and Next Up", a
   const watchlist = screen.getByRole("button", { name: "Watchlist" });
   await user.click(watchlist);
   const removal = await screen.findByRole("status", {
-    name: "Removed from watchlist",
+    name: "Removed from watchlist.",
   });
   expect(
     within(removal).getByRole("button", { name: "Undo" }),
   ).toBeInTheDocument();
   await user.click(watchlist);
   const reversal = await screen.findByRole("status", {
-    name: "Added to watchlist",
+    name: "Added to watchlist.",
   });
-  expect(reversal).toHaveAccessibleDescription("Also restored: in Next Up.");
+  expect(reversal).toHaveAccessibleDescription("Back in Next Up.");
   expect(
     within(reversal).getByRole("button", { name: "Don't restore" }),
   ).toBeInTheDocument();

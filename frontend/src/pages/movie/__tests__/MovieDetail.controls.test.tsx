@@ -225,7 +225,7 @@ describe.each([390, 800])("controls at %i px", (width) => {
       await controls.findByRole("button", { name: "Watchlist", pressed: true }),
     ).toBeVisible();
     expect(
-      await screen.findByText("Added to watchlist", { exact: true }),
+      await screen.findByText("Added to watchlist.", { exact: true }),
     ).toBeInTheDocument();
     expect(popUp()).toBeVisible();
   });

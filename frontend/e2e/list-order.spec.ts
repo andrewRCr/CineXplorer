@@ -424,6 +424,35 @@ test("orders Next Up and Favorites and keeps those orders across pages", async (
         });
         await reverseLikeAt("last", initialOrder);
 
+        await test.step("Mark a Next Up film Watched, then put it back with Undo", async () => {
+            const card = filmCard(row, first);
+            await hoverCard(card, first);
+            await saveFromPage(page, first, () =>
+                card
+                    .getByRole("button", { name: "Watched", exact: true })
+                    .click(),
+            );
+            const watched = page.getByRole("status", {
+                name: "Watched.",
+                exact: true,
+            });
+            await expect(watched).toBeVisible();
+            await expect(
+                watched.getByText("Off your watchlist.", { exact: true }),
+            ).toBeVisible();
+            await expectOrder(row, [second]);
+            await saveFromPage(page, first, () =>
+                watched.getByRole("button", { name: /^Undo/ }).click(),
+            );
+            await expect(
+                page.getByRole("status", {
+                    name: "Added to Next Up.",
+                    exact: true,
+                }),
+            ).toBeVisible();
+            await expectOrder(row, initialOrder);
+        });
+
         const favorites = page.getByRole("region", {
             name: "Favorites",
             exact: true,
@@ -1235,7 +1264,7 @@ async function expectFieldRevealsFilm(
     await page.keyboard.press("Tab");
     await expectFocusRing(button);
     await expect(
-        page.getByRole("status", { name: "Added to Next Up" }),
+        page.getByRole("status", { name: "Added to Next Up." }),
     ).toBeVisible();
     await expectWhollyInList(row, filmCard(row, film), "x");
     expect(await row.evaluate(() => window.scrollY)).toBe(scrollY);

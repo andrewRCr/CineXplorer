@@ -165,25 +165,17 @@ it.each(["dated", "review", "save", "edit"] as const)(
             : "Entry updated";
     await waitFor(() => expect(screen.getByText(title)).toBeVisible());
     expect(screen.getAllByText(title)).toHaveLength(1);
-    expect(screen.queryByText("Rating cleared")).not.toBeInTheDocument();
+    expect(screen.queryByText("Rating cleared.")).not.toBeInTheDocument();
     if (kind === "dated") {
-      expect(
-        screen.getByText("Also removed from your watchlist."),
-      ).toBeVisible();
-      expect(
-        screen.queryByText("Also marked as watched."),
-      ).not.toBeInTheDocument();
+      expect(screen.getByText("Off your watchlist.")).toBeVisible();
+      expect(screen.queryByText(/marked watched/i)).not.toBeInTheDocument();
     }
     if (kind === "review")
       expect(
-        screen.getByText(
-          "Also marked as watched and removed from your watchlist.",
-        ),
+        screen.getByText("Marked watched, off your watchlist."),
       ).toBeVisible();
     if (kind === "edit") {
-      expect(
-        screen.queryByText("Your like was removed."),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/like removed/i)).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Undo" }),
       ).not.toBeInTheDocument();
@@ -383,10 +375,8 @@ it("reports only an edit's own changes, not marks changed in another tab", async
   expect(edits).toEqual([
     expect.not.objectContaining({ liked: expect.anything() }),
   ]);
-  expect(screen.queryByText("Your like was removed.")).not.toBeInTheDocument();
-  expect(
-    screen.queryByText(/removed from your watchlist/),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/like removed/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/off your watchlist/i)).not.toBeInTheDocument();
 });
 
 it.each([false, true])(
@@ -428,7 +418,7 @@ it.each([false, true])(
     const toast = await screen.findByRole("status", { name: "Entry updated" });
     await waitFor(() => expect(toast).toBeVisible());
     expect(edits).toEqual([expect.objectContaining({ liked: false })]);
-    const note = within(toast).queryByText("Also removed from Favorites.");
+    const note = within(toast).queryByText("Favorite removed.");
     if (favoriteBeforeEdit) expect(note).toBeVisible();
     else expect(note).not.toBeInTheDocument();
   },
@@ -487,7 +477,7 @@ it("retries a log's failed restore without deleting the entry again", async () =
   expect(failed).toBeVisible();
   await user.click(within(failed).getByRole("button", { name: "Try again" }));
   const restored = await screen.findByRole("status", {
-    name: "Added to watchlist",
+    name: "Added to watchlist.",
   });
   await act(async () => vi.advanceTimersByTimeAsync(64));
   expect(restored).toBeVisible();

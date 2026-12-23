@@ -259,39 +259,30 @@ describe("a sign-out in another tab", () => {
     expect(sessionStorage.getItem("access_token")).toBe(theirs);
   });
 
-  it.each(["someone else", "nobody"])(
-    "drops lists read with the remembered sign-in in a tab showing %s",
-    async (shown) => {
-      const theirs = token();
-      const remembered = token(Math.floor(Date.now() / 1000) + 290);
-      server.use(http.get(profileUrl, () => HttpResponse.json(someoneElse)));
-      if (shown === "someone else") setAuthTokens(theirs, "sessionStorage");
-      const tab = await openTab((authorization) =>
-        authorization === `Bearer ${remembered}` ? "departed" : "remaining",
-      );
-      const user = shown === "someone else" ? someoneElse : null;
-      await waitFor(() =>
-        expect(tab.result.current.client.getQueryData(["session"])).toEqual(
-          user,
-        ),
-      );
-      // requests from every tab carry the remembered sign-in while there is one
-      setAuthTokens(remembered, "localStorage");
-      await act(async () => {
-        await tab.result.current.client.refetchQueries({
-          queryKey: ["library"],
-        });
+  it("drops lists read with the remembered sign-in in a tab showing nobody", async () => {
+    const remembered = token(Math.floor(Date.now() / 1000) + 290);
+    const tab = await openTab((authorization) =>
+      authorization === `Bearer ${remembered}` ? "departed" : "remaining",
+    );
+    await waitFor(() =>
+      expect(tab.result.current.client.getQueryData(["session"])).toBeNull(),
+    );
+    // a tab with no sign-in of its own sends the remembered one while there is one
+    setAuthTokens(remembered, "localStorage");
+    await act(async () => {
+      await tab.result.current.client.refetchQueries({
+        queryKey: ["library"],
       });
-      await waitFor(() => expect(tab.result.current.films).toBe("departed"));
+    });
+    await waitFor(() => expect(tab.result.current.films).toBe("departed"));
 
-      localStorage.clear();
-      await hear(signedOut);
-      await hear(settled);
+    localStorage.clear();
+    await hear(signedOut);
+    await hear(settled);
 
-      await waitFor(() => expect(tab.result.current.films).toBe("remaining"));
-      expect(tab.result.current.auth.user).toEqual(user);
-    },
-  );
+    await waitFor(() => expect(tab.result.current.films).toBe("remaining"));
+    expect(tab.result.current.auth.user).toBeNull();
+  });
 
   it("keeps a newer remembered sign-in when the message comes late", async () => {
     setAuthTokens(token(), "sessionStorage");
@@ -485,7 +476,7 @@ describe("a sign-out in another tab", () => {
     await waitFor(() => expect(tab.result.current.films).toBe("public"));
   });
 
-  it("clears a page restored from the browser's memory, which missed the messages", async () => {
+  it("loads a page afresh when Back restores it after the sign-out it missed", async () => {
     let profiles = 0;
     server.use(
       http.get(profileUrl, () => {
@@ -508,13 +499,13 @@ describe("a sign-out in another tab", () => {
     await show(false);
     expect(profiles).toBe(1);
 
+    await show(true);
+    expect(profiles).toBe(2);
+    expect(window.location.reload).not.toHaveBeenCalled();
+
     clearAuthTokens();
     await show(true);
-
-    await waitFor(() =>
-      expect(tab.result.current.auth.status).toBe("anonymous"),
-    );
-    await waitFor(() => expect(tab.result.current.films).toBe("public"));
+    expect(window.location.reload).toHaveBeenCalled();
   });
 
   it.each([

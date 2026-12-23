@@ -3,7 +3,6 @@ import {
     areTokensExpired,
     clearAuthTokens,
     getAuthTokens,
-    getCurrentStorageType,
     getTokenExpiration,
     getTokenFromCookie,
     setAuthTokens,
@@ -57,7 +56,6 @@ describe("token storage", () => {
             setAuthTokens(access, storage);
             expect(localStorage.getItem("refresh_token")).toBeNull();
             expect(sessionStorage.getItem("refresh_token")).toBeNull();
-            expect(getCurrentStorageType()).toBe(storage);
             expect(getAuthTokens()).toEqual({
                 access_token: access,
                 storage,
@@ -73,15 +71,23 @@ describe("token storage", () => {
             localStorage.setItem("refresh_token", "legacy-local");
             sessionStorage.setItem("refresh_token", "legacy-session");
             document.cookie = "access_token=cookie-token; path=/";
-            expect(getCurrentStorageType()).toBe(storage);
             expect(getAuthTokens()).toEqual({ access_token: access, storage });
             expect(localStorage.getItem("refresh_token")).toBeNull();
             expect(sessionStorage.getItem("refresh_token")).toBeNull();
         },
     );
+    it("uses a tab's own sign-in before one that every tab shares", () => {
+        const own = token();
+        setAuthTokens(token(1, 8), "localStorage");
+        setAuthTokens(own, "sessionStorage");
+        expect(getAuthTokens()).toEqual({
+            access_token: own,
+            storage: "sessionStorage",
+        });
+        expect(areTokensExpired()).toBe(false);
+    });
     it("does not treat an access cookie as a stored session", () => {
         document.cookie = "access_token=cookie-token; path=/";
-        expect(getCurrentStorageType()).toBe("localStorage");
         expect(getAuthTokens().access_token).toBeNull();
         expect(areTokensExpired()).toBe(true);
     });

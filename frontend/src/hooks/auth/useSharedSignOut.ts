@@ -5,6 +5,8 @@ import {
     changeOfUser,
     clearSession,
     getChangeCount,
+    isSignInShown,
+    reloadPage,
     resetUserQueries,
 } from "@/lib/session";
 import { holdRequests } from "@/services/apiClient";
@@ -25,8 +27,8 @@ export type SignOutMessage =
  *
  * a tab showing the user who signed out clears at once, and its new requests wait until the server has answered: a
  * provider's cookie works until then, so an earlier read would bring the user's marks back. every tab then reads its
- * lists and session again, since one showing someone else, or nobody, may have read its lists with the sign-in that
- * just ended.
+ * lists and session again, since one with no sign-in of its own may have read its lists with the sign-in that just
+ * ended.
  *
  * returns the function a sign-out tells the other tabs with. the sending tab doesn't hear its own messages.
  */
@@ -84,9 +86,12 @@ export function useSharedSignOut(): (message: SignOutMessage) => void {
             }
         };
 
-        // a page the browser holds in memory misses these messages, so one that Back restores reads its session again
+        // a page the browser holds in memory misses these messages and other tabs' sign-ins, so one that Back restores
+        // reads its session again, and loads afresh when the person it shows is no longer signed in here
         const restored = (event: PageTransitionEvent) => {
-            if (event.persisted) void readSessionAgain();
+            if (!event.persisted) return;
+            if (isSignInShown(client)) void readSessionAgain();
+            else reloadPage();
         };
         window.addEventListener("pageshow", restored);
 

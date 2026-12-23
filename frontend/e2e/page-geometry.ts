@@ -142,29 +142,70 @@ export function scrollExtent(page: Page) {
 }
 
 /**
- * from now on, the name and duration of the animation each tooltip showing `title` starts, by the tooltip's state;
- * read them with the handle's `jsonValue()`
+ * records the matching tooltip's fades. With escapeOnEntrance, closes it as the entrance starts.
+ * read the result with the handle's `jsonValue()`
  */
-export function tooltipFades(page: Page, title: string) {
-    return page.evaluateHandle((title) => {
-        const fades: Record<string, string[]> = {};
-        document.addEventListener("animationstart", ({ target }) => {
-            if (
-                !(target instanceof HTMLElement) ||
-                target.getAttribute("role") !== "tooltip" ||
-                !target.hasAttribute("data-state") ||
-                target.textContent?.trim() !== title
-            )
-                return;
-            const { animationName, animationDuration } =
-                getComputedStyle(target);
-            fades[target.dataset.state ?? ""] = [
-                animationName,
-                animationDuration,
-            ];
-        });
-        return fades;
-    }, title);
+export function tooltipFades(
+    page: Page,
+    title: string,
+    { escapeOnEntrance = false } = {},
+) {
+    return page.evaluateHandle(
+        ({ title, escapeOnEntrance }) => {
+            const starts: Record<string, string[]> = {};
+            const canceled: string[] = [];
+            const finished: string[] = [];
+            let closingTitle: HTMLElement | undefined;
+            const record = (event: AnimationEvent) => {
+                const { target } = event;
+                if (
+                    !(target instanceof HTMLElement) ||
+                    target.getAttribute("role") !== "tooltip" ||
+                    !target.hasAttribute("data-state") ||
+                    target.textContent?.trim() !== title ||
+                    (closingTitle && target !== closingTitle)
+                )
+                    return;
+
+                if (event.type === "animationcancel") {
+                    canceled.push(event.animationName);
+                    return;
+                }
+                if (event.type === "animationend") {
+                    finished.push(event.animationName);
+                    return;
+                }
+                const { animationName, animationDuration } =
+                    getComputedStyle(target);
+                starts[target.dataset.state ?? ""] = [
+                    animationName,
+                    animationDuration,
+                ];
+                if (
+                    escapeOnEntrance &&
+                    !closingTitle &&
+                    event.animationName === "fade-in"
+                ) {
+                    closingTitle = target;
+                    // close on the next frame, while the entrance is still running
+                    requestAnimationFrame(() => {
+                        target.dispatchEvent(
+                            new KeyboardEvent("keydown", {
+                                key: "Escape",
+                                bubbles: true,
+                            }),
+                        );
+                    });
+                }
+            };
+            // capture sees a cancellation before the tooltip can stop it from bubbling
+            document.addEventListener("animationstart", record, true);
+            document.addEventListener("animationcancel", record, true);
+            document.addEventListener("animationend", record, true);
+            return { starts, canceled, finished };
+        },
+        { title, escapeOnEntrance },
+    );
 }
 
 /** a tooltip's arrow */

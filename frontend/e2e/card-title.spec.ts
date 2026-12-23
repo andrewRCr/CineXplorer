@@ -392,51 +392,20 @@ test("Escape finishes a title's exit fade when it interrupts the entrance", asyn
     page,
 }, info) => {
     const scope = await openList(page, info, "/browse", { signedIn: false });
-    const fades = await page.evaluateHandle((title) => {
-        const events: string[] = [];
-        for (const type of [
-            "animationstart",
-            "animationend",
-            "animationcancel",
-        ] as const) {
-            document.addEventListener(
-                type,
-                (event) => {
-                    const node = event.target;
-                    if (
-                        !(node instanceof HTMLElement) ||
-                        node.getAttribute("role") !== "tooltip" ||
-                        node.textContent?.trim() !== title
-                    )
-                        return;
-                    events.push(`${type}:${event.animationName}`);
-                    if (
-                        type === "animationstart" &&
-                        event.animationName === "fade-in"
-                    ) {
-                        // close on the next frame, while the entrance is still running
-                        requestAnimationFrame(() => {
-                            node.dispatchEvent(
-                                new KeyboardEvent("keydown", {
-                                    key: "Escape",
-                                    bubbles: true,
-                                }),
-                            );
-                        });
-                    }
-                },
-                { capture: true },
-            );
-        }
-        return events;
-    }, firstTitle);
+    const fades = await tooltipFades(page, firstTitle, {
+        escapeOnEntrance: true,
+    });
 
     await poster(scope, firstTitle).hover();
     await expect
-        .poll(() => fades.jsonValue())
-        .toContain("animationstart:fade-in");
+        .poll(async () => (await fades.jsonValue()).starts.open)
+        .toEqual(["fade-in", "0.2s"]);
     await expect(tooltip(page, firstTitle)).toBeHidden(fade);
-    expect(await fades.jsonValue()).toContain("animationend:fade-out");
+    const { starts, canceled, finished } = await fades.jsonValue();
+    expect(canceled).toContain("fade-in");
+    expect(finished).not.toContain("fade-in");
+    expect(starts.closed).toEqual(["fade-out", "0.2s"]);
+    expect(finished).toContain("fade-out");
     await fades.dispose();
 });
 
@@ -747,7 +716,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
         await page.keyboard.press("Escape");
         await expect(tip).toBeHidden(fade);
         await expect
-            .poll(() => samples.jsonValue())
+            .poll(async () => (await samples.jsonValue()).starts)
             .toEqual({
                 open: ["fade-in", "0.2s"],
                 closed: ["fade-out", "0.2s"],

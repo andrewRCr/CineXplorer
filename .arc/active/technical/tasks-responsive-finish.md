@@ -433,15 +433,14 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
     **Goal:** Neither page is blank while its ranked list is first read, and the ranked row still never waits for the
     grid.
 
-    - [ ] **3.4.a Write tests in `LibraryGrid.test.tsx`, `Watchlist.test.tsx` and `LibraryFilms.test.tsx`**
-        - With the ranked list's first read held, the page shows the loading cards in a status named "Loading films"
-        - With the grid's read held in its place, the ranked row shows above the loading cards
-        - The grid's films still wait for the ranked list
-        - Expect tests to FAIL initially
+    - [x] **3.4.a Write tests in `LibraryGrid.test.tsx`, `Watchlist.test.tsx` and `LibraryFilms.test.tsx`**
+        - With the ranked list's first read held, both pages show "Loading films", even once the grid's own films have
+          been read; with the grid's read held, the ranked row shows above the loading cards; the films show last. Four
+          cases, all failing first
 
-    - [ ] **3.4.b Show the loading cards while `waitForFirstLoad` holds - tests should now PASS**
-        - `LibraryGrid.tsx` returns an empty box while it waits today; it returns the same `GridSkeletonLoader` in its
-          status that the grid's own read shows
+    - [x] **3.4.b Show the loading cards while `waitForFirstLoad` holds**
+        - `LibraryGrid.tsx` returned an empty box while it waited. It returns the same `GridSkeletonLoader`, in the same
+          status, that the grid's own read shows
 
     - [ ] **3.4.c Measure the ranked row's first draw again**
         - As R25 gives it: from Next Up's answer until a row of 100 films, its films in view whole, and the grid of 20

@@ -126,15 +126,16 @@ export default function LibraryGrid({
     }, 150);
     return () => clearTimeout(timer);
   }, [hasNextPage, isFetching, isError, fetchNextPage, lastVisible, rowCount]);
-  if (waitForFirstLoad) return <Box ref={container} />;
+  const loadingCards = (
+    <Box role="status" aria-label="Loading films">
+      <GridSkeletonLoader />
+    </Box>
+  );
+  if (waitForFirstLoad) return <Box ref={container}>{loadingCards}</Box>;
   const total = query.data?.pages[0]?.total_results;
   const content = (
     <>
-      {query.isLoading && (
-        <Box role="status" aria-label="Loading films">
-          <GridSkeletonLoader />
-        </Box>
-      )}
+      {query.isLoading && loadingCards}
       {firstError && (
         <Box>
           <Text>{errorMessage}</Text>

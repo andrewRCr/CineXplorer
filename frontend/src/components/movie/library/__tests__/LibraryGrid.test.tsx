@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { measuredCollectionGeometry } from "@tests/helpers/measuredCollectionGeometry";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -209,6 +209,46 @@ it("shows placeholders while waiting, then retries a failed first page", async (
   failed = false;
   await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+});
+
+it("shows placeholders in place of films it has read until it may draw them", async () => {
+  server.use(http.get(url, () => HttpResponse.json(filmPage([1]))));
+  function HeldGrid() {
+    const params = { watchlist: true };
+    const read = useLibraryGridRead(params);
+    const [isHeld, setHeld] = useState(true);
+    return (
+      <>
+        <output aria-label="Read">
+          {read.isSuccess ? "success" : "waiting"}
+        </output>
+        <button onClick={() => setHeld(false)}>Draw</button>
+        <LibraryGrid
+          params={params}
+          read={read}
+          source="watchlist"
+          errorMessage="Couldn't load your watchlist."
+          waitForFirstLoad={isHeld}
+        />
+      </>
+    );
+  }
+  renderLibrary(<HeldGrid />);
+  const loading = { name: "Loading films" };
+  expect(screen.getByRole("status", loading)).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByRole("status", { name: "Read" })).toHaveTextContent(
+      "success",
+    ),
+  );
+  expect(screen.getByRole("status", loading)).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: "Film 1" }),
+  ).not.toBeInTheDocument();
+
+  await userEvent.setup().click(screen.getByRole("button", { name: "Draw" }));
+  expect(await screen.findByRole("link", { name: "Film 1" })).toBeVisible();
+  expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
 });
 
 it("ends an empty collection at the first page", async () => {

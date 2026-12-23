@@ -389,7 +389,7 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
     await act(async () => {
       await Promise.all([started.nextUp.wait, started.pool.wait]);
     });
-    expect(screen.queryByRole("status", loading)).not.toBeInTheDocument();
+    expect(screen.getByRole("status", loading)).toBeVisible();
 
     held.nextUp.release();
     const row = await screen.findByRole("region", { name: "Next Up" });
@@ -408,7 +408,7 @@ it("shows Next Up above the pool's loading view when Next Up answers first", asy
   ).toBeVisible();
 });
 
-it("holds an answered pool until the first Next Up read settles", async () => {
+it("shows loading cards in place of an answered pool until the first Next Up read settles", async () => {
   const nextUp = gate();
   const movies = [rankedFilm(2), storedFilm(1)];
   server.use(
@@ -427,6 +427,7 @@ it("holds an answered pool until the first Next Up read settles", async () => {
     expect(
       screen.queryByRole("grid", { name: "Films" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading films" })).toBeVisible();
   } finally {
     nextUp.release();
   }

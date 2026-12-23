@@ -15,6 +15,8 @@ export type SaveVariables = {
     press?: true;
     silent?: boolean;
     undo?: boolean;
+    /** where on the page it was made, for a list that answers some saves differently */
+    origin?: symbol;
     change: number;
 };
 export type EntryVariables = { kind: "entry"; change: number } & (

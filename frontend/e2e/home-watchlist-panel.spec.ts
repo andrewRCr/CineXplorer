@@ -1,7 +1,5 @@
 import type { MovieListItem } from "@/types/movie";
 import {
-    createMockCatalogueFilm,
-    createMockMoviePage,
     createMockUserMovieData,
     mockMovieSave,
 } from "../tests/mocks/movieData";
@@ -161,44 +159,26 @@ test.describe("the wide watchlist panel", () => {
             );
             const [first, second] =
                 direction === "short to long" ? [short, long] : [long, short];
-            let films = [first, second];
+            const inRow = watchlistFilm("In the row", false, id + 2);
+            let films = [first, second, inRow];
             await supplyWatchlist(page, () => films);
             await serveStill(page);
-            const inTheaters = createMockCatalogueFilm({
-                tmdb_id: first.tmdb_id,
-                title: first.title,
-                backdrop_path: first.backdrop_path,
-                poster_path: `/poster-${first.tmdb_id}.jpg`,
-                overview: first.overview,
-            });
-            await page.route("**/api/movies/now-playing?*", (route) =>
-                route.fulfill({
-                    json: createMockMoviePage([
-                        {
-                            ...inTheaters,
-                            user_movie_data: createMockUserMovieData({
-                                ...first.user_movie_data,
-                                user_on_watchlist: films.includes(first),
-                            }),
-                        },
-                    ]),
-                }),
-            );
             await page.route(
-                `**/api/user-movie-data/${first.tmdb_id}`,
+                `**/api/user-movie-data/${inRow.tmdb_id}`,
                 async (route) => {
                     if (route.request().method() !== "PATCH")
                         return route.fallback();
                     expect(route.request().postDataJSON()).toMatchObject({
                         user_on_watchlist: false,
                     });
+                    // the lead film has left too, as from another tab
                     films = [second];
                     const record = createMockUserMovieData({
-                        ...first.user_movie_data,
+                        ...inRow.user_movie_data,
                         user_on_watchlist: false,
                     });
                     await route.fulfill({
-                        json: mockMovieSave(record, first.user_movie_data),
+                        json: mockMovieSave(record, inRow.user_movie_data),
                     });
                 },
             );
@@ -206,8 +186,8 @@ test.describe("the wide watchlist panel", () => {
             const card = await expectLeadStill(page, first.title);
             const original = await card.elementHandle();
             const poster = page
-                .getByRole("region", { name: "Popular in theaters" })
-                .getByRole("article", { name: first.title });
+                .getByRole("region", { name: "Your watchlist" })
+                .getByRole("article", { name: inRow.title });
             await poster.hover();
             await poster
                 .getByRole("button", { name: "Watchlist", pressed: true })

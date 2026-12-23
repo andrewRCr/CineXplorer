@@ -101,9 +101,21 @@ it.each([
         `https://image.tmdb.org/t/p/w92${movie.poster_path}`,
       );
     }
-    if (input === "keyboard")
-      await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
-    else await user.click(selectedOption);
+    if (input === "keyboard") {
+      const firstOption = list.getByRole("option", { name: "Alpha 2024" });
+      await user.keyboard("{ArrowDown}");
+      await waitFor(() =>
+        expect(field).toHaveAttribute("aria-activedescendant", firstOption.id),
+      );
+      await user.keyboard("{ArrowDown}");
+      await waitFor(() =>
+        expect(field).toHaveAttribute(
+          "aria-activedescendant",
+          selectedOption.id,
+        ),
+      );
+      await user.keyboard("{Enter}");
+    } else await user.click(selectedOption);
     await waitFor(() =>
       expect(
         screen.getByRole("status", { name: "Chosen film" }),

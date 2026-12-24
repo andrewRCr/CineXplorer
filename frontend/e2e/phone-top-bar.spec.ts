@@ -14,6 +14,14 @@ import { target } from "./target";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
+// staging runs only the tests tagged for it: the rest check layout and focus, which a deploy doesn't change
+test.beforeEach(() => {
+    test.skip(
+        target.name !== "local" && !test.info().tags.includes("@staging"),
+        "The bars are checked before a merge, in the local stack",
+    );
+});
+
 async function expectBarFits(page: Page, signedIn: boolean) {
     const banner = page.getByRole("banner");
     const dimensions = await banner.evaluate((element) => ({
@@ -81,7 +89,7 @@ async function expectWideBarFits(page: Page) {
     ).toBe(true);
 }
 
-test("phone navigation fits and opens search and the account menu", async ({
+test("phone navigation fits and opens search and the account menu @staging", async ({
     page,
 }, info) => {
     await page.goto("/login");

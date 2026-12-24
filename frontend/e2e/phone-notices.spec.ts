@@ -17,6 +17,10 @@ import {
 } from "./phone-shell";
 import { target } from "./target";
 
+test.skip(
+    target.name !== "local",
+    "The bars are checked before a merge, in the local stack",
+);
 test.use({ viewport: { width: 360, height: 800 } });
 
 /** opens Explore with a second page of films that fails, which raises a notice as the page nears its end */
@@ -56,7 +60,6 @@ for (const { width, height, text } of [
     test(`a routine notice shows whole at ${width}×${height} with ${text}px text`, async ({
         page,
     }) => {
-        test.skip(target.name !== "local", "the films are served locally");
         await page.setViewportSize({ width, height });
         await openFailingExplore(page);
         await setTextSize(page, text);
@@ -103,7 +106,6 @@ for (const width of [640, 1280])
 test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({
     page,
 }) => {
-    test.skip(target.name !== "local", "the films are served locally");
     await openFailingExplore(page);
     const { notice, backToTop } = await raiseNotice(page);
     await openShell(page);
@@ -141,7 +143,6 @@ test("a routine notice sits above the bottom bar, and above back to top while th
 test("a priority notice sits below the top bar, and stays there as the bar goes", async ({
     page,
 }) => {
-    test.skip(target.name !== "local", "the account response is made up");
     const reply = gate();
     const requested = gate();
     await page.route("**/api/verify-email/", async (route) => {

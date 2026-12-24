@@ -22,6 +22,7 @@ import {
   LuPlus,
   LuX,
 } from "react-icons/lu";
+import { ActionCircle } from "@/components/movie/MarkFeedback";
 import { markIcons } from "@/components/movie/markIcons";
 import { RatingStars } from "@/components/movie/RatingStars";
 import type { MovieDetail } from "@/types/movie";
@@ -148,27 +149,32 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     setOpen(false);
   };
 
-  // each mark is a tile, its icon over a small label; in the pop-up Log is one too, drawn as the marks are.
-  // the pop-up sits over the page and scrolls inside itself, so focus brought into view there needs room for its ring.
-  const tile = {
+  // each mark is one button, its icon on a circle over a small label; in the pop-up Log is one too, drawn as the marks
+  // are. the pop-up sits over the page and scrolls inside itself, so focus brought into view there needs room for its
+  // ring.
+  const circle = desktop ? "36px" : "44px";
+  const plain = { bg: "transparent", color: "foreground" };
+  const markButton = {
+    ...plain,
     scrollMarginBlock: desktop ? undefined : ringRoom,
     h: "auto",
     px: "1",
-    py: "2",
+    py: "1",
     gap: "1",
     flexDirection: "column",
     lineHeight: "shorter",
     fontSize: "xs",
-    _icon: { boxSize: "5" },
+    _hover: plain,
+    _active: plain,
   } as const;
 
   const log = (
     <Button
       ref={desktop ? placeRef : undefined}
-      variant={desktop ? "outline" : "subtle"}
+      variant={desktop ? "outline" : "ghost"}
       css={touchTarget}
       w={desktop ? "full" : undefined}
-      {...(desktop ? undefined : tile)}
+      {...(desktop ? undefined : markButton)}
       aria-label={desktop ? undefined : "Review or log"}
       aria-disabled={!authenticated || undefined}
       _disabled={{ opacity: 1 }}
@@ -189,8 +195,19 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         });
       }}
     >
-      <LuPenLine />
-      {desktop ? "Review or log" : "Log"}
+      {desktop ? (
+        <>
+          <LuPenLine />
+          Review or log
+        </>
+      ) : (
+        <>
+          <ActionCircle size={circle}>
+            <LuPenLine />
+          </ActionCircle>
+          <span>Log</span>
+        </>
+      )}
     </Button>
   );
 
@@ -221,7 +238,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
     <>
       <Flex direction="column" gap="2" justify="center" align="center">
         <Grid
-          // the tiles share the row equally: the panel's three marks, and the pop-up's four with Log
+          // the marks share the row equally: three in the panel, and four with Log in the pop-up
           templateColumns={`repeat(${desktop ? 3 : 4}, minmax(0, 1fr))`}
           gap={{ base: "2", md: "1" }}
           alignItems="center"
@@ -240,10 +257,9 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
               <Button
                 key={field}
                 ref={watched ? firstMark : undefined}
-                variant="subtle"
+                variant="ghost"
                 css={touchTarget}
-                {...tile}
-                selected={pressed}
+                {...markButton}
                 aria-pressed={pressed}
                 aria-disabled={!authenticated || isLocked || undefined}
                 aria-describedby={isLocked ? lockId : undefined}
@@ -257,8 +273,10 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                   press(field, !pressed);
                 }}
               >
-                <Icon />
-                {name}
+                <ActionCircle size={circle} isOn={pressed}>
+                  <Icon />
+                </ActionCircle>
+                <span>{name}</span>
               </Button>
             );
           })}

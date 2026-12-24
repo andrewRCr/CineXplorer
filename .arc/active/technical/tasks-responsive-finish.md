@@ -764,29 +764,21 @@ outlines.
 
 **Note:** Waits for the bottom bar on `main`, and for Phases 1 to 4.
 
-- [ ] **5.1 A mark's icon sits on a circle, gold when it is on — R11, R12**
+- [x] **5.1 A mark's icon sits on a circle, gold when it is on — R11, R12**
 
     **Goal:** On a film's page a mark that is on is the bolder one, in every palette, and each mark is still one
     button.
 
-    - [ ] **5.1.a Change the cases**
-        - `movie-detail.spec.ts`, which checks the panel's marks as three tiles of one width today: each mark has a
-          36px circle behind its icon in the panel and 44px in the pop-up, no tile behind both, and takes a press
-          anywhere on it, the label included. The button is as tall as its circle and label need: the pop-up's is
-          57px tall at 16px text today, and a 44px circle with its label needs more
-        - On is `imdb-gold/28` with a gold icon; off is `foreground/6` with an icon in the text color; the label is in
-          the text color
-        - With a mouse, an off circle deepens to `foreground/12` and an on circle doesn't change; a focused mark draws
-          the focus ring around the whole button
-        - Log has the off circle in the pop-up and in a card's touch menu
-        - `FilmPanel.test.tsx`: each mark keeps its name and its pressed state
-        - Expect the cases to FAIL initially
+    - [x] **5.1.a Change the cases**
+        - `movie-detail.spec.ts`: each mark's circle is 36px in the panel and 44px in the pop-up, with no tile behind it,
+          and the whole button takes the press, its label included. On, off, the pointer and the focus ring as § 4 has
+          them, for Log in the pop-up and in a card's touch menu too
+        - `film-log-fixture.ts` serves a rated film for the specs that need one
 
-    - [ ] **5.1.b Give `ActionCircle` a size, and use it in the panel and the pop-up - cases should now PASS**
-        - `ActionCircle` (`MarkFeedback.tsx`) is 32px for a card's touch menu; it takes a size, and `FilmPanel.tsx`
-          uses it at 36px and 44px in place of the subtle button's tiles
-        - The touch menu keeps its own highlight
-        - "Add to Next Up"'s outline button under the marks keeps its look: it takes no circle and no `selected`
+    - [x] **5.1.b Give `ActionCircle` a size, and use it in the panel and the pop-up**
+        - `ActionCircle` takes a size, and a button's circle deepens under the pointer while its mark is off. The touch
+          menu keeps its own highlight, and "Add to Next Up"'s button its look
+        - Log now has the marks' circle, which settles the case 3.5 left failing (4.2.b)
 
 - [ ] **5.2 Watched keeps its eye when it can't be turned off — R10**
 

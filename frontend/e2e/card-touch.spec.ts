@@ -6,6 +6,7 @@ import { signIn } from "./home-watchlist-fixture";
 import {
     ancestor,
     boxOf,
+    iconOf,
     letters,
     markSelectionOnNextClick,
     menuOpened,
@@ -17,6 +18,7 @@ import {
 import { pageRoom } from "./phone-shell";
 import { longestTitle, placeholderTitles } from "./placeholder-titles";
 import { target } from "./target";
+import { color } from "./tracking-input";
 import {
     serveWatchlistCards,
     signInForWatchlist,
@@ -121,6 +123,16 @@ test.describe("touch targets", () => {
                 ),
             );
         }
+        const log = menu.getByRole("menuitem", {
+            name: "Review or log",
+            exact: true,
+        });
+        const logCircle = ancestor(iconOf(log));
+        expect((await boxOf(logCircle)).width).toBe(32);
+        await expect(logCircle).toHaveCSS(
+            "background-color",
+            await color(log, "foreground/6"),
+        );
         const watched = menu.getByRole("menuitemcheckbox", {
             name: "Watched",
             exact: true,

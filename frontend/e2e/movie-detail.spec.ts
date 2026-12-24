@@ -2,8 +2,9 @@ import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
+import { openFilmControls, openRatedFilm } from "./film-log-fixture";
 import { filmStill, serveFilmImages } from "./film-images";
-import { centerInWindow } from "./page-geometry";
+import { ancestor, centerInWindow, iconOf, paintsAt } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import { expectInRoom } from "./phone-shell";
 import { expectSecondClickIgnored } from "./row-arrows";
@@ -612,6 +613,11 @@ function filmBarButtons(bar: Locator) {
     };
 }
 
+/** the circle behind a found mark's icon */
+function markCircle(mark: Locator) {
+    return ancestor(iconOf(mark));
+}
+
 /** wait out the pop-up's opening animation, so its box is measured where it comes to rest */
 async function settle(popUp: Locator) {
     await expect(popUp).toBeVisible();
@@ -664,26 +670,19 @@ async function expectPopUpTiles(popUp: Locator, form: "sheet" | "menu") {
             `The four tiles fill the ${form}'s row`,
         )
         .toBeLessThanOrEqual(1);
-    const computed = (
-        locator: Locator,
-        property: "color" | "backgroundColor",
-    ) =>
-        locator.evaluate(
-            (element, name) => getComputedStyle(element)[name],
-            property,
-        );
-    expect
+    for (const mark of [tiles.Like, tiles["Review or log"]])
+        await expect
+            .soft(
+                markCircle(mark),
+                `Log is drawn as the ${form}'s marks that are off are`,
+            )
+            .toHaveCSS("background-color", await color(mark, "foreground/6"));
+    await expect
         .soft(
-            await computed(tiles["Review or log"], "backgroundColor"),
-            `Log is drawn as the ${form}'s marks are`,
-        )
-        .toBe(await computed(tiles.Like, "backgroundColor"));
-    expect
-        .soft(
-            await computed(popUp.getByText("1981", { exact: true }), "color"),
+            popUp.getByText("1981", { exact: true }),
             `The ${form}'s year is muted`,
         )
-        .not.toBe(await computed(title, "color"));
+        .not.toHaveCSS("color", await color(title, "foreground"));
     return { tiles, tileBoxes };
 }
 
@@ -2106,4 +2105,135 @@ test.describe("film artwork", () => {
             await expectArrowTargets(page);
         });
     });
+});
+
+test.describe("a rated film's marks", () => {
+    test.skip(target.name !== "local", "Uses the local film catalogue");
+
+    for (const { form, width, across } of [
+        { form: "panel", width: 1280, across: 36 },
+        { form: "pop-up", width: 390, across: 44 },
+    ] as const)
+        test(`sit on circles in the ${form}, gold for one that is on`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 844 });
+            await openRatedFilm(page);
+            const controls = await openFilmControls(page, form);
+            await scanPage(page, info);
+            const buttons = filmBarButtons(controls);
+            const clear = "rgba(0, 0, 0, 0)";
+            for (const { name, isOn } of [
+                { name: "Watched", isOn: true },
+                { name: "Like", isOn: true },
+                { name: "Watchlist", isOn: false },
+                // the panel's is a button of its own, with no circle
+                ...(form === "pop-up"
+                    ? [{ name: "Review or log", isOn: false } as const]
+                    : []),
+            ] as const)
+                await test.step(name, async () => {
+                    const mark = buttons[name];
+                    const circle = markCircle(mark);
+                    const label = mark.getByText(
+                        name === "Review or log" ? "Log" : name,
+                        { exact: true },
+                    );
+                    await page.mouse.move(0, 0);
+                    const ink = await color(mark, "foreground");
+                    await expect
+                        .soft(circle)
+                        .toHaveCSS(
+                            "background-color",
+                            await color(
+                                mark,
+                                isOn ? "imdb-gold/28" : "foreground/6",
+                            ),
+                        );
+                    await expect
+                        .soft(iconOf(mark))
+                        .toHaveCSS(
+                            "color",
+                            isOn ? await color(mark, "imdb-gold") : ink,
+                        );
+                    await expect.soft(label).toHaveCSS("color", ink);
+                    await expect
+                        .soft(mark, "no tile behind the icon and label")
+                        .toHaveCSS("background-color", clear);
+                    await expect
+                        .soft(mark, "no edge around the icon and label")
+                        .toHaveCSS("border-top-color", clear);
+
+                    const [whole, round, words] = await Promise.all([
+                        bounds(mark),
+                        bounds(circle),
+                        bounds(label),
+                    ]);
+                    expect.soft(round.width).toBe(across);
+                    expect.soft(round.height).toBe(across);
+                    expect
+                        .soft(
+                            await circle.evaluate((element) =>
+                                parseFloat(
+                                    getComputedStyle(element)
+                                        .borderTopLeftRadius,
+                                ),
+                            ),
+                        )
+                        .toBeGreaterThanOrEqual(across / 2);
+                    expect.soft(round.top).toBeGreaterThanOrEqual(whole.top);
+                    expect.soft(words.top).toBeGreaterThanOrEqual(round.bottom);
+                    expect.soft(words.bottom).toBeLessThanOrEqual(whole.bottom);
+                    // the whole of the button takes a press: its corners, the circle and the label
+                    for (const [x, y] of [
+                        [whole.left + 5, whole.top + 5],
+                        [whole.right - 5, whole.bottom - 5],
+                        [
+                            (round.left + round.right) / 2,
+                            (round.top + round.bottom) / 2,
+                        ],
+                        [
+                            (words.left + words.right) / 2,
+                            (words.top + words.bottom) / 2,
+                        ],
+                    ])
+                        expect
+                            .soft(await paintsAt(mark, { x, y }), `${x}, ${y}`)
+                            .toBe(true);
+
+                    await label.hover();
+                    await expect
+                        .soft(circle, "under the pointer")
+                        .toHaveCSS(
+                            "background-color",
+                            await color(
+                                mark,
+                                isOn ? "imdb-gold/28" : "foreground/12",
+                            ),
+                        );
+                    await expect
+                        .soft(mark, "no tile under the pointer")
+                        .toHaveCSS("background-color", clear);
+                    await expect
+                        .soft(label, "the label under the pointer")
+                        .toHaveCSS("color", ink);
+
+                    await page.keyboard.press("Shift");
+                    await mark.focus();
+                    await expect.soft(mark).toHaveCSS("outline-style", "solid");
+                    await expect.soft(mark).toHaveCSS("outline-width", "2px");
+                    await expect
+                        .soft(mark)
+                        .toHaveCSS("outline-color", await color(mark, "ring"));
+                });
+
+            // a press on the label alone turns the mark on
+            await buttons.Watchlist.getByText("Watchlist", {
+                exact: true,
+            }).click();
+            await expect(buttons.Watchlist).toHaveAttribute(
+                "aria-pressed",
+                "true",
+            );
+        });
 });

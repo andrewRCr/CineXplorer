@@ -1,6 +1,9 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import type { components } from "@/types/api";
-import { createMockUserMovieData } from "../tests/mocks/movieData";
+import {
+    createMockUserMovieData,
+    mockMovieSave,
+} from "../tests/mocks/movieData";
 import { movieDetail } from "./catalogue";
 import { expect } from "./fixtures";
 
@@ -68,4 +71,53 @@ export async function openLoggedFilm(page: Page) {
         route.fulfill({ json: { record, entries } }),
     );
     await signInAt(page, `/movie/${film}`);
+}
+
+/** signs in on the page of a film that is watched, liked and rated 3½ stars, and answers each mark or rating pressed */
+export async function openRatedFilm(page: Page) {
+    let record = createMockUserMovieData({
+        tmdb_id: film,
+        user_watched: true,
+        user_liked: true,
+        user_rating: 7,
+    });
+    await page.route(`**/api/movies/${film}`, (route) =>
+        route.fulfill({
+            json: {
+                ...movieDetail(film),
+                poster_path: null,
+                user_movie_data: record,
+            },
+        }),
+    );
+    await page.route(`**/api/user-movie-data/${film}/entries`, (route) =>
+        route.fulfill({ json: { record, entries: [] } }),
+    );
+    await page.route(`**/api/user-movie-data/${film}`, (route) => {
+        const previous = record;
+        const changes = route.request().postDataJSON() as Partial<
+            typeof record
+        >;
+        record = { ...record, ...changes };
+        return route.fulfill({ json: mockMovieSave(record, previous) });
+    });
+    await signInAt(page, `/movie/${film}`);
+}
+
+/** the film's controls: the wide window's panel, or the pop-up its button opens, which may still be on its way in */
+export async function openFilmControls(
+    page: Page,
+    form: "panel" | "pop-up",
+): Promise<Locator> {
+    if (form === "panel") {
+        const panel = page.getByRole("region", { name: "Your film" });
+        await expect(
+            panel.getByRole("button", { name: "Watched", pressed: true }),
+        ).toBeVisible();
+        return panel;
+    }
+    await page.getByRole("button", { name: /^Your film: / }).click();
+    const popUp = page.getByRole("dialog", { name: "Your film" });
+    await expect(popUp).toBeVisible();
+    return popUp;
 }

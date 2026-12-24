@@ -408,7 +408,7 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
         - The stars' drawn size and press are the log dialog's own; the film panel's and the pop-up's wait for 5.4 and
           5.5
 
-- [ ] **3.4 The Watchlist and the Library show loading cards from the first moment — R25**
+- [x] **3.4 The Watchlist and the Library show loading cards from the first moment — R25**
 
     **Goal:** Neither page is blank while its ranked list is first read, and the ranked row still never waits for the
     grid.
@@ -422,15 +422,15 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
         - `LibraryGrid.tsx` returned an empty box while it waited. It returns the same `GridSkeletonLoader`, in the same
           status, that the grid's own read shows
 
-    - [ ] **3.4.c Measure the ranked row's first draw again**
-        - As R25 gives it: from Next Up's answer until a row of 100 films, its films in view whole, and the grid of 20
-          under it are drawn, the grid's films read before Next Up answers; a production build in Chromium with the
-          processor slowed four times, on desktop-wsl with nothing else running; the median of five runs, each in a
-          fresh browser context. The script supplies the 100 films: a list already over the new limit keeps them
-        - The method and the last count, 997ms, are in criterion 15 and Task 4.10 - `tasks-watchlist-queue.md`
-        - The script is written again. It stays out of the repository (R44). Its place goes in the session notes'
-          pointer fields at this task's stop, and each handoff carries it on, since 8.7 runs it again
-        - Record the median here. Over 1,100ms stops the task: the cause is found before anything else is built on it
+    - [x] **3.4.c Measure the ranked row's first draw again**
+        - The median is 1,048ms (1,051, 960, 1,013, 1,048 and 1,066), under the 1,100ms that would have stopped the task
+        - Measured as R25 gives it: from Next Up's answer until a row of 100 films, its films in view whole, and the grid
+          of 20 under it are drawn; a production build in Chromium slowed four times, alone on desktop-wsl, each run in
+          a fresh browser context
+        - The loading cards add nothing. In the same run a second five gave 1,033ms, and the build without the cards
+          1,086ms and 1,038ms. The last count, 997ms, was taken on an earlier build
+        - The script is written again and stays out of the repository (R44). 8.7 runs it again, and its place is in the
+          session notes' pointer fields
 
 - [x] **3.5 The Library's Liked and Rated take the filter's two colors — R14**
 

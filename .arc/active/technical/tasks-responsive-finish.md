@@ -742,15 +742,17 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
     - `adr-073-say-what-a-press-did-in-one-line-and-let-the-keyboard-reach-it.md`. It supersedes in part ADR-048, ADR-054
       and ADR-068; their status lines are edited in 8.4
 
-- [ ] **4.9 Check the way to a notice and back in three browsers — R44** (`notice-keyboard.spec.ts` in Chromium,
+- [x] **4.9 Check the way to a notice and back in three browsers — R44** (`notice-keyboard.spec.ts` in Chromium,
   then `--browser=webkit` and `--browser=firefox`; `notice-fit.spec.ts` in Chromium)
 
     **Goal:** The phase's exit criterion is shown in all three browsers before anything else is built on D10.
 
-    - One Playwright run at a time. Record what ran and the result
-    - `notice-fit.spec.ts`'s five windows also run once at 12px and 20px text, for criterion 2; 8.7 repeats it on
-      the final code
-    - A failure in one browser is brought to the Owner as § 6 has it, before any fix
+    - On the phase's finished code `notice-keyboard.spec.ts` passed in Chromium, WebKit and Firefox, 31 cases each. In
+      Arrange at 390px two films are removed by Enter, Tab reaches the second one's Undo with the dialog open, and
+      pressing it returns focus to the control it came from
+    - `notice-fit.spec.ts` passed in Chromium at 16px, 20px and 24px text, and again with 12px and with 20px added to its
+      sized cases
+    - Phases 5 and 6 were drafted beside this phase and landed after this check. None of their code rests on D10
 
 ### **Phase 5:** What is on stands out from what is off
 

@@ -535,32 +535,26 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           place's name, shown alone beside the arrow. `TestLogin.tsx` is a page for development and keeps its words
         - The film's and a person's page wait for 7.4
 
-- [ ] **3.11 Register's alert sits in its card, and Sign in's keeps its text in its column — R18**
+- [x] **3.11 Register's alert sits in its card, and Sign in's keeps its text in its column — R18**
 
     **Goal:** After a refused sign-up, the alert shows whole above the form at every width, and covers no field.
     Sign in's alert with "Resend verification" keeps its message clear of the close button and its button in the
     window.
 
-    - `Register.test.tsx` first: the alert is inside the card, before the form. Then `text-size.spec.ts`, at 16px
-      and 24px text at 320px and 390px, with the sign-up's request answered in turn by two of the server's
-      refusals in its own words, a taken username's and a taken email address's (`page.route`, as `sign-in.spec.ts`
-      answers a sign-in's): the alert and its close button are inside the window, the alert lies over no label, field or
-      button, and no letter of its message lies under the close button. Expect both to FAIL initially. The
-      letters' check is seen to fail once more with the alert in its card, at 24px text and 320px, before
-      `FloatingAlert.tsx`'s change
-    - `Register.tsx` draws the alert as the card's first child, as `Login.tsx` and `ForgotPassword.tsx` do
-      (`AuthFormCard`'s pattern), and the form moves down for it
-    - `FloatingAlert.tsx` breaks a word too long for its message's line. In the card at 24px text and 320px,
-      letters of each of those refusals otherwise run under the close button
-    - `text-size.spec.ts` again, with a sign-in answered as `sign-in.spec.ts` answers one with an address not yet
-      verified, at 20px text at 375px and at 24px at 390px and 320px: no letter of the message lies under the close
-      button, the message is inside the alert, "Resend verification" is inside the window with its words inside
-      it, and at the first two it is inside the alert. Expect it to FAIL initially
-    - `FloatingAlert.tsx`: the column that holds the message and the action keeps to its width, where today the
-      one-line button widens it; the action button's words wrap, and the button grows taller for them. The button
-      still passes the alert's edge where R18's row says, which is left
-    - `FloatingAlertContainer` has no other user: it goes from `FloatingAlert.tsx`, with its part of that file's
-      comment, and from `common/index.ts`. `strategy-component-styling.md` still describes it until 8.5
+    - `Register.test.tsx`: the alert is inside the card, before the form. `text-size.spec.ts`, at 16px and 24px text at
+      320px and 390px, with the server's two refusals in its own words: the alert and its close button are inside the
+      window, it lies over nothing, and no letter of its message lies under the close button
+    - `text-size.spec.ts` again, for a sign-in with an address not yet verified, at 20px text at 375px and at 24px at
+      390px and 320px: no letter under the close button, the message inside the alert, and "Resend verification" with
+      its words inside the window
+    - Each failed first. The letters' check failed once more with the alert in its card, at 24px and 320px
+    - `Register.tsx` draws the alert as the card's first child, as `Login.tsx` and `ForgotPassword.tsx` do, and the form
+      moves down for it. It is now 400px wide on a wide window, as Sign in's is
+    - `FloatingAlert.tsx`: a word too long for its line breaks, the column keeps to its width, and the action button's
+      words wrap. From 21px text in a window under 375px wide the button can still pass the alert's edge, by up to 49px,
+      which is left (R18)
+    - `FloatingAlertContainer` had no other user and is gone. `strategy-component-styling.md` still describes it until
+      8.5
     - `sign-up.spec.ts` passes, with its scan
 
 - [ ] **3.12 Check the fixes of Phases 2 and 3 hold — R18, R23** (`text-size.spec.ts`, `press-areas.spec.ts`,

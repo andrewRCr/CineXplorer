@@ -20,6 +20,7 @@ import {
     boxesAtOnce,
     boxOf,
     decorativeImages,
+    letters,
     menuOpened,
     overlaps,
     pageWidth,
@@ -986,5 +987,149 @@ for (const { size, test } of atTextSizes(12, 14)) {
         await page.goto("/");
         await expectTall(link(watchedFilm), "A film in Recently watched");
         await scanPage(page, info);
+    });
+}
+
+// the alert above a form
+
+/** the letters of an alert's message that lie under its close button */
+async function lettersUnder(button: Locator, message: Locator) {
+    const cover = await edgesOf(button);
+    return (await letters(message))
+        .filter((letter) => overlaps(letter, cover))
+        .map(({ letter }) => letter)
+        .join("");
+}
+
+for (const { size, test } of atTextSizes(16, 24)) {
+    test(`a refused sign-up's alert shows whole above the form on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const { form, rest } = await openForm(page, forms[1]);
+        for (const [label, value] of [
+            ["Email address", "visitor@example.com"],
+            ["CineXplorer username", "visitor"],
+            ["Password", "Fresh-pass-42"],
+        ])
+            await form.getByLabel(label, { exact: true }).fill(value);
+
+        for (const refusal of [
+            "Username already associated with an existing account.",
+            "Email address already associated with an existing account.",
+        ]) {
+            await page.route("**/api/register/", (route) =>
+                route.fulfill({ status: 409, json: { error: refusal } }),
+            );
+            await form
+                .getByRole("button", { name: "Create account", exact: true })
+                .click();
+            const alert = page.getByRole("alert").filter({ hasText: refusal });
+            const message = alert.getByText(refusal, { exact: true });
+            const dismiss = alert.getByRole("button", {
+                name: "Dismiss",
+                exact: true,
+            });
+            await expect(message).toBeVisible();
+
+            for (const width of [320, 390]) {
+                await test.step(`${refusal} ${width}px wide`, async () => {
+                    await page.setViewportSize({ width, height: 844 });
+                    await scanPage(page, info);
+                    const across = await windowAcross(page);
+                    const box = await edgesOf(alert);
+                    expectInside(box, across, "the alert");
+                    expectInside(
+                        await edgesOf(dismiss),
+                        across,
+                        "the close button",
+                    );
+                    for (const other of rest)
+                        expect
+                            .soft(
+                                overlaps(box, await edgesOf(other)),
+                                `The alert lies over ${other}`,
+                            )
+                            .toBe(false);
+                    expect
+                        .soft(
+                            await lettersUnder(dismiss, message),
+                            "letters under the close button",
+                        )
+                        .toBe("");
+                });
+            }
+        }
+    });
+}
+
+for (const { size, test } of atTextSizes(20, 24)) {
+    test(`an unverified address's alert keeps its text in its column on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.route("**/api/token/", (route) =>
+            route.fulfill({
+                status: 403,
+                json: {
+                    error: "Please verify your email address before logging in. Check your email for the verification link.",
+                    email: "v***@example.com",
+                    resend_token: "a".repeat(64),
+                },
+            }),
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        const { form } = await openForm(page, forms[0]);
+        for (const [label, value] of [
+            ["Username or email address", "visitor"],
+            ["Password", "Fresh-pass-42"],
+        ])
+            await form.getByLabel(label, { exact: true }).fill(value);
+        await form
+            .getByRole("button", { name: "Sign in", exact: true })
+            .click();
+
+        // the card's copy: the app's live region, outside the app root, repeats it for screen readers
+        const message = page
+            .locator("#root")
+            .getByText(
+                "We've sent a verification link to v***@example.com. Please check your inbox.",
+                { exact: true },
+            );
+        const alert = ancestor(message, 2);
+        const button = (name: string) =>
+            alert.getByRole("button", { name, exact: true });
+        const resend = button("Resend verification");
+        await expect(resend).toBeVisible();
+
+        for (const width of size === 20 ? [375] : [390, 320]) {
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await scanPage(page, info);
+                const box = await edgesOf(alert);
+                const resendBox = await edgesOf(resend);
+                expect
+                    .soft(
+                        await lettersUnder(button("Dismiss"), message),
+                        "letters under the close button",
+                    )
+                    .toBe("");
+                for (const line of await textLines(message))
+                    expectInside(line, box, "the message");
+                expectInside(
+                    resendBox,
+                    await windowAcross(page),
+                    "Resend verification",
+                );
+                for (const line of await textLines(resend))
+                    expectInside(
+                        line,
+                        resendBox,
+                        "Resend verification's words",
+                    );
+                // from 21px text its longest word can be wider than the alert's room in a window under 375px
+                if (size < 21 || width >= 375)
+                    expectInside(resendBox, box, "Resend verification");
+            });
+        }
     });
 }

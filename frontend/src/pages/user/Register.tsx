@@ -1,10 +1,6 @@
 import { SignUpNotice } from "@/components/auth/SignUpNotice";
 import { Box, Button, VStack, Text } from "@chakra-ui/react";
-import {
-  TextLink,
-  FloatingAlert,
-  FloatingAlertContainer,
-} from "@/components/common";
+import { TextLink, FloatingAlert } from "@/components/common";
 import { AuthFormCard, FormField } from "@/components/auth";
 import { priorityToaster } from "@/components/core/chakra/toaster";
 import { useFormik } from "formik";
@@ -94,6 +90,16 @@ const Register = () => {
       paddingY="32px"
     >
       <AuthFormCard>
+        {registrationError && (
+          <Box w="full" mb={6}>
+            <FloatingAlert
+              status="error"
+              onDismiss={() => setRegistrationError("")}
+            >
+              {registrationError}
+            </FloatingAlert>
+          </Box>
+        )}
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
             <Text as="h1" fontSize="xl" fontWeight="semibold">
@@ -159,19 +165,6 @@ const Register = () => {
           </VStack>
         </form>
       </AuthFormCard>
-
-      {/* floating alert - positioned above form, no layout shift */}
-      {/* registration errors use persistent alert; success redirects to login with alert there */}
-      {registrationError && (
-        <FloatingAlertContainer>
-          <FloatingAlert
-            status="error"
-            onDismiss={() => setRegistrationError("")}
-          >
-            {registrationError}
-          </FloatingAlert>
-        </FloatingAlertContainer>
-      )}
     </Box>
   );
 };

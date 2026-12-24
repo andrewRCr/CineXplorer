@@ -132,6 +132,8 @@ export function FilmControlsPopup({
                   aria-label="Close"
                   variant="ghost"
                   css={touchTarget}
+                  // level with the title's first line, whose middle is half its 1.25rem under the sheet's padding
+                  top="0.5"
                 >
                   <LuX />
                 </IconButton>

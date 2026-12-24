@@ -181,6 +181,11 @@ export function drawnStar(star: Locator) {
     return star.locator("svg").first();
 }
 
+/** the shapes a found icon is made of */
+export function shapesOf(icon: Locator) {
+    return icon.locator("path");
+}
+
 /** the element a number of levels above a found element, for boxes that have no role or name of their own */
 export function ancestor(element: Locator, levels = 1) {
     return element.locator(

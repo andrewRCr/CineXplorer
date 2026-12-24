@@ -805,24 +805,21 @@ outlines.
       `tertiary` there. The marks on `FilmPanel.tsx`'s pop-up button are gold beside its stars
     - Cases in `card-layout.spec.ts` and `movie-detail.spec.ts`
 
-- [ ] **5.4 Empty stars are outlines where a rating is set — R15**
+- [x] **5.4 Empty stars are outlines where a rating is set — R15**
 
     **Goal:** An empty star reads as empty in every palette, in the panel, the pop-up and the log dialog.
 
-    - [ ] **5.4.a Change the cases**
-        - `rating-group.test.tsx`: an empty star is an outline in `border-strong-01`, and in `border-strong-02` on the
-          pop-up's raised surface
-        - `press-areas.spec.ts`, with touch at 12px and 16px text: the pop-up's stars are drawn at 40px and each still
-          takes a press over 48px
-        - `rating-selection.spec.ts`: on a phone the pop-up's close button is level with the title
-        - `movie-detail.spec.ts`'s closing case on the rated film gains its empty stars, drawn as outlines
-        - `FilmRating.test.tsx`: a signed-out visitor's stars are at full strength
-        - Expect the cases to FAIL initially
+    - [x] **5.4.a Change the cases**
+        - `rating-group.test.tsx`, `press-areas.spec.ts`, `rating-selection.spec.ts`, `movie-detail.spec.ts` and
+          `FilmRating.test.tsx`, as planned. `MovieDetail.controls.test.tsx` pinned the half-strength stars and changed
+          too
 
-    - [ ] **5.4.b Draw the stars - cases should now PASS**
-        - `frontend/src/theme/recipes/rating-group.ts`, `FilmRating.tsx` (which sets a signed-out visitor's stars to
-          half strength today), `FilmPanel.tsx` and `FilmControlsPopup.tsx`
-        - The log dialog's stars from 3.3 take the outlines with the recipe
+    - [x] **5.4.b Draw the stars**
+        - `rating-group.ts` draws an empty star as an outline, `border-strong-02` in the pop-up and `border-strong-01`
+          elsewhere, the log dialog included. The icon's own fill beat the recipe in a browser, where a component test
+          can't see it, so the recipe clears it on the shape inside the icon and a browser case holds it
+        - `FilmRating` takes one `inPopup` in place of a size and a surface. The pop-up's stars are drawn at 40px, its
+          close button is level with the title, and a signed-out visitor's stars are at full strength
 
 - [ ] **5.5 The film panel's stars and "Clear rating" take their presses — R22**
 

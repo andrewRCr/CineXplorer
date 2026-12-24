@@ -1114,3 +1114,35 @@ test.describe("a notice from the phone's sheet where it fills a 390×205 window,
         await expectFourthFilled(checked);
     });
 });
+
+test.describe("the phone's film pop-up", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("has its close button level with the title", async ({
+        page,
+        tracking,
+    }, info) => {
+        await page.goto(`/movie/${tracking.id}`);
+        await page
+            .getByRole("button", { name: "Mark, rate or log", exact: true })
+            .click();
+        const sheet = page.getByRole("dialog", {
+            name: "Your film",
+            exact: true,
+        });
+        const title = sheet.getByText(tracking.title, { exact: true });
+        const close = sheet.getByRole("button", { name: "Close", exact: true });
+        await expect(title).toBeVisible();
+        // the scan waits until the sheet has finished opening
+        await scanPage(page, info);
+        const middle = ({ y, height }: { y: number; height: number }) =>
+            y + height / 2;
+        const button = await box(close);
+        expect
+            .soft(Math.abs(middle(button) - middle(await box(title))))
+            .toBeLessThanOrEqual(1);
+        expect
+            .soft(button.y, "the button stays in the sheet")
+            .toBeGreaterThanOrEqual((await box(sheet)).y);
+    });
+});

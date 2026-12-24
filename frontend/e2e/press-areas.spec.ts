@@ -1,7 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { openLoggedFilm } from "./film-log-fixture";
+import {
+    openFilmControls,
+    openLoggedFilm,
+    openRatedFilm,
+} from "./film-log-fixture";
 import { expect } from "./fixtures";
 import {
     ancestor,
@@ -313,5 +317,38 @@ for (const { size, test } of atTextSizes(16)) {
                 )
                 .toBe(larger);
         }
+    });
+}
+
+for (const { size, test: sized } of atTextSizes(12, 16)) {
+    const test = sized.extend({ hasTouch: true });
+
+    test(`the film pop-up's stars are smaller than the place each is pressed in at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openRatedFilm(page);
+        const popUp = await openFilmControls(page, "pop-up");
+        await scanPage(page, info);
+        for (const width of [390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                const stars = await popUp.getByRole("radio").all();
+                expect(stars).toHaveLength(5);
+                for (const [index, star] of stars.entries()) {
+                    const name = `star ${index + 1}`;
+                    await expect(async () => {
+                        const place = await centerOf(star);
+                        const drawn = await boxOf(drawnStar(star));
+                        expect(drawn.width, `${name}: width`).toBe(40);
+                        expect(drawn.height, `${name}: height`).toBe(40);
+                        expect(
+                            drawn.x + drawn.width / 2,
+                            `${name}: in the middle of its place`,
+                        ).toBeCloseTo(place.x, 0);
+                    }).toPass();
+                    await expectPressArea(star, name, { across: 48, down: 48 });
+                }
+            });
     });
 }

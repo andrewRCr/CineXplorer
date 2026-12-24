@@ -472,7 +472,7 @@ it.each(["anonymous", "resolving"])(
         within(group()).queryByRole("radio", { checked: true }),
       ).not.toBeInTheDocument();
       expect(requests).toEqual([]);
-      expect(getComputedStyle(group()).opacity).toBe("0.5");
+      expect(getComputedStyle(group()).opacity).toBe("1");
     } finally {
       held.release();
       view.unmount();

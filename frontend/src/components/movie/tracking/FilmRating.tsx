@@ -18,9 +18,11 @@ interface FilmRatingProps {
   tmdbId: number;
   rating: number | null;
   status: AuthStatus | undefined;
-  starSize: RatingGroup.ItemProps["boxSize"];
-  /** on a raised surface, where the unfilled stars take the stronger border to keep their contrast */
-  raised?: boolean;
+  /**
+   * in the pop-up, where the stars are larger, each in a larger place to press, and the empty ones take the stronger
+   * border to keep their contrast on its raised surface
+   */
+  inPopup?: boolean;
   flushRef: Ref<() => void>;
   allowAction: () => boolean;
   onSave: (rating: number | null) => void;
@@ -51,7 +53,7 @@ export function FilmRating(props: FilmRatingProps) {
 }
 
 function RatingControl(props: FilmRatingProps) {
-  const { tmdbId, rating, status, starSize, raised, allowAction } = props;
+  const { tmdbId, rating, status, inPopup, allowAction } = props;
   const [hover] = useMediaQuery(["(hover: hover)"], { ssr: false });
   const authenticated = status === "authenticated";
   const [preview, setPreview] = useState<number | null>(null);
@@ -127,7 +129,6 @@ function RatingControl(props: FilmRatingProps) {
           aria-labelledby=""
           aria-label="Your rating"
           aria-disabled={!authenticated || undefined}
-          opacity={authenticated ? undefined : 0.5}
           onClick={() => queueMicrotask(flush)}
         >
           {[1, 2, 3, 4, 5].map((index) => (
@@ -136,8 +137,7 @@ function RatingControl(props: FilmRatingProps) {
               index={index}
               disabled={!authenticated}
               aria-disabled={!authenticated || undefined}
-              boxSize={starSize}
-              fontSize={starSize}
+              boxSize={inPopup ? "48px" : "32px"}
               focusVisibleRing="outside"
               focusRingColor="ring"
               onPointerMoveCapture={(event) => {
@@ -182,8 +182,9 @@ function RatingControl(props: FilmRatingProps) {
               }}
             >
               <RatingGroup.ItemIndicator
+                boxSize={inPopup ? "40px" : "32px"}
                 css={
-                  raised
+                  inPopup
                     ? { "& [data-bg]": { color: "border-strong-02" } }
                     : undefined
                 }

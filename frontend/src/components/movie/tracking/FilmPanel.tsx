@@ -280,8 +280,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             tmdbId={movie.tmdb_id}
             rating={state.user_rating}
             status={status}
-            starSize={desktop ? "32px" : "48px"}
-            raised={!desktop}
+            inPopup={!desktop}
             flushRef={flushRating}
             allowAction={allowAction}
             onSave={(rating) => press("user_rating", rating)}

@@ -13,6 +13,7 @@ import {
     compositeOpacity,
     iconOf,
     paintsAt,
+    shapesOf,
 } from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import { expectInRoom } from "./phone-shell";
@@ -2251,11 +2252,11 @@ test.describe("a rated film's marks", () => {
             );
         });
 
-    for (const { form, width } of [
-        { form: "panel", width: 1280 },
-        { form: "pop-up", width: 390 },
+    for (const { form, width, edge } of [
+        { form: "panel", width: 1280, edge: "border-strong-01" },
+        { form: "pop-up", width: 390, edge: "border-strong-02" },
     ] as const)
-        test(`show Watched on in the ${form}, with no sign of a lock`, async ({
+        test(`show Watched on, with no sign of a lock, and empty stars as outlines in the ${form}`, async ({
             page,
         }, info) => {
             await page.setViewportSize({ width, height: 844 });
@@ -2280,6 +2281,21 @@ test.describe("a rated film's marks", () => {
             await expect
                 .soft(circle, "under the pointer")
                 .toHaveCSS("background-color", gold);
+
+            const empty = controls.getByRole("radio", {
+                name: "5 stars",
+                exact: true,
+            });
+            const outline = iconOf(empty).first();
+            const shape = shapesOf(outline);
+            await expect.soft(shape, "an empty star").toHaveCSS("fill", "none");
+            await expect
+                .soft(shape, "an empty star")
+                .toHaveCSS("stroke", await color(empty, edge));
+            await expect
+                .soft(iconOf(empty).last(), "an empty star's gold")
+                .toHaveCSS("color", "rgba(0, 0, 0, 0)");
+            expect.soft(await compositeOpacity(outline)).toBe(1);
 
             const reason = controls.getByRole("status");
             await expect(reason).toHaveCount(0);

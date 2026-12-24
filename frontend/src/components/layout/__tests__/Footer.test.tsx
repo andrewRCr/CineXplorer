@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithRoutes } from "@tests/helpers/test-renderer-with-routes";
 import { render, screen, within } from "@tests/helpers/test-renderer";
+import { styleSystem } from "@tests/helpers/theme-styles";
 import Footer from "../Footer";
 
 // mock the TMDB logo import
@@ -374,4 +375,15 @@ it.each([
   expect(link).toHaveAttribute("href", path);
   await user.click(link);
   expect(screen.getByRole("heading", { name: label })).toBeVisible();
+});
+
+it("sets its plain text in the weight of its links", () => {
+  render(<Footer />, { system: styleSystem });
+  const weightOf = (element: HTMLElement) =>
+    getComputedStyle(element).fontWeight;
+  const links = weightOf(screen.getByRole("link", { name: "Privacy Policy" }));
+  expect(weightOf(screen.getByText(copyrightNotice()))).toBe(links);
+  expect(weightOf(screen.getByText(/^This product uses the TMDB API/))).toBe(
+    links,
+  );
 });

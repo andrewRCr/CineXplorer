@@ -17,6 +17,7 @@ export default function Wordmark() {
       containerName="wordmark"
       w={{ base: "7.75rem", lg: "10.125rem" }}
       h={{ base: "7", lg: "auto" }}
+      minH="24px"
       // it gives way before the controls beside it do, down to the mark
       flex={{ base: "0 9999 auto", lg: "0 0 auto" }}
       minW="7"

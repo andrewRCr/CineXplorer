@@ -1,9 +1,10 @@
 import tmdbLogo from "../../assets/tmdb_logo_alt_short.svg";
-import { Box, HStack, Text, VStack } from "@chakra-ui/react";
+import { Box, chakra, HStack, Text, VStack } from "@chakra-ui/react";
 import { TextLink, ThemeSelector } from "@/components/common";
 import { ROUTES } from "@/constants/routes";
 import { clearOfTheBars } from "@/theme/scroll-margin";
 import { ColorModeButton } from "../core/chakra/color-mode";
+import { pageContainerProps } from "./pageContainer";
 
 const Footer = () => {
   return (
@@ -12,6 +13,7 @@ const Footer = () => {
       css={clearOfTheBars}
       w="100%"
       bg="layer-01"
+      px={pageContainerProps.px}
       pt={2}
       // a narrow window's floating bar lies over the page's end, so the last line can scroll clear of it
       pb={{
@@ -50,23 +52,26 @@ const Footer = () => {
 
         {/* copyright row */}
         <Box display="inline-flex" alignItems="center" gap={2}>
-          <Text fontSize="sm" color="on-muted" fontWeight="light">
+          <Text fontSize="sm" color="on-muted">
             © {new Date().getFullYear()} CineXplorer. All rights reserved.
           </Text>
         </Box>
 
         <HStack gap={3} justifyContent="center" fontSize="sm">
-          <TextLink to={ROUTES.PRIVACY} color="on-muted">
+          <TextLink to={ROUTES.PRIVACY} color="on-muted" minH="24px">
             Privacy Policy
           </TextLink>
-          <TextLink to={ROUTES.TERMS} color="on-muted">
+          <TextLink to={ROUTES.TERMS} color="on-muted" minH="24px">
             Terms of Service
           </TextLink>
         </HStack>
 
         {/* TMDB attribution row */}
         <Box display="inline-flex" alignItems="center" gap={2}>
-          <a
+          <chakra.a
+            display="inline-flex"
+            alignItems="center"
+            minH="24px"
             href="https://www.themoviedb.org/documentation/api"
             target="_blank"
             rel="noopener noreferrer"
@@ -78,8 +83,8 @@ const Footer = () => {
               // EXCEPTION: external TMDB logo requires fixed height for brand compliance
               style={{ height: "18px", opacity: 0.7 }}
             />
-          </a>
-          <Text fontSize="sm" color="on-muted" fontWeight="light">
+          </chakra.a>
+          <Text fontSize="sm" color="on-muted">
             This product uses the TMDB API but is not endorsed or certified by
             TMDB.
           </Text>

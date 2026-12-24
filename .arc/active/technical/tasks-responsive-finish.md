@@ -1088,16 +1088,17 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
     - The search for the old words found nothing left but the film and person pages' own, which 7.4 changes, and
       `Footer.test.tsx` and `legal-pages.spec.ts` pass on the merged code
 
-- [ ] **7.7 The footer's text and links, and the site's name, hold — R19, R39**
+- [x] **7.7 The footer's text and links, and the site's name, hold — R19, R39**
 
     **Goal:** The footer reads at the weight of its links, inside the page's own padding, and every link in it is
     24px tall.
 
-    - `Footer.test.tsx`, `text-size.spec.ts` and `phone-width.spec.ts` first: the footer's plain text is the normal
-      weight; at 390px its rows start and end at the page's side padding; at 12px, 14px and 16px text its links are
-      at least 24px tall, the TMDB link included, with its logo still 18px; at 12px text in a narrow window the site's
-      name in the top bar is at least 24px tall. Expect the cases to FAIL initially
-    - `Footer.tsx` and `Wordmark.tsx`. The footer's colors stay
+    - `Footer.tsx`: the plain text is the normal weight, the rows keep the page's side padding, and the three links are
+      at least 24px tall. The colors stay
+    - `Wordmark.tsx`: the site's name is at least 24px tall in the narrow bar and in the wide one, where it was 22px at
+      12px text. Neither bar grew
+    - The cases are in `Footer.test.tsx`, `text-size.spec.ts` and `phone-width.spec.ts`. The TMDB logo's box is still
+      18px. On a phone the text beside it leaves the picture less width, so it is drawn smaller in that box, as before
 
 - [x] **7.8 The contrast check covers the marks, the filters and their edges — R16**
 

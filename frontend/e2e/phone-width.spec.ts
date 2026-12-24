@@ -5,7 +5,13 @@ import { fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { test, expect } from "./fixtures";
 import { signInToHome } from "./login";
-import { boxOf, focused, overlaps, setTextSize } from "./page-geometry";
+import {
+    boxesAtOnce,
+    boxOf,
+    focused,
+    overlaps,
+    setTextSize,
+} from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import {
     expectInRoom,
@@ -447,4 +453,28 @@ test("a poster too tall for the room between the bars is partly in it as Tab rea
         bottom - top,
     );
     await expect.poll(() => shownBetweenBars(page, poster)).toBeGreaterThan(0);
+});
+
+test("the footer's rows keep to the page's side padding at 390px", async ({
+    page,
+}, info) => {
+    test.skip(target.name !== "local", "layout is checked before a merge");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/privacy");
+    // as wide as the page's own column
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toBeVisible();
+    await scanPage(page, info);
+    const footer = page.getByRole("contentinfo");
+    // the one row that is wide enough to reach both sides
+    const [column, logo, credit] = await boxesAtOnce(page, [
+        title,
+        footer.getByRole("link", {
+            name: "TMDB API Documentation",
+            exact: true,
+        }),
+        footer.getByText(/^This product uses the TMDB API/),
+    ]);
+    expect.soft(logo.left, "the row's start").toBeCloseTo(column.left, 0);
+    expect.soft(credit.right, "the row's end").toBeCloseTo(column.right, 0);
 });

@@ -1445,3 +1445,69 @@ for (const { size, test } of atTextSizes(12, 14)) {
                 .toBeGreaterThanOrEqual(24);
     });
 }
+
+// the footer's links and the site's name
+
+for (const { size, test } of atTextSizes(12, 14, 16)) {
+    test(`the footer's links are at least 24px tall at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.goto("/privacy");
+        const footer = page.getByRole("contentinfo");
+        for (const width of [1280, 390])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await scanPage(page, info);
+                for (const name of [
+                    "Privacy Policy",
+                    "Terms of Service",
+                    "TMDB API Documentation",
+                ])
+                    expect
+                        .soft(
+                            (
+                                await boxOf(
+                                    footer.getByRole("link", {
+                                        name,
+                                        exact: true,
+                                    }),
+                                )
+                            ).height,
+                            `${name}'s height`,
+                        )
+                        .toBeGreaterThanOrEqual(24);
+                expect
+                    .soft(
+                        (
+                            await boxOf(
+                                footer.getByRole("img", {
+                                    name: "TMDB logo",
+                                    exact: true,
+                                }),
+                            )
+                        ).height,
+                        "the logo's height",
+                    )
+                    .toBe(18);
+            });
+    });
+}
+
+for (const { size, test } of atTextSizes(12)) {
+    for (const { bar, width } of [
+        { bar: "narrow", width: 390 },
+        { bar: "wide", width: 1280 },
+    ])
+        test(`the site's name in the ${bar} top bar is at least 24px tall at ${size}px default text`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto("/privacy");
+            const name = page
+                .getByRole("banner")
+                .getByRole("link", { name: "CineXplorer", exact: true });
+            await expect(name).toBeVisible();
+            await scanPage(page, info);
+            expect((await boxOf(name)).height).toBeGreaterThanOrEqual(24);
+        });
+}

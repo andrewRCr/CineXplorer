@@ -797,14 +797,13 @@ outlines.
           `MovieCardActions.tsx`
         - While a rating is still being saved, Watched already shows its gold eye
 
-- [ ] **5.3 Marks that are on turn gold on a card's hover bar and on the pop-up's button — R13**
+- [x] **5.3 Marks that are on turn gold on a card's hover bar and on the pop-up's button — R13**
 
     **Goal:** An icon alone reads on by its color, wherever a mark has no circle.
 
-    - `card-layout.spec.ts` and `movie-detail.spec.ts` first: on the hover bar an icon that is on is `imdb-gold` with
-      nothing behind it and stays gold under the pointer, and one that is off takes `tertiary` there; the marks on the
-      button that opens the film pop-up are gold beside its stars. Expect the cases to FAIL initially
-    - `MovieCardActions.tsx`'s hover bar, where on is `tertiary` today, and `FilmPanel.tsx`'s pop-up button
+    - `MovieCardActions.tsx`'s hover bar: on is `imdb-gold` with nothing behind it, under the pointer too; off takes
+      `tertiary` there. The marks on `FilmPanel.tsx`'s pop-up button are gold beside its stars
+    - Cases in `card-layout.spec.ts` and `movie-detail.spec.ts`
 
 - [ ] **5.4 Empty stars are outlines where a rating is set — R15**
 

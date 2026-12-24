@@ -470,8 +470,11 @@ export function MovieCardActions({
                 boxSize="28px"
                 minW="28px"
                 bg="transparent"
-                color={isOn ? "tertiary" : "foreground"}
-                _hover={{ bg: "transparent", color: "tertiary" }}
+                color={isOn ? "imdb-gold" : "foreground"}
+                _hover={{
+                  bg: "transparent",
+                  color: isOn ? "imdb-gold" : "tertiary",
+                }}
                 onPointerOver={holdUnlessMoved}
                 onPointerMove={holdUnlessMoved}
                 onClick={() => {

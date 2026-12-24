@@ -2290,4 +2290,25 @@ test.describe("a rated film's marks", () => {
             );
             await expect(watched).toHaveAttribute("aria-pressed", "true");
         });
+
+    test("are gold beside its stars on the button that opens the pop-up", async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openRatedFilm(page);
+        const button = page.getByRole("button", {
+            name: "Your film: watched, liked, rated 3½ stars",
+            exact: true,
+        });
+        await scanPage(page, info);
+        const gold = await color(button, "imdb-gold");
+        // the two marks, three stars and a half, then the arrow
+        const icons = await iconOf(button).all();
+        expect(icons).toHaveLength(7);
+        for (const [index, icon] of icons.slice(0, -1).entries())
+            await expect
+                .soft(icon, `icon ${index + 1}`)
+                .toHaveCSS("color", gold);
+        await expect(iconOf(button).last()).not.toHaveCSS("color", gold);
+    });
 });

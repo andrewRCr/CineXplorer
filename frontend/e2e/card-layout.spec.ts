@@ -4,9 +4,10 @@ import { test, expect } from "./fixtures";
 import { moviePage } from "./catalogue";
 import { scanPage } from "./axe";
 import { id, watchlistFilm } from "./home-watchlist-fixture";
-import { ancestor, boxOf } from "./page-geometry";
+import { ancestor, boxOf, iconOf } from "./page-geometry";
 import { expectSettledBelowTheBar } from "./settled-focus";
 import { target } from "./target";
+import { color } from "./tracking-input";
 import {
     serveWatchlistCards,
     signInForWatchlist,
@@ -564,5 +565,60 @@ test.describe("Watchlist cards by keyboard and mouse", () => {
                 "Place of Card 2 in Next Up: 5",
             );
             await expect(placeBadge(page, "Card 2")).toBeFocused();
+        });
+});
+
+test("shows a card's marks that are on in gold, under the pointer too", async ({
+    page,
+}, info) => {
+    test.skip(
+        target.name !== "local",
+        "Controlled card geometry uses local catalogue fixtures",
+    );
+    // the film is on the watchlist and logged, so its Watched can't be turned off, and it isn't liked
+    await serveWatchlistCards(page, undefined, true);
+    await signInForWatchlist(page, info);
+    const card = page.getByRole("article", { name: "Pool film", exact: true });
+    const poster = card.getByRole("img", { name: "Pool film", exact: true });
+    // on the card, clear of its controls
+    const restPointer = () => poster.hover({ position: { x: 8, y: 60 } });
+    await restPointer();
+    const bar = card.getByRole("group", {
+        name: "Your actions for Pool film",
+        exact: true,
+    });
+    await expect(bar).toBeVisible();
+    await scanPage(page, info);
+
+    const clear = "rgba(0, 0, 0, 0)";
+    for (const { name, rest, hovered } of [
+        { name: "Watched", rest: "imdb-gold", hovered: "imdb-gold" },
+        { name: "Like", rest: "foreground", hovered: "tertiary" },
+        { name: "Watchlist", rest: "imdb-gold", hovered: "imdb-gold" },
+        { name: "Review or log", rest: "foreground", hovered: "tertiary" },
+    ])
+        await test.step(name, async () => {
+            await restPointer();
+            const button = bar.getByRole("button", { name, exact: true });
+            const icon = iconOf(button);
+            await expect
+                .soft(icon)
+                .toHaveCSS("color", await color(button, rest));
+            await expect.soft(button).toHaveCSS("background-color", clear);
+            await button.hover();
+            // the color fades, so wait until it has before reading what it settles on
+            await button.evaluate((element) =>
+                Promise.allSettled(
+                    element
+                        .getAnimations({ subtree: true })
+                        .map(({ finished }) => finished),
+                ),
+            );
+            await expect
+                .soft(icon, "under the pointer")
+                .toHaveCSS("color", await color(button, hovered));
+            await expect
+                .soft(button, "under the pointer")
+                .toHaveCSS("background-color", clear);
         });
 });

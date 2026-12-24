@@ -357,9 +357,11 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
         }}
       >
         {summary.length === 0 && invitation}
-        {marked.map(({ field, icons: { on: Icon } }) => (
-          <Icon key={field} aria-hidden="true" />
-        ))}
+        <Box as="span" display="contents" color="imdb-gold">
+          {marked.map(({ field, icons: { on: Icon } }) => (
+            <Icon key={field} aria-hidden="true" />
+          ))}
+        </Box>
         <RatingStars rating={rating} />
         <LuChevronDown aria-hidden="true" />
       </Button>

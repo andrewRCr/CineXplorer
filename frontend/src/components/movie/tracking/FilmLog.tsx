@@ -254,6 +254,7 @@ function EntryReview({ review }: { review: string }) {
         <Button
           variant="ghost"
           size="sm"
+          aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? "Show less" : "Read more"}

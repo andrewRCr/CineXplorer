@@ -163,7 +163,8 @@ def get_current_user(request: HttpRequest) -> AbstractUser:
         the authenticated user
 
     Raises:
-        HttpError: 401 if authentication fails or user is not authenticated
+        HttpError: 401 if authentication fails or user is not authenticated,
+            412 if the request's page shows someone else
     """
     try:
         # authenticate the Bearer token or provider session.
@@ -196,7 +197,7 @@ def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
 
     anonymous reads remain public when no Bearer credential was supplied.
     a supplied credential must authenticate, otherwise a 401 lets the client renew
-    rather than silently lose user data.
+    rather than silently lose user data. a request whose page shows someone else gets a 412.
     """
     try:
         user = jwt_session_auth.authenticate(request)

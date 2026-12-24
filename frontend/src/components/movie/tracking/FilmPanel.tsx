@@ -38,6 +38,7 @@ import {
 
 import { FilmControlsPopup } from "./FilmControlsPopup";
 import { keepFocusInView } from "@/components/core/keepFocusInView";
+import { noticeOrigin } from "@/components/core/useNoticeFocus";
 import { FilmRating } from "./FilmRating";
 
 const marks = [
@@ -96,7 +97,8 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
   useLayoutEffect(() => {
     if (form === nextForm) return;
     flushRating.current?.();
-    const focused = document.activeElement;
+    // focus in a notice counts as on the pop-up's control it came from
+    const focused = noticeOrigin.current ?? document.activeElement;
     restoreFocus.current =
       focused === placeRef.current ||
       !!panel.current?.contains(focused) ||

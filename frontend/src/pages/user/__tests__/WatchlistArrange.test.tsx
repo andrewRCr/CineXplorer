@@ -310,7 +310,7 @@ it.each(lists)(
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(opener).toHaveFocus());
-    expect(dialog).not.toBeVisible();
+    await waitFor(() => expect(dialog).not.toBeVisible());
   },
 );
 

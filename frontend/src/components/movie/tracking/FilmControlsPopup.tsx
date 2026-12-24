@@ -11,6 +11,7 @@ import {
   type NoticeObstacle,
   setNoticeObstacle,
 } from "@/components/core/noticePlacement";
+import { useNoticeFocus } from "@/components/core/useNoticeFocus";
 import { touchTarget } from "@/theme/touch-target";
 
 /** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
@@ -92,6 +93,7 @@ export function FilmControlsPopup({
   );
   usePlaceForNotices(sheet, sheetPlace);
   usePlaceForNotices(menu, menuAndButtonPlace);
+  useNoticeFocus(sheet, open);
 
   // remove the focus trap, scroll lock and outside dismissal together when the controls close
   if (!open) return null;
@@ -114,7 +116,12 @@ export function FilmControlsPopup({
 
   if (form === "sheet") {
     return (
-      <Drawer.Root {...root} placement="bottom" initialFocusEl={() => false}>
+      <Drawer.Root
+        {...root}
+        placement="bottom"
+        trapFocus={false}
+        initialFocusEl={() => false}
+      >
         <Portal>
           <Drawer.Backdrop />
           <Drawer.Positioner>

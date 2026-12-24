@@ -617,45 +617,32 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
           newest of more notices than fit shows whole", that expects three earlier notices to stay in a window 300px
           tall, where R5 has the oldest leave
 
-- [ ] **4.2 An open dialog lets the keyboard into the notices — R7, R9**
+- [x] **4.2 An open dialog lets the keyboard into the notices — R7, R9**
 
     **Goal:** In Arrange and in a phone's film pop-up, Tab reaches a notice's button and comes back, with the dialog
     still open and focus never lost.
 
-    - [ ] **4.2.a Write the cases in a new `notice-keyboard.spec.ts`**
-        - Arrange at 390px and 1280px, and the film pop-up at 390px: Tab from the dialog's last control goes to the
-          notices showing at the window's foot, and from the last of them to the dialog's first control; Shift+Tab
-          goes the same way back
-        - Escape in a notice returns focus to the control it came from, and the dialog stays open
-        - Pressing Undo, and closing the notice, each return focus to that control, whether or not other notices
-          show; another notice's leaving doesn't move focus. A notice's time doesn't run while focus is in the
-          notices, so no case waits for one to end; 4.6 adds a focused notice that leaves to make room
-        - If that control's film leaves the list while a notice has focus, the next film's control takes over
-        - If the dialog closes while a notice has focus, focus goes where closing it puts focus; a film pop-up closed
-          by widening the window hands it to the film panel's controls
-        - By mouse and by touch nothing changes; a tablet's film pop-up and the log dialog behave as they do today
-        - Expect the cases to FAIL initially
+    - [x] **4.2.a Write the cases in a new `notice-keyboard.spec.ts`**
+        - Arrange at 390px and 1280px, and the film pop-up at 390px: Tab and Shift+Tab through the notices, Escape, Undo,
+          closing a failed Undo's notice, a film that leaves meanwhile, the last film's removal closing Arrange, and
+          the window widening from the pop-up. A notice is a stop itself, as on any page, before its buttons
+        - Escape in a notice leaves it showing, so its Undo isn't lost
+        - The mouse, touch, tablet and log dialog cases passed before the change and after
 
-    - [ ] **4.2.b Open the two dialogs' focus to the notices, and take over the library's focus moves - cases should
-      now PASS**
-        - One shared hook, used by `ArrangeMovieListDialog.tsx` and the sheet in `FilmControlsPopup.tsx`.
-          `@zag-js/dialog`'s `trapFocus` has no way to let an outside element in, and `persistentElements` keeps a
-          press or focus outside from closing the dialog without letting Tab reach it. The PRD's trial turned the
-          dialog's own trap off and held one trap, `@zag-js/focus-trap`'s, over the dialog's content and the notices'
-          group, with the Tab order between them its own
-        - The notices' group is the one at the window's foot (`Toaster`). The one at the top of the page
-          (`PriorityToaster`) stays outside the trap (R7)
-        - `@zag-js/focus-trap` is declared in `frontend/package.json` at the version Chakra resolves (§ 6). Nothing
-          new is installed
-        - `@zag-js/toast` sends focus to another notice as one is dismissed, and to the last control used as focus
-          leaves the notices (`toast-group.machine`); R9's rules replace both while a dialog is open
-        - The hook keeps the control a notice's focus came from, and the two owners of focus read it, since neither
-          holds as it is. `useMovieListVisibility` forgets its focused row when focus leaves for a portal, and picks
-          a next film only when focus is on the page's body or the removed control: while a notice holds focus it
-          keeps the row, and when that row's film leaves it names the next film's control to the hook without moving
-          focus. The bar's `FilmPanel` hands focus to the panel's controls on a change of form only from its trigger,
-          its content or the panel: focus in a notice that came from the pop-up counts as the pop-up's
-        - `LibraryFavorites.test.tsx`, `WatchlistArrange.test.tsx` and `rating-selection.spec.ts` stay green
+    - [x] **4.2.b Open the two dialogs' focus to the notices, and take over the library's focus moves**
+        - `useNoticeFocus` (`frontend/src/components/core/useNoticeFocus.ts`), used by `ArrangeMovieListDialog.tsx` and
+          the sheet in `FilmControlsPopup.tsx`. The dialogs' own trap is off; one `@zag-js/focus-trap`, declared at
+          1.47.0, holds the dialog's content and the notices at the window's foot. `PriorityToaster` stays outside
+        - No timer and no counted frame decides where focus goes: the hook answers the library's own moves inside the
+          same focus event, and enters the notices from no control, so the library has none to send focus back to
+        - A press on a notice sends focus straight back to the dialog's control, as the dialog's own trap did (R7)
+        - `noticeOrigin` is the control a notice's focus came from. `useMovieListVisibility` takes it as an option, so
+          the poster rows behave as before; `FilmPanel` counts it as the pop-up's
+        - One line in `WatchlistArrange.test.tsx` now waits for the dialog to go. It read the page between the dialog
+          closing and leaving
+        - `notice-keyboard.spec.ts` passes in Chromium, WebKit and Firefox, 17 cases each. Of the specs that open either
+          dialog, one case fails, `movie-detail.spec.ts`'s on Log's fill beside the marks', which 3.5 changed and 5.1
+          settles
 
 - [ ] **4.3 After a removal in Arrange, Undo is one Tab away — R8**
 
@@ -757,10 +744,13 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
         - In a window too short for the newest above the bar, it sits lower, over the bar or back to top
         - `toaster.test.tsx`: a 25th notice shows at once, where the library's default holds it back until another
           leaves
+        - The bar's `phone-notices.spec.ts` case, "the newest of more notices than fit shows whole", expects three
+          earlier notices to stay in a window 300px tall at 640px and 1280px wide. It changes: the newest still shows
+          whole, and the earlier ones, which are on a timer, leave to make room
         - Expect the cases to FAIL initially
 
     - [ ] **4.6.b Let the oldest go as another arrives - cases should now PASS**
-        - `Toaster` and `PriorityToaster` in `toaster.tsx`, with the height `useToastsHeight` already measures and the
+        - `Toaster` and `PriorityToaster` in `toaster.tsx`, with the height `useToastHeights` already measures and the
           place `noticeBottom` already gives beside a film pop-up
         - The library's own limit (`max`) holds the newest back, and leaving it out keeps its default of 24: both
           stores set it out of the way

@@ -20,6 +20,7 @@ import {
 } from "@chakra-ui/react";
 import { useMutation } from "@tanstack/react-query";
 import { LuGripHorizontal, LuX } from "react-icons/lu";
+import { noticeOrigin, useNoticeFocus } from "@/components/core/useNoticeFocus";
 import {
   useListMove,
   type useOrderedMovieList,
@@ -296,11 +297,14 @@ export function ArrangeMovieListDialog({
   useEffect(() => {
     if (open && !visible) onOpenChange(false);
   }, [onOpenChange, open, visible]);
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null);
+  useNoticeFocus(dialog, visible, finalFocusEl);
 
   const rootProps = {
     open: visible,
     onOpenChange: ({ open }: { open: boolean }) => onOpenChange(open),
-    finalFocusEl,
+    trapFocus: false,
+    restoreFocus: false,
     onEscapeKeyDown: keepOverlayOpenForPlaceDraft,
     unmountOnExit: true,
   };
@@ -310,7 +314,7 @@ export function ArrangeMovieListDialog({
       {/* a phone's drawers leave the page sharp, but this one covers it as a dialog does */}
       <Overlay.Backdrop backdropFilter="blur(4px)" />
       <Overlay.Positioner>
-        <Overlay.Content bg="layer-02" color="foreground">
+        <Overlay.Content ref={setDialog} bg="layer-02" color="foreground">
           <Overlay.Header alignItems="center" justifyContent="space-between">
             <Overlay.Title>Arrange {listNames[list]}</Overlay.Title>
             <Button
@@ -399,6 +403,8 @@ function ArrangeFilmList({
     films,
     listRef,
     keepFocusVisible,
+    undefined,
+    noticeOrigin,
   );
   const move = useListMove();
   const itemIds = useMemo(() => films.map((film) => film.tmdb_id), [films]);

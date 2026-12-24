@@ -215,25 +215,25 @@ Each later row's case is written first, fails at the size and width R18 names, a
         - The poster goes up beside the title there: at 24px text and 320px it has no room among the controls either
         - `list-order.spec.ts` passes as well as the two component tests
 
-- [ ] **2.2 The Library's heading, filters, sort menu and "Add a film" hold — R18**
+- [x] **2.2 The Library's heading, filters, sort menu and "Add a film" hold — R18**
 
     **Goal:** At every text size the Library's filters and its sort menu stay inside the window, and the menu's
     choice can be read whole.
 
-    - [ ] **2.2.a Write the cases in `text-size.spec.ts`**
-        - The Watched heading at 20px and 24px on a phone: the filters wrap, and the sort menu has a line of its own at
-          every text size
-        - The sort menu's text at 12px, 14px and 24px, and with WCAG's text spacing at 16px: "Date added: newest" shows
-          whole
+    - [x] **2.2.a Write the cases in `text-size.spec.ts`**
+        - The Watched heading at 12, 14, 16, 20 and 24px, and with WCAG's text spacing at 16px, at 1280px, 390px and
+          320px: the controls stay inside the window and apart, the sort menu has its own line on a phone, and "Date
+          added: newest" shows whole. The open menu and its options stay inside the window too
         - "Add a film" beside Favorites' heading at 24px and 320px ends inside the window
-        - Expect the cases to FAIL initially
+        - Each failed first: at 390px and 16px the menu's choice was already cut by 97px
 
-    - [ ] **2.2.b Fix the heading and the menu - cases should now PASS**
-        - `LibraryGrid.tsx`: the heading's row wraps, and below `md` the sort menu takes its own line
-        - `LibrarySortSelect.tsx`: the trigger is as wide as its text needs, in place of `w="52"` with `truncate`
-        - `OrderedMovieRow.tsx`'s heading row already wraps, but its action is one piece: `OrderedListPicker.tsx` draws
-          the add button and Arrange together, and the two wrap inside it
-        - `LibraryGrid.test.tsx`, `LibrarySortSelect.test.tsx` and `library.spec.ts` stay green
+    - [x] **2.2.b Fix the heading and the menu**
+        - `LibraryGrid.tsx`: the heading's row wraps, and below `md` the sort menu takes its own line, at its right end.
+          The Watchlist's "Later" heading is the same code and follows
+        - `LibrarySortSelect.tsx`: the trigger is as wide as its text needs, and from `md` up never under the old 13rem,
+          so a wide window looks as it did. The open list is never wider than the room it has
+        - `OrderedListPicker.tsx`: Arrange and the add button wrap; at 24px and 320px the add button goes under Arrange.
+          `OrderedMovieRow.tsx` needed no change
 
 - [ ] **2.3 A card's touch menu wraps to two rows — R18**
 

@@ -7,7 +7,15 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Box, Button, Heading, HStack, Spinner, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Flex,
+  Heading,
+  HStack,
+  Spinner,
+  Text,
+} from "@chakra-ui/react";
 import type { useLibraryGridRead } from "@/hooks/movie/useLibraryGridRead";
 import type { MovieListItem } from "@/types/movie";
 import type { UserMoviesQueryParams } from "@/services/userMovieService";
@@ -227,10 +235,19 @@ export default function LibraryGrid({
   return (
     <>
       {heading && (
-        <HStack ref={toolbar} gap={{ base: 1, sm: 2 }} mb={4} minH="9">
+        <HStack
+          ref={toolbar}
+          flexWrap="wrap"
+          justify="flex-end"
+          columnGap={{ base: 1, sm: 2 }}
+          rowGap={2}
+          mb={4}
+          minH="9"
+        >
           <HStack
             alignItems="baseline"
             gap={{ base: 1, sm: 2 }}
+            me="auto"
             flexShrink={0}
             whiteSpace="nowrap"
           >
@@ -243,10 +260,14 @@ export default function LibraryGrid({
               </Text>
             )}
           </HStack>
-          <HStack minW={0} ms="auto" gap={{ base: 1, sm: 2 }}>
-            {heading.filters}
+          {heading.filters && (
+            <HStack flexWrap="wrap" gap={{ base: 1, sm: 2 }}>
+              {heading.filters}
+            </HStack>
+          )}
+          <Flex justify="flex-end" flexBasis={{ base: "full", md: "auto" }}>
             {heading.sort}
-          </HStack>
+          </Flex>
         </HStack>
       )}
       <Box ref={container}>{content}</Box>

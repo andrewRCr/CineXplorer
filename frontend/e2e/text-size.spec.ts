@@ -1,8 +1,20 @@
 import type { Locator, Page } from "@playwright/test";
-import { createMockMoviePage } from "../tests/mocks/movieData";
+import {
+    createMockMovieListItem,
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect } from "./fixtures";
-import { boxOf, overlaps, textLines, type Rect } from "./page-geometry";
+import {
+    boxesAtOnce,
+    boxOf,
+    menuOpened,
+    overlaps,
+    pageWidth,
+    type Rect,
+    textLines,
+} from "./page-geometry";
 import { atTextSizes } from "./text-size";
 import { signInForWatchlist, watchlistCard } from "./watchlist-cards-fixture";
 
@@ -179,5 +191,180 @@ for (const { size, test } of atTextSizes(20, 24)) {
             });
         }
         expect(moves).toHaveLength(2);
+    });
+}
+
+/** fails softly when a box passes another's edge by more than a rounded pixel */
+function expectInside(inner: Rect, outer: Rect, name: string) {
+    const past = {
+        left: outer.left - inner.left,
+        top: outer.top - inner.top,
+        right: inner.right - outer.right,
+        bottom: inner.bottom - outer.bottom,
+    };
+    for (const [edge, distance] of Object.entries(past))
+        expect
+            .soft(distance, `${name}: past the ${edge} edge`)
+            .toBeLessThanOrEqual(1);
+}
+
+/** the window across, less any room kept for a scrollbar, and the page's whole height */
+async function windowAcross(page: Page): Promise<Rect> {
+    return {
+        left: 0,
+        top: -Infinity,
+        right: await pageWidth(page),
+        bottom: Infinity,
+    };
+}
+
+// the Library's heading, filters, sort menu and add button
+
+/** serves a Library of two favorites and three more watched films */
+async function serveLibrary(page: Page) {
+    const film = (id: number, favorite: boolean) =>
+        createMockMovieListItem({
+            tmdb_id: id,
+            title: `Film ${id}`,
+            poster_path: null,
+            user_movie_data: createMockUserMovieData({
+                tmdb_id: id,
+                user_watched: true,
+                user_liked: favorite,
+                user_favorite: favorite,
+            }),
+        });
+    const favorites = [film(1, true), film(2, true)];
+    const watched = [...favorites, film(3, false), film(4, false)];
+    await page.route("**/api/user-movie-data/movies?*", (route) => {
+        const { searchParams } = new URL(route.request().url());
+        const films =
+            searchParams.get("favorite") === "true"
+                ? favorites
+                : searchParams.get("watched") === "true"
+                  ? watched
+                  : [];
+        return route.fulfill({ json: createMockMoviePage(films) });
+    });
+}
+
+function watchedHeading(page: Page) {
+    const films = page.getByRole("region", { name: "Films", exact: true });
+    return {
+        title: films.getByRole("heading", { name: "Watched", exact: true }),
+        filters: ["Liked", "Rated"].map((name) =>
+            films.getByRole("button", { name, exact: true }),
+        ),
+        sort: films.getByRole("combobox", { name: "Sort by", exact: true }),
+    };
+}
+
+/** the heading's controls keep to the window, apart from each other, with the sort menu's choice whole */
+async function expectHeadingFits(page: Page, isPhone: boolean) {
+    const { title, filters, sort } = watchedHeading(page);
+    await expect(sort).toBeVisible();
+    const choice = sort.getByText("Date added: newest", { exact: true });
+    const across = await windowAcross(page);
+    const [sortBox, choiceBox, ...others] = await boxesAtOnce(page, [
+        sort,
+        choice,
+        title,
+        ...filters,
+    ]);
+    for (const [index, box] of [...others, sortBox].entries())
+        expectInside(
+            box,
+            across,
+            ["Watched", "Liked", "Rated", "Sort by"][index],
+        );
+    expect.soft(overlaps(others[1], others[2]), "filters apart").toBe(false);
+    if (isPhone)
+        expect
+            .soft(sortBox.top, "the sort menu's own line")
+            .toBeGreaterThanOrEqual(
+                Math.max(...others.map(({ bottom }) => bottom)),
+            );
+
+    expectInside(choiceBox, sortBox, "the sort menu's choice");
+    expect
+        .soft(
+            await choice.evaluate(
+                ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+            ),
+            "the sort menu's choice: width cut off",
+        )
+        .toBeLessThanOrEqual(1);
+}
+
+for (const { size, test } of atTextSizes(12, 14, 16, 20, 24)) {
+    test(`the Library's filters and sort menu fit the window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveLibrary(page);
+        await signInForWatchlist(page, info);
+        await page.goto("/library");
+        for (const width of [1280, 390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await expectHeadingFits(page, width < 48 * size);
+                await scanPage(page, info);
+            });
+
+        await watchedHeading(page).sort.click();
+        const list = page.getByRole("listbox", { name: "Sort by" });
+        await menuOpened(list);
+        const listBox = await edgesOf(list);
+        expectInside(listBox, await windowAcross(page), "the open sort menu");
+        for (const option of await list.getByRole("option").all())
+            for (const line of await textLines(option))
+                expectInside(line, listBox, "a sort menu's option");
+        await scanPage(page, info);
+    });
+}
+
+for (const { size, test } of atTextSizes(16)) {
+    test(`the Library's filters and sort menu fit the window with wide text spacing at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveLibrary(page);
+        await signInForWatchlist(page, info);
+        await page.goto("/library");
+        await page.addStyleTag({
+            content:
+                "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }",
+        });
+        for (const width of [1280, 390, 320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await expectHeadingFits(page, width < 48 * size);
+                await scanPage(page, info);
+            });
+    });
+}
+
+for (const { size, test } of atTextSizes(24)) {
+    test(`the buttons beside Favorites fit a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveLibrary(page);
+        await signInForWatchlist(page, info);
+        await page.goto("/library");
+        await page.setViewportSize({ width: 320, height: 844 });
+        const favorites = page.getByRole("region", {
+            name: "Favorites",
+            exact: true,
+        });
+        const across = await windowAcross(page);
+        const names = ["Arrange", "Add a film to Favorites"];
+        const boxes = await boxesAtOnce(
+            page,
+            names.map((name) =>
+                favorites.getByRole("button", { name, exact: true }),
+            ),
+        );
+        for (const [index, box] of boxes.entries())
+            expectInside(box, across, names[index]);
+        expect(overlaps(boxes[0], boxes[1])).toBe(false);
+        await scanPage(page, info);
     });
 }

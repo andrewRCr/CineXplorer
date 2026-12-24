@@ -53,15 +53,15 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
         // the sort select sits on the page
         {...browseSelectTriggerProps("field-01")}
         css={BROWSE_SELECT_TRIGGER_CSS}
-        w="52"
-        minW="12"
+        w="auto"
+        minW={{ base: "12", md: "52" }}
         borderRadius="sm"
       >
-        <Select.ValueText truncate />
+        <Select.ValueText maxW="none" lineClamp="none" whiteSpace="nowrap" />
         <Select.Indicator flexShrink={0} />
       </Select.Trigger>
       <Select.Positioner>
-        <Select.Content minW="52">
+        <Select.Content minW="min(var(--chakra-sizes-52), var(--available-width, 100vw))">
           {/* keep the trigger's listbox target and preserve the closing animation */}
           {hasOpened &&
             collection.items.map((item) => (

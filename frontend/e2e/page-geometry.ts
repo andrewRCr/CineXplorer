@@ -22,6 +22,29 @@ export async function boxOf(element: Locator) {
     return box;
 }
 
+/**
+ * found elements' boxes, all read in one step. use it to compare elements while the page may still move them, as when
+ * a row above them takes its new height just after the window is resized
+ */
+export async function boxesAtOnce(
+    page: Page,
+    elements: Locator[],
+): Promise<Rect[]> {
+    const handles = await Promise.all(
+        elements.map((element) => element.elementHandle()),
+    );
+    return page.evaluate(
+        (found) =>
+            found.map((element) => {
+                if (!element) throw new Error("Expected the element to exist");
+                const { left, top, right, bottom } =
+                    element.getBoundingClientRect();
+                return { left, top, right, bottom };
+            }),
+        handles,
+    );
+}
+
 /** scrolls the page until the element's middle is the window's, whatever scroll margins the element has */
 export async function centerInWindow(element: Locator) {
     await element.evaluate((target) => {

@@ -204,7 +204,7 @@ export function OrderedListPicker({
   const label =
     list === "next_up" ? "Add a film to Next Up" : "Add a film to Favorites";
   return (
-    <HStack flex="1" minW="0">
+    <HStack flex="1" minW="0" flexWrap="wrap">
       {(!expanded || desktop) && arrange}
       <Box ref={frame} minW="0" w={expanded ? { base: "full", md: "64" } : "8"}>
         {expanded ? (

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { LuLockKeyhole } from "react-icons/lu";
 import {
   RiBookmarkFill,
   RiBookmarkLine,
@@ -363,15 +362,16 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     const user = userEvent.setup();
     const panel = await openControls(user);
     const watched = within(panel).getByRole("button", { name: "Watched" });
-    expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
+    expect(watched).toContainHTML(renderToStaticMarkup(<RiEyeFill />));
+    expect(getComputedStyle(watched).opacity).toBe("1");
     expect(watched).toHaveAttribute("aria-disabled", "true");
     expect(watched).toHaveAccessibleDescription(
-      "Watched stays on while this film has your rating or any entries.",
+      "Rated or logged films stay watched.",
     );
     expect(within(panel).queryByRole("status")).not.toBeInTheDocument();
     await user.click(watched);
     expect(within(panel).getByRole("status")).toHaveTextContent(
-      "Watched stays on while this film has your rating or any entries.",
+      "Rated or logged films stay watched.",
     );
     expect(writes).toBe(0);
   },

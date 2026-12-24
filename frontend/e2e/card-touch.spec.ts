@@ -139,8 +139,7 @@ test.describe("touch targets", () => {
             checked: true,
         });
         await expect(watched).toHaveAttribute("aria-disabled", "true");
-        const explanation =
-            "Watched stays on while this film has your rating or any entries.";
+        const explanation = "Rated or logged films stay watched.";
         await expect(menu.getByText(explanation, { exact: true })).toBeHidden();
         await watched.tap({ force: true });
         await expect(

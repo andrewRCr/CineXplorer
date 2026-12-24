@@ -780,26 +780,22 @@ outlines.
           menu keeps its own highlight, and "Add to Next Up"'s button its look
         - Log now has the marks' circle, which settles the case 3.5 left failing (4.2.b)
 
-- [ ] **5.2 Watched keeps its eye when it can't be turned off — R10**
+- [x] **5.2 Watched keeps its eye when it can't be turned off — R10**
 
     **Goal:** A rated or logged film's Watched reads as on, and says why it stays on when pressed.
 
-    - [ ] **5.2.a Change the tests in `FilmPanel.test.tsx`, `MovieCardControls.test.tsx` and
+    - [x] **5.2.a Change the tests in `FilmPanel.test.tsx`, `MovieCardControls.test.tsx` and
       `MovieCardTouchMarks.test.tsx`**
-        - The locked Watched shows the filled eye at full strength, with no padlock and no hover effect
-        - Pressing it on a film's page says "Rated or logged films stay watched."
-        - On a card's hover bar that sentence is the button's tooltip and its description; in a card's touch menu the
-          eye shows and the rest is as today
-        - The old sentence is also pinned in `LibraryFavorites.test.tsx`, `MovieDetail.controls.test.tsx` and
-          `card-touch.spec.ts`: each takes the new one (the search for the old words, Running the checks)
-        - `movie-detail.spec.ts` gains the phase's closing case on a rated film: in the panel at 1280px and in the
-          pop-up at 390px, Watched is a gold eye on its circle with no padlock
-        - Expect tests to FAIL initially
+        - The locked Watched shows the filled eye at full strength, with no padlock and no hover effect. Pressed on a
+          film's page it says "Rated or logged films stay watched."; on a card's hover bar that is its tooltip and
+          description
+        - `movie-detail.spec.ts` has the phase's closing case on a rated film, in the panel at 1280px and the pop-up at
+          390px
 
-    - [ ] **5.2.b Replace the padlock - tests should now PASS**
-        - `WATCHED_LOCK_EXPLANATION` in `watchedLock.ts` takes the shorter sentence
-        - `LuLockKeyhole` goes from `FilmPanel.tsx` and from `MovieCardActions.tsx`'s touch menu and hover bar, and
-          from nowhere else: no other mark uses it
+    - [x] **5.2.b Replace the padlock**
+        - `WATCHED_LOCK_EXPLANATION` takes the shorter sentence, and `LuLockKeyhole` is gone from `FilmPanel.tsx` and
+          `MovieCardActions.tsx`
+        - While a rating is still being saved, Watched already shows its gold eye
 
 - [ ] **5.3 Marks that are on turn gold on a card's hover bar and on the pop-up's button — R13**
 

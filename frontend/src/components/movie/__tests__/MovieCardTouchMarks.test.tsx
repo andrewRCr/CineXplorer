@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RiEyeFill } from "react-icons/ri";
 import {
   act,
   fireEvent,
@@ -295,3 +297,21 @@ it("keeps the touch menu open to explain a locked Watched pressed just after a m
   await waitFor(() => expect(menu).not.toBeInTheDocument());
   expect(within(card).getByText("On watchlist")).toBeVisible();
 });
+
+it.each([{ user_rating: 7 }, { has_entries: true }])(
+  "shows Watched's filled eye at full strength in the touch menu for %j",
+  async (lock) => {
+    const { mark } = await openTouchMenu({
+      record: createMockUserMovieData({
+        tmdb_id: 550,
+        user_watched: true,
+        ...lock,
+      }),
+    });
+    const watched = mark("Watched");
+    expect(watched).toBeChecked();
+    expect(watched).toHaveAttribute("aria-disabled", "true");
+    expect(watched).toContainHTML(renderToStaticMarkup(<RiEyeFill />));
+    expect(getComputedStyle(watched).opacity).toBe("1");
+  },
+);

@@ -15,13 +15,7 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
-import {
-  LuChevronDown,
-  LuLockKeyhole,
-  LuPenLine,
-  LuPlus,
-  LuX,
-} from "react-icons/lu";
+import { LuChevronDown, LuPenLine, LuPlus, LuX } from "react-icons/lu";
 import { ActionCircle } from "@/components/movie/MarkFeedback";
 import { markIcons } from "@/components/movie/markIcons";
 import { RatingStars } from "@/components/movie/RatingStars";
@@ -248,11 +242,9 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
             const watched = field === "user_watched";
             const isLocked = watched && locked;
             const pressed = state[field];
-            const Icon = isLocked
-              ? LuLockKeyhole
-              : pressed
-                ? icons.on
-                : icons.off;
+            // a rating still being saved turns Watched on before the film's state says so
+            const isOn = pressed || isLocked;
+            const Icon = isOn ? icons.on : icons.off;
             return (
               <Button
                 key={field}
@@ -273,7 +265,7 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
                   press(field, !pressed);
                 }}
               >
-                <ActionCircle size={circle} isOn={pressed}>
+                <ActionCircle size={circle} isOn={isOn}>
                   <Icon />
                 </ActionCircle>
                 <span>{name}</span>

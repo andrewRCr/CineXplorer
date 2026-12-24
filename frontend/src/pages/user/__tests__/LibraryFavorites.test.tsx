@@ -360,8 +360,7 @@ it.each([
     await user.click(within(row).getByRole("button", controlName(removed)));
     if (!hover) {
       const menu = await screen.findByRole("menu");
-      const reason =
-        "Watched stays on while this film has your rating or any entries.";
+      const reason = "Rated or logged films stay watched.";
       expect.soft(within(menu).queryByText(reason)).not.toBeInTheDocument();
       await user.click(
         within(menu).getByRole("menuitemcheckbox", { name: /^Watched/ }),

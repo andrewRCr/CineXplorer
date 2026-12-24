@@ -62,7 +62,7 @@ const movieUrl = `${apiBaseUrl}/movies/${movie.tmdb_id}`;
 const trackingUrl = `${apiBaseUrl}/user-movie-data/${movie.tmdb_id}`;
 const idleName = "Mark, rate or log";
 const summaryName = /^(Your film:|Mark, rate or log$)/;
-const lockNote = /Watched stays on/;
+const lockNote = /films stay watched/;
 const trigger = () => screen.getByRole("button", { name: summaryName });
 const popUp = () => screen.queryByRole("dialog", { name: "Your film" });
 const watched = () => screen.getByRole("button", { name: "Watched" });

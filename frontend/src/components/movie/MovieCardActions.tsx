@@ -15,13 +15,7 @@ import {
   Text,
   useMediaQuery,
 } from "@chakra-ui/react";
-import {
-  LuEllipsis,
-  LuLockKeyhole,
-  LuPenLine,
-  LuPlus,
-  LuX,
-} from "react-icons/lu";
+import { LuEllipsis, LuPenLine, LuPlus, LuX } from "react-icons/lu";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useEntryDialog } from "@/hooks/movie/useEntryDialog";
 import type { MoviePress } from "@/hooks/movie/useUserMovieState";
@@ -311,9 +305,9 @@ export function MovieCardActions({
               <HStack role="group" gap="0" flexWrap="wrap">
                 {actions.map(({ name, field, icons }) => {
                   const isLocked = field === "user_watched" && locked;
-                  const Icon = isLocked
-                    ? LuLockKeyhole
-                    : icons[state[field] ? "on" : "off"];
+                  // a rating still being saved turns Watched on before the film's state says so
+                  const isOn = state[field] || isLocked;
+                  const Icon = icons[isOn ? "on" : "off"];
                   return (
                     <Menu.CheckboxItem
                       {...touchRowItem}
@@ -353,7 +347,7 @@ export function MovieCardActions({
                     >
                       <ActionCircle
                         key={pressed?.field === field ? pressed.press : 0}
-                        isOn={state[field]}
+                        isOn={isOn}
                         isPressed={pressed?.field === field}
                       >
                         <Icon />
@@ -456,9 +450,9 @@ export function MovieCardActions({
       >
         {actions.map(({ name, field, icons }) => {
           const isLocked = field === "user_watched" && locked;
-          const Icon = isLocked
-            ? LuLockKeyhole
-            : icons[state[field] ? "on" : "off"];
+          // a rating still being saved turns Watched on before the film's state says so
+          const isOn = state[field] || isLocked;
+          const Icon = icons[isOn ? "on" : "off"];
           return (
             <Tooltip
               key={name}
@@ -476,7 +470,7 @@ export function MovieCardActions({
                 boxSize="28px"
                 minW="28px"
                 bg="transparent"
-                color={state[field] ? "tertiary" : "foreground"}
+                color={isOn ? "tertiary" : "foreground"}
                 _hover={{ bg: "transparent", color: "tertiary" }}
                 onPointerOver={holdUnlessMoved}
                 onPointerMove={holdUnlessMoved}

@@ -8,13 +8,7 @@ import {
   RiHeart3Fill,
   RiHeart3Line,
 } from "react-icons/ri";
-import {
-  LuEllipsis,
-  LuLockKeyhole,
-  LuPenLine,
-  LuPlus,
-  LuX,
-} from "react-icons/lu";
+import { LuEllipsis, LuPenLine, LuPlus, LuX } from "react-icons/lu";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -223,11 +217,21 @@ it.each([{ user_rating: 7 }, { has_entries: true }])(
     });
     expect(watched).toHaveAttribute("aria-disabled", "true");
     expect(watched).toBeEnabled();
-    expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
+    expect(watched).toContainHTML(renderToStaticMarkup(<RiEyeFill />));
     expect(watched).toHaveAccessibleDescription(
-      "Watched stays on while this film has your rating or any entries.",
+      "Rated or logged films stay watched.",
     );
-    await userEvent.setup().click(watched);
+    expect(getComputedStyle(watched).opacity).toBe("1");
+    const user = userEvent.setup();
+    // its name shows once the pointer moves on it
+    await user.hover(watched);
+    await user.pointer({ target: watched, coords: { x: 1, y: 1 } });
+    expect(
+      await screen.findByRole("tooltip", {
+        name: "Rated or logged films stay watched.",
+      }),
+    ).toBeVisible();
+    await user.click(watched);
     expect(writes).toBe(0);
   },
 );
@@ -932,13 +936,12 @@ it("reveals the Watched lock reason only after pressing it", async () => {
   trigger.focus();
   await user.keyboard("{ArrowDown}");
   const menu = await screen.findByRole("menu");
-  const reason =
-    "Watched stays on while this film has your rating or any entries.";
+  const reason = "Rated or logged films stay watched.";
   const watched = within(menu).getByRole("menuitemcheckbox", {
     name: /^Watched/,
   });
   expect(watched).toHaveAttribute("aria-disabled", "true");
-  expect(watched).toContainHTML(renderToStaticMarkup(<LuLockKeyhole />));
+  expect(watched).toContainHTML(renderToStaticMarkup(<RiEyeFill />));
   await waitFor(() => expect(watched).toHaveAttribute("data-highlighted"));
   const announcement = screen.getByRole("status", { name: "" });
   expect(announcement).toBeEmptyDOMElement();

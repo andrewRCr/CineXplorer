@@ -1,10 +1,19 @@
 import type { Locator, Page } from "@playwright/test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { markIcons } from "@/components/movie/markIcons";
 import { scanPage } from "./axe";
 import { firstBrowseFilm } from "./browse-films";
 import { fullMovieDetail } from "./catalogue";
 import { openFilmControls, openRatedFilm } from "./film-log-fixture";
 import { filmStill, serveFilmImages } from "./film-images";
-import { ancestor, centerInWindow, iconOf, paintsAt } from "./page-geometry";
+import {
+    ancestor,
+    centerInWindow,
+    compositeOpacity,
+    iconOf,
+    paintsAt,
+} from "./page-geometry";
 import { expectThreePeopleAndPart } from "./people-rows";
 import { expectInRoom } from "./phone-shell";
 import { expectSecondClickIgnored } from "./row-arrows";
@@ -612,6 +621,11 @@ function filmBarButtons(bar: Locator) {
         }),
     };
 }
+
+/** what the icon of a film marked watched draws */
+const filledEye = renderToStaticMarkup(
+    createElement(markIcons.watched.on),
+).replace(/^<svg[^>]*>|<\/svg>$/g, "");
 
 /** the circle behind a found mark's icon */
 function markCircle(mark: Locator) {
@@ -2235,5 +2249,45 @@ test.describe("a rated film's marks", () => {
                 "aria-pressed",
                 "true",
             );
+        });
+
+    for (const { form, width } of [
+        { form: "panel", width: 1280 },
+        { form: "pop-up", width: 390 },
+    ] as const)
+        test(`show Watched on in the ${form}, with no sign of a lock`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 844 });
+            await openRatedFilm(page);
+            const controls = await openFilmControls(page, form);
+            await scanPage(page, info);
+            const { Watched: watched } = filmBarButtons(controls);
+            await expect(watched).toHaveAttribute("aria-disabled", "true");
+            const eye = iconOf(watched);
+            await expect.soft(eye).toHaveCount(1);
+            expect
+                .soft(await eye.innerHTML(), "the filled eye")
+                .toBe(filledEye);
+            await expect
+                .soft(eye)
+                .toHaveCSS("color", await color(watched, "imdb-gold"));
+            expect.soft(await compositeOpacity(eye)).toBe(1);
+            const circle = markCircle(watched);
+            const gold = await color(watched, "imdb-gold/28");
+            await expect.soft(circle).toHaveCSS("background-color", gold);
+            await watched.hover();
+            await expect
+                .soft(circle, "under the pointer")
+                .toHaveCSS("background-color", gold);
+
+            const reason = controls.getByRole("status");
+            await expect(reason).toHaveCount(0);
+            // a control marked as disabled still takes this press
+            await watched.click({ force: true });
+            await expect(reason).toHaveText(
+                "Rated or logged films stay watched.",
+            );
+            await expect(watched).toHaveAttribute("aria-pressed", "true");
         });
 });

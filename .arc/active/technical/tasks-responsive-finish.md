@@ -873,16 +873,13 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
     - The menu was already inside the window (4.1.b). `text-size.spec.ts` holds it there at 20px and 24px text; the case
       was shown to fail with the menu's placing taken out. `press-areas.spec.ts` presses the item at 12px and 16px
 
-- [ ] **6.2 Explore and Search are as wide as the other pages — R18**
+- [x] **6.2 Explore and Search are as wide as the other pages — R18**
 
     **Goal:** At 20px text in a 1920px window Explore shows as many columns as the Library.
 
-    - `card-sizes.spec.ts` first, at 20px text and 1920px, with films enough for a full row in each: Explore's,
-      Search's and the Library's grids are the same width with the same columns. Expect it to FAIL initially
-    - `MovieCollectionLayout.tsx` drops its own widths, which stop at 1400px. `AppLayout` already gives the page
-      `pageContainerProps`, so adding them again would pad it twice. The room it keeps for the filters stays
-    - `MovieCollectionLayout.test.tsx`, `VirtualizedMovieGrid.test.tsx`, `browse.spec.ts` and `page-width.spec.ts`
-      stay green
+    - `MovieCollectionLayout.tsx` drops its own widths, and with them its `size` and `containerProps`, which nothing
+      passed. The room it keeps for the filters stays
+    - `card-sizes.spec.ts`: at 20px text and 1920px each of the three grids is 1720px wide with ten columns
 
 - [ ] **6.3 The wide bar's links and "See all" are 24px tall at small text — R19**
 

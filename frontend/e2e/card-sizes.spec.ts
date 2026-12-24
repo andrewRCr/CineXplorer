@@ -1,13 +1,19 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { cardLayout } from "@/components/movie/cardLayout";
-import { createMockMoviePage } from "../tests/mocks/movieData";
+import {
+    createMockMovieListItem,
+    createMockMoviePage,
+    createMockUserMovieData,
+} from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
+import { signInAt } from "./film-log-fixture";
 import { expect, test } from "./fixtures";
 import { submitLogin } from "./login";
 import { ancestor, pageWidth } from "./page-geometry";
 import { expectInRoom } from "./phone-shell";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 
 const exploreCount = 18;
 const explore = moviePage(1, exploreCount, null);
@@ -206,3 +212,65 @@ test.describe("card sizes", () => {
         }).toPass({ timeout: 5000 });
     });
 });
+
+for (const { size, test: sized } of atTextSizes(20)) {
+    sized(
+        `Explore, Search and Library have the same ten columns at 1920px and ${size}px default text`,
+        async ({ page }, info) => {
+            await page.setViewportSize({ width: 1920, height: 1080 });
+            for (const list of ["browse", "search"])
+                await page.route(`**/api/movies/${list}?*`, (route) =>
+                    route.fulfill({ json: explore }),
+                );
+            const watched = Array.from({ length: exploreCount }, (_, index) =>
+                createMockMovieListItem({
+                    tmdb_id: index + 1,
+                    title: `Movie ${index + 1}`,
+                    poster_path: null,
+                    user_movie_data: createMockUserMovieData({
+                        tmdb_id: index + 1,
+                        user_watched: true,
+                    }),
+                }),
+            );
+            await page.route("**/api/user-movie-data/movies?*", (route) => {
+                const { searchParams } = new URL(route.request().url());
+                return route.fulfill({
+                    json: createMockMoviePage(
+                        searchParams.get("watched") === "true" ? watched : [],
+                    ),
+                });
+            });
+
+            for (const [name, open, grid] of [
+                ["Explore", () => page.goto("/browse"), exploreGrid(page)],
+                [
+                    "Search",
+                    () => page.goto("/search?query=movie"),
+                    exploreGrid(page),
+                ],
+                [
+                    "Library",
+                    () => signInAt(page, "/library"),
+                    personalGrid(page),
+                ],
+            ] as const)
+                await sized.step(name, async () => {
+                    await open();
+                    await expect(
+                        grid.getByRole("article").first(),
+                    ).toBeVisible();
+                    await scanPage(page, info);
+                    await expect(async () => {
+                        const { width, viewport, firstRow } =
+                            await readGrid(grid);
+                        // the page is 90rem wide at most, with 2rem of padding a side
+                        const content =
+                            Math.min(viewport, 90 * size) - 4 * size;
+                        expect(width, "the grid's width").toBe(content);
+                        expect(firstRow, "films across").toHaveLength(10);
+                    }).toPass({ timeout: 5000 });
+                });
+        },
+    );
+}

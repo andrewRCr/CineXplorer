@@ -43,6 +43,7 @@ export default function MainNavLinks() {
           asChild
           key={link.path}
           color="foreground"
+          minH="24px"
           whiteSpace="nowrap"
           textDecoration={link.current ? "underline" : "none"}
           textDecorationColor="tertiary"

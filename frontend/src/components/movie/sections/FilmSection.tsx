@@ -96,7 +96,7 @@ export function FilmSection<TData>({
           {title}
         </Heading>
         {seeAll && (
-          <Link asChild color="tertiary">
+          <Link asChild color="tertiary" minH="24px">
             <RouterLink to={seeAll}>See all</RouterLink>
           </Link>
         )}

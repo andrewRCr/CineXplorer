@@ -13,6 +13,7 @@ import {
     createMockUserMovieData,
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
+import { useHomeCatalogue } from "./catalogue";
 import {
     film,
     openFilmControls,
@@ -1399,5 +1400,48 @@ for (const { size, test } of atTextSizes(20, 24)) {
                 await page.keyboard.press("Escape");
                 await expect(menu).toBeHidden();
             });
+    });
+}
+
+// the wide bar's links and a section's "See all"
+
+for (const { size, test } of atTextSizes(12, 14)) {
+    test(`the wide bar's links and "See all" are at least 24px tall at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await useHomeCatalogue(page, target.baseURL);
+        await serveLists(page, () => [watchlistCard(nextUpFilm, 1, true)]);
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: 0,
+                    results: [],
+                } satisfies components["schemas"]["PaginatedResponse_ActivityEntrySchema_"],
+            }),
+        );
+        await signInAt(page, "/");
+        const links = page
+            .getByRole("banner")
+            .getByRole("navigation", { name: "Main", exact: true })
+            .getByRole("link");
+        await expect(links).toHaveText([
+            "Explore",
+            "Watchlist",
+            "Library",
+            "History",
+        ]);
+        // beside the watchlist and Home's two rows of films
+        const seeAll = page.getByRole("link", { name: "See all", exact: true });
+        await expect(seeAll).toHaveCount(3);
+        await scanPage(page, info);
+        for (const link of [...(await links.all()), ...(await seeAll.all())])
+            expect
+                .soft(
+                    (await boxOf(link)).height,
+                    `${await link.textContent()}'s height`,
+                )
+                .toBeGreaterThanOrEqual(24);
     });
 }

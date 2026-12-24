@@ -881,12 +881,12 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
       passed. The room it keeps for the filters stays
     - `card-sizes.spec.ts`: at 20px text and 1920px each of the three grids is 1720px wide with ten columns
 
-- [ ] **6.3 The wide bar's links and "See all" are 24px tall at small text — R19**
+- [x] **6.3 The wide bar's links and "See all" are 24px tall at small text — R19**
 
     **Goal:** At 12px and 14px text these links are at least 24px tall.
 
-    - `text-size.spec.ts` first, at 12px and 14px text at 1280px. Expect it to FAIL initially
-    - `MainNavLinks.tsx` and `FilmSection.tsx`
+    - `MainNavLinks.tsx` and `FilmSection.tsx`, with a case in `text-size.spec.ts` at 1280px. They were 18px and 21px
+      tall
 
 - [ ] **6.4 Search opens from its button with a short motion, and grows to 600px on a tablet — R26, R27**
 

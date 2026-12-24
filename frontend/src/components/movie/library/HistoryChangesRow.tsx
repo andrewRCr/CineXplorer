@@ -62,18 +62,27 @@ export function HistoryChangeRow({
     <HStack
       as="article"
       aria-label={`${labels[field]}: ${film.title}`}
+      align="start"
       gap={2}
       py={2}
       color="on-muted"
       fontSize="sm"
-      flexWrap="wrap"
     >
       <TinyPoster film={film} />
-      <Text>{labels[field]}</Text>
-      <TextLink to={`/movie/${film.tmdb_id}?from=history`} color="on-muted">
-        {film.title}
-      </TextLink>
-      {field === "rating" && <RatingStars rating={film.rating} size="sm" />}
+      <Box minW={0} flex="1">
+        <Text>{labels[field]}</Text>
+        <HStack columnGap={2} rowGap={0} flexWrap="wrap">
+          <TextLink
+            to={`/movie/${film.tmdb_id}?from=history`}
+            color="on-muted"
+            minH="24px"
+            overflowWrap="anywhere"
+          >
+            {film.title}
+          </TextLink>
+          {field === "rating" && <RatingStars rating={film.rating} size="sm" />}
+        </HStack>
+      </Box>
     </HStack>
   );
 }
@@ -109,16 +118,25 @@ export default function HistoryChangesRow({
   return (
     <HStack
       align="start"
-      gap={3}
+      columnGap={3}
+      rowGap={0}
+      flexWrap="wrap"
       borderBottomWidth="1px"
       borderColor="border-subtle-01"
     >
-      <Text w="14" flexShrink={0} color="on-muted" fontSize="sm" py={2}>
+      <Text
+        w="14"
+        flexShrink={0}
+        color="on-muted"
+        fontSize="sm"
+        pt={showDay ? 2 : 0}
+      >
         {showDay
           ? calendarDate(changes.day, { month: "short", day: "numeric" })
           : null}
       </Text>
-      <Box flex="1" minW={0}>
+      {/* the day takes a line of its own at the same width as beside a logged film */}
+      <Box flex="1 1 12rem" minW={0}>
         {changes.count <= 3 ? (
           changes.films.map((film) => (
             <HistoryChangeRow
@@ -136,7 +154,7 @@ export default function HistoryChangesRow({
             <Text color="on-muted" fontSize="sm">
               {groupLabels[changes.field](changes.count)}
             </Text>
-            <HStack gap={1} my={2}>
+            <HStack gap={1} my={2} flexWrap="wrap">
               {changes.films.slice(0, 8).map((film) => (
                 <TinyPoster key={film.tmdb_id} film={film} />
               ))}

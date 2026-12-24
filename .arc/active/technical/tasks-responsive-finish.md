@@ -264,23 +264,24 @@ Each later row's case is written first, fails at the size and width R18 names, a
           "…"; the box that cut its first lines is gone
         - ADR-062's fixed height is superseded in part by ADR-072 (8.4)
 
-- [ ] **2.5 History's rows hold, and a change's title stays beside its picture — R18, R19, R33**
+- [x] **2.5 History's rows hold, and a change's title stays beside its picture — R18, R19, R33**
 
     **Goal:** In History nothing runs off a phone's edge at large text, and a film's title in a change reads under
     what was done to it, beside its picture.
 
-    - [ ] **2.5.a Write the cases in `text-size.spec.ts` and `library.spec.ts`**
-        - An entry at 20px and 320px: the day takes a line of its own over the film where the two don't fit side by
-          side, and a title of one long word breaks inside the row
-        - A group's strip of eight posters at 20px and 320px, and at 24px and 390px, wraps inside the row
-        - A change with a long title, at 390px and 1280px: the title stays beside its picture, under its label
-        - At 12px text a film's link in an entry and in a change is at least 24px tall
-        - Expect the cases to FAIL initially
+    - [x] **2.5.a Write the cases in `text-size.spec.ts` and `library.spec.ts`**
+        - An entry with a title of one long word at 16px and 320px, and at 20px, where the day takes its own line
+        - A group's eight posters, its button and a change's long word at 20px and 24px, at 320px and 390px
+        - A change with a long title, at 390px and 1280px, and at 12px text a film's link in an entry and in a change
+        - Each failed first
 
-    - [ ] **2.5.b Fix the rows - cases should now PASS**
-        - `HistoryEntryRow.tsx`, and `HistoryChangesRow.tsx` with its `HistoryChangeRow`, whose wrapping row lets a
-          long title drop under the picture today
-        - `LibraryHistory.test.tsx` and `LibraryHistoryChanges.test.tsx` stay green
+    - [x] **2.5.b Fix the rows**
+        - `HistoryEntryRow.tsx`: the day takes its own line where the film would have less than 12rem beside it. A long
+          word breaks, and the stars wrap
+        - `HistoryChangesRow.tsx`: the picture sits beside a column of its label, then its title and stars, so a change
+          is two lines tall. The strip wraps, and the day moves as it does for an entry: with the strip wrapped alone,
+          "Show all 8" still ran off the row at 24px and 320px
+        - Both rows' links are at least 24px tall
 
 - [ ] **2.6 Text set in pixels follows the setting — R17**
 

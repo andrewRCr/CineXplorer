@@ -2,10 +2,16 @@ import type { Locator, Page, TestInfo } from "@playwright/test";
 import { scanPage } from "./axe";
 import { movieDetail, moviePage } from "./catalogue";
 import type { components } from "@/types/api";
+import { historyChanges, historyPage } from "../tests/helpers/history";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
-import { boxOf, dateSlots, underPointer } from "./page-geometry";
+import {
+    boxOf,
+    dateSlots,
+    decorativeImages,
+    underPointer,
+} from "./page-geometry";
 import { target } from "./target";
 
 const FIRST_FILM = 2000000001;
@@ -485,4 +491,62 @@ test("Clear filters keeps the subtle button's own colors under the pointer", asy
         await tokenColor(clear, "secondary-hover"),
     );
     await scanPage(page, info);
+});
+
+test("a long title in a History change stays beside its picture, under what was done to it", async ({
+    page,
+}, info) => {
+    test.skip(target.name !== "local", "Uses a controlled history");
+    const title =
+        "Night of the Day of the Dawn of the Son of the Bride of the Return of the Revenge of the Terror of the Attack of the Evil, Mutant, Alien, Flesh Eating, Hellbound, Zombified Living Dead Part 2";
+    const rated = historyChanges("rating", [FIRST_FILM]);
+    await page.route("https://image.tmdb.org/t/p/w92/**", (route) =>
+        route.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="138"/>',
+        }),
+    );
+    await page.route("**/api/user-movie-data/history?*", (route) =>
+        route.fulfill({
+            json: historyPage([
+                { ...rated, films: [{ ...rated.films[0], title }] },
+            ]),
+        }),
+    );
+    await signIn(page, info, "/history");
+    const change = page.getByRole("article", {
+        name: `Rated: ${title}`,
+        exact: true,
+    });
+
+    for (const width of [390, 1280]) {
+        await test.step(`${width}px wide`, async () => {
+            await page.setViewportSize({ width, height: 844 });
+            await expect(change).toBeVisible();
+            await scanPage(page, info);
+            const [row, picture, label, link, stars] = await Promise.all(
+                [
+                    change,
+                    decorativeImages(change),
+                    change.getByText("Rated", { exact: true }),
+                    change.getByRole("link", { name: title, exact: true }),
+                    change.getByRole("img", { name: "Rated 4 out of 5 stars" }),
+                ].map(boxOf),
+            );
+            const pictureEnd = picture.x + picture.width;
+            for (const [part, box] of Object.entries({ label, link, stars }))
+                expect
+                    .soft(box.x, `${part}: beside the picture`)
+                    .toBeGreaterThanOrEqual(pictureEnd);
+            expect
+                .soft(link.y, "the title: under its label")
+                .toBeGreaterThanOrEqual(label.y + label.height - 1);
+            expect
+                .soft(link.y, "the title: starts beside the picture")
+                .toBeLessThan(picture.y + picture.height);
+            expect
+                .soft(link.x + link.width, "the title: inside its row")
+                .toBeLessThanOrEqual(row.x + row.width + 1);
+        });
+    }
 });

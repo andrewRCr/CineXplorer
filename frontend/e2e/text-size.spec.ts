@@ -1,4 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
+import {
+    historyChanges,
+    historyEntry,
+    type HistoryPage,
+    historyPage,
+} from "../tests/helpers/history";
 import {
     createMockMovieListItem,
     createMockMoviePage,
@@ -6,15 +12,18 @@ import {
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
 import { expect } from "./fixtures";
+import { submitLogin } from "./login";
 import {
     boxesAtOnce,
     boxOf,
+    decorativeImages,
     menuOpened,
     overlaps,
     pageWidth,
     type Rect,
     textLines,
 } from "./page-geometry";
+import { target } from "./target";
 import { atTextSizes } from "./text-size";
 import {
     serveWatchlistCards,
@@ -419,5 +428,139 @@ for (const { size, test: sized } of atTextSizes(16, 20, 24)) {
         if (size !== 20)
             expect.soft(rows, "rows of the four").toBe(size > 20 ? 2 : 1);
         await scanPage(page, info);
+    });
+}
+
+// History's rows
+
+const longWord = "Supercalifragilisticexpialidocious";
+
+/** opens History with these rows in a window this wide */
+async function openHistory(
+    page: Page,
+    info: TestInfo,
+    width: number,
+    rows: HistoryPage["results"],
+) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route("https://image.tmdb.org/t/p/w92/**", (route) =>
+        route.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="138"/>',
+        }),
+    );
+    await page.route("**/api/user-movie-data/history?*", (route) =>
+        route.fulfill({ json: historyPage(rows) }),
+    );
+    await page.goto("/login?next=%2Fhistory");
+    await page
+        .getByLabel("Username or email address", { exact: true })
+        .fill(target.username);
+    await page.getByLabel("Password", { exact: true }).fill(target.password);
+    await submitLogin(page, info, () =>
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
+    );
+    await expect(page.getByRole("article").first()).toBeVisible();
+    await scanPage(page, info);
+}
+
+/** checks that nothing given ends past the row's right edge */
+async function expectEndsInside(row: Locator, parts: Locator) {
+    const { x, width } = await boxOf(row);
+    for (const part of await parts.all()) {
+        const box = await boxOf(part);
+        expect.soft(box.x + box.width).toBeLessThanOrEqual(x + width + 1);
+    }
+}
+
+for (const { size, test } of atTextSizes(16, 20)) {
+    test(`a logged film in History fits a 320px window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const review = historyEntry(1, {
+            kind: "review",
+            title: longWord,
+            rating: 10,
+            review: "Precociously good",
+            poster_path: "/one.jpg",
+        });
+        await openHistory(page, info, 320, [
+            review,
+            historyEntry(2, { poster_path: "/two.jpg" }),
+        ]);
+        const first = page.getByRole("article", { name: longWord });
+        const link = first.getByRole("link", { name: longWord, exact: true });
+        await expectEndsInside(first, link);
+        await expectEndsInside(first, first.getByRole("img"));
+        await expectEndsInside(
+            first,
+            first.getByText("Review", { exact: true }),
+        );
+        const lines = await textLines(link);
+        expect(lines.length).toBeGreaterThan(1);
+        const { x, width } = await boxOf(first);
+        for (const line of lines)
+            expect.soft(line.right).toBeLessThanOrEqual(x + width + 1);
+
+        const day = await boxOf(first.getByText("Nov 14", { exact: true }));
+        const picture = await boxOf(decorativeImages(first));
+        if (size === 16) {
+            expect(picture.x).toBeGreaterThanOrEqual(day.x + day.width);
+            expect(picture.y).toBeCloseTo(day.y, 0);
+        } else {
+            expect(picture.x).toBeCloseTo(day.x, 0);
+            expect(picture.y).toBeGreaterThanOrEqual(day.y + day.height);
+        }
+
+        // a later film of the same day has no day, and no empty line in its place
+        const second = page.getByRole("article", { name: "Entry 2" });
+        const padding = 0.75 * size;
+        expect(
+            (await boxOf(decorativeImages(second))).y - (await boxOf(second)).y,
+        ).toBeCloseTo(padding, 0);
+    });
+}
+
+for (const { size, test } of atTextSizes(20, 24)) {
+    test(`a group's posters and a change's title wrap inside History's rows at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const change = historyChanges("watchlist", [9]);
+        await openHistory(page, info, 320, [
+            historyChanges("liked", [8, 7, 6, 5, 4, 3, 2, 1]),
+            { ...change, films: [{ ...change.films[0], title: longWord }] },
+        ]);
+        const group = page.getByRole("group", { name: /^Liked 8 films:/ });
+        const posters = decorativeImages(group);
+        const added = page.getByRole("article", {
+            name: `Added to your watchlist: ${longWord}`,
+        });
+        for (const width of [320, 390]) {
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await expect(posters).toHaveCount(8);
+                await expectEndsInside(group, posters);
+                await expectEndsInside(added, added.getByRole("link"));
+                await expectEndsInside(group, group.getByRole("button"));
+                await scanPage(page, info);
+            });
+        }
+    });
+}
+
+for (const { size, test } of atTextSizes(12)) {
+    test(`a film's link in History is at least 24px tall at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await openHistory(page, info, 390, [
+            historyEntry(1),
+            historyChanges("liked", [2]),
+        ]);
+        for (const name of ["Entry 1", "Film 2"]) {
+            const link = page.getByRole("link", { name, exact: true });
+            expect
+                .soft((await boxOf(link)).height, name)
+                .toBeGreaterThanOrEqual(24);
+        }
     });
 }

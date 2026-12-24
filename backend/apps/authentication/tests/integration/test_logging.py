@@ -40,6 +40,7 @@ from apps.authentication.tests.test_helpers import (
     assert_account_log_correlation,
     start_proxied_request,
 )
+from apps.authentication.tokens import SignInToken
 from apps.authentication.utils import check_token_blacklist
 from apps.core.tests.test_helpers import create_user, get_csrf_token
 
@@ -253,7 +254,7 @@ def test_blacklisted_token_reuse_logs_warning_with_forensics(
 def test_revocation_after_parsing_logs_request_id(
     rf: RequestFactory, verified_user: AbstractBaseUser
 ) -> None:
-    token = RefreshToken.for_user(verified_user)
+    token = SignInToken.for_user(verified_user)
     request, request_id = start_proxied_request(rf, "/api/auth/refresh")
     request.COOKIES["refresh_token"] = str(token)
 

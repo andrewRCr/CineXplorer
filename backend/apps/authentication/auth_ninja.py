@@ -25,6 +25,13 @@ class InvalidBearerTokenError(HttpError):
         super().__init__(401, "Invalid authentication credentials")
 
 
+class SomeoneElseSignedInError(HttpError):
+    """the person signed in isn't the one the request's page shows"""
+
+    def __init__(self) -> None:
+        super().__init__(412, "Signed in as someone else")
+
+
 def get_token_from_request(request: HttpRequest) -> tuple[str | None, str]:
     """extract a Bearer token and retain whether the scheme was supplied"""
     auth_header = request.META.get("HTTP_AUTHORIZATION", "")
@@ -52,6 +59,21 @@ class JWTSessionAuth(HttpAuthBase):
         return self.authenticate(request)
 
     def authenticate(self, request: HttpRequest) -> AbstractUser | None:
+        """authenticate the request, and refuse it when its page shows someone else.
+
+        a page names the person it shows. it can still show whoever signed in before, while the
+        browser's shared token or session is already someone else's, and must not act as them.
+
+        Raises:
+            SomeoneElseSignedInError: the person signed in isn't the one the page shows
+        """
+        user = self._get_signed_in_user(request)
+        shown = request.headers.get("X-Shown-User")
+        if user and shown is not None and shown != str(user.pk):
+            raise SomeoneElseSignedInError
+        return user
+
+    def _get_signed_in_user(self, request: HttpRequest) -> AbstractUser | None:
         """authenticate user from JWT token or Django session.
 
         two-pattern authentication priority:
@@ -141,7 +163,8 @@ def get_current_user(request: HttpRequest) -> AbstractUser:
         the authenticated user
 
     Raises:
-        HttpError: 401 if authentication fails or user is not authenticated
+        HttpError: 401 if authentication fails or user is not authenticated,
+            412 if the request's page shows someone else
     """
     try:
         # authenticate the Bearer token or provider session.
@@ -174,10 +197,12 @@ def get_current_user_optional(request: HttpRequest) -> AbstractUser | None:
 
     anonymous reads remain public when no Bearer credential was supplied.
     a supplied credential must authenticate, otherwise a 401 lets the client renew
-    rather than silently lose user data.
+    rather than silently lose user data. a request whose page shows someone else gets a 412.
     """
     try:
         user = jwt_session_auth.authenticate(request)
+    except SomeoneElseSignedInError:
+        raise
     except Exception as error:
         # authentication failures may quote credentials; log only the exception type
         logger.error(

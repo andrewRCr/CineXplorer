@@ -178,6 +178,9 @@ export function createMarqueeAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-badge": palette.foreground,
         "drag-active": extensions["drag-active"],
         "drop-zone": extensions["drop-zone"],
+        "beam-red": extensions["beam-red"],
+        "beam-green": extensions["beam-green"],
+        "beam-blue": extensions["beam-blue"],
         ring: palette.tertiary,
     };
 }

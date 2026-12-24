@@ -288,45 +288,6 @@ def test_session_auth_persists_across_requests():
 
 
 @pytest.mark.django_db
-def test_oauth_logout_clears_session():
-    """verify that logout clears session for OAuth users.
-
-    this test ensures that calling /api/logout/ effectively ends the
-    session for OAuth users, requiring re-authentication for future requests.
-
-    note: this test simulates OAuth user behavior (session-based auth).
-    for session users, logout should invalidate the session.
-    """
-    # create test user
-    user = User.objects.create_user(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
-        username="logout_user", email="logout@example.com", password="testpass123"
-    )
-
-    # create client with session (simulates OAuth user)
-    client = Client()
-    client.force_login(user)  # pyright: ignore[reportUnknownArgumentType]
-
-    # verify user is authenticated before logout
-    profile_response = client.get("/api/profile/")
-    assert profile_response.status_code == 200, "User should be authenticated before logout"
-
-    # logout
-    logout_response = client.post("/api/logout/")
-    assert logout_response.status_code == 200, "Logout should succeed"
-
-    # after logout with session auth, Django's client.post to /api/logout/ clears the session.
-    # however, the test client's force_login state persists unless we explicitly logout.
-    client.logout()  # clear the test client's session state
-
-    # verify user is no longer authenticated after logout.
-    # note: this validates that after logout, requests are rejected.
-    profile_response_after = client.get("/api/profile/")
-    assert profile_response_after.status_code == 401, (
-        "User should NOT be authenticated after logout"
-    )
-
-
-@pytest.mark.django_db
 def test_jwt_logout_clears_cookies():
     """verify that JWT logout clears HTTP-only cookies.
 

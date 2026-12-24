@@ -1,16 +1,25 @@
-import { HStack, Image, Link as ChakraLink, Text } from "@chakra-ui/react";
+import { Link as ChakraLink } from "@chakra-ui/react";
 import { Link } from "react-router";
-import logo from "@/assets/icons8-movie-64.webp";
+import { CineXplorerMark, CineXplorerName } from "@/assets/CineXplorerLogo";
+
+// a hair under the name's 7.75rem on a narrow bar, so a width the browser rounds down still shows it
+const nameFits = "@container wordmark (min-width: 7.7rem)";
 
 export default function Wordmark() {
   return (
     <ChakraLink
       asChild
+      aria-label="CineXplorer"
       color="foreground"
       textDecoration="none"
-      // it gives way before the controls beside it do, down to its image
+      // sized here, since a size container takes no width from what it holds
+      containerType="inline-size"
+      containerName="wordmark"
+      w={{ base: "7.75rem", lg: "10.125rem" }}
+      h={{ base: "7", lg: "auto" }}
+      // it gives way before the controls beside it do, down to the mark
       flex={{ base: "0 9999 auto", lg: "0 0 auto" }}
-      minW={{ base: "7", lg: "auto" }}
+      minW="7"
       _focusVisible={{
         outlineWidth: "2px",
         outlineStyle: "solid",
@@ -19,16 +28,12 @@ export default function Wordmark() {
       }}
     >
       <Link to="/">
-        {/* where the row has no room for the text, it wraps out of this one line's sight and stays the link's name */}
-        <HStack
-          gap={{ base: 1, lg: 3 }}
-          lgDown={{ h: "7", flexWrap: "wrap", overflow: "hidden" }}
-        >
-          <Image src={logo} alt="" boxSize={{ base: "7", lg: "12" }} />
-          <Text fontSize={{ base: "lg", lg: "2xl" }} fontWeight="bold">
-            CineXplorer
-          </Text>
-        </HStack>
+        <CineXplorerName
+          w="100%"
+          display="none"
+          css={{ [nameFits]: { display: "block" } }}
+        />
+        <CineXplorerMark w="7" css={{ [nameFits]: { display: "none" } }} />
       </Link>
     </ChakraLink>
   );

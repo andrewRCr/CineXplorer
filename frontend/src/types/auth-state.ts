@@ -38,7 +38,13 @@ export interface AuthStateProps {
     /** true only when `status` is `authenticated` */
     isAuthenticated: boolean;
     user: UserProfile | null;
-    logout: () => Promise<void>;
+    /**
+     * sign out, then load the page afresh with the result. repeating one that failed keeps the page if it fails again,
+     * since a page can't load without a connection.
+     *
+     * @returns whether the server confirmed it
+     */
+    logout: (options?: { repeated?: boolean }) => Promise<boolean>;
     register: (
         username: string,
         email: string,

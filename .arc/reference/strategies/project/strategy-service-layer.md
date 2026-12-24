@@ -271,6 +271,12 @@ apiClient.interceptors.request.use((config) => {
         config.headers.Authorization = `Bearer ${access_token}`;
     }
 
+    // whom the page shows; the server refuses to act as anyone else
+    const shown = getShownUser();
+    if (shown !== undefined) {
+        config.headers["X-Shown-User"] = shown;
+    }
+
     // CSRF token for unsafe methods
     if (unsafeMethods.includes(config.method)) {
         config.headers["X-CSRFToken"] = getCsrfToken();

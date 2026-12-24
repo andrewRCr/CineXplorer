@@ -10,7 +10,7 @@
  * - light/dark mode: handled by `base` and `_dark` properties
  * - theme switching: provider recreates system when theme changes
  *
- * all themes use the UnifiedTheme interface (71 tokens) providing consistent
+ * all themes use the UnifiedTheme interface (74 tokens) providing consistent
  * cross-theme vocabulary for layer system, border hierarchy, shadows, and
  * interaction states.
  */

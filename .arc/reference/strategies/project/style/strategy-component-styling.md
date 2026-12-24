@@ -841,11 +841,21 @@ import { Link } from "react-router-dom";
 **Logo and brand links** keep their keyboard ring without an underline:
 
 ```tsx
-<ChakraLink asChild color="foreground" textDecoration="none"
+<ChakraLink asChild aria-label="CineXplorer" color="foreground" textDecoration="none"
   _focusVisible={{ outlineWidth: "2px", outlineStyle: "solid", outlineColor: "ring", outlineOffset: "2px" }}>
-  <RouterLink to="/">CineXplorer</RouterLink>
+  <RouterLink to="/">
+    <CineXplorerName w="10.125rem" />
+  </RouterLink>
 </ChakraLink>
 ```
+
+`Wordmark` draws the site's name (`CineXplorerName`) and, where the narrow bar has no room for it, its mark, a joined CX
+(`CineXplorerMark`). Both are hidden from assistive technology, so the link carries the name. The letters take
+`foreground` and the X's three stripes take `beam-red`, `beam-green` and `beam-blue`, the same in every palette.
+
+On the narrow bars' see-through surface those stripes, and only those, may fall below 3:1. The rest of either drawing
+identifies the link and keeps `foreground`'s contrast: the other letters, the C of the mark, and the X's falling arm and
+the foot of its rising one (ADR-076).
 
 ❌ **External links** - Use Chakra Link for external URLs:
 

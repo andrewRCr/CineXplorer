@@ -1,5 +1,9 @@
 # CineXplorer
 
+<p align="center">
+  <img alt="CineXplorer, its X splitting light into red, green and blue" src="frontend/public/link-preview.png" width="600" />
+</p>
+
 <div align="center">
   <a href="https://github.com/andrewRCr/CineXplorer/actions/workflows/ci.yml">
     <img alt="CI"

@@ -123,6 +123,7 @@ Tokens are organized by semantic purpose, not visual appearance:
 - `muted` / `on-muted` - Deemphasized content
 - `badge` / `on-badge` - Neutral categorization
 - `button-*` tokens - Button-specific semantic patterns
+- `beam-*` tokens - The three stripes in the site's name and mark, and nothing else
 
 **Rationale:** Semantic naming allows visual changes without breaking component contracts. "Primary" can change color
 across themes while maintaining its semantic meaning as "highest emphasis action."
@@ -133,7 +134,7 @@ across themes while maintaining its semantic meaning as "highest emphasis action
 
 **Source of truth:** `frontend/src/theme/color/types.ts`
 
-The `UnifiedTheme` interface defines 71 canonical tokens, including six optional roles. It serves as the contract
+The `UnifiedTheme` interface defines 74 canonical tokens, including six optional roles. It serves as the contract
 between themes and components.
 
 **Interface location:** `frontend/src/theme/color/types.ts`
@@ -199,10 +200,13 @@ between themes and components.
 13. **Fields** (4 tokens)
     - `field-01`, `field-02`, `field-03`, `field-popover`
 
-14. **Removed Aliases** (no runtime tokens)
+14. **The Site's Mark** (3 tokens)
+    - `beam-red`, `beam-green`, `beam-blue`: the same in every palette, with one set for each mode (ADR-076)
+
+15. **Removed Aliases** (no runtime tokens)
     - Use `tertiary` and the canonical `on-*` roles instead
 
-**Total:** 71 tokens (65 required, six optional: the brand colors and their `on-*` pairs)
+**Total:** 74 tokens (68 required, six optional: the brand colors and their `on-*` pairs)
 
 Each palette and mode sets the opacity of its `layer-01` color for `bar-surface`. Contrast checks cover
 the foreground, icons, focus rings and current-page tint over black and white, with `layer-01` as the solid fallback.
@@ -397,6 +401,11 @@ The card's touch menu dots use white `on-backdrop` over `backdrop`, a 70% black 
 the overlay over white, the lightest poster backing, and requires 3:1. The pair gives about 8.5:1 in that case. The
 badge a mark shows on its poster has the same colors, and its gold icon is held to 3:1 the same way.
 
+**One exception:** the three `beam-*` stripes in the site's name and mark. They are held to 3:1 on the solid bar, but on
+the narrow bars' see-through surface in dark mode they may fall below it over a near-white page. They are the mark's
+color, not what identifies the link: the rest of each drawing takes `foreground` and keeps its contrast (ADR-076). No
+other element or surface has this allowance.
+
 A browser keeps each blend of see-through layers in whole channels and can round them down, which can take a pair that
 just passes under its floor. The check works each pair out both ways, exact and rounded down, and counts the lesser.
 
@@ -493,8 +502,8 @@ All interactive components use keyboard-only focus rings via recipes or wrapper 
 **Default touch target:** 48×48 pixels
 
 The bottom bar's links and the narrow top bar's buttons use 3rem touch targets at the default text size. The
-bottom bar gives up its side insets before its links narrow. The top bar lets the wordmark show its image alone
-first, and caps control height at the row's height. Where space is tight, the controls can narrow to 24px.
+bottom bar gives up its side insets before its links narrow. The top bar lets the site's drawn name give way to its
+mark first, and caps control height at the row's height. Where space is tight, the controls can narrow to 24px.
 The search field's own submit button is 36px at the default text size.
 
 ```tsx
@@ -538,6 +547,7 @@ Fast lookup cheat sheet for common token choices.
 | Card touch menu dots     | `on-backdrop` on `backdrop`                              | `<Box bg="backdrop" color="on-backdrop"><LuEllipsis /></Box>`            |
 | Card touch menu actions  | `imdb-gold` on `imdb-gold/28`, or `on-popover`           | `<ActionCircle isOn><RiHeart3Fill /></ActionCircle>`                     |
 | Genre tag                | `badge` / `on-badge`                                     | `<Badge variant="neutral">Action</Badge>`                                |
+| The site's name or mark  | `foreground`, with `beam-red`, `beam-green`, `beam-blue` | `<CineXplorerName />`, `<CineXplorerMark />` (nothing else uses these)   |
 | Secondary text           | `on-muted`                                               | `<Text color="on-muted">`                                                |
 | Border                   | `border-strong-01`                                       | `<Card borderColor="border-strong-01">`                                  |
 | Input field (layer-01)   | `border-strong-01`                                       | `<Input borderColor="border-strong-01">`                                 |
@@ -550,7 +560,7 @@ Fast lookup cheat sheet for common token choices.
 
 ### Token Count by Category
 
-**Total canonical tokens:** 71 (65 required, six optional)
+**Total canonical tokens:** 74 (68 required, six optional)
 
 **Breakdown:**
 
@@ -567,6 +577,7 @@ Fast lookup cheat sheet for common token choices.
 - **Movie-specific:** 5 (imdb-gold, badge and on-badge, drag-active, drop-zone)
 - **UI elements:** 1 (ring)
 - **Overlays:** 2 (backdrop and foreground pair)
+- **The site's mark:** 3 (beam-red/green/blue, the same in every palette)
 - **Removed aliases:** No runtime tokens, including the removed legacy `input` name
 
 **Note:** Recipes centralize many tokens - consult recipe files for implementation details.

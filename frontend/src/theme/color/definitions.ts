@@ -8,7 +8,7 @@
  * - definitions (this file): theme registry - what themes exist, metadata
  * - adapters (adapters/*.ts): theme implementations - how themes map tokens
  *
- * all themes use the UnifiedTheme interface (71 tokens) providing consistent
+ * all themes use the UnifiedTheme interface (74 tokens) providing consistent
  * cross-theme vocabulary for layer system, border hierarchy, shadows, and
  * interaction states.
  */

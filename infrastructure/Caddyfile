@@ -6,6 +6,7 @@
                 request>uri regexp "[?].*$" ""
                 request>headers>Referer delete
                 request>headers>X-Csrftoken delete
+                request>headers>X-Shown-User delete
             }
         }
     }
@@ -23,7 +24,7 @@ https://localhost:8444 {
         header {
             Access-Control-Allow-Origin "https://localhost:5173"
             Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
-            Access-Control-Allow-Headers "Content-Type, Authorization, X-CSRFToken"
+            Access-Control-Allow-Headers "Content-Type, Authorization, X-CSRFToken, X-Shown-User"
             Access-Control-Allow-Credentials "true"
         }
         respond 204

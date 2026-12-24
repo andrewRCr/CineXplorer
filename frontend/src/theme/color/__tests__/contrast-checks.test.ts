@@ -43,6 +43,11 @@ const required: RequiredPair[] = [
     { fg: "tertiary", bg: "layer-01", threshold: "ui" },
     { fg: "on-tertiary", bg: "tertiary" },
     { fg: "ring", bg: "layer-01", threshold: "ui" },
+    ...["beam-red", "beam-green", "beam-blue"].map((fg) => ({
+        fg,
+        bg: "layer-01",
+        threshold: "ui" as const,
+    })),
     { fg: "on-badge", bg: "badge" },
     { fg: "on-primary", bg: "primary" },
     { fg: "on-muted", bg: "background" },

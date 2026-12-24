@@ -31,6 +31,8 @@ from django.http import HttpRequest
 
 _UserModel = TypeVar("_UserModel", bound=AbstractBaseUser)
 
+SESSION_KEY: str
+
 def authenticate(
     request: HttpRequest | None = None, **credentials: object
 ) -> AbstractBaseUser | None:
@@ -45,6 +47,13 @@ def authenticate(
 
     Returns:
         User instance if authenticated, None if authentication fails
+    """
+
+def logout(request: HttpRequest) -> None:
+    """end the request's session, whoever it belongs to
+
+    Args:
+        request: HTTP request object whose session is flushed
     """
 
 def get_user_model() -> type[AbstractBaseUser]:

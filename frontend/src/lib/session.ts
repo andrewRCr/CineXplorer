@@ -11,6 +11,7 @@ import {
 } from "@/utilities/tokenUtils";
 import {
     getAuthSessionVersion,
+    getShownUser,
     beginSessionResolution,
     invalidateAuthSession,
     refreshAccessToken,
@@ -73,7 +74,7 @@ export function clearSession(client: QueryClient) {
 }
 
 type UserProfile = components["schemas"]["UserProfileSchema"];
-export const ALLAUTH_SESSION_URL = `${siteOrigin}/_allauth/browser/v1/auth/session`;
+const ALLAUTH_SESSION_URL = `${siteOrigin}/_allauth/browser/v1/auth/session`;
 
 const isUserProfile = (value: unknown): value is UserProfile => {
     if (!isRecord(value) || typeof value.username !== "string") return false;
@@ -227,6 +228,11 @@ export async function readSession(
         } else if (!firstRead?.providerReturn) {
             const user = await checkOAuthSession(signal);
             assertCurrent();
+            const shown = getShownUser();
+            if (user && shown !== undefined && shown !== String(user.id)) {
+                reloadPage();
+                throw new CanceledError("The page is reloading");
+            }
             // a tab already showing a user keeps them until the provider answers
             if (user === undefined && client.getQueryData(sessionKey))
                 throw new RetryableSessionReadError(

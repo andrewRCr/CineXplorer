@@ -14,10 +14,10 @@ from django.core.mail import EmailMessage
 from django.core.mail.backends.base import BaseEmailBackend
 from django.http import HttpResponse
 from django.test import RequestFactory, override_settings
-from ninja_jwt.tokens import RefreshToken
 from urllib3.response import HTTPResponse
 
 from apps.authentication.services.authentication_service import AuthenticationService
+from apps.authentication.tokens import SignInToken
 from apps.authentication.utils import get_jwt_settings
 from apps.core.exceptions import DomainError
 from apps.core.services.email_service import send_welcome_email
@@ -25,7 +25,7 @@ from apps.core.services.email_service import send_welcome_email
 PRIVATE_MARKER = "private-provider-value-7d2b@example.invalid"
 
 
-class FailingRefreshToken(RefreshToken):
+class FailingRefreshToken(SignInToken):
     """token decoder that cannot complete its dependency operation"""
 
     def __init__(self, *args: object, **kwargs: object) -> None:

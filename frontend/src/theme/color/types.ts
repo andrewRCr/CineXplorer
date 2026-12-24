@@ -24,7 +24,7 @@
  */
 
 /**
- * unified theme interface providing 71 consistent tokens across all design systems
+ * unified theme interface providing 74 consistent tokens across all design systems
  *
  * **USAGE IN COMPONENTS:**
  * ```tsx
@@ -1116,6 +1116,23 @@ export interface UnifiedTheme {
      * **usage:** drop target highlighting during drag operations
      */
     "drop-zone": string;
+
+    /**
+     * the red stripe of the beam in the site's name and mark
+     *
+     * **standard:** the three stripes are the same in every theme, with one set for each mode.
+     * **usage:** `CineXplorerName` and `CineXplorerMark` only. on the bars' see-through surface the stripes may fall
+     * below 3:1, so nothing a visitor has to make out takes these colors.
+     *
+     * @see ADR-076 for why they ignore the palette
+     */
+    "beam-red": string;
+
+    /** the green stripe of the beam */
+    "beam-green": string;
+
+    /** the blue stripe of the beam */
+    "beam-blue": string;
 
     // ===================================================================
     // UI ELEMENT TOKENS (borders, inputs, focus)

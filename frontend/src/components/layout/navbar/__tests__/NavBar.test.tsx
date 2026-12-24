@@ -111,7 +111,7 @@ it("returns Log's focus to the search field where a resize shows phone search op
   await waitFor(() => expect(field).toHaveFocus());
 });
 
-it("links the decorative logo and wordmark home without adding a heading", async () => {
+it("links the drawn name home without adding a heading", async () => {
   const user = userEvent.setup();
   renderBar();
   const wordmark = screen.getByRole("link", { name: "CineXplorer" });

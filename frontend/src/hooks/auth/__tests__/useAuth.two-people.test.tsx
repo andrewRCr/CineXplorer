@@ -9,9 +9,10 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
 import { MemoryRouter } from "react-router";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import AuthContextProvider from "@/components/auth/AuthContextProvider";
 import AccountControl from "@/components/layout/navbar/AccountControl";
+import { Toaster } from "@/components/core/chakra/toaster";
 import { FilmPanel } from "@/components/movie/tracking/FilmPanel";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { movieDetailQuery } from "@/lib/queries";
@@ -66,6 +67,14 @@ const restore = () =>
   window.dispatchEvent(
     new PageTransitionEvent("pageshow", { persisted: true }),
   );
+
+/** another tab's sign-out has been answered, so this one reads its session again */
+async function hearSignOutSettle() {
+  const channel = new BroadcastChannel("cinexplorer-sign-out");
+  channel.postMessage({ type: "settled" });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  channel.close();
+}
 
 /** who the tab shows, and whose films */
 function Tab() {
@@ -210,4 +219,213 @@ describe("a tab with its own sign-in, once someone else signs in from another ta
       );
     },
   );
+});
+
+describe("a page still showing someone after another tab's sign-in replaced theirs", () => {
+  const remembered = "remembered";
+  const provider = "through a provider";
+  let session: typeof profile | null;
+  let answers: string[];
+
+  /** a sign-in every tab shares: a stored token, or a provider's session cookie, which empties the token storage */
+  function signIn(user: typeof profile, how: string) {
+    localStorage.clear();
+    if (how === remembered)
+      setAuthTokens(token(undefined, user.id), "localStorage");
+    else session = user;
+  }
+
+  beforeEach(() => {
+    session = null;
+    answers = [];
+    mockViewport(1280, 900);
+    // as the server does: the token or the session says who is signed in, and a page naming anyone else is refused
+    const answer =
+      (reply: (user: typeof profile | null) => Response) =>
+      ({ request }: { request: Request }) => {
+        const claims = request.headers.get("Authorization")?.split(".")[1];
+        const signedIn: { user_id: number } | null = claims
+          ? JSON.parse(atob(claims))
+          : null;
+        const user = signedIn
+          ? signedIn.user_id === newcomer.id
+            ? newcomer
+            : profile
+          : session;
+        const shown = request.headers.get("X-Shown-User");
+        const refused = user && shown && shown !== String(user.id);
+        answers.push(
+          `${request.method} by ${user?.username ?? "nobody"}, page of ${shown ?? "nobody"}${refused ? ": refused" : ""}`,
+        );
+        return refused
+          ? HttpResponse.json(
+              { detail: "Signed in as someone else" },
+              { status: 412 },
+            )
+          : reply(user);
+      };
+    server.use(
+      http.get(
+        `${apiBaseUrl}/profile/`,
+        answer((user) =>
+          user
+            ? HttpResponse.json(user)
+            : HttpResponse.json({}, { status: 401 }),
+        ),
+      ),
+      http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, () =>
+        session
+          ? HttpResponse.json({
+              meta: { is_authenticated: true },
+              data: { user: session },
+            })
+          : HttpResponse.json({}, { status: 401 }),
+      ),
+      http.get(`${apiBaseUrl}/movies/1`, () =>
+        HttpResponse.json(createMockMovieDetail()),
+      ),
+      http.patch(
+        `${apiBaseUrl}/user-movie-data/1`,
+        answer(() => HttpResponse.json({}, { status: 503 })),
+      ),
+    );
+  });
+
+  /** open the film, and wait for the name of the person it shows unless there is none yet */
+  async function openFilm(owner?: string) {
+    render(
+      <TestProviders>
+        <MemoryRouter initialEntries={["/movie/1"]}>
+          <AuthContextProvider>
+            <AccountControl />
+            <Film />
+            <Toaster />
+          </AuthContextProvider>
+        </MemoryRouter>
+      </TestProviders>,
+    );
+    if (owner) await screen.findByRole("button", { name: owner });
+    return screen.findByRole("button", { name: "Watchlist" });
+  }
+
+  it.each([
+    { theirs: remembered, now: provider },
+    { theirs: provider, now: remembered },
+    { theirs: provider, now: provider },
+    { theirs: remembered, now: remembered },
+  ])(
+    "saves nothing and reloads (signed in $theirs, then someone else $now)",
+    async ({ theirs, now }) => {
+      signIn(profile, theirs);
+      const watchlist = await openFilm(profile.username);
+      signIn(newcomer, now);
+      answers = [];
+
+      fireEvent.click(watchlist);
+
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+      expect(answers).toEqual(["PATCH by newcomer, page of 7: refused"]);
+      // long enough for a notice about the save to appear
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      expect(screen.queryByText(/failed|try again/i)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([remembered, provider])(
+    "saves nothing before its first session read has answered (someone else signs in %s)",
+    async (now) => {
+      server.use(
+        http.get(`${apiBaseUrl}/profile/`, () => new Promise<never>(() => {})),
+      );
+      signIn(profile, remembered);
+      const watchlist = await openFilm();
+      signIn(newcomer, now);
+
+      fireEvent.click(watchlist);
+
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+      expect(answers).toEqual(["PATCH by newcomer, page of 7: refused"]);
+    },
+  );
+
+  it.each([remembered, provider])(
+    "never shows its films under the name of someone who signs in %s while its first read is retried",
+    async (now) => {
+      let reads = 0;
+      server.use(
+        http.get(`${apiBaseUrl}/profile/`, () => {
+          if (reads++ > 0) return;
+          signIn(newcomer, now);
+          return HttpResponse.json({}, { status: 503 });
+        }),
+      );
+      signIn(profile, remembered);
+      openTab();
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled(), {
+        timeout: 5000,
+      });
+      expect(screen.getByRole("status")).not.toHaveTextContent("newcomer");
+    },
+    10000,
+  );
+
+  it("saves as the person it shows while they are still the one signed in", async () => {
+    signIn(profile, provider);
+    const watchlist = await openFilm(profile.username);
+    answers = [];
+    fireEvent.click(watchlist);
+    await waitFor(() =>
+      expect(answers).toEqual(["PATCH by viewer, page of 7"]),
+    );
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
+
+  it.each([remembered, provider])(
+    "reloads when a sign-out elsewhere finds someone else signed in %s",
+    async (how) => {
+      signIn(profile, how);
+      await openFilm(profile.username);
+      signIn(newcomer, how);
+      await act(hearSignOutSettle);
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
+      expect(
+        screen.queryByRole("button", { name: newcomer.username }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("names no one while someone signs in, and them once they are shown", async () => {
+    server.use(
+      http.post(`${apiBaseUrl}/token/`, () =>
+        HttpResponse.json({
+          user_id: newcomer.id,
+          access_token: token(undefined, newcomer.id),
+        }),
+      ),
+    );
+    function SignIn() {
+      const { login } = useAuth();
+      return (
+        <button onClick={() => void login("newcomer", "secret", true)}>
+          Sign in
+        </button>
+      );
+    }
+    render(
+      <TestProviders>
+        <MemoryRouter initialEntries={["/browse"]}>
+          <SignIn />
+          <Tab />
+        </MemoryRouter>
+      </TestProviders>,
+    );
+    await expectShown("anonymous: nobody");
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await expectShown("authenticated: newcomer");
+    expect(answers).toEqual(["GET by newcomer, page of nobody"]);
+
+    await act(() => apiClient.get("/profile/"));
+    expect(answers.at(-1)).toBe("GET by newcomer, page of 8");
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
 });

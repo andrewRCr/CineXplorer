@@ -321,6 +321,9 @@ export function createGithubAdapter(mode: "light" | "dark"): UnifiedTheme {
         "on-badge": extensions["on-badge"],
         "drag-active": extensions["drag-active"],
         "drop-zone": extensions["drop-zone"],
+        "beam-red": extensions["beam-red"],
+        "beam-green": extensions["beam-green"],
+        "beam-blue": extensions["beam-blue"],
 
         // UI elements
         ring,

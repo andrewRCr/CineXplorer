@@ -61,13 +61,19 @@ function readClaims(token: string): Record<string, unknown> | null {
     }
 }
 
+/** the ID of the person a token signs in */
+export function getTokenUser(token: string): string | undefined {
+    const id = readClaims(token)?.user_id;
+    return typeof id === "number" || typeof id === "string"
+        ? String(id)
+        : undefined;
+}
+
 /** whether a token was issued to this user, whose ID the token may carry as text; one with no ID matches no token */
 export const isTokenFor = (
     token: string,
     user: number | null | undefined,
-): boolean =>
-    typeof user === "number" &&
-    String(readClaims(token)?.user_id) === String(user);
+): boolean => typeof user === "number" && getTokenUser(token) === String(user);
 
 /**
  * decodes JWT payload and extracts expiration timestamp

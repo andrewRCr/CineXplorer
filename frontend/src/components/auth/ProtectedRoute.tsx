@@ -7,6 +7,7 @@
  */
 import { Navigate, Outlet, useLocation } from "react-router";
 import LoadingContent from "@/components/layout/LoadingContent";
+import { PageTitle } from "@/components/layout/PageTitle";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { loginPathFor } from "@/utilities/returnPath";
 
@@ -15,7 +16,12 @@ const ProtectedRoute = () => {
   const location = useLocation();
 
   if (status === "resolving") {
-    return <LoadingContent mode="content" message="Checking your sign-in..." />;
+    const title = "Checking your sign-in";
+    return (
+      <PageTitle title={title}>
+        <LoadingContent mode="content" message={`${title}...`} />
+      </PageTitle>
+    );
   }
 
   if (status === "anonymous") {

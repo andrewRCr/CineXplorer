@@ -1023,13 +1023,13 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
           footer's links, the site's name and the wide bar's "Sign in" under 24px, which are on every page: 7.7 has
           the first two, and 8.6 the third
 
-- [ ] **7.2 The roles on a person's page take the filter's two colors — R14**
+- [x] **7.2 The roles on a person's page take the filter's two colors — R14**
 
     **Goal:** A person's role filters look and behave as the Library's do.
 
-    - `PersonFilms.tsx` passes `selected` to its subtle buttons, so 3.5's style reaches them: a case in
-      `person-page.spec.ts` shows a role on and off, the same size either way, and nothing else changes unless it
-      fails
+    - `PersonFilms.tsx` already passed `selected` to its subtle buttons, so 3.5's style reached them and no code changed
+    - A case in `person-page.spec.ts` shows a role on, off and under the pointer, everything around it in the same place
+      either way. It fails with `selected` taken out
 
 - [ ] **7.3 A row of people keeps its arrows off faces and its names whole — R21, R30**
 

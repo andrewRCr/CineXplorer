@@ -9,11 +9,12 @@ import {
     centerInWindow,
     revealGridPoster,
     scrollExtent,
+    underPointer,
 } from "./page-geometry";
 import { expectSecondClickIgnored } from "./row-arrows";
 import { target } from "./target";
 import { atTextSizes } from "./text-size";
-import { controls, tabTo } from "./tracking-input";
+import { color, controls, tabTo } from "./tracking-input";
 
 const film = fullMovieDetail(1);
 const nextFilm = fullMovieDetail(8);
@@ -683,4 +684,61 @@ test("a person that isn't there says so, with nothing to try again", async ({
         page.getByRole("link", { name: "Back to Results", exact: true }),
     ).toBeVisible();
     await scanPage(page, info);
+});
+
+test("a person's roles turn gold in place, and only one that is off deepens under the pointer", async ({
+    page,
+}, info) => {
+    await openProfile(page, director);
+    const films = section(page, "Films");
+    const roles = films.getByRole("group", { name: "Role", exact: true });
+    const all = roles.getByRole("button", { name: "All", exact: true });
+    const directed = roles.getByRole("button", {
+        name: "Director (200)",
+        exact: true,
+    });
+    const poster = films.getByRole("link", { name: "Movie 2012", exact: true });
+    await expect(poster).toBeVisible();
+
+    const ink = await color(all, "foreground");
+    const off = await color(all, "foreground/6");
+    const deeper = await color(all, "foreground/12");
+    const on = await color(all, "imdb-gold/28");
+    const edge = await color(all, "imdb-gold");
+    // brought into view first, so nothing scrolls between the readings
+    await films.scrollIntoViewIfNeeded();
+    await directed.hover();
+    const places = async () =>
+        Promise.all(
+            [
+                films.getByRole("heading", { name: "Films", exact: true }),
+                ...(await roles.getByRole("button").all()),
+            ].map(boxOf),
+        );
+    const before = await places();
+
+    for (const [pressed, other] of [
+        [directed, all],
+        [all, directed],
+    ]) {
+        await expect(other).toHaveAttribute("aria-pressed", "true");
+        await expect(other).toHaveCSS("background-color", on);
+        await expect(other).toHaveCSS("border-top-color", edge);
+        await pressed.hover();
+        await expect(pressed).toHaveCSS("background-color", deeper);
+
+        await pressed.click();
+        await expect(pressed).toHaveAttribute("aria-pressed", "true");
+        // from the deeper fill to the gold one, with the pointer still on it
+        await expect(pressed).toHaveCSS("background-color", on);
+        await expect(pressed).toHaveCSS("border-top-color", edge);
+        await expect(pressed).toHaveCSS("color", ink);
+        expect(await underPointer(pressed)).toBe(true);
+        await expect(other).toHaveAttribute("aria-pressed", "false");
+        await expect(other).toHaveCSS("background-color", off);
+        await expect(other).toHaveCSS("color", ink);
+        expect(await places()).toEqual(before);
+        await expect(poster).toBeVisible();
+        await scanPage(page, info);
+    }
 });

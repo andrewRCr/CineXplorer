@@ -5,14 +5,20 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Drawer, IconButton, Popover, Portal } from "@chakra-ui/react";
+import {
+  defineStyle,
+  Drawer,
+  IconButton,
+  Popover,
+  Portal,
+} from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import {
   type NoticeObstacle,
   setNoticeObstacle,
 } from "@/components/core/noticePlacement";
 import { useNoticeFocus } from "@/components/core/useNoticeFocus";
-import { touchTarget } from "@/theme/touch-target";
+import { pressArea } from "@/theme/touch-target";
 
 /** the open sheet's place, at the window's foot, all of it controls; its backdrop holds the page, bar and all */
 function sheetPlace(sheet: HTMLElement) {
@@ -58,6 +64,16 @@ function usePlaceForNotices(
     };
   }, [popup, place]);
 }
+
+/**
+ * the sheet's close button grows with the title it stands beside, and takes a finger's press past its edges at small
+ * text. the press area's own `relative` would take it out of the sheet's corner.
+ */
+const closeStyle = defineStyle({
+  ...pressArea(),
+  position: "absolute",
+  boxSize: "12",
+});
 
 interface FilmControlsPopupProps {
   form: "sheet" | "menu";
@@ -131,7 +147,7 @@ export function FilmControlsPopup({
                 <IconButton
                   aria-label="Close"
                   variant="ghost"
-                  css={touchTarget}
+                  css={closeStyle}
                   // level with the title's first line, whose middle is half its 1.25rem under the sheet's padding
                   top="0.5"
                 >

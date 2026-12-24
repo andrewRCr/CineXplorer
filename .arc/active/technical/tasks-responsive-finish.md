@@ -1125,15 +1125,17 @@ tall, and fails on no blank page.
 
 **Note:** Waits for all four merges, and for Phases 1 to 7.
 
-- [ ] **8.1 `touchTarget` is 48px at every text size — R21**
+- [x] **8.1 `touchTarget` is 48px at every text size — R21**
 
     **Goal:** A control sized by `touchTarget` is 48px at 12px text, where it is 36px today.
 
-    - `press-areas.spec.ts` first, with touch at 12px text: the round back arrow on a film's and a person's page and
-      the place number on a ranked card are 48px each way. Expect it to FAIL initially
-    - `touch-target.ts` takes 48px in place of `"12"`; `BackToCollectionLink.tsx` and `MovieCard.tsx` drop the 3rem
-      of their own for it
-    - The phone's bars keep their 3rem, and so does back to top below `lg`
+    - `touch-target.ts` exports `touchSize`, 48px each way, which `touchTarget` takes. `BackToCollectionLink.tsx`,
+      `MovieCard.tsx` and the pop-up's "Clear rating" (`FilmRating.tsx`) drop their own 3rem for it
+    - The round back arrow also lets go of its height, which made it an oval at 24px text
+    - The phone pop-up's close button keeps its 3rem, since a fixed 48px stood off its title's middle, and takes its
+      press over 48px through the press area (`FilmControlsPopup.tsx`)
+    - The phone's bars and back to top keep their 3rem, and never used `touchTarget`
+    - The cases are in `press-areas.spec.ts`, seen to fail first
 
 - [ ] **8.2 Every small control on the pages, in the pop-ups and in the notices takes a press over 48px — R21**
 

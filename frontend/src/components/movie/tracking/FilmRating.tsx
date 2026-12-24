@@ -16,7 +16,7 @@ import {
 import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { ratingTranslations } from "@/components/movie/ratingTranslations";
-import { touchTarget } from "@/theme/touch-target";
+import { touchSize, touchTarget } from "@/theme/touch-target";
 import type { AuthStatus } from "@/types/auth-state";
 import { getChangeCount } from "@/lib/session";
 
@@ -59,8 +59,8 @@ const panelPlace = defineStyle({
 const clearInPopup = defineStyle({
   ...touchTarget,
   lgDown: {
-    minH: "12",
-    minW: "min({sizes.12}, calc((100cqw - 5 * 48px) / 2 + {spacing.4} - {spacing.1}))",
+    ...touchSize,
+    minW: "min(48px, calc((100cqw - 5 * 48px) / 2 + {spacing.4} - {spacing.1}))",
   },
 });
 

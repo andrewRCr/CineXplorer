@@ -1,7 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, TestInfo } from "@playwright/test";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
+import { movieDetail } from "./catalogue";
+import { serveFilmImages } from "./film-images";
 import {
+    film as filmId,
     openFilmControls,
     openLoggedFilm,
     openRatedFilm,
@@ -16,6 +19,7 @@ import {
     hiddenSideways,
     menuOpened,
     paintsAt,
+    textLines,
 } from "./page-geometry";
 import { atTextSizes } from "./text-size";
 import { signInForWatchlist, watchlistCard } from "./watchlist-cards-fixture";
@@ -427,9 +431,9 @@ for (const { size, test } of atTextSizes(12, 16)) {
         const room = edges.x + edges.width - area.x;
         expect
             .soft(area.width, "as wide as a touch target, or up to the edge")
-            .toBeCloseTo(Math.min(3 * size, room), 0);
+            .toBeCloseTo(Math.min(48, room), 0);
         expect.soft(area.width, "inside the edge").toBeLessThanOrEqual(room);
-        expect.soft(area.height).toBeGreaterThanOrEqual(3 * size);
+        expect.soft(area.height).toBeGreaterThanOrEqual(48);
         expect
             .soft(await hiddenSideways(popUp), "what would scroll sideways")
             .toBe(0);
@@ -486,4 +490,99 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
                 await expect(menu).toBeHidden();
             });
     });
+}
+
+for (const { size, test: sized } of atTextSizes(12, 24)) {
+    const test = sized.extend({ hasTouch: true });
+
+    /** checks a control's size at a phone's widths, once the page is drawn, and that a press on its edges reaches it */
+    async function expect48pxOnPhones(
+        page: Page,
+        info: TestInfo,
+        control: Locator,
+        name: string,
+    ) {
+        for (const width of [390, 320])
+            await test.step(`${name}, ${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await expect(control).toBeVisible();
+                await scanPage(page, info);
+                const box = await boxOf(control);
+                expect.soft(box.width, `${name}: across`).toBeCloseTo(48, 1);
+                expect.soft(box.height, `${name}: down`).toBeCloseTo(48, 1);
+                await expectPressArea(control, name, { across: 48, down: 48 });
+            });
+    }
+
+    test(`the round back arrow is 48px each way for a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveFilmImages(page);
+        for (const path of ["/movie/1", "/person/1"]) {
+            await page.goto(path);
+            const back = page.getByRole("link", {
+                name: "Back to Results",
+                exact: true,
+            });
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await expect48pxOnPhones(page, info, back, `back on ${path}`);
+        }
+    });
+
+    test(`a ranked card's place number is 48px each way for a finger at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveNextUp(page);
+        await signInForWatchlist(page, info);
+        const number = page.getByRole("button", {
+            name: "Place of Heat in Next Up: 1",
+            exact: true,
+        });
+        await expect48pxOnPhones(page, info, number, "place number");
+    });
+
+    // the button stands at the window's edge, where a desktop window keeps a strip for its scrollbar and a phone doesn't
+    const onPhone = test.extend({ isMobile: true });
+
+    onPhone(
+        `the film pop-up's close button takes a finger level with the title at ${size}px default text`,
+        async ({ page }, info) => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await openRatedFilm(page);
+            const popUp = await openFilmControls(page, "pop-up");
+            const close = popUp.getByRole("button", {
+                name: "Close",
+                exact: true,
+            });
+            for (const width of [390, 320])
+                await test.step(`${width}px wide`, async () => {
+                    await page.setViewportSize({ width, height: 844 });
+                    // the scan waits until the pop-up has finished opening
+                    await scanPage(page, info);
+                    await expectPressArea(close, "close", {
+                        across: 48,
+                        down: 48,
+                    });
+                    const [line] = await textLines(
+                        popUp.getByText(movieDetail(filmId).title, {
+                            exact: true,
+                        }),
+                    );
+                    const middle = (line.top + line.bottom) / 2;
+                    expect
+                        .soft(
+                            Math.abs((await centerOf(close)).y - middle),
+                            "from the title's middle",
+                        )
+                        .toBeLessThanOrEqual(1);
+                    const button = await boxOf(close);
+                    expect
+                        .soft(button.y, "inside the pop-up")
+                        .toBeGreaterThanOrEqual((await boxOf(popUp)).y);
+                    expect
+                        .soft(line.right, "the title ends before it")
+                        .toBeLessThanOrEqual(button.x);
+                });
+        },
+    );
 }

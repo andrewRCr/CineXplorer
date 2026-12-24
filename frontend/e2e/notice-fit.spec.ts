@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { gate } from "../tests/helpers/web-locks";
 import {
     createMockMovieListItem,
     createMockMoviePage,
@@ -19,6 +20,7 @@ import {
 } from "./page-geometry";
 import { target } from "./target";
 import { atTextSizes } from "./text-size";
+import { watchlistCard } from "./watchlist-cards-fixture";
 
 test.skip(
     target.name !== "local",
@@ -143,6 +145,48 @@ async function openFilm(page: Page, start?: Partial<Marks>) {
                 .press("Enter"),
     };
 }
+
+/** the open notices at the window's foot, newest first, each with the height it is laid out at */
+const showing = (page: Page) =>
+    footNotices(page).evaluateAll((notices) =>
+        notices.flatMap((notice) =>
+            notice instanceof HTMLElement && notice.dataset.state === "open"
+                ? [{ id: notice.id, height: notice.offsetHeight }]
+                : [],
+        ),
+    );
+
+type Shown = Awaited<ReturnType<typeof showing>>[number];
+
+/** waits for a notice that wasn't among these, which is then the newest */
+async function arrival(page: Page, earlier: Shown[]) {
+    const known = earlier.map(({ id }) => id);
+    await expect
+        .poll(async () => {
+            const [newest] = await showing(page);
+            return !!newest?.height && !known.includes(newest.id);
+        })
+        .toBe(true);
+    const [newest] = await showing(page);
+    return newest;
+}
+
+// the space between two notices
+const between = 16;
+
+/** those of these notices, newest first, that stay once the oldest have left half the window to the rest */
+function staying(arrived: Shown[], height: number, waiting?: string) {
+    const kept = [...arrived];
+    const stack = () =>
+        kept.reduce((sum, notice) => sum + notice.height + between, -between);
+    for (const oldest of arrived.slice(1).reverse())
+        if (stack() > height / 2 && oldest.id !== waiting)
+            kept.splice(kept.indexOf(oldest), 1);
+    return kept.map(({ id }) => id);
+}
+
+const idsShowing = async (page: Page) =>
+    (await showing(page)).map(({ id }) => id);
 
 /** the newest notice, once it is the one that starts with these words */
 async function newestNotice(page: Page, words: string) {
@@ -389,3 +433,187 @@ test.describe("in a window 360px wide", () => {
         await scanPage(page, info);
     });
 });
+
+// each press shows a notice with Undo, some in more words than others
+const round = ["Watchlist", "Like", "Watched"] as const;
+
+for (const { size, test } of atTextSizes(16, 24))
+    for (const { width, height } of [
+        { width: 320, height: 640 },
+        { width: 390, height: 844 },
+        { width: 844, height: 390 },
+        { width: 1280, height: 800 },
+        { width: 1920, height: 1080 },
+    ])
+        test(`the oldest notices leave once they fill half a ${width}×${height} window, and the newest shows whole, at ${size}px text`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height });
+            const { press } = await openFilm(page);
+            const arrived: Shown[] = [];
+            for (const mark of [...round, ...round]) {
+                await press(mark);
+                arrived.unshift(await arrival(page, arrived));
+                await expectWhole(footNotices(page).first());
+                await expect
+                    .poll(() => idsShowing(page))
+                    .toEqual(staying(arrived, height));
+            }
+            // where half the window holds them all, none has left before its time
+            if (width === 1920 && size === 16)
+                expect(await idsShowing(page)).toHaveLength(6);
+            await scanPage(page, info);
+        });
+
+test("a notice that waits to be closed stays as others leave", async ({
+    page,
+}, info) => {
+    const height = 844;
+    await page.setViewportSize({ width: 390, height });
+    const { film, press } = await openFilm(page);
+    await press("Watchlist");
+    film.refusal = "Refused";
+    await (
+        await newestNotice(page, "Added to watchlist.")
+    )
+        .getByRole("button", { name: undoName })
+        .click();
+    await newestNotice(page, "Couldn't update your watchlist.");
+    await expect.poll(() => showing(page)).toHaveLength(1);
+    const [waiting] = await showing(page);
+    film.refusal = null;
+
+    const arrived = [waiting];
+    for (const mark of ["Like", "Watched", ...round, "Watchlist"] as const) {
+        await press(mark);
+        arrived.unshift(await arrival(page, arrived));
+        await expect
+            .poll(() => idsShowing(page))
+            .toEqual(staying(arrived, height, waiting.id));
+    }
+    expect((await showing(page)).length).toBeLessThan(arrived.length);
+    await expectWhole(footNotices(page).first());
+    await scanPage(page, info);
+});
+
+test("a notice that leaves for another while it has focus returns focus to the dialog's control", async ({
+    page,
+}, info) => {
+    // half of this window holds two of these notices
+    await page.setViewportSize({ width: 844, height: 390 });
+    const films = Array.from({ length: 5 }, (_, index) =>
+        watchlistCard(`Film ${index + 1}`, index + 1, true),
+    );
+    await page.route("**/api/user-movie-data/movies?*", (route) => {
+        const { searchParams } = new URL(route.request().url());
+        const ranked = searchParams.get("sort") === "place";
+        return route.fulfill({
+            json: createMockMoviePage(
+                films.filter(
+                    ({ user_movie_data }) =>
+                        !!user_movie_data?.user_next_up === ranked,
+                ),
+            ),
+        });
+    });
+    const third = gate();
+    await page.route(/\/api\/user-movie-data\/\d+$/, async (route) => {
+        if (route.request().method() !== "PATCH") return route.fallback();
+        const id = Number(
+            new URL(route.request().url()).pathname.split("/").at(-1),
+        );
+        if (id === 3) await third.wait;
+        const before = films[id - 1].user_movie_data;
+        const record = createMockUserMovieData({
+            ...before,
+            user_next_up: false,
+        });
+        films[id - 1] = { ...films[id - 1], user_movie_data: record };
+        return route.fulfill({ json: mockMovieSave(record, before) });
+    });
+    await signInAt(page, "/watchlist");
+    await page
+        .getByRole("region", { name: "Next Up", exact: true })
+        .getByRole("button", { name: "Arrange", exact: true })
+        .click();
+    const dialog = page.getByRole("dialog", {
+        name: "Arrange Next Up",
+        exact: true,
+    });
+    const removeButton = (id: number) =>
+        dialog.getByRole("button", {
+            name: `Move Film ${id} out of Next Up`,
+            exact: true,
+        });
+    const undo = (id: number) =>
+        page.getByRole("button", { name: `Undo, Film ${id}`, exact: true });
+    for (const id of [1, 2]) {
+        await removeButton(id).press("Enter");
+        await expect(removeButton(id)).toHaveCount(0);
+        await expect(undo(id)).toBeVisible();
+    }
+    await removeButton(3).press("Enter");
+    // from the last control: the newer notice, its Undo, and then the older notice and its Undo
+    await removeButton(5).focus();
+    for (let stop = 0; stop < 4; stop++) await page.keyboard.press("Tab");
+    await expect(undo(1)).toBeFocused();
+    third.release();
+    await expect(undo(3)).toBeVisible();
+    await expect(undo(1)).toHaveCount(0);
+    await expect(undo(2)).toBeVisible();
+    await expect(removeButton(5)).toBeFocused();
+    await expect(dialog).toBeVisible();
+    await scanPage(page, info);
+});
+
+test("the notices at the top of the page and at its foot are counted apart", async ({
+    page,
+}, info) => {
+    // half of this window holds two notices, and not three
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.route("**/api/verify-email/", (route) =>
+        route.fulfill({ json: { email: "reader@example.com" } }),
+    );
+    const { press } = await openFilm(page);
+    await page.evaluate(() => {
+        history.pushState({}, "", "/login?verify=fixture-key");
+        dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await page.getByRole("button", { name: "Complete verification" }).click();
+    const verified = page
+        .getByRole("region", { name: /^Notifications, top-end/ })
+        .getByRole("status", { name: "Email verified." });
+    await expect(verified).toBeVisible();
+    // under the pointer it keeps its time
+    await verified.hover();
+    await page.goBack();
+    await press("Watchlist");
+    const first = await arrival(page, []);
+    await press("Watchlist");
+    const second = await arrival(page, [first]);
+    await newestNotice(page, "Removed from watchlist.");
+    expect(await idsShowing(page)).toEqual([second.id, first.id]);
+    await expect(verified).toBeInViewport({ ratio: 1 });
+    const three = first.height + second.height + (await boxOf(verified)).height;
+    expect(three + 2 * between).toBeGreaterThan(390 / 2);
+    await scanPage(page, info);
+});
+
+// a notice is too tall for this window only at the largest text, so a size added to a run is left out
+for (const { size, test } of atTextSizes(24).slice(0, 1))
+    test(`a notice too tall for the room above the bottom bar shows whole, over the bar, at ${size}px text`, async ({
+        page,
+    }, info) => {
+        const height = 240;
+        await page.setViewportSize({ width: 320, height });
+        const { press } = await openFilm(page);
+        await press("Watchlist");
+        await newestNotice(page, "Added to watchlist.");
+        await press("Like");
+        const { bottom } = await expectWhole(
+            await newestNotice(page, "Liked."),
+        );
+        // the open bar's top edge, whether or not the page's scroll has folded it
+        expect(bottom).toBeGreaterThan(height - (3 * size + 24));
+        await scanPage(page, info);
+    });

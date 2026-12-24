@@ -91,16 +91,25 @@ for (const width of [640, 1280])
                 .press("Enter");
         await mark(0, "Watchlist");
         await mark(1, "Watchlist");
+        // half the window holds one or two of these, so the oldest leave as others arrive
         const earlier = page.getByRole("status", {
             name: /^(Something went wrong|Couldn't update your watchlist)/,
         });
-        await expect(earlier).toHaveCount(3);
+        await expect(earlier).not.toHaveCount(0);
         await mark(1, "Like");
         const newest = page.getByRole("status", {
             name: /^Couldn't save your changes/,
         });
         await expect(newest).toBeInViewport({ ratio: 1 });
-        await expect(earlier).toHaveCount(3);
+        const notices = page
+            .getByRole("region", { name: /^Notifications, bottom-end/ })
+            .getByRole("status");
+        await expect(async () => {
+            const top = await topOf(notices.last());
+            expect((await footOf(notices.first())) - top).toBeLessThanOrEqual(
+                150,
+            );
+        }).toPass({ timeout: 5000 });
     });
 
 test("a routine notice sits above the bottom bar, and above back to top while that shows", async ({

@@ -200,7 +200,7 @@ function ManySaveToasts() {
     </>
   );
 }
-it("removes queued save confirmations and Undo while retaining unrelated errors", async () => {
+it("removes save confirmations and Undo while retaining unrelated errors", async () => {
   server.use(
     http.patch(`${apiBaseUrl}/user-movie-data/1`, () =>
       HttpResponse.json(
@@ -225,8 +225,7 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
   await waitFor(() =>
     expect(screen.getByLabelText("Completed saves")).toHaveTextContent("3"),
   );
-  // unrelated notifications leave one slot, so two completed saves are queued
-  expect(screen.getAllByText("Added to watchlist.")).toHaveLength(1);
+  expect(screen.getAllByText("Added to watchlist.")).toHaveLength(3);
   await user.click(screen.getByRole("button", { name: "Change user" }));
   await waitFor(() =>
     expect(screen.queryAllByText("Added to watchlist.")).toHaveLength(0),
@@ -237,9 +236,9 @@ it("removes queued save confirmations and Undo while retaining unrelated errors"
   expect(screen.getByText("Something went wrong.")).toBeVisible();
   act(() => {
     for (const id of unrelatedIds) toaster.remove(id);
-    toaster.info({ id: "queue-probe", title: "Slots reopened" });
+    toaster.info({ id: "later", title: "A later notice" });
   });
-  await screen.findByText("Slots reopened");
+  await screen.findByText("A later notice");
   expect(screen.queryAllByText("Added to watchlist.")).toHaveLength(0);
   expect(
     screen.queryByRole("button", { name: /^Undo/ }),

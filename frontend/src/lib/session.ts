@@ -52,7 +52,6 @@ export function beginUserChange(client: QueryClient) {
     saveController = null;
     previousController?.abort();
     client.getMutationCache().clear();
-    // remove(id) also removes a toast queued behind the visible limit
     for (const id of saveToastIds) toaster.remove(id);
     saveToastIds.clear();
 }

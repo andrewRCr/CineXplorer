@@ -83,13 +83,16 @@ function wrapWithDurationDefaults(baseToaster: typeof rawToaster) {
 }
 
 // create raw toasters (internal use only)
+// `max` would hold the newest back until another leaves, where here the oldest leave to make it room
 const rawToaster = createToaster({
   placement: "bottom-end",
+  max: Infinity,
   pauseOnPageIdle: true,
 });
 
 const rawPriorityToaster = createToaster({
   placement: "top-end",
+  max: Infinity,
   pauseOnPageIdle: true,
 });
 
@@ -128,6 +131,7 @@ const statusStyles: Record<
  * shared toast renderer for consistent styling across both toaster instances
  */
 const renderToast = (toast: {
+  id?: string;
   type?: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -141,6 +145,7 @@ const renderToast = (toast: {
 
   return (
     <Toast.Root
+      data-toast={toast.id}
       // the window less the margins, where it has less than the recipe's most
       width={{ base: "full", md: "sm" }}
       bg="layer-03"
@@ -233,44 +238,81 @@ const aboveBottomBar = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + $
 const aboveBackToTop = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * narrowGap}px + var(--chakra-sizes-12))`;
 
 /**
- * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which the
- * default toaster measures
+ * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which each
+ * toaster measures
  */
 const GroupToaster = ChakraToaster as React.ForwardRefExoticComponent<
   ToasterProps & React.RefAttributes<HTMLDivElement>
 >;
 
+type ToastStore = typeof rawToaster;
+
+/** the toasts showing in a toaster's group, newest first, leaving out any that the store has told to go */
+function toastsShowing(group: HTMLElement, store: ToastStore) {
+  const elements = Array.from(group.children).filter(
+    (element) => element instanceof HTMLElement,
+  );
+  return store.getVisibleToasts().flatMap((toast) => {
+    const { id, type, duration } = toast;
+    const height = elements.find(
+      ({ dataset }) => dataset.toast === id,
+    )?.offsetHeight;
+    if (!id || !height || "message" in toast) return [];
+    const isTimed = type !== "loading" && duration !== Infinity;
+    return [{ id, height, isTimed }];
+  });
+}
+
+/** the height of toasts laid out one above the other with the store's gap between them */
+const stackHeight = (toasts: { height: number }[], { attrs }: ToastStore) =>
+  toasts.reduce((sum, { height }) => sum + height, 0) +
+  attrs.gap * Math.max(toasts.length - 1, 0);
+
 /**
- * the height of the toasts showing in a toaster's group, stacked and of the newest alone. the group lays them out by
- * position, not by flow, with the newest first.
+ * lets the oldest toasts go until the rest take at most half the window. one that waits to be closed stays, and so does
+ * the newest, however tall
  */
-function useToastHeights(group: HTMLElement | null) {
+function makeRoom(group: HTMLElement, store: ToastStore) {
+  const staying = toastsShowing(group, store);
+  for (const toast of staying.slice(1).reverse()) {
+    if (stackHeight(staying, store) <= window.innerHeight / 2) return;
+    if (!toast.isTimed) continue;
+    staying.splice(staying.indexOf(toast), 1);
+    store.dismiss(toast.id);
+  }
+}
+
+/**
+ * makes room for each toast that arrives in a toaster's group, and gives the height of those showing, stacked and of
+ * the newest alone. the group lays them out by position, not by flow.
+ */
+function useToastStack(store: ToastStore) {
+  const [group, setGroup] = useState<HTMLDivElement | null>(null);
   const [stacked, setStacked] = useState(0);
   const [newest, setNewest] = useState(0);
   useEffect(() => {
     if (!group) return;
     const measure = () => {
-      const toasts = Array.from(group.children, (toast) =>
-        toast instanceof HTMLElement ? toast.offsetHeight : 0,
-      ).filter((toastHeight) => toastHeight > 0);
-      const gap = parseFloat(getComputedStyle(group).getPropertyValue("--gap"));
-      setNewest(toasts[0] ?? 0);
-      setStacked(
-        toasts.reduce((sum, toastHeight) => sum + toastHeight, 0) +
-          (gap || 0) * Math.max(toasts.length - 1, 0),
-      );
+      const toasts = toastsShowing(group, store);
+      setNewest(toasts[0]?.height ?? 0);
+      setStacked(stackHeight(toasts, store));
     };
+    makeRoom(group, store);
     measure();
     // a toast's arrival, departure and measured height all rewrite the group's children or style
-    const changed = new MutationObserver(measure);
+    const changed = new MutationObserver((changes) => {
+      if (changes.some(({ addedNodes }) => addedNodes.length))
+        makeRoom(group, store);
+      measure();
+    });
     changed.observe(group, {
       childList: true,
       attributes: true,
       attributeFilter: ["style"],
     });
     return () => changed.disconnect();
-  }, [group]);
-  return { stacked, newest };
+  }, [group, store]);
+  return { setGroup, stacked, newest };
 }
 
 /**
@@ -280,8 +322,7 @@ function useToastHeights(group: HTMLElement | null) {
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();
   const backToTopShown = useBackToTopShown();
-  const [group, setGroup] = useState<HTMLDivElement | null>(null);
-  const { stacked, newest } = useToastHeights(group);
+  const { setGroup, stacked, newest } = useToastStack(rawToaster);
   // beside an open pop-up, toasts take the place that covers least of it, and of the bars unless the pop-up already
   // holds the page
   const besidePopUp = (popUp: NonNullable<typeof obstacle>) => {
@@ -329,16 +370,18 @@ export const Toaster = () => {
  * priority notices sit below the top bar's open position, even when it is folded
  */
 export const PriorityToaster = () => {
+  const { setGroup } = useToastStack(rawPriorityToaster);
   return (
     <Portal>
-      <ChakraToaster
+      <GroupToaster
+        ref={setGroup}
         toaster={rawPriorityToaster}
         insetInline={{ mdDown: "4" }}
         // keep the top bar's clearance while the shell folds
         style={{ top: topOffset, bottom: "auto" }}
       >
         {renderToast}
-      </ChakraToaster>
+      </GroupToaster>
     </Portal>
   );
 };

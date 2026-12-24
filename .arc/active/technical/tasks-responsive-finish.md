@@ -708,34 +708,24 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
           each way
         - At 24px text and 320px "Don't restore" is a few pixels wider than the text's column. It stays inside the notice
 
-- [ ] **4.6 Notices share half the window, and the oldest leaves first — R5**
+- [x] **4.6 Notices share half the window, and the oldest leaves first — R5**
 
     **Goal:** However many notices arrive, the newest shows whole and the stack never takes more than half the window
     unless it must.
 
-    - [ ] **4.6.a Write the cases in `notice-fit.spec.ts`**
-        - In windows of 320×640, 390×844, 844×390, 1280×800 and 1920×1080, at 16px and 24px text: as six notices
-          arrive, the newest shows whole each time, and whenever the stack would pass half the window's height the
-          oldest of those on a timer leave, until it fits or only the newest is left
-        - Short notices that fit in half the window all stay: none leaves before its time
-        - A notice that leaves this way while it has focus returns focus as 4.2 has it
-        - A notice that waits to be closed stays as others leave
-        - The top of the page and its foot are counted apart
-        - In a window too short for the newest above the bar, it sits lower, over the bar or back to top
-        - `toaster.test.tsx`: a 25th notice shows at once, where the library's default holds it back until another
-          leaves
-        - The bar's `phone-notices.spec.ts` case, "the newest of more notices than fit shows whole", expects three
-          earlier notices to stay in a window 300px tall at 640px and 1280px wide. It changes: the newest still shows
-          whole, and the earlier ones, which are on a timer, leave to make room
-        - Expect the cases to FAIL initially
+    - [x] **4.6.a Write the cases in `notice-fit.spec.ts`**
+        - The five windows at 16px and 24px text, short notices that all stay, a focused notice that leaves, one that
+          waits to be closed, the page's top and foot apart, and a window too short for the newest, at 24px text. The
+          spec reads a notice's place once it has come to rest
+        - `toaster.test.tsx`: a 25th notice shows at once. `session.test.tsx` relied on the library's limit and changed
+        - The bar's case, "the newest of more notices than fit shows whole": half of a window 300px tall holds one or
+          two of its notices, so neither of its counts of three could stay. It expects the newest whole and a stack of at
+          most 150px
 
-    - [ ] **4.6.b Let the oldest go as another arrives - cases should now PASS**
-        - `Toaster` and `PriorityToaster` in `toaster.tsx`, with the height `useToastHeights` already measures and the
-          place `noticeBottom` already gives beside a film pop-up
-        - The library's own limit (`max`) holds the newest back, and leaving it out keeps its default of 24: both
-          stores set it out of the way
-        - The five windows are the whole promise. Three failed Undos left open at 24px text on a phone held sideways,
-          and a password reset's notice over a film's, were declined for good: add no rule for them
+    - [x] **4.6.b Let the oldest go as another arrives**
+        - `Toaster` and `PriorityToaster` each make room in their own group as a notice arrives, and both stores set the
+          library's limit out of the way
+        - Room is made only on an arrival (R5): turning a phone sideways dismisses nothing until the next notice
 
 - [ ] **4.7 In a wide window notices rest at the window's foot — R6**
 

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   Avatar,
   Box,
@@ -9,8 +10,11 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router";
+import { CloseMenuOnScroll } from "@/components/movie/CloseMenuOnScroll";
+import { CloseMenuOnTapOutside } from "@/components/movie/CloseMenuOnTapOutside";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { signInPathFor } from "@/utilities/returnPath";
+import { barControl, barIconControl } from "./barControl";
 
 export default function AccountControl() {
   const layout = useBreakpointValue(
@@ -19,6 +23,8 @@ export default function AccountControl() {
   );
   const { status, user, logout } = useAuthContext() ?? {};
   const location = useLocation();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   if (status === "resolving") return <Box h="8" w="16" aria-hidden="true" />;
   if (status !== "authenticated")
     return (
@@ -26,7 +32,9 @@ export default function AccountControl() {
         asChild
         color="foreground"
         whiteSpace="nowrap"
-        px={{ base: "2", lg: "0" }}
+        px={{ base: "3", lg: "0" }}
+        justifyContent="center"
+        css={barControl}
         _focusVisible={{
           outlineWidth: "2px",
           outlineStyle: "solid",
@@ -44,12 +52,16 @@ export default function AccountControl() {
       key={layout}
       positioning={{ placement: "bottom-end", gutter: 8 }}
     >
+      <CloseMenuOnScroll trigger={trigger} />
+      <CloseMenuOnTapOutside content={menu} />
       <Menu.Trigger asChild>
         <Button
+          ref={trigger}
           size="sm"
-          bg="layer-01"
+          bg={{ base: "transparent", lg: "layer-01" }}
+          css={barIconControl}
           color="foreground"
-          aria-label={user?.username}
+          aria-label={user?.username ?? "Account"}
           _hover={{ bg: "layer-hover-01" }}
           _active={{ bg: "layer-active-01" }}
           px="2"
@@ -84,6 +96,7 @@ export default function AccountControl() {
       <Portal>
         <Menu.Positioner>
           <Menu.Content
+            ref={menu}
             bg="popover"
             color="on-popover"
             borderWidth="1px"

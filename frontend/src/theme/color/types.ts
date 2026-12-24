@@ -24,7 +24,7 @@
  */
 
 /**
- * unified theme interface providing ~40 consistent tokens across all design systems
+ * unified theme interface providing 71 consistent tokens across all design systems
  *
  * **USAGE IN COMPONENTS:**
  * ```tsx
@@ -122,6 +122,15 @@ export interface UnifiedTheme {
      * - GitLab Pajamas: derived from background.color.default (with shadow-lg)
      */
     "layer-03": string;
+
+    /**
+     * the bars that float over the page: the bottom bar, and the top bar in a narrow window
+     *
+     * **mapping:** the palette's own layer-01, partly see-through. use it through the shared style in
+     * `bar-surface.ts`, which blurs what is behind it and falls back to solid layer-01.
+     * **text color:** use `foreground`; `on-muted`, `tertiary` and `ring` meet the 3:1 floor for icons and rings only
+     */
+    "bar-surface": string;
 
     /**
      * overlay surfaces (tooltips, popovers, dropdowns).
@@ -519,14 +528,12 @@ export interface UnifiedTheme {
      * **naming convention:** uses industry-standard `on-*` prefix for consistency.
      *
      * **usage:**
-     * - text on tertiary-colored backgrounds (e.g., tertiary badges)
-     * - rarely used since tertiary is primarily a foreground token for links
-     *
-     * **note:** optional token - most tertiary usage is foreground-only (links)
+     * - text on tertiary-colored backgrounds, such as a menu's highlighted item
+     * - rarely used otherwise, since tertiary is primarily a foreground token for links
      *
      * @see ADR-011 for on-* naming convention rationale
      */
-    "on-tertiary"?: string;
+    "on-tertiary": string;
 
     // ===================================================================
     // INTERACTION STATE TOKENS (color-based)

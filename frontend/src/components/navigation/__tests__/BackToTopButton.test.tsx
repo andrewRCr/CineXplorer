@@ -17,7 +17,15 @@ import userEvent from "@testing-library/user-event";
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@tests/helpers/test-renderer";
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  renderHook,
+} from "@tests/helpers/test-renderer";
+import { useBackToTopShown } from "@/components/core/noticePlacement";
+import { mockViewport } from "@tests/helpers/viewport";
 import { BackToTopButton } from "../BackToTopButton";
 
 // =============================================================================
@@ -131,6 +139,84 @@ describe("BackToTopButton", () => {
 
       const button = screen.getByRole("button", { name: /scroll to top/i });
       expect(button).toBeInTheDocument();
+    });
+  });
+
+  describe("What notices are told", () => {
+    const button = () =>
+      screen.queryByRole("button", { name: /scroll to top/i });
+
+    /** the button beside a reader of what it reports */
+    function renderReported(filtersOpen = false) {
+      const { result } = renderHook(() => useBackToTopShown());
+      const view = render(<BackToTopButton filtersOpen={filtersOpen} />);
+      return {
+        shown: () => result.current,
+        setFiltersOpen: (open: boolean) =>
+          view.rerender(<BackToTopButton filtersOpen={open} />),
+        unmount: view.unmount,
+      };
+    }
+
+    async function scrollTo(position: number) {
+      await act(async () => {
+        simulateScrollTo(position);
+        await new Promise(requestAnimationFrame);
+      });
+    }
+
+    it("reports that it shows, and that it doesn't at the page's top or once its page closes", async () => {
+      const page = renderReported();
+      expect(page.shown()).toBe(false);
+      await scrollTo(300);
+      expect(button()).toBeInTheDocument();
+      expect(page.shown()).toBe(true);
+      await scrollTo(0);
+      expect(button()).not.toBeInTheDocument();
+      expect(page.shown()).toBe(false);
+      await scrollTo(300);
+      expect(page.shown()).toBe(true);
+      page.unmount();
+      expect(page.shown()).toBe(false);
+    });
+
+    it("goes while the filters are open in a narrow window, and comes back as they close", () => {
+      mockViewport(390, 664);
+      simulateScrollTo(300);
+      const page = renderReported();
+      expect(page.shown()).toBe(true);
+      page.setFiltersOpen(true);
+      expect(button()).not.toBeInTheDocument();
+      expect(page.shown()).toBe(false);
+      page.setFiltersOpen(false);
+      expect(button()).toBeInTheDocument();
+      expect(page.shown()).toBe(true);
+    });
+
+    it("stays while the filters are open in a wide window", () => {
+      mockViewport(1280, 800);
+      simulateScrollTo(300);
+      const page = renderReported(true);
+      expect(button()).toBeInTheDocument();
+      expect(page.shown()).toBe(true);
+    });
+
+    it("stays as it was while a dialog holds the page still", async () => {
+      const page = renderReported();
+      await scrollTo(300);
+      // an iPhone's dialogs move the page to its top while they hold it, and put it back as they close
+      document.body.setAttribute("data-scroll-lock", "");
+      try {
+        await scrollTo(0);
+        expect(button()).toBeInTheDocument();
+        expect(page.shown()).toBe(true);
+        await scrollTo(300);
+        expect(page.shown()).toBe(true);
+      } finally {
+        document.body.removeAttribute("data-scroll-lock");
+      }
+      await scrollTo(0);
+      expect(page.shown()).toBe(false);
     });
   });
 

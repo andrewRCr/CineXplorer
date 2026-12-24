@@ -28,7 +28,6 @@ import { markIcons } from "./markIcons";
 import useAuthContext from "@/hooks/auth/useAuthContext";
 import { useUserMovieState } from "@/hooks/movie/useUserMovieState";
 import PosterPlaceholder from "@/assets/PosterPlaceholder";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 
 // ============================================================================
 // MovieCard component
@@ -126,13 +125,6 @@ const MovieCard = ({
       minW={`${MIN_CARD_WIDTH}px`}
       position="relative"
       ref={cardRef}
-      // scrolled into view by focus, a card's link and controls show clear of the sticky header, their rings whole
-      css={{
-        "& :is(a, button, input)": {
-          scrollMarginTop: clearOfTheBar,
-          scrollMarginBottom: ringRoom,
-        },
-      }}
     >
       <Box
         position="relative"

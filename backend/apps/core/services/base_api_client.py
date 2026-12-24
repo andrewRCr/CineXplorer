@@ -15,6 +15,7 @@ from abc import ABC, abstractmethod
 
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import ReadTimeoutError
 from urllib3.util.retry import Retry
 
 from .api_response import ApiResponse
@@ -345,7 +346,11 @@ class BaseApiClient(ABC):
                 },
             )
 
-        if isinstance(error, requests.exceptions.Timeout):
+        # requests wraps urllib3's read timeout in ConnectionError while consuming the body
+        if isinstance(error, requests.exceptions.Timeout) or (
+            isinstance(error, requests.exceptions.ConnectionError)
+            and any(isinstance(cause, ReadTimeoutError) for cause in error.args)
+        ):
             self.logger.error(
                 "API request timeout",
                 extra={

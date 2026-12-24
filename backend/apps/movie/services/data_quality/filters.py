@@ -28,6 +28,7 @@ import logging
 import re
 
 from django.core.cache import cache
+from pydantic import ValidationError
 
 from apps.core.tmdb_models.tmdb_responses import TMDBMovieBase
 from apps.movie.schemas import MovieListItemSchema
@@ -51,6 +52,7 @@ __all__ = [
     "filter_movies_by_year",
     "filter_non_visual_content",
     "get_blacklisted_ids",
+    "to_movie_list_item",
 ]
 
 # ============================================================================
@@ -160,6 +162,21 @@ def contains_non_latin_script(text: str | None) -> bool:
 # ============================================================================
 
 
+def to_movie_list_item(movie: TMDBMovieBase) -> MovieListItemSchema:
+    """treat a malformed release date as missing so the year filter can exclude the film"""
+    movie_dict = movie.model_dump()
+    movie_dict["tmdb_id"] = movie_dict.pop("id")
+    movie_dict["release_date"] = movie.release_date or None
+    try:
+        return MovieListItemSchema.model_validate(movie_dict)
+    except ValidationError as error:
+        if any(issue["loc"] != ("release_date",) for issue in error.errors(include_input=False)):
+            raise
+        logger.warning("Invalid TMDB list release date", extra={"tmdb_id": movie.id})
+        movie_dict["release_date"] = None
+        return MovieListItemSchema.model_validate(movie_dict)
+
+
 def apply_data_quality_filters(
     movies: list[TMDBMovieBase],
     year_min: int | None = None,
@@ -198,15 +215,7 @@ def apply_data_quality_filters(
     # apply language script filter BEFORE conversion (needs original_title field)
     movies = filter_movies_by_language_script(movies, language_filter)
 
-    # convert TMDB models to schemas (map id → tmdb_id for compatibility)
-    movie_schemas: list[MovieListItemSchema] = []
-    for m in movies:
-        movie_dict = m.model_dump()
-        movie_dict["tmdb_id"] = movie_dict.pop("id")
-        # normalize empty string dates to None (TMDB API quirk)
-        if movie_dict.get("release_date") == "":
-            movie_dict["release_date"] = None
-        movie_schemas.append(MovieListItemSchema.model_validate(movie_dict))
+    movie_schemas = [to_movie_list_item(movie) for movie in movies]
 
     # apply filter pipeline
     movie_schemas = filter_movies_by_blacklist(movie_schemas)

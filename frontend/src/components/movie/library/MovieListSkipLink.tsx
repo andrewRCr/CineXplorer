@@ -11,7 +11,7 @@ export function MovieListSkipLink({
     <Link
       href={`#${targetId}`}
       position="absolute"
-      zIndex="docked"
+      zIndex="base"
       clipPath="inset(50%)"
       bg="background"
       color="tertiary"

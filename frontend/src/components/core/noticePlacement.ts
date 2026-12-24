@@ -22,6 +22,8 @@ export interface NoticeObstacle {
 export interface NoticeRoom {
     /** the foot of the sticky navigation bar, which notices keep clear of unless the pop-up already holds it */
     bar: number;
+    /** the top edge of a narrow window's floating bar where it sits when open, or null in a wide window */
+    pill: number | null;
     /** the notices' usual distance from the window's foot */
     foot: number;
     /** the gap notices keep from what they clear */
@@ -30,14 +32,34 @@ export interface NoticeRoom {
     notices: number;
 }
 
-let obstacle: NoticeObstacle | null = null;
-const listeners = new Set<() => void>();
+/** a value the page's parts set and the notices read, outside React's tree since the notices are drawn beside it */
+function createStore<Value>(initial: Value) {
+    let value = initial;
+    const listeners = new Set<() => void>();
+    return {
+        read: () => value,
+        write: (next: Value) => {
+            value = next;
+            for (const listener of listeners) listener();
+        },
+        subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+    };
+}
+
+const obstacleStore = createStore<NoticeObstacle | null>(null);
+const backToTopStore = createStore(false);
 
 const sameSpan = (one?: WindowSpan, other?: WindowSpan) =>
     one?.top === other?.top && one?.bottom === other?.bottom;
 
 /** an open pop-up reports where it sits, and null as it closes */
 export function setNoticeObstacle(next: NoticeObstacle | null) {
+    const obstacle = obstacleStore.read();
     if (
         sameSpan(obstacle?.controls, next?.controls) &&
         sameSpan(obstacle?.opener ?? undefined, next?.opener ?? undefined) &&
@@ -45,34 +67,37 @@ export function setNoticeObstacle(next: NoticeObstacle | null) {
         obstacle?.modal === next?.modal
     )
         return;
-    obstacle = next;
-    for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => {
-        listeners.delete(listener);
-    };
+    obstacleStore.write(next);
 }
 
 export function useNoticeObstacle() {
-    return useSyncExternalStore(subscribe, () => obstacle);
+    return useSyncExternalStore(obstacleStore.subscribe, obstacleStore.read);
+}
+
+/** back to top reports whether it shows, and that it doesn't as it goes with its page */
+export function setBackToTopShown(shown: boolean) {
+    if (shown !== backToTopStore.read()) backToTopStore.write(shown);
+}
+
+export function useBackToTopShown() {
+    return useSyncExternalStore(backToTopStore.subscribe, backToTopStore.read);
 }
 
 /**
  * the notices' distance from the window's foot beside an open pop-up. They keep clear of, first to last: the pop-up's
- * controls, what opened it, the navigation bar, and a gap from the pop-up. Where the window can't keep all of these,
- * they give up the last first, and cover as little of the controls, and keep as much of the gap, as they can. Beside
- * a pop-up that holds the page, the bar is out of reach already and costs nothing. Among places that keep the same,
- * they take the roomier of their usual sides (just above the pop-up, or their usual foot below it), then lower than
- * their usual foot, then the window's foot, then just under the bar.
+ * controls, what opened it, the navigation bar and a narrow window's floating bar, and a gap from the pop-up. Where the
+ * window can't keep all of these, they give up the last first, one bar before both, and cover as little of the controls,
+ * and keep as much of the gap, as they can. Beside a pop-up that holds the page, the bars are out of reach already and
+ * cost nothing. Among places that keep the same, they take the roomier of their usual sides (just above the pop-up, or
+ * their usual foot below it), then lower than their usual foot, then just above the floating bar, then the window's
+ * foot, then just under the navigation bar.
  */
 export function noticeBottom(
     { controls, opener, window, modal }: NoticeObstacle,
-    { bar: barFoot, foot, gap, notices }: NoticeRoom,
+    { bar: barFoot, pill: pillTop, foot, gap, notices }: NoticeRoom,
 ) {
     const bar = modal ? 0 : barFoot;
+    const pill = modal || pillTop === null ? window : pillTop;
     // the pop-up and its button taken as one, the gap between them included
     const top = Math.min(controls.top, opener?.top ?? controls.top);
     const bottom = Math.max(controls.bottom, opener?.bottom ?? controls.bottom);
@@ -94,7 +119,7 @@ export function noticeBottom(
         return [
             overlap(shown, controls),
             opener && overlap(shown, opener) ? 1 : 0,
-            shown.top < bar ? 1 : 0,
+            (shown.top < bar ? 1 : 0) + (shown.bottom > pill ? 1 : 0),
             Math.max(0, gap - nearest),
         ];
     };
@@ -109,6 +134,7 @@ export function noticeBottom(
             ? [justAbove, usualFoot]
             : [usualFoot, justAbove]),
         Math.max(usualFoot, bottom + gap, bar),
+        pill - notices,
         window - notices,
         bar,
         // beside the controls or what opened them, with the gap or without it

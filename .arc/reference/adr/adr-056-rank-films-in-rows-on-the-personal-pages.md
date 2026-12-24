@@ -5,6 +5,8 @@
 Accepted (2026-12-07); Superseded in part by ADR-061 (the number of cards visible in ordered rows, the number field on
 Watchlist grid cards and the number always open on Next Up's cards).
 
+Superseded in part by ADR-068 (the phone menu's links).
+
 Supersedes [ADR-048](adr-048-expose-film-tracking-through-shared-controls.md) in part (a card's controls, which gain
 the ordered lists' number, join and leave controls), and [ADR-050](adr-050-separate-the-watchlist-from-the-library.md)
 in part (the empty views; the bar's and menu's links; the Library's two views; where focus goes after logging from an

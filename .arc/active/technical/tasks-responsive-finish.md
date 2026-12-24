@@ -585,29 +585,37 @@ second one's Undo with the dialog open, and pressing it returns focus to the con
 **Note:** Waits for the bottom bar on `main`, and for Phases 1 to 3. 4.2 and 4.3 come first because § 6 of the PRD
 says what gives way if they can't hold in a browser: D10 reopens for that browser, and nothing here works around it.
 
-- [ ] **4.1 Read what the bottom bar leaves — R47**
+- [x] **4.1 Read what the bottom bar leaves — R47**
 
     **Goal:** Phases 4 to 6 build on the bar as it merged, not as it stood when these tasks were written.
 
-    - [ ] **4.1.a Bring `main` in, with the bar on it**
-        - On the Owner's word, as any merge. The bar edits most of the browser specs these tasks edit, and
-          `phone-width.spec.ts` on the lines 3.10 changed: expect to settle that file by hand
-        - The bar's own specs pin words Phases 1 to 3 changed, in files this branch never touched, so Git merges them
-          without a conflict: "Login" and "Username or Email Address" (`login.ts`'s `submitSignIn`,
-          `phone-top-bar.spec.ts`, `phone-bottom-bar.spec.ts`), "Server error" and "Complete Verification"
-          (`phone-notices.spec.ts`) and "Search Results" (`phone-top-bar.spec.ts`). Make the search for the old words
-          again over the merged code, for every word changed so far (Running the checks)
-        - The frontend's tests pass, and so do the bar's specs (`phone-top-bar.spec.ts`, `phone-bottom-bar.spec.ts`,
-          `phone-notices.spec.ts`, `phone-fold.spec.ts`, `phone-fold-holds.spec.ts` and `phone-width.spec.ts`) and the
-          specs 1.7 and 3.12 name, before anything is built on the merged code
+    - [x] **4.1.a Bring `main` in, with the bar on it**
+        - `main` at `047d67e8`, with the bar (#376) and its follow-ups. Two files conflicted. `page-geometry.ts` keeps
+          both sides' helpers; `phone-width.spec.ts` is the bar's, since the cases 3.10 changed there moved to
+          `phone-top-bar.spec.ts`
+        - The search for the old words found five the bar's specs still had, now changed in `login.ts`,
+          `phone-top-bar.spec.ts`, `phone-bottom-bar.spec.ts` and `phone-notices.spec.ts`: beside the ones this task
+          named, "Failed to update watchlist" and "Failed to save changes"
+        - `text-size.spec.ts` found the narrow layout by the menu button the bar removed. It now looks for the bottom
+          bar's link to Home
+        - On the merged code: the frontend's tests, 5,406; the bar's six specs, 65; the specs 1.7 and 3.12 name, with
+          `sign-in.spec.ts`, 187; and six more that both sides had changed (`card-menu-scroll`, `card-sizes`,
+          `film-picker`, `field-text`, `legal-pages` and `search-suggestions`), 49
 
-    - [ ] **4.1.b Read the bar's contract against § 6, and these tasks against the bar**
-        - With `text-size.ts`, at 20px and 24px text and 320px and 390px wide: "Sign in" and the account button fit in
-          the narrow top row, and nothing widens the page
-        - Notices rest 12px above the bar, or above back to top (`toaster.tsx`, `noticePlacement.ts`); back to top is
-          3rem square below `lg`, 48px at 16px text, and 24px from the right; `shellMotion` is 240ms
-        - Read 4.2 to 6.8 again against the merged files, and bring any task the merge has made wrong to the Owner
-          before building on it
+    - [x] **4.1.b Read the bar's contract against § 6, and these tasks against the bar**
+        - Read in Chromium at 16px, 20px and 24px text, 320px and 390px wide, signed out and in. "Sign in" and the
+          account button are whole in the top row at each
+        - No page a visitor gets is wider than its window. At 24px and 320px a development build's page is, by the
+          footer's row of debug links, which a production build leaves out: 7.1's and 8.7's readings pass over that row
+        - A notice rests 12px above the bar, or above back to top, at each size. Back to top is 3rem square, 24px from
+          the right, and `shellMotion` is 240ms
+        - For 6.1: the account menu is already inside the window at each size, and "Sign out" is 32px tall at 16px text,
+          40px at 20px and 48px at 24px
+        - For 6.7: back to top's new place covers "Watchlist" and leaves "Review or log" clear at 360px, 410px, 640px
+          and 800px, as that task has it
+        - 4.2 to 6.8 hold against the merged files but for 4.6. The bar's `phone-notices.spec.ts` has a case, "the
+          newest of more notices than fit shows whole", that expects three earlier notices to stay in a window 300px
+          tall, where R5 has the oldest leave
 
 - [ ] **4.2 An open dialog lets the keyboard into the notices — R7, R9**
 

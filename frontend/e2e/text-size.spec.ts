@@ -29,6 +29,7 @@ import {
     type Rect,
     textLines,
 } from "./page-geometry";
+import { pageLink } from "./phone-shell";
 import { target } from "./target";
 import { atTextSizes } from "./text-size";
 import {
@@ -42,21 +43,20 @@ for (const { size, test } of atTextSizes(12, 24)) {
         page,
     }, info) => {
         const wide = 64 * size;
-        const menu = page
-            .getByRole("banner")
-            .getByRole("button", { name: "Open menu", exact: true });
         const explore = page
             .getByRole("banner")
             .getByRole("link", { name: "Explore", exact: true });
+        // only the narrow window's bottom bar has a link to Home
+        const home = pageLink(page, "Home");
         await page.setViewportSize({ width: wide, height: 800 });
         await page.goto("/privacy");
         await expect(page.locator("html")).toHaveCSS("font-size", `${size}px`);
         await expect(explore).toBeVisible();
-        await expect(menu).toBeHidden();
+        await expect(home).toBeHidden();
         await scanPage(page, info);
 
         await page.setViewportSize({ width: wide - 1, height: 800 });
-        await expect(menu).toBeVisible();
+        await expect(home).toBeVisible();
         await expect(explore).toBeHidden();
         await scanPage(page, info);
     });

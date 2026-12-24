@@ -117,17 +117,15 @@ const MovieCollectionLayout = ({
     };
     const baseConfig = { ...sizeMap[size], ...containerProps };
 
-    // when browse controls are shown, add extra top padding for the fixed sub-nav
-    // uses layout-subnav token via CSS variable
-    // when advanced panel is open, add drawer height to push content below
+    // room for the fixed filter bar at its height as drawn, and never less than its closed row's usual height, which
+    // stands until the bar is measured
     if (showBrowseControls) {
-      baseConfig.pt = isAdvancedPanelOpen
-        ? "calc(var(--chakra-sizes-layout-subnav) + var(--chakra-sizes-subnav-advanced-drawer-height))"
-        : "var(--chakra-sizes-layout-subnav)";
+      baseConfig.pt =
+        "max(var(--chakra-sizes-layout-subnav), var(--filter-bar-height, 0px))";
     }
 
     return baseConfig;
-  }, [size, containerProps, showBrowseControls, isAdvancedPanelOpen]);
+  }, [size, containerProps, showBrowseControls]);
 
   // memoized outlet context to prevent unnecessary re-renders
   // note: pagination is handled internally by child components via TanStack Query
@@ -161,8 +159,6 @@ const MovieCollectionLayout = ({
       display="flex"
       flexDirection="column"
       alignItems="flex-start"
-      // smooth transition for padding change when advanced panel opens/closes
-      transition={showBrowseControls ? "padding-top 220ms ease" : undefined}
       {...containerConfig}
     >
       {/* page header - conditionally rendered (grids can handle their own title) */}

@@ -4,11 +4,7 @@ import useAuthContext from "@/hooks/auth/useAuthContext";
 import { ROUTES } from "@/constants/routes";
 import { catalogWindow } from "@/utilities/catalogWindow";
 
-interface Props {
-  direction?: "row" | "column";
-  onNavigate?: () => void;
-}
-export default function MainNavLinks({ direction = "row", onNavigate }: Props) {
+export default function MainNavLinks() {
   const { pathname } = useLocation();
   const onWatchlist = useMatch(ROUTES.WATCHLIST) !== null;
   const onLibrary = useMatch(ROUTES.LIBRARY) !== null;
@@ -41,13 +37,7 @@ export default function MainNavLinks({ direction = "row", onNavigate }: Props) {
     );
   }
   return (
-    <Flex
-      as="nav"
-      aria-label="Main"
-      direction={direction}
-      gap="4"
-      flexShrink="0"
-    >
+    <Flex as="nav" aria-label="Main" gap="4" flexShrink="0">
       {links.map((link) => (
         <ChakraLink
           asChild
@@ -69,11 +59,7 @@ export default function MainNavLinks({ direction = "row", onNavigate }: Props) {
             outlineOffset: "2px",
           }}
         >
-          <Link
-            to={link.path}
-            aria-current={link.current ? "page" : undefined}
-            onClick={onNavigate}
-          >
+          <Link to={link.path} aria-current={link.current ? "page" : undefined}>
             {link.label}
           </Link>
         </ChakraLink>

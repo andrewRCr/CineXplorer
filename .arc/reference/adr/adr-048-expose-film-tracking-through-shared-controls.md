@@ -7,6 +7,8 @@ save or an Undo shows a toast; which toasts offer Undo) and ADR-056 (a card's co
 number, join and leave controls); Superseded in part by ADR-060 (the film page's panel in view when signed out).
 The rule that an Undo offers no further Undo stands.
 
+Superseded in part by ADR-068 (the drawer's "Log a film").
+
 Supersedes ADR-044 in part (adds Log to the wide bar and "Log a film" to the phone drawer), and ADR-046 in part
 (computed catalog row height and equal card heights for signed-in and signed-out visitors).
 

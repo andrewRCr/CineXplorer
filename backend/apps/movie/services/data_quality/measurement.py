@@ -33,6 +33,7 @@ from .filters import (
     filter_movies_by_language_script,
     filter_movies_by_rating,
     filter_movies_by_year,
+    to_movie_list_item,
 )
 from .policy import (
     EARLIEST_VALID_RELEASE_YEAR,
@@ -185,15 +186,6 @@ class RecordingTMDBClient(TMDBApiClient):
         return response
 
 
-def _to_list_item(movie: TMDBMovieBase) -> MovieListItemSchema:
-    """convert a TMDB result the way apply_data_quality_filters does"""
-    movie_dict = movie.model_dump()
-    movie_dict["tmdb_id"] = movie_dict.pop("id")
-    if movie_dict.get("release_date") == "":
-        movie_dict["release_date"] = None
-    return MovieListItemSchema.model_validate(movie_dict)
-
-
 def count_stage_removals(
     movies: Sequence[TMDBMovieBase], params: BrowseServiceParams
 ) -> tuple[list[int], dict[str, int]]:
@@ -219,7 +211,7 @@ def count_stage_removals(
             ),
         ),
     )
-    kept = [_to_list_item(movie) for movie in language_kept]
+    kept = [to_movie_list_item(movie) for movie in language_kept]
     for stage, apply_stage in later_stages:
         survivors = apply_stage(kept)
         removed[stage] = len(kept) - len(survivors)

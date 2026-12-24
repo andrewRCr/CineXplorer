@@ -95,6 +95,19 @@ afterEach(() => {
 // =============================================================================
 
 describe("useScrollState", () => {
+    it("keeps its place while a dialog holds the page, and looks again as it lets go", async () => {
+        const { result } = renderHook(() => useScrollState());
+        simulateScrollTo(400);
+        document.body.setAttribute("data-scroll-lock", "");
+        simulateScrollTo(0);
+        expect(result.current.isPastThreshold).toBe(true);
+        // the page became too short to scroll meanwhile, so no scroll follows
+        await act(async () => {
+            document.body.removeAttribute("data-scroll-lock");
+        });
+        expect(result.current.isPastThreshold).toBe(false);
+    });
+
     describe("scrollY position tracking", () => {
         it("should return initial scrollY of 0", () => {
             const { result } = renderHook(() => useScrollState());

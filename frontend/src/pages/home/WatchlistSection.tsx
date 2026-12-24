@@ -24,7 +24,6 @@ import {
 } from "@/components/movie/library/movieListFocus";
 import type { MovieListItemFocusProps } from "@/components/movie/library/useMovieListVisibility";
 import type { PrepareCardLogReturnFocus } from "@/components/movie/MovieCardActions";
-import { clearOfTheBar, ringRoom } from "@/theme/scroll-margin";
 import { useSteadyWatchlist } from "./useSteadyWatchlist";
 
 interface WatchlistOrder {
@@ -53,15 +52,6 @@ function focusAfterChange(
   const first = current.ids[0];
   return first === undefined ? null : { id: first };
 }
-
-// the large card's link, scrolled into view by focus or the section's reveal, shows its whole focus ring, clear of the
-// page's sticky header and inside the window's foot, as a film card's links and buttons do
-const clearOfHeader = {
-  "& :is(a, button)": {
-    scrollMarginTop: clearOfTheBar,
-    scrollMarginBottom: ringRoom,
-  },
-};
 
 /**
  * the dialog returns focus without scrolling, and a refresh can move a focused control along the row or with it, so a
@@ -237,11 +227,7 @@ export function WatchlistSection({
       }
     >
       {first && backdropPath && (
-        <Box
-          ref={largeCard}
-          css={clearOfHeader}
-          {...filmFocusProps(first.tmdb_id)}
-        >
+        <Box ref={largeCard} {...filmFocusProps(first.tmdb_id)}>
           <LargeFilmCard
             film={first}
             artworkPath={

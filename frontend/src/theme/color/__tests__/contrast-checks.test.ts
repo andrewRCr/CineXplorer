@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rgb as getContrast } from "wcag-contrast";
 import {
     ALL_TOKEN_PAIRS,
     THRESHOLDS,
@@ -194,6 +195,111 @@ it.each([
         }
     },
 );
+
+describe("the bars' see-through surface", () => {
+    // what a page can put behind a bar, from its darkest to its lightest
+    const behind = ["#000000", "#ffffff"];
+    const drawnOnIt = [
+        { fg: "foreground" },
+        { fg: "on-muted", threshold: "ui" },
+        { fg: "tertiary", threshold: "ui" },
+        { fg: "ring", threshold: "ui" },
+    ] as const;
+    const pairs: TokenPair[] = [
+        ...behind.flatMap((under) => [
+            ...drawnOnIt.map((pair) => ({
+                ...pair,
+                bg: "bar-surface",
+                backdrop: [under],
+            })),
+            // the current page's icon, on its tint
+            {
+                fg: "tertiary",
+                bg: "tertiary/14",
+                backdrop: [under, "bar-surface"],
+                threshold: "ui" as const,
+            },
+        ]),
+        ...drawnOnIt.map((pair) => ({ ...pair, bg: "layer-01" })),
+        {
+            fg: "tertiary",
+            bg: "tertiary/14",
+            backdrop: ["layer-01"],
+            threshold: "ui",
+        },
+        // the search field shows on the solid bar only
+        { fg: "border-strong-01", bg: "layer-01", threshold: "ui" },
+    ];
+    const variants = themes.flatMap((theme) =>
+        (["light", "dark"] as const).map((mode) => ({ theme, mode })),
+    );
+    // the pairs as the project's own check declares them
+    const declared = () =>
+        ALL_TOKEN_PAIRS.filter(({ bg, backdrop }) =>
+            [bg, ...(backdrop ?? [])].includes("bar-surface"),
+        );
+
+    it.each(pairs)("checks $fg on $bg over $backdrop", (pair) => {
+        const floor = THRESHOLDS[pair.threshold ?? "text"];
+        for (const { theme, mode } of variants) {
+            const registered = matchingPairs(pair, theme);
+            expect(registered.length).toBeGreaterThan(0);
+            const results = validateTheme(
+                createUnifiedTheme(theme, mode),
+                theme,
+                mode,
+                registered,
+            );
+            for (const { ratio } of results)
+                expect(ratio).toBeGreaterThanOrEqual(floor);
+        }
+    });
+
+    it.each(variants)(
+        "is $theme's own first layer in $mode mode, as see-through as its contrast allows",
+        ({ theme, mode }) => {
+            const colors = createUnifiedTheme(theme, mode);
+            const surface = colors["bar-surface"];
+            const solid = resolveColorStack(["layer-01"], colors);
+            const opacity = Number(/, (0?\.\d+)\)$/.exec(surface)?.[1]);
+            expect(surface).toBe(`rgba(${solid?.join(", ")}, ${opacity})`);
+
+            const failing = (value: number) =>
+                validateTheme(
+                    {
+                        ...colors,
+                        "bar-surface": `rgba(${solid?.join(", ")}, ${value.toFixed(2)})`,
+                    },
+                    theme,
+                    mode,
+                    declared(),
+                ).filter(({ passed }) => !passed);
+            expect(failing(opacity)).toHaveLength(0);
+            expect(failing(opacity - 0.01).length).toBeGreaterThan(0);
+            expect(failing(opacity - 0.05).length).toBeGreaterThan(0);
+        },
+    );
+});
+
+it("fails a pair that reaches its floor only before a browser rounds what it blends", () => {
+    const colors = createUnifiedTheme("gitlab-pajamas", "light");
+    const layers = ["#000000", "bar-surface", "tertiary/14"];
+    const pair: TokenPair = {
+        fg: "tertiary",
+        bg: "tertiary/14",
+        backdrop: ["#000000", "bar-surface"],
+        threshold: "ui",
+    };
+    const theme = { ...colors, "bar-surface": "rgba(236, 236, 239, 0.88)" };
+    const icon = resolveColorStack(["tertiary"], theme);
+    const tint = resolveColorStack(layers, theme);
+    if (!icon || !tint) throw new Error("The icon and its tint must resolve");
+    expect(getContrast(icon, tint)).toBeGreaterThanOrEqual(THRESHOLDS.ui);
+
+    const [result] = validateTheme(theme, "gitlab-pajamas", "light", [pair]);
+    expect(result?.passed).toBe(false);
+    expect(result?.ratio).toBeLessThan(THRESHOLDS.ui);
+});
 
 it("skips scoped pairs outside their named themes without counting a contrast result", () => {
     const pair = {

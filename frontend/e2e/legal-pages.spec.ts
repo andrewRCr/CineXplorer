@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
-import { withRing } from "./settled-focus";
+import { pressSignOut } from "./login";
+import { pageRoom } from "./phone-shell";
+import { barsFoot, withRing } from "./settled-focus";
 import { target } from "./target";
 import { color } from "./tracking-input";
 import { gate } from "../tests/helpers/web-locks";
@@ -15,17 +17,13 @@ const legalPages = [
 
 async function expectSectionBelowTopBar(page: Page, name = section) {
     const heading = page.getByRole("heading", { level: 2, name, exact: true });
-    const topBar = page.getByRole("banner");
     await expect(heading).toBeInViewport({ ratio: 1 });
     await expect
         .poll(async () => {
-            const [destination, banner] = await Promise.all([
-                heading.boundingBox(),
-                topBar.boundingBox(),
-            ]);
-            if (!destination || !banner) return false;
-            const gap = destination.y - (banner.y + banner.height);
-            return gap >= 0 && gap <= 3;
+            const destination = await heading.boundingBox();
+            if (!destination) return false;
+            const gap = destination.y - (await barsFoot(page));
+            return gap >= 8 && gap <= 11;
         })
         .toBe(true);
 }
@@ -116,6 +114,16 @@ for (const width of [360, 1280]) {
         );
         expect(ring.left).toBeGreaterThanOrEqual(0);
         expect(ring.right).toBeLessThanOrEqual(pageWidth);
+        if (width === 360) {
+            // the table is taller than the room between the bars, so part of it shows there
+            await expect
+                .poll(async () => {
+                    const { top, bottom } = await withRing(table);
+                    const room = await pageRoom(page);
+                    return top < room.bottom && bottom > room.top;
+                })
+                .toBe(true);
+        }
     });
 }
 
@@ -513,7 +521,7 @@ test.describe("account actions completing on a legal page", () => {
         await expect(page).toHaveURL("/privacy");
         await scanPage(page, info);
         await account.click();
-        await page.getByRole("menuitem", { name: "Sign out" }).click();
+        await pressSignOut(page);
         try {
             await signOut.requested;
             await openLegalFooterLink(page, "Terms of Service");

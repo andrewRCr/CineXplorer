@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
@@ -22,7 +21,6 @@ import { waitForFocusWithin } from "@tests/helpers/focus";
 import NavBar from "../NavBar";
 import PhoneNavBar from "../PhoneNavBar";
 import WideNavBar from "../WideNavBar";
-import MainNavLinks from "../MainNavLinks";
 
 function renderBar(entry = "/browse", children = <WideNavBar />) {
   return render(
@@ -54,9 +52,21 @@ it("makes the bar the themed banner landmark", () => {
   expect(getComputedStyle(banner).height).toBe("65px");
 });
 
-it("restores Log focus to the menu when the wide opener is hidden", async () => {
+const box = new DOMRect(0, 0, 80, 32);
+const drawn: DOMRectList = Object.assign([box], {
+  item: (index: number) => (index === 0 ? box : null),
+});
+
+/** jsdom has no responsive layout, so a control that shows after a resize is given a box */
+function show(control: HTMLElement) {
+  const rects = vi.spyOn(control, "getClientRects").mockReturnValue(drawn);
+  onTestFinished(() => {
+    rects.mockRestore();
+  });
+}
+
+function renderBothBars() {
   setAuthTokens(token());
-  const user = userEvent.setup();
   renderBar(
     "/browse",
     <EntryDialogHost>
@@ -64,24 +74,41 @@ it("restores Log focus to the menu when the wide opener is hidden", async () => 
       <PhoneNavBar />
     </EntryDialogHost>,
   );
-  const wideLog = await screen.findByRole("button", { name: "Log" });
-  const phoneMenu = screen.getByRole("button", { name: "Open menu" });
-  const box = new DOMRect(0, 0, 80, 32);
-  const visible: DOMRectList = Object.assign([box], {
-    item: (index: number) => (index === 0 ? box : null),
-  });
-  const menuRects = vi.spyOn(phoneMenu, "getClientRects");
-  onTestFinished(() => {
-    menuRects.mockRestore();
-  });
+}
 
+it.each([
+  ["Log", "Log a film"],
+  ["Log a film", "Log"],
+])(
+  "returns focus from the dialog %s opened to %s where a resize leaves that one showing",
+  async (opened, showing) => {
+    const user = userEvent.setup();
+    renderBothBars();
+    await user.click(await screen.findByRole("button", { name: opened }));
+    const log = await screen.findByRole("dialog", { name: "Review or log" });
+    await waitForFocusWithin(log);
+    const other = screen.getByRole("button", { name: showing, hidden: true });
+    show(other);
+    await user.click(within(log).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(other).toHaveFocus());
+  },
+);
+
+it("returns Log's focus to the search field where a resize shows phone search open", async () => {
+  const user = userEvent.setup();
+  renderBothBars();
+  const wideLog = await screen.findByRole("button", { name: "Log" });
+  await user.click(screen.getByRole("button", { name: "Search films" }));
+  // the wide bar's own field comes first
+  const [, field] = screen.getAllByRole("combobox", { name: "Search films" });
+  if (!field) throw new Error("Phone search shows its field");
+  expect(field).toHaveFocus();
   await user.click(wideLog);
   const log = await screen.findByRole("dialog", { name: "Review or log" });
   await waitForFocusWithin(log);
-  // jsdom has no responsive layout. Model the visible phone control after resize.
-  menuRects.mockReturnValue(visible);
+  show(field);
   await user.click(within(log).getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(phoneMenu).toHaveFocus());
+  await waitFor(() => expect(field).toHaveFocus());
 });
 
 it("links the decorative logo and wordmark home without adding a heading", async () => {
@@ -184,20 +211,4 @@ it.each([
   await user.tab();
   expect(watchlist).toHaveFocus();
   expectResolvedColor(watchlist, "outline-color", "var(--chakra-colors-ring)");
-});
-
-it("notifies the drawer when a navigation link is chosen", async () => {
-  function Example() {
-    const [closed, setClosed] = useState(false);
-    return (
-      <>
-        <MainNavLinks onNavigate={() => setClosed(true)} />
-        {closed && <p>Navigation closed</p>}
-      </>
-    );
-  }
-  const user = userEvent.setup();
-  renderBar("/", <Example />);
-  await user.click(screen.getByRole("link", { name: "Explore" }));
-  expect(screen.getByText("Navigation closed")).toBeVisible();
 });

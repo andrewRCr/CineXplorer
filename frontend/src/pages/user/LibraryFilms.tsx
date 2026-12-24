@@ -67,13 +67,7 @@ const LibraryFilms = memo(function LibraryFilms({
     void setParams(next, { replace: true });
   }
   return (
-    <Box
-      as="section"
-      id={id}
-      aria-label="Films"
-      tabIndex={-1}
-      scrollMarginTop="var(--chakra-sizes-layout-navbar)"
-    >
+    <Box as="section" id={id} aria-label="Films" tabIndex={-1}>
       <LibraryGrid
         heading={{
           title: "Watched",

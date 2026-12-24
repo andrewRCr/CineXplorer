@@ -1,6 +1,7 @@
 export type RGB = [number, number, number];
 
-function parseHex(value: unknown): RGB | undefined {
+/** the red, green and blue of a hex color */
+export function hexChannels(value: unknown): RGB | undefined {
     if (typeof value !== "string") return undefined;
     const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
     if (!match?.[1]) return undefined;
@@ -17,7 +18,7 @@ function parseHex(value: unknown): RGB | undefined {
 
 function parseColor(value: unknown): { rgb: RGB; opacity: number } | undefined {
     if (typeof value !== "string") return undefined;
-    const hex = parseHex(value);
+    const hex = hexChannels(value);
     if (hex) return { rgb: hex, opacity: 1 };
 
     const rgba =
@@ -31,12 +32,17 @@ function parseColor(value: unknown): { rgb: RGB; opacity: number } | undefined {
     return { rgb, opacity };
 }
 
-/** resolve semantic tokens and literal colors in bottom-to-top painting order */
+/**
+ * resolve semantic tokens and literal colors in bottom-to-top painting order. blends keep their fractions unless
+ * `rounded`, which rounds each channel down, as a browser can when it draws one layer on another.
+ */
 export function resolveColorStack(
     layers: readonly string[],
     theme: object,
+    { rounded = false } = {},
 ): RGB | undefined {
-    let background = parseHex(Reflect.get(theme, "background"));
+    const keep = (channel: number) => (rounded ? Math.floor(channel) : channel);
+    let background = hexChannels(Reflect.get(theme, "background"));
     for (const layer of layers) {
         const match = /^([^/]+)(?:\/(\d+(?:\.\d+)?))?$/.exec(layer);
         if (!match?.[1]) return undefined;
@@ -51,11 +57,10 @@ export function resolveColorStack(
             background = color.rgb;
         } else {
             if (!background) return undefined;
-            // keep fractional channels: rounding can turn a contrast failure into a pass
             background = [
-                color.rgb[0] * opacity + background[0] * (1 - opacity),
-                color.rgb[1] * opacity + background[1] * (1 - opacity),
-                color.rgb[2] * opacity + background[2] * (1 - opacity),
+                keep(color.rgb[0] * opacity + background[0] * (1 - opacity)),
+                keep(color.rgb[1] * opacity + background[1] * (1 - opacity)),
+                keep(color.rgb[2] * opacity + background[2] * (1 - opacity)),
             ];
         }
     }

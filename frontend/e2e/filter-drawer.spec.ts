@@ -1,5 +1,8 @@
 import { scanPage } from "./axe";
+import { reuseFilmLists } from "./browse-films";
 import { expect, test } from "./fixtures";
+
+test.beforeEach(({ page }) => reuseFilmLists(page));
 
 for (const path of ["/browse", "/browse/", "/browse/upcoming"]) {
     test(`closed advanced filters pass the accessibility scan on ${path}`, async ({

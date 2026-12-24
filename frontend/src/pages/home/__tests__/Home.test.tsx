@@ -7,7 +7,7 @@ import { act } from "@tests/helpers/test-renderer";
 import { StrictMode, useState } from "react";
 import { QueryClient } from "@tanstack/react-query";
 import { beginUserChange } from "@/lib/session";
-import { Link, Routes, Route } from "react-router";
+import { Link, Routes, Route, useNavigate } from "react-router";
 import { escapeRegExp } from "lodash";
 import userEvent from "@testing-library/user-event";
 import { waitFor } from "@tests/helpers/test-renderer";
@@ -324,6 +324,43 @@ it("keeps the nothing-saved line and hides the greeting on a return visit", asyn
     screen.getByText("Films you add to your watchlist will show up here."),
   ).toBeInTheDocument();
 });
+function BrowserBack() {
+  const navigate = useNavigate();
+  return <button onClick={() => void navigate(-1)}>Browser back</button>;
+}
+
+it("opens at its top on a new visit, and leaves the page where it is on a return or a press of its own link", async () => {
+  const user = userEvent.setup();
+  const scrolled = vi.mocked(window.scrollTo);
+  scrolled.mockClear();
+  render(
+    <AuthContextProvider>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/other" element={<p>Another page</p>} />
+      </Routes>
+      <Link to="/other">Leave Home</Link>
+      <Link to="/">Go Home</Link>
+      <BrowserBack />
+    </AuthContextProvider>,
+  );
+  const settled = () =>
+    screen.findByRole("heading", { name: "Popular in theaters" });
+  await settled();
+  expect(scrolled).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("link", { name: "Leave Home" }));
+  await user.click(screen.getByRole("link", { name: "Go Home" }));
+  await settled();
+  expect(scrolled.mock.calls).toEqual([[0, 0]]);
+
+  await user.click(screen.getByRole("link", { name: "Go Home" }));
+  await user.click(screen.getByRole("link", { name: "Leave Home" }));
+  await user.click(screen.getByRole("button", { name: "Browser back" }));
+  await settled();
+  expect(scrolled).toHaveBeenCalledTimes(1);
+});
+
 it("holds the nothing-saved set after a first save and shows the watchlist on the next visit", async () => {
   setAuthTokens(token());
   let saved = false;

@@ -2,6 +2,7 @@ import { test, expect } from "./tracking-fixture";
 import { color, controls, signIn, tabTo } from "./tracking-input";
 import { scanPage } from "./axe";
 import { ancestor, menuOpened } from "./page-geometry";
+import { bottomBar, openShell, scrollIntoRoom } from "./phone-shell";
 import { cardLayout } from "@/components/movie/cardLayout";
 
 for (const mode of ["mouse", "keyboard", "touch"] as const) {
@@ -27,23 +28,16 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                 info,
             );
             const banner = page.getByRole("banner");
-            const openMenu = banner.getByRole("button", {
-                name: "Open menu",
+            const openLog = banner.getByRole("button", {
+                name: mode === "touch" ? "Log a film" : "Log",
                 exact: true,
             });
             const navigate = async (name: string) => {
-                if (mode === "touch") {
-                    await input.activate(openMenu);
-                    await input.activate(
-                        page
-                            .getByRole("dialog", { name: "Menu", exact: true })
-                            .getByRole("link", { name, exact: true }),
-                    );
-                } else {
-                    await input.activate(
-                        banner.getByRole("link", { name, exact: true }),
-                    );
-                }
+                if (mode === "touch") await openShell(page);
+                const links = mode === "touch" ? bottomBar(page) : banner;
+                await input.activate(
+                    links.getByRole("link", { name, exact: true }),
+                );
                 if (name === "Explore") {
                     // the outgoing Watchlist can still show a link to the same film
                     await expect(
@@ -314,12 +308,17 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
                     exact: true,
                 },
             );
-            const openFilmControls = () =>
-                input.activate(
-                    page.getByRole("button", {
-                        name: /^(Your film:|Mark, rate or log$)/,
-                    }),
+            const openFilmControls = async () => {
+                const button = page.getByRole("button", {
+                    name: /^(Your film:|Mark, rate or log$)/,
+                });
+                await scrollIntoRoom(
+                    page,
+                    button,
+                    "The controls button scrolls clear of the bars",
                 );
+                await input.activate(button);
+            };
             const closeFilmControls = () =>
                 input.activate(
                     panel.getByRole("button", { name: "Close", exact: true }),
@@ -346,27 +345,11 @@ for (const mode of ["mouse", "keyboard", "touch"] as const) {
             await expect(
                 panel.getByRole("button", { name: "Watchlist", exact: true }),
             ).toHaveAttribute("aria-pressed", "true");
-            if (mode === "touch") {
-                await closeFilmControls();
-                await input.activate(openMenu);
-                await input.activate(
-                    page
-                        .getByRole("dialog", { name: "Menu", exact: true })
-                        .getByRole("button", {
-                            name: "Log a film",
-                            exact: true,
-                        }),
-                );
-            } else
-                await input.activate(
-                    banner.getByRole("button", { name: "Log", exact: true }),
-                );
+            if (mode === "touch") await closeFilmControls();
+            if (mode === "touch") await openShell(page);
+            await input.activate(openLog);
             await fillLog(10, "Second browser viewing", true);
-            if (mode === "touch") await expect(openMenu).toBeFocused();
-            else
-                await expect(
-                    banner.getByRole("button", { name: "Log", exact: true }),
-                ).toBeFocused();
+            await expect(openLog).toBeFocused();
             const rows = log.getByRole("listitem");
             await expect(rows).toHaveCount(2);
             await expect(

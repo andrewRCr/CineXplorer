@@ -41,9 +41,6 @@ async function openLog(page: Page, info: TestInfo, { phone = false } = {}) {
     await expect(page.getByText(/^\d[\d,]*\+? results$/)).toBeVisible();
     if (phone) {
         await banner
-            .getByRole("button", { name: "Open menu", exact: true })
-            .click();
-        await page
             .getByRole("button", { name: "Log a film", exact: true })
             .click();
     } else

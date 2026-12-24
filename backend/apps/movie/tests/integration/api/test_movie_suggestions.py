@@ -272,10 +272,10 @@ def broken_transport(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], list[ob
     [
         ("connect", 504, "External API timed out"),
         ("headers", 504, "External API timed out"),
-        ("body", 502, "External API error"),
+        ("body", 504, "External API timed out"),
     ],
 )
-def test_transport_timeout_status_depends_on_when_it_stalls_and_caches_nothing(
+def test_transport_timeout_returns_a_fixed_error_and_caches_nothing(
     api_client: Client,
     broken_transport: Callable[[str], list[object]],
     request: pytest.FixtureRequest,

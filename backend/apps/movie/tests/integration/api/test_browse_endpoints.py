@@ -25,6 +25,7 @@ from apps.core.tests.test_helpers import HTTPStatus
 from apps.movie.services.data_quality.policy import VOTE_COUNT_THRESHOLD
 from apps.movie.tests.integration.api.endpoint_configs import (
     ALL_ENDPOINTS,
+    BROWSE_CONFIG,
     DATE_CONSTRAINED_ENDPOINTS,
     EndpointConfig,
 )
@@ -383,6 +384,31 @@ class TestDataQuality:
     - filter passthrough: user filters (genre, rating, year) work on all endpoints
     - deduplication: no duplicate movies appear in results.
     """
+
+    @patch(TMDB_CLIENT_GET)
+    def test_browse_keeps_films_with_valid_release_dates(
+        self, mock_tmdb_get: Mock, api_client: Client, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        movies = [
+            create_tmdb_movie(11101, "First film", "2025-10-15", 7.5),
+            create_tmdb_movie(11102, "Invalid date", "2025-02-30", 7.5),
+            create_tmdb_movie(11103, "Last film", "2025-10-20", 7.5),
+        ]
+        mock_tmdb_get.return_value = create_mock_paginated_response(
+            movies, page=1, total_pages=1, total_results=3
+        )
+        api_client.raise_request_exception = False
+
+        response = api_client.get(BROWSE_CONFIG.url)
+
+        assert response.status_code == HTTPStatus.OK
+        assert [film["tmdb_id"] for film in response.json()["results"]] == [11101, 11103]
+        assert any(
+            record.name == "cinexplorer.tmdb"
+            and record.getMessage() == "Invalid TMDB list release date"
+            and getattr(record, "tmdb_id", None) == 11102
+            for record in caplog.records
+        )
 
     @pytest.mark.parametrize("config", ALL_ENDPOINTS, ids=lambda c: c.name)
     @patch(TMDB_CLIENT_GET)

@@ -10,6 +10,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { isPageHeldStill, onPageReleased } from "./pageHold";
 
 /** scroll direction: 'down' when scrolling toward bottom, 'up' toward top, 'idle' at rest */
 export type ScrollDirection = "up" | "down" | "idle";
@@ -93,6 +94,7 @@ export function useScrollState(options?: UseScrollStateOptions): ScrollState {
         requestAnimationFrame(() => {
             rafPendingRef.current = false;
             if (!mountedRef.current) return;
+            if (isPageHeldStill()) return;
 
             const currentScrollY = window.scrollY;
             const previousScrollY = directionChangePositionRef.current;
@@ -125,9 +127,11 @@ export function useScrollState(options?: UseScrollStateOptions): ScrollState {
         // use passive: true for better scroll performance (indicates we won't call preventDefault)
         const listenerOptions: AddEventListenerOptions = { passive: true };
         window.addEventListener("scroll", handleScroll, listenerOptions);
+        const stopWaiting = onPageReleased(handleScroll);
 
         return () => {
             mountedRef.current = false;
+            stopWaiting();
             window.removeEventListener("scroll", handleScroll, listenerOptions);
         };
     }, [handleScroll]);

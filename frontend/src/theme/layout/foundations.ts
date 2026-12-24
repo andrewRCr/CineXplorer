@@ -22,12 +22,5 @@ export const layoutFoundations = {
          * calculation: py(2) ~8px + controls ~32px + py(2) ~8px + border 1px = ~49px, rounded to 52px.
          */
         "subnav-quick-bar-height": { value: "52px" },
-
-        /**
-         * sub-nav AdvancedFiltersPanel height - Drawer toggled open from QuickBrowseBar
-         * this is an estimate; actual height varies slightly based on content.
-         * used for top padding calculation when advanced panel drawer is open.
-         */
-        "subnav-advanced-drawer-height": { value: "200px" },
     },
 };

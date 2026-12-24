@@ -1,21 +1,24 @@
 /**
- * BackToTopButton - A floating action button for returning to top of page
- *
- * appears after scrolling past a threshold and smoothly scrolls to top when clicked.
- * integrates with CollapsibleSubNav via callback to expand sub-navigation on scroll.
- *
- * features:
- * - uses useScrollState hook for visibility control
- * - smooth scroll animation to top
- * - callback prop for notifying parent components (e.g., sub-nav expand)
- * - accessible with aria-label and keyboard support
- * - fixed position in bottom-right corner with viewport padding.
+ * appears after scrolling past a threshold and smoothly scrolls to the top when pressed. in a narrow window it sits
+ * above the open bottom bar, or level with the folded navigation button, and hides while the advanced filters are open.
+ * it tells routine notices when it shows, so they can clear its open position.
  */
 
-import { IconButton } from "@chakra-ui/react";
+import { useLayoutEffect } from "react";
+import { IconButton, useBreakpointValue } from "@chakra-ui/react";
 import { LuChevronUp } from "react-icons/lu";
+import { setBackToTopShown } from "@/components/core/noticePlacement";
 import { Tooltip } from "@/components/core/chakra/tooltip";
+import { useShell } from "@/components/layout/shell/useShell";
 import { useScrollState } from "@/hooks/useScrollState";
+import { shellPart } from "@/theme/scroll-margin";
+import { shellMotion } from "@/theme/shell-motion";
+
+const aboveOpenBar =
+  "calc(var(--chakra-sizes-layout-bottom-bar-clearance) + 12px)";
+// centered on the folded button's line: down by half the bar's height, and half its own 3rem
+const besideFoldedBar =
+  "calc(var(--chakra-sizes-layout-bottom-bar-clearance) - var(--chakra-sizes-layout-bottom-bar) / 2 - 1.5rem)";
 
 export interface BackToTopButtonProps {
   /**
@@ -25,10 +28,14 @@ export interface BackToTopButtonProps {
   threshold?: number;
 
   /**
-   * callback fired when button is clicked (before scroll starts).
-   * use to expand CollapsibleSubNav or other scroll-aware components.
+   * callback to reopen the shell or filter bar before scrolling starts
    */
   onScrollToTop?: () => void;
+
+  /**
+   * whether the advanced filters are open. a narrow window's button would lie over them, so it goes while they are.
+   */
+  filtersOpen?: boolean;
 }
 
 /**
@@ -39,21 +46,29 @@ export interface BackToTopButtonProps {
  * // Basic usage
  * <BackToTopButton />
  *
- * // With callback for sub-nav expansion
- * <BackToTopButton
- *   onScrollToTop={() => setSubNavCollapsed(false)}
- *   threshold={300}
- * />
+ * // reopen the shell or filter bar before moving the page
+ * <BackToTopButton onScrollToTop={bringBack} threshold={300} />
  * ```
  */
 export function BackToTopButton({
   threshold = 200,
   onScrollToTop,
+  filtersOpen = false,
 }: BackToTopButtonProps) {
+  const { isFolded } = useShell();
   const { isPastThreshold } = useScrollState({ threshold });
+  const isNarrow = useBreakpointValue(
+    { base: true, lg: false },
+    { ssr: false },
+  );
+  const shown = isPastThreshold && !(isNarrow && filtersOpen);
+  useLayoutEffect(() => {
+    setBackToTopShown(shown);
+    return () => setBackToTopShown(false);
+  }, [shown]);
 
   const handleClick = () => {
-    // notify parent before scrolling (e.g., to expand sub-nav)
+    // let the caller reopen the bars before moving the page
     onScrollToTop?.();
 
     // smooth scroll to top
@@ -63,20 +78,26 @@ export function BackToTopButton({
     });
   };
 
-  // don't render when not scrolled past threshold
-  if (!isPastThreshold) {
-    return null;
-  }
+  if (!shown) return null;
 
   return (
     <Tooltip content="Back to top" positioning={{ placement: "left" }}>
       <IconButton
+        {...shellPart}
         aria-label="Scroll to top"
         data-testid="back-to-top-button"
         onClick={handleClick}
         position="fixed"
-        bottom="6"
-        right="6"
+        bottom={{ base: isFolded ? besideFoldedBar : aboveOpenBar, lg: "6" }}
+        right="24px"
+        css={{
+          lgDown: {
+            boxSize: "12",
+            minW: "12",
+            transitionProperty: "bottom, background-color",
+            ...shellMotion,
+          },
+        }}
         zIndex="docked"
         size="lg"
         variant="solid"

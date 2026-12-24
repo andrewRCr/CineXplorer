@@ -33,7 +33,13 @@ import {
     getCsrfToken,
 } from "@/utilities/csrfTokenFetcher";
 import { ROUTES } from "@/constants/routes";
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+    useState,
+    useEffect,
+    useLayoutEffect,
+    useCallback,
+    useRef,
+} from "react";
 import { matchPath, useNavigate, useLocation } from "react-router";
 import type {
     AuthStateProps,
@@ -54,10 +60,12 @@ import {
     invalidateAuthSession,
     refreshAccessToken,
     isRenewalRefusal,
+    setShownUser,
 } from "@/services/apiClient";
 import { isCancel } from "axios";
 import logger from "@/services/logger";
 import {
+    getTokenUser,
     getInitialAuthenticatedValue,
     getAuthTokens,
     setAuthTokens,
@@ -257,6 +265,25 @@ export function useAuth(): AuthStateProps {
         session.isError,
     ]);
 
+    // until the first session read lands, the page is that of the person whose token it loaded with
+    const [loadedFor] = useState(() => {
+        const { access_token } = getAuthTokens();
+        return {
+            user: access_token ? getTokenUser(access_token) : undefined,
+            change: getChangeCount(),
+        };
+    });
+    // set before any effect sends a request
+    useLayoutEffect(() => {
+        const { queryKey } = sessionQuery();
+        setShownUser(() => {
+            const user = client.getQueryData(queryKey);
+            if (user !== undefined) return user?.id?.toString();
+            return loadedFor.change === getChangeCount()
+                ? loadedFor.user
+                : undefined;
+        });
+    }, [client, loadedFor]);
     const tellOtherTabs = useSharedSignOut();
     const logout = useCallback(async () => {
         // check authentication pattern BEFORE clearing tokens

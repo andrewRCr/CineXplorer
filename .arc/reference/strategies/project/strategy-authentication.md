@@ -191,9 +191,23 @@ repeated only with a token for the person who sent it.
 A page whose tab's own sign-in has ended doesn't change to someone else in place; it loads afresh, so everything on it
 belongs to the person it shows. When the idle check or a session read is refused while the page shows someone, it stops
 the same way and reloads where it is (`reloadPage`). So does a page Back restores, when the sign-in in use is no longer
-that of the person it shows (`isSignInShown`). A refusal on load, before anyone is shown, clears the sign-in that ended
+that of the person it shows (`isSignInShown`), and a page whose own session read finds someone else signed in through a
+provider. A refusal on load, before anyone is shown, clears the sign-in that ended
 and reads the session again in place when someone else's remembered sign-in is left, since that is then the tab's own,
 as it is a new tab's.
+
+A page can still show one person when someone else has since signed in from another tab and replaced the sign-in every
+tab shares: the stored token or the provider's session. So each API request names the person its page shows, by ID, in
+an `X-Shown-User` header, read from the session query as the request leaves (`setShownUser`). Until the first session
+read lands, that is the person whose token the page loaded with. A page loading with a provider's session names no one
+until then, so for that moment a read can be answered as a different person from the one the page then shows; its next
+request names that person. `JWTSessionAuth` compares it with the person the token or session signs in, and answers `412`
+when they differ, before anything is read or saved. The page then stops and reloads, and shows whoever is signed in. The
+server compares because a page can't tell whose provider session the browser holds, and because the sign-in can change
+up to the moment a request leaves. A request that names no one, from a page showing nobody or another API client, is
+answered as before. The check covers the API's own routes that use a sign-in. It doesn't cover signing out, which ends
+the sign-in the browser holds whoever it belongs to (`/api/logout/`, or allauth's session route), or allauth's session
+read and the token renewal, whose answers the page compares itself. Caddy's log leaves the header out.
 
 A provider-return session read owns resolution from before allauth discovery through any password fallback. The idle
 check starts no renewal while this identity is active. API requests continue using credentials and shared renewal;
@@ -458,7 +472,8 @@ jwt_session_auth = JWTSessionAuth()
 The access token is read only from the `Authorization` header. A request without a Bearer token uses the session; with
 neither, the operation answers `401`. A token that is sent but refused also answers `401`, whatever the session: the
 browser's session can belong to someone else who signed in with Google or GitHub from another tab, and the client
-renews its own token or signs the tab out.
+renews its own token or signs the tab out. A request whose `X-Shown-User` header names anyone but the person signed in
+answers `412`, from `get_current_user` and `get_current_user_optional` too.
 
 **Hybrid Authentication** (one class serves both patterns):
 
@@ -620,6 +635,10 @@ apiClient.interceptors.request.use(async (config) => {
     await ensureCsrfTokenCookie(apiBaseUrl);
     config.headers["X-CSRFToken"] = getCsrfToken() || "";
   }
+
+  // read last, since the CSRF fetch above can wait
+  const shown = getShownUser();
+  if (shown !== undefined) config.headers["X-Shown-User"] = shown;
   return config;
 });
 ```
@@ -825,6 +844,11 @@ users without verifying them.
    - The removed refresh route issues and rotates nothing
    - A provider session authenticates a request without a Bearer token
    - A refused Bearer token doesn't act as the provider session
+
+6. **Shown Person Tests** (`backend/apps/authentication/tests/integration/test_shown_user.py`):
+   - A request naming anyone but the person signed in reads and saves nothing, with a token or a provider session
+   - A request naming that person, or no one, is answered as usual
+   - The provider session read gives the ID the server compares
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

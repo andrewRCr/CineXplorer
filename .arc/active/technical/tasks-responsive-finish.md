@@ -1068,14 +1068,14 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
         - As "Try again" goes away, focus passes to the Back link (`useDetailPageState.ts`), and a second press while
           the read is on is ignored
 
-- [ ] **7.5 The legal pages' contact address breaks where its line ends — R18**
+- [x] **7.5 The legal pages' contact address breaks where its line ends — R18**
 
     **Goal:** The address never runs off a phone's edge.
 
-    - `legal-pages.spec.ts` first, at 20px and 24px text at 320px, and with WCAG's text spacing at 16px and 320px: the
-      page is no wider than the window. Expect it to FAIL initially
-    - The address's links in `PrivacyPolicy.tsx` and `TermsOfService.tsx`, or `LegalDocument.tsx`'s links as a whole.
-      The legal texts' words don't change
+    - Its nine copies in the two pages are one `ContactLink` in `LegalDocument.tsx`, inline in its sentence, which
+      breaks where the line ends. The texts' words are the same
+    - `legal-pages.spec.ts` has both pages at 320px, at 20px and 24px text and with WCAG's text spacing at 16px, each
+      seen to fail first
 
 - [x] **7.6 Read what the wordmark and logo leave — R47**
 

@@ -1,4 +1,4 @@
-import { Box, Heading, Stack, Text } from "@chakra-ui/react";
+import { Box, Heading, Link, Stack, Text } from "@chakra-ui/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { NavigationType, useLocation, useNavigationType } from "react-router";
 
@@ -134,6 +134,20 @@ export function LegalHeading({
     >
       {children}
     </Heading>
+  );
+}
+
+export function ContactLink() {
+  return (
+    <Link
+      // part of the line it stands in, so an address too long for a narrow window's line breaks where that line ends
+      display="inline"
+      overflowWrap="anywhere"
+      variant="underline"
+      href="mailto:cinexplorer@andrewcreekmore.dev"
+    >
+      cinexplorer@andrewcreekmore.dev
+    </Link>
   );
 }
 

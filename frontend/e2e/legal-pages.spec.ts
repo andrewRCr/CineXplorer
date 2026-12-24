@@ -2,9 +2,11 @@ import type { Page } from "@playwright/test";
 import { scanPage } from "./axe";
 import { expect, test } from "./fixtures";
 import { pressSignOut } from "./login";
+import { ancestor, boxOf, pageWidth, textLines } from "./page-geometry";
 import { pageRoom } from "./phone-shell";
 import { barsFoot, withRing } from "./settled-focus";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 import { color } from "./tracking-input";
 import { gate } from "../tests/helpers/web-locks";
 
@@ -661,3 +663,58 @@ test.describe("account actions completing on a legal page", () => {
         });
     }
 });
+
+// the contact address in the narrowest window, at larger text sizes and with wider text spacing
+
+for (const { size, test } of atTextSizes(16, 20, 24)) {
+    const spaced = size === 16;
+    for (const [label, path] of legalPages) {
+        test(`the ${label}'s contact address stays in a 320px window at ${size}px default text${spaced ? " with wide text spacing" : ""}`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width: 320, height: 844 });
+            await page.goto(path);
+            const title = page.getByRole("heading", {
+                level: 1,
+                name: `CineXplorer ${label}`,
+                exact: true,
+            });
+            await expect(title).toBeVisible();
+            if (spaced)
+                await page.addStyleTag({
+                    content:
+                        "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }",
+                });
+            // a development build's footer has a row of debug links that is wider than the narrowest window
+            await ancestor(
+                page
+                    .getByRole("contentinfo")
+                    .getByText("Debug:", { exact: true }),
+            ).evaluateAll((rows) => {
+                for (const row of rows) row.style.display = "none";
+            });
+            await page.evaluate(() =>
+                document.fonts.ready.then(() => undefined),
+            );
+            await scanPage(page, info);
+
+            const column = await boxOf(title);
+            const addresses = page.getByRole("link", {
+                name: "cinexplorer@andrewcreekmore.dev",
+                exact: true,
+            });
+            await expect(addresses).not.toHaveCount(0);
+            for (const address of await addresses.all())
+                for (const { left, right } of await textLines(address)) {
+                    expect.soft(left).toBeGreaterThanOrEqual(column.x);
+                    expect
+                        .soft(right, "a line of the address ends in the column")
+                        .toBeLessThanOrEqual(column.x + column.width + 1);
+                }
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth),
+                "the page's width",
+            ).toBeLessThanOrEqual(await pageWidth(page));
+        });
+    }
+}

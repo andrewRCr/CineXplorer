@@ -691,25 +691,22 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
           takes the film in place of its id, and `EntrySavedResult` carries it to the log dialog's own notice.
           `undoName` (`saveFeedback.ts`) words it for all of them
 
-- [ ] **4.5 A notice is as wide as its window allows — R3, R18, R19**
+- [x] **4.5 A notice is as wide as its window allows — R3, R18, R19**
 
     **Goal:** No notice runs past a window's side, and its button never squeezes its text.
 
-    - [ ] **4.5.a Write the cases**
-        - `toast.test.tsx`: the recipe sets no least width
-        - A new `notice-fit.spec.ts`, at 16, 20 and 24px text at 320px, and at 1280px: a notice is as wide as the window
-          less its margins, up to 24rem; "Undo" stands beside the text while the text keeps at least 9rem and drops
-          under it otherwise; "Don't restore" and "Try again" always stand under it
-        - The button's border is one color all round
-        - At 12px and 14px text the close button is at least 24px tall
-        - Criterion 1's line counts at 16px text and 360px wide: two lines for a press with one further effect or
-          none, three for anything longer, and three for "Couldn't change Watched." with the server's longest
-          sentence (1.4)
-        - Expect the cases to FAIL initially
+    - [x] **4.5.a Write the cases**
+        - A new `notice-fit.spec.ts`, and `toast.test.tsx` for the recipe, as planned. A notice already kept to its
+          window's width, and to criterion 1's lines, once the bar had merged: those cases were shown to fail with the
+          part that does it taken out
 
-    - [ ] **4.5.b Reshape the notice - cases should now PASS**
-        - `toastRecipe` (`frontend/src/theme/recipes/toast.ts`) loses `minW: "xs"`; `renderToast` sets the width and
-          the button's place
+    - [x] **4.5.b Reshape the notice**
+        - The text and its button share a row that wraps. "Undo" leaves the text at least 9rem beside it or drops under
+          it; any other button always stands under it. The recipe has no least width, and the button's border is one
+          color
+        - The close button lay over the end of the text. It has a column of its own in the same corner, at least 24px
+          each way
+        - At 24px text and 320px "Don't restore" is a few pixels wider than the text's column. It stays inside the notice
 
 - [ ] **4.6 Notices share half the window, and the oldest leaves first — R5**
 

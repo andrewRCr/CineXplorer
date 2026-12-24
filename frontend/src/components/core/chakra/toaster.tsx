@@ -3,6 +3,7 @@
 import {
   Box,
   Toaster as ChakraToaster,
+  Flex,
   Portal,
   Spinner,
   Toast,
@@ -135,10 +136,13 @@ const renderToast = (toast: {
 }) => {
   const status = (toast.type as ToastType) || "info";
   const styles = statusStyles[status];
+  // "Undo" is short enough to share a line with the text; a longer button always stands under it
+  const mayStandBeside = toast.action?.label === "Undo";
 
   return (
     <Toast.Root
-      width={{ md: "sm" }}
+      // the window less the margins, where it has less than the recipe's most
+      width={{ base: "full", md: "sm" }}
       bg="layer-03"
       borderWidth="1px"
       borderColor="border-subtle-01"
@@ -154,33 +158,56 @@ const renderToast = (toast: {
       ) : (
         <Toast.Indicator color={styles.titleColor} />
       )}
-      {/* the title and the description run on as one line of text */}
-      <Box flex="1" maxWidth="100%" fontSize="sm" lineHeight="short">
-        {toast.title && (
-          <Toast.Title asChild color={styles.titleColor}>
-            <span>{toast.title}</span>
-          </Toast.Title>
-        )}
-        {toast.title && toast.description && " "}
-        {toast.description && (
-          <Toast.Description asChild>
-            <span>{toast.description}</span>
-          </Toast.Description>
-        )}
-      </Box>
-      {toast.action && (
-        <Toast.ActionTrigger
-          aria-label={toast.action.name}
-          color="tertiary"
-          fontWeight="medium"
+      {/* the button drops under the text where it would leave it less than its basis */}
+      <Flex
+        flex="1"
+        minW="0"
+        wrap="wrap"
+        align="center"
+        columnGap="3"
+        rowGap="2"
+      >
+        {/* the title and the description run on as one line of text */}
+        <Box
+          flexGrow="1"
+          flexBasis={mayStandBeside ? "9rem" : "full"}
+          minW="0"
           fontSize="sm"
-          _hover={{ color: "tertiary-hover" }}
+          lineHeight="short"
         >
-          {toast.action.label}
-        </Toast.ActionTrigger>
-      )}
+          {toast.title && (
+            <Toast.Title asChild color={styles.titleColor}>
+              <span>{toast.title}</span>
+            </Toast.Title>
+          )}
+          {toast.title && toast.description && " "}
+          {toast.description && (
+            <Toast.Description asChild>
+              <span>{toast.description}</span>
+            </Toast.Description>
+          )}
+        </Box>
+        {toast.action && (
+          <Toast.ActionTrigger
+            aria-label={toast.action.name}
+            borderColor="border-subtle-01"
+            color="tertiary"
+            fontWeight="medium"
+            fontSize="sm"
+            _hover={{ color: "tertiary-hover" }}
+          >
+            {toast.action.label}
+          </Toast.ActionTrigger>
+        )}
+      </Flex>
       {toast.closable && (
         <Toast.CloseTrigger
+          // in the corner, in a column of its own beside the text
+          position="static"
+          mt="-3"
+          me="-3"
+          minW="24px"
+          minH="24px"
           color="on-muted"
           p="1"
           borderRadius="sm"

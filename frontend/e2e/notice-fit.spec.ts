@@ -475,12 +475,9 @@ test("a notice that waits to be closed stays as others leave", async ({
     await page.setViewportSize({ width: 390, height });
     const { film, press } = await openFilm(page);
     await press("Watchlist");
+    const added = await newestNotice(page, "Added to watchlist.");
     film.refusal = "Refused";
-    await (
-        await newestNotice(page, "Added to watchlist.")
-    )
-        .getByRole("button", { name: undoName })
-        .click();
+    await added.getByRole("button", { name: undoName }).click();
     await newestNotice(page, "Couldn't update your watchlist.");
     await expect.poll(() => showing(page)).toHaveLength(1);
     const [waiting] = await showing(page);

@@ -518,7 +518,7 @@ function span({ y, height }: { y: number; height: number }) {
 
 /**
  * the notices' usual inset at the window's foot, with the gap they keep from a menu and the top of the floating bar,
- * or the window's foot where there is none: 12px above that bar, and in a wide window the footer's height and one gap
+ * or the window's foot where there is none: 12px above that bar, and in a wide window 24px
  */
 async function noticeFootInset(page: Page) {
     const { bottom: pill } = await pageRoom(page);
@@ -533,9 +533,7 @@ async function noticeFootInset(page: Page) {
         };
         return {
             gap: pixels("--chakra-spacing-4"),
-            foot:
-                pixels("--chakra-sizes-layout-footer") +
-                pixels("--chakra-spacing-4"),
+            foot: 24,
             height: window.innerHeight,
         };
     });

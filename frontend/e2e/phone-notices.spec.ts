@@ -144,7 +144,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
 
     // and to each width's own place as the window crosses between them
     await page.setViewportSize({ width: 1024, height: 800 });
-    await expect.poll(() => footOf(notice)).toBe(800 - 80);
+    await expect.poll(() => footOf(notice)).toBe(800 - 24);
     await page.setViewportSize({ width: 1023, height: 800 });
     await expect.poll(() => footOf(notice)).toBe(bar - 12);
 });

@@ -14,10 +14,13 @@ import {
     ancestor,
     boxesAtOnce,
     boxOf,
+    footOf,
     overlaps,
     pageWidth,
     textLines,
+    topOf,
 } from "./page-geometry";
+import { bottomBar, scrollPageBy } from "./phone-shell";
 import { target } from "./target";
 import { atTextSizes } from "./text-size";
 import { watchlistCard } from "./watchlist-cards-fixture";
@@ -566,15 +569,11 @@ test("a notice that leaves for another while it has focus returns focus to the d
     await scanPage(page, info);
 });
 
-test("the notices at the top of the page and at its foot are counted apart", async ({
-    page,
-}, info) => {
-    // half of this window holds two notices, and not three
-    await page.setViewportSize({ width: 844, height: 390 });
+/** follows an email's link while signed in, whose notice shows at the top of the page */
+async function raisePriorityNotice(page: Page) {
     await page.route("**/api/verify-email/", (route) =>
         route.fulfill({ json: { email: "reader@example.com" } }),
     );
-    const { press } = await openFilm(page);
     await page.evaluate(() => {
         history.pushState({}, "", "/login?verify=fixture-key");
         dispatchEvent(new PopStateEvent("popstate"));
@@ -584,6 +583,16 @@ test("the notices at the top of the page and at its foot are counted apart", asy
         .getByRole("region", { name: /^Notifications, top-end/ })
         .getByRole("status", { name: "Email verified." });
     await expect(verified).toBeVisible();
+    return verified;
+}
+
+test("the notices at the top of the page and at its foot are counted apart", async ({
+    page,
+}, info) => {
+    // half of this window holds two notices, and not three
+    await page.setViewportSize({ width: 844, height: 390 });
+    const { press } = await openFilm(page);
+    const verified = await raisePriorityNotice(page);
     // under the pointer it keeps its time
     await verified.hover();
     await page.goBack();
@@ -617,3 +626,40 @@ for (const { size, test } of atTextSizes(24).slice(0, 1))
         expect(bottom).toBeGreaterThan(height - (3 * size + 24));
         await scanPage(page, info);
     });
+
+for (const { width, height } of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+])
+    test(`a notice rests near the foot of a ${width}px window, and above back to top while that shows`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width, height });
+        const { press } = await openFilm(page);
+        await press("Watchlist");
+        const notice = await newestNotice(page, "Added to watchlist.");
+        const isWide = width === 1280;
+        const foot = isWide ? height - 24 : (await topOf(bottomBar(page))) - 12;
+        await expect.poll(() => footOf(notice)).toBe(foot);
+
+        await scrollPageBy(page, 900);
+        const backToTop = page.getByRole("button", {
+            name: "Scroll to top",
+            exact: true,
+        });
+        await expect(backToTop).toBeVisible();
+        // a narrow window's button moves as the bars fold, and its notice keeps clear of where it is over the open bar
+        const button = isWide ? await topOf(backToTop) : foot - 48;
+        await expect.poll(() => footOf(notice)).toBe(button - 12);
+        await scanPage(page, info);
+    });
+
+test("a priority notice rests at the top of a wide window", async ({
+    page,
+}, info) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openFilm(page);
+    const verified = await raisePriorityNotice(page);
+    await expect.poll(() => topOf(verified)).toBe(65 + 16);
+    await scanPage(page, info);
+});

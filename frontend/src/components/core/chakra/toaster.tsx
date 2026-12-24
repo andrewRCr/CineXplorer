@@ -223,19 +223,23 @@ const renderToast = (toast: {
   );
 };
 
-/**
- * layout-aware offsets reserve the top bar's place for priority notices and the footer's place for wide routine
- * notices
- */
+/** priority notices keep the top bar's place clear */
 const topOffset =
   "calc(var(--chakra-sizes-layout-navbar) + var(--chakra-spacing-4))";
-const bottomOffset =
-  "calc(var(--chakra-sizes-layout-footer) + var(--chakra-spacing-4))";
 
-/** the gap a narrow window's notices keep from the floating bar, or from back to top above it, in pixels */
-const narrowGap = 12;
-const aboveBottomBar = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${narrowGap}px)`;
-const aboveBackToTop = `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * narrowGap}px + var(--chakra-sizes-12))`;
+/** the gap notices keep from a wide window's foot, in pixels */
+const footGap = 24;
+/** the gap they keep from a narrow window's floating bar, and from back to top at every width, in pixels */
+const controlGap = 12;
+const bottomOffset = {
+  base: `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${controlGap}px)`,
+  lg: `${footGap}px`,
+};
+/** back to top is 3rem tall, 12px above the floating bar; in a wide window 2.75rem tall, 1.5rem above its foot */
+const aboveBackToTop = {
+  base: `calc(var(--chakra-sizes-layout-bottom-bar-clearance) + ${2 * controlGap}px + var(--chakra-sizes-12))`,
+  lg: `calc(var(--chakra-spacing-6) + var(--chakra-sizes-11) + ${controlGap}px)`,
+};
 
 /**
  * the toaster as it is built: Chakra declares it without a ref, but it forwards one to the toasts' group, which each
@@ -316,8 +320,8 @@ function useToastStack(store: ToastStore) {
 }
 
 /**
- * routine notices sit above the footer's place at wide widths. in a narrow window they clear the open position
- * of the floating bar or, when visible, back to top. an open film pop-up can override this placement.
+ * routine notices sit near the foot of a wide window, and in a narrow one they clear the open position of the floating
+ * bar. at both they clear back to top while it shows. an open film pop-up can override this placement.
  */
 export const Toaster = () => {
   const obstacle = useNoticeObstacle();
@@ -330,11 +334,7 @@ export const Toaster = () => {
     return `${noticeBottom(popUp, {
       bar: tokenPixels("--chakra-sizes-layout-navbar"),
       pill,
-      foot:
-        pill === null
-          ? tokenPixels("--chakra-sizes-layout-footer") +
-            tokenPixels("--chakra-spacing-4")
-          : popUp.window - pill + narrowGap,
+      foot: pill === null ? footGap : popUp.window - pill + controlGap,
       gap: tokenPixels("--chakra-spacing-4"),
       notices: stacked,
     })}px`;
@@ -346,10 +346,7 @@ export const Toaster = () => {
         toaster={rawToaster}
         insetInline={{ mdDown: "4" }}
         css={{
-          "--usual-bottom": {
-            base: backToTopShown ? aboveBackToTop : aboveBottomBar,
-            lg: bottomOffset,
-          },
+          "--usual-bottom": backToTopShown ? aboveBackToTop : bottomOffset,
         }}
         // override the default bottom: 0. a window too short for the usual gap gives it up before a notice's top, and
         // one too short for every notice keeps the newest.

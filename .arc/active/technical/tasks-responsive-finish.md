@@ -727,16 +727,13 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
           library's limit out of the way
         - Room is made only on an arrival (R5): turning a phone sideways dismisses nothing until the next notice
 
-- [ ] **4.7 In a wide window notices rest at the window's foot — R6**
+- [x] **4.7 In a wide window notices rest at the window's foot — R6**
 
     **Goal:** From `lg` up a notice sits 24px above the window's foot, with no room kept for a footer that isn't there.
 
-    - Write the case first in `notice-fit.spec.ts` at 1280px: a notice ends 24px above the window's foot, and 12px
-      above back to top while that shows; at 390px it keeps the place the bar gives it; a priority notice stays at
-      the top. Expect it to FAIL initially
-    - `bottomOffset` in `toaster.tsx` gives the 24px; `useBackToTopShown` already says when back to top shows
-    - `noticePlacement.test.ts` stays green. The bar's `phone-notices.spec.ts` expects a wide window's notice 80px
-      above the foot: that line takes the 24px
+    - `toaster.tsx`: 24px, or 12px above back to top while that shows. Below `lg`, and at the top of the page, places are
+      as they were
+    - `phone-notices.spec.ts`'s line and a helper in `rating-selection.spec.ts` take the 24px
 
 - [ ] **4.8 Record what a notice says, how long it stays and how the keyboard reaches it — R45**
 

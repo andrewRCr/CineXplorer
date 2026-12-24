@@ -627,8 +627,9 @@ A non-atomic migration can leave changes without an applied migration record. St
 
 Choose a migration image whose graph accounts for the full applied inventory, including third-party apps and
 squashed or replaced migrations. Use the live database's complete `django_migrations` list to check that graph.
-Require both images to pull and both listings to succeed. Run the collection function as a standalone command
-and stop on any error before interpreting the files:
+Require both images to pull and both listings to succeed. Run the collection function as a standalone command.
+Proceed only when it prints `Migration collection succeeded.` A stop message means the files are unusable until
+the problem is fixed and collection succeeds again.
 
 ```sh
 rollback_commit='TARGET_FULL_PUBLISHED_COMMIT_SHA'
@@ -636,6 +637,7 @@ rollback_tag='TARGET_IMAGE_TAG_FROM_HISTORY'
 migration_tag='IMAGE_TAG_WITH_THE_APPLIED_MIGRATION_GRAPH'
 collect_rollback_migrations() (
     set -e
+    trap 'if [ "$?" -ne 0 ]; then printf "%s\n" "STOP: migration collection failed. Do not use these files." >&2; fi' EXIT
     umask 077
     compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
     IMAGE_TAG="$rollback_tag" compose pull backend web
@@ -649,6 +651,7 @@ collect_rollback_migrations() (
         > /opt/cinexplorer/migrations-previous.txt
     test -s /opt/cinexplorer/migrations-newer.txt
     test -s /opt/cinexplorer/migrations-previous.txt
+    printf '%s\n' 'Migration collection succeeded.'
 )
 collect_rollback_migrations
 ```
@@ -656,11 +659,16 @@ collect_rollback_migrations
 After collection succeeds, reconcile every recorded app and migration name with the graphs before comparing the
 two listings using `diff -u /opt/cinexplorer/migrations-previous.txt /opt/cinexplorer/migrations-newer.txt`.
 A `diff` status of 1 means the lists differ. Stop if no available image accounts for the inventory or if
-`diff` returns a status above 1.
-`[X]` means applied and `[ ]` unapplied. Equal listings prove compatibility only once the full inventory and
-any partial changes have been accounted for. For each applied newer migration absent from the target graph,
-find that app's last target migration, or `zero` if the target has none. Stop backend writers and preview each
-reversal with the migration image. Inspect dependent apps and reverse in dependency order:
+`diff` returns a status above 1. `[X]` means applied and `[ ]` unapplied.
+
+Matching app and migration names can refer to different definitions in divergent or republished versions.
+Use the logs and published source to establish which definition actually ran. Compare its operations and
+dependencies with the target's, including data operations. If they differ, verify that the affected live
+schema and data satisfy the target. Stop if the applied definition or compatibility remains uncertain.
+
+For each applied newer migration absent from the target graph, find that app's last target migration, or
+`zero` if the target has none. Stop backend writers and preview each reversal with the migration image.
+Inspect dependent apps and reverse in dependency order:
 
 ```sh
 docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env stop backend

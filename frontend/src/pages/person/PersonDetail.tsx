@@ -3,10 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import type { CollapsibleTextHandle } from "@/components/core/CollapsibleText";
 import type { PrepareLanding } from "@/components/layout/useDetailLanding";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { useDetailPageState } from "@/components/layout/useDetailPageState";
 import type { CardGridHandle } from "@/components/movie/collection/shared/CardGrid";
 import { PersonPage } from "@/components/person/PersonPage";
 import { personDetailQuery } from "@/lib/queries";
+import { getErrorStatus } from "@/utilities/axiosErrorUtils";
+import { personPageTitles } from "@/utilities/pageTitle";
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
@@ -23,16 +26,30 @@ export default function PersonDetail() {
     );
   }, []);
   const backLinkRef = useDetailPageState(personId, detail, prepareLanding);
+  const { data: person, error, isPending } = detail;
+  let title = personPageTitles.loading;
+  if (!isPending) {
+    if (error) {
+      title =
+        getErrorStatus(error) === 404
+          ? personPageTitles.notFound
+          : personPageTitles.error;
+    } else {
+      title = person?.name ?? personPageTitles.notFound;
+    }
+  }
 
   return (
-    <PersonPage
-      key={personId}
-      person={detail.data}
-      error={detail.error}
-      isPending={detail.isPending}
-      backLinkRef={backLinkRef}
-      filmGridRef={filmGrid}
-      biographyRef={biography}
-    />
+    <PageTitle title={title}>
+      <PersonPage
+        key={personId}
+        person={person}
+        error={error}
+        isPending={isPending}
+        backLinkRef={backLinkRef}
+        filmGridRef={filmGrid}
+        biographyRef={biography}
+      />
+    </PageTitle>
   );
 }

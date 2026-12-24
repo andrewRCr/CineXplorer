@@ -85,11 +85,17 @@ test("a failed sign-out tells someone still signed in", async ({
     await page.goto("/");
     await page.route("**/api/logout/", (route) => route.abort());
     await signOut(page, tracking.username);
+    const notice = page.getByText(
+        "We couldn't sign you out. You're still signed in.",
+        { exact: true },
+    );
+    await expect(notice).toBeVisible();
     await expect(
-        page.getByText("We couldn't sign you out. You're still signed in.", {
-            exact: true,
-        }),
-    ).toBeVisible();
+        notice.getByText("We couldn't sign you out.", { exact: true }),
+    ).toHaveCSS("font-weight", "600");
+    await expect(
+        notice.getByText("You're still signed in.", { exact: true }),
+    ).toHaveCSS("font-weight", "400");
     await expect(
         page.getByRole("button", { name: tracking.username }),
     ).toBeVisible();

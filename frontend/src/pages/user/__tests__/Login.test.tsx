@@ -761,11 +761,11 @@ describe("signed-out notice", () => {
       expect(
         await screen.findByRole("heading", { name: "Home after sign-in" }),
       ).toBeVisible();
+      // apart, since only the first sentence is the notice's title
       expect(
-        await screen.findByText(
-          "We couldn't sign you out. You're still signed in.",
-        ),
+        await screen.findByText("We couldn't sign you out."),
       ).toBeInTheDocument();
+      expect(screen.getByText("You're still signed in.")).toBeInTheDocument();
     });
   });
 });

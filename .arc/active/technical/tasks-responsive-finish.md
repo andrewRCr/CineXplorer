@@ -963,6 +963,7 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
         - 7.2 to 7.5 hold against the pages as merged, whose error states now sit inside their page titles
         - The search for the old words found "You've been logged out." and three tests, which take the new ones. The
           failed sign-out's own three messages already keep to R43
+        - The failed sign-out's notice had both its sentences in bold. Only the first is now (R3, `Login.tsx`)
         - On the merged code the backend's 2,679 tests and the frontend's 5,534 pass, and the whole browser suite but one
           case of 4.6's, which changed its stand-in server's answer before the first save had it. The case now waits
 

@@ -466,7 +466,8 @@ const Login = () => {
     } else {
       // a signed-in visitor leaves this page at once, so the message goes with them
       priorityToaster.error({
-        title: "We couldn't sign you out. You're still signed in.",
+        title: "We couldn't sign you out.",
+        description: "You're still signed in.",
       });
     }
     window.history.replaceState(window.history.state, "", ROUTES.LOGIN);

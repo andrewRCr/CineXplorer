@@ -62,7 +62,9 @@ export default function MovieDetail() {
   }
 
   return (
-    <PageTitle title={movie.title}>
+    <PageTitle
+      title={movie.title.trim() ? movie.title : filmPageTitles.loading}
+    >
       <BackStepPageName value={movie.title}>
         <FilmDetail
           key={movie.tmdb_id}

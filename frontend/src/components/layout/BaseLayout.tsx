@@ -6,7 +6,6 @@ import GitHubLogo from "@/assets/GitHubLogo";
 import { clearOfTheBars } from "@/theme/scroll-margin";
 import { signInRoute } from "@/utilities/returnPath";
 import ErrorBoundary from "@/components/core/ErrorBoundary";
-import { RoutePageTitle } from "@/components/layout/PageTitle";
 import { EntryDialogHost } from "@/components/movie/entry/EntryDialogHost";
 import { getRouteTitle, setPageTitle } from "@/utilities/pageTitle";
 import NavBar from "./navbar/NavBar";
@@ -14,6 +13,7 @@ import { BottomBar } from "./shell/BottomBar";
 import { ShellProvider } from "./shell/ShellProvider";
 import Footer from "./Footer";
 import LoadingContent from "./LoadingContent";
+import { RoutePageTitle } from "./PageTitle";
 
 function ContentLoading() {
   const provider = sessionStorage.getItem("oauth_in_progress");

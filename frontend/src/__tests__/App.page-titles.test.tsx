@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
-import { apiBaseUrl } from "@/config/baseUrls";
+import { apiBaseUrl, siteOrigin } from "@/config/baseUrls";
 import { setAuthTokens } from "@/utilities/tokenUtils";
 import { openLink, setupAppTest, startAt } from "@tests/helpers/app-test";
 import { token } from "@tests/helpers/auth";
@@ -66,9 +66,25 @@ it.each([
   await expectTitle(title);
 });
 
-it("uses the sign-in title when a protected page redirects", async () => {
-  startAt("/library");
+it("titles the sign-in check before redirecting a signed-out visitor", async () => {
+  const session = gate();
+  server.use(
+    http.get(`${siteOrigin}/_allauth/browser/v1/auth/session`, async () => {
+      await session.wait;
+      return HttpResponse.json({ status: 401 }, { status: 401 });
+    }),
+  );
+  try {
+    startAt("/privacy");
+    await expectTitle("Privacy policy");
+    openLink("/library");
+    expect(await screen.findByText("Checking your sign-in...")).toBeVisible();
+    await expectTitle("Checking your sign-in");
+  } finally {
+    session.release();
+  }
   await expectTitle("Sign in");
+  expect(window.location.search).toBe("?next=%2Flibrary");
 });
 
 it("replaces the previous film's title while loading and restores it on Back", async () => {
@@ -93,6 +109,16 @@ it("replaces the previous film's title while loading and restores it on Back", a
   await expectTitle(second.title);
   window.history.back();
   await expectTitle(first.title);
+});
+
+it("keeps the generic film title when the loaded film has a blank name", async () => {
+  const film = createMockMovieDetail({ tmdb_id: 82, title: "   " });
+  server.use(
+    http.get(`${apiBaseUrl}/movies/82`, () => HttpResponse.json(film)),
+  );
+  startAt("/movie/82");
+  expect(await screen.findByText("A great test movie")).toBeVisible();
+  await expectTitle("Film");
 });
 
 it("uses the person's name after showing the loading title", async () => {

@@ -1,4 +1,4 @@
-"""sign-out ends every sign-in the browser holds: the refresh token, its cookie and the session"""
+"""sign-out ends the browser's session, and its refresh token and cookie"""
 
 from __future__ import annotations
 
@@ -79,6 +79,21 @@ def test_sign_out_ends_every_sign_in_the_browser_holds(
     assert client.get(SESSION_URL).status_code == HTTPStatus.UNAUTHORIZED
     revoked = BlacklistedToken.objects.filter(token__jti=refresh.payload["jti"]).exists()
     assert revoked is by_password
+
+
+@pytest.mark.django_db
+def test_sign_out_ends_a_deactivated_accounts_session_for_good(verified_user: User) -> None:
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(cast(AbstractBaseUser, verified_user))
+    verified_user.is_active = False
+    verified_user.save(update_fields=["is_active"])
+
+    signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=get_csrf_token(client))
+    assert signed_out.status_code == HTTPStatus.OK
+
+    verified_user.is_active = True
+    verified_user.save(update_fields=["is_active"])
+    assert client.get(SESSION_URL).status_code == HTTPStatus.UNAUTHORIZED
 
 
 @pytest.mark.django_db

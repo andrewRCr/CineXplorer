@@ -110,7 +110,7 @@ export async function register(
 
 /**
  * log out the current user.
- * the server ends every sign-in the browser holds: the session, and the refresh token and its cookie.
+ * the server ends the browser's session, and its refresh token and cookie.
  *
  * @returns logout confirmation message
  */

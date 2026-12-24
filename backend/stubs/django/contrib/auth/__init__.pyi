@@ -31,6 +31,8 @@ from django.http import HttpRequest
 
 _UserModel = TypeVar("_UserModel", bound=AbstractBaseUser)
 
+SESSION_KEY: str
+
 def authenticate(
     request: HttpRequest | None = None, **credentials: object
 ) -> AbstractBaseUser | None:

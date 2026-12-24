@@ -235,15 +235,17 @@ Each later row's case is written first, fails at the size and width R18 names, a
         - `OrderedListPicker.tsx`: Arrange and the add button wrap; at 24px and 320px the add button goes under Arrange.
           `OrderedMovieRow.tsx` needed no change
 
-- [ ] **2.3 A card's touch menu wraps to two rows — R18**
+- [x] **2.3 A card's touch menu wraps to two rows — R18**
 
     **Goal:** "Log" is never cut off in a card's touch menu.
 
-    - Write the case first in `text-size.spec.ts`, at 20px and 24px text and 320px wide: the four items are whole
-      and inside the menu, in two rows, with "Add to Next Up"'s item whole under them; at 16px the four stay in one.
-      Expect it to FAIL initially
-    - `MovieCardActions.tsx`: the row of Watched, Like, Watchlist and Log wraps where the four don't fit
-    - `card-touch.spec.ts` stays green
+    - The case in `text-size.spec.ts`, at 16, 20 and 24px text and 320px wide: every item is whole and inside the menu,
+      with "Add to Next Up" under the rest; the four are in one row at 16px and in two at 24px
+    - At 20px the four still fit one row, with little to spare, so nothing was cut there and that case couldn't fail
+      first. The row breaks from 21px: a run with that size added failed, as 24px did, with "Log" 8px and 43px past
+      the menu
+    - `MovieCardActions.tsx`: the row of Watched, Like, Watchlist and Log wraps where the four don't fit, which puts
+      "Log" alone and centered on the second row
     - ADR-061's one row of marks is superseded in part by ADR-071 (5.7)
 
 - [ ] **2.4 Home's large card grows with the text — R18**

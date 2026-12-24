@@ -292,7 +292,7 @@ export function MovieCardActions({
                   </Text>
                 )}
               </Box>
-              <HStack role="group" gap="0">
+              <HStack role="group" gap="0" flexWrap="wrap">
                 {actions.map(({ name, field, icons }) => {
                   const isLocked = field === "user_watched" && locked;
                   const Icon = isLocked

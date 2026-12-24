@@ -16,7 +16,11 @@ import {
     textLines,
 } from "./page-geometry";
 import { atTextSizes } from "./text-size";
-import { signInForWatchlist, watchlistCard } from "./watchlist-cards-fixture";
+import {
+    serveWatchlistCards,
+    signInForWatchlist,
+    watchlistCard,
+} from "./watchlist-cards-fixture";
 
 for (const { size, test } of atTextSizes(12, 24)) {
     test(`the top bar turns wide at 64 times ${size}px default text`, async ({
@@ -365,6 +369,55 @@ for (const { size, test } of atTextSizes(24)) {
         for (const [index, box] of boxes.entries())
             expectInside(box, across, names[index]);
         expect(overlaps(boxes[0], boxes[1])).toBe(false);
+        await scanPage(page, info);
+    });
+}
+
+// a card's touch menu
+
+for (const { size, test: sized } of atTextSizes(16, 20, 24)) {
+    const test = sized.extend({ hasTouch: true });
+    test(`a card's touch menu shows every action whole on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await serveWatchlistCards(page);
+        await signInForWatchlist(page, info);
+        await page.setViewportSize({ width: 320, height: 844 });
+        await page
+            .getByRole("button", { name: "Actions for Pool film", exact: true })
+            .tap();
+        const menu = page.getByRole("menu");
+        await menuOpened(menu);
+        const menuBox = await edgesOf(menu);
+        expectInside(menuBox, await windowAcross(page), "the menu");
+
+        const boxes = [];
+        for (const [role, name, text] of [
+            ["menuitemcheckbox", "Watched", "Watched"],
+            ["menuitemcheckbox", "Like", "Like"],
+            ["menuitemcheckbox", "Watchlist", "Watchlist"],
+            ["menuitem", "Review or log", "Log"],
+            ["menuitem", "Add to Next Up", "Add to Next Up"],
+        ] as const) {
+            const item = menu.getByRole(role, { name, exact: true });
+            await expect(item).toHaveText(text);
+            const box = await edgesOf(item);
+            expectInside(box, menuBox, text);
+            const lines = await textLines(item);
+            expect.soft(lines, `${text}: lines`).toHaveLength(1);
+            expectInside(lines[0], box, `${text}: its word`);
+            boxes.push(box);
+        }
+        const nextUp = boxes.pop();
+        expect
+            .soft(nextUp?.top, "Add to Next Up: under the rest")
+            .toBeGreaterThanOrEqual(
+                Math.max(...boxes.map(({ bottom }) => bottom)) - 1,
+            );
+        // at 20px the four fit one row with little to spare, so their rows are counted only on either side of it
+        const rows = new Set(boxes.map(({ top }) => Math.round(top))).size;
+        if (size !== 20)
+            expect.soft(rows, "rows of the four").toBe(size > 20 ? 2 : 1);
         await scanPage(page, info);
     });
 }

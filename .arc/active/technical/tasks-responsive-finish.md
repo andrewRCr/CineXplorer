@@ -735,12 +735,12 @@ says what gives way if they can't hold in a browser: D10 reopens for that browse
       as they were
     - `phone-notices.spec.ts`'s line and a helper in `rating-selection.spec.ts` take the 24px
 
-- [ ] **4.8 Record what a notice says, how long it stays and how the keyboard reaches it — R45**
+- [x] **4.8 Record what a notice says, how long it stays and how the keyboard reaches it — R45**
 
     **Goal:** ADR-073 reads `Proposed` and carries D8, D9 and D10 with the alternatives § 8 gives.
 
-    - Write `adr-073` from `adr-template.md`. It supersedes in part ADR-048, ADR-054 and ADR-068; their status lines
-      are edited in 8.4
+    - `adr-073-say-what-a-press-did-in-one-line-and-let-the-keyboard-reach-it.md`. It supersedes in part ADR-048, ADR-054
+      and ADR-068; their status lines are edited in 8.4
 
 - [ ] **4.9 Check the way to a notice and back in three browsers — R44** (`notice-keyboard.spec.ts` in Chromium,
   then `--browser=webkit` and `--browser=firefox`; `notice-fit.spec.ts` in Chromium)

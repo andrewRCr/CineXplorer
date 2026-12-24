@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures";
 import { scanPage } from "./axe";
 import { moviePage } from "./catalogue";
 import { signIn } from "./home-watchlist-fixture";
+import { signInToHome } from "./login";
 import {
     ancestor,
     boxOf,
@@ -12,11 +13,13 @@ import {
     menuOpened,
     overlaps,
     paintedBoxes,
+    paintsAt,
     placeholderText,
     underPointer,
 } from "./page-geometry";
-import { pageRoom } from "./phone-shell";
+import { openShell, pageRoom, scrollPageBy } from "./phone-shell";
 import { longestTitle, placeholderTitles } from "./placeholder-titles";
+import { withRing } from "./settled-focus";
 import { target } from "./target";
 import { color } from "./tracking-input";
 import {
@@ -584,3 +587,117 @@ test.describe("the touch menu's place", () => {
         await scanPage(page, info);
     });
 });
+
+for (const { pointer, widths, corner } of [
+    { pointer: "touch", widths: [390, 820, 1600], corner: /^Actions for / },
+    { pointer: "a mouse", widths: [1280, 1920], corner: /^Add .+ to Next Up$/ },
+])
+    test.describe(`back to top beside the cards, with ${pointer}`, () => {
+        test.skip(target.name !== "local", "the films are served locally");
+        test.use({ hasTouch: pointer === "touch" });
+
+        for (const width of widths)
+            test(`stands clear of every card's corner at ${width}px`, async ({
+                page,
+            }, info) => {
+                await page.route("**/api/movies/browse?*", (route) =>
+                    route.fulfill({ json: moviePage(1, 100, null) }),
+                );
+                await signInToHome(page, info);
+                await page.setViewportSize({ width, height: 900 });
+                await page.goto("/browse");
+                const films = page.getByRole("article");
+                await expect(films.first()).toBeVisible();
+                await scrollPageBy(page, 1000);
+                await openShell(page);
+                const backToTop = page.getByRole("button", {
+                    name: "Scroll to top",
+                    exact: true,
+                });
+                const button = await boxOf(backToTop);
+
+                // the last-column film nearest the button, its corner's control brought level with it
+                const ends = await films.evaluateAll((found) =>
+                    found.map((film) => film.getBoundingClientRect().right),
+                );
+                const contentEnd = Math.max(...ends);
+                const corners = films.getByRole("button", { name: corner });
+                await expect(corners).toHaveCount(ends.length);
+                const nearest = await corners.evaluateAll(
+                    (found, { ends, contentEnd, y }) => {
+                        const away = found.map((control, index) =>
+                            ends[index] < contentEnd - 1
+                                ? Infinity
+                                : Math.abs(
+                                      control.getBoundingClientRect().top - y,
+                                  ),
+                        );
+                        return away.indexOf(Math.min(...away));
+                    },
+                    { ends, contentEnd, y: button.y },
+                );
+                const title =
+                    (await films.nth(nearest).getAttribute("aria-label")) ?? "";
+                const control = page
+                    .getByRole("article", { name: title, exact: true })
+                    .getByRole("button", { name: corner });
+                const middle = ({ y, height }: { y: number; height: number }) =>
+                    y + height / 2;
+                await scrollPageBy(
+                    page,
+                    middle(await boxOf(control)) - middle(button) + 20,
+                );
+                await scrollPageBy(page, -20);
+                await openShell(page);
+
+                await expect(async () => {
+                    const [there, box] = [
+                        await boxOf(control),
+                        await boxOf(backToTop),
+                    ];
+                    expect(
+                        Math.abs(middle(there) - middle(box)),
+                        `${title}'s corner is level with the button`,
+                    ).toBeLessThanOrEqual(2);
+                }).toPass({ timeout: 5000 });
+                const { x, width: across } = await boxOf(backToTop);
+                expect
+                    .soft(contentEnd - (x + across), "in from the content")
+                    .toBeCloseTo(56, 0);
+                expect
+                    .soft(
+                        overlaps(
+                            await withRing(control),
+                            await withRing(backToTop),
+                        ),
+                        `${title}'s corner under the button`,
+                    )
+                    .toBe(false);
+                const place = await boxOf(control);
+                for (const dx of [1.5, place.width / 2, place.width - 1.5])
+                    expect
+                        .soft(
+                            await paintsAt(control, {
+                                x: place.x + dx,
+                                y: middle(place),
+                            }),
+                            `${title}'s corner pressed ${dx}px in`,
+                        )
+                        .toBe(true);
+                // any other card's corner can be scrolled level with the button too
+                expect
+                    .soft(
+                        await corners.evaluateAll(
+                            (found, [left, right]) =>
+                                found.filter((element) => {
+                                    const box = element.getBoundingClientRect();
+                                    return box.left < right && box.right > left;
+                                }).length,
+                            [x, x + across],
+                        ),
+                        "corners in the button's column",
+                    )
+                    .toBe(0);
+                await scanPage(page, info);
+            });
+    });

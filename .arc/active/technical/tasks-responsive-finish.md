@@ -928,19 +928,15 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
     - `scanPage` expects exactly one `main`, hidden ones counted, so every journey spec proves it. The whole browser
       suite ran on it. `axe-baseline.ts` stays empty
 
-- [ ] **6.7 Back to top stands clear of a card's menu button and its corner action — R31**
+- [x] **6.7 Back to top stands clear of a card's menu button and its corner action — R31**
 
     **Goal:** At every width, back to top covers neither a card's menu button nor the action at its corner.
 
-    - `BackToTopButton.test.tsx` and `card-touch.spec.ts` first: with touch at 390px, 820px and 1600px, and with a
-      mouse at 1280px and 1920px, back to top stands in from the content's right edge by 56px; it covers no card's
-      menu button with touch, and no last-column card's corner action with a mouse. Expect the cases to FAIL initially
-    - `BackToTopButton.tsx`, measuring from `pageContainerProps`' edge, which stops growing at 90rem. Its height, its
-      motion and the rest of its place stay as the bar sets them
-    - The bar's `phone-notices.spec.ts` checks back to top 24px from the right at 360px: that line takes the new place
-    - The bar's `phone-width.spec.ts` has a case that Tabs to a film's last action, "Review or log", and first needs it
-      under back to top, at 360px, 410px, 640px and 800px. The new place leaves that button clear at all four, so the
-      case takes "Watchlist" in its place, which back to top covers there
+    - `BackToTopButton.tsx` stands 56px in from the right edge of the page's content, which stops growing at 90rem.
+      Its height and motion are unchanged, and a notice clears it as before
+    - `card-touch.spec.ts`: with touch at 390px, 820px and 1600px it is 8px from the menu button, and with a mouse at
+      1280px and 1920px it is 22px from the corner action
+    - `phone-notices.spec.ts`'s line and `phone-width.spec.ts`'s case take the new place, the case with "Watchlist"
 
 - [ ] **6.8 Home's greeting sits closer to "Your watchlist" — R38**
 

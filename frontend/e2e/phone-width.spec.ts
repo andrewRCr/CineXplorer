@@ -208,7 +208,7 @@ for (const [width, height] of [
     [640, 400],
     [800, 1024],
 ] as const) {
-    test(`a film's last action stops clear of back to top as Tab reaches it at ${width}×${height}`, async ({
+    test(`a film's Watchlist button stops clear of back to top as Tab reaches it at ${width}×${height}`, async ({
         page,
     }, info) => {
         test.skip(target.name !== "local", "the films are served locally");
@@ -223,7 +223,7 @@ for (const [width, height] of [
         await expect(films.first()).toBeVisible();
         await scrollPageBy(page, 1500);
         await openShell(page);
-        // the film at the row's end that is nearest the button, brought so far that its last action lies under it
+        // the film at the row's end that is nearest the button, brought so far that its Watchlist button lies under it
         const button = await boxOf(backToTop);
         const nearest = await films.evaluateAll((found, y) => {
             const end = Math.max(
@@ -238,7 +238,10 @@ for (const [width, height] of [
         const title =
             (await films.nth(nearest).getAttribute("aria-label")) ?? "";
         const film = page.getByRole("article", { name: title, exact: true });
-        const action = film.getByRole("button", { name: /^Review or log/ });
+        const action = film.getByRole("button", {
+            name: "Watchlist",
+            exact: true,
+        });
         const { y } = await boxOf(action);
         await scrollPageBy(page, y - button.y + 20);
         await scrollPageBy(page, -20);
@@ -246,7 +249,7 @@ for (const [width, height] of [
         await expect(backToTop).toBeVisible();
         expect(
             overlaps(await withRing(action), await withRing(backToTop)),
-            `${title}'s last action starts under the button at ${width}×${height}`,
+            `${title}'s Watchlist button starts under back to top at ${width}×${height}`,
         ).toBe(true);
 
         await film
@@ -260,11 +263,11 @@ for (const [width, height] of [
             page,
             action,
             height,
-            `${title}'s last action shows between the bars`,
+            `${title}'s Watchlist button shows between the bars`,
         );
         expect(
             overlaps(await withRing(action), await withRing(backToTop)),
-            `${title}'s last action is clear of the button at ${width}×${height}`,
+            `${title}'s Watchlist button is clear of back to top at ${width}×${height}`,
         ).toBe(false);
     });
 }

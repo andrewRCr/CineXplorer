@@ -122,7 +122,7 @@ test("a routine notice sits above the bottom bar, and above back to top while th
     expect(button.width).toBe(48);
     expect(button.height).toBe(48);
     expect(await page.evaluate(() => document.body.clientWidth)).toBe(
-        button.x + button.width + 24,
+        button.x + button.width + 8 + 48 + 8,
     );
     const bar = await topOf(bottomBar(page));
     expect(await footOf(backToTop)).toBe(bar - 12);

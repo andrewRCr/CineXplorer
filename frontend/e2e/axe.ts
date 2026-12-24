@@ -114,6 +114,9 @@ export async function scanPage(page: Page, info: TestInfo): Promise<void> {
     await expect(
         page.getByRole("heading", { level: 1, includeHidden: true }),
     ).toHaveCount(1);
+    await expect(page.getByRole("main", { includeHidden: true })).toHaveCount(
+        1,
+    );
     const violations = await scanWhenSettled(page);
     const path = new URL(page.url()).pathname;
     const route = path.replace(/^\/(movie|person)\/\d+$/, "/$1/:id");

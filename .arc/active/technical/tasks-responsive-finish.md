@@ -919,16 +919,14 @@ _Mode:_ `replication` — closes on every remaining fix in place and the whole s
           the one that shows, inside the visitor's press. `SearchField.tsx` takes `startingWords`
         - `routeConfigResolver.ts`, `SearchField.tsx`, `MoviePicker.tsx` and `OrderedListPicker.tsx` use the curly marks
 
-- [ ] **6.6 Every page has one `main` — R29**
+- [x] **6.6 Every page has one `main` — R29**
 
     **Goal:** A screen reader finds each page's content as one landmark, outside the bars and the footer.
 
-    - `BaseLayout.test.tsx` first, and `scanPage` in `frontend/e2e/axe.ts` gains a check for exactly one `main` beside
-      its check for one `h1`, so every journey spec proves it. Expect both to FAIL initially
-    - `BaseLayout.tsx`'s box around the page is the `main`; `LegalDocument.tsx`'s own becomes a plain box
-    - `PrivacyPolicy.test.tsx` and `TermsOfService.test.tsx` draw a legal page outside the shell and read it through
-      its `main`: they read the document's own box instead
-    - `legal-pages.spec.ts` passes, and `axe-baseline.ts` stays empty
+    - `BaseLayout.tsx`'s box around the page is the `main`, a page's error included; `LegalDocument.tsx`'s own is a
+      plain box, and its two tests read the document's own
+    - `scanPage` expects exactly one `main`, hidden ones counted, so every journey spec proves it. The whole browser
+      suite ran on it. `axe-baseline.ts` stays empty
 
 - [ ] **6.7 Back to top stands clear of a card's menu button and its corner action — R31**
 

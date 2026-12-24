@@ -15,7 +15,7 @@ export function LegalDocument({
 }: LegalDocumentProps) {
   const { hash, key } = useLocation();
   const navigationType = useNavigationType();
-  const content = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const titleHeading = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
@@ -100,16 +100,14 @@ export function LegalDocument({
   }, [hash, key, navigationType]);
 
   return (
-    <Stack asChild gap={4} py={8} mx="auto" w="full" maxW="3xl" minW="0">
-      <main ref={content}>
-        <Heading as="h1" size="2xl" ref={titleHeading} tabIndex={-1}>
-          {title}
-        </Heading>
-        <Text color="on-muted">
-          <strong>Effective:</strong> {effectiveDate}
-        </Text>
-        {children}
-      </main>
+    <Stack ref={content} gap={4} py={8} mx="auto" w="full" maxW="3xl" minW="0">
+      <Heading as="h1" size="2xl" ref={titleHeading} tabIndex={-1}>
+        {title}
+      </Heading>
+      <Text color="on-muted">
+        <strong>Effective:</strong> {effectiveDate}
+      </Text>
+      {children}
     </Stack>
   );
 }

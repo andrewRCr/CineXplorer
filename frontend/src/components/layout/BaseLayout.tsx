@@ -42,6 +42,7 @@ export default function BaseLayout() {
       <ShellProvider key={authPage ? "auth" : "app"}>
         <NavBar />
         <Box
+          as="main"
           flex="1"
           minW="0"
           display="flex"

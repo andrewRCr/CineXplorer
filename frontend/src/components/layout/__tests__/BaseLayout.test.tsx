@@ -7,7 +7,7 @@ import {
   Link,
   useLocation,
 } from "react-router";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw/http";
@@ -204,4 +204,30 @@ it("colors the error display separator with the subtle theme border", async () =
     "border-top-color",
     "var(--chakra-colors-border-subtle-01)",
   );
+});
+
+it("holds the page in the one main landmark, apart from the bars and the footer", () => {
+  renderLayout(<h1>Film page</h1>);
+  const main = screen.getByRole("main");
+  expect(
+    within(main).getByRole("heading", { level: 1, name: "Film page" }),
+  ).toBeVisible();
+  const shell = [
+    screen.getByRole("banner"),
+    screen.getByRole("contentinfo"),
+    ...screen.getAllByRole("navigation"),
+  ];
+  for (const part of shell) {
+    expect(main).not.toContainElement(part);
+    expect(part).not.toContainElement(main);
+  }
+});
+
+it("keeps a page's error in the main landmark", () => {
+  renderLayout(<BrokenPage />);
+  expect(
+    within(screen.getByRole("main")).getByRole("heading", {
+      name: "Oops! Something went wrong",
+    }),
+  ).toBeVisible();
 });

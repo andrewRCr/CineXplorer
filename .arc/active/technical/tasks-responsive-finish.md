@@ -188,35 +188,32 @@ _Mode:_ `replication` — closes on every fix that waits for nothing holding whe
 spec at a text size, with the first row it proves.
 Each later row's case is written first, fails at the size and width R18 names, and passes with its fix.
 
-- [ ] **2.1 Browser specs set the browser's own text size, and Arrange's rows hold at it — R18, R44**
+- [x] **2.1 Browser specs set the browser's own text size, and Arrange's rows hold at it — R18, R44**
 
     **Goal:** A spec can run at any text size from 12px to 24px with the breakpoints moving as they do for a visitor,
     and a title in Arrange keeps its room at the largest.
 
-    - [ ] **2.1.a Add the text-size helper in `frontend/e2e/text-size.ts`, and a first spec `text-size.spec.ts`**
-        - The readings behind the PRD set Chromium's `--blink-settings=defaultFontSize={size}` at launch.
-          `launchOptions` is set per worker, so the helper gives one `test` per size, each extending `fixtures.ts`'s
-          `test` with that size's argument. One file can hold several; none is set inside a `describe`
-        - The flag is Chromium's: a sized `test` skips in WebKit and Firefox. A spec that sets launch options of its
-          own, as `card-touch.spec.ts` does, takes no sized case
-        - The spec proves the helper before any row uses it: at 24px the root's text is 24px, and a window 1536px wide
-          is wide (`lg`) while one 1535px wide is narrow; at 12px, `lg` starts at 768px
-        - Its pages come through `fixtures.ts`'s `test`, so the checks for a broken content security policy and a
-          film missing from the catalogue still run on them
-        - A spec runs R44's sizes. Another size is added for one run by a setting the helper reads, whose name doesn't
-          start with `E2E_`, since `stack-check` drops those; the spec shows one run with 12px added
-        - It runs under `node scripts/stack-check.mjs e2e`, in Chromium only, and is local-only (`target.ts`). The
-          config has no projects and gains none: `--browser=` doesn't work beside them
+    - [x] **2.1.a Add the text-size helper in `frontend/e2e/text-size.ts`, and a first spec `text-size.spec.ts`**
+        - `atTextSizes(16, 24)` gives one `test` per size, each extending `fixtures.ts`'s with Chromium's
+          `--blink-settings=defaultFontSize={size}` at launch. A sized case skips in WebKit, in Firefox and on staging
+        - Playwright gives Chromium its mouse through the same flag, and a second one replaces it whole. The helper
+          repeats the mouse's settings: without them a machine with no mouse reports a pointer that can't hover, and
+          every sized case takes the touch layout
+        - `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run. It carries that prefix because the runner forwards only
+          names it knows; a run with 12px added passed
+        - The spec proves the helper first: the top bar turns wide at 64 times the text size, 1536px at 24px and 768px
+          at 12px, and not one pixel sooner
 
-    - [ ] **2.1.b Write the case for Arrange's rows**
-        - At 20px text and 320px wide, and at 24px text at 320px and 390px: each title keeps its two lines and never
-          lies over the next row, every row is the same height, and a drag still lands a film one place on
-        - Expect the case to FAIL initially
+    - [x] **2.1.b Write the case for Arrange's rows**
+        - At 20px and 24px text, at 320px and 390px: each title keeps its lines and never lies over the next row, every
+          row is the same height, and a drag still lands a film one place on
+        - The cases failed first
 
-    - [ ] **2.1.c Give the title a line above the controls where a row is too narrow for both - case should now PASS**
-        - `ArrangeFilm` and `arrangeListStyles` in `ArrangeMovieListDialog.tsx`; every row changes together, since
-          `useDragOrder` takes one stride from the first two rows' tops
-        - `useDragOrder.test.tsx` and `WatchlistArrange.test.tsx` stay green
+    - [x] **2.1.c Give the title a line above the controls where a row is too narrow for both**
+        - `ArrangeMovieListDialog.tsx`: in a list under 15rem wide the title goes above the controls. The list's own
+          width decides, so every row changes together, as `useDragOrder` needs
+        - The poster goes up beside the title there: at 24px text and 320px it has no room among the controls either
+        - `list-order.spec.ts` passes as well as the two component tests
 
 - [ ] **2.2 The Library's heading, filters, sort menu and "Add a film" hold — R18**
 

@@ -42,6 +42,11 @@ const listNames = {
   favorites: "Favorites",
 } satisfies Record<OrderedMovieList, string>;
 
+// in a list this narrow the controls would leave a title 3.5rem or less beside them, so it goes above them with its
+// poster, which has no room among the controls at the largest text. The list's own width decides, so every row
+// changes together and keeps one height for a drag to measure.
+const narrowList = "@container (max-width: 15rem)";
+
 type ListRead = ReturnType<typeof useOrderedMovieList>;
 type RevealPlace = (field: HTMLElement, focus: MoviePlaceReveal) => void;
 
@@ -153,9 +158,21 @@ const ArrangeFilm = memo(function ArrangeFilm({
               flexShrink="0"
               objectFit="cover"
               borderRadius="sm"
+              css={{ [narrowList]: { order: "-1" } }}
             />
           )}
-          <Box flex="1" minW="0">
+          <Box
+            flex="1"
+            minW="0"
+            css={{
+              [narrowList]: {
+                order: "-1",
+                flexBasis: "100%",
+                // leaves room for the poster, and none for a control
+                "img + &": { flexBasis: "calc(100% - {sizes.10})" },
+              },
+            }}
+          >
             <Text fontWeight="semibold" lineClamp={2} title={movie.title}>
               {movie.title}
             </Text>
@@ -203,6 +220,7 @@ function ArrangeRemoval({
       size="sm"
       minW="8"
       minH="8"
+      css={{ [narrowList]: { marginInlineStart: "auto" } }}
       aria-label={
         nextUp
           ? `Move ${movie.title} out of Next Up`
@@ -228,6 +246,7 @@ function ArrangeRemoval({
 }
 
 const arrangeListStyles = {
+  containerType: "inline-size",
   "& > li": {
     display: "flex",
     alignItems: "center",
@@ -238,6 +257,13 @@ const arrangeListStyles = {
     position: "relative",
     bg: "layer-01",
     borderRadius: "md",
+    [narrowList]: {
+      flexWrap: "wrap",
+      alignContent: "space-between",
+      rowGap: "0",
+      h: "28",
+      py: "1",
+    },
   },
   "& > li[data-dragging]": { zIndex: "docked", bg: "drag-active" },
 } as const;

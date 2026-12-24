@@ -6,7 +6,7 @@ import {
   Routes,
   useLocation,
 } from "react-router";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import "./App.css";
 import { urlNormalization } from "@/utilities/urlNormalization";
 
@@ -15,6 +15,7 @@ import AppLayout from "./components/layout/AppLayout";
 import AuthLayout from "./components/layout/AuthLayout";
 import BaseLayout from "./components/layout/BaseLayout";
 import LoadingContent from "./components/layout/LoadingContent";
+import { PageTitle } from "./components/layout/PageTitle";
 import AuthContextProvider from "./components/auth/AuthContextProvider";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import ErrorBoundary from "./components/core/ErrorBoundary";
@@ -58,6 +59,10 @@ function FeaturedRedirect() {
   return <Navigate to={ROUTES.HOME} {...urlNormalization(key)} />;
 }
 
+function titledPage(title: string, page: ReactNode) {
+  return <PageTitle title={title}>{page}</PageTitle>;
+}
+
 const App: React.FC = () => {
   return (
     <ErrorBoundary showErrorDetails={import.meta.env.MODE === "development"}>
@@ -67,20 +72,38 @@ const App: React.FC = () => {
             <Routes>
               <Route element={<BaseLayout />}>
                 <Route element={<AuthLayout />}>
-                  <Route path={ROUTES.LOGIN} element={<Login />} />
-                  <Route path={ROUTES.REGISTER} element={<Register />} />
+                  <Route
+                    path={ROUTES.LOGIN}
+                    element={titledPage("Sign in", <Login />)}
+                  />
+                  <Route
+                    path={ROUTES.REGISTER}
+                    element={titledPage("Create account", <Register />)}
+                  />
                   <Route
                     path={ROUTES.FORGOT_PASSWORD}
-                    element={<ForgotPassword />}
+                    element={titledPage(
+                      "Reset your password",
+                      <ForgotPassword />,
+                    )}
                   />
                 </Route>
 
                 {/* content routes - full app layout */}
                 <Route element={<AppLayout />}>
-                  <Route path={ROUTES.PRIVACY} element={<PrivacyPolicy />} />
-                  <Route path={ROUTES.TERMS} element={<TermsOfService />} />
+                  <Route
+                    path={ROUTES.PRIVACY}
+                    element={titledPage("Privacy policy", <PrivacyPolicy />)}
+                  />
+                  <Route
+                    path={ROUTES.TERMS}
+                    element={titledPage("Terms of service", <TermsOfService />)}
+                  />
                   {/* Home is the canonical landing page */}
-                  <Route path={ROUTES.HOME} element={<Home />} />
+                  <Route
+                    path={ROUTES.HOME}
+                    element={titledPage("Home", <Home />)}
+                  />
                   {/* /featured redirects to Home (alias for explicit nav reference) */}
                   <Route
                     path={ROUTES.FEATURED}
@@ -88,9 +111,18 @@ const App: React.FC = () => {
                   />
                   {/* pages that need a signed-in user */}
                   <Route element={<ProtectedRoute />}>
-                    <Route path={ROUTES.WATCHLIST} element={<Watchlist />} />
-                    <Route path={ROUTES.LIBRARY} element={<Library />} />
-                    <Route path={ROUTES.HISTORY} element={<LibraryHistory />} />
+                    <Route
+                      path={ROUTES.WATCHLIST}
+                      element={titledPage("Watchlist", <Watchlist />)}
+                    />
+                    <Route
+                      path={ROUTES.LIBRARY}
+                      element={titledPage("Library", <Library />)}
+                    />
+                    <Route
+                      path={ROUTES.HISTORY}
+                      element={titledPage("History", <LibraryHistory />)}
+                    />
                   </Route>
 
                   {/* Browse routes - main layout (title in GridHeader) */}
@@ -103,9 +135,15 @@ const App: React.FC = () => {
                       />
                     }
                   >
-                    <Route index element={<Browse />} />
-                    <Route path="now-playing" element={<NowPlaying />} />
-                    <Route path="upcoming" element={<Upcoming />} />
+                    <Route index element={titledPage("Explore", <Browse />)} />
+                    <Route
+                      path="now-playing"
+                      element={titledPage("In theaters", <NowPlaying />)}
+                    />
+                    <Route
+                      path="upcoming"
+                      element={titledPage("Coming soon", <Upcoming />)}
+                    />
                   </Route>
 
                   {BrowseSequential && (
@@ -118,7 +156,13 @@ const App: React.FC = () => {
                         />
                       }
                     >
-                      <Route index element={<BrowseSequential />} />
+                      <Route
+                        index
+                        element={titledPage(
+                          "Sequential browse",
+                          <BrowseSequential />,
+                        )}
+                      />
                     </Route>
                   )}
 
@@ -132,7 +176,10 @@ const App: React.FC = () => {
                       />
                     }
                   >
-                    <Route index element={<SearchResults />} />
+                    <Route
+                      index
+                      element={titledPage("Search results", <SearchResults />)}
+                    />
                   </Route>
                   <Route path={ROUTES.MOVIE_DETAIL} element={<MovieDetail />} />
                   <Route
@@ -142,25 +189,43 @@ const App: React.FC = () => {
                   {TypographyDebug && (
                     <Route
                       path={ROUTES.TYPOGRAPHY_TEST}
-                      element={<TypographyDebug />}
+                      element={titledPage(
+                        "Typography debug",
+                        <TypographyDebug />,
+                      )}
                     />
                   )}
                   {ThemeDebug && (
-                    <Route path="/dev/theme-debug" element={<ThemeDebug />} />
+                    <Route
+                      path="/dev/theme-debug"
+                      element={titledPage("Theme debug", <ThemeDebug />)}
+                    />
                   )}
                   {LayoutDebug && (
-                    <Route path="/dev/layout-debug" element={<LayoutDebug />} />
+                    <Route
+                      path="/dev/layout-debug"
+                      element={titledPage("Layout debug", <LayoutDebug />)}
+                    />
                   )}
                   {/* system pages */}
-                  <Route path="/forbidden" element={<Forbidden />} />
+                  <Route
+                    path="/forbidden"
+                    element={titledPage("Access denied", <Forbidden />)}
+                  />
                   {/* catch-all 404 route - must be last */}
-                  <Route path="*" element={<NotFound />} />
+                  <Route
+                    path="*"
+                    element={titledPage("Page not found", <NotFound />)}
+                  />
                 </Route>
               </Route>
 
               {TestLogin && (
                 <Route element={<ProtectedRoute />}>
-                  <Route path={ROUTES.TEST_LOGIN} element={<TestLogin />} />
+                  <Route
+                    path={ROUTES.TEST_LOGIN}
+                    element={titledPage("Test sign-in", <TestLogin />)}
+                  />
                 </Route>
               )}
             </Routes>

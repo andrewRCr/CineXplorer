@@ -248,22 +248,20 @@ Each later row's case is written first, fails at the size and width R18 names, a
       "Log" alone and centered on the second row
     - ADR-061's one row of marks is superseded in part by ADR-071 (5.7)
 
-- [ ] **2.4 Home's large card grows with the text — R18**
+- [x] **2.4 Home's large card grows with the text — R18**
 
     **Goal:** A title on Home's large card is never clipped at its first line or run into itself, at any text size.
 
-    - [ ] **2.4.a Write the cases**
-        - `home-watchlist-panel.spec.ts`, at 12, 16, 20 and 24px text: a title of three lines at 16px shows whole,
-          with its lines apart; the card is 260px tall, or 320px from `lg`, up to 16px text, and taller above it
-        - The spec's case "keeps whole title lines at the foot of their box" requires a long title's first line
-          hidden today. It changes: a title past its limit shows its first lines whole and is cut at its end, with its
-          name and its whole lines checked as now
-        - Expect the cases to FAIL initially
+    - [x] **2.4.a Write the cases**
+        - `home-watchlist-panel.spec.ts`, at 12, 16, 20 and 24px text: a title of three lines at 16px shows whole, with
+          its lines apart; the card is 260px tall, or 320px from `lg`, up to 16px text, and taller above it
+        - The spec's case for a title past its limit now has the first lines whole and the cut at the end
+        - Each failed first but the one at 16px, where today's card already holds
 
-    - [ ] **2.4.b Size the card and its title by the text - cases should now PASS**
-        - `LargeFilmCard.tsx`: the height is the larger of today's 260px or 320px and 16.25rem or 20rem; the title's
-          line spacing follows its text size in place of 28px and 38px; the limit cuts the last line, where
-          `justify="flex-end"` with `overflow="clip"` cuts the first today
+    - [x] **2.4.b Size the card and its title by the text**
+        - `LargeFilmCard.tsx`: the height is the larger of today's 260px or 320px and 16.25rem or 20rem, and the line
+          spacing follows the text at the same ratio. The title is cut by its line limit, so a cut title now ends in
+          "…"; the box that cut its first lines is gone
         - ADR-062's fixed height is superseded in part by ADR-072 (8.4)
 
 - [ ] **2.5 History's rows hold, and a change's title stays beside its picture — R18, R19, R33**

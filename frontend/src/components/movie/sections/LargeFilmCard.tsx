@@ -134,7 +134,7 @@ export function LargeFilmCard({
       bg="layer-01"
       borderRadius="lg"
       overflow="hidden"
-      h={{ base: "260px", lg: "320px" }}
+      h={{ base: "max(260px, 16.25rem)", lg: "max(320px, 20rem)" }}
       _hover={{ textDecoration: "none" }}
     >
       <RouterLink ref={cardRef} to={homeFilmPath(film.tmdb_id)}>
@@ -166,26 +166,19 @@ export function LargeFilmCard({
           <Text ref={labelRef} color="on-muted" textStyle="sm" flexShrink={0}>
             {label}
           </Text>
-          <Flex
-            direction="column"
-            justify="flex-end"
-            lineHeight={{ base: "28px", lg: "38px" }}
-            maxH={{ base: facts ? "6lh" : "7lh", lg: facts ? "5lh" : "6lh" }}
-            overflow="clip"
+          <Heading
+            as="h3"
+            ref={titleRef}
+            color="foreground"
+            size={{ base: "2xl", lg: "3xl" }}
+            lineHeight={{ base: "1.75rem", lg: "2.375rem" }}
+            overflowWrap="anywhere"
+            lineClamp={{ base: facts ? 6 : 7, lg: facts ? 5 : 6 }}
+            // lineClamp sets plain wrapping at each width it is given for, so the balance is set again at each
+            textWrap={{ base: "balance", lg: "balance" }}
           >
-            <Heading
-              as="h3"
-              ref={titleRef}
-              color="foreground"
-              size={{ base: "2xl", lg: "3xl" }}
-              lineHeight="inherit"
-              overflowWrap="anywhere"
-              textWrap="balance"
-              flexShrink={0}
-            >
-              {film.title}
-            </Heading>
-          </Flex>
+            {film.title}
+          </Heading>
           {facts && (
             <Text
               color="on-muted"

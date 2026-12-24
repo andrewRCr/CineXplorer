@@ -105,7 +105,8 @@ export function MoviePicker({
         />
       </Combobox.Control>
       <Combobox.Positioner>
-        <Combobox.Content>
+        {/* no taller than its room in the window, since the dialog around it can't scroll to a film past that */}
+        <Combobox.Content maxH="min({sizes.96}, var(--available-height))">
           {message &&
             (items.length === 0 ? (
               <Combobox.Empty>

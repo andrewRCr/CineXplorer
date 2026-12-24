@@ -13,7 +13,7 @@ import {
     createMockUserMovieData,
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
-import { useHomeCatalogue } from "./catalogue";
+import { fullMovieDetail, useHomeCatalogue } from "./catalogue";
 import {
     film,
     openFilmControls,
@@ -1509,5 +1509,172 @@ for (const { size, test } of atTextSizes(12)) {
             await expect(name).toBeVisible();
             await scanPage(page, info);
             expect((await boxOf(name)).height).toBeGreaterThanOrEqual(24);
+        });
+}
+
+// a long word in a title on Home
+
+for (const { size, test } of atTextSizes(16, 20, 24)) {
+    test(`a long word in a recently watched title stays in a phone's window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await useHomeCatalogue(page, target.baseURL);
+        await serveLists(page, () => []);
+        await page.route("**/api/user-movie-data/entries?*", (route) =>
+            route.fulfill({
+                json: {
+                    page: 1,
+                    total_pages: 1,
+                    total_results: 1,
+                    results: [
+                        {
+                            id: 1,
+                            tmdb_id: 1,
+                            title: longWord,
+                            release_date: "1994-09-02",
+                            poster_path: null,
+                            watched_on: "2024-05-04",
+                            rating: 7,
+                            review: null,
+                            rewatch: true,
+                        },
+                    ],
+                } satisfies components["schemas"]["PaginatedResponse_ActivityEntrySchema_"],
+            }),
+        );
+        await signInAt(page, "/");
+        const title = page
+            .getByRole("region", { name: "Recently watched", exact: true })
+            .getByRole("link", { name: longWord, exact: true });
+        await expect(title).toBeVisible();
+        for (const width of size === 16 ? [320] : [320, 390])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await scanPage(page, info);
+                const across = await windowAcross(page);
+                expectInside(await edgesOf(title), across, "the title's link");
+                for (const line of await textLines(title))
+                    expectInside(line, across, "the title");
+            });
+    });
+}
+
+// links that stand alone in the wide bar and on a film's page
+
+for (const { size, test } of atTextSizes(12, 14)) {
+    test(`the wide bar's "Sign in" and a film's TMDB links are at least 24px tall at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.route(`**/api/movies/${film}`, (route) =>
+            route.fulfill({
+                json: { ...fullMovieDetail(film), poster_path: null },
+            }),
+        );
+        await page.goto(`/movie/${film}`);
+        const banner = page.getByRole("banner");
+        const signIn = banner.getByRole("link", {
+            name: "Sign in",
+            exact: true,
+        });
+        for (const [name, link] of [
+            ["Sign in", signIn],
+            [
+                "More on TMDB",
+                page.getByRole("link", { name: /^More on TMDB,/ }),
+            ],
+            [
+                "Full cast and crew",
+                page.getByRole("link", { name: /^Full cast and crew,/ }),
+            ],
+        ] as const) {
+            await expect(link).toBeVisible();
+            expect
+                .soft((await boxOf(link)).height, `${name}'s height`)
+                .toBeGreaterThanOrEqual(24);
+        }
+        expectInside(await edgesOf(signIn), await edgesOf(banner), "Sign in");
+        await scanPage(page, info);
+    });
+}
+
+// the log dialog's film suggestions
+
+const suggestionWindows: Record<number, [width: number, height: number][]> = {
+    // a 1280px window at 200% zoom
+    16: [[640, 400]],
+    20: [[320, 640]],
+    24: [
+        [320, 640],
+        [1280, 800],
+    ],
+};
+
+for (const { size, test } of atTextSizes(16, 20, 24)) {
+    for (const [width, height] of suggestionWindows[size] ?? [[320, 640]])
+        test(`the last film the log dialog suggests is reached by scrolling in ${width}×${height} at ${size}px default text`, async ({
+            page,
+        }, info) => {
+            const titles = Array.from(
+                { length: 8 },
+                (_, index) => `Suggested film ${index + 1}`,
+            );
+            await serveLists(page, () => []);
+            await page.route("**/api/movies/suggestions?*", (route) =>
+                route.fulfill({
+                    json: titles.map((title, index) => ({
+                        tmdb_id: index + 1,
+                        title,
+                        year: 2007,
+                        poster_path: `/film-${index + 1}.svg`,
+                        directors: ["Mira Nair"],
+                    })) satisfies components["schemas"]["MovieSuggestionSchema"][],
+                }),
+            );
+            await page.route("https://image.tmdb.org/t/p/w92/**", (route) =>
+                route.fulfill({
+                    contentType: "image/svg+xml",
+                    body: '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="138"><rect width="92" height="138" fill="#333"/></svg>',
+                }),
+            );
+            await page.route("**/api/user-movie-data/*/entries", (route) =>
+                route.fulfill({
+                    json: {
+                        record: createMockUserMovieData({ tmdb_id: 8 }),
+                        entries: [],
+                    },
+                }),
+            );
+            await page.setViewportSize({ width, height });
+            await signInAt(page, "/library");
+            await page
+                .getByRole("banner")
+                .getByRole("button", { name: "Log a film", exact: true })
+                .click();
+            const log = page.getByRole("dialog", { name: "Review or log" });
+            await log.getByRole("combobox", { name: "Film" }).fill("suggested");
+            const list = log.getByRole("listbox");
+            const options = list.getByRole("option");
+            await expect(options).toHaveCount(titles.length);
+            // the scan waits until the dialog has finished opening
+            await scanPage(page, info);
+
+            await options.first().hover();
+            await page.mouse.wheel(0, 2000);
+            const last = options.last();
+            await expect(async () => {
+                const { bottom } = await edgesOf(last);
+                expect(bottom).toBeLessThanOrEqual(height);
+                expect(bottom).toBeLessThanOrEqual(
+                    (await edgesOf(list)).bottom,
+                );
+            }).toPass({ timeout: 5000 });
+            const { left, right, top, bottom } = await edgesOf(last);
+            await page.mouse.click((left + right) / 2, (top + bottom) / 2);
+            await expect(
+                log.getByText(titles[titles.length - 1], { exact: true }),
+            ).toBeVisible();
+            await expect(
+                log.getByRole("button", { name: "Change", exact: true }),
+            ).toBeVisible();
         });
 }

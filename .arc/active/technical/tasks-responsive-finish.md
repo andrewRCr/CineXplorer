@@ -1249,19 +1249,28 @@ tall, and fails on no blank page.
 
     **Goal:** Nothing on the site leaves its window, is cut or stays small at any text size from 12px to 24px.
 
-    - [ ] **8.6.a Read the whole site with 7.1's script**
-        - Everything 7.1.b reads, the states it sets up and what it opens, at 12, 16, 20 and 24px text and at 320px,
-          390px, 1280px and 1920px wide, each state at the widths that show it, and the tablet's film pop-up at its
-          own width at each size as well
-        - At 16px text: with WCAG's text spacing (1.4.12); at 200% zoom of a 1280px window (1.4.4); and at 320px wide,
-          with nothing to scroll sideways but the rows of films and people (1.4.10)
+    - [x] **8.6.a Read the whole site with 7.1's script**
+        - All 69 of 7.1.b's states were read, none failed or left out: 4,711 readings, 2,986 of them of something a
+          control opened. They cover 12, 16, 20 and 24px text at 320px, 390px, 1280px and 1920px wide, 1600px with
+          touch, the tablet's film pop-up at its own width at each size, and, at 16px, WCAG's text spacing and 200% zoom
+        - It lists 162 things, 113 of them small presses, which are 8.2's
         - Explore's filter row and its panel are left out
 
     - [ ] **8.6.b Fix what breaks, in the ways R18 uses**
-        - Each fix gets a case in `text-size.spec.ts`, seen to fail first
-        - A cut the design already sets at every text size stays, as R17 lists them; one that appears only as the text
-          grows is a break
-        - A break that needs another way stops the task: it is a question for the design
+        - A long word in a recently watched title ran off a phone's window and made Home scroll sideways. It breaks, as
+          in History (`RecentlyWatched.tsx`)
+        - The wide bar's "Sign in" and a film page's "More on TMDB" and "Full cast and crew" were 18px tall at 12px
+          text. Each is at least 24px (`AccountControl.tsx`, `FilmFacts.tsx`, `FilmDetail.tsx`)
+        - The last films the log dialog suggests couldn't be reached at 20px and 24px text or at 200% zoom. The list is
+          no taller than its room in the window, and scrolls (`MoviePicker.tsx`)
+        - Each has its case in `text-size.spec.ts`, seen to fail first
+        - Open: with WCAG's text spacing, a title in Arrange is pushed up out of its row, over the year above. The
+          spacing adds room under paragraphs, and none of R18's ways fits rows of one height, so it is a question for
+          the design
+        - Read and left, as no break: the sort menu's choices past the window's foot, which the page scrolls to; the
+          film pop-up's "Close" at 200% zoom, where only its empty edge passes, by the room kept for a scrollbar; and
+          "Watched" and "Watchlist", wider than their own buttons but clear of each other
+        - A cut the design already sets at every text size stays, as R17 lists them
 
 - [ ] **8.7 Check the last reading is clean — R17, R19, R20, R44** (7.1's script, over the whole site)
 

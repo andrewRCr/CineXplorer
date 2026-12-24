@@ -71,6 +71,7 @@ export function RecentlyWatched({
                   color="foreground"
                   fontWeight="semibold"
                   minH="24px"
+                  overflowWrap="anywhere"
                 >
                   {viewing.title}
                 </TextLink>

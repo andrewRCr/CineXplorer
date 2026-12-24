@@ -31,6 +31,7 @@ export default function AccountControl() {
       <ChakraLink
         asChild
         color="foreground"
+        minH="24px"
         whiteSpace="nowrap"
         px={{ base: "3", lg: "0" }}
         justifyContent="center"

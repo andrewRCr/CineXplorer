@@ -348,6 +348,17 @@ const movieSpecific: TokenPair[] = [
     { fg: "foreground", bg: "drop-zone" },
 ];
 
+/**
+ * category 9: the beam in the site's name and mark
+ *
+ * pattern: its three stripes on the solid bars. over a page behind the see-through bars they may fall lower, since the
+ * parts that identify the link take the text color, so they stay out of the pairs that set those bars' opacity.
+ * source: ADR-076
+ */
+const beamOnBars: TokenPair[] = ["beam-red", "beam-green", "beam-blue"].map(
+    (fg) => ({ fg, bg: "layer-01", threshold: "ui" }),
+);
+
 /** status text on supported surfaces, including layer-03 toast titles */
 const statusTextOnSurfaces: TokenPair[] = STATUS_COLORS.flatMap((status) =>
     SURFACES.map((surface) => ({ fg: status, bg: surface })),
@@ -428,6 +439,7 @@ export const ALL_TOKEN_PAIRS: TokenPair[] = [
     ...barSurfaces,
     ...alertDescriptions,
     ...movieSpecific,
+    ...beamOnBars,
     ...restyledElements,
 ];
 

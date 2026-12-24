@@ -4,6 +4,8 @@
 
 Accepted (2026-12-22)
 
+Superseded in part by ADR-076 (the contrast checks covering the whole wordmark; they cover what takes the text color).
+
 ## Context
 
 On a narrow screen the drawer put each destination two taps away and hid which page was current. The wordmark was

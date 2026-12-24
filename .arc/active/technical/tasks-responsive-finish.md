@@ -340,7 +340,8 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           one; "Forgot password?" takes a press 24px below its center, and the field above keeps its own
         - With a mouse the link's larger press is there at 1023px and gone at 1024px
         - A browser moves a tap to a nearby control by itself, so near an edge the cases read what is under the point
-        - All five failed first, and again with the cut-back sides and the limit at `lg` taken out
+        - All five failed first, and again with the cut-back sides and the limit at `lg` taken out. At 16px the link's
+          case stopped at an earlier check, so its press was seen to miss by hand
 
     - [x] **3.1.b Add the style beside `touchTarget` in `frontend/src/theme/touch-target.ts`**
         - `pressArea()` puts an invisible layer on a control, reaching 24px from its center each way and never less than
@@ -396,7 +397,8 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           Cancel in the dialog; and the log dialog's pinned heights at 820px follow the new form, 626px with a date
           where it was 538px
         - Signing in and opening a film's log moved to `film-log-fixture.ts`, which three specs use
-        - Each failed first. The checkboxes' and the switch's press was seen to fail with their area taken out
+        - Each failed first but one: that the last line stays in view as it is typed was only seen to pass. The
+          checkboxes' and the switch's press was seen to fail with their area taken out
 
     - [x] **3.3.b Lay the form out**
         - `EntryFormFields.tsx`: Clear stands beside "Rating", with the stars on the next line. That first line keeps
@@ -423,12 +425,13 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
           status, that the grid's own read shows
 
     - [x] **3.4.c Measure the ranked row's first draw again**
-        - The median is 1,048ms (1,051, 960, 1,013, 1,048 and 1,066), under the 1,100ms that would have stopped the task
+        - The median is 1,034ms (981, 1,042, 1,034, 1,011 and 1,067) on the code as Phase 3 leaves it, under the 1,100ms
+          that would have stopped the task. A second five gave 994ms
         - Measured as R25 gives it: from Next Up's answer until a row of 100 films, its films in view whole, and the grid
           of 20 under it are drawn; a production build in Chromium slowed four times, alone on desktop-wsl, each run in
           a fresh browser context
-        - The loading cards add nothing. In the same run a second five gave 1,033ms, and the build without the cards
-          1,086ms and 1,038ms. The last count, 997ms, was taken on an earlier build
+        - The loading cards add nothing. Measured as they were built, in one run, the build with them gave 1,048ms and
+          1,033ms, and the one without 1,086ms and 1,038ms. The last count, 997ms, was taken on an earlier build
         - The script is written again and stays out of the repository (R44). 8.7 runs it again, and its place is in the
           session notes' pointer fields
 

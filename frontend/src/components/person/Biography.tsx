@@ -18,12 +18,20 @@ interface CreditLinkProps {
   href: string;
   children: string;
   destination: string;
+  /** outside running text, where a link is at least 24px tall */
+  alone?: boolean;
 }
 
-function CreditLink({ href, children, destination }: CreditLinkProps) {
+function CreditLink({
+  href,
+  children,
+  destination,
+  alone = false,
+}: CreditLinkProps) {
   return (
     <Link
-      display="inline"
+      display={alone ? "inline-flex" : "inline"}
+      minH={alone ? "24px" : undefined}
       variant="underline"
       color="on-muted"
       href={href}
@@ -118,6 +126,7 @@ export function Biography({
     <CreditLink
       href={`https://www.themoviedb.org/person/${id}`}
       destination="TMDB"
+      alone={!biography.trim() || !wikipedia}
     >
       More on TMDB
     </CreditLink>

@@ -956,14 +956,15 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
 
     **Goal:** A person's page is held to the same text sizes as the rest, and 7.2 to 7.5 build on it as it merged.
 
-    - [ ] **7.1.a Read the pages for people as merged**
-        - They came in with an earlier merge of `main` (1.1.a). Bring `main` in again, on the Owner's word, only if
-          it has moved
-        - Read 7.2 to 7.5 again against `PersonPage.tsx`, `PersonFilms.tsx`, `PeopleRow.tsx` and `PersonCard.tsx` as
-          merged, and bring any task the merge has made wrong to the Owner
-        - The people pages' tests pin words Phases 1 to 3 changed, as `PersonDetail.walk.test.tsx` presses "Login":
-          make the search for the old words again over the merged code (Running the checks)
-        - The frontend's tests, `person-page.spec.ts` and `back-steps.spec.ts` pass before anything is built on it
+    - [x] **7.1.a Read the pages for people as merged**
+        - `main` came in again at `c724d007` (`11e076fa`), with the wordmark and logo (#385), page titles (#383) and four
+          fixes to signing in and out. `FloatingAlert.tsx` and `Login.tsx` conflicted: this branch's sizes and words
+          stand beside `main`'s repeated sign-out
+        - 7.2 to 7.5 hold against the pages as merged, whose error states now sit inside their page titles
+        - The search for the old words found "You've been logged out." and three tests, which take the new ones. The
+          failed sign-out's own three messages already keep to R43
+        - On the merged code the backend's 2,679 tests and the frontend's 5,534 pass, and the whole browser suite but one
+          case of 4.6's, which changed its stand-in server's answer before the first save had it. The case now waits
 
     - [ ] **7.1.b Write the reading, and read a person's page with it**
         - A script that sets the browser's text size as `text-size.ts` does and lists, for each page and pop-up: what
@@ -1006,11 +1007,13 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
           stop, and each handoff carries it on; 8.2, 8.6 and 8.7 run that copy
         - A person's page at 12, 16, 20 and 24px text, at 320px, 390px, 1280px and 1920px wide
 
-    - [ ] **7.1.c Fix what breaks**
-        - In the ways R18 uses: a row that wraps, a column that gives way, or a height that grows, each with a case in
-          `person-page.spec.ts`
-        - A break that needs another way stops the task: it is a question for the design
-        - A film's caption on a person's page (`FilmCreditLine.tsx`) keeps its pixels (R17)
+    - [x] **7.1.c Fix what breaks**
+        - One thing broke on a person's page: "More on TMDB", where it stands alone, was 13px tall at 12px text and 16px
+          at 16px. It is at least 24px (`Biography.tsx`), with a case in `person-page.spec.ts`. Beside Wikipedia's credit
+          it is running text and stays as it was
+        - Nothing left the window, was cut outside R17's limits or lay over other text. The reading also found the
+          footer's links, the site's name and the wide bar's "Sign in" under 24px, which are on every page: 7.7 has
+          the first two, and 8.6 the third
 
 - [ ] **7.2 The roles on a person's page take the filter's two colors — R14**
 

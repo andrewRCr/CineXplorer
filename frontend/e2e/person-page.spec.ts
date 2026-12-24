@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { scanPage } from "./axe";
-import { fullMovieDetail } from "./catalogue";
+import { createCatalogueResponse, fullMovieDetail } from "./catalogue";
 import { serveFilmImages } from "./film-images";
 import { expect, test } from "./fixtures";
 import {
@@ -12,6 +12,7 @@ import {
 } from "./page-geometry";
 import { expectSecondClickIgnored } from "./row-arrows";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 import { controls } from "./tracking-input";
 
 const film = fullMovieDetail(1);
@@ -595,3 +596,27 @@ test("the 200-film grid draws the visible rows and resizes when captions change"
     expectPixels(await scrollExtent(page), allExtent);
     await showMiddleRows(page, cards, restored);
 });
+
+for (const { size, test } of atTextSizes(12, 16))
+    test(`"More on TMDB" is at least 24px tall where it stands alone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        const link = page.getByRole("link", { name: /^More on TMDB,/ });
+        const height = async () => (await boxOf(link)).height;
+        await openProfile(page, sparse);
+        expect.soft(await height()).toBeGreaterThanOrEqual(24);
+        await scanPage(page, info);
+
+        // with a biography that credits no other source
+        const catalogue = createCatalogueResponse();
+        await page.route(`**/api/people/${complete.id}`, (route) => {
+            const person = catalogue(new URL(route.request().url()));
+            return route.fulfill({ json: { ...person, wikipedia: null } });
+        });
+        await openProfile(page, complete);
+        await expect(
+            page.getByRole("paragraph").filter({ hasText: biography }),
+        ).toBeVisible();
+        expect.soft(await height()).toBeGreaterThanOrEqual(24);
+        await scanPage(page, info);
+    });

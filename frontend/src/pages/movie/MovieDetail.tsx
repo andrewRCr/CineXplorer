@@ -1,7 +1,11 @@
-import { Heading, Spinner, Text } from "@chakra-ui/react";
+import { Spinner } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
-import { DetailPageState } from "@/components/layout/DetailPageState";
+import {
+  DetailLoadError,
+  DetailNotFound,
+  DetailPageState,
+} from "@/components/layout/DetailPageState";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { useDetailPageState } from "@/components/layout/useDetailPageState";
 import { FilmDetail } from "@/components/movie/detail/FilmDetail";
@@ -15,7 +19,7 @@ export default function MovieDetail() {
   const filmId = Number(id);
   const detail = useQuery(movieDetailQuery(filmId));
   const { data: movie, error, isPending: isLoading } = detail;
-  const backLinkRef = useDetailPageState(filmId, detail);
+  const { backLinkRef, retryRef, onRetry } = useDetailPageState(filmId, detail);
 
   if (isLoading) {
     return (
@@ -34,28 +38,18 @@ export default function MovieDetail() {
     return (
       <PageTitle title={filmPageTitles.error}>
         <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
-          <Heading as="h1" size="xl" mb={4}>
-            Error Loading Movie
-          </Heading>
-          <Text color="on-muted">
-            {error instanceof Error ? error.message : "Failed to load movie"}
-          </Text>
+          <DetailLoadError kind="film" onRetry={onRetry} retryRef={retryRef} />
         </DetailPageState>
       </PageTitle>
     );
   }
 
-  // 404 or no movie data - show not found
+  // 404 or no film data - show not found
   if (is404 || !movie) {
     return (
       <PageTitle title={filmPageTitles.notFound}>
         <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
-          <Heading as="h1" size="xl" mb={4}>
-            Movie Not Found
-          </Heading>
-          <Text color="on-muted">
-            The movie you're looking for doesn't exist or has been removed.
-          </Text>
+          <DetailNotFound kind="film" />
         </DetailPageState>
       </PageTitle>
     );

@@ -13,7 +13,7 @@ import {
 import { expectSecondClickIgnored } from "./row-arrows";
 import { target } from "./target";
 import { atTextSizes } from "./text-size";
-import { controls } from "./tracking-input";
+import { controls, tabTo } from "./tracking-input";
 
 const film = fullMovieDetail(1);
 const nextFilm = fullMovieDetail(8);
@@ -620,3 +620,67 @@ for (const { size, test } of atTextSizes(12, 16))
         expect.soft(await height()).toBeGreaterThanOrEqual(24);
         await scanPage(page, info);
     });
+
+test("a person that couldn't be read is read again from Try again", async ({
+    page,
+}, info) => {
+    let reads = 0;
+    await page.route(`**/api/people/${director.id}`, async (route) => {
+        if (++reads > 1) await route.fallback();
+        else
+            await route.fulfill({
+                status: 400,
+                json: { detail: "The catalogue is unavailable." },
+            });
+    });
+    await page.goto(`/person/${director.id}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Couldn't load this person.",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(page.getByText("The catalogue is unavailable.")).toHaveCount(
+        0,
+    );
+    await scanPage(page, info);
+
+    await tabTo(page, page.getByRole("button", { name: "Try again" }));
+    await page.keyboard.press("Enter");
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: director.name,
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("link", { name: "Back to Results", exact: true }),
+    ).toBeFocused();
+    expect(reads).toBe(2);
+    await scanPage(page, info);
+});
+
+test("a person that isn't there says so, with nothing to try again", async ({
+    page,
+}, info) => {
+    await page.route(`**/api/people/${director.id}`, (route) =>
+        route.fulfill({ status: 404, json: { detail: "No such record." } }),
+    );
+    await page.goto(`/person/${director.id}`);
+    await expect(
+        page.getByRole("heading", {
+            level: 1,
+            name: "Person not found",
+            exact: true,
+        }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+        0,
+    );
+    await expect(
+        page.getByRole("link", { name: "Back to Results", exact: true }),
+    ).toBeVisible();
+    await scanPage(page, info);
+});

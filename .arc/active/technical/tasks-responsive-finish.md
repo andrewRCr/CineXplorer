@@ -1051,23 +1051,22 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
           for `PosterRowArrows.tsx` too
         - `PeopleRow.test.tsx`, `PersonCard.test.tsx` and `ordered-row-arrow-focus.spec.ts` stay green
 
-- [ ] **7.4 A film's or a person's page that fails says so, in the site's words — R42, R43**
+- [x] **7.4 A film's or a person's page that fails says so, in the site's words — R42, R43**
 
     **Goal:** A page that can't be read offers a way on, and says "film", not "movie".
 
-    - [ ] **7.4.a Change the tests in `MovieDetail.test.tsx`, `MovieDetail.loading.test.tsx`,
+    - [x] **7.4.a Change the tests in `MovieDetail.test.tsx`, `MovieDetail.loading.test.tsx`,
       `MovieDetail.headings.test.tsx` and the person page's own**
-        - "Couldn't load this film." with a "Try again" button that reads it again and can succeed, and "Film not
-          found", with no such button, for a film that isn't there; "Couldn't load this person." and "Person not
-          found" likewise, an address that isn't a person's number included, which is never read
-        - The Back link stays, and the error's own text shows nowhere
-        - `back-steps.spec.ts` looks for "Error Loading Person" over the server's own text: it takes the new words
-        - Expect tests to FAIL initially
+        - A failed read, then "Try again" that succeeds; not found, with no such button; Back in every state; and the
+          error's own text nowhere. An address that isn't a person's number is not found and never read, and the
+          browser tab says so too
+        - `back-steps.spec.ts` takes the new words, and `movie-detail.spec.ts` and `person-page.spec.ts` gained a case
+          each
 
-    - [ ] **7.4.b Change the two pages - tests should now PASS**
-        - `MovieDetail.tsx` and `PersonPage.tsx`, with the state they share (`DetailPageState.tsx`). A person's read
-          is `PersonDetail.tsx`'s, which hands `PersonPage` the way to make it again
-        - R43's words on both pages, by the search 3.10 used
+    - [x] **7.4.b Change the two pages - tests now PASS**
+        - The two states are `DetailLoadError` and `DetailNotFound` in `DetailPageState.tsx`, which both pages show
+        - As "Try again" goes away, focus passes to the Back link (`useDetailPageState.ts`), and a second press while
+          the read is on is ignored
 
 - [ ] **7.5 The legal pages' contact address breaks where its line ends — R18**
 

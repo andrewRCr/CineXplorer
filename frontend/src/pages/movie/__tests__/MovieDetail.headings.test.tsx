@@ -19,8 +19,8 @@ function renderDetail() {
 
 it.each([
   [200, "Fight Club"],
-  [404, "Movie Not Found"],
-  [503, "Error Loading Movie"],
+  [404, "Film not found"],
+  [503, "Couldn't load this film."],
 ] as const)("shows one page heading after HTTP %s", async (status, title) => {
   server.use(
     http.get(url, () =>
@@ -37,8 +37,8 @@ it.each([
 });
 
 it.each([
-  [503, "Request failed with status code 503"],
-  [404, "The movie you're looking for doesn't exist or has been removed."],
+  [503, "Couldn't load this film."],
+  [404, "The film you're looking for doesn't exist or has been removed."],
 ] as const)(
   "frames the back link and message after HTTP %s",
   async (status, message) => {

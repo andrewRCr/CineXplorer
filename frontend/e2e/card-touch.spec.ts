@@ -1,11 +1,14 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { scanPage } from "./axe";
+import { moviePage } from "./catalogue";
+import { signIn } from "./home-watchlist-fixture";
 import {
     ancestor,
     boxOf,
     letters,
     markSelectionOnNextClick,
+    menuOpened,
     overlaps,
     paintedBoxes,
     placeholderText,
@@ -439,5 +442,123 @@ test.describe("touch targets", () => {
                 ).toEqual([]);
             }
         }
+    });
+});
+
+test.describe("the touch menu's place", () => {
+    // a phone's scrollbar overlays the page; a desktop window's gutter leaves a 320px window one column
+    test.use({ hasTouch: true, isMobile: true });
+    test.skip(
+        target.name !== "local",
+        "Controlled card geometry uses local catalogue fixtures",
+    );
+    test.skip(
+        ({ browserName }) => browserName !== "chromium",
+        "Emulates a phone in Chromium",
+    );
+
+    const edges = async (element: Locator) => {
+        const { x, width } = await boxOf(element);
+        return { left: x, right: x + width };
+    };
+    const posterEdges = (card: Locator, title: string) =>
+        edges(card.getByRole("link", { name: title, exact: true }));
+
+    /** a film's poster and its open menu, each as its left and right edge */
+    async function openMenuBeside(page: Page, title: string) {
+        const card = page.getByRole("article", { name: title, exact: true });
+        const poster = await posterEdges(card, title);
+        await card
+            .getByRole("button", { name: `Actions for ${title}`, exact: true })
+            .tap();
+        const menu = page.getByRole("menu");
+        await menuOpened(menu);
+        return { poster, menu: await edges(menu) };
+    }
+
+    // a tablet's page stands further from the window's edge than a menu may come, so there the last poster's edge and
+    // the window's are told apart
+    for (const { width, columns, column, edge } of [
+        { width: 390, columns: 2, column: 1, edge: "left" },
+        { width: 320, columns: 2, column: 1, edge: "left" },
+        { width: 390, columns: 2, column: 2, edge: "right" },
+        { width: 320, columns: 2, column: 2, edge: "right" },
+        { width: 820, columns: 4, column: 4, edge: "right" },
+    ] as const)
+        test(`takes its poster's ${edge} edge in column ${column} of ${columns} at ${width}px`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width, height: 900 });
+            const films = Array.from({ length: columns + 1 }, (_, index) =>
+                watchlistCard(`Film ${index + 1}`, index + 1),
+            );
+            await page.route("**/api/user-movie-data/movies?*", (route) => {
+                const { searchParams } = new URL(route.request().url());
+                return route.fulfill({
+                    json: createMockMoviePage(
+                        searchParams.get("next_up") === "true" ? [] : films,
+                    ),
+                });
+            });
+            await signInForWatchlist(page, info);
+            const cards = page
+                .getByRole("grid", { name: "Films", exact: true })
+                .getByRole("article");
+            await expect(cards).toHaveCount(films.length);
+            // the row ends at the last column: the next film starts another
+            const tops = await cards.evaluateAll((articles) =>
+                articles.map((card) => card.getBoundingClientRect().top),
+            );
+            expect(tops.filter((top) => top === tops[0])).toHaveLength(columns);
+
+            const { poster, menu } = await openMenuBeside(
+                page,
+                `Film ${column}`,
+            );
+            expect(menu[edge]).toBeCloseTo(poster[edge], 0);
+            await scanPage(page, info);
+        });
+
+    test("moves only as far as the window takes where it fits from neither of its poster's edges", async ({
+        page,
+    }, info) => {
+        const windowWidth = 390;
+        // a long title makes the menu as wide as it gets, and it stays this far inside the window
+        const menuWidth = 320;
+        const margin = 8;
+        await page.setViewportSize({ width: windowWidth, height: 900 });
+        const films = moviePage(1, 6);
+        films.results[2].title = longestTitle;
+        await page.route("**/api/movies/now-playing*", (route) =>
+            route.fulfill({ json: films }),
+        );
+        await signIn(page, info);
+        const row = page.getByRole("list", {
+            name: "Popular in theaters",
+            exact: true,
+        });
+        const card = row.getByRole("article", {
+            name: longestTitle,
+            exact: true,
+        });
+        // the row, unsnapped so it rests wherever it is moved, as under a finger, with the poster 100px into the window
+        const { left } = await posterEdges(card, longestTitle);
+        await row.evaluate((element, distance) => {
+            element.style.scrollSnapType = "none";
+            element.scrollLeft += distance;
+        }, left - 100);
+        await expect
+            .poll(async () => (await posterEdges(card, longestTitle)).left)
+            .toBeCloseTo(100, 0);
+        const before = await posterEdges(card, longestTitle);
+        expect(before.left + menuWidth).toBeGreaterThan(windowWidth - margin);
+        expect(before.right - menuWidth).toBeLessThan(margin);
+
+        const { poster, menu } = await openMenuBeside(page, longestTitle);
+        expect(poster).toEqual(before);
+        expect(menu.right - menu.left).toBeCloseTo(menuWidth, 0);
+        // the left edge is the nearer to fitting, so the menu leaves it only until it meets the window's right
+        expect(menu.right).toBeCloseTo(windowWidth - margin, 0);
+        await scanPage(page, info);
     });
 });

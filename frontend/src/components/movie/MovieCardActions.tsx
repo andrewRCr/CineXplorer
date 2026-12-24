@@ -52,6 +52,21 @@ function noteNameShown({ open }: { open: boolean }) {
   if (open) noteCardTooltipShown();
 }
 
+// where a card's menu opens from: under its button, between the poster's edges. the button sits in a box the poster's
+// size, and the menu takes the left edge, then the right, before it moves to stay in the window
+function underButton(button: HTMLButtonElement | null) {
+  if (!button?.offsetParent) return button;
+  const poster = button.offsetParent;
+  return {
+    contextElement: button,
+    getBoundingClientRect: () => {
+      const { x, width } = poster.getBoundingClientRect();
+      const { y, height } = button.getBoundingClientRect();
+      return new DOMRect(x, y, width, height);
+    },
+  };
+}
+
 const touchTarget = { minW: "48px", minH: "48px" };
 const touchRowItem = {
   ...touchTarget,
@@ -221,6 +236,7 @@ export function MovieCardActions({
     return (
       <Menu.Root
         unmountOnExit
+        positioning={{ getAnchorElement: () => underButton(trigger.current) }}
         onOpenChange={({ open }) => {
           if (open) return;
           setShowWatchedLock(false);

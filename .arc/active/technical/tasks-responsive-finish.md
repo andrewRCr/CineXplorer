@@ -453,18 +453,19 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
         - The theme page follows: its examples, with one that can't be selected, and its palette buttons, which take
           `selected` in place of the two tokens
 
-- [ ] **3.6 A card's touch menu lines up with its own poster — R32**
+- [x] **3.6 A card's touch menu lines up with its own poster — R32**
 
     **Goal:** A touch menu opens from its own film's edge, not from wherever it fits.
 
-    - Write the case first in `card-touch.spec.ts`, at 390px and 320px: the menu's left edge is the poster's left
-      edge on a card with room to the right, and its right edge is the poster's right edge on the last column. A
-      phone's grid has two columns and so no middle card: in a row of posters on Home, scrolled until a long-titled
-      film's menu fits from neither edge, which the case checks before the press, the menu moves only as far as
-      staying in the window takes. Expect it to FAIL initially
-    - `MovieCardActions.tsx`'s touch menu takes its place from its own button today, with no positioning set: it
-      takes the poster's left edge, with the poster's right edge as its fallback
-    - `card-menu-scroll.spec.ts` stays green
+    - The cases in `card-touch.spec.ts`: the poster's left edge on a card with room to its right, at 390px and 320px; its
+      right edge in the last column, at 390px, 320px and 820px; and on Home a middle card whose menu fits from neither
+      edge, which the case checks before the press
+    - The left edges and the middle card failed first. The right edge held already, and was seen to fail with the menu's
+      fallback taken out. 820px is there because a phone's margin is as wide as the room a menu keeps, which hides a
+      lost fallback
+    - `MovieCardActions.tsx`: the menu is placed under its button but between the poster's edges, and the library's own
+      placing does the rest: the left edge, then the right, then only the move that staying in the window takes
+    - `card-menu-scroll.spec.ts` passes
 
 - [x] **3.7 The sign-in forms carry their headings and name their fields — R35, R41**
 

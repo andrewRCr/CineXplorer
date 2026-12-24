@@ -261,8 +261,9 @@ and reduced-motion zoom behavior, pointer targets, the poster, place badge and l
 reaches them on a card it half covers, the place badge's focus halo, and a press on one badge that ends another's edit.
 `card-touch.spec.ts` checks touch targets, including the Next Up badge opening its field in one tap, a part-shown card
 brought whole as it opens and its field kept in the row when that tap ends another film's edit, long placeholder titles
-clear of the corner controls on touch cards, and the open touch menu's scan and fit inside a 320px window with a long
-title. `card-placeholder.spec.ts` checks long titles printed whole
+clear of the corner controls on touch cards, the open touch menu's scan and fit inside a 320px window with a long
+title, and its place at its own poster's left edge, at the right one in the last column, and only as far from either as
+the window takes. `card-placeholder.spec.ts` checks long titles printed whole
 on a 138px card's placeholder at the usual and twice the usual default text size. `card-title.spec.ts` checks hover
 timing, a pointer resting in the gap beside the poster, keyboard focus and scrolling, keyboard focus keeping a title the
 pointer leaves or a scroll brings posters or controls under a resting pointer, one resting since the page loaded

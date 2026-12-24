@@ -83,6 +83,9 @@ class RefreshToken(Token):
     Long-lived token used to obtain new access tokens without re-authentication.
     """
 
+    # claims an access token made from this one leaves out
+    no_copy_claims: tuple[str, ...]
+
     @classmethod
     def for_user(cls, user: AbstractBaseUser) -> RefreshToken:
         """Create a new refresh token for the given user.

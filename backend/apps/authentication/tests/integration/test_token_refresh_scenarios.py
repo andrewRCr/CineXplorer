@@ -31,9 +31,9 @@ import pytest
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import Client
 from freezegun import freeze_time
-from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.tests.fixtures import TEST_USER_PASSWORD
+from apps.authentication.tokens import SignInToken
 from apps.core.tests.test_helpers import (
     create_fresh_client,
     get_csrf_token,
@@ -128,7 +128,7 @@ def test_expired_access_token_refresh_token_still_valid(
 
     with freeze_time(initial_time):
         # create refresh token (14 days lifetime)
-        refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+        refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
         access_token_str = str(refresh.access_token)  # 5 minutes lifetime
 
     # step 2: advance time by 6 minutes to expire access token
@@ -203,7 +203,7 @@ def test_expired_refresh_token_redirect_to_login(
     """
     # step 1: create expired refresh token
     # (simulates "14 days passed" - both access and refresh expired)
-    expired_refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    expired_refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
     expired_refresh.set_exp(lifetime=timedelta(seconds=-1))  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
     expired_refresh.access_token.set_exp(  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType]
         lifetime=timedelta(seconds=-1)
@@ -261,7 +261,7 @@ def test_token_refresh_under_load_multiple_rapid_calls(
 
     with freeze_time(initial_time):
         # create refresh token (14 days lifetime)
-        refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+        refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
         access_token_str = str(refresh.access_token)  # 5 minutes lifetime
 
     # advance time by 6 minutes to expire access token

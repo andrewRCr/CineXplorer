@@ -94,6 +94,14 @@ frontend sends only that request. An access token already issued isn't revoked a
 minutes later, so a tab with someone else's password sign-in, or one that missed the sign-out, can go on working
 meanwhile. Sending both requests from the frontend was not taken: one could fail and leave its sign-in behind.
 
+**Amendment (2026-12-24):** A refresh token renews only under the password it was issued with. It carries the keyed
+hash of the password that Django keeps in a session, and the server refuses a renewal once the account's no longer
+matches, so a changed or removed password ends the account's password sign-ins, as it ends its other sessions. The hash
+travels in the cookie, which page scripts can't read, and is left out of access tokens, which they can; without the
+site's secret key it can't be used to guess a password. Revoking an account's stored tokens at each change was not
+taken: every way of changing a password would have to do it, and one that didn't would go unnoticed. The server records
+each token's ID and dates, to revoke it by, and not the token itself.
+
 ## References
 
 - `.arc/reference/strategies/project/strategy-authentication.md`

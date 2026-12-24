@@ -166,8 +166,9 @@ def hybrid_refresh_token(
     Returns:
         Status: the status code and response data
             - 200: New access token in response body, refresh token rotated in cookie
-            - 400: No refresh token found or invalid token format
-            - 401: Token blacklisted (reuse attempt detected), or its account is inactive
+            - 400: No refresh token found, or it isn't valid or has expired
+            - 401: Token blacklisted (reuse attempt detected), its account is inactive, or
+              the account's password has changed since it was issued
 
     Security:
         - Token rotation: New refresh token issued on each refresh

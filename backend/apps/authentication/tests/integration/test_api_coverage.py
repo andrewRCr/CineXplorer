@@ -25,9 +25,9 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import connection
 from django.test import override_settings
 from ninja_jwt.token_blacklist.models import BlacklistedToken, OutstandingToken
-from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.tests.mock_paths import AUTH_SERVICE_SEND_VERIFICATION_EMAIL
+from apps.authentication.tokens import SignInToken
 
 if TYPE_CHECKING:
     from django.test import Client
@@ -138,7 +138,7 @@ def test_refresh_refused_when_old_token_cannot_be_revoked(
     )
     assert login_response.status_code == HTTPStatus.OK
     old_refresh_token = login_response.cookies["refresh_token"].value
-    old_jti = RefreshToken(old_refresh_token).payload["jti"]
+    old_jti = SignInToken(old_refresh_token).payload["jti"]
 
     from apps.core.tests.test_helpers import get_csrf_token
 
@@ -270,7 +270,7 @@ def test_unexpected_token_refresh_error_returns_503(
 def test_refresh_refuses_a_token_whose_account_was_deleted(
     api_client: Client, verified_user: User
 ) -> None:
-    token = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    token = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
     verified_user.delete()
     api_client.cookies["refresh_token"] = str(token)
 
@@ -291,7 +291,7 @@ def test_refresh_refuses_a_token_whose_account_was_deleted(
 def test_refresh_refuses_a_token_whose_account_is_inactive(
     api_client: Client, verified_user: User
 ) -> None:
-    token = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    token = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
     verified_user.is_active = False
     verified_user.save(update_fields=["is_active"])
     api_client.cookies["refresh_token"] = str(token)

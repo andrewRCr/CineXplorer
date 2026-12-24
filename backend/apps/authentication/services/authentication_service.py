@@ -27,7 +27,6 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest, HttpResponse
 from ninja_jwt.exceptions import TokenError
-from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.adapters import EMAIL_DELIVERY_FAILURE_MESSAGE, EmailDeliveryError
 from apps.authentication.schemas import (
@@ -42,6 +41,7 @@ from apps.authentication.schemas import (
     TokenResponseSchema,
     UserProfileSchema,
 )
+from apps.authentication.tokens import SignInToken
 from apps.authentication.utils import (
     JWTSettings,
     blacklist_token,
@@ -140,15 +140,15 @@ class AuthenticationService:
         email_confirmation_hmac: type[EmailConfirmationHMAC] | None = None,
         authenticate_fn: Callable[..., AbstractBaseUser | None] | None = None,
         validate_password_fn: Callable[[str], None] | None = None,
-        refresh_token_cls: type[RefreshToken] | None = None,
+        refresh_token_cls: type[SignInToken] | None = None,
         jwt_settings_provider: Callable[[], JWTSettings] | None = None,
         set_cookie: Callable[
             [HttpResponse, str, str, timedelta | None, str],
             None,
         ]
         | None = None,
-        blacklist_token_fn: Callable[[RefreshToken], None] | None = None,
-        check_token_blacklist_fn: Callable[[RefreshToken], object] | None = None,
+        blacklist_token_fn: Callable[[SignInToken], None] | None = None,
+        check_token_blacklist_fn: Callable[[SignInToken], object] | None = None,
         extract_user_id_fn: Callable[[str], str | int] | None = None,
         build_error_response_fn: Callable[..., dict[str, object]] | None = None,
         client_info_getter: Callable[[HttpRequest], tuple[str, str]] | None = None,
@@ -160,7 +160,7 @@ class AuthenticationService:
         self._email_confirmation_hmac = email_confirmation_hmac or EmailConfirmationHMAC
         self._authenticate_fn = authenticate_fn or authenticate
         self._validate_password_fn = validate_password_fn or validate_password
-        self._refresh_token_cls = refresh_token_cls or RefreshToken
+        self._refresh_token_cls = refresh_token_cls or SignInToken
         self._jwt_settings_provider = jwt_settings_provider or get_jwt_settings
         self._set_cookie = set_cookie or set_auth_cookie
         self._blacklist_token_fn = blacklist_token_fn or blacklist_token
@@ -455,16 +455,25 @@ class AuthenticationService:
                 )
                 return 401, {"error": "This account is inactive."}
 
+            account = cast(AbstractBaseUser, user)
+            if not old_refresh.matches_password_of(account):
+                correlation_id = get_correlation_id(request) or "unknown"
+                self._logger.warning(
+                    "Refresh refused: issued under an earlier password | "
+                    f"user_id={user_id} | cid={correlation_id}",
+                    extra={"correlation_id": correlation_id},
+                )
+                return 401, {"error": "This sign-in has ended. Please sign in again."}
+
             body: dict[str, object] = {
                 "access_token": str(old_refresh.access_token),
                 "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
                 "issued_at": datetime.now(UTC).isoformat(),
             }
-            # older refresh tokens were issued with persistent cookies
-            remember_me = old_refresh.payload.get("remember_me", True) is True
+            remember_me = old_refresh.payload.get("remember_me") is True
             # issue the new token only if the old one is revoked, so the old one can't renew too
             with transaction.atomic():
-                new_refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, user))
+                new_refresh = self._refresh_token_cls.for_user(account)
                 self._blacklist_token_fn(old_refresh)
             new_refresh.payload["remember_me"] = remember_me
             new_refresh_token = str(new_refresh)

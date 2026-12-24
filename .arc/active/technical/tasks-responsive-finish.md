@@ -840,12 +840,12 @@ outlines.
       at 390px stay in one row, whole
     - Cases in `text-size.spec.ts`, with "Add to Next Up"'s button whole on the row under them
 
-- [ ] **5.7 Record how a film's marks look on and off — R45**
+- [x] **5.7 Record how a film's marks look on and off — R45**
 
     **Goal:** ADR-071 reads `Proposed` and carries D2, D11 and D14 with the alternatives § 8 gives.
 
-    - Write `adr-071` from `adr-template.md`. It supersedes in part ADR-061, ADR-060, ADR-042 and ADR-012; their
-      status lines are edited in 8.4
+    - `adr-071-turn-a-films-marks-gold-when-they-are-on.md`. It supersedes in part ADR-061, ADR-060, ADR-042 and
+      ADR-012; their status lines are edited in 8.4
 
 - [ ] **5.8 Check the marks and stars on a film's page — R10 to R13, R15** (`movie-detail.spec.ts`, `rating-selection.spec.ts`,
   `tracking-journey.spec.ts`, `card-layout.spec.ts`, `card-touch.spec.ts`)

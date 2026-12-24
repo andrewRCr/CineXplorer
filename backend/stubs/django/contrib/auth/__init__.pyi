@@ -47,6 +47,13 @@ def authenticate(
         User instance if authenticated, None if authentication fails
     """
 
+def logout(request: HttpRequest) -> None:
+    """End the request's session, whoever it belongs to.
+
+    Args:
+        request: HTTP request object whose session is flushed
+    """
+
 def get_user_model() -> type[AbstractBaseUser]:
     """Return the User model that is active in this project.
 

@@ -154,7 +154,10 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Revoke the refresh token and clear its cookie (hybrid authentication).
+         * @description End every sign-in the browser holds.
+         *
+         *     A browser can hold a password sign-in and a Google or GitHub one at once, so this
+         *     ends the session, revokes the refresh token and clears its cookie.
          *
          *     No authentication is required, so sign-out remains available when credentials
          *     are missing, expired or already revoked. CSRF protection still applies.

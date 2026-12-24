@@ -610,7 +610,6 @@ describe("a sign-out in this tab", () => {
       );
       server.use(
         http.post(`${apiBaseUrl}/logout/`, answer),
-        http.delete(sessionUrl, answer),
         http.get(sessionUrl, () => {
           sessions++;
           return HttpResponse.json({ status: 401 }, { status: 401 });

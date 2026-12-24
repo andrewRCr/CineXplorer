@@ -1,4 +1,4 @@
-"""sign-out revokes refresh credentials and clears their browser cookie"""
+"""sign-out ends every sign-in the browser holds: the refresh token, its cookie and the session"""
 
 from __future__ import annotations
 
@@ -44,6 +44,31 @@ def test_signed_out_refresh_token_cannot_renew(verified_user: User) -> None:
     assert renewed.status_code == HTTPStatus.UNAUTHORIZED
     assert "access_token" not in renewed.json()
     assert BlacklistedToken.objects.filter(token__jti=jti).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("by_password", [True, False])
+@pytest.mark.parametrize("by_provider", [True, False])
+def test_sign_out_ends_every_sign_in_the_browser_holds(
+    verified_user: User, by_password: bool, by_provider: bool
+) -> None:
+    account = cast(AbstractBaseUser, verified_user)
+    client = Client(enforce_csrf_checks=True)
+    refresh = RefreshToken.for_user(account)
+    if by_provider:
+        client.force_login(account)
+        assert client.get("/api/profile/").status_code == HTTPStatus.OK
+    if by_password:
+        client.cookies["refresh_token"] = str(refresh)
+
+    signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=get_csrf_token(client))
+
+    assert signed_out.status_code == HTTPStatus.OK
+    assert client.get("/api/profile/").status_code == HTTPStatus.UNAUTHORIZED
+    session = client.get("/_allauth/browser/v1/auth/session")
+    assert session.status_code == HTTPStatus.UNAUTHORIZED
+    revoked = BlacklistedToken.objects.filter(token__jti=refresh.payload["jti"]).exists()
+    assert revoked is by_password
 
 
 @pytest.mark.django_db

@@ -48,7 +48,7 @@ def authenticate(
     """
 
 def logout(request: HttpRequest) -> None:
-    """End the request's session, whoever it belongs to.
+    """end the request's session, whoever it belongs to
 
     Args:
         request: HTTP request object whose session is flushed

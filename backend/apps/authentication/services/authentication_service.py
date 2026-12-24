@@ -513,7 +513,9 @@ class AuthenticationService:
         self, request: HttpRequest, response: HttpResponse
     ) -> tuple[int, dict[str, object]]:
         """end every sign-in the browser holds: its session, and its refresh token and cookie"""
-        end_session(request)
+        # another tab's provider sign-in may be using a session nobody is signed in through
+        if request.user.is_authenticated:  # pyright: ignore[reportUnknownMemberType]
+            end_session(request)
         jwt_settings = self._jwt_settings_provider()
         refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
         if refresh_token_value:

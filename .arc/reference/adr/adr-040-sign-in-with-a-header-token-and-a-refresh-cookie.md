@@ -89,8 +89,10 @@ account. A request that names no one is answered as before, so other API clients
 allauth's for a provider's session and the API's for a password sign-in, so a browser holding both kept one, and the
 next load showed the visitor signed in again. One person can hold both: a password sign-in without "Remember me" is kept
 for its tab alone, so a new tab asks them to sign in, and they can use Google or GitHub there. `/api/logout/` now ends
-the session as well as revoking the refresh token, and the frontend sends only that request. Sending both requests from
-the frontend was not taken: one could fail and leave its sign-in behind.
+the session as well as revoking the refresh token, and the frontend sends only that request. An access token already
+issued isn't revoked and works until it expires, at most five minutes later, so a tab with someone else's password
+sign-in, or one that missed the sign-out, can go on working meanwhile. Sending both requests from the frontend was not
+taken: one could fail and leave its sign-in behind.
 
 ## References
 

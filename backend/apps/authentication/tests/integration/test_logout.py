@@ -17,6 +17,17 @@ from apps.core.tests.test_helpers import create_fresh_client, get_csrf_token, js
 if TYPE_CHECKING:
     from apps.users.models import User
 
+SESSION_URL = "/_allauth/browser/v1/auth/session"
+
+
+def refuse_new_revocations() -> None:
+    """make the real database reject new blacklist rows, until the test's transaction ends"""
+    table = connection.ops.quote_name(BlacklistedToken._meta.db_table)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"ALTER TABLE {table} ADD CONSTRAINT reject_revocation CHECK (FALSE) NOT VALID"
+        )
+
 
 @pytest.mark.django_db
 def test_signed_out_refresh_token_cannot_renew(verified_user: User) -> None:
@@ -65,10 +76,28 @@ def test_sign_out_ends_every_sign_in_the_browser_holds(
 
     assert signed_out.status_code == HTTPStatus.OK
     assert client.get("/api/profile/").status_code == HTTPStatus.UNAUTHORIZED
-    session = client.get("/_allauth/browser/v1/auth/session")
-    assert session.status_code == HTTPStatus.UNAUTHORIZED
+    assert client.get(SESSION_URL).status_code == HTTPStatus.UNAUTHORIZED
     revoked = BlacklistedToken.objects.filter(token__jti=refresh.payload["jti"]).exists()
     assert revoked is by_password
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("by_password", [True, False])
+def test_sign_out_keeps_a_session_nobody_is_signed_in_through(
+    verified_user: User, by_password: bool
+) -> None:
+    client = Client(enforce_csrf_checks=True)
+    session = client.session
+    session["another_tab"] = "sign-in under way"
+    session.save()
+    if by_password:
+        refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+        client.cookies["refresh_token"] = str(refresh)
+
+    signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=get_csrf_token(client))
+
+    assert signed_out.status_code == HTTPStatus.OK
+    assert client.session.get("another_tab") == "sign-in under way"
 
 
 @pytest.mark.django_db
@@ -84,18 +113,30 @@ def test_logout_does_not_report_success_when_revocation_cannot_persist(
     jti = RefreshToken(copied_token).payload["jti"]
     csrf_token = get_csrf_token(client)
 
-    # the real database rejects new blacklist rows; the test transaction removes this constraint
-    table = connection.ops.quote_name(BlacklistedToken._meta.db_table)
-    with connection.cursor() as cursor:
-        cursor.execute(
-            f"ALTER TABLE {table} ADD CONSTRAINT reject_revocation CHECK (FALSE) NOT VALID"
-        )
+    refuse_new_revocations()
     with transaction.atomic():
         signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=csrf_token)
 
     assert signed_out.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
     assert "Logged out successfully" not in signed_out.content.decode()
     assert not BlacklistedToken.objects.filter(token__jti=jti).exists()
+
+
+@pytest.mark.django_db
+def test_a_failed_revocation_still_ends_the_session(verified_user: User) -> None:
+    account = cast(AbstractBaseUser, verified_user)
+    client = Client(raise_request_exception=False)
+    client.force_login(account)
+    client.cookies["refresh_token"] = str(RefreshToken.for_user(account))
+    csrf_token = get_csrf_token(client)
+    assert client.get(SESSION_URL).status_code == HTTPStatus.OK
+
+    refuse_new_revocations()
+    with transaction.atomic():
+        signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=csrf_token)
+
+    assert signed_out.status_code == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert client.get(SESSION_URL).status_code == HTTPStatus.UNAUTHORIZED
 
 
 @pytest.mark.django_db

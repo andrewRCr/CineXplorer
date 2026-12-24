@@ -287,8 +287,10 @@ export function useAuth(): AuthStateProps {
         tellOtherTabs({ type: "signed-out", user: user?.id ?? null });
         void navigate(ROUTES.LOGIN);
 
+        let confirmed = false;
         try {
             await authService.logout();
+            confirmed = true;
         } catch (error) {
             logger.error("Logout failed", { error });
             // the local session is already anonymous; always finish with a fresh read
@@ -297,7 +299,9 @@ export function useAuth(): AuthStateProps {
             if (isLegalDocumentPath(window.location.pathname)) {
                 window.location.reload();
             } else {
-                window.location.href = `${ROUTES.LOGIN}?signed_out=true`;
+                window.location.href = confirmed
+                    ? `${ROUTES.LOGIN}?signed_out=true`
+                    : ROUTES.LOGIN;
             }
         }
     }, [client, navigate, tellOtherTabs]);

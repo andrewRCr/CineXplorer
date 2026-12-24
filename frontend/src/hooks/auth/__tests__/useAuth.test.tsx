@@ -1608,6 +1608,10 @@ describe("user ownership changes", () => {
 });
 
 describe("settled sign-out reload", () => {
+  // the notice is only for a sign-out the server confirmed
+  const loginAfter = (status: number) =>
+    status === 200 ? "/login?signed_out=true" : "/login";
+
   it.each(
     (["password", "provider"] as const).flatMap((kind) =>
       [200, 503].flatMap((status) =>
@@ -1663,7 +1667,7 @@ describe("settled sign-out reload", () => {
           held.release();
           await logout;
         });
-        expect(window.location.href).toBe("/login?signed_out=true");
+        expect(window.location.href).toBe(loginAfter(status));
         expect(
           screen.queryByText("You've been logged out."),
         ).not.toBeInTheDocument();
@@ -1713,7 +1717,7 @@ describe("settled sign-out reload", () => {
         await logout;
       });
       expect(sessionStorage.getItem("access_token")).toBe(fresh);
-      expect(window.location.href).toBe("/login?signed_out=true");
+      expect(window.location.href).toBe(loginAfter(status));
     },
   );
 });

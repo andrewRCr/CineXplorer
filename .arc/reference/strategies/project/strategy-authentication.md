@@ -571,10 +571,12 @@ Session writers cancel any in-flight session read before replacing it:
 - Sign-out invalidates renewal, clears tokens, writes `null`, runs the change-of-user step and navigates to Login
   immediately. It sends one logout request, however the visitor signed in, since a browser can hold a password sign-in
   and a provider's session at once: someone signed in by password for one tab alone is asked again in a new tab, and can
-  use Google there. After success or failure it reloads the current legal URL if one is open or loads
-  `/login?signed_out=true` for other routes. A fresh load drops data fetched with a provider cookie while the request
-  was pending. A newer password sign-in's token survives that reload. `Login` shows the signed-out notice and clears the
-  parameter when the fresh session reads `anonymous` and the browser still shows the Login URL that owns the notice.
+  use Google there. Whether that succeeds or fails, it then reloads the current legal URL if one is open or loads Login
+  for other routes: `/login?signed_out=true` once the server has confirmed the sign-out, plain `/login` otherwise, so
+  the notice never claims a sign-out that failed. A fresh load drops data fetched with a provider cookie while the
+  request was pending. A newer password sign-in's token survives that reload. `Login` shows the signed-out notice and
+  clears the parameter when the fresh session reads `anonymous` and the browser still shows the Login URL that owns the
+  notice.
 - Sign-out also reaches the site's other open tabs in the same browser, over a `BroadcastChannel` that stores nothing
   (`useSharedSignOut`). Its first message carries the user's ID as the tab clears. A tab showing that user clears its
   own tokens, saves and data at once, asks the server nothing and stays on its page, where a protected route sends it
@@ -616,10 +618,13 @@ authentication invalidation retains its separate effects. Cancellation cannot un
 server, so settlement and feedback still compare the original count. Unmounting a control and finishing one save
 do not abort the generation. The server-error feedback predicate remains separate from request cancellation.
 
-Sign-out ends the browser's session and blacklists a valid refresh token before expiring its HttpOnly cookie, so a copy
-cannot renew credentials afterward. Missing, expired, malformed or already revoked refresh cookies still receive a
-successful sign-out and cookie deletion. The endpoint requires CSRF protection, but no authenticated session. A
-blacklist write failure follows the API's standard server-error response rather than reporting successful sign-out.
+Sign-out ends the browser's session if someone is signed in through it, and blacklists a valid refresh token before
+expiring its HttpOnly cookie, so a copy cannot renew credentials afterward. An access token already issued, including
+one kept by a tab with someone else's password sign-in, works until it expires, at most five minutes later. A session
+nobody is signed in through stays, since a provider sign-in under way in another tab may be using it. Missing, expired,
+malformed or already revoked refresh cookies still receive a successful sign-out and cookie deletion. The endpoint
+requires CSRF protection, but no authenticated session. A blacklist write failure follows the API's standard
+server-error response rather than reporting successful sign-out; the session has ended by then.
 
 **API Client Configuration** (`frontend/src/services/apiClient.ts`):
 
@@ -709,7 +714,7 @@ Unsafe methods require CSRF even before sign-in. Provider callbacks are outside 
 |-----------------------------------------------|--------|---------------|---------------------------|----------------------------------------------------------|-----------------------------------------------------|
 | `/_allauth/browser/v1/auth/provider/redirect` | POST   | No            | Initiate OAuth flow       | `{provider, callback_url, process, csrfmiddlewaretoken}` | 302 redirect to provider                            |
 | `/_allauth/browser/v1/auth/session`           | GET    | Yes (cookie)  | Check authentication      | N/A                                                      | `{data: {user, methods}, meta: {is_authenticated}}` |
-| `/_allauth/browser/v1/auth/session`           | DELETE | Yes (cookie)  | Logout (unused)           | N/A                                                      | `200 OK` + Clear session cookie                     |
+| `/_allauth/browser/v1/auth/session`           | DELETE | Yes (cookie)  | Logout (unused)           | N/A                                                      | `401` on success + Clear session cookie             |
 | `/_allauth/browser/v1/auth/password/request`  | POST   | No            | Request password reset    | `{email}`                                                | `200 OK`                                            |
 | `/_allauth/browser/v1/auth/password/reset`    | POST   | No            | Complete password reset   | `{key, password}`                                        | `200` or `401` on success                           |
 | `/accounts/{provider}/login/callback/`        | GET    | No            | OAuth callback (internal) | N/A                                                      | 302 redirect to callback_url                        |
@@ -835,7 +840,8 @@ users without verifying them.
 4. **Sign-Out Tests** (`backend/apps/authentication/tests/integration/test_logout.py`):
    - A signed-out refresh token cannot renew (it is blacklisted)
    - Sign-out ends a password sign-in, a provider's session, or both
-   - Sign-out reports failure when revocation cannot be stored
+   - Sign-out keeps a session nobody is signed in through
+   - Sign-out reports failure when revocation cannot be stored, and has still ended the session
    - The cookie is cleared when no usable refresh token remains
 
 5. **Access Token Transport Tests**

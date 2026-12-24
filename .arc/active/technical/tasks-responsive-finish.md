@@ -1070,15 +1070,16 @@ to 7.8 wait for the wordmark and logo on `main`, and for Phases 1 to 6 (Implemen
     - The address's links in `PrivacyPolicy.tsx` and `TermsOfService.tsx`, or `LegalDocument.tsx`'s links as a whole.
       The legal texts' words don't change
 
-- [ ] **7.6 Read what the wordmark and logo leave — R47**
+- [x] **7.6 Read what the wordmark and logo leave — R47**
 
     **Goal:** 7.7 and 7.8 build on the footer and the contrast check as that work merged.
 
-    - Bring `main` in, on the Owner's word. Read `Footer.tsx` (no credit for the stock image), `Wordmark.tsx` and
-      `contrast-checks.ts` as merged, and ADR-068's status line as ADR-076 left it; bring any of 7.7, 7.8 or 8.4 the
-      merge has made wrong to the Owner. 8.5's roadmap line is read again too: that work delivers the icon
-    - Make the search for the old words again over the merged code (Running the checks); `Footer.test.tsx` and
-      `legal-pages.spec.ts` pass before anything is built on it
+    - The merge in 7.1.a brought the wordmark and logo (#385) in, so no further merge was needed. The footer has no
+      credit for the stock image. The site's name is drawn in `navbar/Wordmark.tsx`, and the contrast check has its pairs
+    - ADR-068's status line names ADR-076 for the contrast checks; 8.4 puts ADR-073 beside it. Nothing in 7.7, 7.8 or
+      8.4 was made wrong. The icon came with that work, so 8.5's roadmap line leaves it out of what is still due
+    - The search for the old words found nothing left but the film and person pages' own, which 7.4 changes, and
+      `Footer.test.tsx` and `legal-pages.spec.ts` pass on the merged code
 
 - [ ] **7.7 The footer's text and links, and the site's name, hold — R19, R39**
 

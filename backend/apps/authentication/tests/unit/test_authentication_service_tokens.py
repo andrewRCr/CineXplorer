@@ -22,6 +22,7 @@ from apps.authentication.tests.test_helpers import (
     normalize_response_data,
 )
 from apps.authentication.tests.unit.types import AuthServiceFactory
+from apps.authentication.tokens import SignInToken
 from apps.authentication.utils import (
     blacklist_token,
     get_jwt_settings,
@@ -147,6 +148,7 @@ def test_hybrid_refresh_sets_only_refresh_cookie(
     response = Mock()
 
     old_refresh = create_mock_refresh_token(user_id=7, access_token="old-access")
+    old_refresh.payload["remember_me"] = True
     deps.refresh_token_cls.return_value = old_refresh
     deps.user_model.objects.get.return_value = Mock(id=7)
     new_refresh = create_mock_refresh_token(
@@ -186,13 +188,13 @@ def test_hybrid_refresh_reports_blacklist_check_failure_without_rotating_cookie(
 ) -> None:
     jwt_settings = get_jwt_settings()
     request = RequestFactory().post("/api/auth/refresh")
-    request.COOKIES[jwt_settings.refresh_token_name] = str(RefreshToken.for_user(verified_user))
+    request.COOKIES[jwt_settings.refresh_token_name] = str(SignInToken.for_user(verified_user))
     response = HttpResponse()
     logger = logging.getLogger("cinexplorer.auth")
     service, _ = auth_service_factory(
         user_model=get_user_model(),
         jwt_settings_provider=get_jwt_settings,
-        refresh_token_cls=RefreshToken,
+        refresh_token_cls=SignInToken,
         set_cookie=set_auth_cookie,
         blacklist_token_fn=blacklist_token,
         check_token_blacklist_fn=unavailable_blacklist_check,

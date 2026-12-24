@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, cast
 import pytest
 from django.test import Client
 from ninja_jwt.token_blacklist.models import BlacklistedToken
-from ninja_jwt.tokens import RefreshToken
 
 from apps.authentication.tests.fixtures import TEST_USER_PASSWORD
+from apps.authentication.tokens import SignInToken
 from apps.authentication.utils import get_jwt_settings
 from apps.core.tests.test_helpers import get_csrf_token, json_post
 
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from apps.users.models import User
 
 
-def assert_refresh_cookie(response: HttpResponse, *, persistent: bool) -> RefreshToken:
+def assert_refresh_cookie(response: HttpResponse, *, persistent: bool) -> SignInToken:
     cookie = response.cookies["refresh_token"]
     lifetime = get_jwt_settings().refresh_lifetime
     assert cookie["max-age"] == (int(lifetime.total_seconds()) if persistent else "")
@@ -29,7 +29,7 @@ def assert_refresh_cookie(response: HttpResponse, *, persistent: bool) -> Refres
     assert cookie["httponly"] is True
     assert cookie["secure"] is True
     assert cookie["samesite"] == "Lax"
-    token = RefreshToken(cookie.value)
+    token = SignInToken(cookie.value)
     issued_at, expires_at = token.payload["iat"], token.payload["exp"]
     assert isinstance(issued_at, int)
     assert isinstance(expires_at, int)
@@ -57,14 +57,13 @@ def test_sign_in_sets_refresh_cookie_persistence(
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("remember_me", [False, True, None])
+@pytest.mark.parametrize("remember_me", [False, True])
 def test_rotations_preserve_persistence_and_revoke_previous_tokens(
-    verified_user: User, remember_me: bool | None
+    verified_user: User, remember_me: bool
 ) -> None:
     # the project user inherits Django's base user at runtime
-    original = RefreshToken.for_user(cast("AbstractBaseUser", verified_user))
-    if remember_me is not None:
-        original.payload["remember_me"] = remember_me
+    original = SignInToken.for_user(cast("AbstractBaseUser", verified_user))
+    original.payload["remember_me"] = remember_me
     first_value = str(original)
     client = Client(enforce_csrf_checks=True)
     csrf = get_csrf_token(client)
@@ -75,7 +74,7 @@ def test_rotations_preserve_persistence_and_revoke_previous_tokens(
         previous_value = client.cookies["refresh_token"].value
         response = json_post(client, "/api/auth/refresh", {}, HTTP_X_CSRFTOKEN=csrf)
         assert response.status_code == 200
-        current = assert_refresh_cookie(response, persistent=remember_me is not False)
+        current = assert_refresh_cookie(response, persistent=remember_me)
         assert response.cookies["refresh_token"].value != previous_value
         assert BlacklistedToken.objects.filter(token__jti=previous.payload["jti"]).exists()
         previous = current

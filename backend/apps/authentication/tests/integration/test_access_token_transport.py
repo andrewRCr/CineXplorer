@@ -11,8 +11,9 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.test import Client
 from django.utils import timezone
 from ninja_jwt.token_blacklist.models import BlacklistedToken
-from ninja_jwt.tokens import AccessToken, RefreshToken
+from ninja_jwt.tokens import AccessToken
 
+from apps.authentication.tokens import SignInToken
 from apps.core.tests.test_helpers import create_user, get_csrf_token, json_post
 
 if TYPE_CHECKING:
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.django_db
 def test_access_cookie_does_not_authenticate_but_bearer_header_does(verified_user: User) -> None:
-    access = str(RefreshToken.for_user(cast(AbstractBaseUser, verified_user)).access_token)
+    access = str(SignInToken.for_user(cast(AbstractBaseUser, verified_user)).access_token)
     client = Client()
     client.cookies["access_token"] = access
 
@@ -35,7 +36,7 @@ def test_access_cookie_does_not_authenticate_but_bearer_header_does(verified_use
 
 @pytest.mark.django_db
 def test_legacy_refresh_route_does_not_issue_or_rotate_credentials(verified_user: User) -> None:
-    refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+    refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
     jti = refresh.payload["jti"]
     client = Client(enforce_csrf_checks=True)
     client.cookies["refresh_token"] = str(refresh)

@@ -113,11 +113,17 @@ going against its design and making upgrades difficult.
 The access token goes to local storage when the user asks to be remembered, and to session storage otherwise. A tab
 uses its own token, in session storage, before the one every tab shares, so someone who signs in from another tab
 doesn't take over a tab that already has a sign-in of its own.
-The same choice controls the refresh cookie: remembered sign-ins set a 14-day cookie, while other sign-ins omit
-Max-Age and Expires so the cookie lasts for the browser session. A new sign-in defaults to not remembered when the
-optional request field is omitted. The signed refresh token carries this choice, and each replacement token and
-cookie preserve it through rotation. Tokens issued before this choice was recorded keep their persistent-cookie
-behavior. The refresh token's own 14-day validity and the access token's 5-minute validity are unchanged.
+The same choice controls the refresh cookie: remembered sign-ins set a 14-day cookie, while other sign-ins omit Max-Age
+and Expires so the cookie lasts for the browser session. A new sign-in defaults to not remembered when the optional
+request field is omitted. The signed refresh token carries this choice, and each replacement token and cookie preserve
+it through rotation. The refresh token's own 14-day validity and the access token's 5-minute validity are unchanged.
+
+A refresh token (`SignInToken`) renews only under the password it was issued with. It carries the keyed hash of the
+password that Django keeps in a session, and a renewal is refused once the account's no longer matches. So however a
+password changes, or is removed, the account's other sessions end at once and its password sign-ins when their access
+tokens expire. A stronger password hash after an upgrade counts as a change, at the person's next password sign-in. The
+hash stays out of access tokens, which page scripts can read. The token has a type of its own, so code that doesn't check
+the password refuses it. The server records each refresh token's ID and dates, to revoke it by, and not the token itself.
 
 **Why Hybrid Storage?**
 
@@ -131,17 +137,17 @@ behavior. The refresh token's own 14-day validity and the access token's 5-minut
 The session query renews an expired stored access token through `refreshAccessToken` before reading the profile.
 `useAuth` also calls that shared renewal at its 60-second idle check. Password users remain signed in when renewal
 succeeds. Only a refusal ends a current session: the refresh endpoint answers `400` for a missing, invalid or expired
-token or one whose user no longer exists, and `401` for a revoked one or one whose account is inactive. A renewed token
-for someone else counts as a refusal too (below). A refusal clears the sign-in it ended and lands an anonymous session,
-or the session of someone else whose remembered sign-in is left. Any other failure (a `5xx`, a `429` or a network error)
-keeps the stored token: the idle check tries again a minute later, and the session read retries (below). When a refresh
-fails unexpectedly, such as a database error while checking or recording revocation, the endpoint answers `503` with a
-fixed message, sets no cookie and logs only the error's type. Issuing the new refresh token and revoking the old one
-succeed or fail together, so after a failed revocation only the old token can renew. Provider sessions have no access
-token and never request a refresh. No timer renews a token ahead of its expiry. Before the first session read lands, a
-current stored token and sign-in flag give an immediate authenticated status; otherwise the status is resolving
-([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect renews a credential; profile and
-provider-session data are read by the query.
+token or one whose user no longer exists, and `401` for a revoked one, one whose account is inactive or one issued under
+an earlier password. A renewed token for someone else counts as a refusal too (below). A refusal clears the sign-in it
+ended and lands an anonymous session, or the session of someone else whose remembered sign-in is left. Any other failure
+(a `5xx`, a `429` or a network error) keeps the stored token: the idle check tries again a minute later, and the session
+read retries (below). When a refresh fails unexpectedly, such as a database error while checking or recording
+revocation, the endpoint answers `503` with a fixed message, sets no cookie and logs only the error's type. Issuing the
+new refresh token and revoking the old one succeed or fail together, so after a failed revocation only the old token can
+renew. Provider sessions have no access token and never request a refresh. No timer renews a token ahead of its expiry.
+Before the first session read lands, a current stored token and sign-in flag give an immediate authenticated status;
+otherwise the status is resolving ([ADR-028](../../adr/adr-028-use-three-state-sign-in-status.md)). The idle effect
+renews a credential; profile and provider-session data are read by the query.
 
 The API client's request interceptor also waits for renewal when the stored access token is expired, before
 attaching its Bearer header. This avoids an initial `401` when expiry can be determined locally. A request uses
@@ -856,6 +862,11 @@ users without verifying them.
    - A request naming anyone but the person signed in reads and saves nothing, with a token or a provider session
    - A request naming that person, or no one, is answered as usual
    - The provider session read gives the ID the server compares
+
+7. **Password Sign-In Token Tests** (`backend/apps/authentication/tests/integration/test_password_sign_in_tokens.py`):
+   - A password reset, or any other change to the password, ends each password sign-in made before it; other account
+     changes don't
+   - Neither an access token nor the server's records hold what renews a sign-in
 
 **Test Helpers** (`backend/apps/core/tests/test_helpers.py`):
 

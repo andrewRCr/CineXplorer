@@ -10,8 +10,8 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import connection, transaction
 from django.test import Client
 from ninja_jwt.token_blacklist.models import BlacklistedToken
-from ninja_jwt.tokens import RefreshToken
 
+from apps.authentication.tokens import SignInToken
 from apps.core.tests.test_helpers import create_fresh_client, get_csrf_token, json_post
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ def test_signed_out_refresh_token_cannot_renew(verified_user: User) -> None:
     )
     assert login.status_code == HTTPStatus.OK
     copied_token = login.cookies["refresh_token"].value
-    jti = RefreshToken(copied_token).payload["jti"]
+    jti = SignInToken(copied_token).payload["jti"]
     assert not BlacklistedToken.objects.filter(token__jti=jti).exists()
 
     signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=get_csrf_token(client))
@@ -65,7 +65,7 @@ def test_sign_out_ends_every_sign_in_the_browser_holds(
 ) -> None:
     account = cast(AbstractBaseUser, verified_user)
     client = Client(enforce_csrf_checks=True)
-    refresh = RefreshToken.for_user(account)
+    refresh = SignInToken.for_user(account)
     if by_provider:
         client.force_login(account)
         assert client.get("/api/profile/").status_code == HTTPStatus.OK
@@ -106,7 +106,7 @@ def test_sign_out_keeps_a_session_nobody_is_signed_in_through(
     session["another_tab"] = "sign-in under way"
     session.save()
     if by_password:
-        refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+        refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
         client.cookies["refresh_token"] = str(refresh)
 
     signed_out = json_post(client, "/api/logout/", {}, HTTP_X_CSRFTOKEN=get_csrf_token(client))
@@ -125,7 +125,7 @@ def test_logout_does_not_report_success_when_revocation_cannot_persist(
     )
     assert login.status_code == HTTPStatus.OK
     copied_token = login.cookies["refresh_token"].value
-    jti = RefreshToken(copied_token).payload["jti"]
+    jti = SignInToken(copied_token).payload["jti"]
     csrf_token = get_csrf_token(client)
 
     refuse_new_revocations()
@@ -142,7 +142,7 @@ def test_a_failed_revocation_still_ends_the_session(verified_user: User) -> None
     account = cast(AbstractBaseUser, verified_user)
     client = Client(raise_request_exception=False)
     client.force_login(account)
-    client.cookies["refresh_token"] = str(RefreshToken.for_user(account))
+    client.cookies["refresh_token"] = str(SignInToken.for_user(account))
     csrf_token = get_csrf_token(client)
     assert client.get(SESSION_URL).status_code == HTTPStatus.OK
 
@@ -161,7 +161,7 @@ def test_logout_clears_cookie_when_no_usable_refresh_token_remains(
 ) -> None:
     client = Client(enforce_csrf_checks=True)
     if cookie_state in {"expired", "blacklisted"}:
-        refresh = RefreshToken.for_user(cast(AbstractBaseUser, verified_user))
+        refresh = SignInToken.for_user(cast(AbstractBaseUser, verified_user))
         if cookie_state == "expired":
             refresh.payload["exp"] = 1
         else:

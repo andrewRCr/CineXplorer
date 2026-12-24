@@ -230,7 +230,14 @@ export function FilmPanel({ movie, controlsRef, returnFocus }: FilmPanelProps) {
 
   const controls = (
     <>
-      <Flex direction="column" gap="2" justify="center" align="center">
+      <Flex
+        direction="column"
+        gap="2"
+        justify="center"
+        align="center"
+        // what it holds is sized by the room inside the panel or the pop-up
+        containerType="inline-size"
+      >
         <Grid
           // the marks share the row equally: three in the panel, and four with Log in the pop-up
           templateColumns={`repeat(${desktop ? 3 : 4}, minmax(0, 1fr))`}

@@ -12,6 +12,7 @@ import {
     boxOf,
     dragHandle,
     drawnStar,
+    hiddenSideways,
     paintsAt,
 } from "./page-geometry";
 import { atTextSizes } from "./text-size";
@@ -350,5 +351,91 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
                     await expectPressArea(star, name, { across: 48, down: 48 });
                 }
             });
+    });
+}
+
+for (const { size, test: sized } of atTextSizes(12, 16)) {
+    const test = sized.extend({ hasTouch: true });
+
+    test(`both halves of each star in the film's panel take a finger on a wide window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await openRatedFilm(page);
+        const panel = await openFilmControls(page, "panel");
+        await scanPage(page, info);
+        const stars = await panel.getByRole("radio").all();
+        expect(stars).toHaveLength(5);
+        const { x: middle } = await centerOf(panel);
+        expect
+            .soft((await centerOf(stars[2])).x, "the row's middle")
+            .toBeCloseTo(middle, 0);
+        for (const [index, star] of stars.entries()) {
+            const name = `star ${index + 1}`;
+            const place = await boxOf(star);
+            expect.soft(place.width, `${name}: across`).toBe(40);
+            expect.soft(place.height, `${name}: down`).toBe(48);
+            const drawn = await boxOf(drawnStar(star));
+            expect.soft(drawn.width, `${name}: drawn width`).toBe(32);
+            expect.soft(drawn.height, `${name}: drawn height`).toBe(32);
+            await expectPressArea(star, name, { across: 40, down: 48 });
+
+            const { x, y } = await centerOf(star);
+            for (const [offset, value] of [
+                [inside - 20, index + 0.5],
+                [20 - inside, index + 1],
+            ]) {
+                await page.touchscreen.tap(x + offset, y);
+                await expect
+                    .soft(panel.getByRole("radio", { checked: true }))
+                    .toHaveAccessibleName(
+                        `${value} ${value === 1 ? "star" : "stars"}`,
+                    );
+            }
+        }
+    });
+}
+
+for (const { size, test } of atTextSizes(12, 16)) {
+    test(`"Clear rating" stays inside the film pop-up on a narrow window at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        await openRatedFilm(page);
+        const popUp = await openFilmControls(page, "pop-up");
+        const stars = popUp.getByRole("radiogroup", {
+            name: "Your rating",
+            exact: true,
+        });
+        // the scan waits until the pop-up has finished opening
+        await scanPage(page, info);
+        await stars.hover();
+        const clear = popUp.getByRole("button", {
+            name: "Clear rating",
+            exact: true,
+        });
+        await expect(clear).toHaveCSS("opacity", "1");
+
+        const edges = await boxOf(popUp);
+        const row = await boxOf(stars);
+        const area = await boxOf(clear);
+        expect
+            .soft(area.x, "beside the stars")
+            .toBeGreaterThanOrEqual(row.x + row.width);
+        const room = edges.x + edges.width - area.x;
+        expect
+            .soft(area.width, "as wide as a touch target, or up to the edge")
+            .toBeCloseTo(Math.min(3 * size, room), 0);
+        expect.soft(area.width, "inside the edge").toBeLessThanOrEqual(room);
+        expect.soft(area.height).toBeGreaterThanOrEqual(3 * size);
+        expect
+            .soft(await hiddenSideways(popUp), "what would scroll sideways")
+            .toBe(0);
+
+        await clear.click();
+        await expect(popUp.getByRole("radio", { checked: true })).toHaveCount(
+            0,
+        );
+        await expect(clear).toHaveCount(0);
     });
 }

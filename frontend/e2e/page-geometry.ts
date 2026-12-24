@@ -453,3 +453,20 @@ export const footOf = async (part: Locator) => {
 
 /** a found element's top edge in the window, in whole pixels */
 export const topOf = async (part: Locator) => Math.round((await boxOf(part)).y);
+
+/** the most that a found element, or any part of it a visitor can scroll, holds past its own width */
+export function hiddenSideways(scope: Locator) {
+    return scope.evaluate((element) =>
+        Math.max(
+            ...[element, ...Array.from(element.querySelectorAll("*"))]
+                .filter(
+                    (part) =>
+                        part === element ||
+                        /^(auto|scroll)$/.test(
+                            getComputedStyle(part).overflowX,
+                        ),
+                )
+                .map((part) => part.scrollWidth - part.clientWidth),
+        ),
+    );
+}

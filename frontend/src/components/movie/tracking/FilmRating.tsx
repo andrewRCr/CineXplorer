@@ -6,7 +6,13 @@ import {
   useState,
   type Ref,
 } from "react";
-import { Box, IconButton, RatingGroup, useMediaQuery } from "@chakra-ui/react";
+import {
+  Box,
+  defineStyle,
+  IconButton,
+  RatingGroup,
+  useMediaQuery,
+} from "@chakra-ui/react";
 import { LuX } from "react-icons/lu";
 import { HalfStarRatingItem } from "@/components/movie/HalfStarRatingItem";
 import { ratingTranslations } from "@/components/movie/ratingTranslations";
@@ -41,6 +47,22 @@ const RATING_KEYS = new Set([
   "End",
   " ",
 ]);
+
+// the places the stars are pressed in, one against the next. the panel's grow for a finger as far as the panel allows;
+// a mouse leaves them no wider than the stars, with Clear beside them
+const popupPlace = defineStyle({ boxSize: "48px" });
+const panelPlace = defineStyle({
+  boxSize: "32px",
+  "@media (hover: none)": { w: "40px", h: "48px" },
+});
+// Clear is as wide as any touch target, or as the room between the five stars and the pop-up's edge, where that is less
+const clearInPopup = defineStyle({
+  ...touchTarget,
+  lgDown: {
+    minH: "12",
+    minW: "min({sizes.12}, calc((100cqw - 5 * 48px) / 2 + {spacing.4} - {spacing.1}))",
+  },
+});
 
 export function FilmRating(props: FilmRatingProps) {
   // identity changes discard local input and its timer before another film or user can reuse it
@@ -95,7 +117,6 @@ function RatingControl(props: FilmRatingProps) {
   const value = authenticated ? (preview ?? (rating ?? 0) / 2) : 0;
   return (
     <Box
-      maxW="full"
       position="relative"
       css={{ "&:is(:hover, :focus-within) > button": { opacity: 1 } }}
       onBlur={(event) => {
@@ -137,7 +158,7 @@ function RatingControl(props: FilmRatingProps) {
               index={index}
               disabled={!authenticated}
               aria-disabled={!authenticated || undefined}
-              boxSize={inPopup ? "48px" : "32px"}
+              css={inPopup ? popupPlace : panelPlace}
               focusVisibleRing="outside"
               focusRingColor="ring"
               onPointerMoveCapture={(event) => {
@@ -199,7 +220,7 @@ function RatingControl(props: FilmRatingProps) {
           aria-label="Clear rating"
           size="2xs"
           variant="ghost"
-          css={touchTarget}
+          css={inPopup ? clearInPopup : touchTarget}
           position="absolute"
           insetInlineStart="full"
           ms="1"

@@ -821,18 +821,15 @@ outlines.
         - `FilmRating` takes one `inPopup` in place of a size and a surface. The pop-up's stars are drawn at 40px, its
           close button is level with the title, and a signed-out visitor's stars are at full strength
 
-- [ ] **5.5 The film panel's stars and "Clear rating" take their presses — R22**
+- [x] **5.5 The film panel's stars and "Clear rating" take their presses — R22**
 
     **Goal:** With touch on a wide window each of the panel's stars takes a finger, and "Clear rating" never pushes
     the pop-up sideways.
 
-    - `press-areas.spec.ts` first, at 12px and 16px text: with touch at 1600px both halves of each of the panel's
-      five stars set their value, each star in a place 40px across and 48px down, drawn at 32px; with a mouse at 320px
-      on a rated film, "Clear rating" is pressed and nothing in the pop-up passes its edge. Expect the cases to FAIL
-      initially
-    - `rating-selection.spec.ts` stays green
-    - `FilmRating.tsx` and `FilmPanel.tsx`: the five places take 200px of the panel's 204px, and at 24px text reach
-      2px into its padding on each side; "Clear rating"'s area stops at the pop-up's edge
+    - Cases in `press-areas.spec.ts`, at 12px and 16px text: both halves of each star with touch at 1600px, and "Clear
+      rating" with a mouse at 320px, where nothing passes the pop-up's edge
+    - The places of 40px by 48px apply where the pointer can't hover. With a mouse the stars stay as they were: 200px
+      of stars would leave "Clear rating" no room inside the panel, where `rating-selection.spec.ts` holds it
 
 - [ ] **5.6 The pop-up's four marks wrap to two rows at large text — R18**
 

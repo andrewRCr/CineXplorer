@@ -41,7 +41,13 @@ from apps.authentication.schemas import (
     TokenResponseSchema,
     UserProfileSchema,
 )
-from apps.authentication.tokens import SignInToken
+from apps.authentication.tokens import (
+    SIGN_IN_CLAIM,
+    SignInToken,
+    current_sign_in,
+    end_sign_in,
+    has_ended,
+)
 from apps.authentication.utils import (
     JWTSettings,
     blacklist_token,
@@ -388,11 +394,15 @@ class AuthenticationService:
                 "resend_token": resend_token,
             }
 
-        refresh = self._refresh_token_cls.for_user(cast(AbstractBaseUser, authenticated_user))
+        jwt_settings = self._jwt_settings_provider()
+        # one sign-out ends every password sign-in a browser made, so a new one joins the last
+        refresh = self._refresh_token_cls.for_user(
+            cast(AbstractBaseUser, authenticated_user),
+            current_sign_in(request.COOKIES.get(jwt_settings.refresh_token_name, "")),
+        )
         refresh.payload["remember_me"] = payload.remember_me
         access_token = str(refresh.access_token)
         refresh_token = str(refresh)
-        jwt_settings = self._jwt_settings_provider()
 
         self._set_cookie(
             response,
@@ -456,27 +466,32 @@ class AuthenticationService:
                 return 401, {"error": "This account is inactive."}
 
             account = cast(AbstractBaseUser, user)
-            if not old_refresh.matches_password_of(account):
+            signed_out = has_ended(old_refresh.payload)
+            if signed_out:
+                # from here on the refusal doesn't depend on the record in Redis
+                self._blacklist_token_fn(old_refresh)
+            if signed_out or not old_refresh.matches_password_of(account):
                 correlation_id = get_correlation_id(request) or "unknown"
+                reason = "signed out" if signed_out else "issued under an earlier password"
                 self._logger.warning(
-                    "Refresh refused: issued under an earlier password | "
-                    f"user_id={user_id} | cid={correlation_id}",
+                    f"Refresh refused: {reason} | user_id={user_id} | cid={correlation_id}",
                     extra={"correlation_id": correlation_id},
                 )
                 return 401, {"error": "This sign-in has ended. Please sign in again."}
 
-            body: dict[str, object] = {
-                "access_token": str(old_refresh.access_token),
-                "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
-                "issued_at": datetime.now(UTC).isoformat(),
-            }
             remember_me = old_refresh.payload.get("remember_me") is True
             # issue the new token only if the old one is revoked, so the old one can't renew too
             with transaction.atomic():
-                new_refresh = self._refresh_token_cls.for_user(account)
+                sign_in = cast(str | None, old_refresh.payload.get(SIGN_IN_CLAIM))
+                new_refresh = self._refresh_token_cls.for_user(account, sign_in)
                 self._blacklist_token_fn(old_refresh)
             new_refresh.payload["remember_me"] = remember_me
             new_refresh_token = str(new_refresh)
+            body: dict[str, object] = {
+                "access_token": str(new_refresh.access_token),
+                "expires_in": int(jwt_settings.access_lifetime.total_seconds()),
+                "issued_at": datetime.now(UTC).isoformat(),
+            }
 
             self._set_cookie(
                 response,
@@ -528,6 +543,7 @@ class AuthenticationService:
         jwt_settings = self._jwt_settings_provider()
         refresh_token_value = request.COOKIES.get(jwt_settings.refresh_token_name)
         if refresh_token_value:
+            end_sign_in(refresh_token_value)
             try:
                 refresh = self._refresh_token_cls(refresh_token_value)
             except TokenError:

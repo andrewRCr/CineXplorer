@@ -548,10 +548,10 @@ and [Capture a recovery copy](#capture-a-recovery-copy) before a destructive sch
 
 ## Roll back code and compare schema
 
-Coordinate a deploy pause for this environment before opening the operations shell. Keep new CI deploys, retries,
-and other manual deploys paused until the rollback is verified and the change being rolled back is reverted or
-fixed on `main`. Check for queued CI jobs as well as server workers. A CI job can time out while its detached
-worker is still waiting for the operations lock.
+Coordinate a deploy pause for this environment before opening the operations shell. Account for queued and running
+CI runs that can still reach the deploy job, including runs in earlier checks. Confirm with the operators whether
+any manual deploy has already started or is waiting for the lock. Manual workers have no CI log or status file.
+A CI job can time out while its detached worker is still waiting.
 
 ```sh
 flock /opt/cinexplorer/ops.lock env CINEXPLORER_OPS_LOCK=held bash
@@ -567,7 +567,8 @@ Check any logs printed by the loop before choosing a version. A log without its 
 waiting or running worker. Keep the shell open while the deploy owner checks that worker. A waiter can block for
 up to 30 minutes and start as soon as the lock is released. Wait for its status while holding the lock, or have
 the deploy owner confirm the worker is gone and cannot resume if its status is missing. Recheck the deployment
-outcome and history before continuing.
+outcome and history before continuing. Even if the loop prints nothing, keep the lock until already-started
+manual workers and CI runs have finished or can no longer deploy. Keep the deploy pause in place through verification.
 
 Read the backend revision and tag, including a stopped container if one exists, and the latest history lines:
 
@@ -580,74 +581,103 @@ fi
 tail -n 10 /opt/cinexplorer/deploy-history.log
 ```
 
-Determine how the last deploy attempt ended. Match a CI attempt to its private log and numeric `.status` file.
-For a manual attempt, use its terminal output and the matching history entry if it completed. The history adds a
-line only after health succeeds. The container revision alone cannot tell you whether a deploy failed.
+Identify the release you are recovering from and how that attempt ended. Match a CI attempt to its private log
+and numeric `.status` file. For a manual attempt, use its terminal output and the matching history entry if it
+completed. History advances after health succeeds. A worker that times out before it enters the deploy script or
+a rollback retry that fails leaves the original incident and chosen target in place.
 
-- **The last attempt failed.** Use the newest history line's new revision and tag, even if that version is still
-  running. Pull, backup and migration failures can leave its container in place. Startup or health failures can
-  leave a newer or stopped container. In either case the newest history line is the last successful deploy.
+- **The deploy you are recovering from failed.** Use the newest history line's new revision and tag if it is
+  still known good, even if that version is still running. A pull, backup or migration failure can leave its
+  container in place. A startup or health failure can leave a newer or stopped container. If the newest recorded
+  release is itself the one you need to remove, select a known-good earlier release.
 - **The current version completed deployment and needs to be rolled back.** Confirm its revision matches the
   newest history line's new revision. Scan back to the newest line for that revision whose previous revision
-  differs, passing over same-version redeploys. Use that previous revision and tag. After a successful rollback,
-  choose the intended earlier successful revision explicitly so the last rollback line does not send you back
-  to the version you just removed.
-- **The outcome or target is uncertain.** Stop if you cannot establish the outcome or find the required history.
-  A `-` previous field offers no target.
+  differs, passing over same-version redeploys. Verify that the previous revision and tag are known good. The
+  first history line may record an unverified container as its previous revision, so require separate evidence
+  that it passed deployment or choose a verified target. After a successful rollback, explicitly pick the
+  intended earlier successful revision.
+- **The outcome or target is uncertain.** Stop if you cannot establish the incident and a known-good target.
+  A `-` previous field offers no target. Record the chosen commit and tag before attempting a switch, and
+  preserve them if the switch fails.
 
 The blacklist table retains the newer version's contents until it is synced again. A target with `sync_blacklist`
 reloads its tracked file during deployment. For a manual rollback to an image with that command, run it immediately
 after `migrate`; older images have no sync command and retain the current table.
 
-Confirm that R2 and the backup heartbeat are available before starting a rollback through `cinexplorer-deploy`.
-Its fresh backup must upload and report success before it can migrate or switch containers.
+Before launching either comparison image, check its required deployment settings. For an unhardened legacy
+target, apply the [manual deployment's environment prerequisites](#deploy-a-version-without-the-deploy-script)
+before any container uses those settings. For example, some older images require `TMDB_API_KEY` while newer
+images use `TMDB_READ_ACCESS_TOKEN`. Use the credential each image supports, without printing its value.
+
+Before any reversal, confirm that R2 and the backup heartbeat are available and check the chosen deploy path.
+The current deploy script requires a fresh backup before it can migrate or switch containers. If the chosen
+version's script lacks that step, or the target uses the manual deploy path, take and verify the
+[locked-shell backup](#back-up-the-database) before proceeding. Stop if the required backup cannot succeed.
 
 A rollback switches code; schema reversal is a separate operation that can discard data. Take and validate a live
 custom-format recovery copy using only the [recovery-copy block](#capture-a-recovery-copy) inside this already
 locked shell before a destructive reversal. Keep that copy until rollback's browser checks pass. If a required
 migration is irreversible, stop and roll forward with a correction. Never use `--fake` to bypass a failed migration.
 
-Keep the newer checkout while comparing schema. Identify the image that most recently ran migrations from the
-private CI log or, for a manual deploy, the operator's terminal output. Match the migration output to the image
-used in that attempt. The checkout and `IMAGE_TAG` are set before migrations and can only identify the attempted
-version. If the attempt stopped before invoking `migrate`, use the image from the last confirmed migration run.
-If a migration started and failed, check the operations it ran and the resulting database state. A failed
-non-atomic migration can leave changes without an applied migration record. Stop if the migration image or
-resulting schema cannot be established.
+Keep the newer checkout while comparing schema. Use the private CI logs and manual terminal output to identify
+the images that ran migrations since the last known-compatible schema. The checkout and `IMAGE_TAG` are set before
+migrations and identify only the attempted version. A later retry with an older image can leave migrations that
+its graph does not contain. If a migration started and failed, check its operations and the resulting schema.
+A non-atomic migration can leave changes without an applied migration record. Stop on unexplained schema changes.
 
-Use that image as `newer_tag`. Compare its migration list with the chosen target against the same live database,
-including third-party apps:
+Choose a migration image whose graph accounts for the full applied inventory, including third-party apps and
+squashed or replaced migrations. Use the live database's complete `django_migrations` list to check that graph.
+Require both images to pull and both listings to succeed. Run the collection function as a standalone command
+and stop on any error before interpreting the files:
 
 ```sh
-newer_tag='sha-VERSION_THAT_LAST_RAN_MIGRATIONS'
-previous_commit='TARGET_FULL_PUBLISHED_COMMIT_SHA'
-previous_tag="sha-${previous_commit:0:7}"
-umask 077
-IMAGE_TAG="$previous_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env pull backend web
-IMAGE_TAG="$newer_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py showmigrations --no-color --verbosity 1 > /opt/cinexplorer/migrations-newer.txt
-IMAGE_TAG="$previous_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py showmigrations --no-color --verbosity 1 > /opt/cinexplorer/migrations-previous.txt
-diff -u /opt/cinexplorer/migrations-previous.txt /opt/cinexplorer/migrations-newer.txt
+rollback_commit='TARGET_FULL_PUBLISHED_COMMIT_SHA'
+rollback_tag='TARGET_IMAGE_TAG_FROM_HISTORY'
+migration_tag='IMAGE_TAG_WITH_THE_APPLIED_MIGRATION_GRAPH'
+collect_rollback_migrations() (
+    set -e
+    umask 077
+    compose() { docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env "$@"; }
+    IMAGE_TAG="$rollback_tag" compose pull backend web
+    IMAGE_TAG="$migration_tag" compose pull backend
+    IMAGE_TAG="$migration_tag" compose exec -T db sh -c \
+        'exec psql -X --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --set=ON_ERROR_STOP=1 --no-align --tuples-only --command="SELECT app, name FROM django_migrations ORDER BY app, name;"' \
+        > /opt/cinexplorer/migrations-applied.txt
+    IMAGE_TAG="$migration_tag" compose run --rm backend python manage.py showmigrations --no-color --verbosity 1 \
+        > /opt/cinexplorer/migrations-newer.txt
+    IMAGE_TAG="$rollback_tag" compose run --rm backend python manage.py showmigrations --no-color --verbosity 1 \
+        > /opt/cinexplorer/migrations-previous.txt
+    test -s /opt/cinexplorer/migrations-newer.txt
+    test -s /opt/cinexplorer/migrations-previous.txt
+)
+collect_rollback_migrations
 ```
 
-`diff` status 1 means the lists differ. `[X]` means applied and `[ ]` unapplied. Inspect replacement/squash markers
-and dependency graphs directly. For each applied newer migration absent from the target image, find that app's last
-migration in the target, or `zero` if the target has none. Stop backend writers and preview each reversal with the
-newer image; inspect dependent apps and reverse in dependency order:
+After collection succeeds, reconcile every recorded app and migration name with the graphs before comparing the
+two listings using `diff -u /opt/cinexplorer/migrations-previous.txt /opt/cinexplorer/migrations-newer.txt`.
+A `diff` status of 1 means the lists differ. Stop if no available image accounts for the inventory or if
+`diff` returns a status above 1.
+`[X]` means applied and `[ ]` unapplied. Equal listings prove compatibility only once the full inventory and
+any partial changes have been accounted for. For each applied newer migration absent from the target graph,
+find that app's last target migration, or `zero` if the target has none. Stop backend writers and preview each
+reversal with the migration image. Inspect dependent apps and reverse in dependency order:
 
 ```sh
 docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env stop backend
-IMAGE_TAG="$newer_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate APP_LABEL PREVIOUS_MIGRATION_OR_ZERO --plan
-IMAGE_TAG="$newer_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate APP_LABEL PREVIOUS_MIGRATION_OR_ZERO
+IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate APP_LABEL PREVIOUS_MIGRATION_OR_ZERO --plan
+IMAGE_TAG="$migration_tag" docker compose -f docker-compose.prod.yml --env-file /opt/cinexplorer/prod.env run --rm backend python manage.py migrate APP_LABEL PREVIOUS_MIGRATION_OR_ZERO
 ```
 
-Rerun the newer-image migration list and confirm compatibility. When no extra applied migrations exist, skip
-reversals. Make the final switch in this same locked shell with `cinexplorer-deploy "$previous_commit"`, or follow
-the manual steps above for a target without the script and leave out their final `exit`. Check health, sign-in and
-watchlist persistence. Before typing `exit`, check for queued CI jobs and rerun the missing-status loop. Keep the
-lock held until no waiting or running deploy can take it.
+Collect the migration inventory and listings again after reversal and confirm compatibility. If the graphs and
+live schema already match the target, skip reversals. Make the final switch in this locked shell with
+`cinexplorer-deploy "$rollback_commit"`. For a scriptless target, reuse this shell and the backup taken above.
+Follow the manual commands that record the current revision, check out the target, and deploy it. Set the manual
+block's `target_commit` from the saved `rollback_commit` and leave its final `exit` until verification is done.
 
-Resume deployments after reverting or fixing the rolled-back change on `main`. A rollback never promises
-automatic schema recovery.
+Check health, sign-in and watchlist persistence. Before typing `exit`, recheck CI runs that can still deploy,
+rerun the missing-status loop and confirm that no manual deploy is still waiting. Keep the lock held until these
+workers have finished or can no longer deploy. Resume deployments after the bad change is reverted, fixed or
+confirmed absent on `main`. A rollback never promises automatic schema recovery.
 
 ## Restore the database from R2
 

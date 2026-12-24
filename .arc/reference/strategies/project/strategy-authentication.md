@@ -545,18 +545,18 @@ authentication-session version cannot land or clear credentials.
 
 The status derives from the query: a profile is `authenticated`, `null` is `anonymous`. While the first read is
 pending, it is `authenticated` only with a current stored token and sign-in flag, and `resolving` otherwise.
-`isAuthenticated` and the hook's public commands retain their shapes for context consumers. The OAuth callback
-effect reacts to this first result, clears provider-flow flags and handles feedback and navigation. Visits that start
-on a verification or password-reset link leave navigation to Login, even after the link is cleared. A Google attempt
-from the same tab receives recovery guidance only when the provider session endpoint confirms an anonymous session.
-When that session read is unavailable and no password profile can be read, the query settles with an error and
-Login shows its normal form. While the privacy policy or terms are open, OAuth errors and provider sign-in
-completion leave the document open. The OAuth callback effect and Login's signed-in redirect check the browser
-destination when a legal URL is ahead of React Router's committed location. A verification or password-reset link
-in the browser address or router location also takes priority over Login's signed-in redirect. Login waits until
-the dialog closes, including after a success message, before sending a signed-in visitor to `next` or Home.
-Clearing a link replaces its address only while that link is still present and preserves its validated `next`.
-Only the 60-second credential-renewal effect makes a network request.
+`isAuthenticated` and the hook's public commands are what context consumers use; `logout` answers whether the server
+confirmed it. The OAuth callback effect reacts to this first result, clears provider-flow flags and handles feedback
+and navigation. Visits that start on a verification or password-reset link leave navigation to Login, even after the
+link is cleared. A Google attempt from the same tab receives recovery guidance only when the provider session endpoint
+confirms an anonymous session. When that session read is unavailable and no password profile can be read, the query
+settles with an error and Login shows its normal form. While the privacy policy or terms are open, OAuth errors and
+provider sign-in completion leave the document open. The OAuth callback effect and Login's signed-in redirect check the
+browser destination when a legal URL is ahead of React Router's committed location. A verification or password-reset
+link in the browser address or router location also takes priority over Login's signed-in redirect. Login waits until
+the dialog closes, including after a success message, before sending a signed-in visitor to `next` or Home. Clearing a
+link replaces its address only while that link is still present and preserves its validated `next`. Only the 60-second
+credential-renewal effect makes a network request.
 
 Password sign-in, registration, email verification and password reset also check the live destination at
 completion. If a legal page is open, registration, verification and password reset show their success notices
@@ -576,13 +576,16 @@ Session writers cancel any in-flight session read before replacing it:
   result, so nothing read with the new token outlives a failed sign-in.
 - Sign-out invalidates renewal, clears tokens, writes `null`, runs the change-of-user step and navigates to Login
   immediately. It sends one logout request, however the visitor signed in, since a browser can hold a password sign-in
-  and a provider's session at once: someone signed in by password for one tab alone is asked again in a new tab, and can
-  use Google there. Whether that succeeds or fails, it then reloads the current legal URL if one is open or loads Login
-  for other routes: `/login?signed_out=true` once the server has confirmed the sign-out, plain `/login` otherwise, so
-  the notice never claims a sign-out that failed. A fresh load drops data fetched with a provider cookie while the
-  request was pending. A newer password sign-in's token survives that reload. `Login` shows the signed-out notice and
-  clears the parameter when the fresh session reads `anonymous` and the browser still shows the Login URL that owns the
-  notice.
+  and a provider's session at once: someone signed in by password for one tab alone is asked again in a new tab, and
+  can use Google there. Whether that succeeds or fails, it then reloads the current legal URL if one is open or loads
+  Login for other routes: `/login?signed_out=true` once the server has confirmed the sign-out,
+  `/login?signed_out=false` otherwise. A fresh load drops data fetched with a provider cookie while the request was
+  pending. A newer password sign-in's token survives that reload. `Login` shows the result and clears the parameter
+  once the fresh session read settles, if the browser still shows the Login URL that owns it. An `anonymous` session
+  gets the signed-out notice, or an error whose button signs out again, while the form waits. A repeat that succeeds
+  loads a page as the first attempt does; one that fails loads nothing, since a page can't load without a connection.
+  Someone still signed in gets no notice after a confirmed sign-out, and after a failed one a toast that stays with
+  them as `Login` sends them on.
 - Sign-out also reaches the site's other open tabs in the same browser, over a `BroadcastChannel` that stores nothing
   (`useSharedSignOut`). Its first message carries the user's ID as the tab clears. A tab showing that user clears its
   own tokens, saves and data at once, asks the server nothing and stays on its page, where a protected route sends it

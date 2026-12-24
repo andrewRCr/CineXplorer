@@ -130,6 +130,8 @@ export async function logout(): Promise<LogoutResponse> {
                 "Content-Type": "application/json",
                 "X-CSRFToken": csrfToken || "",
             },
+            // the sign-in page says when a sign-out fails
+            shouldReportServerError: () => false,
         },
     );
 

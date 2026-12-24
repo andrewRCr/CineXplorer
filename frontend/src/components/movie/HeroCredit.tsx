@@ -22,7 +22,7 @@ export function HeroCredit({
         color="foreground"
         fontFamily="heading"
         fontWeight="semibold"
-        fontSize="17px"
+        fontSize="1.0625rem"
         lineHeight="1.4"
         textTransform="uppercase"
         letterSpacing="0.08em"
@@ -34,7 +34,7 @@ export function HeroCredit({
         </RouterLink>
       </Link>
       {(names || year) && (
-        <Text data-hero-director fontSize="16px" lineHeight="1.5" mt={1}>
+        <Text data-hero-director fontSize="md" lineHeight="1.5" mt={1}>
           {names}
           {names && year && (
             <>
@@ -50,7 +50,7 @@ export function HeroCredit({
       {showTagline && film.tagline && (
         <Text
           data-hero-tagline
-          fontSize="15px"
+          fontSize="0.9375rem"
           color="on-muted"
           lineHeight="1.5"
           lineClamp={2}

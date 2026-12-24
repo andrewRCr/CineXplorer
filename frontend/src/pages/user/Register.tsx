@@ -96,7 +96,7 @@ const Register = () => {
       <AuthFormCard>
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
-            <Text as="h1" fontSize="20px" fontWeight="semibold">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
               Create an account
             </Text>
             <FormField
@@ -145,14 +145,14 @@ const Register = () => {
             <Button
               type="submit"
               width="full"
-              fontSize="16px"
+              fontSize="md"
               loading={formik.isSubmitting}
               loadingText="Creating account..."
             >
               Create account
             </Button>
             <SignUpNotice />
-            <Text mt="16px" textAlign="center" w="100%" fontSize="16px">
+            <Text mt="16px" textAlign="center" w="100%" fontSize="md">
               Already have an account?{" "}
               <TextLink to={loginPath}>Sign in</TextLink>
             </Text>

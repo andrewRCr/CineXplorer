@@ -40,7 +40,8 @@ function ScoreChip({
       borderColor={outlined ? "border-subtle-01" : undefined}
       boxShadow="none"
       gap={1}
-      fontSize="12px"
+      // a card's text block has a fixed height, so the score there keeps its size whatever the browser's text size
+      fontSize={detailed ? "xs" : "12px"}
       fontFamily="body"
       paddingX={detailed ? 1 : 0}
       title={title}

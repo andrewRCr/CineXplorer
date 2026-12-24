@@ -53,6 +53,8 @@ export default function LibrarySortSelect({ options, value, onChange }: Props) {
         // the sort select sits on the page
         {...browseSelectTriggerProps("field-01")}
         css={BROWSE_SELECT_TRIGGER_CSS}
+        // follows the browser's text size, unlike Explore's selects
+        fontSize="sm"
         w="auto"
         minW={{ base: "12", md: "52" }}
         borderRadius="sm"

@@ -283,36 +283,28 @@ Each later row's case is written first, fails at the size and width R18 names, a
           "Show all 8" still ran off the row at 24px and 320px
         - Both rows' links are at least 24px tall
 
-- [ ] **2.6 Text set in pixels follows the setting — R17**
+- [x] **2.6 Text set in pixels follows the setting — R17**
 
     **Goal:** No text on the site ignores the visitor's text size, but the lines under a poster.
 
-    - [ ] **2.6.a Write the cases**
-        - `text-size.spec.ts`: the sign-in forms' labels, fields, buttons and links, the password reset card, the
-          score chip on a film's page, a place number on a poster, the Library's sort menu and the credit on Home's
-          top film are each larger at 24px text than at 16px, and at 16px are the size they are today
-        - `field-text.spec.ts`: with touch at 12px text, a field's own text is still 16px, and at 24px text it is 24px
-        - `text-size.spec.ts`, one case for each page that uses `FormField` (a search for the name finds them: Sign
-          in, Register and "Forgot password?" today; the password dialog's is 3.2's): with every field showing the
-          longest message its validation has, at 24px text and 320px wide, no error lies over a label, a field or
-          the link beside it ("Forgot password?" on Sign in)
-        - At 16px text and 390px, a one-line error showing leaves the fields below it where they were
-        - Expect the cases to FAIL initially
+    - [x] **2.6.a Write the cases**
+        - `text-size.spec.ts`: the text of the sign-in forms and the password reset card, the score on a film's page, a
+          place number, the Library's sort menu and the credit on Home's top film, at 16px and 24px
+        - `field-text.spec.ts`: with touch, a field's own text is 16px at 12px text and 24px at 24px
+        - `text-size.spec.ts`, for each page with a form: at 24px and 320px no error lies over anything, and at 16px and
+          390px a one-line error moves nothing
+        - The cases failed first but three that hold today: the sizes at 16px, a touch field at 24px, and one-line
+          errors at 16px, which were seen to fail with the error's reserved line taken out
 
-    - [ ] **2.6.b Give each a size that follows the setting - cases should now PASS**
-        - `FormField.tsx`, `Login.tsx`, `Register.tsx`, `ForgotPassword.tsx`, `MovieUserScore.tsx`,
-          `OrderedMovieRow.tsx` and `HeroCredit.tsx`
-        - `FormField.tsx` gives each group a least height of 80px, which grows with the label, the field and a link
-          under it, and draws the error out of the flow, 4px under the field, on the line where that link also
-          starts. Nothing grows for the error, and the 80px doesn't follow the text size, so once the error's text
-          does it has less room than it needs. The room for one line of error follows the text size, so a one-line
-          error still moves nothing; an error that wraps, or that doesn't fit beside the link, takes the room it
-          needs and moves what follows down
-        - The sort menu's 14px comes from `browse/selectStyles.ts`, which Explore's filters share and keep: the
-          Library's menu takes a size of its own
-        - Where the pointer can't hover, a field's text is the larger of its size and 16px. That rule is
-          `theme/touch-field-text.ts`'s, which gives 1rem today and so 12px at 12px text
-        - The year, stars and score under a card (`MovieCard.tsx`) keep their pixels (ADR-061)
+    - [x] **2.6.b Give each a size that follows the setting**
+        - `Login.tsx`, `Register.tsx`, `ForgotPassword.tsx`, `MovieUserScore.tsx`, `OrderedMovieRow.tsx`,
+          `HeroCredit.tsx` and `LibrarySortSelect.tsx`, whose size is its own and not Explore's. Under a card the score
+          keeps its pixels (ADR-061)
+        - `FormField.tsx`: the 80px box and the error drawn out of the flow are gone. A row under the field always holds
+          one line of error, which follows the text size; a longer error, or one that doesn't fit beside "Forgot
+          password?", moves what follows down
+        - `theme/touch-field-text.ts`: the larger of the text size and 16px. A text area's lines keep 20px there
+        - Sign in's Google and GitHub buttons ran past their edges at 24px and 320px, and stack where they don't fit
 
 - [ ] **2.7 Links and buttons that wait for nothing are 24px tall at small text — R19**
 

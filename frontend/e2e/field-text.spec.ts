@@ -1,7 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
+import { scanPage } from "./axe";
 import { test, expect } from "./fixtures";
 import { submitLogin } from "./login";
 import { target } from "./target";
+import { atTextSizes } from "./text-size";
 
 const textFields =
     "input:not([type=checkbox], [type=radio], [type=hidden], [type=range], [type=button], [type=submit], [type=file]), textarea";
@@ -73,7 +75,7 @@ async function openLog(page: Page, phone: boolean) {
 }
 
 // a phone's browser zooms into a focused text field whose text is under 16px, and stays zoomed. where the pointer
-// can't hover, every field reads 16px; elsewhere fields keep their smaller text
+// can't hover, every field reads 16px at the usual text size; elsewhere fields keep their smaller text
 for (const phone of [true, false]) {
     const size = phone ? "16px" : "14px";
     test.describe(
@@ -150,4 +152,40 @@ for (const phone of [true, false]) {
             });
         },
     );
+}
+
+for (const { size, test } of atTextSizes(12, 24)) {
+    test.describe(`on an emulated phone at ${size}px default text`, () => {
+        test.use({
+            viewport: { width: 390, height: 844 },
+            isMobile: true,
+            hasTouch: true,
+        });
+
+        test("fields read the browser's text size, and never under 16px", async ({
+            page,
+        }, info) => {
+            const expected = `${Math.max(size, 16)}px`;
+            await page.goto("/login");
+            for (const name of ["Username or email address", "Password"])
+                await expect(page.getByLabel(name, { exact: true })).toHaveCSS(
+                    "font-size",
+                    expected,
+                );
+            await scanPage(page, info);
+
+            await page.goto("/browse");
+            const filters = page.getByRole("navigation", {
+                name: "Film filters",
+            });
+            await filters
+                .getByRole("button", { name: "Advanced filters", exact: true })
+                .click();
+            await expect(filters.getByRole("spinbutton")).toHaveCount(4);
+            await expectFieldText(filters, expected, "Explore", 4);
+            const banner = await openSearch(page, true);
+            await expectFieldText(banner, expected, "the top bar", 1);
+            await scanPage(page, info);
+        });
+    });
 }

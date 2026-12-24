@@ -1,4 +1,6 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
+import type { components } from "@/types/api";
+import type { MovieListItem } from "@/types/movie";
 import {
     historyChanges,
     historyEntry,
@@ -563,4 +565,323 @@ for (const { size, test } of atTextSizes(12)) {
                 .toBeGreaterThanOrEqual(24);
         }
     });
+}
+
+// text that was set in pixels, and the forms' errors
+
+const topFilm = "Lawrence of Arabia";
+const nextUpFilm = "Next Up film";
+const watchedFilm = "Heat";
+
+/** serves Home's top film with its still, whose credit shows only over one */
+async function serveTopFilm(page: Page) {
+    await page.route("https://image.tmdb.org/t/p/*/top-film.svg", (route) =>
+        route.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="gray"/></svg>',
+        }),
+    );
+    await page.route("**/api/movies/featured*", (route) =>
+        route.fulfill({
+            json: {
+                tmdb_id: 947,
+                title: topFilm,
+                release_date: "1962-12-11",
+                backdrop_path: "/top-film.svg",
+                tagline: "A mighty motion picture.",
+                focus_point: null,
+                mirrored: false,
+                directors: ["David Lean"],
+            } satisfies components["schemas"]["FeaturedMovieSchema"],
+        }),
+    );
+}
+
+/** serves the visitor's lists: Next Up in its order, and the same films wherever else a list is read */
+async function serveLists(page: Page, films: () => MovieListItem[]) {
+    await page.route("**/api/user-movie-data/movies?*", (route) =>
+        route.fulfill({ json: createMockMoviePage(films()) }),
+    );
+}
+
+/** compares each text's size with the one it has at 16px default text, scaled as the default text is */
+async function expectTextSizes(
+    size: number,
+    texts: [name: string, text: Locator, at16: number][],
+) {
+    const drawn: Record<string, string> = {};
+    const expected: Record<string, string> = {};
+    for (const [name, text, at16] of texts) {
+        await expect(text, name).toBeVisible();
+        drawn[name] = await text.evaluate(
+            (element) => getComputedStyle(element).fontSize,
+        );
+        expected[name] = `${(at16 * size) / 16}px`;
+    }
+    expect.soft(drawn).toEqual(expected);
+}
+
+// each page's form, with the longest message its fields' validation has
+const forms = [
+    {
+        path: "/login",
+        submit: "Sign in",
+        labels: ["Username or email address", "Password"],
+        message: "Required",
+    },
+    {
+        path: "/register",
+        submit: "Create account",
+        labels: ["Email address", "CineXplorer username", "Password"],
+        message: "Required",
+    },
+    {
+        path: "/forgot-password",
+        submit: "Send reset link",
+        labels: ["Email address"],
+        message: "Invalid email address",
+    },
+];
+
+/** opens a page's form and finds its labels, fields, links and buttons, all of which an error could reach */
+async function openForm(
+    page: Page,
+    { path, submit, labels }: (typeof forms)[number],
+) {
+    await page.goto(path);
+    const form = page.locator("form").filter({
+        has: page.getByRole("button", { name: submit, exact: true }),
+    });
+    await expect(form).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const rest = [
+        ...labels.flatMap((label) => [
+            form.getByText(label, { exact: true }),
+            form.getByLabel(label, { exact: true }),
+        ]),
+        ...(await form.getByRole("link").all()),
+        ...(await form.getByRole("button").all()),
+    ];
+    return { form, rest };
+}
+
+/** leaves every field with its message showing, and finds the messages */
+async function showErrors(
+    form: Locator,
+    { labels, message }: (typeof forms)[number],
+) {
+    for (const label of labels) {
+        const field = form.getByLabel(label, { exact: true });
+        // an address without its "@" is invalid; an empty field is missing
+        await field.fill(message === "Required" ? "" : "nobody");
+        await field.focus();
+        await field.blur();
+        await expect(field).toHaveAccessibleDescription(message);
+    }
+    const errors = form.getByText(message, { exact: true });
+    await expect(errors).toHaveCount(labels.length);
+    return errors.all();
+}
+
+for (const { size, test } of atTextSizes(16, 24)) {
+    test(`the sign-in forms' text follows ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const heading = page.getByRole("heading", { level: 1 });
+        const button = (name: string) =>
+            page.getByRole("button", { name, exact: true });
+
+        const signIn = await openForm(page, forms[0]);
+        // a field reads 14px where the pointer can hover, and at least 16px where it can't
+        const field = (await page.evaluate(
+            () => window.matchMedia("(hover: none)").matches,
+        ))
+            ? 16
+            : 14;
+        await expectTextSizes(size, [
+            ["Sign in's heading", heading, 20],
+            ...signIn.rest
+                .slice(0, 4)
+                .map((text, index): [string, Locator, number] => [
+                    `Sign in's text ${index}`,
+                    text,
+                    index % 2 ? field : 16,
+                ]),
+            [
+                "Forgot password?",
+                page.getByRole("link", {
+                    name: "Forgot password?",
+                    exact: true,
+                }),
+                14,
+            ],
+            ["Remember me", page.getByText("Remember me", { exact: true }), 16],
+            ["Sign in", button("Sign in"), 16],
+            [
+                "the divider",
+                page.getByText("or continue with", { exact: true }),
+                14,
+            ],
+            ["Google", button("Google"), 16],
+            ["GitHub", button("GitHub"), 16],
+            [
+                "Create account",
+                page.getByRole("link", { name: "Create account", exact: true }),
+                16,
+            ],
+        ]);
+        await scanPage(page, info);
+
+        await openForm(page, forms[1]);
+        await expectTextSizes(size, [
+            ["Register's heading", heading, 20],
+            [
+                "Email address",
+                page.getByText("Email address", { exact: true }),
+                16,
+            ],
+            ["Create account's button", button("Create account"), 16],
+            [
+                "the way to Sign in",
+                page.getByText("Already have an account?"),
+                16,
+            ],
+        ]);
+        await scanPage(page, info);
+
+        await page.route("**/auth/password/request", (route) =>
+            route.fulfill({ json: { status: 200 } }),
+        );
+        await openForm(page, forms[2]);
+        await expectTextSizes(size, [
+            ["Reset your password", heading, 20],
+            ["what to enter", page.getByText(/^Enter your email address/), 16],
+            ["Send reset link", button("Send reset link"), 16],
+            ["the way back", page.getByText("Remember your password?"), 16],
+        ]);
+        await scanPage(page, info);
+        await page
+            .getByLabel("Email address", { exact: true })
+            .fill("visitor@example.com");
+        await button("Send reset link").click();
+        await expect(heading).toHaveText("Check your email");
+        await expectTextSizes(size, [
+            ["Check your email", heading, 20],
+            ["what was sent", page.getByText(/^If an account exists/), 16],
+            [
+                "Back to sign in",
+                page.getByRole("link", {
+                    name: "Back to sign in",
+                    exact: true,
+                }),
+                16,
+            ],
+        ]);
+        await scanPage(page, info);
+    });
+
+    test(`the credit, the score, the place number and the sort menu follow ${size}px default text`, async ({
+        page,
+    }, info) => {
+        // wide enough at both sizes for the tagline
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await serveTopFilm(page);
+        await page.goto("/");
+        await expectTextSizes(size, [
+            [
+                "the top film's title",
+                page.getByRole("link", { name: topFilm, exact: true }),
+                17,
+            ],
+            ["its director and year", page.getByText(/^David Lean/), 16],
+            ["its tagline", page.getByText("A mighty motion picture."), 15],
+        ]);
+        await scanPage(page, info);
+
+        await page.goto("/movie/1");
+        const score = page.getByText("TMDB rating: 8.0", { exact: true });
+        await expectTextSizes(size, [["the film page's score", score, 12]]);
+        await scanPage(page, info);
+
+        await serveLists(page, () => [
+            {
+                ...watchlistCard(nextUpFilm, 1, true),
+                vote_average: 8,
+                vote_count: 20,
+            },
+        ]);
+        await signInForWatchlist(page, info);
+        await expectTextSizes(size, [
+            [
+                "the place number",
+                page
+                    .getByRole("button", {
+                        name: `Place of ${nextUpFilm} in Next Up: 1`,
+                        exact: true,
+                    })
+                    .getByText("1", { exact: true }),
+                13,
+            ],
+            [
+                "the sort menu",
+                page.getByRole("combobox", { name: "Sort by", exact: true }),
+                14,
+            ],
+        ]);
+        // the lines under a poster have a fixed height, so their text keeps its size
+        await expect(score.first()).toHaveCSS("font-size", "12px");
+        await scanPage(page, info);
+    });
+}
+
+for (const { size, test } of atTextSizes(24)) {
+    for (const entry of forms)
+        test(`the errors on ${entry.path} have their own room on a small phone at ${size}px default text`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width: 320, height: 844 });
+            const { form, rest } = await openForm(page, entry);
+            const errors = await showErrors(form, entry);
+            for (const [index, error] of errors.entries()) {
+                await expect
+                    .soft(error)
+                    .toHaveCSS("font-size", `${(14 * size) / 16}px`);
+                const box = await edgesOf(error);
+                for (const other of rest)
+                    expect
+                        .soft(
+                            overlaps(box, await edgesOf(other)),
+                            `Error ${index + 1} lies over ${other}`,
+                        )
+                        .toBe(false);
+            }
+            for (const button of await form.getByRole("button").all()) {
+                const edges = await edgesOf(button);
+                for (const line of await textLines(button)) {
+                    expect
+                        .soft(line.left, `${button}`)
+                        .toBeGreaterThanOrEqual(edges.left);
+                    expect
+                        .soft(line.right, `${button}`)
+                        .toBeLessThanOrEqual(edges.right);
+                }
+            }
+            await scanPage(page, info);
+        });
+}
+
+for (const { size, test } of atTextSizes(16)) {
+    for (const entry of forms)
+        test(`one-line errors on ${entry.path} move nothing on a phone at ${size}px default text`, async ({
+            page,
+        }, info) => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            const { form, rest } = await openForm(page, entry);
+            const places = () => Promise.all(rest.map(edgesOf));
+            const before = await places();
+            await showErrors(form, entry);
+            expect(await places()).toEqual(before);
+            await scanPage(page, info);
+        });
 }

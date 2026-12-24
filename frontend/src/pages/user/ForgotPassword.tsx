@@ -58,10 +58,10 @@ const ForgotPassword = () => {
       >
         <AuthFormCard>
           <VStack gap="24px" align="flex-start">
-            <Text as="h1" fontSize="20px" fontWeight="semibold">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
               Check your email
             </Text>
-            <Text fontSize="16px" color="on-muted">
+            <Text fontSize="md" color="on-muted">
               If an account exists with that email address, we've sent password
               reset instructions. Check your inbox and spam folder.
             </Text>
@@ -91,10 +91,10 @@ const ForgotPassword = () => {
         )}
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
-            <Text as="h1" fontSize="20px" fontWeight="semibold">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
               Reset your password
             </Text>
-            <Text fontSize="16px" color="on-muted">
+            <Text fontSize="md" color="on-muted">
               Enter your email address and we'll send you a link to reset your
               password.
             </Text>
@@ -119,14 +119,14 @@ const ForgotPassword = () => {
               _hover={{ bg: "primary-hover" }}
               _active={{ bg: "primary-active" }}
               width="full"
-              fontSize="16px"
+              fontSize="md"
               loading={formik.isSubmitting}
               loadingText="Sending..."
             >
               Send reset link
             </Button>
 
-            <Text textAlign="center" w="100%" fontSize="16px">
+            <Text textAlign="center" w="100%" fontSize="md">
               Remember your password?{" "}
               <TextLink to={loginPath}>Sign in</TextLink>
             </Text>

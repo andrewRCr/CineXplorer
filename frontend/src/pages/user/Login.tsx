@@ -560,7 +560,7 @@ const Login = () => {
 
         <form onSubmit={formik.handleSubmit}>
           <VStack gap="24px" align="flex-start">
-            <Text as="h1" fontSize="20px" fontWeight="semibold">
+            <Text as="h1" fontSize="xl" fontWeight="semibold">
               Sign in
             </Text>
             <FormField
@@ -594,7 +594,7 @@ const Login = () => {
             >
               <TextLink
                 to={authPathFor("FORGOT_PASSWORD", returnTo)}
-                fontSize="14px"
+                fontSize="sm"
               >
                 Forgot password?
               </TextLink>
@@ -626,13 +626,13 @@ const Login = () => {
               >
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Checkbox.Label fontSize="16px">Remember me</Checkbox.Label>
+              <Checkbox.Label fontSize="md">Remember me</Checkbox.Label>
             </Checkbox.Root>
             <Button
               mt={3}
               type="submit"
               width="full"
-              fontSize="16px"
+              fontSize="md"
               loading={formik.isSubmitting}
               loadingText="Signing in..."
             >
@@ -656,7 +656,7 @@ const Login = () => {
                 px={3}
                 mx="auto"
                 w="fit-content"
-                fontSize="14px"
+                fontSize="sm"
                 color="on-muted"
               >
                 or continue with
@@ -664,11 +664,14 @@ const Login = () => {
             </Box>
 
             {/* OAuth buttons */}
-            <HStack gap={3} w="100%" mt={4}>
+            {/* a narrower padding than usual keeps the two side by side on a small phone; larger text stacks them */}
+            <HStack gap={3} w="100%" mt={4} wrap="wrap">
               <Button
                 flex="1"
+                minW="max-content"
+                px={1.5}
                 variant="outline"
-                fontSize="16px"
+                fontSize="md"
                 onClick={() => void handleGoogleLogin()}
               >
                 <FaGoogle size={18} style={{ marginRight: "8px" }} />
@@ -676,8 +679,10 @@ const Login = () => {
               </Button>
               <Button
                 flex="1"
+                minW="max-content"
+                px={1.5}
                 variant="outline"
-                fontSize="16px"
+                fontSize="md"
                 onClick={() => void handleGithubLogin()}
               >
                 <FaGithub size={18} style={{ marginRight: "8px" }} />
@@ -691,7 +696,7 @@ const Login = () => {
               mt="4px"
               textAlign="center"
               w="100%"
-              fontSize="16px"
+              fontSize="md"
               color="foreground"
             >
               Don't have an account?{" "}

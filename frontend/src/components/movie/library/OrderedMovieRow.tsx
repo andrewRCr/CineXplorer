@@ -186,7 +186,7 @@ const OrderedMovie = memo(function OrderedMovie({
             rounded="md"
             bg="primary"
             color="on-primary"
-            fontSize="13px"
+            fontSize="0.8125rem"
             fontWeight="semibold"
             fontVariantNumeric="tabular-nums"
           >

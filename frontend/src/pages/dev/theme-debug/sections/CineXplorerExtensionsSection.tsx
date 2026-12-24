@@ -142,16 +142,16 @@ export function CineXplorerExtensionsSection() {
             <Text fontSize="sm" fontWeight="bold" mb={2} textAlign="center">
               Name and Mark
             </Text>
-            <HStack gap={6} justify="center" color="foreground">
-              <CineXplorerName w="10.125rem" />
-              <CineXplorerMark w="7" />
+            <HStack gap={6} wrap="wrap" justify="center" color="foreground">
+              <CineXplorerName w="10.125rem" maxW="100%" flexShrink="0" />
+              <CineXplorerMark w="7" flexShrink="0" />
               <HStack gap={2}>
                 <Box boxSize={6} bg="beam-red" borderRadius="sm" />
                 <Box boxSize={6} bg="beam-green" borderRadius="sm" />
                 <Box boxSize={6} bg="beam-blue" borderRadius="sm" />
               </HStack>
             </HStack>
-            <Text fontSize="xs" color="foreground/60" mt={2} textAlign="center">
+            <Text fontSize="xs" color="on-muted" mt={2} textAlign="center">
               beam-red, beam-green and beam-blue: the same in every theme
             </Text>
           </Box>

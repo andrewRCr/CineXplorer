@@ -352,7 +352,7 @@ const movieSpecific: TokenPair[] = [
  * category 9: the beam in the site's name and mark
  *
  * pattern: its three stripes on the solid bars. over a page behind the see-through bars they may fall lower, since the
- * parts that identify the link take the text color, so they stay out of the pairs that set those bars' opacity
+ * parts that identify the link take the text color, so they stay out of the pairs that set those bars' opacity.
  * source: ADR-076
  */
 const beamOnBars: TokenPair[] = ["beam-red", "beam-green", "beam-blue"].map(

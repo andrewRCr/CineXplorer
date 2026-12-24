@@ -2,7 +2,7 @@ import { chakra, type HTMLChakraProps } from "@chakra-ui/react";
 
 /**
  * the site's name, drawn. light enters the foot of the X's rising arm in the text color and leaves past the crossing in
- * three colors of its own, which no palette changes
+ * three colors of its own, which no palette changes.
  */
 export function CineXplorerName(props: HTMLChakraProps<"svg">) {
   return (

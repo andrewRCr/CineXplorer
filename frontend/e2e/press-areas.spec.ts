@@ -1,8 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { createMockMoviePage } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
+import { openLoggedFilm } from "./film-log-fixture";
 import { expect } from "./fixtures";
-import { boxOf, dragHandle, paintsAt } from "./page-geometry";
+import {
+    ancestor,
+    boxOf,
+    dragHandle,
+    drawnStar,
+    paintsAt,
+} from "./page-geometry";
 import { atTextSizes } from "./text-size";
 import { signInForWatchlist, watchlistCard } from "./watchlist-cards-fixture";
 
@@ -189,6 +196,93 @@ for (const { size, test: sized } of atTextSizes(12, 16)) {
                 await page.touchscreen.tap(x, y + 24 - inside);
                 await expect.soft(page).toHaveURL(/\/forgot-password$/);
             });
+    });
+
+    test(`the log dialog's stars, checkboxes and switch take a finger on a narrow phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        await openLoggedFilm(page);
+        await page
+            .getByRole("button", { name: "Edit entry 1, May 4, 2024" })
+            .tap();
+        const log = page.getByRole("dialog", { name: "Edit entry" });
+        const review = log.getByRole("textbox", { name: "Review" });
+        await expect(review).toBeEnabled();
+        await scanPage(page, info);
+
+        const clear = log.getByRole("button", { name: "Clear", exact: true });
+        const { y, height } = await boxOf(clear);
+        const stars = await log.getByRole("radio").all();
+        expect(stars).toHaveLength(5);
+        const places = [];
+        for (const [index, star] of stars.entries()) {
+            const name = `star ${index + 1}`;
+            const drawn = await boxOf(drawnStar(star));
+            expect.soft(drawn.width, `${name}: width`).toBe(40);
+            expect.soft(drawn.height, `${name}: height`).toBe(40);
+            const place = await boxOf(star);
+            places.push(place);
+            expect
+                .soft(place.y, `${name}: under Clear`)
+                .toBeGreaterThanOrEqual(y + height);
+            await expectPressArea(star, name, { across: 48, down: 48 });
+
+            const middle = await centerOf(star);
+            for (const [x, value] of [
+                [middle.x - 12, index + 0.5],
+                [middle.x + 12, index + 1],
+            ]) {
+                await page.touchscreen.tap(x, middle.y);
+                await expect
+                    .soft(log.getByRole("radio", { checked: true }))
+                    .toHaveAccessibleName(
+                        `${value} ${value === 1 ? "star" : "stars"}`,
+                    );
+            }
+        }
+        expect
+            .soft(places[4].x + places[4].width - places[0].x, "the five stars")
+            .toBeCloseTo(240, 0);
+        expect.soft((await boxOf(review)).width, "the form").toBe(256);
+
+        const centers = [];
+        for (const [role, name] of [
+            ["switch", "Watched on"],
+            ["checkbox", "Rewatch"],
+            ["checkbox", "Liked"],
+        ] as const) {
+            const label = ancestor(log.getByText(name, { exact: true }));
+            const { x, width } = await boxOf(label);
+            const middle = (await centerOf(label)).y;
+            centers.push(middle);
+            for (const across of [
+                x + inside,
+                x + width / 2,
+                x + width - inside,
+            ])
+                for (const down of [inside - 18, 18 - inside])
+                    expect
+                        .soft(
+                            await paintsAt(label, {
+                                x: across,
+                                y: middle + down,
+                            }),
+                            `${name}: pressed at ${across - x}, ${down}`,
+                        )
+                        .toBe(true);
+
+            const control = log.getByRole(role, { name, exact: true });
+            const checked = await control.isChecked();
+            await page.touchscreen.tap(x + width / 2, middle + 18 - inside);
+            await expect.soft(control).toBeChecked({ checked: !checked });
+            // turning the date off takes its row away, and Rewatch with it
+            if (role === "switch") await control.press("Space");
+        }
+        for (const [index, center] of centers.slice(1).entries())
+            expect
+                .soft(center - centers[index], "between the centers")
+                .toBeGreaterThanOrEqual(36);
     });
 }
 

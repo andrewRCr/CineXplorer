@@ -1,12 +1,8 @@
 import type { Locator, Page, TestInfo } from "@playwright/test";
-import type { components } from "@/types/api";
-import {
-    createMockMoviePage,
-    createMockUserMovieData,
-} from "../tests/mocks/movieData";
+import { createMockMoviePage } from "../tests/mocks/movieData";
 import { gate } from "../tests/helpers/web-locks";
 import { scanPage } from "./axe";
-import { movieDetail } from "./catalogue";
+import { film, openLoggedFilm, signInAt } from "./film-log-fixture";
 import { expect } from "./fixtures";
 import {
     backdropOf,
@@ -18,8 +14,6 @@ import {
 } from "./page-geometry";
 import { atTextSizes } from "./text-size";
 import { watchlistCard } from "./watchlist-cards-fixture";
-
-type Entry = components["schemas"]["MovieEntriesSchema"]["entries"][number];
 
 /** one state of a dialog, reached from the state before it in its group */
 type DialogState = {
@@ -37,17 +31,6 @@ type DialogState = {
 };
 
 const room = 16;
-const film = 1;
-const entry: Entry = {
-    id: 1,
-    tmdb_id: film,
-    watched_on: "2024-05-04",
-    rating: 8,
-    review: "A long evening, well spent.",
-    rewatch: false,
-};
-const entries: Entry[] = [entry, { ...entry, id: 2, watched_on: null }];
-const viewer = { id: 123, username: "browser-viewer", email_verified: true };
 
 /** answers a path when `release` is called */
 async function holdReply(page: Page, path: string, status: number, json = {}) {
@@ -57,57 +40,6 @@ async function holdReply(page: Page, path: string, status: number, json = {}) {
         await route.fulfill({ status, json });
     });
     return reply.release;
-}
-
-/** answers a sign-in and the profile it reads, so no account or sign-in limit is involved */
-async function signInAt(page: Page, path: string) {
-    const claims = Buffer.from(
-        JSON.stringify({
-            exp: Math.floor(Date.now() / 1000) + 3600,
-            user_id: viewer.id,
-        }),
-    ).toString("base64url");
-    await page.route("**/api/token/", (route) =>
-        route.fulfill({
-            json: {
-                user_id: viewer.id,
-                access_token: `e30.${claims}.fixture`,
-            },
-        }),
-    );
-    await page.route("**/api/profile/", (route) =>
-        route.fulfill({ json: viewer }),
-    );
-    await page.goto(`/login?next=${encodeURIComponent(path)}`);
-    await page
-        .getByLabel("Username or email address", { exact: true })
-        .fill(viewer.username);
-    await page
-        .getByLabel("Password", { exact: true })
-        .fill("Not-a-real-password!");
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(path);
-}
-
-async function openLoggedFilm(page: Page) {
-    const record = createMockUserMovieData({
-        tmdb_id: film,
-        user_watched: true,
-        has_entries: true,
-    });
-    await page.route(`**/api/movies/${film}`, (route) =>
-        route.fulfill({
-            json: {
-                ...movieDetail(film),
-                poster_path: null,
-                user_movie_data: record,
-            },
-        }),
-    );
-    await page.route(`**/api/user-movie-data/${film}/entries`, (route) =>
-        route.fulfill({ json: { record, entries } }),
-    );
-    await signInAt(page, `/movie/${film}`);
 }
 
 /** the dialogs a film's log opens. "Discard your review?" and "Still saving your review" open over the log dialog */
@@ -156,7 +88,7 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog without a date",
-            wide: [130, 362, 560, 456],
+            wide: [130, 318, 560, 544],
             reach: async () => {
                 await press("Cancel");
                 await press("Edit entry 2, undated");
@@ -166,14 +98,14 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog given a date",
-            wide: [130, 321, 560, 538],
+            wide: [130, 277, 560, 626],
             changes: true,
             reach: () => turnDate(true),
         },
         {
             ...logDialog,
             name: "The log dialog with a date",
-            wide: [130, 321, 560, 538],
+            wide: [130, 277, 560, 626],
             reach: async () => {
                 await press("Cancel");
                 await press("Edit entry 1, May 4, 2024");
@@ -188,7 +120,7 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
         {
             ...logDialog,
             name: "The log dialog with its date turned off",
-            wide: [130, 362, 560, 456],
+            wide: [130, 318, 560, 544],
             changes: true,
             reach: () => turnDate(false),
         },
@@ -208,9 +140,16 @@ async function logDialogs(page: Page, size: number): Promise<DialogState[]> {
             reach: async () => {
                 await press("Keep editing");
                 await press("Save");
-                await expect(
-                    log.getByRole("button", { name: "Saving…" }),
-                ).toBeVisible();
+                const saving = log.getByRole("button", { name: "Saving…" });
+                await expect(saving).toBeVisible();
+                const { left, right } = await edgesOf(log);
+                const cancel = log.getByRole("button", { name: "Cancel" });
+                expect
+                    .soft((await edgesOf(cancel)).left, "Cancel, saving")
+                    .toBeGreaterThanOrEqual(left + room);
+                expect
+                    .soft((await edgesOf(saving)).right, "Saving…")
+                    .toBeLessThanOrEqual(right - room);
                 await press("Close");
             },
         },
@@ -550,6 +489,59 @@ for (const { size, test } of atTextSizes(16, 24)) {
             );
         });
     }
+
+    test(`the review's box grows with what is typed, then scrolls, at ${size}px text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openLoggedFilm(page);
+        await page
+            .getByRole("button", { name: "Edit entry 1, May 4, 2024" })
+            .click();
+        const log = page.getByRole("dialog", { name: "Edit entry" });
+        const review = log.getByRole("textbox", { name: "Review" });
+        await expect(review).toBeEnabled();
+        const readBox = () =>
+            review.evaluate((field) => {
+                const { lineHeight, paddingTop, paddingBottom } =
+                    getComputedStyle(field);
+                const room =
+                    field.clientHeight -
+                    parseFloat(paddingTop) -
+                    parseFloat(paddingBottom);
+                return {
+                    lines:
+                        Math.round((10 * room) / parseFloat(lineHeight)) / 10,
+                    scrolls: field.scrollHeight > field.clientHeight + 1,
+                };
+            });
+        for (const [typed, lines] of [
+            [0, 4],
+            [4, 4],
+            [7, 7],
+            [10, 10],
+            [12, 10],
+        ]) {
+            await review.fill(Array(typed).fill("A line.").join("\n"));
+            expect
+                .soft(await readBox(), `${typed} lines typed`)
+                .toEqual({ lines, scrolls: typed > lines });
+        }
+        await scanPage(page, info);
+
+        // the last line stays in view as it is typed, though the box and then the dialog have more to scroll to
+        await page.keyboard.press("Control+End");
+        await page.keyboard.type("\nThe last line.");
+        const under = await review.evaluate(
+            (field) =>
+                field.scrollHeight - field.clientHeight - field.scrollTop,
+        );
+        const { bottom } = await edgesOf(review);
+        // the box's own padding and border, less than a line together, can stay out of sight
+        const lastLine = bottom + under - size;
+        expect(lastLine).toBeLessThanOrEqual((await edgesOf(log)).bottom);
+        expect(lastLine).toBeLessThanOrEqual(bottom);
+    });
 
     if (size !== 16) continue;
     test("the page is blurred behind Arrange, which fills a phone", async ({

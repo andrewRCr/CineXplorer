@@ -13,6 +13,7 @@ import {
     createMockUserMovieData,
 } from "../tests/mocks/movieData";
 import { scanPage } from "./axe";
+import { film, openLoggedFilm, signInAt } from "./film-log-fixture";
 import { expect } from "./fixtures";
 import { submitLogin } from "./login";
 import {
@@ -20,6 +21,7 @@ import {
     boxesAtOnce,
     boxOf,
     decorativeImages,
+    drawnStar,
     letters,
     menuOpened,
     overlaps,
@@ -1131,5 +1133,138 @@ for (const { size, test } of atTextSizes(20, 24)) {
                     expectInside(resendBox, box, "Resend verification");
             });
         }
+    });
+}
+
+// the log dialog's form
+
+/** opens a new log from an empty Library, for a rated film with a long title chosen in the form */
+async function openNewLog(page: Page) {
+    await page.route("**/api/user-movie-data/movies?*", (route) =>
+        route.fulfill({ json: createMockMoviePage([]) }),
+    );
+    await page.route("**/api/movies/suggestions?*", (route) =>
+        route.fulfill({
+            json: [
+                {
+                    tmdb_id: film,
+                    title: longTitle,
+                    year: 2007,
+                    poster_path: "",
+                    directors: [],
+                },
+            ] satisfies components["schemas"]["MovieSuggestionSchema"][],
+        }),
+    );
+    await page.route(`**/api/user-movie-data/${film}/entries`, (route) =>
+        route.fulfill({
+            json: {
+                record: createMockUserMovieData({
+                    tmdb_id: film,
+                    user_rating: 8,
+                }),
+                entries: [],
+            },
+        }),
+    );
+    await signInAt(page, "/library");
+    await page.getByRole("button", { name: "Log a film", exact: true }).click();
+    const log = page.getByRole("dialog", { name: "Review or log" });
+    await log.getByRole("combobox", { name: "Film" }).fill("jesse");
+    await log.getByRole("option").click();
+    await expect(log.getByRole("button", { name: "Clear" })).toBeVisible();
+    return log;
+}
+
+for (const { size, test } of atTextSizes(20, 24)) {
+    test(`the log dialog's rows wrap inside it on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 320, height: 844 });
+        const log = await openNewLog(page);
+        const button = (name: string) =>
+            log.getByRole("button", { name, exact: true });
+        const rewatch = ancestor(log.getByText("Rewatch", { exact: true }));
+        for (const width of size === 24 ? [320, 390] : [320])
+            await test.step(`${width}px wide`, async () => {
+                await page.setViewportSize({ width, height: 844 });
+                await scanPage(page, info);
+                // the review's box is as wide as the form
+                const form = {
+                    ...(await edgesOf(
+                        log.getByRole("textbox", { name: "Review" }),
+                    )),
+                    top: -Infinity,
+                    bottom: Infinity,
+                };
+
+                const title = log.getByText(longTitle, { exact: true });
+                const change = await edgesOf(button("Change"));
+                expectInside(await edgesOf(title), form, "the title");
+                expectInside(change, form, "Change");
+                expect
+                    .soft(change.top, "Change under the title")
+                    .toBeGreaterThanOrEqual((await edgesOf(title)).bottom);
+
+                const date = await edgesOf(log.getByLabel("Date watched"));
+                const box = await edgesOf(rewatch);
+                expectInside(date, form, "the date");
+                expectInside(box, form, "Rewatch");
+                expect
+                    .soft(box.top, "Rewatch under the date")
+                    .toBeGreaterThanOrEqual(date.bottom);
+
+                const clear = await edgesOf(button("Clear"));
+                const [rating] = await textLines(
+                    log.getByText("Rating", { exact: true }),
+                );
+                expectInside(clear, form, "Clear");
+                const middle = (rating.top + rating.bottom) / 2;
+                expect
+                    .soft(
+                        Math.abs((clear.top + clear.bottom) / 2 - middle),
+                        "Clear off the middle of Rating's line",
+                    )
+                    .toBeLessThanOrEqual(1);
+                for (const star of await log.getByRole("radio").all()) {
+                    const place = await edgesOf(star);
+                    expectInside(await edgesOf(drawnStar(star)), form, "star");
+                    expect
+                        .soft(place.top, "a star under Clear")
+                        .toBeGreaterThanOrEqual(clear.bottom);
+                }
+            });
+    });
+}
+
+for (const { size, test } of atTextSizes(16)) {
+    test(`the log dialog's first star and Rewatch line up on a phone at ${size}px default text`, async ({
+        page,
+    }, info) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openLoggedFilm(page);
+        await page
+            .getByRole("button", { name: "Edit entry 1, May 4, 2024" })
+            .click();
+        const log = page.getByRole("dialog", { name: "Edit entry" });
+        const date = log.getByLabel("Date watched");
+        await expect(date).toBeEnabled();
+        await scanPage(page, info);
+
+        const star = await edgesOf(drawnStar(log.getByRole("radio").first()));
+        for (const label of ["Date watched", "Rating", "Review"]) {
+            const { left } = await edgesOf(
+                log.getByText(label, { exact: true }),
+            );
+            expect.soft(star.left, `level with ${label}`).toBeCloseTo(left, 0);
+        }
+        const field = await edgesOf(date);
+        const box = await edgesOf(
+            ancestor(log.getByText("Rewatch", { exact: true })),
+        );
+        expect.soft(box.left, "beside the date").toBeGreaterThan(field.right);
+        expect
+            .soft((box.top + box.bottom) / 2, "centered on the date")
+            .toBeCloseTo((field.top + field.bottom) / 2, 0);
     });
 }

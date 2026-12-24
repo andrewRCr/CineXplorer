@@ -380,27 +380,31 @@ it broke, and on a 320×640 phone the log dialog keeps 16px from every edge of t
     - [x] **3.2.c Checks:** `tracking-journey.spec.ts`, `retried-log.spec.ts`, `sign-in.spec.ts` and `sign-up.spec.ts`
       pass, with their scans
 
-- [ ] **3.3 The log dialog's form holds at every text size, with stars a finger can press — R18, R22, R34**
+- [x] **3.3 The log dialog's form holds at every text size, with stars a finger can press — R18, R22, R34**
 
     **Goal:** In the log dialog each star takes a 48px press, nothing is cut off at 24px text on a 320px phone, and a
     review can be read as it is written.
 
-    - [ ] **3.3.a Write the cases**
+    - [x] **3.3.a Write the cases**
         - `press-areas.spec.ts`, with touch at 320px, at 12px and 16px text: the stars are drawn at 40px on a line of
-          their own, each takes a press over 48px, both halves of each set their value, and the five take 240px of
-          the 256px that 3.2's room leaves the form; the checkboxes and the switch take a press 36px down over their
-          whole width, their centers at least 36px apart
-        - `text-size.spec.ts`, at 20px and 24px text at 320px, and 24px at 390px: Rewatch drops under the date, Clear
-          stands over the stars on "Rating"'s line, and "Change" drops under the film's title, each inside the dialog
-        - `phone-dialogs.spec.ts`: the review's box is four lines tall, grows with what is typed to ten lines, then
-          scrolls
-        - At 16px and 390px the first star starts level with the labels, and Rewatch is centered on the date's field
-        - Expect the cases to FAIL initially
+          their own, each takes a press over 48px with both halves setting their value, and the five take 240px of the
+          form's 256px; the checkboxes and the switch take a press 36px down over their whole width
+        - `text-size.spec.ts`, at 20px and 24px text on a phone: Rewatch drops under the date, Clear stands on
+          "Rating"'s line, "Change" drops under the film's title, and each is inside the dialog. At 16px and 390px the
+          first star starts level with the labels, and Rewatch is centered on the date's field
+        - `phone-dialogs.spec.ts`: the review's box is four lines tall, grows to ten, then scrolls; "Saving…" leaves
+          Cancel in the dialog; and the log dialog's pinned heights at 820px follow the new form, 626px with a date
+          where it was 538px
+        - Signing in and opening a film's log moved to `film-log-fixture.ts`, which three specs use
+        - Each failed first. The checkboxes' and the switch's press was seen to fail with their area taken out
 
-    - [ ] **3.3.b Lay the form out - cases should now PASS**
-        - `EntryFormFields.tsx`: "Rating" and Clear share one line and the stars take the next; Rewatch sits beside the
-          date's field and wraps under it; the checkboxes and the switch use 3.1's style
-        - `EntryForm.tsx`: the film's row wraps "Change" under the title
+    - [x] **3.3.b Lay the form out**
+        - `EntryFormFields.tsx`: Clear stands beside "Rating", with the stars on the next line. That first line keeps
+          Clear's height when Clear is gone, so the stars don't move under a finger. Tab still reaches the stars first
+        - The review's box grows by CSS alone, so the dialog has its height as it is placed. An older browser gets four
+          lines that scroll
+        - `EntryForm.tsx`: "Change" drops only where the title's longest word leaves it no room. Cancel and Save wrap too:
+          at 24px text on a 320px phone "Saving…" pushed Cancel out of the window
         - The stars' drawn size and press are the log dialog's own; the film panel's and the pop-up's wait for 5.4 and
           5.5
 

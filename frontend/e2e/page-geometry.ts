@@ -148,6 +148,11 @@ export function dragHandle(row: Locator) {
     return row.locator("[data-drag-handle]");
 }
 
+/** what is drawn of a found rating star, whose own box is the larger place it is pressed in */
+export function drawnStar(star: Locator) {
+    return star.locator("svg").first();
+}
+
 /** the element a number of levels above a found element, for boxes that have no role or name of their own */
 export function ancestor(element: Locator, levels = 1) {
     return element.locator(

@@ -283,7 +283,7 @@ full ring when Next reaches the end, and keep a quick second click there from op
 titles.
 The local-only `phone-dialogs.spec.ts` walks the log, delete, email and password dialogs through their states at 16px and
 24px default text, checking their room, height and held top edge at 320×640 and 390×844, their usual size and place at
-820px, and the blurred page behind them and Arrange.
+820px, the review's box growing from four lines to ten, and the blurred page behind them and Arrange.
 The local-only `still-placement.spec.ts` serves a still with a mark at its aim and reads the mark's place from a
 screenshot, on the film page at 390px, 800px, 1280px and 1920px and on Home's large card at 390px and 1280px, before and
 after a resize.
@@ -321,11 +321,12 @@ biography, "Known for" by keyboard and mouse, and a grid of 200 films. `back-ste
 the link pressed at each step of a walk between films and people, within 2px of its old height and focused, then returns
 to Explore as it was. Run it once each in WebKit and Firefox before merge. Both skip staging.
 `text-size.spec.ts` starts Chromium with default text sizes from 12px to 24px, locally only. It checks that breakpoints
-and text follow the size, that Arrange's rows, the Library's heading, a card's touch menu, History and the sign-in
-forms hold on a phone, and that links outside running text stay 24px tall.
+and text follow the size, that Arrange's rows, the Library's heading, a card's touch menu, History, the sign-in forms
+and the log dialog hold on a phone, and that links outside running text stay 24px tall.
 Setting `VITEST_EXTRA_TEXT_SIZE=12` adds a size for one run; `arc-offload` forwards names with that prefix.
 `press-areas.spec.ts` presses just outside small controls, by touch and at 12px and 16px text, locally only: Arrange's
-remove button and drag handle, and Sign in's "Forgot password?", each answer without taking a neighbor's press.
+remove button and drag handle, Sign in's "Forgot password?", and the log dialog's stars, checkboxes and switch each
+answer without taking a neighbor's press.
 At 360px, `phone-width.spec.ts` checks page,
 button and sheet bounds and scans the page and sheet with axe on both targets, using the full fixture locally and the
 first Browse film on staging. Local cases see three cast entries and part of a fourth at 360px and 390px. The cast row

@@ -1,0 +1,71 @@
+import type { Page } from "@playwright/test";
+import type { components } from "@/types/api";
+import { createMockUserMovieData } from "../tests/mocks/movieData";
+import { movieDetail } from "./catalogue";
+import { expect } from "./fixtures";
+
+type Entry = components["schemas"]["MovieEntriesSchema"]["entries"][number];
+
+export const film = 1;
+const entry: Entry = {
+    id: 1,
+    tmdb_id: film,
+    watched_on: "2024-05-04",
+    rating: 8,
+    review: "A long evening, well spent.",
+    rewatch: false,
+};
+const entries: Entry[] = [entry, { ...entry, id: 2, watched_on: null }];
+const viewer = { id: 123, username: "browser-viewer", email_verified: true };
+
+/** answers a sign-in and the profile it reads, so no account or sign-in limit is involved */
+export async function signInAt(page: Page, path: string) {
+    const claims = Buffer.from(
+        JSON.stringify({
+            exp: Math.floor(Date.now() / 1000) + 3600,
+            user_id: viewer.id,
+        }),
+    ).toString("base64url");
+    await page.route("**/api/token/", (route) =>
+        route.fulfill({
+            json: {
+                user_id: viewer.id,
+                access_token: `e30.${claims}.fixture`,
+            },
+        }),
+    );
+    await page.route("**/api/profile/", (route) =>
+        route.fulfill({ json: viewer }),
+    );
+    await page.goto(`/login?next=${encodeURIComponent(path)}`);
+    await page
+        .getByLabel("Username or email address", { exact: true })
+        .fill(viewer.username);
+    await page
+        .getByLabel("Password", { exact: true })
+        .fill("Not-a-real-password!");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(path);
+}
+
+/** signs in on the page of a film with two entries, a dated one and one without a date */
+export async function openLoggedFilm(page: Page) {
+    const record = createMockUserMovieData({
+        tmdb_id: film,
+        user_watched: true,
+        has_entries: true,
+    });
+    await page.route(`**/api/movies/${film}`, (route) =>
+        route.fulfill({
+            json: {
+                ...movieDetail(film),
+                poster_path: null,
+                user_movie_data: record,
+            },
+        }),
+    );
+    await page.route(`**/api/user-movie-data/${film}/entries`, (route) =>
+        route.fulfill({ json: { record, entries } }),
+    );
+    await signInAt(page, `/movie/${film}`);
+}

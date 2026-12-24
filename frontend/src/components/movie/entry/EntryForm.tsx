@@ -376,20 +376,25 @@ export function EntryForm({
             ) : (
               <PosterPlaceholder aria-label="Poster unavailable" w="12" />
             )}
-            <Stack gap="1">
-              <Text fontWeight="semibold">{film.title}</Text>
-              <Text>{film.year ?? "Year unknown"}</Text>
-            </Stack>
-            {filmChangeable && !entry && (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={formState.isSubmitting}
-                onClick={() => choose(undefined)}
-              >
-                Change
-              </Button>
-            )}
+            <HStack flex="1" minW="0" wrap="wrap">
+              {/* no basis: "Change" drops under the title only where the title's longest word leaves it no room */}
+              <Stack gap="1" flex="1 1 0" maxW="full">
+                <Text fontWeight="semibold" overflowWrap="break-word">
+                  {film.title}
+                </Text>
+                <Text>{film.year ?? "Year unknown"}</Text>
+              </Stack>
+              {filmChangeable && !entry && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={formState.isSubmitting}
+                  onClick={() => choose(undefined)}
+                >
+                  Change
+                </Button>
+              )}
+            </HStack>
           </HStack>
         ) : (
           <MoviePicker disabled={formState.isSubmitting} onSelect={choose} />
@@ -418,7 +423,7 @@ export function EntryForm({
         {needsEntryContent && (
           <Text role="alert">An entry needs a date or a review.</Text>
         )}
-        <HStack justify="end">
+        <HStack justify="end" wrap="wrap">
           <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>

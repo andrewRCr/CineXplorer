@@ -9,6 +9,7 @@ import type { CardGridHandle } from "@/components/movie/collection/shared/CardGr
 import { PersonPage } from "@/components/person/PersonPage";
 import { personDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
+import { personPageTitles } from "@/utilities/pageTitle";
 
 export default function PersonDetail() {
   const { id } = useParams<{ id: string }>();
@@ -26,15 +27,15 @@ export default function PersonDetail() {
   }, []);
   const backLinkRef = useDetailPageState(personId, detail, prepareLanding);
   const { data: person, error, isPending } = detail;
-  let title = "Person";
+  let title = personPageTitles.loading;
   if (!isPending) {
     if (error) {
       title =
         getErrorStatus(error) === 404
-          ? "Person not found"
-          : "Couldn’t load person";
+          ? personPageTitles.notFound
+          : personPageTitles.error;
     } else {
-      title = person?.name ?? "Person not found";
+      title = person?.name ?? personPageTitles.notFound;
     }
   }
 

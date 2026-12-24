@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from "react";
+import { useLocation } from "react-router";
+import { getRouteTitle, setPageTitle } from "@/utilities/pageTitle";
 
 export function PageTitle({
   title,
@@ -8,8 +10,13 @@ export function PageTitle({
   children: ReactNode;
 }) {
   useEffect(() => {
-    document.title = `${title} | CineXplorer`;
+    setPageTitle(title);
   }, [title]);
 
   return <>{children}</>;
+}
+
+export function RoutePageTitle({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <PageTitle title={getRouteTitle(pathname)}>{children}</PageTitle>;
 }

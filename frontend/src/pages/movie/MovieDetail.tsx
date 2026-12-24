@@ -8,6 +8,7 @@ import { FilmDetail } from "@/components/movie/detail/FilmDetail";
 import { BackStepPageName } from "@/components/navigation/useBackStepLink";
 import { movieDetailQuery } from "@/lib/queries";
 import { getErrorStatus } from "@/utilities/axiosErrorUtils";
+import { filmPageTitles } from "@/utilities/pageTitle";
 
 export default function MovieDetail() {
   const { id } = useParams<{ id: string }>();
@@ -18,7 +19,7 @@ export default function MovieDetail() {
 
   if (isLoading) {
     return (
-      <PageTitle title="Film">
+      <PageTitle title={filmPageTitles.loading}>
         <DetailPageState minH="60vh" backLinkRef={backLinkRef}>
           <Spinner size="xl" />
         </DetailPageState>
@@ -31,7 +32,7 @@ export default function MovieDetail() {
 
   if (error && !is404) {
     return (
-      <PageTitle title="Couldn’t load film">
+      <PageTitle title={filmPageTitles.error}>
         <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
           <Heading as="h1" size="xl" mb={4}>
             Error Loading Movie
@@ -47,7 +48,7 @@ export default function MovieDetail() {
   // 404 or no movie data - show not found
   if (is404 || !movie) {
     return (
-      <PageTitle title="Film not found">
+      <PageTitle title={filmPageTitles.notFound}>
         <DetailPageState minH="40vh" backLinkRef={backLinkRef}>
           <Heading as="h1" size="xl" mb={4}>
             Movie Not Found
